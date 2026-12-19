@@ -40,6 +40,139 @@
     "error": "اکاؤنٹس لوڈ نہیں ہو سکے۔ دوبارہ کوشش کرنے کے لیے ایڈیٹر پھر سے کھولیں۔",
     "missing": "دستیاب نہ ہونے والا اکاؤنٹ ({id})"
   },
+  "budgetRules": {
+    "tabGroups": "گروپ کے قوانین",
+    "tabPeople": "لوگ",
+    "loading": "لوڈ ہو رہا ہے…",
+    "retry": "دوبارہ کوشش کریں۔",
+    "cancel": "منسوخ کریں۔",
+    "save": "محفوظ کریں۔",
+    "close": "بند",
+    "errorfailed": "کچھ غلط ہو گیا۔ براہ کرم دوبارہ کوشش کریں۔",
+    "errorunauthorized": "آپ کا سیشن ختم ہو گیا ہے۔ دوبارہ سائن ان کریں۔",
+    "errorforbidden": "آپ کو ایسا کرنے کی اجازت نہیں ہے۔",
+    "errornotFound": "وہ آئٹم اب موجود نہیں ہے۔ صفحہ ریفریش کریں۔",
+    "errorconflict": "اس گروپ اور مدت کے لیے ایک اصول پہلے سے موجود ہے۔",
+    "unit_daily": "دن",
+    "unit_weekly": "ہفتہ",
+    "unit_monthly": "مہینہ",
+    "unit_total": "مجموعی طور پر",
+    "resets_daily": "ہر روز",
+    "resets_weekly": "ہر ہفتے",
+    "resets_monthly": "ہر ماہ",
+    "resets_total": "کبھی نہیں",
+    "periodOption_daily": "ہر روز",
+    "periodOption_weekly": "ہر ہفتے",
+    "periodOption_monthly": "ہر ماہ",
+    "periodOption_total": "ایک کل، کبھی ری سیٹ نہیں ہوتا ہے۔",
+    "perUnit": "{amount} / {unit}",
+    "perTotal": "مجموعی طور پر {amount}",
+    "groupsIntro": "ایک گروپ بجٹ ہر ممبر کو ایک جیسا الاؤنس دیتا ہے، یا پورے گروپ کے لیے ایک مشترکہ پول دیتا ہے۔",
+    "addRule": "اصول شامل کریں۔",
+    "editRule": "اصول میں ترمیم کریں۔",
+    "deleteRule": "حذف کریں۔",
+    "edit": "ترمیم کریں۔",
+    "colGroup": "پر لاگو ہوتا ہے۔",
+    "colType": "قسم",
+    "colAmount": "رقم",
+    "colResets": "ری سیٹ کرتا ہے۔",
+    "colMembers": "ممبران",
+    "colActions": "اعمال",
+    "kindPerMember": "ہر ایک شخص",
+    "kindPooled": "مشترکہ پول",
+    "groupsEmpty": "ابھی تک کوئی گروپ رولز نہیں۔ پورے گروپ کو بجٹ دینے کے لیے ایک شامل کریں۔",
+    "groupsEmptyNoGroups": "ابھی تک کوئی گروپ نہیں ہیں۔ پہلے API کیز پیج پر ایک گروپ بنائیں۔",
+    "formGroup": "گروپ",
+    "formGroupPlaceholder": "ایک گروپ کا انتخاب کریں۔",
+    "formKind": "بجٹ کی قسم",
+    "formKindPerMember": "ہر رکن خرچ کر سکتا ہے…",
+    "formKindPooled": "گروپ کل (مشترکہ)…",
+    "formAmount": "رقم (USD)",
+    "formPeriod": "ری سیٹ کرتا ہے۔",
+    "formMembers": "{count, plural, one {اس گروپ میں # ممبر} other {اس گروپ میں # ممبران}}",
+    "formGroupNote": "گروپ یہ بھی کنٹرول کرتے ہیں کہ ان کے ممبران کون سے ماڈل استعمال کر سکتے ہیں۔ کسی گروپ کو آف کرنے سے اس کا بجٹ بھی بند ہو جاتا ہے۔",
+    "invalidGroup": "ایک گروپ کا انتخاب کریں۔",
+    "invalidAmount": "صفر سے اوپر کی رقم درج کریں۔",
+    "deleteTitle": "اس اصول کو حذف کریں؟",
+    "deleteBody": "{group} کے لوگوں کو اب یہ بجٹ نہیں ملے گا۔",
+    "deleteConfirm": "اصول کو حذف کریں۔",
+    "inactiveOption": "{name} (بند)",
+    "inactiveGroup": "گروپ آف ہے، اس لیے یہ بجٹ آف ہے۔",
+    "peopleIntro": "دیکھیں کہ ہر شخص کیا خرچ کر سکتا ہے۔ ان کے گروپ کے بجٹ کو تبدیل کرنے کے لیے ذاتی بجٹ سیٹ کریں۔",
+    "search": "لوگوں کو تلاش کریں۔",
+    "filterLabel": "دکھائیں۔",
+    "filterAll": "ہر کوئی",
+    "filterOverride": "ذاتی بجٹ ہے۔",
+    "filterExpiring": "جلد ختم ہو جائے گا۔",
+    "filterNear": "حد کے قریب",
+    "filterBlocked": "مسدود",
+    "colPerson": "شخص",
+    "colUsage": "خرچ کیا۔",
+    "colBudget": "بجٹ",
+    "colStatus": "حیثیت",
+    "statusOk": "OK",
+    "statusNear": "حد کے قریب",
+    "statusBlocked": "مسدود",
+    "statusExempt": "کوئی حد نہیں۔",
+    "noBudget": "کوئی بجٹ نہیں۔",
+    "personal": "ذاتی",
+    "selectPerson": "{name} منتخب کریں۔",
+    "selectAll": "اس صفحہ پر ہر ایک کو منتخب کریں۔",
+    "setBudget": "ذاتی بجٹ طے کریں۔",
+    "removeBudget": "ذاتی بجٹ کو ہٹا دیں۔",
+    "removeTitle": "ذاتی بجٹ ہٹائیں؟",
+    "removeBody": "{count, plural, one {# فرد اپنا ذاتی بجٹ کھو دے گا۔} other {# لوگ اپنا ذاتی بجٹ کھو دیں گے۔}} ان کے گروپ کا اصول پھر سے لاگو ہوتا ہے۔",
+    "bulkSelected": "{count, plural, one {# شخص کو منتخب کیا} other {# لوگوں کو منتخب کیا}}",
+    "bulkSet": "بجٹ طے کریں۔",
+    "bulkClear": "انتخاب صاف کریں۔",
+    "peopleEmpty": "کوئی لوگ میچ نہیں کرتے۔",
+    "peopleEmptyFilter": "کوئی بھی اس فلٹر سے مماثل نہیں ہے۔ سب کو آزمائیں۔",
+    "peopleEmptyNone": "ابھی تک کوئی API کیز نہیں ہیں۔",
+    "prev": "پچھلا",
+    "next": "اگلا",
+    "pageOf": "{pages} کا صفحہ {page}",
+    "unnamed": "بے نام کلید",
+    "personTitle": "ذاتی بجٹ",
+    "personTitleBulk": "{count} لوگوں کے لیے ذاتی بجٹ",
+    "personFor": "{name} کے لیے",
+    "modeSet": "بجٹ طے کریں۔",
+    "modeAdd": "موجودہ بجٹ میں شامل کریں۔",
+    "modeNone": "کوئی حد نہیں۔",
+    "modeBlock": "اخراجات کو روکنا",
+    "modeNoneHint": "یہ شخص آزادانہ طور پر خرچ کر سکتا ہے، چاہے اس کے گروپ کا اصول کچھ بھی ہو۔",
+    "modeBlockHint": "یہ شخص اس وقت تک کچھ خرچ نہیں کر سکتا جب تک کہ بلاک کو ہٹا نہیں دیا جاتا۔",
+    "modeAddHint": "اس رقم کو اس میں شامل کرتا ہے جو وہ اب خرچ کر سکتے ہیں۔",
+    "personMode": "بجٹ",
+    "thisPerson": "یہ شخص",
+    "personAmount": "رقم (USD)",
+    "personAmountAdd": "شامل کریں (USD)",
+    "personPeriod": "ری سیٹ کرتا ہے۔",
+    "personEndsAt": "ختم ہوتا ہے (اختیاری)",
+    "personEndsAtHint": "اس تاریخ کے بعد گروپ بجٹ دوبارہ لاگو ہوتا ہے۔",
+    "invalidEndsAt": "مستقبل میں تاریخ کا انتخاب کریں۔",
+    "applied": "{count, plural, one {# شخص} other {# لوگ}} کے لیے محفوظ کیا گیا۔",
+    "skipped": "{count} چھوڑ دیا (کلید نہیں ملی)۔",
+    "removed": "ذاتی بجٹ ہٹا دیا گیا۔",
+    "cardTitle": "یہ شخص کیا خرچ کر سکتا ہے۔",
+    "cardEmpty": "اس شخص پر کوئی بجٹ لاگو نہیں ہوتا۔",
+    "cardLoadError": "اس شخص کا بجٹ لوڈ نہیں ہو سکا۔",
+    "cardExempt": "{name} پاس خرچ کی کوئی حد نہیں ہے۔",
+    "cardCanSpend": "{name} {amount} خرچ کر سکتا ہے۔",
+    "cardReplaces": "{label} {amount} جگہ لے لیتا ہے۔",
+    "cardFrom": "{label} سے",
+    "cardSpent": "{amount} خرچ کیا",
+    "cardRemaining": "{amount} چھوڑ دیا",
+    "cardResets": "{date} کو دوبارہ ترتیب دیتا ہے۔",
+    "cardNeverResets": "کبھی ری سیٹ نہیں ہوتا ہے۔",
+    "cardPool": "{label} مشترکہ پول: {remaining} {amount} کے بائیں",
+    "cardPoolEmpty": "{label} مشترکہ پول استعمال ہو چکا ہے۔",
+    "cardOthers": "دیگر حدود بھی لاگو ہوتی ہیں: {list}",
+    "other_team_budget": "ٹیم بجٹ",
+    "other_key_usage_limit": "کلید پر استعمال کی حد",
+    "other_key_quota": "کلیدی کوٹہ",
+    "other_dollar_budget": "پرانے بجٹ کے صفحے کی حد",
+    "personalLabel": "ذاتی بجٹ"
+  },
   "teamCosts": {
     "title": "ٹیم کی لاگت",
     "subtitle": "مشترکہ نرم بجٹ اور کیٹلاگ کی لاگت کے تخمینے منظم کریں۔",
@@ -157,6 +290,7 @@
     "close": "بند کریں",
     "localOnlyTitle": "صرف مقامی مشین پر دستیاب ہے۔",
     "localOnlyDescription": "یہ خصوصیت صرف اس کمپیوٹر تک محدود ہے جہاں OmniRoute انسٹال ہے۔ اسے استعمال کرنے کے لیے وہاں ڈیش بورڈ کھولیں (لوکل ہوسٹ یا آپ کا مقامی نیٹ ورک)۔",
+    "storeEditionUnavailable": "Microsoft اسٹور ایڈیشن میں دستیاب نہیں ہے۔",
     "dialogTitleFallback": "ڈائیلاگ",
     "previousPage": "پچھلا صفحہ",
     "nextPage": "اگلا صفحہ",
@@ -1386,6 +1520,7 @@
     "analyticsComboHealth": "کمبو ہیلتھ",
     "analyticsCompression": "کمپریشن",
     "costsBudget": "بجٹ",
+    "costsBudgetRules": "بجٹ کے قواعد",
     "costsFreeTiers": "مفت درجے کا بجٹ",
     "costsFreeTiersSubtitle": "ماہانہ مفت ٹوکن الاؤنسز",
     "freeProviderRankings": "مفت فراہم کنندگان کی درجہ بندی",
@@ -1473,6 +1608,7 @@
     "healthSubtitle": "سسٹم کی صحت کی جانچ",
     "costsPricingSubtitle": "ہر ماڈل کے لیے قیمت کے قواعد",
     "costsBudgetSubtitle": "بجٹ کی حدود",
+    "costsBudgetRulesSubtitle": "فی شخص خرچ",
     "costsQuotaShareSubtitle": "فراہم کنندہ کے کوٹے تمام کیز میں شیئر کریں",
     "auditLogSubtitle": "اجازت دہی کا آڈٹ",
     "auditMcpSubtitle": "MCP سرور آڈٹ",
@@ -1881,6 +2017,7 @@
     "analyticsComboHealthDescription": "کومبو روٹنگ کنفیگریشنز کی حقیقی وقت میں صحت اور کارکردگی",
     "analyticsCompressionDescription": "کانٹیکسٹ کمپریشن کے تجزیات اور ٹوکن کی بچت",
     "costsBudgetDescription": "ہر API کلید اور فراہم کنندہ کے لیے بجٹ کی حدود اور اخراجات کے انتباہات",
+    "costsBudgetRulesDescription": "سیٹ کریں کہ ہر شخص کتنا خرچ کر سکتا ہے، گروپ کے قواعد یا ذاتی بجٹ سے",
     "costsPricingDescription": "ٹوکن لاگت کے حساب کے لیے حسبِ ضرورت قیمتوں کی کنفیگریشن",
     "logsProxyDescription": "اپ اسٹریم پراکسی درخواستوں کے لاگز اور ٹریفک کا معائنہ",
     "logsConsoleDescription": "ایپلیکیشن کنسول آؤٹ پٹ اور ڈیبگ لاگز",
@@ -2298,6 +2435,8 @@
     "inputTokens": "ان پٹ ٹوکنز",
     "outputTokens": "آؤٹ پٹ ٹوکنز",
     "estCost": "تخمینہ شدہ لاگت",
+    "costSplit": "رپورٹ شدہ {reported} · تخمینہ شدہ {estimated}",
+    "costSplitUnverified": "رپورٹ شدہ {reported} · تخمینہ شدہ {estimated} · غیر تصدیق شدہ {unknown}",
     "infraTitle": "انفراسٹرکچر",
     "usedInPeriodTitle": "اس دور میں استعمال ہوتا ہے۔",
     "usedInPeriodHint": "اکاؤنٹس، فراہم کنندگان، API کیز اور ماڈلز جنہوں نے منتخب مدت میں کم از کم ایک درخواست کو ہینڈل کیا۔ ٹریفک کے بغیر کنکشن اور چابیاں شمار نہیں کی جاتی ہیں۔",
@@ -2582,9 +2721,9 @@
     "searchAnalyticsQueries": "تلاشیں",
     "searchAnalyticsEmptyDescription": "<code>POST /v1/search</code> کا استعمال کریں تاکہ ویب تلاشوں کی روٹنگ شروع کی جا سکے۔",
     "searchAnalyticsFreeTier": "<strong>مفت سطح دستیاب:</strong> Serper (2,500/ماہ), Brave (2,000/ماہ), Exa (1,000/ماہ), Tavily (1,000/ماہ) — کل 6,500+ مفت تلاشیں/ماہ خودکار فیل اوور کے ساتھ۔",
+    "searchAnalyticsFreeTierSummary": "یہ فراہم کنندگان مشترکہ طور پر ہر ماہ {total} تک مفت تلاش پیش کرتے ہیں۔ {list}",
     "autoRoutingNoDataAvailable": "کوئی خودکار روٹنگ تجزیات دستیاب نہیں ہیں۔ میٹرکس دیکھنے کے لیے auto/ پیشوند کا استعمال کرتے ہوئے درخواستیں کریں۔",
-    "defaultVariantLabel": "ڈیفالٹ",
-    "freeTierAvailable": "مفت سطح دستیاب ہے"
+    "defaultVariantLabel": "ڈیفالٹ"
   },
   "apiManager": {
     "tabGeneral": "عمومی",
@@ -2761,6 +2900,8 @@
     "restrictedComboCount": "{count, plural, one {# کمبو} other {# کمبوز}} تک محدود۔",
     "preservedComboRules": "{count, plural, one {# محفوظ اندراج اس کومبو فہرست میں موجود نہیں ہے (مثلاً روٹنگ کے اصول) اور اسے محفوظ شدہ حالت میں برقرار رکھا جائے گا۔} other {# محفوظ اندراجات اس کومبو فہرست میں موجود نہیں ہیں (مثلاً روٹنگ کے اصول) اور انہیں محفوظ شدہ حالت میں برقرار رکھا جائے گا۔}}",
     "preservedComboRuleHint": "محفوظ شدہ حالت میں برقرار رکھا گیا۔ یہ اندراج اوپر دی گئی فہرست میں کومبو نہیں ہے، اس لیے اسے صرف API کے ذریعے تبدیل کیا جا سکتا ہے۔",
+    "namedCombosSkipBlockedModels": "{count, plural, one {# نامی کومبو سے مستثنیٰ ہے۔} other {# نامی کمبوز سے مستثنیٰ ہیں۔}} اس کلید کے بلاک شدہ ماڈلز۔ بلاک شدہ ماڈلز کو اس پر لاگو کرنے کے لیے ایک کومبو کو ہٹا دیں۔",
+    "removeNamedCombo": "{name} ہٹا دیں۔",
     "apiManagerCustomRateLimits": "حسب ضرورت شرح کی حدیں",
     "apiManagerCustomRateLimitsDesc": "عالمی ڈیفالٹ حدود کو اوور رائیڈ کریں۔ ڈیفالٹس استعمال کرنے کے لیے خالی چھوڑ دیں۔",
     "apiManagerRateLimitRequestsPlaceholder": "درخواستیں",
@@ -2779,6 +2920,10 @@
     "keyExpiryPresetDays": "{days} دن",
     "keyExpiryEndOfDay": "دن کے اختتام تک",
     "keyExpiryEndOfDayDesc": "اس براؤزر کے ٹائم زون میں پورے دن کی میعاد اپنے آخری دن تقریباً 23:59 پر ختم ہو جاتی ہے۔ بند: بالکل N × تخلیق کے 24 گھنٹے بعد۔",
+    "mcpConnectEnabled": "MCP سے جڑیں۔",
+    "mcpConnectEnabledDesc": "صرف MCP کنکشن؛ انتظامیہ تک رسائی نہیں ہے۔",
+    "compressionReadEnabled": "CCR مواد پڑھیں",
+    "compressionReadEnabledDesc": "اس کلید کے CCR مواد کو پڑھیں؛ MCP کنکشن کو الگ سے فعال کریں۔",
     "managementAccess": "انتظامی رسائی",
     "allowedConnections": "اجازت یافتہ کنکشنز",
     "searchPlaceholder": "نام یا ٹوکن کے ذریعے تلاش کریں...",
@@ -3042,6 +3187,7 @@
     "videoDescription": "ComfyUI یا SD WebUI کے ذریعے AnimateDiff اور Stable Video Diffusion کے ساتھ ویڈیوز بنائیں۔",
     "musicDescription": "ComfyUI کے ذریعے Stable Audio Open یا MusicGen کا استعمال کرتے ہوئے موسیقی ترتیب دیں۔",
     "kinds": {
+      "llm": "LLM",
       "embedding": "ایمبیڈنگ",
       "image": "تصویر",
       "imageToText": "تصویر سے متن",
@@ -3286,6 +3432,38 @@
     "compareEmptyDescription": "نتائج تاخیر، لاگت، اور URL اوورلیپ کے ساتھ شانہ بشانہ دکھائے جائیں گے"
   },
   "cliTools": {
+    "ompRoleDefault": "طے شدہ",
+    "ompRoleDefaultDesc": "ہر اومپ چیٹ اور ایجنٹ موڑ کے لیے مین ماڈل",
+    "ompRoleSmol": "تیز (smol)",
+    "ompRoleSmolDesc": "فوری کام: آواز کا سبجینٹ، پری واک، مہارت کی تفصیل؛ فال بیک کا ارتکاب",
+    "ompRoleSlow": "سوچنا (آہستہ)",
+    "ompRoleSlowDesc": "گہری استدلال کا ماڈل (omp --slow / --model سست)",
+    "ompRolePlan": "معمار (منصوبہ)",
+    "ompRolePlanDesc": "منصوبہ بندی اور فن تعمیر (omp --plan / منصوبہ وضع)",
+    "ompRoleVision": "وژن",
+    "ompRoleVisionDesc": "منسلک تصاویر کی وضاحت کرتا ہے جب فعال ماڈل صرف ٹیکسٹ ہو۔",
+    "ompRoleTask": "ذیلی کام (ٹاسک)",
+    "ompRoleTaskDesc": "ٹاسک ٹول کے ذریعہ تیار کردہ عمومی مقصد کے ذیلی ایجنٹ",
+    "ompRoleAdvisor": "مشیر",
+    "ompRoleAdvisorDesc": "ایڈوائزر رن ٹائم جو ہر موڑ کا جائزہ لیتا ہے اور نوٹ لگاتا ہے۔",
+    "ompRoleCommit": "عزم",
+    "ompRoleCommitDesc": "omp کمٹ میسج جنریشن (واپس سمول پر آتا ہے)",
+    "ompRoleTiny": "ننھا",
+    "ompRoleTinyDesc": "سیشن کے عنوانات اور پس منظر کی درجہ بندی (وابستگی پر واپس آتی ہے، پھر smol)",
+    "ompRoleMemory": "یادداشت",
+    "ompRoleMemoryDesc": "بیک گراؤنڈ میموری ٹاسکس (omp میموری رول)",
+    "ompUnset": "سیٹ نہیں ہے (omp فال بیک)",
+    "ompOnDisk": "ڈسک پر",
+    "ompPending": "زیر التواء",
+    "ompVerified": "ڈسک پر تصدیق شدہ",
+    "ompApply": "Oh My Pi پر اپلائی کریں۔",
+    "ompConfirmApply": "{count} رول تبدیلی(s) کو {path} میں لکھیں؟ ٹائم اسٹیمپڈ بیک اپ رکھا جاتا ہے۔",
+    "ompSavedVerified": "{path} میں محفوظ کیا گیا اور ڈسک پر تصدیق شدہ ({count} کردار (زبانیں) تبدیل ہو گیا)۔ نئے اومپ سیشن نئے ماڈلز کا استعمال کرتے ہیں۔",
+    "ompSavedUnverified": "{path} میں محفوظ کیا گیا، لیکن پڑھنے کا بیک — میل نہیں کھاتا فائل کو چیک کریں۔",
+    "ompRolesWillUpdate": "{count} کردار (زبانیں) کو اپ ڈیٹ کیا جائے گا۔",
+    "ompNoModels": "منتخب کرنے کے لیے کوئی فعال OmniRoute ماڈل نہیں ہے۔ پہلے فراہم کنندہ سے رابطہ کریں۔",
+    "ompNotInstalled": "Oh My Pi config {path} پر نہیں ملی۔",
+    "ompSaveDescription": "omniroute فراہم کنندہ کو ~/ لکھتا ہے۔omp/agent/models.yml اور ~/ میں صرف OmniRoute کی ملکیت والی modelRoles اقدار۔omp/agent/config.yml (ٹائم اسٹیمپڈ بیک اپ رکھے جاتے ہیں؛ ناقابل تجزیہ فائل کو کبھی بھی اوور رائٹ نہیں کیا جاتا ہے)۔ دوسرے فراہم کنندگان کی طرف اشارہ کرنے والے کردار اچھوتے رہ جاتے ہیں۔ ایک پروجیکٹ کا اپنا .omp/config.yml اب بھی اس پروجیکٹ کے اندر ان کو اوور رائیڈ کرتا ہے۔",
     "title": "CLI ٹولز",
     "classifierCompatTitle": "خودکار اجازت کے کلاسیفائر کی مطابقت",
     "classifierCompatDescription": "Claude Code کے <code>--permission-mode auto</code> سیکیورٹی کلاسیفائر کو ایک مصنوعی اجازت کے جواب کے ساتھ شارٹ سرکٹ کریں تاکہ فال بیک راستے بند ہونے پر ناکام نہ ہوں۔ ڈیفالٹ طور پر بند ہے۔",
@@ -3304,6 +3482,8 @@
     "ccOnboardingCopied": "نقل کیا گیا",
     "ccOnboardingKeyPlaceholder": "'<آپ کا OmniRoute API کلید>'",
     "ccOnboardingWindowNote": "Claude Code کسی بھی ماڈل ID کے لیے 200K سیاق و سباق کی ونڈو فرض کرتا ہے جسے یہ نہیں پہچانتا۔ اگر کسی ماڈل کی حقیقی ونڈو مختلف ہو تو اس کے نیچے CLAUDE_CODE_AUTO_COMPACT_WINDOW شامل کریں تاکہ خودکار کمپیکشن بہت جلد نہ ہو۔",
+    "ccOnboardingWindowLabel": "آٹو کمپیکٹ ونڈو (ٹوکن، اختیاری)",
+    "ccOnboardingWindowInvalid": "0 سے اوپر کا پورا نمبر درج کریں، یا فیلڈ کو خالی چھوڑ دیں۔",
     "failedSave": "محفوظ کرنے میں ناکامی",
     "profileSyncTitle": "CLI پروفائل کی خودکار مطابقت پذیری",
     "profileSyncDescription": "فراہم کنندہ کے ماڈلز کی مطابقت پذیری کے بعد، لائیو کیٹلاگ سے CLI ٹول پروفائلز کو خودکار طور پر دوبارہ تیار کریں۔ ڈیفالٹ طور پر بند ہے — صرف پروفائل فائلیں لکھی جاتی ہیں؛ فعال/ڈیفالٹ کنفیگریشن کو کبھی تبدیل نہیں کیا جاتا۔",
@@ -3508,6 +3688,7 @@
       "hermes": "اس وقت استعمال کریں جب آپ کو فوری کاموں کے لیے ہلکا پھلکا، ٹرمینل میں براہِ راست چلنے والا AI اسسٹنٹ درکار ہو۔",
       "hermes-agent": "تب استعمال کریں جب آپ کو Hermes Agent (از Nousresearch) کی ضرورت ہو جس میں ڈیفالٹ، ڈیلیگیشن، ویژن اور معاون ماڈلز OmniRoute کے ذریعے روٹ کیے گئے ہوں۔",
       "whycodes": "تب استعمال کریں جب آپ WhyCodes کو OmniRoute کی طرف متعین ایک کثیر المقاصد خود مختار CLI ایجنٹ (TUI، نام والے ایجنٹس، میموری، swarm) کے طور پر چاہیں۔",
+      "mistral-vibe": "جب آپ Mistral Vibe CLI (`vibe` / `vibe-acp`) کو OmniRoute کے مقامی اختتامی نقطہ سے روٹ کرنا چاہتے ہیں تو استعمال کریں۔",
       "custom": "حسبِ ضرورت ٹول کے نفاذ یا عمومی OpenAI-compatible کنفیگریشنز کے لیے استعمال کریں۔"
     },
     "toolDescriptions": {
@@ -3550,9 +3731,18 @@
       "agent-deck": "Agent Deck ملٹی ایجنٹ آرکیسٹریٹر",
       "5dive": "5dive — خود میزبان کوڈنگ ایجنٹس کا بیڑا؛ ایک auth پروفائل ان سب کو OmniRoute کی طرف بھیجتی ہے",
       "whycodes": "OpenAI سے مطابقت رکھنے والے base URL کے ساتھ WhyCodes خود مختار CLI ایجنٹ",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp کوڈنگ ایجنٹ — کسٹم فراہم کنندہ بذریعہ ~/۔vibe/config.toml",
       "zed": "Zed کوڈ ایڈیٹر — OpenAI سے مطابقت رکھنے والے فراہم کنندہ کے ذریعے بلٹ اِن ایجنٹ"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: فراہم کنندہ کو اس کی اپنی کمانڈ کے ساتھ سیٹ کریں۔",
+            "desc": "Cline CLI 3.x اپنے فراہم کنندہ کو data/settings/providers.json میں رکھتا ہے ( ~/.cline کے تحت بطور ڈیفالٹ)۔ سٹارٹ اپ پر یہ پرانے globalState.json اور secrets.json صرف ان فراہم کنندگان کے لیے درآمد کرتا ہے جو providers.json کے پاس ابھی تک نہیں ہے، اس لیے اوپر کی ترتیبات اس فراہم کنندہ کو تبدیل نہیں کر سکتی ہیں جسے وہ استعمال کرتا ہے۔ فراہم کنندہ کو Cline کی اپنی فائل میں سیٹ کرنے کے لیے، اس کمانڈ کو ایک بار چلائیں۔ OMNIROUTE_API_KEY کو اپنی OmniRoute API کلید پر سیٹ کریں اور OmniRoute سے MODEL_ID ماڈل آئی ڈی سے تبدیل کریں۔"
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "اس خصوصیت کو استعمال کرنے کے لیے Cursor Pro اکاؤنٹ درکار ہے۔",
@@ -3629,6 +3819,36 @@
           "1": "بنیادی URL کو اپنے OmniRoute اینڈ پوائنٹ پر سیٹ کریں۔"
         }
       },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Oh My Pi انسٹال کریں۔",
+            "desc": "curl کے ذریعے انسٹال کریں: curl -fsSL https://omp.sh/install | sh (یا bun کے ذریعے: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API کلید"
+          },
+          "3": {
+            "title": "OmniRoute ترتیب دیں۔",
+            "desc": "چلائیں: omniroute setup-omp — omniroute فراہم کنندہ کو ~/ میں لکھتا ہے۔ ~/ میں omp/agent/models.yml اور ماڈل کے کردار۔omp/agent/config.yml."
+          },
+          "4": {
+            "title": "ماڈل منتخب کریں۔"
+          },
+          "5": {
+            "title": "سیٹ اپ کی تصدیق کریں۔",
+            "desc": "OmniRoute سے دریافت کردہ Oh My Pi ماڈلز کی فہرست بنائیں: omp models omniroute"
+          },
+          "6": {
+            "title": "دوڑو"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi ~/ سے اپنی مرضی کے مطابق OpenAI کے موافق فراہم کنندگان کو پڑھتا ہے۔omp/agent/models.yml. OmniRoute خود کو ایک فراہم کنندہ کے طور پر شامل کرتا ہے جس میں آٹو ڈسکوری — ماڈل خود بخود omp کے /model مینو میں ظاہر ہوتے ہیں۔",
+          "1": "ترتیب کے راستے: ~/.omp/agent/models.yml (فراہم کرنے والے) اور ~/.omp/agent/config.yml (ماڈل رولز)۔",
+          "2": "omp's /model picker OmniRoute's /v1/models کو ون ٹو ون کا عکس دیتا ہے (combos اور image/free-tier کیٹلاگ شامل ہیں)۔ اسے `omp models find PATTERN` کے ساتھ تنگ کریں یا `omniroute setup-omp --role ROLE=MODEL_ID` کے ساتھ پن رولز۔"
+        }
+      },
       "kiro": {
         "steps": {
           "1": {
@@ -3648,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro کے لیے Amazon اکاؤنٹ درکار ہے۔"
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "کرش انسٹال کریں۔",
+            "desc": "brew install charmbracelet/tap/crush، یا npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API کلید",
+            "desc": "کلید کو OMNIROUTE_API_KEY کے بطور ایکسپورٹ کریں۔ فراہم کنندہ بلاک اسے $OMNIROUTE_API_KEY سے تعبیر کرتا ہے، لہذا کلید crush.json سے باہر رہتی ہے۔"
+          },
+          "3": {
+            "title": "بنیاد URL",
+            "desc": "Openai-compat فراہم کنندہ اس URL /v1 کے ساتھ استعمال کرتا ہے۔"
+          },
+          "4": {
+            "title": "فراہم کنندہ لکھیں۔",
+            "desc": "اومنی روٹ سیٹ اپ کرش چلائیں۔ یہ ~/ میں omniroute نامی ایک openai-compat فراہم کنندہ شامل کرتا ہے۔config/crush/crush.json اور باقی فائل کو رکھتا ہے۔ پھر کچلنا شروع کریں اور ایک OmniRoute ماڈل چنیں۔"
+          }
+        },
+        "notes": {
+          "0": "اینتھروپک (یا پیغامات) قسم کا ایک Crush فراہم کنندہ /v1/messages کو اس کے base_url میں جوڑتا ہے، لہذا اسے /v1 کے بغیر OmniRoute روٹ URL دیں۔ ایک base_url جو /v1 پر ختم ہوتا ہے Crush کی درخواست /v1/v1/messages کرتا ہے، جو OmniRoute بھی کام کرتا ہے۔ Openai-compat فراہم کنندہ جو سیٹ اپ-کرش لکھتا ہے keeps /v1."
         }
       },
       "windsurf": {
@@ -3828,6 +4071,9 @@
     "useDefaultKey": "OmniRoute ڈیفالٹ کلید کا استعمال کریں",
     "mainModelAria": "مرکزی ماڈل",
     "manualConfigTitle": "Grok Build دستی ترتیبات",
+    "mistralVibeInstallHint": "ڈائریکٹ اپلائی کے لیے اس کمپیوٹر پر Mistral Vibe CLI (`vibe` / `vibe-acp`) کی ضرورت ہے۔ دستی ترتیب دستیاب رہتی ہے۔",
+    "mistralVibeManualConfigTitle": "Mistral وائب دستی تشکیل",
+    "mistralVibeApiKeyMissing": "config.toml پوائنٹس OmniRoute پر، لیکن {envPath} میں کوئی OMNIROUTE_API_KEY نہیں ہے، لہذا CLI تصدیق نہیں کر سکتا۔ بیک اپ میں صرف config.toml ہوتا ہے، کلید کبھی نہیں۔ کلید کو دوبارہ لکھنے کے لیے اپلائی پر کلک کریں۔",
     "removeMapping": "میپنگ ہٹائیں"
   },
   "modelCatalog": {
@@ -4623,6 +4869,8 @@
     "builderLegacyEntry": "لیگیسی اندراج",
     "builderStaleModel": "لائیو کیٹلاگ میں نہیں ہے",
     "builderHiddenModel": "پوشیدہ",
+    "builderBatchOnlyModel": "صرف بیچ",
+    "builderBatchOnlyModelHint": "صرف بیچ ماڈل: چیٹ کی درخواستوں کے لیے روٹیبل نہیں ہے۔",
     "reviewName": "نام",
     "reviewStrategy": "حکمتِ عملی",
     "reviewSteps": "مراحل",
@@ -5506,7 +5754,11 @@
       "cleanupSuccess": "{count} پوائنٹ(s) ہٹا دیے گئے",
       "cleanupFailed": "صفائی ناکام رہی",
       "hostLabel": "میزبان",
-      "collectionLabel": "اجتماع"
+      "collectionLabel": "اجتماع",
+      "searchTestRequired": "فعال کرنے سے پہلے ایک کامیاب سرچ ٹیسٹ چلائیں۔ یہ سرایت کرنے والے ماڈل اور مجموعہ کے طول و عرض کی توثیق کرتا ہے۔",
+      "collectionCompatible": "مجموعہ <strong>{vectorSize}</strong>-dimension ویکٹر کے ساتھ مطابقت رکھتا ہے۔ تشکیل شدہ ماڈل کو ایک ہی جہت پیدا کرنا چاہئے۔",
+      "collectionVectorName": "ویکٹر کا نام: {vectorName}",
+      "collectionMissing": "مجموعہ ابھی تک موجود نہیں ہے۔ یہ توثیق شدہ ماڈل کا استعمال کرتے ہوئے پہلی تحریر پر بنایا جائے گا۔"
     },
     "rerank": {
       "enableLabel": "Rerank فعال کریں",
@@ -6432,6 +6684,8 @@
     "modelsNoLongerListed": "{count, plural, one {# ماڈل اب فراہم کنندہ کی فہرست میں شامل نہیں ہے} other {# ماڈلز اب فراہم کنندہ کی فہرست میں شامل نہیں ہیں}}",
     "noNewModelsToImport": "درآمد کرنے کے لیے کوئی نیا ماڈل نہیں — تمام ماڈلز پہلے ہی رجسٹری یا حسبِ ضرورت ماڈلز کی فہرست میں موجود ہیں",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "لائیو کیٹلاگ میں نہیں۔",
+    "liveCatalogMissingHint": "فراہم کنندہ کی لائیو ماڈل کی فہرست میں اب یہ ماڈل شامل نہیں ہے، اس لیے اس کی درخواستیں مسترد کر دی جاتی ہیں۔",
     "discoveryDegradedStatus": "ماڈل دریافت ناکام {time}",
     "skippingExistingModels": "پہلے سے موجود {count} ماڈلز چھوڑے جا رہے ہیں",
     "autoSync": "خودکار مطابقت پذیری",
@@ -6633,6 +6887,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "حسبِ ضرورت ماڈلز",
     "customModelsHint": "وہ ماڈل IDs شامل کریں جو ڈیفالٹ فہرست میں نہیں ہیں۔ یہ روٹنگ کے لیے دستیاب ہوں گے۔",
+    "discoveredModel": "دریافت کیا۔",
+    "discoveredModelHint": "فراہم کنندہ کے ماڈل کی فہرست سے درآمد شدہ، آپ کے ذریعہ ٹائپ نہیں کیا گیا۔",
     "normalizeToolCallIdLabel": "ٹول کال IDs کو 9 حروف پر معیاری بنائیں (مثلاً Mistral)",
     "preserveDeveloperRoleLabel": "OpenAI Responses کا developer کردار برقرار رکھیں (اسے system سے میپ نہ کریں)",
     "compatAdjustmentsTitle": "مطابقت",
@@ -6782,6 +7038,7 @@
     "check": "جانچیں",
     "valid": "درست",
     "invalid": "غلط",
+    "localOnly": "صرف مقامی",
     "creating": "بنایا جا رہا ہے...",
     "validationChecksAnthropicCompatible": "توثیق API کلید کی تصدیق کر کے {provider} کو جانچتی ہے۔",
     "validationChecksOpenAiCompatible": "توثیق آپ کے بنیادی URL پر /models کے ذریعے {provider} کو جانچتی ہے۔",
@@ -6817,6 +7074,43 @@
     "exportClaudeAuthFile": "تصدیق برآمد کریں۔",
     "importClaudeAuth": "توثیق درآمد کریں۔",
     "importAgyAuth": "توثیق درآمد کریں۔",
+    "importMistralVibeAuth": "توثیق درآمد کریں۔",
+    "mistralVibeSectionTitle": "Mistral وائب ٹرانسپورٹ اور رن ٹائم",
+    "mistralVibePlanBadge": "منصوبہ: {planType}",
+    "mistralVibeTransportLabel": "ٹرانسپورٹ موڈ",
+    "mistralVibeTransportAcp": "ACP harness (vibe-acp — تجویز کردہ)",
+    "mistralVibeTransportHttp": "براہ راست HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Mistral کا آفیشل vibe-acp stdio ہارنس چلاتا ہے تاکہ درخواستیں آپ کے Vibe سبسکرپشن بجٹ میں شمار ہوں۔",
+    "mistralVibeTransportHintHttp": "براہ راست /v1/chat/completions کی درخواستیں api.mistral.ai کو بھیجتا ہے (api_budget کے خلاف بل جب تک Vibe انتساب فعال نہ ہو)۔",
+    "mistralVibeAcpTextOnlyNotice": "امیج ان پٹ اور ٹول کالنگ صرف ڈائریکٹ HTTP پر کام کرتی ہے۔ ACP ہارنس کو ایک ٹیکسٹ پرامپٹ ملتا ہے، لہذا OmniRoute درخواست سے تصاویر اور ٹولز کو چھوڑ دیتا ہے، اس نے کیا کیا تھا، اور اس فراہم کنندہ کے لیے کسی بھی صلاحیت کی فہرست نہیں دیتا ہے جب کہ کنکشن ACP استعمال کرتا ہے۔",
+    "mistralVibeRuntimeReady": "vibe-acp تیار ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp بائنری کا پتہ PATH یا ڈیفالٹ انسٹال پاتھ پر نہیں ملا۔ Mistral-vibe انسٹال کریں، یا کسی اور مقام کے لیے سرور پر VIBE_ACP_BIN سیٹ کریں۔",
+    "mistralVibeAcpBinaryLabel": "ACP بائنری اوور رائڈ",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (خودکار پتہ چلا)",
+    "mistralVibeHomeLabel": "VIBE_HOME اوور رائڈ",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "سٹیمپ metadata.call_source = vibe_code (آپٹ ان)",
+    "mistralVibeCallSourceHint": "صرف HTTP موڈ میں لاگو ہوتا ہے جب دونوں MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED آن ہوتے ہیں اور whoami رپورٹ_type = چیٹ کرتے ہیں۔",
+    "mistralVibeCallSourceFlagOffNotice": "عالمی فیچر فلیگ MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED فی الحال اس OmniRoute مثال پر غیر فعال ہے، لہذا HTTP call_source ٹیگنگ بند رہے گی۔",
+    "mistralVibeImportTitle": "Mistral Vibe Auth درآمد کریں۔",
+    "mistralVibeImportDescription": "اپنی Mistral Vibe CLI کلید <envPath>$VIBE_HOME/.env</envPath> سے درآمد کریں یا console.mistral.ai سے Vibe API کلید چسپاں کریں۔",
+    "mistralVibeTabAutoDetect": "1-مقامی CLI پر کلک کریں۔",
+    "mistralVibeTabUpload": "اپ لوڈ کریں .env",
+    "mistralVibeTabPaste": "پیسٹ کلید / .env",
+    "mistralVibeLocalEnvFound": "{envPath} میں MISTRAL_API_KEY ملا۔",
+    "mistralVibeLocalEnvMissing": "{envPath} پر کوئی MISTRAL_API_KEY نہیں ملا۔",
+    "mistralVibeAutoImportButton": "مقامی CLI سے درآمد کریں۔",
+    "mistralVibeAutoImportFailed": "Mistral Vibe اسناد کو خودکار درآمد کرنے میں ناکام",
+    "mistralVibeAutoImportSuccess": "مقامی CLI سے درآمد شدہ Mistral Vibe اسناد",
+    "mistralVibeUploadLabel": ".env فائل اپ لوڈ کریں۔",
+    "mistralVibePasteLabel": "MISTRAL_API_KEY یا .env مواد چسپاں کریں۔",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... یا خام کلید",
+    "mistralVibeInvalidInput": "ایک درست MISTRAL_API_KEY قدر نہیں مل سکی۔",
+    "mistralVibeValidKeyDetected": "درست Mistral Vibe کلید کا پتہ چلا۔",
+    "mistralVibeImportFailed": "Mistral Vibe کلید درآمد کرنے میں ناکام",
+    "mistralVibeImportSuccess": "Mistral Vibe کنکشن کامیابی کے ساتھ درآمد ہو گیا۔",
+    "mistralVibeSaving": "محفوظ ہو رہا ہے…",
+    "mistralVibeSaveConnection": "کنکشن محفوظ کریں۔",
     "agyImportTitle": "Antigravity کو جوڑیں (Google Cloud Code)",
     "agyImportTabLocal": "1-مقامی CLI پر کلک کریں۔",
     "agyImportTabSingle": "فائل / پیسٹ ٹوکن",
@@ -7061,6 +7355,10 @@
     "requireUserLastMessageLabel": "بات چیت کو صارف کے پیغام کے ساتھ ختم کرنے کی ضرورت ہے۔",
     "strictChatHistoryDescription": "سخت قواعد نافذ کرنے والے OpenAI سے ہم آہنگ فراہم کنندگان کو بھیجنے سے پہلے ٹول کالز کے ٹوٹے ہوئے سلسلے درست کرتا ہے اور اسسٹنٹ کے لگاتار پیغامات کو یکجا کرتا ہے۔",
     "strictChatHistoryLabel": "سخت قواعد کے لیے چیٹ کی تاریخ کی مرمت",
+    "cacheControlPassthroughLabel": "کیشے کنٹرول پاس تھرو",
+    "cacheControlPassthroughHint": "کلائنٹ کیش_کنٹرول مارکر کو اوپن اے آئی فارمیٹ کی درخواستوں میں اپ اسٹریم میں رکھیں جو انہیں قبول کرتے ہیں، جیسے کہ LiteLLM یا Anthropic-compatible proxies۔",
+    "cacheControlPassthroughDefault": "ڈیفالٹ (آف)",
+    "cacheControlPassthroughOpenAIFormat": "اوپنائی فارمیٹ",
     "bulkPasteAdded": "{count, plural, one {1 کلید شامل کی گئی} other {# کلیدیں شامل کی گئیں}}",
     "bulkPasteDuplicatesIgnored": "{count, plural, one {1 تکراری کلید چھوڑ دی گئی} other {# تکراری کلیدیں چھوڑ دی گئیں}}",
     "bulkPasteHint": "ہر سطر میں ایک API کلید چسپاں کریں۔ خالی سطروں کو نظر انداز کیا جاتا ہے اور تکراری کلیدیں چھوڑ دی جاتی ہیں۔",
@@ -7471,6 +7769,9 @@
       "ant-ling": "Ant Ling API کنسول پر رجسٹر کریں اور ایک API کلید بنائیں (https://chat.ant-ling.com/open)، پھر اسے یہاں پیسٹ کریں۔ OmniRoute چیٹ ٹریفک کو https://api.ant-ling.com/v1/chat/completions پر روٹ کرتا ہے؛ فراہم کنندہ OpenAI کے ساتھ ہم آہنگ ہے اور ایک Anthropic کے ہم آہنگ سطح کو بھی ظاہر کرتا ہے۔",
       "api-airforce": "اپنی API کلید https://panel.api.airforce سے حاصل کریں — OpenAI سے مطابقت رکھنے والا اینڈ پوائنٹ https://api.airforce/v1 پر ہے",
       "arcee-ai": "arcee.ai پر API کلید حاصل کریں",
+      "ashna": "https://app.ashna.ai (اکاؤنٹ → API) پر ایک API کلید بنائیں، پھر اسے یہاں چسپاں کریں۔ OmniRoute روٹس چیٹ ٹریفک کو https://api.ashna.ai/v1/api/chat/completions; پر میزبان بھی بولتا ہے Anthropic Messages اور OpenAI جوابات، اور لائیو/ماڈلز کیٹلاگ (~ 88 ids) اپ اسٹریم سے دریافت ہوتا ہے۔",
+      "gapgpt": "https://gapgpt.app پر ایک API کی خریدیں (فارسی اسٹور فرنٹ؛ منٹوں میں کیز)، پھر اسے یہاں چسپاں کریں۔ OmniRoute روٹس چیٹ ٹریفک کو https://api.gapgpt.app/v1/chat/completions; پر ~ 129-id لائیو کیٹلاگ اپ اسٹریم سے دریافت ہوا ہے۔ ایرانی میزبان ریلے — ایران سے قابل استعمال ہے جہاں براہ راست OpenAI/Anthropic رسائی مسدود ہے۔",
+      "hooshyar": "ایران کی میزبانی میں اوپن اے آئی سے ہم آہنگ گیٹ وے۔ کلیدیں سروس آپریٹر کی https://wqai.morvism.ir/v1/chat/completions; سے جاری کی جاتی ہیں (تحریر کے وقت کوئی پبلک سیلف سروس سائن اپ دستاویز نہیں کیا جاتا ہے) اور جاری کردہ ٹوکنز کی میعاد ختم ہوتی ہے، لہذا جب کالز 402 واپس آئیں تو تجدید کریں OmniRoute",
       "azure-ai": "Foundry ماڈلز کے طور پر ڈیپلائمنٹ کے ناموں کے ساتھ OpenAI v1 سرفیس کا استعمال کرتا ہے۔ OmniRoute روٹ ریسورس URLs کو v1 چیٹ اور /models اینڈ پوائنٹس پر نارملائز کرتا ہے۔",
       "azure-openai": "اپنی Azure OpenAI API کلید استعمال کریں۔ بیس URL آپ کا ریسورس اینڈ پوائنٹ ہونا چاہیے، مثال کے طور پر https://my-resource.openai.azure.com۔",
       "bai": "b.ai OpenAI سے مطابقت رکھنے والے LLM گیٹ وے کے لیے Bearer API کلید (TheB.AI سے مختلف)۔ https://docs.b.ai پر ایک کلید بنائیں، پھر OpenAI سے مطابقت رکھنے والے بیس URL کے طور پر https://api.b.ai/v1 استعمال کریں۔",
@@ -7658,6 +7959,7 @@
       "codex": "OpenAI Codex کو موجودہ OAuth فلو سے منسلک کریں۔",
       "qwen": "Qwen Code کو موجودہ OAuth فلو سے منسلک کریں۔",
       "github-models": "github.com/settings/tokens پر 'models: read' اسکوپ کے ساتھ ایک GitHub PAT بنائیں",
+      "mistral-vibe": "Mistral Vibe CLI براؤزر PKCE سائن ان کے ذریعے مربوط کریں، اپنے مقامی ~/ کو درآمد کریں۔vibe/.env کلید، یا Vibe API کلید چسپاں کریں۔",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} فراہم کنندہ کے مقامی ماڈل IDs کو قبول کرتا ہے۔ /ماڈلز سے درآمد کریں یا روٹنگ کے لیے حسب ضرورت IDs شامل کریں۔",
@@ -7908,7 +8210,21 @@
     "customJsonFieldInvalidJson": "فیلڈ {name} میں درست JSON ہونا چاہیے۔",
     "customJsonTemplateInvalidJson": "درخواست کا سانچہ درست JSON ہونا چاہیے۔",
     "customJsonConfigInvalid": "حسب ضرورت JSON ترتیب غلط ہے: {detail}",
-    "customJsonFieldsModeUnavailable": "یہ سانچہ طے شدہ model اور messages فیلڈز نہیں بھیجتا؛ اسے مکمل JSON کے طور پر ترمیم کرتے رہیں۔"
+    "customJsonFieldsModeUnavailable": "یہ سانچہ طے شدہ model اور messages فیلڈز نہیں بھیجتا؛ اسے مکمل JSON کے طور پر ترمیم کرتے رہیں۔",
+    "rosebudPanel": {
+      "title": "روزبڈ سبسکرپشن",
+      "description": "ہر اکاؤنٹ کو ایک بار اجازت دیں۔ تصاویر، آواز یا ویڈیو بنانے سے اس اکاؤنٹ کے موجودہ روز بڈ کریڈٹس خرچ ہوتے ہیں۔",
+      "connect": "روز بڈ اکاؤنٹ کو جوڑیں۔",
+      "approve": "روز بڈ پر منظور کریں۔",
+      "checkAccount": "اجازت اور کریڈٹ چیک کریں۔",
+      "reauthorize": "دوبارہ اختیار کرنا",
+      "refreshModels": "ماڈلز کو ریفریش کریں۔",
+      "defaultAccountName": "روز بڈ اکاؤنٹ",
+      "balanceUnavailable": "دستیاب نہیں",
+      "accountStatus": "{status}: {account} — {balance} کریڈٹس",
+      "modelsDiscovered": "{count} ماڈلز دریافت قیمتیں روز بڈ کریڈٹ میں ہیں۔",
+      "requestFailed": "اس درخواست کو مکمل کرنے سے قاصر۔ Rosebud کی اجازت OmniRoute سرور پر چلتی ہے اور اسے مقامی یا LAN رسائی کی ضرورت ہوتی ہے۔"
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8429,6 +8745,7 @@
     "vercelRelayTokenHint": "ٹوکن صرف تعیناتی کے دوران استعمال ہوتا ہے — کبھی محفوظ نہیں کیا جاتا۔",
     "denoRelayTokenRequired": "Deno Deploy ٹوکن درکار ہے",
     "denoRelayOrgDomainRequired": "تنظیم کا ڈومین درکار ہے",
+    "denoRelaySuccess": "ڈینو ریلے تعینات",
     "denoRelayDeployFailed": "Deno Deploy ناکام ہو گیا",
     "denoRelayTokenHint": "console.deno.com → Organization → Settings → Organization Tokens سے تنظیم کا ٹوکن (سابقہ ddo_)۔ تعیناتی کے لیے ایک بار استعمال ہوتا ہے اور کبھی محفوظ نہیں کیا جاتا۔",
     "denoRelayOrgDomainHint": "آپ کی Deno Deploy تنظیم کا ڈیفالٹ ڈومین (مثال کے طور پر acme.deno.net)۔ ریلے تک رسائی https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net پر ممکن ہوگی۔",
@@ -9704,6 +10021,13 @@
         "CLIENT_API": "کلائنٹ API",
         "PUBLIC": "پبلک"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "صرف لوپ بیک راستے۔ سپون چائلڈ پروسیس؛ انہیں غیر مقامی ٹریفک کے سامنے لانا ایک معروف CVE کلاس (GHSA-fhh6-4qxv-rpqj) ہے۔ کچھ اندراجات مینیج اسکوپ (کِل-سوئچ گیٹڈ) کے ذریعے بائی پاس کے قابل ہیں۔",
+        "ALWAYS_PROTECTED": "تصدیق غیر مشروط طور پر درکار ہے، چاہے requireLogin= غلط ہو۔ تباہ کن / ناقابل واپسی آپریشنز (شٹ ڈاؤن، ڈیٹا بیس کی ترتیبات) کا احاطہ کرتا ہے۔",
+        "MANAGEMENT": "/api/* ایڈمن اینڈ پوائنٹس کے لیے ڈیفالٹ ٹائر۔ تصدیق درکار ہے جب تک کہ requireLogin= غلط نہ ہو۔ PATCHes کو چھونے والی سیکیورٹی کو متاثر کرنے والی کلیدوں کو currentPassword دوبارہ تصنیف کی ضرورت ہوتی ہے۔",
+        "CLIENT_API": "کلائنٹ کا سامنا کرنے والا تخمینہ APIs۔ بیئرر API کیز کو قبول کریں۔ ڈیش بورڈ سیشنز کے ذریعے گیٹ نہیں کیا گیا۔",
+        "PUBLIC": "غیر مستند راستے: صحت کی تحقیقات، عوامی اثاثے، آن بورڈنگ بوٹسٹریپ۔"
+      },
       "bypass": {
         "section": "مینج اسکوپ بائی پاس",
         "kill_switch": {
@@ -10058,9 +10382,11 @@
     "qdrantCollection": "اجتماع",
     "catalogVisibilityHint": "چھپے ہوئے ماڈل ID کو انہی رسائی اجازتوں کے ساتھ اب بھی کال کیا جا سکتا ہے۔",
     "exposeCombosOnly": "/v1/models میں صرف کومبوز درج کریں",
+    "exposeCombosOnlyDesc": "جو کلائنٹس ماڈلز خودکار طور پر دریافت کرتے ہیں وہ خام پرووائیڈر ماڈلز کے بجائے آپ کے کومبوز (اور اگر چھپائے نہ گئے ہوں تو auto/*) دیکھیں گے۔ واضح provider/model IDs بدستور روٹ ہوتی رہیں گی۔",
     "leanCatalog": "/v1/ماڈلز میں لین کیٹلاگ",
     "leanCatalogDesc": "کلین لسٹ کے لیے ایک سوئچ: آٹو/ چھپاتا ہے* , no-think/* اور effort-sffix ids (-low/-medium/-high) اور ہر ماڈل کو اس کے کینونیکل فراہم کنندہ کے سابقہ کے تحت ایک بار درج کرتا ہے۔ آپ کے اپنے کمبوس رہیں۔ پوشیدہ آئی ڈیز واضح طور پر بھیجے جانے پر روٹنگ کرتی رہتی ہیں۔",
-    "exposeCombosOnlyDesc": "جو کلائنٹس ماڈلز خودکار طور پر دریافت کرتے ہیں وہ خام پرووائیڈر ماڈلز کے بجائے آپ کے کومبوز (اور اگر چھپائے نہ گئے ہوں تو auto/*) دیکھیں گے۔ واضح provider/model IDs بدستور روٹ ہوتی رہیں گی۔",
+    "catalogProviderInName": "فراہم کنندہ کو ماڈل کے ناموں میں دکھائیں۔",
+    "catalogProviderInNameDesc": "/v1/models میں ہر ماڈل کا نام اس فراہم کنندہ کے ساتھ ختم کرتا ہے جو اسے پیش کرتا ہے، مثال کے طور پر \"Claude Haiku 5.5 · OpenRouter\"۔ ان کلائنٹس کی مدد کرتا ہے جو صرف نام دکھاتے ہیں۔ آئی ڈیز اور روٹنگ میں کوئی تبدیلی نہیں ہے۔",
     "catalogScopeTitle": "Models API کی فہرست",
     "catalogScopeDesc": "یہ کلید GET /v1/models میں کیا ظاہر کرتی ہے۔ فہرست محدود کرنے سے کبھی بھی اس بات پر اثر نہیں پڑتا کہ کلید کن ماڈلز کو کال کر سکتی ہے۔",
     "catalogScopeAll": "دونوں",
@@ -10114,6 +10440,11 @@
     "semanticCacheDefaultUrl": "طے شدہ URL",
     "semanticCacheModelDimensions": "{name} ({count, number} ابعاد)",
     "semanticCacheDimensions": "ابعاد: {count, number}",
+    "semanticCacheEmbeddingDimension": "ایمبیڈنگ ڈائمینشن",
+    "semanticCacheEmbeddingDimensionHint": "آپ کے سرایت کرنے والے ماڈل کے ذریعہ ویکٹر کا سائز واپس کیا گیا۔ یہ بالکل مماثل ہونا چاہئے؛ کنکشن ٹیسٹ حقیقی سائز کی اطلاع دیتا ہے۔",
+    "semanticCacheDimensionEnvHint": "OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION کے ذریعے اوور رائیڈڈ: رن ٹائم {count, number} طول و عرض کا استعمال کرتا ہے۔ اس میں ترمیم کرنے کے لیے ماحولیاتی متغیر کو تبدیل کریں۔",
+    "semanticCacheDimensionDetected": "کنکشن ٹیسٹ کی طرف سے پتہ چلا {count, number} طول و عرض کا استعمال کرتے ہوئے.",
+    "semanticCacheDimensionMismatch": "اختتامی نقطہ نے {detected, number} طول و عرض کو لوٹا دیا لیکن {configured, number} ترتیب دیا گیا ہے۔ ترتیب شدہ قدر رکھی گئی تھی۔ خالی ویکٹر میچوں سے بچنے کے لیے اسے {detected, number} پر سیٹ کریں۔",
     "semanticCacheMaxTokens": "زیادہ سے زیادہ ٹوکن: {count, number}",
     "semanticCacheInputTypes": "ان پٹ: {types}",
     "semanticCacheHideAdvanced": "اینڈپوائنٹ کی جدید تبدیلیاں چھپائیں",
@@ -10704,6 +11035,8 @@
     "installing": "انسٹال ہو رہا ہے…",
     "autoStart": "خودکار آغاز",
     "autoStartDescription": "OmniRoute شروع ہونے پر {name} کو خودکار طور پر لانچ کریں",
+    "autoRestartAdopted": "اپنایا ہوا عمل خودکار طور پر دوبارہ شروع کریں۔",
+    "autoRestartAdoptedDescription": "اگر یہ سروس پہلے سے چلتی ہوئی پائی جاتی ہے (تازہ شروع کرنے کی بجائے اپنایا گیا ہے)، تو اسے خود بخود ختم کر کے دوبارہ شروع کریں تاکہ لاگز کو پکڑا جا سکے۔ بطور ڈیفالٹ آف۔",
     "apiKey": "API کلید",
     "apiKeyDescription": "{name} کے ساتھ تصدیق کے لیے OmniRoute کی طرف سے استعمال ہونے والی کلید",
     "keyRotated": "کلید تبدیل کر دی گئی — نئی کلید لاگو کرنے کے لیے {name} کو دوبارہ شروع کیا گیا",
@@ -11385,6 +11718,10 @@
     "purchaseOauthFree": "OAuth مفت",
     "purchaseApiKey": "API کلید",
     "creditsLabel": "کریڈٹس",
+    "claudeMonthlySpendRemaining": "ماہانہ خرچ باقی ہے۔",
+    "claudeMonthlySpendUnavailable": "اطلاع نہیں دی گئی۔",
+    "claudeMonthlySpendUnavailableReason": "رپورٹ شدہ ماہانہ کیپ اور استعمال شدہ رقم کی ضرورت ہے۔",
+    "openClaudeUsageSettings": "کلاڈ کے استعمال کی ترتیبات کھولیں۔",
     "aiCreditsUsed": "{count} AI Credits استعمال ہوئے",
     "creditBalanceHint": "باقی ماندہ بیلنس",
     "unlimitedLabel": "لامحدود",
@@ -11394,6 +11731,7 @@
     "editCutoffs": "کٹ آف میں ترمیم کریں۔",
     "forceRefresh": "ابھی ریفریش کریں۔",
     "resetCreditsLabel": "کریڈٹس ری سیٹ کریں",
+    "resetCreditsAwaitingRefresh": "ریفریش کا انتظار ہے۔",
     "redeemResetCredit": "ری سیٹ ریڈیم کریں",
     "manageResetCredits": "کریڈٹس دیکھیں",
     "viewResetCredits": "ری سیٹ کریڈٹس دیکھیں",
@@ -12314,8 +12652,10 @@
     "privacyDataApiKeysDesc": "AI فراہم کنندگان کے ساتھ تصدیق کے لیے مرموز کر کے مقامی طور پر محفوظ کیا جاتا ہے",
     "privacyDataUsageLogsDesc": "درخواستوں کی تعداد، ٹوکن کا استعمال، ماڈلز کے نام، ٹائم اسٹیمپس، اور جوابی اوقات",
     "privacyDataApplicationSettingsDesc": "تھیم کی ترجیحات، روٹنگ کی حکمت عملی، اور کومبو کنفیگریشنز",
+    "privacyDataRadarStar": "<strong>ریڈار اسٹار انلاک</strong>، صرف اس صورت میں جب آپ نے غیر مقفل کیا: آپ کا GitHub صارف نام، پاس، اور GitHub کی اجازت، لہذا OmniRoute آپ سے دوبارہ پوچھے بغیر پاس کی میعاد ختم ہونے سے تقریباً 7 دن پہلے تجدید کر سکتا ہے۔ پاس اور اجازت نامے کو فراہم کنندہ کی اسناد کی طرح ہی انکرپٹ کیا گیا ہے۔",
     "privacySection3Title": "3. کوئی ٹیلی میٹری نہیں",
     "privacySection3Text": "OmniRoute ٹیلی میٹری، تجزیاتی ڈیٹا، یا کریش رپورٹس جمع نہیں کرتا۔ کوئی ڈیٹا ہمیں یا کسی تیسرے فریق کو نہیں بھیجا جاتا۔ آپ کے استعمال کے انداز، API کالز، اور کنفیگریشنز مکمل طور پر نجی رہتے ہیں۔",
+    "privacyRadarStarSent": "<strong>ریڈار اسٹار انلاک (صرف اس صورت میں جب آپ انلاک کرنے کا انتخاب کرتے ہیں)۔</strong> ریڈار لائیو فیڈز بھیجنے سے پہلے OmniRoute ریپوزٹری پر GitHub سٹار مانگ سکتا ہے۔ اگر آپ انلاک کرنے کا انتخاب کرتے ہیں، تو OmniRoute آپ سے github.com پر اجازت دینے کو کہتا ہے۔ یہ کسی اضافی اجازت کی درخواست نہیں کرتا ہے (کوئی OAuth اسکوپ نہیں)، لہذا اجازت صرف عوامی معلومات تک پڑھنے کی رسائی فراہم کرتی ہے۔ OmniRoute آپ کا ستارہ چیک کرنے کے لیے ایک بار radar.omniroute.online کو اجازت بھیجتا ہے۔ ہمارا سرور اسے GitHub سے آپ کے اکاؤنٹ ID، آپ کا صارف نام اور آیا آپ نے ذخیرے پر ستارہ لگایا ہے، اور پھر اسے رد کرنے کے لیے استعمال کرتا ہے: ہمارا سافٹ ویئر اسے اسٹور یا لاگ نہیں کرتا ہے۔ اگر آپ نے ستارہ لگایا ہے، تو ہمارا سرور ایک دستخط شدہ پاس واپس کرتا ہے جس میں آپ کا GitHub اکاؤنٹ ID اور صارف نام، ذخیرہ خانہ، اور اس کے جاری ہونے اور ختم ہونے کا وقت ہوتا ہے۔ ایک پاس 30 دنوں کے لیے کارآمد ہے۔ ہمارا سرور اس کی کوئی کاپی نہیں رکھتا ہے۔ آپ کا OmniRoute ہر ریڈار فیڈ کی درخواست کے ساتھ درخواست کے ہیڈر میں پاس بھیجتا ہے، اور ہمارا سافٹ ویئر اسے ریکارڈ نہیں کرتا ہے۔ ہمارا ہوسٹنگ فراہم کنندہ، Vercel، 1 دن تک معیاری درخواست لاگز (درخواست کا طریقہ، راستہ، استفسار کے پیرامیٹرز، اسٹیٹس کوڈ، وقت، صارف ایجنٹ اور علاقہ) رکھتا ہے۔ نہ تو اجازت اور نہ ہی پاس ان لاگز کا حصہ ہے۔ Vercel اپنی ذاتی رازداری کی پالیسی کے تحت سروس کی فراہمی اور حفاظت کے لیے آپ کے IP ایڈریس پر کارروائی بھی کر سکتا ہے۔ GitHub اپنے ذاتی رازداری کے بیان کے تحت اجازت پر کارروائی کرتا ہے۔",
     "privacySection4Title": "4. فریق ثالث کے AI فراہم کنندگان",
     "privacySection4Text": "جب آپ OmniRoute کے ذریعے API کالز کرتے ہیں تو آپ کی درخواستیں آپ کے کنفیگر کردہ AI فراہم کنندگان کو بھیج دی جاتی ہیں (مثلاً: OpenAI، Anthropic، Google)۔ ان فراہم کنندگان کی اپنی رازداری کی پالیسیاں ہیں جو یہ طے کرتی ہیں کہ وہ آپ کے ڈیٹا کو کس طرح سنبھالتے ہیں۔ براہ کرم ان کا جائزہ لیں:",
     "privacyOpenAiPolicy": "OpenAI کی رازداری کی پالیسی",
@@ -12328,6 +12668,7 @@
     "privacySection7Title": "7. آپ کے حقوق",
     "privacySection7TextStart": "چونکہ تمام ڈیٹا مقامی طور پر محفوظ ہوتا ہے، اس لیے آپ کو مکمل اختیار حاصل ہے۔ آپ کسی بھی وقت",
     "privacySection7TextEnd": "ڈائریکٹری کو حذف کر کے یا ڈیش بورڈ میں ڈیٹابیس بیک اپ اور بحالی کی خصوصیات استعمال کر کے اپنا ڈیٹا مٹا سکتے ہیں۔",
+    "privacyRadarStarForget": "ریڈار کو آف کرنا، یا <code>omniroute ریڈار سٹار --forget</code> چلانے سے، آپ کی مشین سے صارف نام، پاس اور GitHub کی اجازت حذف ہو جاتی ہے۔ GitHub پر بھی اجازت کو منسوخ کرنے کے لیے، اسے ایپلی کیشنز کے تحت اپنی GitHub سیٹنگ میں ہٹا دیں۔",
     "termsSection1Title": "1. جائزہ",
     "termsSection1Text": "OmniRoute ایک لوکل فرسٹ AI API پراکسی راؤٹر ہے جو مکمل طور پر آپ کی مشین پر چلتا ہے۔ یہ لوڈ بیلنسنگ، فیل اوور اور استعمال کی ٹریکنگ کے ساتھ درخواستوں کو متعدد AI فراہم کنندگان تک پہنچاتا ہے۔",
     "termsSection2Title": "2. صارف کی ذمہ داریاں",
@@ -12720,6 +13061,7 @@
     "errorClearSavedProxy": "محفوظ کردہ پراکسی صاف کرنے میں ناکامی ہوئی",
     "errorSaveProxy": "پراکسی کنفیگریشن محفوظ نہیں ہو سکی",
     "errorClearProxy": "پراکسی کنفیگریشن صاف نہیں کی جا سکی",
+    "errorRedactedCredentials": "محفوظ کردہ صارف نام اور پاس ورڈ چھپے ہوئے ہیں۔ اس پراکسی کو جانچنے یا محفوظ کرنے کے لیے انہیں دوبارہ درج کریں۔",
     "errorSocks5Hidden": "SOCKS5 کنفیگر کیا گیا ہے لیکن NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false کی وجہ سے پوشیدہ ہے۔"
   },
   "oauthModal": {
@@ -12830,7 +13172,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "ٹوکن ریفریش کریں۔",
     "antigravityRefreshTokenDescription": "Antigravity کے لیے اپنا Google OAuth ریفریش ٹوکن چسپاں کریں۔ OmniRoute محفوظ کرنے سے پہلے اس کی تصدیق اور تبادلہ کرتا ہے۔",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "CLIMistral vibe/.envAPI ~MISTRAL_API_KEY → → OmniRoute محفوظ کرنے سے پہلے Mistral کے whoami endpoint کے خلاف اس کی تصدیق کرتا ہے۔",
+    "mistralVibeTokenPlaceholder": "MISTRAL_API_KEY چسپاں کریں..."
   },
   "cursorAuthModal": {
     "title": "Connect Cursor IDE",
@@ -13137,6 +13481,10 @@
     "thinking": "سوچ",
     "effort": "کوشش",
     "effortDefault": "ڈیفالٹ",
+    "persistentMode": "مستقل موڈ (24 گھنٹے)",
+    "persistentModeHint": "24 گھنٹے تک توسیع شدہ خود مختار استدلال؛ مقررہ کوشش کو غیر فعال کرتا ہے اور استعمال میں اضافہ کرتا ہے۔",
+    "persistentModeStatus": "مستقل: {status}",
+    "persistentModeCancel": "کام منسوخ کریں۔",
     "seedPlaceholder": "بے ترتیب (خالی چھوڑ دیں)",
     "presetsLabel": "پیش سیٹ",
     "loadPreset": "پیش سیٹ لوڈ کریں",
@@ -15735,6 +16083,10 @@
         "label": "Antigravity اکاؤنٹ لیز",
         "description": "منتخب Antigravity اکاؤنٹ کو اس درخواست کے سٹریمنگ لائف سائیکل کے لیے مختص کریں، تاکہ متوازی ری ٹرائی یا کریڈینشل ہینڈ آف ایک ایسے اکاؤنٹ کو دوبارہ منتخب نہ کر سکیں جو پہلے سے ایک چل رہے سٹریم کے لیے وابستہ ہو۔ ریزرویشن (کنکشن، کال ایبل اپ اسٹریم ماڈل) تک محدود ہے، لہذا ایک اکاؤنٹ ابھی بھی دو مختلف ماڈلز کو ایک ساتھ سروس دے سکتا ہے۔ جب ہر اہل اکاؤنٹ اس ماڈل کے لیے پہلے سے لیز پر ہو، تو درخواست ایک بائنڈڈ Retry-After کے ساتھ ایک منظم 503 POOL_BUSY لوٹاتی ہے، بجائے کہ ایک مصروف اکاؤنٹ پر بوجھ ڈالا جائے۔ بطورِ ڈیفالٹ غیر فعال: اکاؤنٹ انتخاب بالکل پہلے کی طرح رہتا ہے، اور کوئی ریزرویشن نہیں لی جاتی۔"
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "اینٹی گریوٹی فیملی کوٹہ ایڈوائزری",
+        "description": "خودکار Antigravity اکاؤنٹ کے اخراج کو درخواست کردہ ماڈل کے کوٹے تک محدود کریں۔ فیملی سیشن اور ہفتہ وار ٹوٹل ایڈوائزری بن جاتے ہیں، اور اوپر والے 429 جوابات اب بھی کولڈاؤن کو متحرک کرتے ہیں۔ بطور ڈیفالٹ آف۔ غیر فعال ہونے پر، ایک ختم شدہ فیملی ونڈو اکاؤنٹ کو خارج کر سکتی ہے۔"
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "پرانی Combo Steps کی خودکار صفائی",
         "description": "ایک اتھارٹیو لائیو کٹالوج کے خلاف کامیاب ماڈل سنک کے بعد، ان combo steps کو ہٹائیں جو اُن ماڈلز سے ٹکڑے ہوئے ہیں جن کی فہرست کٹالوج میں نہیں ہے، ہر ہٹائے گئے step کے لیے ایک آڈٹ اینٹری کے ساتھ۔ کسی بھی ناکام، ڈگریڈڈ یا فری-آنی سنک پر کبھی صفائی نہیں کرتا، اور کبھی combo کو خالی نہیں کرتا۔ بطورِ ڈیفالٹ غیر فعال: پرانی steps صرف فلگ کی جاتی ہیں۔"
@@ -15771,6 +16123,10 @@
         "label": "کیٹلاگ میئر ری فائنمنٹس",
         "description": "/v1/models پر claude/ دریافت اور فنکشنل گیٹ وے میروں میں بہتری کریں۔ ڈیفالٹ طور پر بند: دونوں میئر پاسز بالکل پہلے کی طرح کام کرتے ہیں۔ آن: claude/ دریافت میروں میں شامل ہونے والے ریزوننگ ایفرت ویریانٹس (-low/-medium/-high/-xhigh) بھی شامل ہیں، بِلٹ این auto/* آئی ڈیز جنہیں درخواست راستہ مادیاتی نہیں کر سکتا، اور پہلے سے فہرست میں موجود کوئی بھی آلےس چھوڑ دیا جاتا ہے؛ فنکشنل گیٹ وے میروں میں کمبوس اور OmniRoute-بنائے گئے آئی ڈیز (claude/, no-think/) کو چھوڑ دیا جاتا ہے، مالک کو owned_by سے لیا جاتا ہے، کبھی بھی مالک کو اپنے ہی گیٹ وے کے طور پر نہیں استعمال کیا جاتا، blockedProviders میں غیر فعال گیٹ ویز اور کسی گیٹ وے کے ذمہ دار لائیو کیٹلاگ سے باہر ماڈلز کو چھوڑ دیا جاتا ہے۔"
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 فلیش زبردستی انکولی سوچ",
+        "description": "MiniMax-M3.1-Flash کی درخواستوں کے لیے، ماڈل کی صرف انکولی سوچ کو نافذ کریں: سوچ کو ڈراپ کریں۔ \"غیر فعال\" ٹائپ کریں تاکہ ماڈل کا انکولی ڈیفالٹ لاگو ہو، \"فعال\" کو \"ایڈپٹیو\" پر دوبارہ لکھیں، بجٹ_ٹوکنز اور زیادہ سے زیادہ_ٹوکنز کو سوچنے سے گرائیں، اور استدلال کو بڑھا دیں یا کم از کم کم از کم کوشش کریں۔ اس کے بعد درخواست استدلال پیدا کرتی ہے یہاں تک کہ جب کلائنٹ نے کچھ نہیں طلب کیا، جس میں آؤٹ پٹ ٹوکن، تاخیر اور لاگت کا اضافہ ہوتا ہے۔ پہلے سے طے شدہ طور پر بند: درخواست کلائنٹ کی طرف سے بھیجی گئی سوچ اور استدلال کے ساتھ MiniMax تک پہنچ جاتی ہے (الٹرا اب بھی زیادہ سے زیادہ کسی بھی طرح سے بند ہے)۔"
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "پروکسی ہیلتھ: رد کرنا فیلنسٹریک ری سیٹ کرتا ہے",
         "description": "پروکسی ہیلتھ سوپ میں، ایسا پروب جسے ٹارگٹ نے رد کیا (401/403/429: پروکسی نے ریلیےٹ کیا، منزل نے اس ایگریس آئی پی کو رد کیا) پروکسی کے مسلسل ناکامی سٹرک کو ری سیٹ کرے، جیسے کہ سروس شدہ پروب۔ ڈیفالٹ طور پر بند: ردیاتی عمل غیر جانبدار رہتا ہے اور سٹرک برقرار رہتا ہے (#10654)۔ 5xx دونوں صورتوں میں حتمی نتیجہ نہیں دیتا، اور ردیاتی عمل کبھی پروکسی کو ہٹاتا، غیر فعال یا دوبارہ فعال نہیں کرتا۔"
@@ -15803,9 +16159,45 @@
         "label": "Auto-Combo: Keyless Transport Gate",
         "description": "اُن keyless (no-auth) providers کو روکیں جنہیں transport کے لیے local browser (browserBacked) یا locally installed CLI (isLocalCli) درکار ہو، تاکہ انہیں auto/* candidate pool سے ہٹا دیا جائے، کیونکہ ایک رکاوٹ میں اٹھا ہوا member auto request کو per-target timeout (#17036) تک روک نہیں سکتا۔ بطورِ ڈیفالٹ غیر فعال: ہر no-auth provider جس میں emulated tool calling ہے، بالکل پہلے جیسے ہی pool میں رہتا ہے۔ براہِ راست '<alias>'/'<model>' calls دونوں صورتوں میں کام کرتے ہیں۔"
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "کامیابی کے بعد اپ اسٹریم-ری سیٹ لاک آؤٹس رکھیں",
+        "description": "چیٹ کے کامیاب جواب پر، ان ماڈل لاک آؤٹس کو برقرار رکھیں جن کا کول ڈاؤن ایک تصدیق شدہ اپ اسٹریم ری سیٹ تھا (دوبارہ کوشش کے بعد، X-RateLimit-Reset یا RetryInfo) اعلان شدہ فوری تک، اور اندرونی لائیو ٹیسٹ پروبس کو کوئی لاک آؤٹ صاف نہ ہونے دیں اور نہ ہی صحت مند کوٹہ کو نشان زد کریں۔ بطور ڈیفالٹ بند: ہر کامیابی ماڈل لاک آؤٹ کو صاف کرتی ہے اور پہلے کی طرح کوٹے کو صحت مند قرار دیتی ہے۔"
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "جوابات: فیل موڑ دیتا ہے جو اسقاط ختم کرنے کی وجہ سے ختم ہوتا ہے۔",
+        "description": "ردعمل کے سلسلے کو ردعمل کے ساتھ ختم کریں. ناکام (502 upstream_aborted) جب اپ اسٹریم ٹرن جزوی متن (#22154) کے ساتھ response.completed کے بجائے، Gemini FINISH_REASON_UNSPECIFIED یا OTHER جیسے اسقاط ختم کرنے کی وجہ کے ساتھ ختم ہوتا ہے۔ ایک کلائنٹ ان موڑ پر دوبارہ کوشش کر سکتا ہے۔ بطور ڈیفالٹ آف: اس طرح کے موڑ اب بھی پہلے کی طرح مکمل ہوتے ہی ختم ہوتے ہیں۔"
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex ایپ سرور ری سیٹ کول ڈاؤن کو جاری کرتا ہے۔",
+        "description": "ایک تصدیق شدہ Codex ایپ سرور ری سیٹ کریڈٹ ریڈیمپشن کو کنکشن کے مقامی Codex کوٹہ کولڈاؤن اور اس کے کوٹہ فیملی ماڈل لاک کو جلد صاف کرنے دیں، ایک بار جب اسی ڈیمون اور اکاؤنٹ سے تازہ پڑھنے کے بعد عام استعمال کی دوبارہ اجازت ہے۔ آف: استعمال کا ڈسپلے اور چھٹکارا اب بھی کام کرتا ہے، اور کولڈاؤن خود ہی ختم ہوجاتا ہے۔"
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "جیمنی ویب سخت ٹول بائنڈنگ",
+        "description": "جیمنی ویب ٹول کال کو صرف اس کی اپنی لائن پر ٹول لفافے کے طور پر قبول کریں، کوڈ بلاکس سے باہر، موجودہ موڑ کی بائنڈنگ کو لے کر، درخواست کردہ ٹول کا نام دینا، اور ایسے دلائل کے ساتھ جو ٹول کے اعلان کردہ JSON اسکیما کو پاس کرتے ہیں۔ کچھ بھی سادہ متن کے طور پر واپس آ جاتا ہے۔ آف: پچھلا ٹول کال پارسر استعمال کیا جاتا ہے۔ کال آئی ڈی اور ٹیکسٹ فکسز دونوں طرح سے لاگو ہوتے ہیں۔"
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: فیل جوابات فائنل فریم سے پہلے کٹ گئے۔",
+        "description": "ایک SYNTX جواب کے ساتھ سلوک کریں جو اس کے usage_final یا [DONE] فریم سے پہلے ختم ہو جائے بطور ناکام اپ اسٹریم پڑھیں: ایک نان اسٹریم کی درخواست 502 کا جواب دیتی ہے اور اسٹریم کی درخواست کی غلطیاں، اس لیے چھوڑے گئے کنکشن کو دوبارہ آزمایا جا سکتا ہے یا اگلے کومبو ہدف (#22162) پر گرا جا سکتا ہے۔ پہلے سے طے شدہ طور پر بند: پہلے کی طرح ایک کٹ جواب مکمل جواب کے طور پر واپس کیا جاتا ہے۔"
+      },
+      "TERMINAL_REASONING_RECOVERY_ENABLED": {
+        "label": "ٹرمینل ریزننگ سمری ریکوری",
+        "description": "اسٹریم استدلال کے خلاصے جو پہلے OpenAI رسپانس سٹریم کے ٹرمینل ریسپانس.مکمل شدہ سنیپ شاٹ میں ظاہر ہوتے ہیں، اور کلاڈ فارمیٹ پر کلائنٹس ایسے استدلال رکھتے ہیں جو ٹول کالز کے کھلے ہونے تک پہنچتے ہیں جب تک کہ وہ ٹول بلاکس بند نہ ہو جائیں۔ پہلے سے طے شدہ طور پر بند: صرف جواب میں نظر آنے والی استدلال کو مکمل نہیں کیا جاتا ہے، اور کلاڈ کلائنٹس آتے ہی ڈیلٹا سوچتے ہیں۔"
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "غیر سٹریمنگ پیغامات پر انتھروپک اکاؤنٹ کے ہیڈرز",
+        "description": "اس کے علاوہ upstream anthropic-ratelimit-* اور anthropic-organization-id ہیڈرز کو غیر سٹریمنگ /v1/messages کے جوابات پر، اسی فی کلیدی پالیسی کے تحت جو سٹریمنگ (فارورڈ، آٹو یا پٹی) کے تحت بھیجیں۔ بطور ڈیفالٹ آف: نان اسٹریمنگ جوابات میں پہلے کی طرح اپ اسٹریم اینتھروپک اکاؤنٹ ہیڈر نہیں ہوتا ہے۔"
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API- کلیدی کوٹہ ریفریش اور Kimi تھریشولڈ وراثت",
+        "description": "API-key کنکشنز کے لیے پس منظر میں کوٹہ ریفریش کریں جن کا فراہم کنندہ کوٹہ کی اطلاع دیتا ہے، جیسے kimi-coding-apikey، انہیں کوٹہ کیش سے ڈراپ کرنے کے بجائے، اور kimi-coding-apikey کو kimi-coding فی ونڈو کوٹہ کی حد (اس کی اپنی حدیں جیت جاتی ہیں) کا وارث ہونے دیں۔ پہلے سے طے شدہ طور پر بند: صرف OAuth کنکشنز کو ریفریش کیا جاتا ہے اور kimi-coding-apikey صرف اپنی حدوں کا استعمال کرتا ہے۔"
+      },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: اندر لائن دلیل کی ری پلی",
         "description": "کوڈبڈی سی این کے سوچ کے ماڈلز کے لیے (جنہیں دلیل کی ری پلی کی ضرورت ہوتی ہے، جیسے DeepSeek-V4 / Kimi-K2 خاندان)، ہر ری پلیڈ اسسٹنٹ reasoning_content کو میسج کے مواد کے آغاز پر ایک قابلِ نظر '<thought>' بلاک کے طور پر اندر لائن کریں تاکہ یہ گیت وے پر زندہ رہے جو reasoning_content فیلڈ کو ہٹا دیتا ہے (#13632)۔ بطورِ ڈیفالٹ بند: کوڈبڈی سی این درخواستیں بغیر تبدیلی بھیجی جاتی ہیں؛ reasoning_content فیلڈ خود ہمیشہ برقرار رکھا جاتا ہے۔"
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM انتھروپک ٹرانسپورٹ: پرامپٹ-کیشے مارکرز",
+        "description": "glm فراہم کنندہ کے Z.ai Anthropic endpoint پر بھیجی گئی درخواستوں میں prompt-cache مارکر (cache_control ephemeral, 5m, no ttl فیلڈ) شامل کریں: آخری سسٹم بلاک، آخری ٹول، دوسرے سے آخری صارف کی باری اور آخری اسسٹنٹ موڑ، زیادہ سے زیادہ چار۔ ZCode اسی قسم کے مارکر اس اختتامی نقطہ پر بھیجتا ہے۔ بطور ڈیفالٹ آف: ہر مارکر کو پہلے کی طرح glm Anthropic درخواستوں سے ہٹا دیا جاتا ہے۔ Z.ai پر کیش ہٹ ریٹ کی ابھی تصدیق نہیں ہوئی ہے۔"
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "پرووائیڈر سیفٹی اسٹاپس: ٹرمینل",
@@ -15838,8 +16230,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde Image Catalog پس منظر ریفریش",
         "description": "آخری کامیاب اسنیپ شاٹ سے AI Horde امیج ماڈلز کی فہرست بنائیں جب کہ کیٹلاگ پس منظر میں ریفریش ہوتا ہے۔ AI Horde امیج ماڈلز فہرست سے غائب ہیں جب تک کہ پہلی ریفریش کامیاب نہ ہو جائے۔ بطور ڈیفالٹ آف۔"
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "اینٹی گریویٹی CLI: گو crypto/tls HTTP/1.1 ٹرانسپورٹ",
+        "description": "اختیاری Go HTTP/1.1 سائڈ کار کے ذریعے روٹ Antigravity CLI آؤٹ باؤنڈ درخواستیں۔ سائڈ کار اسٹارٹ اپ کے وقت دستیاب ہونی چاہیے۔ معیاری بازیافت کا استعمال اس وقت کیا جاتا ہے جب سائڈ کار دستیاب نہ ہو یا دوبارہ کوشش محفوظ ہو۔ بطور ڈیفالٹ آف۔"
       }
-    }
+    },
+    "envOnlyHint": "تعیناتی کے ماحول سے پڑھیں۔ ڈیش بورڈ اسے تبدیل نہیں کر سکتا۔"
   },
   "combo": {
     "sort": {
@@ -17070,7 +17467,9 @@
     "headersAfter": "ہیڈرز کے بعد",
     "firstChunkAfter": "پہلا حصہ کے بعد",
     "servedBy": "کی طرف سے فراہم کردہ",
-    "correlationId": "تعلق ID"
+    "correlationId": "تعلق ID",
+    "attemptNumber": "کوشش",
+    "attemptIssue": "{issue, select, served {خدمت کی} abandoned {چھوڑ دیا} other {—}}"
   },
   "requestTimeline": {
     "title": "درخواست کا وقت بندی",

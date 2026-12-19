@@ -19,6 +19,7 @@ import {
   pidAlive,
   reaperPids,
   removeDir,
+  reportForcedKills,
   sleep,
   snapshotPids,
   waitFor,
@@ -60,7 +61,7 @@ async function setup(t: TestContext) {
     for (const h of handles) await h.release().catch(() => {});
     snapshotPids(dir, tracker);
     for (const pid of reaperPids(dir)) tracker.track(pid);
-    tracker.killAll();
+    reportForcedKills(`reaper.test: ${t.name}`, await tracker.stopAll());
     for (const pid of tracker.seen) allPids.track(pid);
     await waitFor(() => tracker.alive().length === 0, { timeoutMs: 5000 });
     removeDir(dir);

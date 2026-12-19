@@ -25,7 +25,7 @@ import type { FreeModelBudget } from "./freeModelCatalog.ts";
  * rewrites file timestamps on every deploy, which would report a months-old
  * catalog as "updated today". Bump this whenever the entries below change.
  */
-export const FREE_CATALOG_CURATED_AT = "2026-12-07";
+export const FREE_CATALOG_CURATED_AT = "2026-12-16";
 
 export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // evidence: api-public https://agentrouter.org/api/status (2026-11-28), the JSON the signup page reads — FAQ
@@ -359,6 +359,21 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "kilo-gateway", modelId: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", displayName: "NVIDIA Nemotron 3 Nano Omni (free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "kilo-gateway-free", tos: "caution", trainsOnPrompts: true },
   { provider: "kilo-gateway", modelId: "nvidia/nemotron-3.5-content-safety:free", displayName: "NVIDIA Nemotron 3.5 Content Safety (free)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "kilo-gateway-free", tos: "caution", trainsOnPrompts: true },
   { provider: "kilo-gateway", modelId: "kwaipilot/kat-coder-pro-v2.5:free", displayName: "Kwaipilot KAT-Coder-Pro V2.5 (free)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "kilo-gateway-free", tos: "caution", trainsOnPrompts: true },
+  // evidence: api-public https://api.kilo.ai/api/openrouter/models (2026-12-15)
+  // Twelve rows carry isFree:true and zero prompt/completion prices on the kilocode
+  // provider's own models endpoint; the `:free` ids and kilo-auto/free are its free surface.
+  { provider: "kilocode", modelId: "kilo-auto/free", displayName: "Kilo Auto Free (auto-router)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "kilocode-free", tos: "caution", trainsOnPrompts: true },
+  { provider: "kilocode", modelId: "upstage/solar-mini-4-5-free", displayName: "Upstage Solar Mini 4.5 (free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "kilocode-free", tos: "caution", trainsOnPrompts: true },
+  { provider: "kilocode", modelId: "meta/muse-ember-1.1:free", displayName: "Meta Muse Ember 1.1 (free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "kilocode-free", tos: "caution", trainsOnPrompts: true },
+  { provider: "kilocode", modelId: "recursive/flint-v1.1:free", displayName: "Recursive Flint v1.1 (free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "kilocode-free", tos: "caution", trainsOnPrompts: true },
+  { provider: "kilocode", modelId: "scaledown/toolcall:free", displayName: "Scaledown Toolcall (free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "kilocode-free", tos: "caution", trainsOnPrompts: true },
+  { provider: "kilocode", modelId: "nvidia/nemotron-3.5-super-vl:free", displayName: "NVIDIA Nemotron 3.5 Super VL (free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "kilocode-free", tos: "caution", trainsOnPrompts: true },
+  { provider: "kilocode", modelId: "z-ai/glm-5.3:free", displayName: "Z.AI GLM 5.3 (free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "kilocode-free", tos: "caution", trainsOnPrompts: true },
+  { provider: "kilocode", modelId: "nvidia/nemotron-3.5-lightning:free", displayName: "NVIDIA Nemotron 3.5 Lightning (free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "kilocode-free", tos: "caution", trainsOnPrompts: true },
+  { provider: "kilocode", modelId: "nvidia/nemotron-3-ultra-550b-a55b:free", displayName: "NVIDIA Nemotron 3 Ultra (free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "kilocode-free", tos: "caution", trainsOnPrompts: true },
+  { provider: "kilocode", modelId: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", displayName: "NVIDIA Nemotron 3 Nano Omni (free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "kilocode-free", tos: "caution", trainsOnPrompts: true },
+  { provider: "kilocode", modelId: "openrouter/free", displayName: "OpenRouter Free Models Router", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "kilocode-free", tos: "caution", trainsOnPrompts: true },
+  { provider: "kilocode", modelId: "stealth/glyph-cluster", displayName: "Stealth Glyph Cluster", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "kilocode-free", tos: "caution", trainsOnPrompts: true },
   // evidence: public-page https://kiro.dev/pricing/ (2026-11-23) — "KIRO FREE $0 per month 50 credits" (credits,
   // not tokens; 25K is the token estimate). tos: avoid, so it never feeds the real figure.
   { provider: "kiro", modelId: "claude-sonnet-4.5", displayName: "Claude Sonnet 4.5", monthlyTokens: 25000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "kiro", tos: "avoid" },
@@ -426,14 +441,22 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "nscale", modelId: "openai/gpt-oss-20b", displayName: "openai/gpt-oss-20b", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nscale", tos: "caution" },
   { provider: "nscale", modelId: "meta-llama/Llama-4-Scout-17B-16E-Instruct", displayName: "meta-llama/Llama-4-Scout-17B-16E-Instruct", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nscale", tos: "caution" },
   { provider: "nscale", modelId: "meta-llama/Llama-3.3-70B-Instruct", displayName: "meta-llama/Llama-3.3-70B-Instruct", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nscale", tos: "caution" },
-  // evidence: api-public https://integrate.api.nvidia.com/v1/models (2026-12-04)
-  // lists Nemotron and omits Gemma 4 31B and GPT OSS 20B. The Gemma model page confirms deprecation.
-  // https://docs.api.nvidia.com/nim/docs/product documents free Developer Program prototyping access.
+  // evidence: api-public https://integrate.api.nvidia.com/v1/models (2026-12-04, refreshed 2026-12-15)
+  // lists Nemotron and omits Gemma 4 31B and GPT OSS 20B (both remain discontinued). The six
+  // additional live registry ids also carry zero-priced hosted-endpoint rows in
+  // src/shared/constants/pricing/inference-hosts.ts (#18464) and share the same Developer
+  // Program prototyping access: https://docs.api.nvidia.com/nim/docs/product.
   // https://build.nvidia.com/nvidia/nemotron-3.5-super-vl-120b-a12b/modelcard links the API Trial Terms.
   // The hosted Nemotron offer has no published expiry or token allowance. Section 3.3 permits model improvement.
   { provider: "nvidia", modelId: "google/gemma-4-31b-it", displayName: "Gemma 4 31B", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nvidia", tos: "caution" },
+  { provider: "nvidia", modelId: "poolside/laguna-xs-2.1", displayName: "Laguna XS 2.1", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "nvidia", tos: "caution", trainsOnPrompts: true },
+  { provider: "nvidia", modelId: "nvidia/nemotron-3-ultra-550b-a55b", displayName: "Nemotron 3 Ultra 550B A55B", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "nvidia", tos: "caution", trainsOnPrompts: true },
   { provider: "nvidia", modelId: "nvidia/nemotron-3.5-super-vl-120b-a12b", displayName: "Nemotron 3.5 Super VL 120B A12B", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "nvidia", tos: "caution", trainsOnPrompts: true },
+  { provider: "nvidia", modelId: "nvidia/nemotron-3.5-lightning-30b-a3b", displayName: "Nemotron 3.5 Lightning 30B A3B", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "nvidia", tos: "caution", trainsOnPrompts: true },
+  { provider: "nvidia", modelId: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", displayName: "Nemotron 3 Nano Omni 30B A3B Reasoning", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "nvidia", tos: "caution", trainsOnPrompts: true },
   { provider: "nvidia", modelId: "openai/gpt-oss-20b", displayName: "GPT OSS 20B", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nvidia", tos: "caution", trainsOnPrompts: true },
+  { provider: "nvidia", modelId: "moonshotai/kimi-k3.1-pro", displayName: "Kimi K3.1 Pro", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "nvidia", tos: "caution", trainsOnPrompts: true },
+  { provider: "nvidia", modelId: "stepfun-ai/step-5-preview", displayName: "Step 5 Preview", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "nvidia", tos: "caution", trainsOnPrompts: true },
   // evidence: https://ollama.com/pricing (2026-11-09) ended the free tier; all models moved to pay-as-you-go (#19334).
   // evidence: public-page https://onomeo.com/models (2026-11-27)
   // Q22 uses the per-account ceiling: 30 calls × (24/5) × 800 × 30 = 3,456,000.
@@ -621,11 +644,15 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // per-model source records and limitations in free-catalog-evidence.json.
   { provider: "tokenharbor", modelId: "deepseek-v4.1-flash:free", displayName: "DeepSeek V4.1 Flash (Token Harbor free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "tokenharbor-free", tos: "caution" },
   { provider: "tokenharbor", modelId: "mimo-v2.6-flash:free", displayName: "MiMo V2.6 Flash (Token Harbor free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "tokenharbor-free", tos: "caution" },
-  { provider: "ovhcloud", modelId: "gpt-oss-120b", displayName: "GPT-OSS 120B (OVH anonymous)", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "ovhcloud-anon", tos: "ok" },
-  { provider: "ovhcloud", modelId: "gpt-oss-20b", displayName: "GPT-OSS 20B (OVH anonymous)", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "ovhcloud-anon", tos: "ok" },
-  { provider: "ovhcloud", modelId: "Qwen3.6-27B", displayName: "Qwen3.6 27B (OVH anonymous)", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "ovhcloud-anon", tos: "ok" },
-  { provider: "ovhcloud", modelId: "Mistral-Small-3.2-24B-Instruct-2506", displayName: "Mistral Small 3.2 24B (OVH anonymous)", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "ovhcloud-anon", tos: "ok" },
-  { provider: "ovhcloud", modelId: "Qwen2.5-VL-72B-Instruct", displayName: "Qwen2.5 VL 72B (OVH anonymous)", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "ovhcloud-anon", tos: "ok" },
+  // evidence: api-public https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions (2026-12-10)
+  // An anonymous Qwen3.6-27B request returned 200 with x-ratelimit-limit-year: 1 and
+  // x-ratelimit-remaining-year: 0. The exhausted gpt-oss-20b returned 429 with retry-after: 1819893.
+  // Anonymous access is limited to one request per model, per IP, per year; keyed usage is billed.
+  { provider: "ovhcloud", modelId: "gpt-oss-120b", displayName: "GPT-OSS 120B (OVH anonymous)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "ovhcloud-anon", tos: "ok" },
+  { provider: "ovhcloud", modelId: "gpt-oss-20b", displayName: "GPT-OSS 20B (OVH anonymous)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "ovhcloud-anon", tos: "ok" },
+  { provider: "ovhcloud", modelId: "Qwen3.6-27B", displayName: "Qwen3.6 27B (OVH anonymous)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "ovhcloud-anon", tos: "ok" },
+  { provider: "ovhcloud", modelId: "Mistral-Small-3.2-24B-Instruct-2506", displayName: "Mistral Small 3.2 24B (OVH anonymous)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "ovhcloud-anon", tos: "ok" },
+  { provider: "ovhcloud", modelId: "Qwen2.5-VL-72B-Instruct", displayName: "Qwen2.5 VL 72B (OVH anonymous)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "ovhcloud-anon", tos: "ok" },
   // evidence: public-page https://wiki.agnes-ai.com/en/docs/pricing.md (2026-12-02)
   // Zero price applies to default-user trials. Section 8.2 permits use of client data for training.
   // https://wiki.agnes-ai.com/en/docs/terms-of-service.md (2026-12-02)
@@ -654,9 +681,11 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "aihorde", modelId: "aphrodite/TheDrummer/Cydonia-24B-v4.3", displayName: "Cydonia 24B (AI Horde)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "aihorde-anon", tos: "ok" },
   { provider: "aihorde", modelId: "aphrodite/TheDrummer/Skyfall-31B-v4.2", displayName: "Skyfall 31B (AI Horde)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "aihorde-anon", tos: "ok" },
   { provider: "aihorde", modelId: "google/gemma-4-31b", displayName: "Gemma 4 31B (AI Horde)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "aihorde-anon", tos: "ok" },
+  // evidence: api-public https://aihorde.net/api/v2/status/models?type=text (2026-12-10)
+  // Qwen Flash Next is absent; Apertus has one worker and Llama Instruct has seven (Q4_K_M has two).
+  { provider: "aihorde", modelId: "Qwen/Qwen3.8-Flash-Next", displayName: "Qwen3.8 Flash Next (AI Horde)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "aihorde-anon", tos: "ok" },
   { provider: "aihorde", modelId: "koboldcpp/Apertus-v1.5-8B", displayName: "Apertus v1.5 8B (AI Horde)", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "aihorde-anon", tos: "ok" },
-  { provider: "aihorde", modelId: "koboldcpp/Llama-3.2-3B-Instruct-Q4_K_M", displayName: "Llama 3.2 3B Instruct (AI Horde)", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "aihorde-anon", tos: "ok" },
-  { provider: "aihorde", modelId: "Qwen/Qwen3.8-Flash-Next", displayName: "Qwen3.8 Flash Next (AI Horde)", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "aihorde-anon", tos: "ok" },
+  { provider: "aihorde", modelId: "koboldcpp/Llama-3.2-3B-Instruct", displayName: "Llama 3.2 3B Instruct (AI Horde)", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "aihorde-anon", tos: "ok" },
   // evidence: public-page https://ainative.studio/pricing (2026-11-23) — "Start the Hobbyist plan — 3-day trial,
   // then $5/mo". Retired on 2026-11-23 (uncapped, so no ledger row).
   { provider: "ainative", modelId: "qwen3-235b-cerebras", displayName: "Qwen3 235B (Cerebras)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "ainative-free", tos: "caution" },
@@ -1086,14 +1115,6 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "alibaba-cn", modelId: "qwen3.7-plus", displayName: "Qwen 3.7 Plus", monthlyTokens: 0, creditTokens: 1_000_000, freeType: "one-time-initial", poolKey: null, tos: "caution", gates: ["kyc", "region", "new-accounts-only"] },
   { provider: "alibaba-cn", modelId: "kimi-k2.7-code", displayName: "Kimi K2.7 Code", monthlyTokens: 0, creditTokens: 1_000_000, freeType: "one-time-initial", poolKey: null, tos: "caution", gates: ["kyc", "region", "new-accounts-only"] },
 
-  // evidence: public-page https://logfare.ai/docs#request-limits and api-public
-  // https://logfare.ai/v1/models (2026-12-07). Regular (Standard) chat access after Discord verification.
-  // One account pool: 2,500 requests/day × 800 estimated tokens/request × 30 days.
-  { provider: "logfare", modelId: "logfare/auto", displayName: "Logfare Auto", monthlyTokens: 60_000_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "logfare-regular", tos: "caution", gates: ["discord"] },
-  { provider: "logfare", modelId: "deepseek-v4.1-flash", displayName: "DeepSeek V4.1 Flash", monthlyTokens: 60_000_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "logfare-regular", tos: "caution", gates: ["discord"] },
-  { provider: "logfare", modelId: "deepseek-v4.1-flash-1017", displayName: "DeepSeek V4.1 Flash 1017", monthlyTokens: 60_000_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "logfare-regular", tos: "caution", gates: ["discord"] },
-  { provider: "logfare", modelId: "stealth/psychotic-killer", displayName: "Psychotic Killer (Stealth)", monthlyTokens: 60_000_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "logfare-regular", tos: "caution", gates: ["discord"] },
-
   // evidence: public-page https://developers.sber.ru/docs/ru/gigachat/tariffs/individual-tariffs (2026-12-07).
   // Divide each 12-month allowance by 12, rounding down. One pool per tier, no alias duplicates.
   // Lite's documented request IDs differ from the registry. Ultra requires the new API host.
@@ -1124,4 +1145,30 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // evidence: public-page https://www.siliconflow.cn/news/aa52fbe4-3577-4929-8934-b4f3d4981e91 (2026-12-04)
   // Identity gate: https://api-docs.siliconflow.cn/docs/userguide/faqs/rate-limit-and-upgradation
   { provider: "siliconflow-cn", modelId: "Qwen/Qwen3.5-9B", displayName: "Qwen3.5-9B (signup credit)", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "siliconflow-cn-signup", tos: "caution", gates: ["kyc", "new-accounts-only"] },
+  // evidence: public-page https://docs.hanzo.ai/docs/agents/ (2026-12-07).
+  // Personal Free account, no card. 50 requests/day × 800 estimated tokens/request × 30 days.
+  { provider: "hanzo", modelId: "enso-auto", displayName: "Enso Auto", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "hanzo-free", tos: "caution" },
+
+  // evidence: public-page https://nabh.cloud/pricing/ and https://nabh.cloud/docs/quickstart/ (2026-12-07).
+  // The Free plan for gpt-oss-20b has account-wide limits of 500 requests/day and 5 requests/min.
+  // Requests spend prepaid credits, so the rate limits do not grant a monthly token allowance.
+  { provider: "nabh-cloud", modelId: "gpt-oss-20b", displayName: "GPT OSS 20B (Free Tier)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-daily", poolKey: "nabh-cloud-free", tos: "caution" },
+
+  // evidence: public-page https://www.merkium.nl/docs/pricing and https://www.merkium.nl/docs/rate-limits (2026-12-13)
+  // "The current models are free permanently, with no credit card and no billing step."
+  // Daily limit | None published
+  { provider: "merkium", modelId: "ganymede-1.1", displayName: "Ganymede 1.1", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "merkium", tos: "ok" },
+  { provider: "merkium", modelId: "pluto-1.2-flash", displayName: "Pluto 1.2 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "merkium", tos: "ok" },
+  { provider: "merkium", modelId: "pluto-1.2-pro", displayName: "Pluto 1.2 Pro", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "merkium", tos: "ok" },
+  { provider: "merkium", modelId: "ceres-1.0", displayName: "Ceres 1.0", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "merkium", tos: "ok" },
+  { provider: "merkium", modelId: "ceres-1.0-pro", displayName: "Ceres 1.0 Pro", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "merkium", tos: "ok" },
+  { provider: "merkium", modelId: "pluto-1.1-flash", displayName: "Pluto 1.1 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "merkium", tos: "ok" },
+  { provider: "merkium", modelId: "pluto-1.1-pro", displayName: "Pluto 1.1 Pro", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "merkium", tos: "ok" },
+
+  // evidence: public-page https://gonkabroker.com/free-llm-api/ and https://docs.gonkabroker.com/guides/billing-and-deposits/#free-tier (2026-12-13)
+  // "Every Gonka Broker account includes a monthly free tier: at least 1M tokens of any model in the catalog."
+  // Verify a mobile number by SMS. VoIP and landline numbers are ineligible. All three chat models draw from one grant.
+  { provider: "gonka-broker", modelId: "MiniMaxAI/MiniMax-M2.7", displayName: "MiniMax-M2.7", monthlyTokens: 1_000_000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "gonka-broker-free", tos: "ok", gates: ["phone"] },
+  { provider: "gonka-broker", modelId: "deepseek-ai/DeepSeek-V4-Flash-0731", displayName: "DeepSeek-V4-Flash-0731", monthlyTokens: 1_000_000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "gonka-broker-free", tos: "ok", gates: ["phone"] },
+  { provider: "gonka-broker", modelId: "zai-org/GLM-5.3-Flash", displayName: "GLM-5.3-Flash", monthlyTokens: 1_000_000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "gonka-broker-free", tos: "ok", gates: ["phone"] },
 ];
