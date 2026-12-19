@@ -379,6 +379,7 @@ async function dispatchImageEditTarget(
   target: EditComboTarget,
   credentials: unknown,
   ctx: ImageEditContext,
+  requestApiKeyId: string | null,
   openAIMask?: Buffer
 ): Promise<ImageComboDispatchResult> {
   const { parsed, providerConfig, resolvedModel: modelStr } = target;
@@ -543,6 +544,7 @@ async function dispatchImageEditTarget(
       credentials: credentials as never,
       log,
       initImage: images[0] ?? null,
+      requestApiKeyId,
     })) as ImageComboDispatchResult;
   }
 
@@ -794,7 +796,8 @@ async function executeImageEditCombo(comboName: string, ctx: ImageEditContext): 
           credentials,
           projected.combo.strategy || "priority"
         ),
-        () => dispatchImageEditTarget(target, credentials, ctx, openAIMask)
+        (requestApiKeyId) =>
+          dispatchImageEditTarget(target, credentials, ctx, requestApiKeyId, openAIMask)
       ),
     onSuccess: async (credentials) => {
       await clearRecoveredProviderState(credentials as never);
@@ -1269,7 +1272,7 @@ async function postHandler(request: Request, _context?: unknown) {
     }
     const result = await runImageRequestWithAccounting(
       editAccounting(accounting, parsed.provider, parsed.model, preflight.credentials),
-      () =>
+      (requestApiKeyId) =>
         handleLeonardoImageGeneration({
           provider: parsed.provider,
           model: parsed.model,
@@ -1279,6 +1282,7 @@ async function postHandler(request: Request, _context?: unknown) {
           log,
           initImage: reference ? null : (images[0] ?? null),
           initGenerationImageId: reference?.imageId ?? null,
+          requestApiKeyId,
         })
     );
     if (result.success) {

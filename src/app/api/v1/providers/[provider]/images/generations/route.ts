@@ -152,8 +152,9 @@ export async function POST(request, { params }) {
           credentials: attemptCredentials,
           startTime,
         },
-        () =>
+        (requestApiKeyId) =>
           handleImageGeneration({
+            requestApiKeyId,
             prepareFalInput: getFalCompatibilityPreparer(),
             body,
             credentials: attemptCredentials,

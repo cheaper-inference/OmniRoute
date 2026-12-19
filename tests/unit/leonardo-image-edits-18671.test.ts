@@ -20,6 +20,8 @@ const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const apiKeysDb = await import("../../src/lib/db/apiKeys.ts");
 const imageGenerationRoute = await import("../../src/app/api/v1/images/generations/route.ts");
+const providerGenerationRoute =
+  await import("../../src/app/api/v1/providers/[provider]/images/generations/route.ts");
 const combosDb = await import("../../src/lib/db/combos.ts");
 const imageEditRoute = await import("../../src/app/api/v1/images/edits/route.ts");
 const { handleLeonardoImageGeneration } =
@@ -348,6 +350,30 @@ test("the public Leonardo generation and edit routes round-trip an image referen
   assert.equal(next.status, 200);
   assert.equal(seen.generationBody?.init_generation_image_id, EDITED_IMAGE_ID);
   assert.equal(seen.initImageBody, null);
+});
+
+test("provider-scoped and combo generation preserve Leonardo reference output", async () => {
+  const key = await apiKeysDb.createApiKey("Leonardo generation fixture", "leonardo-test");
+  installFakeLeonardo();
+
+  const request = new Request("http://localhost/api/v1/providers/leonardo/images/generations", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key.key}` },
+    body: JSON.stringify({ model: "phoenix", prompt: "a green apple" }),
+  });
+  const direct = await providerGenerationRoute.POST(request, {
+    params: Promise.resolve({ provider: "leonardo" }),
+  });
+  const combo = await imageGenerationRoute.POST(
+    leonardoRequest("generations", key.key, { model: "leonardo-only-edits" })
+  );
+
+  for (const response of [direct, combo]) {
+    const payload = await response.json();
+    assert.equal(response.status, 200, JSON.stringify(payload));
+    assert.equal(payload.data[0].b64_json, "Bwc=");
+    assert.match(payload.data[0].omniroute_image_ref, /^leonardo:/);
+  }
 });
 
 test("generated references use only the original active, allowed Leonardo connection", async () => {

@@ -88,14 +88,16 @@ function shouldRecordImageUsage(
 
 export async function runImageRequestWithAccounting<T>(
   accounting: ImageRequestAccounting,
-  attempt: () => Promise<T>
+  attempt: (requestApiKeyId: string | null) => Promise<T>
 ): Promise<T> {
   const connectionId = connectionIdOf(accounting.credentials);
   const apiKeyId = accounting.apiKeyInfo?.id || null;
   const apiKeyName = accounting.apiKeyInfo?.name || null;
 
   const identity = { ...accounting, apiKeyId, apiKeyName, connectionId };
-  const { result, mediaWrites } = await trackMediaWrites(identity, accounting.endpoint, attempt);
+  const { result, mediaWrites } = await trackMediaWrites(identity, accounting.endpoint, () =>
+    attempt(apiKeyId)
+  );
 
   // Rosebud records native subscription credits in its own ledger.
   if (accounting.provider === "rosebud") return result;

@@ -324,8 +324,9 @@ export async function executeImageCombo(
           startTime,
           comboStrategy: strategy,
         },
-        () =>
+        (requestApiKeyId) =>
           handleImageGeneration({
+            requestApiKeyId,
             prepareFalInput: auth.prepareFalInput,
             body: { ...body, model: target.modelStr },
             credentials,

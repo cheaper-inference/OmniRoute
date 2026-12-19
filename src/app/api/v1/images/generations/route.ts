@@ -530,8 +530,9 @@ async function postHandler(request, _context) {
             credentials: attemptCredentials,
             startTime,
           },
-          () =>
+          (requestApiKeyId) =>
             handleImageGeneration({
+              requestApiKeyId,
               prepareFalInput: getFalCompatibilityPreparer(),
               body,
               credentials: attemptCredentials,

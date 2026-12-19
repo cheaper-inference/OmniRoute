@@ -3,7 +3,6 @@
 // Ref: see open-sse/handlers/imageGeneration.ts top-of-file comment for split rationale
 
 import { saveCallLog } from "../../imageResult.ts";
-import { getCallLogApiKeyContext } from "../../imageResult.ts";
 import { issueLeonardoImageReference } from "../leonardoImageReference.ts";
 import { sleep } from "../../../utils/sleep.ts";
 import { sanitizeErrorMessage } from "../../../utils/error.ts";
@@ -95,6 +94,8 @@ export async function handleLeonardoImageGeneration({
   credentials,
   log,
   pollIntervalMs = 5000,
+  // Trusted internal ID passed by per-attempt accounting; never taken from the request body.
+  requestApiKeyId = null as string | null,
   // An edit reference (/v1/images/edits): the generation becomes image-to-image.
   initImage = null,
   initGenerationImageId = null as string | null,
@@ -192,9 +193,8 @@ export async function handleLeonardoImageGeneration({
             provider,
             duration: Date.now() - startTime,
           }).catch(() => {});
-          const requestKey = getCallLogApiKeyContext();
-          const reference = requestKey
-            ? await issueLeonardoImageReference(image.id, credentials, requestKey.apiKeyId).catch(
+          const reference = requestApiKeyId
+            ? await issueLeonardoImageReference(image.id, credentials, requestApiKeyId).catch(
                 () => null
               )
             : null;
