@@ -2,7 +2,62 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b520",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b520-9516d29e68a0",
+    "candidateSha": "9516d29e68a0cba8accf12bc7df43a11eef053e5",
+    "baseSha": "0fae6c64e8be4c35abcb2a75458759bad960e84f",
+    "treeSha": "cc95e977ee55e0ec645f617965b8d7d8cce63d5d",
+    "prs": [
+      {
+        "n": 23330,
+        "head": "c2f9630b7b2a4e56204671b8167f9fa9ba211fe1",
+        "title": "fix(sse): let a clean empty Claude end_turn finish in the passthrough stream",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-19T14:12:03Z"
+      },
+      {
+        "n": 23332,
+        "head": "31cde4a9ae80622098f879512d2462c9e1f518e1",
+        "title": "fix(sse): save the tool calls a Claude client received in the stream completion",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-19T14:12:05Z"
+      },
+      {
+        "n": 23334,
+        "head": "fabf53aae2445daaf02f5f105a02aef1ee1b3b44",
+        "title": "fix(opencode-plugin-v2): emit catalog warnings only when counters change",
+        "author": "maxmad64bis",
+        "labeledAt": "2026-12-19T14:12:08Z"
+      },
+      {
+        "n": 23383,
+        "head": "525b1e2bc99c43153febf12b54a4dd04390258ac",
+        "title": "fix(providers): point the deepseek-web setup guide at Local Storage",
+        "author": "SajjadPSavoji",
+        "labeledAt": "2026-12-19T14:12:11Z"
+      },
+      {
+        "n": 23340,
+        "head": "ba60b1a98dd80efa8d2c9d82592d10e5bf793115",
+        "title": "fix(db): let operators enable the better-sqlite3 child probe on POSIX",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-19T14:12:15Z"
+      },
+      {
+        "n": 23148,
+        "head": "f8c81b0b91b565eb9539227356d63f7e0a9151ad",
+        "title": "fix(sse): keep credential query parameters out of executor logs",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-19T14:12:18Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-19T14:21:11.441Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "0fae6c64e8be4c35abcb2a75458759bad960e84f",
@@ -79,8 +134,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 519,
-    "ciRuns": 399,
+    "batchSeq": 520,
+    "ciRuns": 400,
     "landedPrs": 942,
     "landedBatches": 358,
     "redBatches": 45,
@@ -88,24 +143,6 @@
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T21:15:36.613Z",
-      "type": "land-blessed",
-      "batchId": "b468",
-      "prs": [
-        23194,
-        23200,
-        22929,
-        23202,
-        23195,
-        20172,
-        22358,
-        22909
-      ],
-      "sha": "db8bfd558e6b82f682b4d55a893692c88c267b03",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50159013448"
-    },
     {
       "at": "2026-12-17T21:15:40.386Z",
       "type": "landed",
@@ -3219,9 +3256,35 @@
       ],
       "sha": "0fae6c64e8be4c35abcb2a75458759bad960e84f",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50493405103"
+    },
+    {
+      "at": "2026-12-19T14:21:15.311Z",
+      "type": "batch-started",
+      "batchId": "b520",
+      "prs": [
+        23330,
+        23332,
+        23334,
+        23383,
+        23340,
+        23148
+      ],
+      "sha": "9516d29e68a0cba8accf12bc7df43a11eef053e5",
+      "detail": "6 PR(s) on 0fae6c64e8be; window 9",
+      "labeledAt": {
+        "23148": "2026-12-19T14:12:18Z",
+        "23330": "2026-12-19T14:12:03Z",
+        "23332": "2026-12-19T14:12:05Z",
+        "23334": "2026-12-19T14:12:08Z",
+        "23340": "2026-12-19T14:12:15Z",
+        "23383": "2026-12-19T14:12:11Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50498190903"
     }
   ],
-  "updatedAt": "2026-12-19T13:32:18.884Z",
+  "updatedAt": "2026-12-19T14:21:16.864Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
