@@ -1,0 +1,1 @@
+- **chore(ops):** remove hardcoded private VPS stand host references from live test harnesses, Playwright homolog config, CLI help strings, ops docs, and unit test fixtures ([#23359](https://github.com/cheaper-inference/OmniRoute/pull/23359), closes #22108)

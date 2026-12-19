@@ -17,7 +17,7 @@ test("a real probe requires explicit execution and never sends private keys outs
   assert.deepEqual(validateVideoLiveContext(context), context);
   for (const baseUrl of [
     "https://example.com",
-    "http://192.168.0.15:20128",
+    "http://192.168.1.23:20128",
     "http://127.0.0.1:20128",
   ]) {
     assert.throws(() => validateVideoLiveContext({ ...context, baseUrl }));

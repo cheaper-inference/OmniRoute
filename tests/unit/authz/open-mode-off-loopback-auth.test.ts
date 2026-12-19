@@ -73,7 +73,7 @@ function ctxFrom(
         "x-omniroute-peer-ip": `${STAMP}|${peerIp}`,
         "x-omniroute-via-proxy": `${STAMP}|0`,
       }),
-      url: `http://192.168.0.15:20128${route}`,
+      url: `http://192.168.1.23:20128${route}`,
       nextUrl: { pathname: route },
     },
     classification: {

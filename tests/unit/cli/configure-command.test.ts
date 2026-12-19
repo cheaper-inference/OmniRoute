@@ -58,13 +58,13 @@ test("configure picker materializes explicit remote/base-url targets", () => {
 test("configure picker copies --remote onto baseUrl so apiFetch hits the same host", () => {
   assert.deepEqual(
     resolveConfigureTargetOptions({
-      remote: "http://192.168.0.15:20128/",
+      remote: "http://192.168.1.23:20128/",
       apiKey: "sk_test",
     }),
     {
-      remote: "http://192.168.0.15:20128",
+      remote: "http://192.168.1.23:20128",
       apiKey: "sk_test",
-      baseUrl: "http://192.168.0.15:20128",
+      baseUrl: "http://192.168.1.23:20128",
     }
   );
 });

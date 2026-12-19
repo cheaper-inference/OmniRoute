@@ -41,24 +41,24 @@ including upstream PR authors and issue reporters being ported into OmniRoute �
 be credited with standard `Co-authored-by: Name <email>` trailers; the upstream-port workflows
 depend on this.
 
-## Rule 18 — Bug-fix validation protocol (TDD or VPS)
+## Rule 18 — Bug-fix validation protocol (TDD or live stand)
 
 Every fix for a reported issue must be validated by one of the following — no exceptions:
 
 1. **TDD (preferred)** — write a failing test reproducing the bug → fix it → confirm the test
    passes. The test becomes the permanent regression guard. Touch only the files the test
    proves need changing; nothing more.
-2. **Real-environment test (when TDD is not possible)** — deploy to the production VPS
-   (`root@192.168.0.15`) and run a documented live test. Record the exact command + result in
-   the PR description. Applies to: OAuth upstream flows, Cloudflare/WS upstream behavior,
-   UI-only regressions, hardware-dependent behavior.
-3. "It worked locally without a test" does not count. A fix without a test or a VPS validation
+2. **Real-environment test (when TDD is not possible)** — deploy to the operator's documented
+   test stand (private runbook) and run a documented live test. Record the exact command +
+   result in the PR description. Applies to: OAuth upstream flows, Cloudflare/WS upstream
+   behavior, UI-only regressions, hardware-dependent behavior.
+3. "It worked locally without a test" does not count. A fix without a test or a live validation
    record is not a fix — it is a guess.
 
-Why this matters: fixing bug A while opening bug B is worse than not fixing at all. The TDD/VPS
-gate enforces surgical scope — you touch only what the failing test proves is broken. Examples
-where this paid off: #3090 (claude-web 403), #3113 (WS HTTP fallback), #3052 (heap-guard
-auto-calibration).
+Why this matters: fixing bug A while opening bug B is worse than not fixing at all. The
+TDD/live-validation gate enforces surgical scope — you touch only what the failing test proves
+is broken. Examples where this paid off: #3090 (claude-web 403), #3113 (WS HTTP fallback),
+#3052 (heap-guard auto-calibration).
 
 ## Rule 19 — Worktree isolation
 

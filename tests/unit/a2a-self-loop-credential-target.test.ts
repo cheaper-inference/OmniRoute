@@ -54,7 +54,7 @@ test("mayForwardSelfLoopCredential: http to a container or private host stays al
   assert.equal(mayForwardSelfLoopCredential("http://0.0.0.0:20128"), true);
   assert.equal(mayForwardSelfLoopCredential("http://10.0.0.5:20128"), true);
   assert.equal(mayForwardSelfLoopCredential("http://172.18.0.2:20128"), true);
-  assert.equal(mayForwardSelfLoopCredential("http://192.168.0.15:20128"), true);
+  assert.equal(mayForwardSelfLoopCredential("http://192.168.1.23:20128"), true);
   assert.equal(mayForwardSelfLoopCredential("http://[fd00::5]:20128"), true);
   assert.equal(mayForwardSelfLoopCredential("http://user:pass@omniroute:20128"), false);
 });

@@ -6,8 +6,8 @@ lastUpdated: 2026-07-14
 
 # Homologation Suite (`npm run homolog`)
 
-Real-environment E2E validation of the OmniRoute deploy running on the homologation VPS
-(`HOMOLOG_BASE_URL`, e.g. `http://192.168.0.15:20128`). One command replaces the manual
+Real-environment E2E validation of the OmniRoute deploy running on the homologation stand
+(`HOMOLOG_BASE_URL`, e.g. `http://192.168.1.10:20128`). One command replaces the manual
 release STOP #2 checklist with an automated, evidence-producing run.
 
 ## What it covers
@@ -30,7 +30,7 @@ not an eval. AI only enters in future maintenance work (see Roadmap below).
 ## Prerequisites
 
 1. Copy `.env.homolog.example` to `.env.homolog` (gitignored — never commit it) and fill in:
-   - `HOMOLOG_BASE_URL` — the target deploy, e.g. `http://192.168.0.15:20128`.
+   - `HOMOLOG_BASE_URL` — the target deploy, e.g. `http://192.168.1.10:20128`.
    - `HOMOLOG_ADMIN_PASSWORD` — the dashboard management password for that deploy.
    - `HOMOLOG_CRITICAL_PROVIDERS` — comma-separated provider prefixes that get a real
      smoke chat request (e.g. `openai,anthropic,gemini,codex,grok,glm,deepseek,openrouter`).
@@ -81,8 +81,14 @@ does break a locator (e.g. a renamed button label or a moved settings page):
 1. Re-confirm the locator against the current source (the specs already document which
    file/line each locator was confirmed against — follow the same pattern, don't guess).
 2. Update the spec in `tests/homolog/ui/`.
-3. Re-run `npm run homolog` (or just the affected Playwright spec) against the VPS to
-   confirm the fix, then commit.
+3. Re-run `npm run homolog` against the test stand to confirm the fix, or run a single
+   Playwright spec directly after exporting `HOMOLOG_BASE_URL` and `HOMOLOG_ADMIN_PASSWORD`
+   (`playwright.config.ts` does not load `.env.homolog` on its own and skips UI projects
+   when `HOMOLOG_BASE_URL` is unset), then commit:
+
+   ```bash
+   npx playwright test -c tests/homolog/ui/playwright.config.ts tests/homolog/ui/routes.spec.ts
+   ```
 
 There is no visual/pixel baseline in this suite (F1) — see Roadmap for that.
 

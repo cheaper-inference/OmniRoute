@@ -26,12 +26,12 @@ test("null Host → no remote hint (fail-open: never block a local flow on a mis
 });
 
 test("remote Host → returns the reverse-tunnel hint with the exact callback port", () => {
-  const hint = buildRemoteOAuthHint("192.168.0.15:20128", 1455);
+  const hint = buildRemoteOAuthHint("192.168.1.23:20128", 1455);
   assert.equal(hint.remoteHost, true);
   assert.ok(hint.remoteHost === true); // narrow the union
   // The tunnel must forward the SAME port the callback server bound, both sides.
   assert.equal(hint.tunnelCommand, "ssh -L 1455:127.0.0.1:1455 <user>@<omniroute-host>");
-  assert.match(hint.message, /remote host \(192\.168\.0\.15:20128\)/);
+  assert.match(hint.message, /remote host \(192\.168\.1\.23:20128\)/);
   assert.match(hint.message, /hang/i);
 });
 

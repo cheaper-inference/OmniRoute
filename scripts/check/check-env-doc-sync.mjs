@@ -185,11 +185,13 @@ const IGNORE_FROM_CODE = new Set([
   "GH_TOKEN",
   // CLI machine-id token opt-out (server-side flag; not user-configurable via .env).
   "OMNIROUTE_DISABLE_CLI_TOKEN",
-  // Gated combo live-smoke harness (scripts/test/_vpsClient.mjs) — override the VPS HTTP
-  // smoke target host/key. Test/CI-only signals with safe defaults
-  // ("http://192.168.0.15:20128" / null), never OmniRoute runtime config (#5151).
+  // Gated combo live-smoke harness (scripts/test/_vpsClient.mjs,
+  // tests/integration/combo-live/_liveHarness.ts) — configure the live test stand
+  // host/key/DB path. Test-only signals that skip when unset, never OmniRoute runtime config (#5151).
   "COMBO_LIVE_BASE_URL",
   "COMBO_LIVE_API_KEY",
+  "OMNIROUTE_TEST_VPS_HOST",
+  "OMNIROUTE_TEST_VPS_DB_PATH",
   // Ad-hoc mesh/coverage scripts under scripts/ad-hoc/*.mjs (mesh-send, mesh-run,
   // verify-coverage). Operator-supplied script secrets, not OmniRoute runtime config.
   "BOT_TOKEN",
