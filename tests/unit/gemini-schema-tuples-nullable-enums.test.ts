@@ -131,6 +131,25 @@ test("a response schema keeps a null enum member as nullable", () => {
   assert.deepEqual(out.enum, ["a"]);
 });
 
+// An explicit type that excludes null decides: a null enum member must not allow a null the
+// client schema did not.
+test("a response schema with an explicit string type does not become nullable from its enum", () => {
+  const out = clean({ type: "string", enum: ["a", null] }, { preserveNullable: true }) as Schema & {
+    nullable?: boolean;
+  };
+  assert.equal(out.nullable, undefined);
+  assert.deepEqual(out.enum, ["a"]);
+});
+
+test("a response schema whose type array includes null stays nullable with a null enum member", () => {
+  const out = clean(
+    { type: ["string", "null"], enum: ["a", null] },
+    { preserveNullable: true }
+  ) as Schema & { nullable?: boolean };
+  assert.equal(out.nullable, true);
+  assert.deepEqual(out.enum, ["a"]);
+});
+
 test("guard: a tool parameter enum with null gains no nullable flag", () => {
   const out = clean({ type: "string", enum: ["a", null] }) as Schema & { nullable?: boolean };
   assert.equal(out.nullable, undefined);

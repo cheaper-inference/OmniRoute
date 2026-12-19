@@ -1049,15 +1049,24 @@ function preserveNullable(obj: unknown): void {
   }
 }
 
+/** True when `type` is absent or allows null; an explicit type without null rules null out. */
+function typeAllowsNull(type: unknown): boolean {
+  if (type === undefined) return true;
+  return Array.isArray(type) ? type.includes("null") : type === "null";
+}
+
 /**
  * Response schemas only: a JSON null inside `enum` (`["a", null]`) is the same "nothing is a
  * legal answer" signal as a null union branch. Record it as `nullable: true` before
- * convertEnumValuesToStrings drops the null.
+ * convertEnumValuesToStrings drops the null, unless an explicit `type` excludes null: then the
+ * client schema did not allow it.
  */
 function markNullableEnums(obj: unknown): void {
   if (!obj || typeof obj !== "object") return;
   const record = obj as JsonRecord;
-  if (Array.isArray(record.enum) && record.enum.includes(null)) record.nullable = true;
+  if (Array.isArray(record.enum) && record.enum.includes(null) && typeAllowsNull(record.type)) {
+    record.nullable = true;
+  }
   for (const value of Object.values(record)) {
     if (value && typeof value === "object") markNullableEnums(value);
   }
