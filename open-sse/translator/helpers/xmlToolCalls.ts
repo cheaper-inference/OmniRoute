@@ -31,6 +31,28 @@ const CANDIDATE_PATTERNS: ReadonlyArray<readonly [ToolCallCandidate["type"], Reg
   ["envelope_open", /<(?:atem:|antml:|minimax:)?function_calls>/],
 ];
 
+// Tags whose first characters can end a chunk before the tag is complete.
+const PARTIAL_TAG_HEADS = [
+  ...["", "atem:", "antml:", "minimax:"].flatMap((p) => [
+    `<${p}function_calls>`,
+    `</${p}function_calls>`,
+  ]),
+  "<tool_call>",
+  ...INVOKE_OPENERS,
+];
+const PARTIAL_INVOKE_START = /^<(?:atem:|antml:|minimax:)?invoke(?:\s[^<>]{0,120})?$/;
+
+/** Length of a trailing incomplete tag that may still become tool-call markup, else 0. */
+function partialTagTailLength(text: string): number {
+  const start = text.lastIndexOf("<");
+  if (start === -1) return 0;
+  const tail = text.slice(start);
+  if (tail.includes(">")) return 0;
+  const couldBeTag =
+    PARTIAL_TAG_HEADS.some((head) => head.startsWith(tail)) || PARTIAL_INVOKE_START.test(tail);
+  return couldBeTag ? tail.length : 0;
+}
+
 /** A closing tag only counts as markup inside an envelope that wrapped an <invoke>. */
 const PATTERNS_INSIDE_ENVELOPE: ReadonlyArray<readonly [ToolCallCandidate["type"], RegExp]> = [
   ...CANDIDATE_PATTERNS,
@@ -184,7 +206,10 @@ export function extractXmlInvokeBlocks(
   while (remaining.length > 0) {
     const first = findEarliestCandidate(remaining, state._xmlEnvelopeOpen === true);
     if (!first) {
-      cleaned += takeText(remaining, state);
+      // Hold a tag cut by the chunk boundary until the next chunk completes it.
+      const textEnd = remaining.length - partialTagTailLength(remaining);
+      cleaned += takeText(remaining.slice(0, textEnd), state);
+      state._xmlInvokeBuffer = remaining.slice(textEnd);
       break;
     }
     cleaned += takeText(remaining.slice(0, first.index), state);

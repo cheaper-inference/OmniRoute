@@ -121,3 +121,65 @@ test("an envelope split across chunks is dropped around its invoke", () => {
     toolCalls: [],
   });
 });
+
+test("envelope tags inside tool arguments are kept", () => {
+  const inner = "<function_calls>keep</function_calls>";
+  const payload = JSON.stringify({ name: "write_file", arguments: { content: inner } });
+  for (const text of [
+    `<tool_call>${payload}</tool_call>`,
+    `<invoke name="write_file"><parameter name="content">${inner}</parameter></invoke>`,
+    `TOOL_CALL write_file: ${JSON.stringify({ content: inner })}`,
+  ]) {
+    const result = extractXmlInvokeBlocks(text, {});
+    assert.equal(result.toolCalls.length, 1);
+    assert.deepEqual(result.toolCalls[0].args, { content: inner });
+  }
+});
+
+test("prose spacing around a wrapping envelope is kept", () => {
+  const result = extractXmlInvokeBlocks(
+    'Hello <function_calls><invoke name="x"><parameter name="a">b</parameter></invoke></function_calls> world',
+    {}
+  );
+  assert.equal(result.cleaned, "Hello  world");
+  assert.deepEqual(
+    result.toolCalls.map(({ name, args }) => ({ name, args })),
+    [{ name: "x", args: { a: "b" } }]
+  );
+});
+
+test("an invoke opener cut by a chunk boundary is held until it completes", () => {
+  const state: { _xmlInvokeBuffer?: string; _xmlEnvelopeOpen?: boolean } = {};
+  assert.deepEqual(extractXmlInvokeBlocks("before<atem:invoke", state), {
+    cleaned: "before",
+    toolCalls: [],
+  });
+  const result = extractXmlInvokeBlocks(
+    ' name="read"><atem:parameter name="path">/x</atem:parameter></atem:invoke>after',
+    state
+  );
+  assert.equal(result.cleaned, "after");
+  assert.deepEqual(
+    result.toolCalls.map(({ name, args }) => ({ name, args })),
+    [{ name: "read", args: { path: "/x" } }]
+  );
+});
+
+test("envelope tags cut by chunk boundaries do not leak", () => {
+  const state: { _xmlInvokeBuffer?: string; _xmlEnvelopeOpen?: boolean } = {};
+  const chunks = [
+    "before<atem:function_",
+    'calls><atem:invoke name="tool"><atem:parameter name="x">v</atem:parameter></atem:invoke></atem:function_',
+    "calls>after",
+  ];
+  const results = chunks.map((chunk) => extractXmlInvokeBlocks(chunk, state));
+  assert.deepEqual(
+    results.map((r) => r.cleaned),
+    ["before", "", "after"]
+  );
+  assert.deepEqual(
+    results.flatMap((r) => r.toolCalls).map(({ name, args }) => ({ name, args })),
+    [{ name: "tool", args: { x: "v" } }]
+  );
+  assert.equal(state._xmlInvokeBuffer, "");
+});
