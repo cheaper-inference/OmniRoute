@@ -7,6 +7,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
+import type { ModelAccessMode } from "../../src/lib/db/apiKeys/modelAccessMode.ts";
+
 const P = await import("../../src/lib/db/apiKeys/rowParsers.ts");
 
 test("module exposes all sixteen parsers", () => {
@@ -140,4 +142,10 @@ test("host re-exports the two public row types (compile-time) and the parsers st
   const HOST = await import("../../src/lib/db/apiKeys.ts");
   assert.equal(typeof (HOST as Record<string, unknown>).getApiKeys, "function");
   assert.equal(typeof (HOST as Record<string, unknown>).isModelAllowedForKey, "function");
+});
+
+test("the row parser preserves legacy model restrictions", () => {
+  const mode: ModelAccessMode = P.parseModelAccessMode("all", '["model-a"]');
+  assert.equal(mode, "restricted");
+  assert.equal(P.parseModelAccessMode("all", "[]"), "all");
 });

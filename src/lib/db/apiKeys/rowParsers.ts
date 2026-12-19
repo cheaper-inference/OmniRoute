@@ -11,7 +11,6 @@
 import type { AccessSchedule, RateLimitRule } from "./types";
 import { ALL_COMBOS_ACCESS_RULE } from "@/shared/constants/comboAccess";
 export { parseModelAccessMode } from "./modelAccessMode";
-export type { ModelAccessMode } from "./modelAccessMode";
 
 /**
  * Helper function to safely parse allowed_models JSON
