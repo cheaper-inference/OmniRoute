@@ -201,16 +201,31 @@ export function getLatestQuotaSnapshotsForConnection(connectionId: string): Quot
     const rows = db
       .prepare(
         `SELECT snapshot.*, 1 AS rn
-         FROM (SELECT DISTINCT window_key FROM quota_snapshots WHERE connection_id = ?) AS windows
+         FROM (
+           WITH RECURSIVE windows(window_key) AS (
+             SELECT (
+               SELECT s.window_key FROM quota_snapshots s INDEXED BY idx_quota_snapshots_conn_window_latest
+               WHERE s.connection_id = ? ORDER BY s.window_key LIMIT 1
+             )
+             UNION ALL
+             SELECT (
+               SELECT s.window_key FROM quota_snapshots s INDEXED BY idx_quota_snapshots_conn_window_latest
+               WHERE s.connection_id = ? AND s.window_key > windows.window_key
+               ORDER BY s.window_key LIMIT 1
+             )
+             FROM windows WHERE window_key IS NOT NULL
+           )
+           SELECT window_key FROM windows WHERE window_key IS NOT NULL
+         ) AS windows
          JOIN quota_snapshots AS snapshot ON snapshot.id = (
-           SELECT id FROM quota_snapshots
+           SELECT id FROM quota_snapshots INDEXED BY idx_quota_snapshots_conn_window_latest
            WHERE connection_id = ? AND window_key = windows.window_key
            ORDER BY created_at DESC, id DESC
            LIMIT 1
          )
          ORDER BY windows.window_key`
       )
-      .all(connectionId, connectionId);
+      .all(connectionId, connectionId, connectionId);
 
     // A window whose latest row retires it is no longer one of the connection's windows.
     return rows

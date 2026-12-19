@@ -1,0 +1,1 @@
+- **fix(routing):** Remove routing-rule effort-only foreign fields after translation to OpenAI Chat, preserving existing effort and summary behavior (#23476 — thanks @wray-lee).

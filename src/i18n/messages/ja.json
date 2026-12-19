@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build 手動設定",
     "mistralVibeInstallHint": "直接適用には、このコンピューター上のMistral Vibe CLI (`vibe` / `vibe-acp`) が必要です。手動構成は引き続き利用可能です。",
     "mistralVibeManualConfigTitle": "Mistral Vibe 手動設定",
+    "mistralVibeApiKeyMissing": "config.toml OmniRouteを指しますが、 {envPath}はOMNIROUTE_API_KEYがないため、 CLI認証できません。バックアップにはconfig.tomlのみが保持され、キーは保持されません。 「適用」をクリックしてキーを再度書き込みます。",
     "removeMapping": "マッピングを削除"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "チェックする",
     "valid": "有効",
     "invalid": "無効です",
+    "localOnly": "ローカルのみ",
     "creating": "作成中...",
     "validationChecksAnthropicCompatible": "検証では、API キーを検証することで {provider} をチェックします。",
     "validationChecksOpenAiCompatible": "検証では、ベース URL の /models を介して {provider} がチェックされます。",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "ダイレクトHTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistralの公式 vibe-acp stdio ハーネスを実行するため、リクエストは Vibe サブスクリプション予算にカウントされます。",
     "mistralVibeTransportHintHttp": "/v1/chat/completions リクエストを api.mistral.ai に直接送信します (Vibe アトリビューションが有効になっていない限り、api_budget に対して請求します)。",
+    "mistralVibeAcpTextOnlyNotice": "画像入力とツール呼び出しは、 Direct HTTP経由でのみ機能します。 ACPハーネスは 1 つのテキスト プロンプトを受信するため、 OmniRouteリクエストから画像とツールを除外し、実行したことをログに記録し、接続でACPが使用されている間はこのプロバイダーの機能をリストしません。",
     "mistralVibeRuntimeReady": "バイブ ACP 対応 ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp バイナリがPATHまたはデフォルトのインストール パスで検出されません。 misstral-vibe をインストールするか、サーバー上の別の場所にVIBE_ACP_BINを設定します。",
     "mistralVibeAcpBinaryLabel": "ACPバイナリ オーバーライド",

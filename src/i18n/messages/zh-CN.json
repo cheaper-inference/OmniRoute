@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build 手动配置",
     "mistralVibeInstallHint": "直接应用需要此计算机上的Mistral Vibe CLI (`vibe` / `vibe-acp`)。手动配置保持可用。",
     "mistralVibeManualConfigTitle": "Mistral Vibe 手动配置",
+    "mistralVibeApiKeyMissing": "config.toml指向OmniRoute，但{envPath}没有OMNIROUTE_API_KEY，因此CLI无法进行身份验证。备份仅保存config.toml ，而不保存密钥。单击“应用”再次写入密钥。",
     "removeMapping": "移除映射"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "检查",
     "valid": "有效",
     "invalid": "无效",
+    "localOnly": "仅限本地",
     "creating": "创建中...",
     "validationChecksAnthropicCompatible": "验证会通过检查 API 密钥来确认 {provider} 是否可用。",
     "validationChecksOpenAiCompatible": "验证会通过你填写的 Base URL 上的 `/models` 接口来检查 {provider}。",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "直接HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "运行Mistral的官方 vibe-acp stdio 工具，因此请求将计入您的 Vibe 订阅预算。",
     "mistralVibeTransportHintHttp": "向 api.mistral.ai 发送直接 /v1/chat/completions 请求（除非启用 Vibe 归因，否则根据 api_budget 计费）。",
+    "mistralVibeAcpTextOnlyNotice": "图像输入和工具调用只能通过 Direct HTTP进行。 ACP线束接收一个文本提示，因此OmniRoute将图像和工具排除在请求之外，记录它所做的事情，并且在连接使用ACP时不会列出该提供程序的任一功能。",
     "mistralVibeRuntimeReady": "vivi-acp 就绪 ({command})",
     "mistralVibeRuntimeMissing": "在PATH或默认安装路径上未检测到 vivi-acp 二进制文件。安装 Mistra-vibe，或在服务器上将VIBE_ACP_BIN设置为其他位置。",
     "mistralVibeAcpBinaryLabel": "ACP二进制覆盖",

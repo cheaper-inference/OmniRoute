@@ -6,6 +6,7 @@
  * `resolvePublicOwnerId`), never the raw node id.
  */
 
+import { PARKED_WITH_QUOTA_EXCEPT_DEACTIVATED as TERMINAL_STATUSES } from "@/shared/utils/parkedStatus";
 import {
   buildAliasMaps,
   getProviderPrefixes,
@@ -45,7 +46,6 @@ type ResolveContext = {
  * exemption auth.ts makes (openrouter credits_exhausted still serves catalogued free models) is
  * kept, so a key that only has free access left still counts as connected.
  */
-const TERMINAL_STATUSES = new Set(["banned", "expired", "credits_exhausted"]);
 
 function isUsableConnection(connection: ConnectionLike): boolean {
   if (connection.isActive === false) return false;
