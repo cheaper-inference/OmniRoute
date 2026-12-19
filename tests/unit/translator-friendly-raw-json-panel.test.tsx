@@ -396,6 +396,25 @@ describe("RawJsonPanel", () => {
     targetFormat: "openai",
     path: "direct",
   } as const;
+  it("keeps the input editable and both translation results read-only", async () => {
+    const { default: RawJsonPanel } =
+      await import("@/app/(dashboard)/dashboard/translator/components/advanced/RawJsonPanel");
+    const container = makeContainer();
+    const root = mountRoot(container);
+    const seed = { ...claudeRunSeed, intermediate: '{"step":1}', output: '{"step":2}' };
+    await act(async () => {
+      root.render(<RawJsonPanel defaultOpen seed={seed} />);
+    });
+    const editors = container.querySelectorAll<HTMLTextAreaElement>(
+      "[data-testid='monaco-editor']"
+    );
+    expect(Array.from(editors, (editor) => [editor.value, editor.readOnly])).toEqual([
+      [seed.input, false],
+      [seed.intermediate, true],
+      [seed.output, true],
+    ]);
+  });
+
   const pastDetectDebounce = () =>
     act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 700));
