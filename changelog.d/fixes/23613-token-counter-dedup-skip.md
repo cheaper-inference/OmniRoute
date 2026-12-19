@@ -1,0 +1,1 @@
+- **fix(usage):** a usage row that the dedup guard skips as a duplicate of a stored request is no longer added again to the API key token-limit counter, so the counter stays in line with the usage history (refs #18898) ([#23613](https://github.com/cheaper-inference/OmniRoute/pull/23613))
