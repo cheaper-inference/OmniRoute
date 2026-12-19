@@ -601,7 +601,7 @@ test("provider asset provenance gate binds auditedCommit to the physical provide
   }
 });
 
-test("repository provider asset manifest covers the audited 147-file snapshot", (t) => {
+test("repository provider asset manifest covers the audited 153-file snapshot", (t) => {
   const manifestPath = join(REPO_ROOT, "config/quality/provider-assets-provenance.jsonl");
   const { auditedCommit } = JSON.parse(readFileSync(manifestPath, "utf8").split("\n")[0]);
   if (!gitHasCommit(auditedCommit) && isShallowRepository()) {
@@ -625,7 +625,8 @@ test("repository provider asset manifest covers the audited 147-file snapshot", 
     // FlexAI (#22595) adds its black/white logomarks, proven by SVG path-data match: 149 → 151.
     // inf-code adds one unresolved logomark built from the official Token
     // Infinity InfCode vector logo (#18820): 151 → 152.
-    /152\/152 registered; proven=74 probable=72 unresolved=6; duplicate-groups=1/
+    // NodeHelix adds one unresolved logomark supplied by its team: 152 → 153.
+    /153\/153 registered; proven=74 probable=72 unresolved=7; duplicate-groups=1/
   );
 });
 
