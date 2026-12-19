@@ -34,7 +34,8 @@ export const command_codeProvider: RegistryEntry = {
   defaultContextLength: 200000,
   // `supportsVision` on the models below reflects Command Code's official model
   // matrix (https://commandcode.ai/docs/reference/cli/models, checked 2026-12-18)
-  // because /provider/v1/models omits modality metadata (#22620).
+  // and the live `/provider/v1/models?view=client` `inputModalities` field (the
+  // default `/provider/v1/models` view omits it) (#22620).
   models: [
     {
       id: "claude-opus-4-7",
