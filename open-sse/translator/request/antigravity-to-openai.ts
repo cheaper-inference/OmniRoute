@@ -297,9 +297,14 @@ function preserveRequired(obj: unknown): void {
   }
 }
 
-function isHttpFileUri(fileData: JsonRecord): boolean {
+// Only an http(s) image, video or audio URL has a carrier that takes a URL. Any other type would
+// reach `file.file_data`, which the downstream readers take as base64 or a data: URL.
+function isHttpMediaFileUri(fileData: JsonRecord): boolean {
   const uri = fileData.fileUri ?? fileData.file_uri;
-  return typeof uri === "string" && /^https?:\/\//i.test(uri);
+  const mime = String(fileData.mimeType ?? fileData.mime_type ?? "").toLowerCase();
+  return (
+    typeof uri === "string" && /^https?:\/\//i.test(uri) && /^(image|video|audio)\//.test(mime)
+  );
 }
 
 // Convert Antigravity content to OpenAI message
@@ -348,10 +353,11 @@ function convertContent(content, toolCallIds) {
       });
     }
 
-    // File reference (fileData): same carriers as gemini-to-openai (image, video, audio, file).
-    // Only http(s) URIs map; a gs:// or Files API reference would reach `file.file_data`, which the
-    // downstream readers take as base64 or a data: URL, so it stays dropped.
-    if (part.fileData && isHttpFileUri(part.fileData)) {
+    // File reference (fileData): the image, video and audio carriers of gemini-to-openai. Only an
+    // http(s) URI of those types maps; a document (PDF, text), a gs:// or a Files API reference
+    // would reach `file.file_data`, which the downstream readers take as base64 or a data: URL,
+    // so it stays dropped, as on the release branch.
+    if (part.fileData && isHttpMediaFileUri(part.fileData)) {
       const media = geminiMediaToOpenAI(part);
       if (media) textParts.push(media);
     }

@@ -82,14 +82,15 @@ for (const [name, translate] of translators) {
   });
 }
 
-test("antigravity: an http(s) fileData URI reaches the OpenAI message", () => {
+test("antigravity: an http(s) image, video or audio fileData URI reaches the OpenAI message", () => {
   const body = {
     contents: [
       {
         role: "user",
         parts: [
           { fileData: { mimeType: "image/png", fileUri: "https://example.test/y.png" } },
-          { fileData: { mimeType: "application/pdf", fileUri: "HTTP://example.test/y.pdf" } },
+          { fileData: { mimeType: "video/mp4", fileUri: "HTTP://example.test/y.mp4" } },
+          { fileData: { mimeType: "audio/wav", fileUri: "https://example.test/y.wav" } },
           { text: "what is this" },
         ],
       },
@@ -98,9 +99,32 @@ test("antigravity: an http(s) fileData URI reaches the OpenAI message", () => {
   const [message] = translators[1][1](body).messages as Array<{ content: unknown }>;
   assert.deepEqual(message.content, [
     { type: "image_url", image_url: { url: "https://example.test/y.png" } },
-    { type: "file", file: { filename: "attachment.pdf", file_data: "HTTP://example.test/y.pdf" } },
+    { type: "video_url", video_url: { url: "HTTP://example.test/y.mp4" } },
+    { type: "audio_url", audio_url: { url: "https://example.test/y.wav" } },
     { type: "text", text: "what is this" },
   ]);
+});
+
+// The readers of `file.file_data` take encoded bytes (a bare value is wrapped as base64), so a URL
+// there fails the request. The release branch drops these parts and the text turn still runs.
+test("antigravity: an http(s) PDF or other document fileData URI is dropped, the text turn stays", () => {
+  const body = {
+    contents: [
+      {
+        role: "user",
+        parts: [
+          { fileData: { mimeType: "application/pdf", fileUri: "https://example.test/y.pdf" } },
+          { fileData: { mimeType: "text/plain", fileUri: "http://example.test/y.txt" } },
+          { fileData: { fileUri: "https://example.test/no-mime" } },
+          { text: "what is this" },
+        ],
+      },
+    ],
+  };
+  const [message] = translators[1][1](body).messages as Array<{ content: unknown }>;
+  assert.ok(!JSON.stringify(message.content).includes("example.test"), JSON.stringify(message));
+  assert.ok(!JSON.stringify(message.content).includes('"file"'), JSON.stringify(message));
+  assert.ok(JSON.stringify(message.content).includes("what is this"));
 });
 
 test("antigravity: a gs:// URI or a Files API name is dropped, not sent as file_data", () => {
