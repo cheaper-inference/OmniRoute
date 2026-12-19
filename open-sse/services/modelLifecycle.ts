@@ -228,6 +228,34 @@ export function rejectRetiredAutoComboCandidates<T extends { model: string }>(
   return candidates.filter((candidate) => !isVendorRetiredId(candidate.model));
 }
 
+function decisionFromSnapshot(provider: string, model: string): ModelLifecycleDecision {
+  const entry = model ? lookupVendorRetiredEntry(model) : null;
+  if (!entry) {
+    return {
+      provider,
+      model,
+      status: "untracked",
+      action: "allow",
+      shutdownAt: null,
+      replacement: null,
+      source: null,
+    };
+  }
+
+  return {
+    provider,
+    model,
+    status: "shutdown",
+    action: "reject",
+    shutdownAt: typeof entry.retiredOn === "string" ? entry.retiredOn : null,
+    replacement:
+      typeof entry.replacement === "string" && entry.replacement.length > 0
+        ? { provider: entry.vendor ?? "", model: entry.replacement }
+        : null,
+    source: SNAPSHOT_SOURCE,
+  };
+}
+
 export function getModelLifecycleDecision(
   provider: string | null | undefined,
   model: string | null | undefined,
@@ -237,33 +265,7 @@ export function getModelLifecycleDecision(
   const normalizedModel = typeof model === "string" ? model.trim() : "";
   const record = RECORDS_BY_KEY.get(lifecycleKey(normalizedProvider, normalizedModel));
 
-  if (!record) {
-    if (isVendorRetiredId(normalizedModel)) {
-      const entry = lookupVendorRetiredEntry(normalizedModel);
-      const replacementId =
-        typeof entry?.replacement === "string" && entry.replacement.length > 0
-          ? entry.replacement
-          : null;
-      return {
-        provider: normalizedProvider,
-        model: normalizedModel,
-        status: "shutdown",
-        action: "reject",
-        shutdownAt: typeof entry?.retiredOn === "string" ? entry.retiredOn : null,
-        replacement: replacementId ? { provider: entry?.vendor ?? "", model: replacementId } : null,
-        source: SNAPSHOT_SOURCE,
-      };
-    }
-    return {
-      provider: normalizedProvider,
-      model: normalizedModel,
-      status: "untracked",
-      action: "allow",
-      shutdownAt: null,
-      replacement: null,
-      source: null,
-    };
-  }
+  if (!record) return decisionFromSnapshot(normalizedProvider, normalizedModel);
 
   const status =
     toTimestamp(asOf) >= shutdownTimestamp(record.shutdownAt) ? "shutdown" : "deprecated";
