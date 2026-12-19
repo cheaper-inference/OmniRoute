@@ -21,6 +21,7 @@ import {
 import {
   getCodeBuddyBadRequestMatch,
   getOpencodeModelUnavailableMatch,
+  getOperatorErrorRuleMatch,
   getProviderErrorRuleMatch,
   resolveRuleMatchBody,
   honorsRuleLockScope,
@@ -78,6 +79,7 @@ import {
   isTpmExhausted,
 } from "./geminiRateLimitTracker.ts";
 import { setConnectionRateLimitUntil } from "@/lib/db/providers";
+import { isConnectionCoolingDisabled } from "./coolingOptOut.ts";
 import {
   parseDetailedRetryHintFromJsonBody,
   parseDelayString,
@@ -94,6 +96,15 @@ import {
 } from "./accountFallback/anthropicAccountCredit.ts";
 import { isTpdRateLimit, resolveTpdCooldownMs, nextConfiguredResetMs } from "./dailyQuotaReset.ts";
 import { resolveRetryAfterHeaderMaxMs, resolveRetryAfterResetAtMs } from "./upstreamRetryAfter.ts";
+import {
+  clearCrossKeyModelCooldown,
+  getCrossKeyModelCooldownInfo,
+  isCrossKeyModelCoolingDown,
+  registerCrossKeyModelCooldownProviderResolver,
+  resetCrossKeyModelCooldowns,
+} from "./accountFallback/crossKeyModelCooldown.ts";
+
+registerCrossKeyModelCooldownProviderResolver(resolveProviderId);
 
 // Pre-compiled regex constants for hot-path retry parsing (avoid per-call compilation)
 const RETRY_AFTER_RE = /retry\s+after\s+(\d+)\s*s/i;
@@ -149,6 +160,7 @@ export function isAuthoritativeRetryHintSource(
 }
 import {
   isSubscriptionQuotaText,
+  isTypedAccountCap,
   buildSubscriptionQuotaFallback,
   buildWeeklyQuotaFallback,
   buildSessionQuotaFallback,
@@ -164,11 +176,29 @@ import { isTransientComboCooldownReason } from "./combo/comboCooldownRetry.ts";
 import { evictLockoutOverflow } from "./accountFallback/lockoutEviction.ts";
 export { MODEL_LOCKOUT_EVICTION_CAP } from "./accountFallback/lockoutEviction.ts";
 export { hasPerModelFailureScope } from "./accountFallback/perModelFailureScope.ts";
+import {
+  hasKimiAuthDenial,
+  isKimiCoding,
+  isKimiConcurrencyEnvelope,
+  isTypedKimiConcurrency,
+} from "./kimiConcurrency.ts";
 import { buildConcurrencyLimitFallback } from "./accountFallback/concurrencyLimit429.ts";
+import { codeBuddyFrequencyLimitCooldownMs } from "./accountFallback/codebuddyFrequencyLimit.ts";
+import { CONCURRENCY_LIMITED_REASON } from "./accountFallback/concurrencyLimit429.ts";
+import {
+  resolveRateLimitSubcode,
+  type RateLimitRetryPolicy,
+  type RateLimitSubcodeClass,
+} from "./accountFallback/rateLimitSubcode.ts";
 export { CONCURRENCY_LIMIT_COOLDOWN_MS } from "./accountFallback/concurrencyLimit429.ts";
 import { capScaledCooldownMs } from "./accountFallback/cooldownCap.ts";
 import { resolveApiKeyForbiddenFallback } from "./accountFallback/nonRetryableUpstream.ts";
 import * as exactModelLock from "./accountFallback/exactModelLock.ts";
+import {
+  declaredUpstreamResetAt,
+  mergeUpstreamResetAt,
+  upstreamResetAtField,
+} from "./accountFallback/upstreamResetStamp.ts";
 import { isCreditsExhaustedWithSharedWallet } from "./accountFallback/sharedWalletCredits.ts";
 import { CREDITS_EXHAUSTED_SIGNALS } from "./accountFallback/creditExhaustionSignals.ts";
 import {
@@ -178,6 +208,7 @@ import {
 export { CREDITS_EXHAUSTED_SIGNALS } from "./accountFallback/creditExhaustionSignals.ts";
 import { isMistralAmbiguous401 } from "./accountFallback/mistralAmbiguousAuth.ts";
 import { parseClineTryAgainInMs } from "./accountFallback/clineTryAgainIn.ts";
+import { parseTryAgainInMs } from "../utils/proseRetryDelay.ts";
 import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 import { boundedMap } from "@/lib/quota/boundedMap";
 // #16797: providerErrorRules.ts stays free of src/ imports; its opt-in flags
@@ -225,6 +256,18 @@ export type ModelLockoutEntry = {
    */
   lastError?: string;
   errorCode?: number;
+  /**
+   * Epoch-ms instant the upstream DECLARED for this lock (Retry-After /
+   * X-RateLimit-Reset headers, google.rpc.RetryInfo — whatever
+   * recordModelLockoutFailure accepted under exactCooldownIsUpstreamReset and
+   * honored without clamping), not exponential backoff, a clamped prose hint, or
+   * a synthetic estimate. A later success must not clear such a lock before this
+   * instant — one 200 does not reopen a window the upstream says stands for N
+   * more hours; a backoff that later extends the lock keeps the stamp without
+   * extending it. Always ≤ `until`. See upstreamResetStamp.ts and
+   * clearModelLockExemptingUpstreamResets.
+   */
+  upstreamResetAt?: number;
 };
 export type ModelFailureState = {
   failureCount: number;
@@ -294,6 +337,8 @@ if (typeof _connectionFailureSweep === "object" && "unref" in _connectionFailure
 // and should NOT be retried after token refresh.
 export const ACCOUNT_DEACTIVATED_SIGNALS = [
   "account_deactivated",
+  "user account is not active",
+  "user_inactive",
   "account has been deactivated",
   "account has been disabled",
   "your account has been suspended",
@@ -417,6 +462,11 @@ export const CONTEXT_OVERFLOW_PATTERNS = [
   /\bprompt is too long\b/i,
   /\bcontext window/i,
   /\bmaximum context/i,
+  // "The prompt is longer than the model's context length" (Kimi/Moonshot and gateways in front of
+  // it) and "exceeds the context length". Not a bare `context length`: a validation echo such as
+  // "context length must be an integer" is not an overflow.
+  /\blonger than\b[^.]*\bcontext[ _-]?length\b/i,
+  /\bexceed(?:s|ed|ing)?\b[^.]*\bcontext[ _-]?length\b/i,
   // Safe: every consumer routes through isContextOverflowText(), which excludes TPM/RPM wording first.
   /\bmax.*token/i,
   /\btoken limit/i,
@@ -553,9 +603,10 @@ export const MALFORMED_REQUEST_PATTERNS = [
   /\binvalid.*message.*format/i,
   /\bmessages must alternate\b/i,
   /\bempty (message|content)\b/i,
-  // Assistant prefill rejected: the body must end with a user turn (request shape).
+  // Assistant prefill / trailing model turn rejected: body must end with a user turn (request shape).
   /\bdoes\s+not\s+support\s+assistant\s+message\s+prefill\b/i,
   /\bconversation\s+must\s+end\s+with\s+a\s+user\s+message\b/i,
+  /\brequests\s+ending\s+with\s+a\s+model\s+turn\s+are\s+not\s+supported\b/i,
   // Tool call function name errors
   /\bfunction'?s? name (?:can't|can not|is|has) (?:blank|empty|missing)/i,
   /function.*name.*(?:blank|empty|missing)/i,
@@ -948,34 +999,34 @@ export function lockModel(
   options: { authoritativeReset?: boolean; status?: number } = {}
 ): void {
   if (!model) return; // No model → skip model-level locking
+  // #2997 follow-up: an operator who opted this connection out of cooling gets no
+  // model lockout either; terminal account states are handled elsewhere.
+  if (isConnectionCoolingDisabled(connectionId)) return;
   ensureCleanupTimer();
   // Pass the status through: getModelLockKey narrows a 404 to the bare model, and
   // without it a 404 recorded with reason "unknown" locked the whole quota family.
   const key = getModelLockKey(provider, connectionId, model, reason, options.status);
   cleanupModelLockKey(key);
-  const newUntil = Date.now() + cooldownMs;
+  const now = Date.now();
+  const newUntil = now + cooldownMs;
   // Safe without a mutex: no await between get/set, so this runs atomically
   // within Node.js's single-threaded event loop.
   const existing = modelLockouts.get(key);
   if (existing && existing.until > newUntil) {
-    // An authoritative upstream reset (structured body field or header) shortens
-    // a longer guessed lock — the provider's own clock wins (#CO-402).
-    if (options.authoritativeReset === true) {
-      modelLockouts.set(
-        key,
-        exactModelLock.buildAuthoritativeShortenedLockEntry(existing, reason, newUntil, metadata)
-      );
-      return;
-    }
-    if (metadata.failureCount && metadata.failureCount > existing.failureCount) {
-      existing.failureCount = metadata.failureCount;
-      existing.lastFailureAt = metadata.lastFailureAt ?? existing.lastFailureAt;
-      existing.resetAfterMs = metadata.resetAfterMs ?? existing.resetAfterMs;
-      modelLockouts.set(key, existing);
-    }
+    // Shorter than the live lock: an authoritative upstream reset shortens it (the
+    // provider's own clock wins, #CO-402), anything else only extends failure state
+    // and the declared-reset stamp — same merge as the exact-model lock.
+    const merged = exactModelLock.mergeIntoLongerLock(
+      existing,
+      reason,
+      newUntil,
+      metadata,
+      now,
+      options
+    );
+    if (merged) modelLockouts.set(key, merged);
     return;
   }
-  const now = Date.now();
   modelLockouts.set(key, {
     reason,
     until: newUntil,
@@ -987,16 +1038,25 @@ export function lockModel(
       ? { lastError: metadata.lastError }
       : {}),
     ...(typeof metadata.errorCode === "number" ? { errorCode: metadata.errorCode } : {}),
+    // The declared instant this lock carries: the current declaration, else the one the
+    // replaced lock already had (ordinary backoff never drops a wall).
+    ...upstreamResetAtField(
+      mergeUpstreamResetAt(metadata.upstreamResetAt, existing?.upstreamResetAt, newUntil)
+    ),
   });
 }
 
 // Lock only this exact provider/account/model tuple, never a quota family — see exactModelLock.ts.
-export const lockExactModel = exactModelLock.createLockExactModel(
+const lockExactModelTuple = exactModelLock.createLockExactModel(
   modelLockouts,
   ensureCleanupTimer,
   cleanupModelLockKey,
   getCanonicalLockProvider
 );
+export const lockExactModel: typeof lockExactModelTuple = (provider, connectionId, ...rest) => {
+  if (isConnectionCoolingDisabled(connectionId)) return;
+  lockExactModelTuple(provider, connectionId, ...rest);
+};
 
 /**
  * Pick the `exactCooldownMs` to apply to a model lockout (#1308).
@@ -1013,6 +1073,10 @@ export function selectLockoutCooldownMs(
     return parsedCooldownMs;
   }
   return settings.useExponentialBackoff ? 0 : settings.baseCooldownMs;
+}
+
+function noModelLockoutResult() {
+  return { cooldownMs: 0, failureCount: 0, resetAfterMs: 0 };
 }
 
 export function recordModelLockoutFailure(
@@ -1047,6 +1111,8 @@ export function recordModelLockoutFailure(
     authoritativeBodyReset?: boolean;
   } = {}
 ) {
+  // #2997 follow-up: no lockout and no escalation state for an opted-out connection.
+  if (isConnectionCoolingDisabled(connectionId)) return noModelLockoutResult();
   ensureCleanupTimer();
   const scope = exactModelLock.resolveLockoutScope(status, options.scope);
   const key =
@@ -1102,6 +1168,8 @@ export function recordModelLockoutFailure(
     lastCooldownMs: cooldownMs,
   });
 
+  // The declared instant stamps the lock when the applied cooldown IS the declaration —
+  // a later success keeps it armed until then (upstreamResetStamp.ts).
   const lockFn = scope === "exact" ? lockExactModel : lockModel;
   lockFn(
     provider,
@@ -1113,6 +1181,7 @@ export function recordModelLockoutFailure(
       failureCount,
       lastFailureAt: now,
       resetAfterMs,
+      upstreamResetAt: declaredUpstreamResetAt(cooldownMs, options, now),
     },
     { authoritativeReset: options.authoritativeBodyReset === true, status }
   );
@@ -1130,7 +1199,33 @@ export function clearModelLock(
   model: string | null | undefined
 ): boolean {
   if (!model) return false;
-  return exactModelLock.clearMultiKeyLock(
+  const clearedKeys = exactModelLock.clearMultiKeyLock(
+    modelLockouts,
+    modelFailureState,
+    getModelLockKeys(provider, connectionId, model)
+  );
+  const clearedCrossKey = clearCrossKeyModelCooldown(provider, model);
+  return clearedKeys || clearedCrossKey;
+}
+
+/**
+ * Success-path variant of clearModelLock that keeps a declared-reset lockout
+ * armed: a request succeeding does not prove the rate/quota window reopened —
+ * walls routinely let small or test-shaped requests through while still
+ * rejecting real traffic — so entries stamped `upstreamResetAt` (Retry-After /
+ * X-RateLimit-Reset / RetryInfo declarations honored without clamping) stay
+ * until the declared instant. Unstamped entries and stamps already past their
+ * instant clear exactly as before. Same spirit as the connection-test
+ * routes' rule that a poller may not overrule a 429 handler's forward
+ * statement about the future.
+ */
+export function clearModelLockExemptingUpstreamResets(
+  provider: string,
+  connectionId: string,
+  model: string | null | undefined
+): boolean {
+  if (!model) return false;
+  return exactModelLock.clearMultiKeyLockExemptingUpstreamResets(
     modelLockouts,
     modelFailureState,
     getModelLockKeys(provider, connectionId, model)
@@ -1218,6 +1313,8 @@ export function lockModelIfPerModelQuota(
   // Skip model-level lock if the entire provider is in circuit-breaker cooldown.
   // The provider cooldown already prevents all requests, so a model lock is redundant.
   if (isProviderInCooldown(provider)) return false;
+  // #2997: lockModel/lockExactModel skip an opted-out connection, so report no lock.
+  if (isConnectionCoolingDisabled(connectionId)) return false;
   const lockFn = getCanonicalLockProvider(provider) === "antigravity" ? lockExactModel : lockModel;
   lockFn(provider, connectionId, model, reason, cooldownMs, metadata);
   return true;
@@ -1291,10 +1388,12 @@ export function decayModelFailureCount(
   if (!model) return { cleared: false, newFailureCount: 0 };
   // Every key shape: a 5xx lock lives under the exact key, a quota lock under the
   // family key — a healthy response must walk back whichever one is escalating.
-  return exactModelLock.decayFailureCounts(
+  const decay = exactModelLock.decayFailureCounts(
     modelFailureState,
     getModelLockKeys(provider, connectionId, model)
   );
+  const clearedCrossKey = clearCrossKeyModelCooldown(provider, model);
+  return { cleared: decay.cleared || clearedCrossKey, newFailureCount: decay.newFailureCount };
 }
 
 /**
@@ -1303,6 +1402,7 @@ export function decayModelFailureCount(
 export function clearAllModelLockouts(): void {
   modelLockouts.clear();
   modelFailureState.clear();
+  resetCrossKeyModelCooldowns();
 }
 
 /**
@@ -1361,7 +1461,9 @@ export function isModelLocked(
   connectionId: string,
   model: string | null | undefined
 ): boolean {
-  if (!model || modelLockouts.size === 0) return false;
+  if (!model) return false;
+  if (isCrossKeyModelCoolingDown(provider, model)) return true;
+  if (modelLockouts.size === 0 || isConnectionCoolingDisabled(connectionId)) return false;
   return exactModelLock.isAnyKeyLocked(
     modelLockouts,
     cleanupModelLockKey,
@@ -1377,14 +1479,18 @@ export function getModelLockoutInfo(
   connectionId: string,
   model: string | null | undefined
 ) {
-  if (!model || modelLockouts.size === 0) return null;
-  const entry = exactModelLock.findLatestLockEntry(
-    modelLockouts,
-    cleanupModelLockKey,
-    getModelLockKeys(provider, connectionId, model)
-  );
-  if (!entry) return null;
-  return {
+  if (!model) return null;
+  const crossKeyInfo = getCrossKeyModelCooldownInfo(provider, model);
+  const entry =
+    modelLockouts.size === 0 || isConnectionCoolingDisabled(connectionId)
+      ? undefined
+      : exactModelLock.findLatestLockEntry(
+          modelLockouts,
+          cleanupModelLockKey,
+          getModelLockKeys(provider, connectionId, model)
+        );
+  if (!entry) return crossKeyInfo;
+  const lockInfo = {
     reason: entry.reason,
     remainingMs: entry.until - Date.now(),
     lockedAt: new Date(entry.lockedAt).toISOString(),
@@ -1392,10 +1498,24 @@ export function getModelLockoutInfo(
     ...(typeof entry.lastError === "string" ? { lastError: entry.lastError } : {}),
     ...(typeof entry.errorCode === "number" ? { errorCode: entry.errorCode } : {}),
   };
+  return crossKeyInfo && crossKeyInfo.remainingMs > lockInfo.remainingMs ? crossKeyInfo : lockInfo;
 }
 
 export function scanTransientModelLock(provider: string, model: string | null | undefined) {
   if (!model) return null;
+  const now = Date.now();
+  // A cross-key cooldown blocks this model on every key, so no key is usable before
+  // it expires: report its expiry, not an earlier per-key lock, or the combo's
+  // Retry-After runs out while every key is still blocked.
+  const crossKey = getCrossKeyModelCooldownInfo(provider, model, now);
+  if (crossKey) {
+    return {
+      reason: crossKey.reason,
+      remainingMs: crossKey.remainingMs,
+      lockedAt: crossKey.lockedAt,
+      failureCount: crossKey.failureCount,
+    };
+  }
   const marker = "__omniroute_connection_probe__";
   const templates = getModelLockKeys(provider, marker, model)
     .map((key) => {
@@ -1409,7 +1529,6 @@ export function scanTransientModelLock(provider: string, model: string | null | 
     .filter((template): template is { prefix: string; suffix: string } => template !== null);
   if (templates.length === 0) return null;
 
-  const now = Date.now();
   let earliest: ModelLockoutEntry | null = null;
   for (const [key, entry] of modelLockouts) {
     cleanupModelLockKey(key, now);
@@ -1527,7 +1646,8 @@ export function isProviderInCooldown(
   if (!provider) return false;
   const providerBreaker = getProviderBreaker(provider);
   if (providerBreaker && !providerBreaker.canExecute()) return true;
-  if (!connectionId) return false;
+  // #2997: the connection-scoped breaker never parks an opted-out connection.
+  if (!connectionId || isConnectionCoolingDisabled(connectionId)) return false;
   return !getCircuitBreaker(connectionCircuitBreakerName(provider, connectionId)).canExecute();
 }
 
@@ -1597,11 +1717,11 @@ export function recordProviderFailure(
     pruneConnectionFailureDedupeEntries();
   }
 
-  const breaker = configureProviderBreaker(
-    provider,
-    profile,
-    failureCircuitBreakerName(provider, connectionId, opts?.isNetworkError)
-  );
+  const breakerName = failureCircuitBreakerName(provider, connectionId, opts?.isNetworkError);
+  // #2997: an opted-out connection does not feed its own breaker (provider-wide
+  // network failures still count toward the provider breaker).
+  if (connectionId && breakerName !== provider && isConnectionCoolingDisabled(connectionId)) return;
+  const breaker = configureProviderBreaker(provider, profile, breakerName);
   if (!breaker) return;
   if (breaker.name === provider && breaker.getStatus().state === "HALF_OPEN") return;
   if (!breaker.canExecute()) return;
@@ -1885,6 +2005,11 @@ export function parseDetailedRetryFromErrorText(
   const clineMs = parseClineTryAgainInMs(msg, provider, MAX_PROVIDER_COOLDOWN_MS);
   if (clineMs !== null) return bodyHint(clineMs);
 
+  // #20533: any provider's "Try again in 42 seconds" (SAP, OpenAI-style 429s). A number is
+  // required, so a vague "try again in a moment" never matches; capped like "Please retry in Ns".
+  const tryAgainMs = parseTryAgainInMs(msg);
+  if (tryAgainMs !== null) return bodyHint(Math.min(tryAgainMs, MAX_SHORT_RETRY_HINT_MS));
+
   const countdownMs = parseRelativeCountdownProseMs(msg);
   if (countdownMs !== undefined) return bodyHint(countdownMs);
 
@@ -2100,7 +2225,7 @@ export function checkFallbackError(
   provider: string | null = null,
   headers: Headers | Record<string, string> | null = null,
   profileOverride: ProviderProfile | null = null,
-  structuredError?: { code?: string | null; type?: string | null } | null,
+  structuredError?: { code?: string | null; type?: string | null; upstreamBody?: unknown } | null,
   rotation?: { account?: unknown } | null,
   dailyReset?: {
     timezone?: unknown;
@@ -2133,6 +2258,14 @@ export function checkFallbackError(
    * hasPerModelQuota(). Populated ONLY when honorsRuleLockScope(provider) is true;
    * always undefined for every other provider, so existing consumers are unaffected. */
   ruleScope?: "model" | "provider" | "connection";
+  /** Provider rate-limit subcode class (iid 271) — set only when the provider is opted in
+   * into RATE_LIMIT_SUBCODE_TABLE and the 429 body carried a known `error.code`. */
+  rateLimitClass?: RateLimitSubcodeClass;
+  rateLimitPolicy?: RateLimitRetryPolicy;
+  /** Set for a spend-cap refusal: callers must not retry this connection in-request and should alert. */
+  haltRetry?: boolean;
+  /** Suggested transient scale on the connection's effective concurrency cap (1 = unchanged). */
+  concurrencyScale?: number;
 } {
   // #10360: an executor-result contract violation is OUR bug, not the provider's.
   // Retrying reproduces it verbatim, and cooling the connection down (or tripping
@@ -2296,6 +2429,25 @@ export function checkFallbackError(
   function getUpstreamRetryHint() {
     return profile?.useUpstreamRetryHints ? detectRetryHint() : null;
   }
+  if (
+    isTypedKimiConcurrency(
+      provider,
+      status,
+      errorStr,
+      structuredError?.code,
+      structuredError?.type
+    ) &&
+    !hasKimiAuthDenial(headers) &&
+    (structuredError?.upstreamBody === undefined ||
+      isKimiConcurrencyEnvelope(provider, structuredError.upstreamBody))
+  ) {
+    const busy = buildConcurrencyLimitFallback(
+      429,
+      "too many concurrent requests",
+      detectRetryHint
+    );
+    if (busy) return busy;
+  }
 
   // Owner decision (2026-10-27): an operator catch-all default yields to a LONGER
   // upstream retry hint (the same hint buildRetryableFallback would honor), so it can
@@ -2366,6 +2518,31 @@ export function checkFallbackError(
     };
   }
 
+  // CodeBuddy CN code 6004 is a frequency limit on any status but 429; its stamp is the unlock time.
+  const cbFrequencyMs = codeBuddyFrequencyLimitCooldownMs(
+    provider,
+    status,
+    errorStr,
+    structuredError?.code,
+    MAX_PROVIDER_COOLDOWN_MS
+  );
+  if (cbFrequencyMs !== null) {
+    const stamped = cbFrequencyMs > 0;
+    return {
+      ...(stamped
+        ? {
+            shouldFallback: true,
+            cooldownMs: cbFrequencyMs,
+            baseCooldownMs: cbFrequencyMs,
+            newBackoffLevel: 0,
+            usedUpstreamRetryHint: true,
+            retryHintSource: "body_iso_reset" as const,
+            reason: RateLimitReason.RATE_LIMIT_EXCEEDED,
+          }
+        : buildRetryableFallback(RateLimitReason.RATE_LIMIT_EXCEEDED)),
+    };
+  }
+
   if (provider === "digitalocean") {
     if (status === 424) return buildRetryableFallback(RateLimitReason.SERVER_ERROR);
     const paused = isDigitalOceanPausedKey(provider, status, errorStr);
@@ -2400,6 +2577,33 @@ export function checkFallbackError(
       ruleScope: m365Scope,
       skipProviderBreaker: true,
     };
+  }
+  // A typed account-cap 429 (OpenCode Zen / Go, Z.ai codes 1308/1310) is a spent cap, not a throttle. Order: an
+  // operator rule for the error, the upstream's own retry hint, the weekly reset the body announces, then the
+  // subscription-quota window.
+  function typedAccountCapResult() {
+    const operatorMatch = getOperatorErrorRuleMatch(
+      provider,
+      status,
+      resolveRuleMatchBody(provider, structuredError ?? null, errorStr)
+    );
+    if (operatorMatch) return ruleScopedResult(operatorMatch);
+    const hint = getUpstreamRetryHint();
+    const weekly = hint ? null : buildWeeklyQuotaFallback(errorStr, undefined, provider);
+    if (weekly) return weekly;
+    const cooldownMs = hint?.retryAfterMs ?? SUBSCRIPTION_QUOTA_COOLDOWN_MS;
+    return {
+      shouldFallback: true,
+      cooldownMs,
+      baseCooldownMs: cooldownMs,
+      newBackoffLevel: 0,
+      usedUpstreamRetryHint: Boolean(hint),
+      retryHintSource: hint?.provenance,
+      reason: RateLimitReason.QUOTA_EXHAUSTED,
+    };
+  }
+  if (status === HTTP_STATUS.RATE_LIMITED && isTypedAccountCap(structuredError, provider)) {
+    return typedAccountCapResult();
   }
   const isRateLimitStatus = status === HTTP_STATUS.RATE_LIMITED;
   const preserveQuota429 = shouldPreserveQuotaSignals(provider, errorText);
@@ -2722,8 +2926,79 @@ export function checkFallbackError(
     }
   }
 
+  // Provider rate-limit SUBCODE (iid 271, upstream PR candidate): a structured `error.code`
+  // on a 429 names the KIND of limit, which the status alone cannot. Opt-in per provider
+  // (RATE_LIMIT_SUBCODE_TABLE); an unregistered provider or unknown code falls through to
+  // the text-based branches below untouched.
+  if (isRateLimitStatus && structuredError?.code) {
+    const subcode = resolveRateLimitSubcode(provider, structuredError.code);
+    if (subcode) {
+      const policyParams = subcode.params;
+      if (subcode.policy === "concurrency-hold") {
+        // Same verdict as the text-based concurrency-limit branch below, keyed on the code:
+        // healthy-but-busy account → fail over now, short fixed cooldown (or the upstream's
+        // own hint), backoff level untouched, no provider-breaker failure — no retry storm.
+        const hint = getUpstreamRetryHint();
+        const usedHint = !!hint && hint.retryAfterMs > 0;
+        const cooldownMs = usedHint ? hint.retryAfterMs : policyParams.cooldownMs;
+        return {
+          shouldFallback: true,
+          cooldownMs,
+          baseCooldownMs: cooldownMs,
+          ...(usedHint ? { usedUpstreamRetryHint: true, retryHintSource: hint.provenance } : {}),
+          reason: CONCURRENCY_LIMITED_REASON,
+          skipProviderBreaker: true,
+          rateLimitClass: subcode.class,
+          rateLimitPolicy: subcode.policy,
+          concurrencyScale: policyParams.concurrencyScale,
+        };
+      }
+      if (subcode.policy === "halt-alert") {
+        // Spend cap reached: the account will keep refusing until the operator acts, so park
+        // it as credits-exhausted (no in-request retries, no re-selection for a day) and flag
+        // the caller to alert.
+        return {
+          shouldFallback: true,
+          cooldownMs: policyParams.cooldownMs,
+          baseCooldownMs: policyParams.cooldownMs,
+          usedUpstreamRetryHint: false,
+          reason: RateLimitReason.QUOTA_EXHAUSTED,
+          creditsExhausted: true,
+          skipProviderBreaker: true,
+          haltRetry: true,
+          rateLimitClass: subcode.class,
+          rateLimitPolicy: subcode.policy,
+        };
+      }
+      // backoff-slow / backoff-long: the generic retryable fallback (upstream hint stays
+      // authoritative, rotation override honoured), with a slower ladder when no hint exists.
+      const retryable = buildRetryableFallback(RateLimitReason.RATE_LIMIT_EXCEEDED);
+      if (retryable.usedUpstreamRetryHint) {
+        return {
+          ...retryable,
+          rateLimitClass: subcode.class,
+          rateLimitPolicy: subcode.policy,
+        };
+      }
+      return {
+        ...retryable,
+        cooldownMs: retryable.cooldownMs * policyParams.cooldownMultiplier,
+        baseCooldownMs:
+          (retryable.baseCooldownMs ?? retryable.cooldownMs) * policyParams.cooldownMultiplier,
+        skipProviderBreaker: policyParams.skipProviderBreaker,
+        rateLimitClass: subcode.class,
+        rateLimitPolicy: subcode.policy,
+        concurrencyScale: policyParams.concurrencyScale,
+      };
+    }
+  }
+
   // Concurrency-limit 429: healthy-but-busy account — fail over without backoff.
-  const concurrencyFallback = buildConcurrencyLimitFallback(status, errorStr, getUpstreamRetryHint);
+  const concurrencyFallback = buildConcurrencyLimitFallback(
+    status,
+    errorStr,
+    isKimiCoding(provider) ? detectRetryHint : getUpstreamRetryHint
+  );
   if (concurrencyFallback) return concurrencyFallback;
 
   const configuredRule =

@@ -137,9 +137,22 @@ function sanitizeAuditValue(value: unknown): unknown {
   return value;
 }
 
+/** A string that holds a JSON object or array is parsed first, so its keys are redacted too. */
+function parseStructuredAuditString(value: string): unknown {
+  const trimmed = value.trim();
+  if (trimmed[0] !== "{" && trimmed[0] !== "[") return value;
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    return value;
+  }
+}
+
 function serializeAuditValue(value: unknown): string | null {
   if (value === undefined || value === null || value === "") return null;
-  const sanitizedValue = sanitizeAuditValue(value);
+  const sanitizedValue = sanitizeAuditValue(
+    typeof value === "string" ? parseStructuredAuditString(value) : value
+  );
   if (typeof sanitizedValue === "string") {
     return sanitizedValue;
   }
@@ -168,12 +181,14 @@ function normalizeAuditPath(value: unknown): string {
   );
 }
 
+// Redacted again on read: rows written before write-time redaction existed, or by another
+// writer, can still hold secret-looking keys.
 function parseAuditValue(value: unknown): unknown {
   if (value === undefined || value === null || value === "") return null;
-  if (typeof value !== "string") return value;
+  if (typeof value !== "string") return sanitizeAuditValue(value);
 
   try {
-    return JSON.parse(value);
+    return sanitizeAuditValue(JSON.parse(value));
   } catch {
     return value;
   }
@@ -591,7 +606,10 @@ export async function cleanupExpiredLogs() {
   } catch {
     /* settings table unavailable (e.g. very early startup) — keep env fallback */
   }
-  const usageHistoryRetentionDays = callOverride ?? dbRetention?.usageHistory ?? callRetentionDays;
+  const { getEffectiveUsageHistoryRetentionDays } = await import("../usage/usageHistoryRetention");
+  const usageHistoryRetentionDays = getEffectiveUsageHistoryRetentionDays(
+    callOverride ?? dbRetention?.usageHistory ?? callRetentionDays
+  );
   const callLogRetentionDays = callOverride ?? dbRetention?.callLogs ?? callRetentionDays;
   const mcpAuditRetentionDays = appOverride ?? dbRetention?.mcpAudit ?? appRetentionDays;
 
@@ -611,8 +629,7 @@ export async function cleanupExpiredLogs() {
   let trimmedCallLogs = 0;
   let trimmedProxyLogs = 0;
 
-  const { deleteFromTableBeforeInBatches, deleteWholeDaysBefore, tableExists } =
-    await import("../db/cleanup/usagePurge");
+  const { deleteFromTableBeforeInBatches, tableExists } = await import("../db/cleanup/usagePurge");
 
   const deleteTableBeforeWithPartialCount = async (
     target: Parameters<typeof deleteFromTableBeforeInBatches>[0],
@@ -651,33 +668,29 @@ export async function cleanupExpiredLogs() {
     if (tableExists("usage_history")) {
       // This pass runs at boot, before the periodic retention job, and the rows it
       // removes are the only source daily_usage_summary and daily_team_usage_summary
-      // are built from. Roll them up first, or that usage leaves the summaries with
-      // the rows. A rollup that fails or reports errors leaves the rows alone instead
-      // of dropping them uncounted; the next pass collects them once it can roll up.
-      // Rollup and delete share cleanupUsageHistory()'s whole-day boundary: a rollup
-      // replaces a day's totals, so deleting part of a day would let the next rollup
-      // rebuild that day from the remaining rows only.
+      // are built from. Each UTC day is rolled up into them and deleted before the next
+      // day starts, so a backlog is never held whole and a pass that stops keeps the days
+      // it finished. A rollup that fails or reports errors leaves that day's rows and
+      // every later day's alone instead of dropping them uncounted; the next pass
+      // collects them once it can roll up. Rollup and delete share
+      // cleanupUsageHistory()'s whole-day boundary: a rollup replaces a day's totals, so
+      // deleting part of a day would let the next rollup rebuild that day from the
+      // remaining rows only.
       const usageCutoffDate = usageCutoff.split("T")[0];
-      let rolledUp = false;
+      const progress = { deleted: 0 };
       try {
-        const { rollupUsageHistoryBeforeDate } = await import("../usage/aggregateHistory");
-        const rollup = await rollupUsageHistoryBeforeDate(usageCutoffDate);
-        rolledUp = rollup.errors === 0;
-        if (!rolledUp) {
-          console.error("[compliance] usage rollup reported errors; usage_history rows are kept");
-        }
+        const { archiveAndDeleteUsageHistoryBefore } = await import("../db/cleanup/usageArchive");
+        const { rollupErrors } = await archiveAndDeleteUsageHistoryBefore(
+          usageCutoffDate,
+          progress
+        );
+        // A skipped deletion is audited as partial, not success.
+        usageRollupFailed = rollupErrors > 0;
       } catch (error) {
-        console.error("[compliance] usage rollup failed; usage_history rows are kept", error);
+        usageRollupFailed = true;
+        console.error("[compliance] could not archive and delete old usage_history rows", error);
       }
-      // A skipped deletion is audited as partial, not success.
-      usageRollupFailed = !rolledUp;
-      if (rolledUp) {
-        try {
-          deletedUsage = await deleteWholeDaysBefore("usage_history", "timestamp", usageCutoffDate);
-        } catch (error) {
-          console.error("[compliance] could not delete old usage_history rows", error);
-        }
-      }
+      deletedUsage = progress.deleted;
     }
   } catch (error) {
     console.error("[compliance] could not reach usage_history", error);
