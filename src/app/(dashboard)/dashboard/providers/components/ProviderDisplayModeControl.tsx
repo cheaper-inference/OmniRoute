@@ -1,30 +1,9 @@
 "use client";
 
 import Icon from "@/shared/components/Icon";
+import { providerText, type ProviderMessageTranslator } from "../[id]/providerCredentialText";
 
 import type { ProviderDisplayMode } from "../providerPageStorage";
-
-type ProviderMessageTranslator = ((key: string, values?: Record<string, unknown>) => string) & {
-  has?: (key: string) => boolean;
-};
-
-function providerText(
-  t: ProviderMessageTranslator,
-  key: string,
-  fallback: string,
-  values?: Record<string, unknown>
-): string {
-  if (typeof t.has === "function" && t.has(key)) {
-    return t(key, values);
-  }
-  if (values) {
-    return Object.entries(values).reduce(
-      (acc, [name, value]) => acc.replaceAll(`{${name}}`, String(value)),
-      fallback
-    );
-  }
-  return fallback;
-}
 
 interface ProviderDisplayModeControlProps {
   disabledConfigured: boolean;
