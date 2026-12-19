@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build -manuaalinen konfiguraatio",
     "mistralVibeInstallHint": "Direct Apply tarvitsee Mistral Vibe CLI (`vibe` / `vibe-acp`) tässä tietokoneessa. Manuaalinen konfigurointi pysyy käytettävissä.",
     "mistralVibeManualConfigTitle": "Mistral Vibe manuaalinen konfigurointi",
+    "mistralVibeApiKeyMissing": "config.toml osoittaa kohtaan OmniRoute, mutta {envPath} ei ole OMNIROUTE_API_KEY, joten CLI ei voi todentaa. Varmuuskopiossa on vain config.toml, ei koskaan avainta. Kirjoita avain uudelleen napsauttamalla Käytä.",
     "removeMapping": "Poista määritys"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Tarkista",
     "valid": "Voimassa",
     "invalid": "Virheellinen",
+    "localOnly": "Vain paikallinen",
     "creating": "Luodaan...",
     "validationChecksAnthropicCompatible": "Vahvistus tarkistaa {provider} vahvistamalla API-avaimen.",
     "validationChecksOpenAiCompatible": "Vahvistus tarkistaa {provider} /models-osoitteen kautta perus-URL-osoitteessasi.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Suora HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Käyttää Mistral virallisia vibe-acp stdio -valjaita, joten pyynnöt lasketaan mukaan Vibe-tilausbudjettiisi.",
     "mistralVibeTransportHintHttp": "Lähettää suoria /v1/chat/completions-pyyntöjä osoitteeseen api.mistral.ai (laskutetaan api_budget-maksua vastaan, ellei Vibe-attribuutio ole käytössä).",
+    "mistralVibeAcpTextOnlyNotice": "Kuvansyöttö ja työkalukutsu toimivat vain Direct HTTP kautta . ACP valjaat vastaanottavat yhden tekstikehotteen, joten OmniRoute jättää kuvat ja työkalut pois pyynnöstä, kirjaa tekemänsä lokiin eikä luettele kumpaakaan tämän palveluntarjoajan ominaisuutta, kun yhteys käyttää ACP.",
     "mistralVibeRuntimeReady": "vibe-acp valmis ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp-binaaria ei havaita PATH tai oletusasennuspoluilla. Asenna mistral-vibe tai aseta VIBE_ACP_BIN palvelimeen toiseen paikkaan.",
     "mistralVibeAcpBinaryLabel": "ACP Binary Override",

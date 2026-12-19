@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build ഉപയോക്താവ് ക്രമീകരണം",
     "mistralVibeInstallHint": "നേരിട്ട് പ്രയോഗിക്കുന്നതിന് ഈ കമ്പ്യൂട്ടറിൽ Mistral Vibe CLI (`vibe` / `vibe-acp`) ആവശ്യമാണ്. മാനുവൽ കോൺഫിഗറേഷൻ ലഭ്യമാണ്.",
     "mistralVibeManualConfigTitle": "Mistral വൈബ് മാനുവൽ കോൺഫിഗറേഷൻ",
+    "mistralVibeApiKeyMissing": "config.toml OmniRoute ൽ പോയിൻ്റ് ചെയ്യുന്നു, എന്നാൽ {envPath} OMNIROUTE_API_KEY ഇല്ല, അതിനാൽ CLI ആധികാരികത നൽകാൻ കഴിയില്ല. ഒരു ബാക്കപ്പിൽ config.toml മാത്രമേ ഉള്ളൂ, ഒരിക്കലും കീ അല്ല. കീ വീണ്ടും എഴുതാൻ പ്രയോഗിക്കുക ക്ലിക്കുചെയ്യുക.",
     "removeMapping": "മാപ്പിംഗ് നീക്കംചെയ്യുക"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "പരിശോധിക്കുക",
     "valid": "സാധുവാണ്",
     "invalid": "അസാധുവാണ്",
+    "localOnly": "പ്രാദേശികം മാത്രം",
     "creating": "സൃഷ്ടിക്കുന്നു...",
     "validationChecksAnthropicCompatible": "API കീ പരിശോധിച്ചുറപ്പിച്ച് {provider}-നെ സാധൂകരിക്കുന്നു.",
     "validationChecksOpenAiCompatible": "നിങ്ങളുടെ അടിസ്ഥാന URL-ലെ /models വഴി {provider}-നെ സാധൂകരിക്കുന്നു.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "നേരിട്ടുള്ള HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistral യുടെ ഔദ്യോഗിക vibe-acp stdio ഹാർനെസ് പ്രവർത്തിപ്പിക്കുന്നതിനാൽ അഭ്യർത്ഥനകൾ നിങ്ങളുടെ Vibe സബ്സ്ക്രിപ്ഷൻ ബഡ്ജറ്റിന് എതിരായി കണക്കാക്കുന്നു.",
     "mistralVibeTransportHintHttp": "api.mistral.ai ലേക്ക് നേരിട്ടുള്ള /v1/chat/completions അഭ്യർത്ഥനകൾ അയയ്ക്കുന്നു (വൈബ് ആട്രിബ്യൂഷൻ പ്രവർത്തനക്ഷമമാക്കിയിട്ടില്ലെങ്കിൽ api_budget-ന് എതിരായ ബില്ലുകൾ).",
+    "mistralVibeAcpTextOnlyNotice": "ഇമേജ് ഇൻപുട്ടും ടൂൾ കോളിംഗും ഡയറക്ട് HTTP യിൽ മാത്രമേ പ്രവർത്തിക്കൂ. ACP ഹാർനെസിന് ഒരു ടെക്സ്റ്റ് പ്രോംപ്റ്റ് ലഭിക്കുന്നു, അതിനാൽ OmniRoute അഭ്യർത്ഥനയിൽ നിന്ന് ചിത്രങ്ങളും ഉപകരണങ്ങളും ഉപേക്ഷിക്കുന്നു, അത് ചെയ്ത ലോഗ് ചെയ്യുന്നു, കൂടാതെ ഒരു കണക്ഷൻ ACP ഉപയോഗിക്കുമ്പോൾ ഈ ദാതാവിനുള്ള കഴിവുകൾ ലിസ്റ്റ് ചെയ്യുന്നില്ല.",
     "mistralVibeRuntimeReady": "vibe-acp തയ്യാറാണ് ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp ബൈനറി PATH അല്ലെങ്കിൽ ഡിഫോൾട്ട് ഇൻസ്റ്റോൾ പാതകളിൽ കണ്ടെത്തിയില്ല. മിസ്ട്രൽ-വൈബ് ഇൻസ്റ്റാൾ ചെയ്യുക, അല്ലെങ്കിൽ മറ്റൊരു ലൊക്കേഷനായി സെർവറിൽ VIBE_ACP_BIN സജ്ജമാക്കുക.",
     "mistralVibeAcpBinaryLabel": "ACP ബൈനറി ഓവർറൈഡ്",
