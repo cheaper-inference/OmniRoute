@@ -155,13 +155,15 @@ function collapseLines(text: string, config: CodexResponsesConfig): string | nul
     .map(({ index }) => index);
   if (important.length === 0 && !BUILD_RE.test(text)) return null;
   const keep = new Set<number>();
-  for (let index = 0; index < Math.min(8, lines.length); index++) keep.add(index);
-  for (let index = Math.max(0, lines.length - 8); index < lines.length; index++) keep.add(index);
-  for (const index of important) {
-    for (let offset = -2; offset <= 2; offset++) {
-      if (index + offset >= 0 && index + offset < lines.length) keep.add(index + offset);
-    }
+  function keepRange(start: number, endExclusive: number): void {
+    const end = Math.min(endExclusive, lines.length);
+    for (let i = Math.max(0, start); i < end; i++) keep.add(i);
   }
+
+  keepRange(0, 8);
+  keepRange(lines.length - 8, lines.length);
+  for (const index of important) keepRange(index - 2, index + 3);
+
   const indexes = [...keep].sort((a, b) => a - b).slice(0, config.maxLines);
   const output: string[] = [];
   let previous = -1;
