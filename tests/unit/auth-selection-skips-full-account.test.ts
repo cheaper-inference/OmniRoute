@@ -15,6 +15,8 @@ const settingsDb = await import("../../src/lib/db/settings.ts");
 const apiKeysDb = await import("../../src/lib/db/apiKeys.ts");
 const auth = await import("../../src/sse/services/auth.ts");
 const semaphore = await import("../../open-sse/services/accountSemaphore.ts");
+const adaptive = await import("../../open-sse/services/adaptiveConnectionConcurrency.ts");
+const protection = await import("../../open-sse/services/rateLimitManager/protectionState.ts");
 
 async function resetStorage() {
   core.resetDbInstance();
@@ -23,9 +25,14 @@ async function resetStorage() {
   fs.mkdirSync(dataDir, { recursive: true });
 }
 
-async function seed(name: string, priority: number, maxConcurrent: number | null) {
+async function seed(
+  name: string,
+  priority: number,
+  maxConcurrent: number | null,
+  provider = "openai"
+) {
   const created = await providersDb.createProviderConnection({
-    provider: "openai",
+    provider,
     authType: "apikey",
     name,
     apiKey: `sk-${name}`,
@@ -40,14 +47,16 @@ async function seed(name: string, priority: number, maxConcurrent: number | null
 }
 
 /** Take every slot of the account, as the request pipeline does while requests run. */
-function fillAccount(connectionId: string, cap: number) {
+function fillAccount(connectionId: string, cap: number, provider = "openai") {
   return Array.from({ length: cap }, () =>
-    semaphore.acquire(`openai:${connectionId}`, { maxConcurrency: cap })
+    semaphore.acquire(`${provider}:${connectionId}`, { maxConcurrency: cap })
   );
 }
 
 test.beforeEach(async () => {
   semaphore.resetAll();
+  adaptive.resetAdaptiveConnectionLimitsForTest();
+  protection.enabledConnections.clear();
   await resetStorage();
 });
 
@@ -79,6 +88,48 @@ test("an account without a cap is never treated as full", async () => {
   const selected = await auth.getProviderCredentials("openai");
 
   assert.equal(selected.connectionId, uncapped);
+});
+
+test("NVIDIA provider-default cap: a full primary without a stored cap is skipped", async () => {
+  await settingsDb.updateSettings({
+    fallbackStrategy: "fill-first",
+    resilienceSettings: { providerQuotaOverrides: { nvidia: { defaultConnectionConcurrency: 1 } } },
+  });
+  const full = await seed("default-full", 1, null, "nvidia");
+  const open = await seed("default-open", 2, null, "nvidia");
+  const releases = await Promise.all(fillAccount(full, 1, "nvidia"));
+  try {
+    assert.equal((await auth.getProviderCredentials("nvidia")).connectionId, open);
+  } finally {
+    releases.forEach((release) => release());
+  }
+});
+
+test("adaptive cap: a full primary is skipped after an upstream 429 reduces its cap", async () => {
+  const full = await seed("adaptive-full", 1, -1);
+  const open = await seed("adaptive-open", 2, -1);
+  const key = adaptive.adaptiveConnectionKey("openai", full);
+  adaptive.getAdaptiveConnectionLimit(key, 2);
+  adaptive.recordAdaptiveConnectionResponse(key, 429);
+  const releases = await Promise.all(fillAccount(full, 1));
+  try {
+    assert.equal((await auth.getProviderCredentials("openai")).connectionId, open);
+  } finally {
+    releases.forEach((release) => release());
+  }
+});
+
+test("rate-limit override: selection uses the same enabled cap as execution", async () => {
+  const full = await seed("override-full", 1, 4);
+  const open = await seed("override-open", 2, 4);
+  await providersDb.updateProviderConnection(full, { rateLimitOverrides: { maxConcurrent: 1 } });
+  protection.enabledConnections.add(full);
+  const releases = await Promise.all(fillAccount(full, 1));
+  try {
+    assert.equal((await auth.getProviderCredentials("openai")).connectionId, open);
+  } finally {
+    releases.forEach((release) => release());
+  }
 });
 
 test("when every account is at its cap the normal pick is kept", async () => {

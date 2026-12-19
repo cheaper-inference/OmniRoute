@@ -180,6 +180,12 @@ import {
   resolveQueuedAccountCap,
 } from "@omniroute/open-sse/services/accountQueuePolicy.ts";
 import {
+  adaptiveConnectionKey,
+  resolveConnectionConcurrencyCap,
+} from "@omniroute/open-sse/services/adaptiveConnectionConcurrency.ts";
+import { isRateLimitEnabled } from "@omniroute/open-sse/services/rateLimitManager/protectionState.ts";
+import { resolveAccountSemaphoreMaxConcurrency } from "@omniroute/open-sse/handlers/chatCore/executorHelpers.ts";
+import {
   COOLDOWN_MS,
   PROVIDER_PROFILES,
   RateLimitReason,
@@ -1146,18 +1152,26 @@ export async function isCodexPoolPlanIneligibleForModel(
 }
 
 /**
- * Drop accounts that sit at their `max_concurrent` cap, so a pick never queues behind a full
- * account while a sibling has room. Same cap source as the combo gate. When every account is
- * full, or none has a cap, the list is returned unchanged.
+ * Skip accounts at their effective execution cap, including provider defaults and adaptive
+ * limits. Keep the original order when every account is full (or there is no cap).
  */
-function skipFullAccounts<T extends { id: string; maxConcurrent?: number | null }>(
+function skipFullAccounts(
   provider: string,
-  connections: T[]
-): T[] {
+  connections: ProviderConnectionView[],
+  providerDefault: number | null | undefined
+): ProviderConnectionView[] {
   const open = connections.filter((connection) => {
     const cap = hasAccountQueue(provider)
-      ? resolveQueuedAccountCap(provider, connection.id, connection.maxConcurrent)
-      : connection.maxConcurrent;
+      ? resolveQueuedAccountCap(provider, connection.id, connection.maxConcurrent, providerDefault)
+      : resolveConnectionConcurrencyCap(
+          resolveAccountSemaphoreMaxConcurrency(
+            buildConnectionConcurrencyFields(connection),
+            isRateLimitEnabled(connection.id),
+            provider
+          ),
+          providerDefault,
+          adaptiveConnectionKey(provider, connection.id)
+        );
     return !isAccountSemaphoreFull(provider, connection.id, cap);
   });
   return open.length > 0 ? open : connections;
@@ -2352,12 +2366,15 @@ export async function getProviderCredentials(
         log.debug("AUTH", `${provider} api-key preference selected ${preferred.id.slice(0, 8)}...`);
       }
     }
+    const providerDefaultConcurrency =
+      resolveResilienceSettings(settings).providerQuotaOverrides[resolvedId]
+        ?.defaultConnectionConcurrency;
     // A session without a live pin starts where this strategy routes unpinned requests
     // (fill-first: the first eligible account by priority); spreading strategies keep LRU.
     const pickNewSessionPin = startsNewSessionsOnLru(strategy)
       ? undefined
       : (pool: ProviderConnectionView[]) => {
-          const open = skipFullAccounts(provider, pool);
+          const open = skipFullAccounts(provider, pool, providerDefaultConcurrency);
           return strategy === "cost-optimized" ? pickLowestPriority(open) : open[0];
         };
     // Redis lease planning can use a pin evicted after prefetch (accepted synchronous window).
@@ -2406,7 +2423,11 @@ export async function getProviderCredentials(
 
     // A pin, lease or key preference above keeps its account whatever the load (prompt cache).
     // Global routing below skips accounts already at their concurrency cap.
-    const orderedConnections = skipFullAccounts(provider, allOrderedConnections);
+    const orderedConnections = skipFullAccounts(
+      provider,
+      allOrderedConnections,
+      providerDefaultConcurrency
+    );
 
     if (connection) {
       // Active lease, API-key preference, or session affinity selected before global routing.
