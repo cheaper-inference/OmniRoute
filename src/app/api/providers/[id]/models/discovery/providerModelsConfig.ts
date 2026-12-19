@@ -298,6 +298,7 @@ const CHEAPER_INFERENCE_ENDPOINT_SHORT_NAMES: Record<string, string> = {
   "/v1/audio/transcriptions": "audio-transcriptions",
   "/v1/audio/translations": "audio-transcriptions",
   "/v1/videos": "videos",
+  "/v1/videos/generations": "videos",
   "/v1/moderations": "moderations",
   "/v1/decisions": "decisions",
   "/v1/realtime": "realtime",
@@ -329,12 +330,6 @@ export function parseCheaperInferenceModels(data: unknown): unknown[] {
     }
     const id =
       toNonEmptyString(row.id) || toNonEmptyString(row.name) || toNonEmptyString(row.model);
-    // The gateway declares its surface in snake_case (`supported_endpoints`);
-    // normalizeDiscoveredModels and the endpoint policy read camel-case
-    // `supportedEndpoints` only. Without this mapping a speech or transcription
-    // row arrives with no endpoints, is classified chat-selectable and is filed
-    // in the chat list instead of the non-chat imports. Chat endpoints are kept
-    // as-is so existing chat rows stay selectable.
     // The gateway declares its surface in snake_case (`supported_endpoints`)
     // and as full paths (e.g. "/v1/chat/completions"). Catalog filters and the
     // VS Code chat selector compare against short names ("chat", "audio-speech",

@@ -62,6 +62,18 @@ test("maps chat endpoint paths to the short chat name", () => {
   assert.deepEqual(first.supportedEndpoints, ["chat", "responses"]);
 });
 
+test("maps the video path to the short videos name", () => {
+  const payload = {
+    object: "list",
+    data: [row("some-video", "video", ["/v1/videos/generations"])],
+  };
+  const [first] = parseCheaperInferenceModels(payload) as Array<{
+    id: string;
+    supportedEndpoints?: string[];
+  }>;
+  assert.deepEqual(first.supportedEndpoints, ["videos"]);
+});
+
 test("still drops surfaces OmniRoute does not serve (batch API)", () => {
   const payload = {
     object: "list",
