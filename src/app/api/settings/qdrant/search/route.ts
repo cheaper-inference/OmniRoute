@@ -1,29 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAuthenticated } from "@/shared/utils/apiAuth";
-import { validateBody, isValidationFailure } from "@/shared/validation/helpers";
 import { QdrantSearchSchema } from "@/shared/schemas/qdrant";
 import { searchSemanticMemory } from "@/lib/memory/qdrant";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import { readMemorySettingsBody } from "@/app/api/settings/memorySettingsBody";
 
 export async function POST(request: NextRequest) {
   if (!(await isAuthenticated(request))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  let rawBody: unknown;
-  try {
-    rawBody = await request.json();
-  } catch {
-    return NextResponse.json(
-      { error: { message: "Invalid JSON body", details: [] } },
-      { status: 400 }
-    );
-  }
-
-  const validation = validateBody(QdrantSearchSchema, rawBody);
-  if (isValidationFailure(validation)) {
-    return NextResponse.json(validation.error, { status: 400 });
-  }
+  const validation = await readMemorySettingsBody(request, QdrantSearchSchema);
+  if ("response" in validation) return validation.response;
 
   const { query, topK } = validation.data;
 

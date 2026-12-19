@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAuthenticated } from "@/shared/utils/apiAuth";
-import { validateBody, isValidationFailure } from "@/shared/validation/helpers";
 import { QdrantSettingsUpdateSchema } from "@/shared/schemas/qdrant";
 import { getQdrantConfig, normalizeQdrantConfig } from "@/lib/memory/qdrant";
 import { updateSettings, getSettings } from "@/lib/db/settings";
 import { invalidateMemorySettingsCache } from "@/lib/memory/settings";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import { readMemorySettingsBody } from "@/app/api/settings/memorySettingsBody";
 
 function maskApiKey(apiKey: string | null): { hasApiKey: boolean; apiKeyMasked: string | null } {
   if (!apiKey || apiKey.trim().length === 0) {
@@ -50,20 +50,8 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  let rawBody: unknown;
-  try {
-    rawBody = await request.json();
-  } catch {
-    return NextResponse.json(
-      { error: { message: "Invalid JSON body", details: [] } },
-      { status: 400 }
-    );
-  }
-
-  const validation = validateBody(QdrantSettingsUpdateSchema, rawBody);
-  if (isValidationFailure(validation)) {
-    return NextResponse.json(validation.error, { status: 400 });
-  }
+  const validation = await readMemorySettingsBody(request, QdrantSettingsUpdateSchema);
+  if ("response" in validation) return validation.response;
 
   const body = validation.data;
 
