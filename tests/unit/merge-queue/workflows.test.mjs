@@ -2592,7 +2592,8 @@ const nonCandidateContexts = () => [
 /**
  * Step-level continue-on-error, for both files. A literal `true` is a pre-existing advisory step
  * (named above). An expression true on ANY modelled context is a finding, unless it is exactly
- * the candidate expression on a step that runs only external-state gates.
+ * the candidate expression on a step that runs only external-state gates. The SonarQube
+ * advisory may tolerate failure of the entire job on main pushes.
  */
 function advisoryFindings(workflows) {
   const findings = [];
@@ -2604,7 +2605,7 @@ function advisoryFindings(workflows) {
   for (const [file, wf] of Object.entries(workflows)) {
     for (const [id, job] of Object.entries(wf.jobs)) {
       // The same rule for a job-level continue-on-error (T13-d): a literal `true` is a named
-      // pre-existing advisory job; an expression true on ANY modelled context is a finding.
+      // pre-existing advisory job; only SonarQube can use the main-push expression.
       const jobCoe = job["continue-on-error"];
       const jobKey = `${file}:${id}`;
       if (PRE_EXISTING_ADVISORY_JOBS.has(jobKey)) {
@@ -2612,7 +2613,10 @@ function advisoryFindings(workflows) {
         if (jobCoe !== true) findings.push(`${jobKey}: pre-existing advisory job changed`);
       } else if (jobCoe !== undefined) {
         const on = contexts.filter(({ ctx }) => truthy(render(jobCoe, ctx))).map((c) => c.name);
-        if (on.length) findings.push(`${jobKey}: job advisory on ${on.join(", ")}`);
+        const sonarOnMain =
+          jobKey === "ci.yml:sonarqube" &&
+          jobCoe === "${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}";
+        if (on.length && !sonarOnMain) findings.push(`${jobKey}: job advisory on ${on.join(", ")}`);
       }
       for (const step of job.steps ?? []) {
         const coe = step["continue-on-error"];
@@ -3056,6 +3060,9 @@ test("a step advisory on a candidate is advisory on no other event", () => {
     },
     "a gate job advisory everywhere": (ci) => {
       ci.jobs.lint["continue-on-error"] = true;
+    },
+    "the SonarQube job advisory on every push": (ci) => {
+      ci.jobs.sonarqube["continue-on-error"] = "${{ github.event_name == 'push' }}";
     },
   };
   const survivors = Object.entries(cases)
