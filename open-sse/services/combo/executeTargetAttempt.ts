@@ -1455,10 +1455,12 @@ export async function executeTargetAttempt(
     state.fallbackCount++;
     // Wire combo failures into the resilience dashboard (model-level lockout)
     // alongside the provider-level cooldown below — they govern different scopes.
+    // A local deadline needs connection attribution before it can cool a model.
     if (
       provider &&
       rawModel &&
       shouldRecordModelLockoutForComboFailure(scopedFailure, structuredError) &&
+      (!scopedFailure || Boolean(targetWithConnection.connectionId)) &&
       !isConnectionScopedClaudeQuota &&
       !vertexSharedCapacity
     ) {
