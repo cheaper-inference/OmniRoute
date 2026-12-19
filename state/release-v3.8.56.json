@@ -134,8 +134,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 518,
-    "ciRuns": 398,
+    "batchSeq": 519,
+    "ciRuns": 399,
     "landedPrs": 932,
     "landedBatches": 356,
     "redBatches": 45,
@@ -143,16 +143,6 @@
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T20:41:08.415Z",
-      "type": "landed",
-      "batchId": "b466",
-      "prs": [
-        23193
-      ],
-      "sha": "d0944d7f5914d97a64f0da29dd83ff721db75553",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50152644430"
-    },
     {
       "at": "2026-12-17T20:41:41.040Z",
       "type": "batch-started",
@@ -3306,9 +3296,31 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50490342136"
+    },
+    {
+      "at": "2026-12-19T13:06:28.697Z",
+      "type": "batch-started",
+      "batchId": "b519",
+      "prs": [
+        23286,
+        23350,
+        23380,
+        23370
+      ],
+      "sha": "0fae6c64e8be4c35abcb2a75458759bad960e84f",
+      "detail": "4 PR(s) on b63591678057; window 9; stacked on b518, compared with 41ed20f229a7",
+      "labeledAt": {
+        "23286": "2026-12-19T13:05:00Z",
+        "23350": "2026-12-19T13:05:03Z",
+        "23370": "2026-12-19T13:05:12Z",
+        "23380": "2026-12-19T13:05:08Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50490862373"
     }
   ],
-  "updatedAt": "2026-12-19T13:00:43.419Z",
+  "updatedAt": "2026-12-19T13:06:30.217Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3318,5 +3330,92 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-19T13:05:48.442Z",
+  "stack": [
+    {
+      "batchId": "b519",
+      "candidateRef": "omni-queue/release-v3.8.56/b519-0fae6c64e8be",
+      "candidateSha": "0fae6c64e8be4c35abcb2a75458759bad960e84f",
+      "baseSha": "b63591678057415d8885b50d7e5fa5a89b717474",
+      "compareSha": "41ed20f229a7149e5456c67f0c8296ce6bc4acbb",
+      "treeSha": "03079d9312b3d724090292dfcd4e82563c08f67f",
+      "prs": [
+        {
+          "n": 23286,
+          "head": "80e5b9d07bd2068a3f6df277b345395867055b4d",
+          "title": "fix(db): publish a backup only when its copy is complete",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-19T13:05:00Z"
+        },
+        {
+          "n": 23350,
+          "head": "2bde64867e44cd1f05d29081a82a87fefcb74dce",
+          "title": "fix(sse): measure the reply text in every client format for usage estimates",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-19T13:05:03Z"
+        },
+        {
+          "n": 23380,
+          "head": "a683a2279e084affc23c48f08e7f972b80f5ee2a",
+          "title": "fix(dashboard): show the Vision capable checkbox on built-in provider model rows",
+          "author": "gaurav0107",
+          "labeledAt": "2026-12-19T13:05:08Z"
+        },
+        {
+          "n": 23370,
+          "head": "0c828d367f607ef000503232c0bf5697a102b69e",
+          "title": "perf(dashboard): prevent overlapping background polls when API reads are slow",
+          "author": "Bl0ck154",
+          "labeledAt": "2026-12-19T13:05:12Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23311,
+          "head": "574834ff46142a54aba370ef8cdc705e7bc35e40",
+          "title": "fix(command-code): send per-conversation CommandCode-Session-Id on the Provider API",
+          "author": "fabioluissilva",
+          "labeledAt": "2026-12-19T12:53:32Z"
+        },
+        {
+          "n": 23321,
+          "head": "a6c1d7237712f78af95de6cbcd3a82fb1768549b",
+          "title": "fix(kiro): map the Kiro stopReason to the finish reason and fail a MALFORMED stop",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-19T12:53:38Z"
+        },
+        {
+          "n": 23345,
+          "head": "cfd3db933311076033b96fe5f5fdc91fe83d26c6",
+          "title": "fix(sse): do not charge Dario failures to the native API key and save key health in one transaction",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-19T12:53:44Z"
+        },
+        {
+          "n": 23346,
+          "head": "5f7819f44b0b1273bffe7c197c469f23f174bc6d",
+          "title": "fix(sse): cover native fields and generation controls in request keys",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-19T12:53:51Z"
+        },
+        {
+          "n": 23347,
+          "head": "131194643f2673e9ec8b6272ed13af34f2a804ec",
+          "title": "fix(sse): do not refresh and re-send a second time on the streaming leg",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-19T12:53:56Z"
+        },
+        {
+          "n": 23349,
+          "head": "6302305db5b35b69e47b85b191f33e27907eb7fe",
+          "title": "fix(sse): cap the upstream response-start timeout at the timer limit",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-19T12:54:03Z"
+        }
+      ],
+      "startedAt": "2026-12-19T13:06:25.770Z",
+      "status": "testing"
+    }
+  ]
 }
