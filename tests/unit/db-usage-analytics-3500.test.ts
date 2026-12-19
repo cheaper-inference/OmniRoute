@@ -566,6 +566,8 @@ test("#3500 getWeeklyPatternRows — groups by day of week, ascending", () => {
   assert.ok(monday, "Monday row present");
   assert.ok(monday!.requests >= 2, "at least 2 requests on Monday");
   assert.ok(monday!.totalTokens >= 45, "totalTokens >= 45");
+  assert.deepEqual(mod.weeklyPatternFromDailyUsage(mod.getDailyUsage(unifiedSource, unifiedParams)), rows);
+
 });
 
 // ---------------------------------------------------------------------------
@@ -697,4 +699,17 @@ test("#3500 buildUnifiedSource UNION — summary rows merged into getDailyUsage 
   assert.ok(june1, "2023-06-01 summary row is visible through UNION");
   // daily_usage_summary synthesizes a timestamp at noon; totalTokens = 500+750 = 1250
   assert.equal(june1!.totalTokens, 1250, "tokens from summary row: 500+750=1250");
+});
+
+test("weekly chart reuses local daily groups and archived UTC dates", () => {
+  const dailyRows = [
+    { date: "2025-03-08", requests: 2, promptTokens: 20, completionTokens: 10, totalTokens: 30 },
+    { date: "2025-03-09", requests: 1, promptTokens: 10, completionTokens: 5, totalTokens: 15 },
+    { date: "2025-03-15", requests: 3, promptTokens: 30, completionTokens: 15, totalTokens: 45 },
+  ];
+  assert.deepEqual(mod.weeklyPatternFromDailyUsage(dailyRows), [
+    { dayOfWeek: "0", days: 1, requests: 1, totalTokens: 15 },
+    { dayOfWeek: "6", days: 2, requests: 5, totalTokens: 75 },
+  ]);
+  assert.deepEqual(mod.weeklyPatternFromDailyUsage([]), []);
 });

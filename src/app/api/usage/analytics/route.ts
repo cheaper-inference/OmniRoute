@@ -26,7 +26,7 @@ import {
   getApiKeyUsageRows,
   getApiKeyTotalsRows,
   getApiKeyMetadataRows,
-  getWeeklyPatternRows,
+  weeklyPatternFromDailyUsage,
   getPresetCostModelRows,
 } from "@/lib/db/usageAnalytics";
 import { getFallbackStats, getErrorTypeBreakdown } from "@/lib/db/callLogStats";
@@ -286,7 +286,7 @@ async function computeAnalyticsResponse(
       apiKeyMetadata.set(groupKey, existing);
     }
 
-    const weeklyRows = getWeeklyPatternRows(unifiedSource, unifiedParams, timeZone);
+    const weeklyRows = weeklyPatternFromDailyUsage(dailyRows);
 
     const fallbackRow = getFallbackStats(whereClause, params) as unknown as Record<string, unknown>;
     const errorBreakdown = getErrorTypeBreakdown(whereClause, params);

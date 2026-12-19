@@ -621,7 +621,33 @@ export interface WeeklyPatternRow {
 }
 
 /**
- * Day-of-week aggregates for the weekly activity pattern chart.
+ * Reuse the already grouped display dates for the weekly activity chart.
+ * UTC interpretation here is of a calendar date, not the original instant:
+ * getDailyUsage has already applied the display zone and retained rollup dates.
+ * Invalid/null dates were ignored by the weekly chart before this change.
+ */
+export function weeklyPatternFromDailyUsage(rows: readonly DailyUsageRow[]): WeeklyPatternRow[] {
+  const byDay = new Map<number, WeeklyPatternRow>();
+  for (const row of rows) {
+    if (!row.date) continue;
+    const day = new Date(`${row.date}T00:00:00.000Z`).getUTCDay();
+    if (!Number.isFinite(day)) continue;
+    const bucket = byDay.get(day) ?? {
+      dayOfWeek: String(day),
+      days: 0,
+      requests: 0,
+      totalTokens: 0,
+    };
+    bucket.days += 1;
+    bucket.requests += row.requests;
+    bucket.totalTokens += row.totalTokens;
+    byDay.set(day, bucket);
+  }
+  return [...byDay.values()].sort((a, b) => Number(a.dayOfWeek) - Number(b.dayOfWeek));
+}
+
+/**
+ * Standalone day-of-week aggregates for callers without precomputed daily rows.
  */
 export function getWeeklyPatternRows(
   unifiedSource: string,
