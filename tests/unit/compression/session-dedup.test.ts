@@ -87,6 +87,22 @@ describe("session-dedup engine", () => {
     assert.ok(result.stats!.compressedTokens < result.stats!.originalTokens);
   });
 
+  it("replaces only the first occurrence of the longest shared suffix", () => {
+    const shared = "Shared header\n" + REPEATED_BLOCK;
+    const body = makeBody([
+      { role: "user", content: "Original\n" + shared },
+      { role: "assistant", content: "OK" },
+      { role: "user", content: "Repeat\n" + shared + "\nAgain\n" + shared },
+      { role: "assistant", content: "Done" },
+    ]);
+
+    const result = sessionDedupEngine.apply(body);
+    const messages = result.body.messages as Array<{ content: string }>;
+    const redacted = messages[2].content.replace(/\[dedup:ref sha=[a-f0-9]{24}\]/, "MARKER");
+    assert.equal(redacted, "Repeat\nMARKER\nAgain\n" + shared);
+    assert.equal(messages[0].content, "Original\n" + shared);
+  });
+
   it("does NOT dedup small/unique blocks (no false positives)", () => {
     const body = makeBody([
       { role: "user", content: "hi" },
