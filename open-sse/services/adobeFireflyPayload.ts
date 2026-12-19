@@ -19,37 +19,25 @@ import { AdobeFireflyError } from "./adobeFireflyCredentials.ts";
 
 export function normalizeAdobeAspectRatio(sizeOrRatio: unknown, fallback = "1:1"): string {
   if (typeof sizeOrRatio !== "string" || !sizeOrRatio.trim()) return fallback;
-  let raw = sizeOrRatio.trim().replace(/_/g, ":");
+  const raw = sizeOrRatio.trim().replace(/_/g, ":");
   if (raw.toLowerCase() === "auto") return fallback;
 
   if (/^\d+:\d+$/.test(raw)) return raw;
 
-  // Short ratio forms like 16x9 / 9x16
-  const short = raw.match(/^(\d+)x(\d+)$/i);
-  if (short) {
-    const a = Number(short[1]);
-    const b = Number(short[2]);
-    if (a > 0 && b > 0 && a < 100 && b < 100) return `${a}:${b}`;
-  }
-
   const lower = raw.toLowerCase();
+  const dimensions = lower.match(/^(\d+)x(\d+)$/);
+  const width = Number(dimensions?.[1]);
+  const height = Number(dimensions?.[2]);
+  if (width > 0 && height > 0 && width < 100 && height < 100) return `${width}:${height}`;
   if (PIXEL_SIZE_TO_RATIO[lower]) return PIXEL_SIZE_TO_RATIO[lower];
+  return width > 0 && height > 0 ? closestPixelRatio(width, height) : fallback;
+}
 
-  // Generic WxH pixel sizes → closest common ratio
-  const pixel = lower.match(/^(\d+)x(\d+)$/);
-  if (pixel) {
-    const w = Number(pixel[1]);
-    const h = Number(pixel[2]);
-    if (w > 0 && h > 0) {
-      if (Math.abs(w - h) / Math.max(w, h) < 0.08) return "1:1";
-      if (w > h * 1.5) return "16:9";
-      if (h > w * 1.5) return "9:16";
-      if (w > h) return "4:3";
-      return "3:4";
-    }
-  }
-
-  return fallback;
+function closestPixelRatio(width: number, height: number): string {
+  if (Math.abs(width - height) / Math.max(width, height) < 0.08) return "1:1";
+  if (width > height * 1.5) return "16:9";
+  if (height > width * 1.5) return "9:16";
+  return width > height ? "4:3" : "3:4";
 }
 
 export function normalizeAdobeOutputResolution(
