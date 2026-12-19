@@ -125,12 +125,37 @@ test("appearance and custom ranges share the display zone, including cross-tab c
     assert.equal(start().value, startValue, name);
     assert.equal(end().value, endValue, name);
   }
+  fireEvent.click(screen.getByRole("button", { name: messages.analytics.rangeYesterday }));
+  fireEvent.click(apply);
+  t.mock.timers.tick(45_123);
   fireEvent.click(screen.getByRole("button", { name: messages.analytics.rangeToday }));
   fireEvent.click(apply);
   assert.deepEqual(
     onApply.mock.calls.map(({ arguments: args }) => args),
-    [["2025-03-09T05:00:00.000Z", "2025-03-10T02:30:00.000Z"]]
+    [
+      ["2025-03-08T05:00:00.000Z", "2025-03-09T04:59:59.999Z"],
+      ["2025-03-09T05:00:00.000Z", "2025-03-10T02:30:45.123Z"],
+    ]
   );
+
+  await t.test("a time zone change keeps both ends of a preset", async () => {
+    const switchZone = async (zone: string) => {
+      window.localStorage.setItem(STORAGE_KEY, zone);
+      await act(async () => {
+        window.dispatchEvent(new window.StorageEvent("storage", { key: STORAGE_KEY }));
+      });
+    };
+    await switchZone("UTC");
+    fireEvent.click(screen.getByRole("button", { name: messages.analytics.rangeToday }));
+    await switchZone("America/New_York");
+    assert.equal(start().value, "2025-03-09T20:00");
+    assert.equal(end().value, "2025-03-09T22:30");
+    fireEvent.click(apply);
+    assert.deepEqual(onApply.mock.calls.at(-1)?.arguments, [
+      "2025-03-10T00:00:00.000Z",
+      "2025-03-10T02:30:45.123Z",
+    ]);
+  });
 
   await t.test("applying an overlapping wall time preserves untouched endpoint instants", () => {
     const originalStart = "2025-11-02T05:30:12.123Z";

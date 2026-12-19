@@ -17,6 +17,7 @@ import {
   buildPresetUnifiedSource,
   getUsageSummary,
   getDailyUsage,
+  dailyUsageFromCostRows,
   getDailyCostRows,
   getHeatmapRows,
   getProviderUsageRows,
@@ -25,7 +26,9 @@ import {
   getApiKeyUsageRows,
   getApiKeyTotalsRows,
   getApiKeyMetadataRows,
+  weeklyPatternFromDailyUsage,
   getWeeklyPatternRows,
+  providerDailyUsageFromCostRows,
   getPresetCostModelRows,
   materializeAnalyticsRollup,
   type AnalyticsRollup,
@@ -233,10 +236,11 @@ async function computeAnalyticsResponse(
       unknown
     >;
 
-    const dailyRows = getDailyUsage(rollupSource, rollupParams, timeZone);
     // One grouped scan at day x provider x model x service tier feeds the daily cost, model,
     // provider cost and service-tier views below. Each used to run the same scan on its own.
     const dailyCostRows = getDailyCostRows(rollupSource, rollupParams, timeZone);
+    const dailyRows =
+      dailyUsageFromCostRows(dailyCostRows) ?? getDailyUsage(rollupSource, rollupParams, timeZone);
 
     const today = dateKeyInTimeZone(new Date(), timeZone);
     const heatmapStart = fromDisplayDateTime(`${shiftDateKey(today, -364)}T00:00:00.000`, timeZone);
@@ -291,7 +295,9 @@ async function computeAnalyticsResponse(
       apiKeyMetadata.set(groupKey, existing);
     }
 
-    const weeklyRows = getWeeklyPatternRows(rollupSource, rollupParams, timeZone);
+    const weeklyRows =
+      weeklyPatternFromDailyUsage(dailyRows) ??
+      getWeeklyPatternRows(rollupSource, rollupParams, timeZone);
 
     const fallbackRow = getFallbackStats(whereClause, params) as unknown as Record<string, unknown>;
     const errorBreakdown = getErrorTypeBreakdown(whereClause, params);
@@ -686,6 +692,12 @@ async function computeAnalyticsResponse(
       range,
       hasUtcRollups: timeZone !== "UTC" && dailyCostRows.some((row) => row.isAggregated === 1),
       includesFlatRateEstimates: includeFlatRateEstimates,
+      ...(searchParams.get("includeProviderDailyUsage") === "true" &&
+      !apiKeyWhere &&
+      !startDate &&
+      !endDate
+        ? { providerDailyUsage: providerDailyUsageFromCostRows(dailyCostRows) ?? undefined }
+        : {}),
     } as any;
 
     if (presetsParam) {
