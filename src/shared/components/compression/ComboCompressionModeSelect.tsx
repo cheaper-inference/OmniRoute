@@ -113,5 +113,3 @@ export function ComboCompressionModeSelect({
     </Select>
   );
 }
-
-export default ComboCompressionModeSelect;
