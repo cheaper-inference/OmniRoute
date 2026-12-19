@@ -47,6 +47,9 @@ const ENCRYPTED_SETTING_KEYS: ReadonlySet<string> = new Set([
   "oidcClientSecret",
   "entraGraphClientSecret",
   "qdrantApiKey",
+  "skillsmpApiKey",
+  "cliproxyapi_api_key",
+  "ngrokAuthToken",
 ]);
 
 type ProxyValue = JsonRecord | string | null;
