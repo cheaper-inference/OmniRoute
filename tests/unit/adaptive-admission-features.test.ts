@@ -163,9 +163,14 @@ describe("bounded request feature extraction", () => {
   });
 
   it("counts empty and malformed declarations differently across shared tool aliases", () => {
+    const empty = { functionDeclarations: [] };
+    const malformed = { functionDeclarations: "invalid" };
+    assert.equal(extractAdmissionCostFeatures({ tools: [empty] }).toolCount, 0);
+    assert.equal(extractAdmissionCostFeatures({ tools: [malformed] }).toolCount, 1);
+
     const tools = [
-      { functionDeclarations: [] },
-      { functionDeclarations: "invalid" },
+      empty,
+      malformed,
       { functionDeclarations: [{ name: "a" }, { name: "b" }] },
       null,
     ];
