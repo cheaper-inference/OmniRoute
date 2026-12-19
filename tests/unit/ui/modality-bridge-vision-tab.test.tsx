@@ -94,6 +94,7 @@ describe("ModalityBridgeVisionTab", () => {
           JSON.stringify({
             blocked: false,
             results: [
+              { guardrail: "audio-bridge", meta: {} },
               {
                 guardrail: "vision-bridge",
                 meta: { imagesProcessed: 1, visionModel: "openai/gpt-4o-mini" },
@@ -278,6 +279,8 @@ describe("ModalityBridgeVisionTab", () => {
       () => el.textContent?.includes("modalityBridgeTestOk") ?? false,
       "bridge self-test result"
     );
+    expect(el.querySelector('[role="status"]')?.textContent).toContain("modalityBridgeTestOk");
+    expect(button?.disabled).toBe(false);
     const call = fetchMock.mock.calls.find(([url]) => String(url).includes("/api/guardrails/test"));
     expect(call).toBeTruthy();
     const body = JSON.parse(String((call?.[1] as RequestInit | undefined)?.body)) as {

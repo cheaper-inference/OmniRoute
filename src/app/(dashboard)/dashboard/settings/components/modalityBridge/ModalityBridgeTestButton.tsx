@@ -1,9 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import { useTranslations } from "next-intl";
-
-import Button from "@/shared/components/Button";
+import BridgeSelfTest from "./BridgeSelfTest";
 
 const SAMPLE_INPUT = {
   model: "modality-bridge/self-test",
@@ -25,90 +23,29 @@ const SAMPLE_INPUT = {
 
 const DISABLED_GUARDRAILS = ["pii-masker", "prompt-injection", "credential-masker"];
 
-function asRecord(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === "object" ? (value as Record<string, unknown>) : null;
-}
-
-function findVisionMeta(value: unknown): Record<string, unknown> | null {
-  const body = asRecord(value);
-  if (!Array.isArray(body?.results)) return null;
-  for (const entry of body.results) {
-    const result = asRecord(entry);
-    if (result?.guardrail === "vision-bridge") return asRecord(result.meta);
-  }
-  return null;
-}
-
-function readErrorMessage(value: unknown): string | null {
-  const body = asRecord(value);
-  const error = asRecord(body?.error);
-  return typeof error?.message === "string" ? error.message : null;
-}
-
 export default function ModalityBridgeTestButton() {
   const t = useTranslations("settings");
-  const [running, setRunning] = useState(false);
-  const [result, setResult] = useState<string | null>(null);
-
-  const runTest = async () => {
-    setRunning(true);
-    setResult(null);
-    try {
-      const response = await fetch("/api/guardrails/test", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          input: SAMPLE_INPUT,
-          disabledGuardrails: DISABLED_GUARDRAILS,
-        }),
-      });
-      const body: unknown = await response.json().catch(() => null);
-      if (!response.ok) {
-        throw new Error(readErrorMessage(body) ?? `HTTP ${response.status}`);
-      }
-
-      const meta = findVisionMeta(body);
-      if (meta?.rerouted === true) {
-        setResult(
-          t("modalityBridgeTestReroute", {
+  return (
+    <BridgeSelfTest
+      bridge="vision-bridge"
+      createInput={() => SAMPLE_INPUT}
+      disabledGuardrails={DISABLED_GUARDRAILS}
+      label={(running) => t(running ? "modalityBridgeTestRunning" : "modalityBridgeTestButton")}
+      formatError={(message) => t("modalityBridgeTestError", { message })}
+      formatResult={(meta) => {
+        if (meta?.rerouted === true) {
+          return t("modalityBridgeTestReroute", {
             model: String(meta.toModel ?? "unknown"),
-          })
-        );
-      } else if (typeof meta?.imagesProcessed === "number" && meta.imagesProcessed >= 1) {
-        setResult(
-          t("modalityBridgeTestOk", {
+          });
+        } else if (typeof meta?.imagesProcessed === "number" && meta.imagesProcessed >= 1) {
+          return t("modalityBridgeTestOk", {
             count: meta.imagesProcessed,
             model: String(meta.visionModel ?? "unknown"),
-          })
-        );
-      } else {
-        setResult(t("modalityBridgeTestNoop"));
-      }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      setResult(t("modalityBridgeTestError", { message }));
-    } finally {
-      setRunning(false);
-    }
-  };
-
-  return (
-    <div className="flex flex-col items-start gap-2">
-      <Button
-        variant="outline"
-        size="sm"
-        icon="play_arrow"
-        loading={running}
-        disabled={running}
-        onClick={() => void runTest()}
-      >
-        {t(running ? "modalityBridgeTestRunning" : "modalityBridgeTestButton")}
-      </Button>
-      {result && (
-        <p className="text-xs text-text-muted" role="status">
-          {result}
-        </p>
-      )}
-    </div>
+          });
+        } else {
+          return t("modalityBridgeTestNoop");
+        }
+      }}
+    />
   );
 }
