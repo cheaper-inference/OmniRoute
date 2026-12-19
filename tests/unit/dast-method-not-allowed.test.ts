@@ -76,6 +76,61 @@ test("raw HTTP guard rejects high-risk unsupported methods before Next.js handle
       url: "/api/keys/0",
       allow: "GET, PATCH, DELETE",
     },
+    // dast-smoke 2026-12-19: the remaining /api/auth and /api/keys operations were
+    // answered by the auth layer (401/400) instead of 405 for an undeclared method.
+    { label: "auth csrf QUERY", method: "QUERY", url: "/api/auth/csrf", allow: "GET, HEAD" },
+    { label: "auth status QUERY", method: "QUERY", url: "/api/auth/status", allow: "GET, HEAD" },
+    { label: "auth mfa setup QUERY", method: "QUERY", url: "/api/auth/mfa/setup", allow: "POST" },
+    { label: "auth mfa enable QUERY", method: "QUERY", url: "/api/auth/mfa/enable", allow: "POST" },
+    {
+      label: "auth mfa disable QUERY",
+      method: "QUERY",
+      url: "/api/auth/mfa/disable",
+      allow: "POST",
+    },
+    {
+      label: "auth mfa status QUERY",
+      method: "QUERY",
+      url: "/api/auth/mfa/status",
+      allow: "GET, HEAD",
+    },
+    { label: "auth mfa verify QUERY", method: "QUERY", url: "/api/auth/mfa/verify", allow: "POST" },
+    {
+      label: "key access QUERY",
+      method: "QUERY",
+      url: "/api/keys/0/access",
+      allow: "POST",
+    },
+    {
+      label: "key regenerate QUERY",
+      method: "QUERY",
+      url: "/api/keys/0/regenerate",
+      allow: "POST",
+    },
+    {
+      label: "key reveal QUERY",
+      method: "QUERY",
+      url: "/api/keys/0/reveal",
+      allow: "GET, HEAD",
+    },
+    {
+      label: "key self-service QUERY",
+      method: "QUERY",
+      url: "/api/keys/0/self-service",
+      allow: "GET, HEAD, PUT",
+    },
+    {
+      label: "key template-policy QUERY",
+      method: "QUERY",
+      url: "/api/keys/0/template-policy",
+      allow: "GET, HEAD",
+    },
+    {
+      label: "key usage-limits QUERY",
+      method: "QUERY",
+      url: "/api/keys/0/usage-limits",
+      allow: "GET, HEAD",
+    },
   ];
 
   for (const testCase of cases) {
@@ -156,6 +211,41 @@ test("raw HTTP guard allows documented methods through", () => {
     maybeHandleDisallowedMethod({ method: "QUERY", url: "/api/health/ping" }, response),
     false
   );
+  // Every documented method on the newly pinned /api/auth and /api/keys operations
+  // must still reach the route handler. Next auto-implements HEAD from GET, so HEAD
+  // is a documented method on every GET-bearing path (head-response-guard.cjs); the
+  // live dast-smoke schemathesis run is what proves Next serves it, so keep the HEAD
+  // entries even though this guard-level table cannot observe Next's response.
+  const allowed: Array<[string, string]> = [
+    ["GET", "/api/auth/csrf"],
+    ["HEAD", "/api/auth/csrf"],
+    ["GET", "/api/auth/status"],
+    ["HEAD", "/api/auth/status"],
+    ["POST", "/api/auth/mfa/setup"],
+    ["POST", "/api/auth/mfa/enable"],
+    ["POST", "/api/auth/mfa/disable"],
+    ["GET", "/api/auth/mfa/status"],
+    ["HEAD", "/api/auth/mfa/status"],
+    ["POST", "/api/auth/mfa/verify"],
+    ["POST", "/api/keys/0/access"],
+    ["POST", "/api/keys/0/regenerate"],
+    ["GET", "/api/keys/0/reveal"],
+    ["HEAD", "/api/keys/0/reveal"],
+    ["GET", "/api/keys/0/self-service"],
+    ["HEAD", "/api/keys/0/self-service"],
+    ["PUT", "/api/keys/0/self-service"],
+    ["GET", "/api/keys/0/template-policy"],
+    ["HEAD", "/api/keys/0/template-policy"],
+    ["GET", "/api/keys/0/usage-limits"],
+    ["HEAD", "/api/keys/0/usage-limits"],
+  ];
+  for (const [method, url] of allowed) {
+    assert.equal(
+      maybeHandleDisallowedMethod({ method, url }, response),
+      false,
+      `${method} ${url} must pass through`
+    );
+  }
 });
 
 test("raw HTTP guard rejects undici-unsupported methods (TRACE/TRACK/CONNECT) on ANY path", () => {
@@ -204,4 +294,15 @@ test("OpenAPI documents high-risk route auth and setup responses", () => {
   assert.match(login, /"401":\n\s+description: Invalid password/);
   assert.match(login, /"403":\n\s+description: Password setup required/);
   assert.match(login, /"429":\n\s+description: Too many failed attempts/);
+
+  // dast-smoke 2026-12-19 (ST103): the route requires a dashboard session, so the
+  // spec has to document the 401 an unauthenticated probe actually receives.
+  const csrfStart = spec.indexOf("  /api/auth/csrf:");
+  const csrfEnd = spec.indexOf("\n  /api/auth/status:", csrfStart);
+  const csrf = spec.slice(csrfStart, csrfEnd);
+  assert.match(csrf, /"200":\n\s+description: OK/);
+  assert.match(
+    csrf,
+    /"401":\n\s+\$ref: "#\/components\/responses\/ManagementAuthenticationRequired"/
+  );
 });

@@ -5,6 +5,20 @@ const http = require("node:http");
 const HIGH_RISK_METHOD_RULES = [
   [/^\/api\/auth\/login\/?$/, ["POST"]],
   [/^\/api\/auth\/logout\/?$/, ["POST"]],
+  // dast-smoke 2026-12-19: every /api/auth and /api/keys operation in the dast-smoke
+  // include set must answer 405 (method-first) to an undeclared method like QUERY.
+  // These paths had no rule, so the request fell through to the auth layer, which
+  // answered 401/400 (Schemathesis ST204). Keep each rule's method list in sync with
+  // the route's exported handlers; Next auto-implements HEAD from GET, so every rule
+  // added here that lists GET also lists HEAD (head-response-guard.cjs preserves the
+  // GET status/headers).
+  [/^\/api\/auth\/csrf\/?$/, ["GET", "HEAD"]],
+  [/^\/api\/auth\/status\/?$/, ["GET", "HEAD"]],
+  [/^\/api\/auth\/mfa\/setup\/?$/, ["POST"]],
+  [/^\/api\/auth\/mfa\/enable\/?$/, ["POST"]],
+  [/^\/api\/auth\/mfa\/disable\/?$/, ["POST"]],
+  [/^\/api\/auth\/mfa\/status\/?$/, ["GET", "HEAD"]],
+  [/^\/api\/auth\/mfa\/verify\/?$/, ["POST"]],
   [/^\/api\/keys\/?$/, ["GET", "POST"]],
   // Must precede the generic /api/keys/{id} rule: "groups" and "import" are static segments, not key ids.
   [/^\/api\/keys\/groups\/?$/, ["GET", "HEAD", "POST"]],
@@ -14,6 +28,12 @@ const HIGH_RISK_METHOD_RULES = [
   [/^\/api\/keys\/import\/?$/, ["POST"]],
   [/^\/api\/keys\/[^/]+\/?$/, ["GET", "PATCH", "DELETE"]],
   [/^\/api\/keys\/[^/]+\/devices\/?$/, ["GET"]],
+  [/^\/api\/keys\/[^/]+\/access\/?$/, ["POST"]],
+  [/^\/api\/keys\/[^/]+\/regenerate\/?$/, ["POST"]],
+  [/^\/api\/keys\/[^/]+\/reveal\/?$/, ["GET", "HEAD"]],
+  [/^\/api\/keys\/[^/]+\/self-service\/?$/, ["GET", "HEAD", "PUT"]],
+  [/^\/api\/keys\/[^/]+\/template-policy\/?$/, ["GET", "HEAD"]],
+  [/^\/api\/keys\/[^/]+\/usage-limits\/?$/, ["GET", "HEAD"]],
 ];
 
 let installed = false;
