@@ -1,0 +1,1 @@
+- **Test discovery** reads each Vitest configuration once and uses the TypeScript 7.1 syntax tree when available. ([#23248](https://github.com/cheaper-inference/OmniRoute/pull/23248)) — thanks @backryun

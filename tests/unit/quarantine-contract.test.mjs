@@ -90,6 +90,31 @@ test("discovery parses actual inline/multiline Vitest excludes and rejects dynam
   assert.throws(() => parseVitestExcludes("export default { test: {} }"), /exclude/);
 });
 
+test("discovery rejects recovered syntax errors and ambiguous exclude arrays", () => {
+  assert.throws(
+    () => parseVitestExcludes('export default { test: { exclude: ["a"] }'),
+    /invalid Vitest configuration syntax/
+  );
+  assert.throws(
+    () => parseVitestExcludes('export default [{ exclude: [] }, { exclude: ["b"] }]'),
+    /exactly one/
+  );
+  assert.throws(
+    () => parseVitestExcludes('export default { test: { exclude: ["a", /pattern/] } }'),
+    /literal string array/
+  );
+});
+
+test("discovery preserves ordered literal globs without evaluating config code", () => {
+  const source = [
+    'throw new Error("configuration ran");',
+    "export default defineConfig({ test: {",
+    '  /* 제외 */ exclude: ["**/가.test.ts", "src/**", "src/**",],',
+    "} });",
+  ].join("\n");
+  assert.deepEqual(parseVitestExcludes(source), ["**/가.test.ts", "src/**", "src/**"]);
+});
+
 test("quarantine requires bounded ownership, measured evidence, and an open issue when checked", () => {
   assert.deepEqual(validateQuarantine([entry], { now, issueStates: { "#13204": "open" } }), []);
   for (const field of ["owner", "issue", "measured", "expires", "status"]) {
