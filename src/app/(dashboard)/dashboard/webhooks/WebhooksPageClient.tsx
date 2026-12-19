@@ -13,14 +13,9 @@ import { AddWebhookWizard } from "./components/AddWebhookWizard";
 import { HowItWorksSidebar } from "./components/HowItWorksSidebar";
 import { WebhooksList } from "./components/WebhooksList";
 import type { WebhookItem } from "./components/WebhookCard";
+import { webhookDisplayStatus } from "./webhookDisplayStatus";
 
 type FeedbackState = { type: "success" | "error"; message: string } | null;
-
-function getStatus(wh: WebhookItem): "active" | "inactive" | "errored" {
-  if (!wh.enabled) return "inactive";
-  if (wh.failure_count > 0 || (wh.last_status !== null && wh.last_status >= 400)) return "errored";
-  return "active";
-}
 
 export function WebhooksPageClient() {
   const t = useTranslations("webhooks");
@@ -63,7 +58,7 @@ export function WebhooksPageClient() {
       webhooks.reduce(
         (acc, wh) => {
           acc.total += 1;
-          acc[getStatus(wh)] += 1;
+          acc[webhookDisplayStatus(wh)] += 1;
           return acc;
         },
         { total: 0, active: 0, inactive: 0, errored: 0 }
