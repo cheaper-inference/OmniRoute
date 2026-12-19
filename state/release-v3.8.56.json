@@ -3,13 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b520",
+    "batchId": "b521",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b520-9516d29e68a0",
-    "candidateSha": "9516d29e68a0cba8accf12bc7df43a11eef053e5",
-    "baseSha": "0fae6c64e8be4c35abcb2a75458759bad960e84f",
-    "treeSha": "cc95e977ee55e0ec645f617965b8d7d8cce63d5d",
+    "candidateRef": "omni-queue/release-v3.8.56/b521-73184408a689",
+    "candidateSha": "73184408a6897070c7d5869ed31e0a8ca9f026bb",
+    "baseSha": "9516d29e68a0cba8accf12bc7df43a11eef053e5",
+    "treeSha": "7145c80511612afb0a78a49178f7044c105484e7",
     "prs": [
+      {
+        "n": 23372,
+        "head": "751d66c0a760233f42eb5e7f4488dbfabf66324b",
+        "title": "fix(sse): honor effective account caps during credential selection",
+        "author": "Bl0ck154",
+        "labeledAt": "2026-12-19T14:37:56Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-19T14:45:41.274Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "0fae6c64e8be4c35abcb2a75458759bad960e84f",
+    "chainPrs": [
       {
         "n": 23330,
         "head": "c2f9630b7b2a4e56204671b8167f9fa9ba211fe1",
@@ -52,14 +66,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-19T14:12:18Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-19T14:21:11.441Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "9516d29e68a0cba8accf12bc7df43a11eef053e5",
+      "ref": "omni-queue/release-v3.8.56/b520-9516d29e68a0",
+      "status": "green",
+      "startedAt": "2026-12-19T14:21:11.441Z",
+      "signatures": []
+    },
     {
       "baseSha": "0fae6c64e8be4c35abcb2a75458759bad960e84f",
       "ref": "omni-queue/release-v3.8.56/b519-0fae6c64e8be",
@@ -122,13 +138,6 @@
       "status": "green",
       "startedAt": "2026-12-18T09:15:19.436Z",
       "signatures": []
-    },
-    {
-      "baseSha": "949d497f33a7186f4b93e7044f41fbee0e037ac9",
-      "ref": "omni-queue/release-v3.8.56/b510-949d497f33a7",
-      "status": "green",
-      "startedAt": "2026-12-18T07:53:19.058Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -137,46 +146,13 @@
   "counters": {
     "batchSeq": 521,
     "ciRuns": 401,
-    "landedPrs": 942,
-    "landedBatches": 358,
+    "landedPrs": 948,
+    "landedBatches": 359,
     "redBatches": 45,
     "bisections": 10,
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T21:39:04.058Z",
-      "type": "checks-green",
-      "batchId": "b469",
-      "prs": [
-        22359,
-        22407,
-        23205,
-        23206,
-        22537,
-        22918,
-        22498
-      ],
-      "sha": "e0f8aa651bb322a69d383ebae9d9f2a036301be7",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50163862569"
-    },
-    {
-      "at": "2026-12-17T21:39:39.427Z",
-      "type": "land-blessed",
-      "batchId": "b469",
-      "prs": [
-        22359,
-        22407,
-        23205,
-        23206,
-        22537,
-        22918,
-        22498
-      ],
-      "sha": "e0f8aa651bb322a69d383ebae9d9f2a036301be7",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50163862569"
-    },
     {
       "at": "2026-12-17T21:39:43.267Z",
       "type": "landed",
@@ -3277,9 +3253,40 @@
       ],
       "sha": "9516d29e68a0cba8accf12bc7df43a11eef053e5",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50500707207"
+    },
+    {
+      "at": "2026-12-19T14:46:48.504Z",
+      "type": "land-blessed",
+      "batchId": "b520",
+      "prs": [
+        23330,
+        23332,
+        23334,
+        23383,
+        23340,
+        23148
+      ],
+      "sha": "9516d29e68a0cba8accf12bc7df43a11eef053e5",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50500707207"
+    },
+    {
+      "at": "2026-12-19T14:46:51.692Z",
+      "type": "landed",
+      "batchId": "b520",
+      "prs": [
+        23330,
+        23332,
+        23334,
+        23383,
+        23340,
+        23148
+      ],
+      "sha": "9516d29e68a0cba8accf12bc7df43a11eef053e5",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50500707207"
     }
   ],
-  "updatedAt": "2026-12-19T14:46:46.537Z",
+  "updatedAt": "2026-12-19T14:47:13.709Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3290,74 +3297,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-19T14:45:02.116Z",
-  "stack": [
-    {
-      "batchId": "b521",
-      "candidateRef": "omni-queue/release-v3.8.56/b521-73184408a689",
-      "candidateSha": "73184408a6897070c7d5869ed31e0a8ca9f026bb",
-      "baseSha": "9516d29e68a0cba8accf12bc7df43a11eef053e5",
-      "compareSha": "0fae6c64e8be4c35abcb2a75458759bad960e84f",
-      "treeSha": "7145c80511612afb0a78a49178f7044c105484e7",
-      "prs": [
-        {
-          "n": 23372,
-          "head": "751d66c0a760233f42eb5e7f4488dbfabf66324b",
-          "title": "fix(sse): honor effective account caps during credential selection",
-          "author": "Bl0ck154",
-          "labeledAt": "2026-12-19T14:37:56Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 23330,
-          "head": "c2f9630b7b2a4e56204671b8167f9fa9ba211fe1",
-          "title": "fix(sse): let a clean empty Claude end_turn finish in the passthrough stream",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-19T14:12:03Z"
-        },
-        {
-          "n": 23332,
-          "head": "31cde4a9ae80622098f879512d2462c9e1f518e1",
-          "title": "fix(sse): save the tool calls a Claude client received in the stream completion",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-19T14:12:05Z"
-        },
-        {
-          "n": 23334,
-          "head": "fabf53aae2445daaf02f5f105a02aef1ee1b3b44",
-          "title": "fix(opencode-plugin-v2): emit catalog warnings only when counters change",
-          "author": "maxmad64bis",
-          "labeledAt": "2026-12-19T14:12:08Z"
-        },
-        {
-          "n": 23383,
-          "head": "525b1e2bc99c43153febf12b54a4dd04390258ac",
-          "title": "fix(providers): point the deepseek-web setup guide at Local Storage",
-          "author": "SajjadPSavoji",
-          "labeledAt": "2026-12-19T14:12:11Z"
-        },
-        {
-          "n": 23340,
-          "head": "ba60b1a98dd80efa8d2c9d82592d10e5bf793115",
-          "title": "fix(db): let operators enable the better-sqlite3 child probe on POSIX",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-19T14:12:15Z"
-        },
-        {
-          "n": 23148,
-          "head": "f8c81b0b91b565eb9539227356d63f7e0a9151ad",
-          "title": "fix(sse): keep credential query parameters out of executor logs",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-19T14:12:18Z"
-        }
-      ],
-      "startedAt": "2026-12-19T14:45:41.274Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-19T14:46:46.537Z"
-  }
+  "lastFullReadAt": "2026-12-19T14:47:09.082Z"
 }
