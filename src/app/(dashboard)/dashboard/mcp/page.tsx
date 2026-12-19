@@ -5,51 +5,15 @@ import { useTranslations } from "next-intl";
 import { PageHeader } from "@omniroute/ui-kit/page-header";
 import { interpolateNodes, nodeArgs } from "@/shared/utils/interpolateNodes";
 import { RadioGroup, RadioGroupItem } from "@omniroute/ui-kit/radio-group";
-import { Switch } from "@omniroute/ui-kit/switch";
 import { Card } from "@/shared/components";
-import Badge from "@/shared/components/Badge";
 import Button from "@/shared/components/Button";
 import EmptyState from "@/shared/components/EmptyState";
 import Icon from "@/shared/components/Icon";
 import { copyToClipboard } from "@/shared/utils/clipboard";
 import McpDashboardPage from "../endpoint/components/MCPDashboard";
+import { ServiceToggle, type ServiceStatus } from "../endpoint/components/ServiceToggle";
 
-type ServiceStatus = { online: boolean; loading: boolean };
 type McpTransport = "stdio" | "sse" | "streamable-http";
-
-function ServiceToggle({
-  label,
-  status,
-  enabled,
-  onToggle,
-  toggling,
-}: {
-  label: string;
-  status: ServiceStatus;
-  enabled: boolean;
-  onToggle: () => void;
-  toggling: boolean;
-}) {
-  const t = useTranslations("mcpDashboard");
-  const online = enabled && status.online;
-  const loading = enabled && status.loading;
-
-  return (
-    <div className="flex items-center gap-3">
-      <Badge variant={loading ? "default" : online ? "success" : "error"} dot>
-        {loading ? "..." : online ? t("online") : t("offline")}
-      </Badge>
-
-      <Switch
-        checked={enabled}
-        onCheckedChange={onToggle}
-        disabled={toggling}
-        aria-label={enabled ? t("disableLabel", { label }) : t("enableLabel", { label })}
-        title={enabled ? t("disableLabel", { label }) : t("enableLabel", { label })}
-      />
-    </div>
-  );
-}
 
 function TransportSelector({
   value,
@@ -253,6 +217,7 @@ export default function McpPage() {
           </div>
           <div className="shrink-0">
             <ServiceToggle
+              namespace="mcpDashboard"
               label="MCP"
               status={mcpStatus}
               enabled={mcpEnabled}

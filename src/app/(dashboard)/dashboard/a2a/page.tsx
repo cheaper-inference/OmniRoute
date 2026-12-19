@@ -4,47 +4,10 @@ import { useState, useEffect, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { PageHeader } from "@omniroute/ui-kit/page-header";
 import { interpolateNodes, nodeArgs } from "@/shared/utils/interpolateNodes";
-import { Switch } from "@omniroute/ui-kit/switch";
 import { Card } from "@/shared/components";
-import Badge from "@/shared/components/Badge";
 import EmptyState from "@/shared/components/EmptyState";
 import A2ADashboardPage from "../endpoint/components/A2ADashboard";
-
-type ServiceStatus = { online: boolean; loading: boolean };
-
-function ServiceToggle({
-  label,
-  status,
-  enabled,
-  onToggle,
-  toggling,
-}: {
-  label: string;
-  status: ServiceStatus;
-  enabled: boolean;
-  onToggle: () => void;
-  toggling: boolean;
-}) {
-  const t = useTranslations("a2aDashboard");
-  const online = enabled && status.online;
-  const loading = enabled && status.loading;
-
-  return (
-    <div className="flex items-center gap-3">
-      <Badge variant={loading ? "default" : online ? "success" : "error"} dot>
-        {loading ? "..." : online ? t("online") : t("offline")}
-      </Badge>
-
-      <Switch
-        checked={enabled}
-        onCheckedChange={onToggle}
-        disabled={toggling}
-        aria-label={enabled ? t("disableLabel", { label }) : t("enableLabel", { label })}
-        title={enabled ? t("disableLabel", { label }) : t("enableLabel", { label })}
-      />
-    </div>
-  );
-}
+import { ServiceToggle, type ServiceStatus } from "../endpoint/components/ServiceToggle";
 
 function DisabledPanel() {
   const t = useTranslations("a2aDashboard");
@@ -150,6 +113,7 @@ export default function A2APage() {
           </div>
           <div className="shrink-0">
             <ServiceToggle
+              namespace="a2aDashboard"
               label={t("serviceLabel")}
               status={a2aStatus}
               enabled={a2aEnabled}
