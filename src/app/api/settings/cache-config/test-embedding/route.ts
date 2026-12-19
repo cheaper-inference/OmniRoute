@@ -3,6 +3,7 @@ import { isAuthenticated } from "@/shared/utils/apiAuth";
 import { createDefaultEmbeddingGenerator } from "@omniroute/open-sse/services/cache/embeddingClient.ts";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { z } from "zod";
+import { readConfigBody } from "@/app/api/settings/readConfigBody";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { resolveProviderConnectionDetails } from "@/lib/cache/semanticCacheDbBridge";
 import { resolveEmbeddingCredentials } from "@omniroute/open-sse/services/cache/embeddingEndpoint";
@@ -23,14 +24,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  let rawBody: unknown;
-  try {
-    rawBody = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
-  }
+  const parsed = await readConfigBody(request);
+  if ("error" in parsed) return parsed.error;
 
-  const validation = validateBody(testEmbeddingSchema, rawBody);
+  const validation = validateBody(testEmbeddingSchema, parsed.body);
   if (isValidationFailure(validation)) {
     // `validateBody()` returns `{ success, error }` — there is no `.response`
     // (that shape belongs to `validatedJsonBody()`); returning `undefined` here
