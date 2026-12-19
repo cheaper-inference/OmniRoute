@@ -100,6 +100,17 @@ function normalizedToPattern(normalised: string): string {
 // Public API
 // ---------------------------------------------------------------------------
 
+function uniqueNormalizedLines(output: string): Set<string> {
+  const lines = new Set<string>();
+  for (const raw of output.split(/\r?\n/)) {
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    const normalized = discoverNormalizeLine(trimmed);
+    if (normalized) lines.add(normalized);
+  }
+  return lines;
+}
+
 /**
  * Scan a set of command output samples and return a ranked list of line-templates
  * that appear frequently enough to be useful DROP candidates.
@@ -111,36 +122,19 @@ function normalizedToPattern(normalised: string): string {
  * No I/O — pass samples from any source (DB, fixtures, user input).
  */
 export function discoverRepeatedNoise(samples: CommandSample[]): NoiseCandidate[] {
-  if (samples.length === 0) return [];
-
-  // Count how many samples contain each normalised line (at least once per sample).
-  const hitsBySample = new Map<string, Set<number>>();
-
-  for (let i = 0; i < samples.length; i++) {
-    const lines = samples[i].output.split(/\r?\n/);
-    const seenInThisSample = new Set<string>();
-
-    for (const raw of lines) {
-      const trimmed = raw.trim();
-      if (trimmed.length === 0) continue;
-      const norm = discoverNormalizeLine(trimmed);
-      if (norm.length === 0) continue;
-      if (seenInThisSample.has(norm)) continue; // count each normalised form once per sample
-      seenInThisSample.add(norm);
-
-      if (!hitsBySample.has(norm)) {
-        hitsBySample.set(norm, new Set());
-      }
-      hitsBySample.get(norm)!.add(i);
+  const hitsByLine = new Map<string, number>();
+  for (const sample of samples) {
+    for (const line of uniqueNormalizedLines(sample.output)) {
+      hitsByLine.set(line, (hitsByLine.get(line) ?? 0) + 1);
     }
   }
 
   const candidates: NoiseCandidate[] = [];
-  for (const [norm, sampleSet] of hitsBySample) {
-    if (sampleSet.size <= 1) continue; // must appear in more than one sample
+  for (const [norm, hits] of hitsByLine) {
+    if (hits <= 1) continue; // must appear in more than one sample
     candidates.push({
       pattern: normalizedToPattern(norm),
-      hits: sampleSet.size,
+      hits,
     });
   }
 
