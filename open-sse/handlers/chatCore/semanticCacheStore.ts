@@ -11,6 +11,7 @@
 import {
   generateSignature as defaultGenerateSignature,
   outputContractOf,
+  signatureScopeOf,
   setCachedResponse as defaultSetCachedResponse,
   isCacheableForWrite as defaultIsCacheableForWrite,
   isTruncatedCompletion as defaultIsTruncatedCompletion,
@@ -94,6 +95,7 @@ export function storeSemanticCacheResponse(
     // #22632: match the manager's provider scoping, or a response cached for one
     // provider is served to another one serving the same model id.
     {
+      ...signatureScopeOf(args.headers),
       provider: args.provider,
       cacheByProvider: resolveSemanticCacheConfig().cacheByProvider,
     }

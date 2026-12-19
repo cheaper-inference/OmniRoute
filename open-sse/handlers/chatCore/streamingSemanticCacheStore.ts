@@ -12,6 +12,7 @@
 import {
   generateSignature as defaultGenerateSignature,
   outputContractOf,
+  signatureScopeOf,
   setCachedResponse as defaultSetCachedResponse,
   isCacheableForWrite as defaultIsCacheableForWrite,
   isTruncatedStreamBody as defaultIsTruncatedStreamBody,
@@ -103,6 +104,7 @@ function writeStreamingCacheEntry(
       // #22632: provider-scoped like the manager's direct hash, so a streamed
       // temperature-0 answer cached for one provider is not replayed to another.
       {
+        ...signatureScopeOf(args.headers),
         provider: args.provider,
         cacheByProvider: resolveSemanticCacheConfig().cacheByProvider,
       }
