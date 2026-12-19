@@ -182,6 +182,10 @@ import {
 } from "./catalogNodeModality";
 import { createComboPricingTargetResolver } from "./catalogPricing";
 import {
+  collectTextOnlyTransportProviders,
+  connectionRelaysTextOnly,
+} from "./catalogTextOnlyTransport";
+import {
   extractCatalogApiKey,
   getModelCatalogAuthRejection,
   isCcDiscoveryModelCatalogClient,
@@ -190,7 +194,8 @@ import { incrementCcDiscoveryHitCount } from "@/lib/db/ccDiscoveryMetrics";
 import { isUnifiedChatSourceModelSelectable } from "./catalogModelPolicy";
 import { decideHidePaid } from "./catalogPaidFilter";
 import { isModelExposureAllowed } from "@/shared/utils/modelExposureList";
-import { collapseProviderPrefix, resolveProviderNodePrefix } from "@/shared/utils/modelIdPrefix";
+import { resolveProviderNodePrefix } from "@/shared/utils/modelIdPrefix";
+import { stripStoredModelPrefix } from "@/lib/providerModels/modelIdNormalization";
 import { isCodexDiscoveryModelExcluded } from "@/shared/services/codexDiscoveryPolicy";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
 
@@ -458,6 +463,7 @@ type CatalogBuildContext = {
   capabilityResolutionSnapshot: ReturnType<typeof createModelCapabilityResolutionSnapshot>;
   providerNodeIdByPrefix: Record<string, string>;
   aliasToProviderId: Record<string, string>;
+  textOnlyTransportProviders: Set<string>;
 };
 
 type CatalogBase = CatalogBuildContext & {
@@ -497,6 +503,7 @@ async function loadCatalogConnections(
           includeModels &&
           (qoderProviderKeys.has(provider) || qoderProviderKeys.has(alias)) &&
           canUseQoderImageCredentials(connection),
+        textOnlyTransport: connectionRelaysTextOnly(connection),
       };
     }
   );
@@ -1147,6 +1154,7 @@ async function prepareCatalogBuild(
     capabilityResolutionSnapshot,
     providerNodeIdByPrefix,
     aliasToProviderId,
+    textOnlyTransportProviders: collectTextOnlyTransportProviders(connections, providerIdToAlias),
   };
   if (!options.includeModels) return context;
 
@@ -1574,16 +1582,16 @@ async function prepareCatalogBuild(
             ? sm.id.slice(registryEntry.modelIdPrefix.length)
             : sm.id;
         // A chain-proxied node (modelsPath aimed at another router's
-        // prefixed catalog) can sync ids that already carry this node's
-        // prefix; collapse so emission stays `<alias>/<bare>`. Scoped to
-        // nodes with a prefix (see the custom-row loop).
-        const bareModelId = prefix
-          ? collapseProviderPrefix(`${alias}/${displayModelId}`, [
-              alias,
-              providerId,
-              canonicalProviderId,
-            ])
-          : displayModelId;
+        // prefixed catalog) or built-in provider with a distinct public alias
+        // can carry a leading copy of its own prefix; collapse so emission
+        // stays `<alias>/<bare>`. Self-aliased canonical providers and
+        // alias-namespaced upstreams stay untouched.
+        const bareModelId = stripStoredModelPrefix(displayModelId, {
+          nodePrefix: prefix,
+          alias,
+          providerId,
+          canonicalProviderId,
+        });
         if (
           isModelHiddenBulk(providerId, sm.id, canonicalProviderId) ||
           (bareModelId !== sm.id && isModelHiddenBulk(providerId, bareModelId, canonicalProviderId))
@@ -1736,7 +1744,7 @@ async function prepareCatalogBuild(
         }
 
         if (includeCanonical && canonicalProviderId !== alias && !prefix) {
-          const providerPrefixedId = `${canonicalProviderId}/${displayModelId}`;
+          const providerPrefixedId = `${canonicalProviderId}/${bareModelId}`;
           if (!models.some((model) => model.id === providerPrefixedId)) {
             models.push({
               id: providerPrefixedId,
@@ -2157,18 +2165,20 @@ async function prepareCatalogBuild(
         if (speechProvider && isCustomSpeechModel(model)) continue;
         const modelId = typeof model.id === "string" ? model.id : null;
         if (!modelId) continue;
-        // A stored row can carry a stacked copy of this node's own prefix
-        // (written before the write paths normalized ids); collapse it so
-        // the row emits `<alias>/<bare>` instead of stacking another
-        // prefix. Scoped to nodes with a prefix: a canonical provider's ids
-        // may legitimately begin with its own name. Composing the alias
-        // into the collapse means a bare, single- or multi-prefixed stored
-        // id all emit the same `<alias>/<bare>`.
-        const bareModelId = prefix
-          ? collapseProviderPrefix(`${alias}/${modelId}`, [alias, providerId, canonicalProviderId])
-          : modelId;
+        // A stored row can carry a stacked copy of this node's prefix or a
+        // built-in provider's distinct public alias (written before the write
+        // paths normalized ids); collapse it so the row emits `<alias>/<bare>`
+        // and merges onto the real catalog row instead of creating a ghost.
+        // Self-aliased canonical providers (`nvidia/nemotron-*`) and
+        // alias-namespaced upstreams (`freetheai`'s `fta/*`) stay untouched.
+        const bareModelId = stripStoredModelPrefix(modelId, {
+          nodePrefix: prefix,
+          alias,
+          providerId,
+          canonicalProviderId,
+        });
         if (curatedProvider && isDiscoveryImportedCustomSource(model.source)) continue;
-        if (!isUnifiedChatSourceModelSelectable(canonicalProviderId, { ...model, id: modelId }))
+        if (!isUnifiedChatSourceModelSelectable(canonicalProviderId, { ...model, id: bareModelId }))
           continue;
         if (model.isHidden === true && !revealHidden) continue;
         if (
@@ -2261,10 +2271,19 @@ async function prepareCatalogBuild(
           if (existingIndex === -1) continue;
           const existing = models[existingIndex] as Record<string, unknown> & { id: string };
           const { endpoints, apiFormat } = customOverlayEndpointFields(model, existing);
+          const customVision = model.supportsVision
+            ? getCustomVisionCapabilityFields(model, aliasId, bareModelId)
+            : null;
           const visionFields =
             typeof model.supportsVision === "boolean"
-              ? model.supportsVision
-                ? getCustomVisionCapabilityFields(model, aliasId, bareModelId)
+              ? model.supportsVision && customVision
+                ? {
+                    ...customVision,
+                    capabilities: {
+                      ...((existing.capabilities as Record<string, unknown>) || {}),
+                      ...customVision.capabilities,
+                    },
+                  }
                 : {
                     capabilities: {
                       ...((existing.capabilities as Record<string, unknown>) || {}),
@@ -2411,12 +2430,15 @@ async function prepareCatalogBuild(
         continue;
       }
 
-      // Alias values can embed the node prefix twice (qualified from an
-      // already-prefixed id); collapse so emission stays `<alias>/<bare>`.
-      // Scoped to nodes with a prefix (see the custom-row loop).
-      const bareModelId = nodePrefix
-        ? collapseProviderPrefix(`${alias}/${modelId}`, [alias, providerKey, canonicalProviderId])
-        : modelId;
+      // Alias values can embed a node prefix or distinct built-in alias twice
+      // (qualified from an already-prefixed id); collapse so emission stays
+      // `<alias>/<bare>`.
+      const bareModelId = stripStoredModelPrefix(modelId, {
+        nodePrefix,
+        alias,
+        providerId: providerKey,
+        canonicalProviderId,
+      });
 
       if (
         isModelHiddenBulk(providerKey, modelId, canonicalProviderId) ||
@@ -2801,6 +2823,7 @@ function createDefaultContextFallback({
 function createCatalogEnrichmentSnapshot({
   capabilityResolutionSnapshot,
   providerNodeIdByPrefix,
+  textOnlyTransportProviders,
 }: CatalogBuildContext): CatalogEnrichmentSnapshot {
   let modelsDevPricing: ReturnType<typeof getModelsDevPricing> | null = null;
   try {
@@ -2812,6 +2835,7 @@ function createCatalogEnrichmentSnapshot({
     modelsDevPricing,
     capabilityResolutionSnapshot,
     providerNodeIdsByPrefix: providerNodeIdByPrefix,
+    textOnlyTransportProviders,
   };
 }
 

@@ -30,6 +30,8 @@ export interface SyncedAvailableModel extends CodexModelMetadata {
   endpointCapabilitySource?: "declared" | "inferred" | "defaulted" | "operator";
   supportedThinkingEfforts?: string[];
   defaultThinkingEffort?: string;
+  /** Cursor AvailableModels parameter id for the effort control. */
+  effortParameterId?: "effort" | "reasoning" | "reasoning_effort";
   inputTokenLimit?: number;
   contextWindow?: number;
   outputTokenLimit?: number;
@@ -126,6 +128,11 @@ function normalizeSyncedAvailableModel(
       : {}),
     ...(toNonEmptyString(record.defaultThinkingEffort)
       ? { defaultThinkingEffort: toNonEmptyString(record.defaultThinkingEffort)! }
+      : {}),
+    ...(record.effortParameterId === "effort" ||
+    record.effortParameterId === "reasoning" ||
+    record.effortParameterId === "reasoning_effort"
+      ? { effortParameterId: record.effortParameterId }
       : {}),
     ...(typeof record.inputTokenLimit === "number"
       ? { inputTokenLimit: record.inputTokenLimit }

@@ -1247,6 +1247,20 @@ export function normalizeThinkingForModel<T extends Record<string, unknown>>(
   return normalizeForcedToolChoiceForModel(body, modelId);
 }
 
+// Opus/Sonnet 5.5, Fable 5.1/5.2 and Mythos 5.1 answer 400 to a forced tool_choice. The spec
+// table resolves only some spellings of these ids: a dotted id (`claude-fable-5.1`), a dated or
+// `@`-versioned id, a Bedrock `-v1:0` id and Mythos (no spec row) fall through to a sibling that
+// accepts forced choices. Match the id itself so every host that serves the model is covered.
+const FORCED_TOOL_CHOICE_REJECTING_ID =
+  /(?:^|[/.])claude-(?:(?:opus|sonnet)-5[-.]5|fable-5[-.][12]|mythos-5[-.]1)(?!\d)/i;
+
+function modelRejectsForcedToolChoice(modelId: string): boolean {
+  return (
+    getModelSpec(modelId)?.rejectsForcedToolChoice === true ||
+    FORCED_TOOL_CHOICE_REJECTING_ID.test(modelId)
+  );
+}
+
 /**
  * Normalize tool-choice constraints that a resolved model cannot accept.
  *
@@ -1259,7 +1273,7 @@ export function normalizeForcedToolChoiceForModel<T extends Record<string, unkno
   body: T,
   modelId: string
 ): T {
-  if (!getModelSpec(modelId)?.rejectsForcedToolChoice) return body;
+  if (!modelRejectsForcedToolChoice(modelId)) return body;
   if (!isForcedToolChoice(body.tool_choice)) return body;
 
   const { tool_choice: _omitted, ...rest } = body;

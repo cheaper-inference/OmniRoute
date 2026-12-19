@@ -2435,6 +2435,8 @@
     "inputTokens": "Tọkịn Ntinye",
     "outputTokens": "Tọkịn Mmepụta",
     "estCost": "Ọnụ Ahịa E Mere Atụmatụ",
+    "costSplit": "{reported} akọpụtara · atụmatụ {estimated}",
+    "costSplitUnverified": "Kpụtara {reported} · atụmatụ {estimated} · {unknown} enyochabeghị",
     "infraTitle": "Akụrụngwa",
     "usedInPeriodTitle": "Eji na oge a",
     "usedInPeriodHint": "Akaụntụ, ndị na-eweta, igodo API na ụdị nke edoziri opekata mpe otu arịrịọ n'ime oge ahọpụtara. Agụghị njikọ na igodo na-enweghị okporo ụzọ.",
@@ -3686,6 +3688,7 @@
       "hermes": "Jiri ya mgbe ịchọrọ onye enyemaka AI dị fechaa nke na-arụ ọrụ ozugbo na teminal maka ọrụ ngwa ngwa.",
       "hermes-agent": "Jiri ya mgbe ịchọrọ Hermes Agent (nke Nousresearch) nwere ụdịdị ndabara, nkesa ọrụ, ọhụụ na ụdịdị enyemaka ndị a na-ahazi ụzọ ha site na OmniRoute.",
       "whycodes": "Jiri ya mgbe ịchọrọ WhyCodes dị ka onye nnọchi anya CLI na-arụ ọrụ n'onwe ya maka ọtụtụ ebumnuche (TUI, ndị nnọchi anya nwere aha, ebe nchekwa, swarm) nke e duziri gaa OmniRoute.",
+      "mistral-vibe": "Jiri mgbe ịchọrọ Mistral Vibe CLI (`vibe` / `vibe-acp`) gafere ebe njedebe mpaghara OmniRoute.",
       "custom": "Jiri ya maka mmejuputa ngwaọrụ ahaziri iche ma ọ bụ nhazi izugbe dakọtara na OpenAI."
     },
     "toolDescriptions": {
@@ -3728,9 +3731,18 @@
       "agent-deck": "Agent Deck, onye nhazi ọtụtụ ndị nnọchi anya",
       "5dive": "5dive — ìgwè ndị nnọchi anya ide koodu a na-akwado n'onwe gị; otu profaịlụ nkwenye na-ejikọ ha niile na OmniRoute",
       "whycodes": "WhyCodes, onye nnọchi anya CLI na-arụ ọrụ n'onwe ya nwere base URL dakọtara na OpenAI",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp nzuzo onye na-eweta — omenala site na ~/.vibe/config.toml",
       "zed": "Ihe ndezi koodu Zed — onye nnọchi anya arụnyere n'ime site n'aka onye na-enye ọrụ dakọtara na OpenAI"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: tọọ onye na-eweta ya na iwu nke ya",
+            "desc": "Cline CLI 3.x na-edobe onye na-eweta ya na data/settings/providers.json (n'okpuru ~/.cline na ndabara). Na mbido ọ na-ebubata globalState.json na secrets.json nke okenye naanị maka ndị na-eweta nke providers.json enwebeghị, yabụ ntọala ndị dị n'elu nwere ike ọ gaghị agbanwe onye na-eweta ọ na-eji. Ka ịtọọ onye na-eweta ya na faịlụ Cline nke aka ya, mee iwu a otu ugboro. Tọọ OMNIROUTE_API_KEY na igodo OmniRoute API wee jiri id nlereanya si OmniRoute dochie MODEL_ID."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Ị ga-enwerịrị akaụntụ Cursor Pro iji njirimara a.",
@@ -3856,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro chọrọ akaụntụ Amazon."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Wụnye Crush",
+            "desc": "brew tinye charmbracelet/tap/crush, ma ọ bụ npm tinye -g @charmland/crush"
+          },
+          "2": {
+            "title": "API Key",
+            "desc": "Bupụ igodo dị ka OMNIROUTE_API_KEY. Ihe mgbochi ndị na-eweta na-ezo aka na ya dị ka $OMNIROUTE_API_KEY, yabụ igodo ahụ na-akwụsị na crush.json."
+          },
+          "3": {
+            "title": "Base URL",
+            "desc": "Onye na-eweta openai-compat na-eji URL a na /v1."
+          },
+          "4": {
+            "title": "Dee onye na-eweta ya",
+            "desc": "Gbaa ntọlite omniroute-crush. Ọ na-agbakwunye onye na-eweta openai-compat aha ya bụ omniroute na ~/.config/crush/crush.json ma debe faịlụ ndị ọzọ. Mgbe ahụ malite gwepịa ma họrọ ụdị OmniRoute."
+          }
+        },
+        "notes": {
+          "0": "Onye na-eweta Crush ụdị anthropic (ma ọ bụ ozi) na-agbakwunye /v1/ozi na base_url ya, yabụ nye ya OmniRoute mgbọrọgwụ URL na-enweghị /v1. A base_url na-agwụ na /v1 na-eme Crush arịrịọ /v1/v1/messages, nke OmniRoute na-ejekwa ozi. Onye na-eweta openai-compat nke setup-crush na-ede na-edobe /v1."
         }
       },
       "windsurf": {
@@ -4036,6 +4071,9 @@
     "useDefaultKey": "Jiri ihe nchopụta ọzọ nke OmniRoute",
     "mainModelAria": "Moodulu bụ isi",
     "manualConfigTitle": "Moodulu mgbakọ na mwepu nke Grok Build nke ọma",
+    "mistralVibeInstallHint": "Direct Apply chọrọ Mistral Vibe CLI (`vibe` / `vibe-acp`) na kọmputa a. Akwụkwọ ntuziaka Config dị.",
+    "mistralVibeManualConfigTitle": "Mistral Vibe ntuziaka nhazi",
+    "mistralVibeApiKeyMissing": "config.toml na-atụ aka na OmniRoute, mana {envPath} enweghị OMNIROUTE_API_KEY, yabụ CLI enweghị ike ịchọpụta. Ndabere na-ejide naanị config.toml, ọ bụghị igodo. Pịa Tinye ka ị dee igodo ọzọ.",
     "removeMapping": "Wepụ njikọ"
   },
   "modelCatalog": {
@@ -6849,6 +6887,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "Ụdịdị ahaziri iche",
     "customModelsHint": "Tinye ID ụdịdị ndị na-adịghị na ndepụta ndabara. Ha ga-adị maka ịhọrọ ụzọ.",
+    "discoveredModel": "Achọpụtara",
+    "discoveredModelHint": "Ebubatara na ndetu ihe nlere nke onye na-eweta, ọ bụghị gị pịnyere",
     "normalizeToolCallIdLabel": "Hazie ID oku ngwaọrụ ka ha bụrụ akara 9 (dịka Mistral)",
     "preserveDeveloperRoleLabel": "Debe ọrụ onye nrụpụta nke OpenAI Responses (agbanwela ya ka ọ bụrụ system)",
     "compatAdjustmentsTitle": "Ndakọrịta",
@@ -6998,6 +7038,7 @@
     "check": "Nyochaa",
     "valid": "Ziri ezi",
     "invalid": "Ezighi ezi",
+    "localOnly": "Naanị mpaghara",
     "creating": "Na-emepụta...",
     "validationChecksAnthropicCompatible": "Nnyocha nkwado na-enyocha {provider} site n'ịkwado igodo API.",
     "validationChecksOpenAiCompatible": "Nnyocha nkwado na-enyocha {provider} site na /models dị na URL ntọala gị.",
@@ -7033,6 +7074,43 @@
     "exportClaudeAuthFile": "Bupụ auth",
     "importClaudeAuth": "Bubata auth",
     "importAgyAuth": "Bubata auth",
+    "importMistralVibeAuth": "Bubata nyocha",
+    "mistralVibeSectionTitle": "Mistral Vibe Transport & Oge ojiri gaa",
+    "mistralVibePlanBadge": "Atụmatụ: {planType}",
+    "mistralVibeTransportLabel": "Ụdị njem",
+    "mistralVibeTransportAcp": "ACP njigide (vibe-acp — kwadoro)",
+    "mistralVibeTransportHttp": "Direct HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Na-agba ọsọ Mistral's ukara vibe-acp stdio harness ka arịrịọ gụta megide mmefu ego ndenye aha Vibe gị.",
+    "mistralVibeTransportHintHttp": "Na-eziga arịrịọ ozugbo /v1/chat/ mmecha na api.mistral.ai (ụgwọ megide api_budget belụsọ na agbanyere njirimara Vibe).",
+    "mistralVibeAcpTextOnlyNotice": "Ntinye onyonyo na ọkpụkpọ oku na-arụ ọrụ naanị Direct HTTP. Akụrụngwa ACP na-enweta otu ngwa ngwa ederede, yabụ OmniRoute hapụrụ onyonyo na ngwaọrụ site na arịrịọ ahụ, dekọọ ndekọ nke ọ mere, ma edepụtaghị ikike nke onye na-eweta a mgbe njikọ na-eji ACP.",
+    "mistralVibeRuntimeReady": "vibe-acp dị njikere ({command})",
+    "mistralVibeRuntimeMissing": "Achọpụtaghị ọnụọgụ ọnụọgụ vibe-acp na PATH ma ọ bụ ụzọ wụnye ndabara. Wụnye mistral-vibe, ma ọ bụ tọọ VIBE_ACP_BIN na sava maka ebe ọzọ.",
+    "mistralVibeAcpBinaryLabel": "ACP ọnụọgụ ọnụọgụ abụọ",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (na-akpaghị aka)",
+    "mistralVibeHomeLabel": "VIBE_HOME",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Stampụ metadata.call_source = vibe_code (nbanye)",
+    "mistralVibeCallSourceHint": "Ọ na-emetụta naanị na ụdị HTTP mgbe ma MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED dị yana whoami na-akọ plan_type = nkata.",
+    "mistralVibeCallSourceFlagOffNotice": "MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED ọkọlọtọ njirimara zuru ụwa ọnụ ugbu a n'ụkpụrụ OmniRoute a, yabụ nkpado HTTP call_source agaghị akwụsị.",
+    "mistralVibeImportTitle": "Bubata Mistral Vibe Auth",
+    "mistralVibeImportDescription": "Bubata igodo Mistral Vibe CLI gị na <envPath>$VIBE_HOME/.env</envPath> ma ọ bụ mado igodo Vibe API na console.mistral.ai.",
+    "mistralVibeTabAutoDetect": "1- Pịa mpaghara CLI",
+    "mistralVibeTabUpload": "Bulite .env",
+    "mistralVibeTabPaste": "Mado igodo / .env",
+    "mistralVibeLocalEnvFound": "Achọtara MISTRAL_API_KEY na {envPath}.",
+    "mistralVibeLocalEnvMissing": "Achọghị MISTRAL_API_KEY na {envPath}.",
+    "mistralVibeAutoImportButton": "Bubata site na CLI mpaghara",
+    "mistralVibeAutoImportFailed": "Ịbubata nzere Mistral Vibe adaghị",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe nzere si na CLI mpaghara ebubata",
+    "mistralVibeUploadLabel": "Bulite faịlụ .env",
+    "mistralVibePasteLabel": "Tapawa ọdịnaya MISTRAL_API_KEY ma ọ bụ .env",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... ma ọ bụ igodo raw",
+    "mistralVibeInvalidInput": "Enweghị ike ịchọta uru MISTRAL_API_KEY bara uru.",
+    "mistralVibeValidKeyDetected": "Achọpụtara igodo Mistral Vibe ziri ezi.",
+    "mistralVibeImportFailed": "Ịbubata igodo Mistral Vibe agaghị",
+    "mistralVibeImportSuccess": "ebubata njikọ Mistral Vibe nke ọma",
+    "mistralVibeSaving": "Na-echekwa…",
+    "mistralVibeSaveConnection": "Chekwa njikọ",
     "agyImportTitle": "Jikọọ Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1- Pịa mpaghara CLI",
     "agyImportTabSingle": "Faịlụ / Tapawa Token",
@@ -7881,6 +7959,7 @@
       "codex": "Jikọọ OpenAI Codex site na usoro OAuth dị ugbu a.",
       "qwen": "Jikọọ Qwen Code site na usoro OAuth dị ugbu a.",
       "github-models": "Mepụta GitHub PAT nwere scope 'models: read' na github.com/settings/tokens",
+      "mistral-vibe": "Jikọọ Mistral Vibe CLI site na nbanye PKCE ihe nchọgharị, bubata ~/ mpaghara gị. igodo vibe/.env, ma ọ bụ mado igodo Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} na-anabata ID ụdị nke provider n’onwe ya. Bubata ha site na /models ma ọ bụ tinye ID ahaziri iche maka routing.",
@@ -12982,6 +13061,7 @@
     "errorClearSavedProxy": "Enweghị ike ihichapụ proxy echekwara",
     "errorSaveProxy": "Enweghị ike ichekwa nhazi proxy",
     "errorClearProxy": "Enweghị ike ihichapụ nhazi proxy",
+    "errorRedactedCredentials": "Aha njirimara na paswọọdụ echekwara echekwara. Tinye ha ọzọ iji nwalee ma ọ bụ chekwaa proxy a ebe a.",
     "errorSocks5Hidden": "A haziela SOCKS5 mana ezoro ya n'ihi na NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -13092,7 +13172,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Token nweta ume",
     "antigravityRefreshTokenDescription": "Tapawa akara ngosi OAuth Google maka Antigravity. OmniRoute kwadoro ma gbanwee ya tupu ịchekwa ya.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Tapawa igodo Mistral Vibe API gị (sitere na console.mistral.ai → Koodu → Vibe CLI, ma ọ bụ MISTRAL_API_KEY na ~/.vibe/.env). OmniRoute na-enyocha ya megide njedebe nke Mistral's whoami tupu ị chekwaa ya.",
+    "mistralVibeTokenPlaceholder": "Tapawa MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Jikọọ Cursor",
@@ -16112,6 +16194,10 @@
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Ihe Ndị A Na-eme Ihe Ndị E Jiri Kọwaa",
         "description": "Maka ụdị ọdịdị ọrụ CodeBuddy-CN (nche DeepSeek-V4 / Kimi-K2 nke achọrọ ọrụ ọrụ ọsụsọ), jiri '<thought>' block nwere nke ọsụsọ ọrụ ọsụsọ n'ihu ihe ọsụsọ, ka o ji ọsụsọ gateway nke na-ewepụ ohere ọsụsọ ( #13632 ). Ha anaghị arụ ọrụ n'oge mbụ: ọrụ CodeBuddy-CN anaghị agbanwe; ohere ọsụsọ onwe ya dịrị mgbe mgbe."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM njem Anthropic: Ihe nrịbama ngwa ngwa-Cache",
+        "description": "Tinye akara nrịbama ngwa ngwa (cache_control ephemeral, 5m, enweghị ttl ubi) na arịrịọ ezigara na njedebe njedebe nke onye na-eweta glm Z.ai Anthropic: ngọngọ sistemu ikpeazụ, ngwa ikpeazụ, ntụgharị onye ọrụ nke abụọ na nke ikpeazụ na ntụgharị enyemaka ikpeazụ, kacha anọ. ZCode na-eziga otu ụdị akara na njedebe ahụ. Gbanyụọ na ndabara: ewepu akara ọ bụla na arịrịọ glm Anthropic, dị ka ọ dị na mbụ. Ekwenyebeghị ọnụego cache a na Z.ai."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Nkwụsị Nchekwa Provider: Ikpeazụ",

@@ -3569,6 +3569,7 @@ async function handleSingleModelChat(
                 suppressFallback: avalancheRisk?.shouldSuppressFallback ?? false,
                 structuredError: { code: result.errorCode, type: result.errorType },
                 upstreamErrorBody: result.upstreamErrorBody,
+                callerHeaders: clientRawRequest?.headers ?? null,
               })
             )
           );

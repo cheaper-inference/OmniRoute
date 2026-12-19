@@ -14,6 +14,7 @@ import {
   CLAUDE_OPUS_5_5_PRICING,
   CLAUDE_OPUS_5_PRICING,
   CLAUDE_SONNET_5_PRICING,
+  CLAUDE_SONNET_5_5_PRICING,
   GEMINI_3_7_FLASH_PROMO_PRICING,
   GEMINI_3_8_FLASH_PROMO_PRICING,
   GEMINI_4_ARGON_PROMO_PRICING,
@@ -111,9 +112,9 @@ const ANTIGRAVITY_PRICING = {
   "claude-opus-5-5-low": CLAUDE_OPUS_5_5_PRICING,
   "claude-opus-5-5-medium": CLAUDE_OPUS_5_5_PRICING,
   "claude-opus-5-5-high": CLAUDE_OPUS_5_5_PRICING,
-  "claude-sonnet-5-5-low": CLAUDE_SONNET_5_PRICING,
-  "claude-sonnet-5-5-medium": CLAUDE_SONNET_5_PRICING,
-  "claude-sonnet-5-5-high": CLAUDE_SONNET_5_PRICING,
+  "claude-sonnet-5-5-low": CLAUDE_SONNET_5_5_PRICING,
+  "claude-sonnet-5-5-medium": CLAUDE_SONNET_5_5_PRICING,
+  "claude-sonnet-5-5-high": CLAUDE_SONNET_5_5_PRICING,
   "gpt-oss-120b-medium": {
     input: 0.5,
     output: 2.0,
@@ -195,14 +196,10 @@ export const DEFAULT_PRICING_OAUTH = {
       reasoning: 15.0,
       cache_creation: 3.75,
     },
-    "claude-sonnet-5": {
-      input: 3.0,
-      output: 15.0,
-      cached: 0.3,
-      reasoning: 15.0,
-      cache_creation: 3.75,
-    },
-    "claude-sonnet-5-5": CLAUDE_SONNET_5_PRICING,
+    "claude-sonnet-5": CLAUDE_SONNET_5_PRICING,
+    "claude-sonnet-5-5": CLAUDE_SONNET_5_5_PRICING,
+    // Retired from the selectable catalog but kept priced for historical usage
+    // accounting: archived rows with no stored cost snapshot still need them.
     "claude-opus-4-5-20251101": {
       input: 5.0,
       output: 25.0,

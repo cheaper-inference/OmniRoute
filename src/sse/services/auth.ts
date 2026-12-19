@@ -162,6 +162,7 @@ import {
   lockCodexChatgptModelNotSupported,
   rehydrateCodexChatgptModelLocks,
 } from "@omniroute/open-sse/services/codexChatgptModelRejections.ts";
+import { isCodexCallerVersionUntrustedForLock } from "@omniroute/open-sse/config/codexClient.ts";
 import { persistCodexUnsupportedModel } from "@/lib/db/providers";
 import { isSharedWalletCredits402 } from "@omniroute/open-sse/services/accountFallback/sharedWalletCredits.ts";
 import { resolveAvalancheCooldownMs } from "@omniroute/open-sse/services/accountFallback/antiAvalanche.ts";
@@ -177,8 +178,14 @@ import { isOpencodeFreeTierSkipped } from "@omniroute/open-sse/services/opencode
 import { isLocalProvider } from "@omniroute/open-sse/config/providerRegistry.ts";
 import {
   hasAccountQueue,
-  resolveQueuedAccountCap,
+  configuredQueuedAccountCap,
 } from "@omniroute/open-sse/services/accountQueuePolicy.ts";
+import {
+  adaptiveConnectionKey,
+  resolveConnectionConcurrencyCap,
+} from "@omniroute/open-sse/services/adaptiveConnectionConcurrency.ts";
+import { isRateLimitEnabled } from "@omniroute/open-sse/services/rateLimitManager/protectionState.ts";
+import { resolveAccountSemaphoreMaxConcurrency } from "@omniroute/open-sse/handlers/chatCore/executorHelpers.ts";
 import {
   COOLDOWN_MS,
   PROVIDER_PROFILES,
@@ -255,6 +262,7 @@ import {
   planSessionAffinityConnection,
   syncSessionAffinityRuntimeFields,
   startsNewSessionsOnLru,
+  compareLruConnections,
 } from "./sessionAffinityPin";
 import {
   EXPLICIT_INACTIVE_PROBE_INTERVAL_MS,
@@ -271,6 +279,7 @@ import { getNoAuthHydrationProviderIds } from "./noAuthProviderSiblings";
 import { loadOptionalNoAuthApiKeyCredentials } from "./noAuthOptionalApiKey";
 import { getResource404Bypass } from "./requestResourceHealth";
 import { isVertexConnectionWidePermissionDenied } from "./vertexErrorClassifier";
+import { isAliyunAccountStatePermissionDenied } from "./aliyunAccountStateClassifier";
 import { isVertexSharedCapacity429 } from "@omniroute/open-sse/services/vertexSharedCapacity.ts";
 import { maybeAutoDisableBannedAccount } from "./autoDisableBannedAccount";
 import {
@@ -307,6 +316,7 @@ import {
 } from "./credentialSelectionDiagnostics.ts";
 
 import { pickPreferredConnection } from "./connectionPreference";
+import { orderConnectionsForSelection } from "./connectionSelectionOrder.ts";
 
 type JsonRecord = Record<string, unknown>;
 interface RecoverableConnectionState {
@@ -1152,18 +1162,24 @@ export async function isCodexPoolPlanIneligibleForModel(
 }
 
 /**
- * Drop accounts that sit at their `max_concurrent` cap, so a pick never queues behind a full
- * account while a sibling has room. Same cap source as the combo gate. When every account is
- * full, or none has a cap, the list is returned unchanged.
+ * Skip accounts at their effective execution cap, including provider defaults and adaptive
+ * limits. Keep the original order when every account is full (or there is no cap).
  */
-function skipFullAccounts<T extends { id: string; maxConcurrent?: number | null }>(
+function skipFullAccounts(
   provider: string,
-  connections: T[]
-): T[] {
+  connections: ProviderConnectionView[],
+  providerDefault: number | null | undefined
+): ProviderConnectionView[] {
   const open = connections.filter((connection) => {
-    const cap = hasAccountQueue(provider)
-      ? resolveQueuedAccountCap(provider, connection.id, connection.maxConcurrent)
-      : connection.maxConcurrent;
+    const fields = buildConnectionConcurrencyFields(connection);
+    if (hasAccountQueue(provider)) {
+      fields.maxConcurrent = configuredQueuedAccountCap(provider, fields.maxConcurrent, providerDefault);
+    }
+    const cap = resolveConnectionConcurrencyCap(
+      resolveAccountSemaphoreMaxConcurrency(fields, isRateLimitEnabled(connection.id), provider),
+      providerDefault,
+      adaptiveConnectionKey(provider, connection.id)
+    );
     return !isAccountSemaphoreFull(provider, connection.id, cap);
   });
   return open.length > 0 ? open : connections;
@@ -2314,15 +2330,11 @@ export async function getProviderCredentials(
         : null;
     }
 
-    const allOrderedConnections = [...leasePolicy.connections].sort((a, b) => {
-      if (a.authType !== "oauth" || b.authType !== "oauth") return 0;
-      const priorityDelta = (a.priority || 999) - (b.priority || 999);
-      if (priorityDelta !== 0) return priorityDelta;
-      return (
-        getOAuthSessionAvailability(b.id, options.sessionKey) -
-        getOAuthSessionAvailability(a.id, options.sessionKey)
-      );
-    });
+    const allOrderedConnections = orderConnectionsForSelection(
+      leasePolicy.connections,
+      providersToSearch,
+      options.sessionKey
+    );
 
     const providerStrategyOverrides = (settings.providerStrategies || {}) as Record<
       string,
@@ -2359,14 +2371,16 @@ export async function getProviderCredentials(
         log.debug("AUTH", `${provider} api-key preference selected ${preferred.id.slice(0, 8)}...`);
       }
     }
+    const providerDefaultConcurrency =
+      resolveResilienceSettings(settings).providerQuotaOverrides[resolvedId]
+        ?.defaultConnectionConcurrency;
     // A session without a live pin starts where this strategy routes unpinned requests
     // (fill-first: the first eligible account by priority); spreading strategies keep LRU.
-    const pickNewSessionPin = startsNewSessionsOnLru(strategy)
-      ? undefined
-      : (pool: ProviderConnectionView[]) => {
-          const open = skipFullAccounts(provider, pool);
-          return strategy === "cost-optimized" ? pickLowestPriority(open) : open[0];
-        };
+    const pickNewSessionPin = (pool: ProviderConnectionView[]) => {
+      const open = skipFullAccounts(provider, pool, providerDefaultConcurrency);
+      if (startsNewSessionsOnLru(strategy)) return [...open].sort(compareLruConnections)[0];
+      return strategy === "cost-optimized" ? pickLowestPriority(open) : open[0];
+    };
     // Redis lease planning can use a pin evicted after prefetch (accepted synchronous window).
     // After claim, rejected CAS keeps the claimed account; it never overwrites the shared winner.
     const affinityPlan =
@@ -2413,7 +2427,11 @@ export async function getProviderCredentials(
 
     // A pin, lease or key preference above keeps its account whatever the load (prompt cache).
     // Global routing below skips accounts already at their concurrency cap.
-    const orderedConnections = skipFullAccounts(provider, allOrderedConnections);
+    const orderedConnections = skipFullAccounts(
+      provider,
+      allOrderedConnections,
+      providerDefaultConcurrency
+    );
 
     if (connection) {
       // Active lease, API-key preference, or session affinity selected before global routing.
@@ -3118,6 +3136,8 @@ export async function markAccountUnavailable(
     structuredError?: { code?: string | null; type?: string | null } | null;
     /** Parsed upstream error body; `errorText` is only the extracted message. */
     upstreamErrorBody?: unknown;
+    /** The caller's request headers (clientRawRequest.headers), not the upstream response's. */
+    callerHeaders?: Record<string, string> | null;
   } = {}
 ) {
   if (provider === "muse-code" && isMusePolicyRefusal(status, errorText)) {
@@ -3390,6 +3410,15 @@ export async function markAccountUnavailable(
       // Probe-origin failures (model test-all) must not learn a durable rejection — same rule
       // the T-PROBE block below applies to every other routing mutation (#9817).
       if (await shouldIsolateProbeFailures()) {
+        return { shouldFallback: true, cooldownMs: 0 };
+      }
+      // The upstream answered the caller's own client version, and it is older than ours or
+      // cannot be compared: the refusal can be about that client, so it teaches no lock.
+      if (isCodexCallerVersionUntrustedForLock(options.callerHeaders)) {
+        log.info(
+          "AUTH",
+          `${connectionId.slice(0, 8)} codex chatgpt-model-unsupported 400 (${model}) for the caller's client version, rotating without a lock`
+        );
         return { shouldFallback: true, cooldownMs: 0 };
       }
       const lockedModels = lockCodexChatgptModelNotSupported(
@@ -4074,7 +4103,11 @@ export async function markAccountUnavailable(
       model &&
       !terminalStatus &&
       !isSharedWalletCredits402(provider, status, errorText) &&
-      !(provider === "vertex" && isVertexConnectionWidePermissionDenied(errorText))
+      !(provider === "vertex" && isVertexConnectionWidePermissionDenied(errorText)) &&
+      // #22817: an Aliyun-family account-state 403 (real-name verification,
+      // unbound Alibaba Cloud account) fails every model on the connection the
+      // same way — connection-level path below, never a per-model lockout.
+      !isAliyunAccountStatePermissionDenied(provider, errorText)
     ) {
       const lockoutReason = status === 402 ? "credits" : "forbidden";
       const lockout = recordModelLockoutFailure(

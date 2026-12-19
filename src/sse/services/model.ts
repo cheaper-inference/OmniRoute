@@ -39,6 +39,8 @@ import { liveCatalogAdmitsModel } from "@/lib/providers/liveCatalogAdmission";
 import { canGrandfatherProviderPrefix } from "@/lib/providers/providerPrefixCollision";
 import { getReservedProviderPrefixes } from "@/shared/constants/reservedProviderPrefixes";
 import { getProviderByAlias } from "@/shared/constants/providers";
+import { resolveBuiltInAliasPrefix } from "@/lib/providerModels/modelIdNormalization";
+import { collapseProviderPrefix } from "@/shared/utils/modelIdPrefix";
 import { isDisableThinkingLevelVariantsEnabled } from "@/shared/utils/featureFlags";
 import {
   assertMicrosoftDesignerWebProviderAvailable,
@@ -265,14 +267,52 @@ export function resolveSyncedModelIdAndEffort(
   return { modelId, effort: null };
 }
 
-function findCustomModelMeta(models: unknown, modelId: string): any {
-  if (!Array.isArray(models)) return undefined;
+function findNormalizedCustomModelMeta(
+  models: unknown[],
+  modelId: string,
+  builtInAlias: string
+): any {
+  const normalizedTarget = collapseProviderPrefix(modelId, [builtInAlias]);
+  const normalizedTargetLower = normalizedTarget.toLowerCase();
   return (
+    models.find(
+      (model: any) =>
+        typeof model?.id === "string" &&
+        collapseProviderPrefix(model.id, [builtInAlias]) === normalizedTarget
+    ) ??
+    models.find(
+      (model: any) =>
+        typeof model?.id === "string" &&
+        collapseProviderPrefix(model.id, [builtInAlias]).toLowerCase() === normalizedTargetLower
+    )
+  );
+}
+
+function findCustomModelMeta(models: unknown, modelId: string, builtInAlias?: string | null): any {
+  if (!Array.isArray(models)) return undefined;
+  const exact =
     models.find((model: any) => model.id === modelId) ??
     models.find(
       (model: any) =>
         typeof model.id === "string" && model.id.toLowerCase() === modelId.toLowerCase()
-    )
+    );
+  if (exact || !builtInAlias) return exact;
+  return findNormalizedCustomModelMeta(models, modelId, builtInAlias);
+}
+
+function findCompatOverrideMeta(
+  compatOverrides: unknown,
+  resolvedModelId: string,
+  modelId: string,
+  builtInAlias: string | null
+): any {
+  if (!Array.isArray(compatOverrides)) return undefined;
+  const exact = compatOverrides.find((m) => m.id === resolvedModelId || m.id === modelId);
+  if (exact || !builtInAlias) return exact;
+  const normalizedTarget = collapseProviderPrefix(resolvedModelId, [builtInAlias]);
+  return compatOverrides.find(
+    (m) =>
+      typeof m?.id === "string" && collapseProviderPrefix(m.id, [builtInAlias]) === normalizedTarget
   );
 }
 
@@ -424,10 +464,10 @@ function applyInferredTargetFormat(
 
 /**
  * #14393: some live/synced catalogs expose an upstream model id that itself
- * contains a "/" (e.g. logfare's "logfare/auto"). parseModel() unconditionally
+ * contains a "/" (e.g. "helixmind/auto"). parseModel() unconditionally
  * splits the client-addressed model string on the FIRST "/", so a request
- * literally addressed as "logfare/auto" is split into provider "logfare" +
- * model "auto", which never matches the real synced row id "logfare/auto".
+ * literally addressed as "helixmind/auto" is split into provider "helixmind" +
+ * model "auto", which never matches the real synced row id "helixmind/auto".
  *
  * Try the primary (already-split) synced-catalog match first. When it misses
  * and the caller supplied the pre-split original address, retry the SAME
@@ -462,11 +502,12 @@ function resolveRuntimeModelIdAndEffort(
   providerId: string,
   modelId: string,
   syncedModels: SyncedAvailableModel[],
-  customModels: unknown
+  customModels: unknown,
+  builtInAlias: string | null
 ) {
   // Declared effort suffixes fold even when the live catalog lists the full id
   // as its own SKU. An explicit custom model of the same id still wins.
-  const customMatch = findCustomModelMeta(customModels, modelId);
+  const customMatch = findCustomModelMeta(customModels, modelId, builtInAlias);
   const foldedDespiteLiveCatalog = customMatch
     ? null
     : registryFoldDespiteLiveCatalog(providerId, modelId);
@@ -490,7 +531,8 @@ function resolveRuntimeCatalogModel(
   modelId: string,
   originalModelId: string | undefined,
   liveCatalog: ActiveSyncedCatalog,
-  customModels: unknown
+  customModels: unknown,
+  builtInAlias: string | null
 ) {
   const syncedModels = liveCatalog.models;
 
@@ -498,11 +540,12 @@ function resolveRuntimeCatalogModel(
     providerId,
     modelId,
     syncedModels,
-    customModels
+    customModels,
+    builtInAlias
   );
   // Custom models remain explicit operator overrides even when live discovery
   // is authoritative for the provider.
-  let customMatch = findCustomModelMeta(customModels, resolvedModelId);
+  let customMatch = findCustomModelMeta(customModels, resolvedModelId, builtInAlias);
   const syncedResolution = resolveSyncedMatch(
     providerId,
     modelId,
@@ -531,7 +574,7 @@ function resolveRuntimeCatalogModel(
       resolvedModelId = baseModelId;
       effort = level;
       syncedMatch = findCatalogRow(baseModelId);
-      customMatch = findCustomModelMeta(customModels, baseModelId);
+      customMatch = findCustomModelMeta(customModels, baseModelId, builtInAlias);
     }
   );
   return { resolvedModelId, effort, customMatch, syncedMatch, available };
@@ -562,13 +605,24 @@ async function lookupModelMeta(
         getNoAuthHydrationProviderIds(providerId).flatMap((id) => getModelCompatOverrides(id))
       ),
     ]);
+    const builtInAlias = resolveBuiltInAliasPrefix(providerId);
     const { resolvedModelId, effort, customMatch, syncedMatch, available } =
-      resolveRuntimeCatalogModel(providerId, modelId, originalModelId, liveCatalog, customModels);
+      resolveRuntimeCatalogModel(
+        providerId,
+        modelId,
+        originalModelId,
+        liveCatalog,
+        customModels,
+        builtInAlias
+      );
 
     const registryMatch = findRegistryModel(providerId, resolvedModelId);
-    const compatOverrideMatch = Array.isArray(compatOverrides)
-      ? compatOverrides.find((m) => m.id === resolvedModelId || m.id === modelId)
-      : undefined;
+    const compatOverrideMatch = findCompatOverrideMeta(
+      compatOverrides,
+      resolvedModelId,
+      modelId,
+      builtInAlias
+    );
     const metadata = buildRuntimeModelMeta(
       customMatch,
       syncedMatch,

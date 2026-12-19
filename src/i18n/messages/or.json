@@ -2435,6 +2435,8 @@
     "inputTokens": "ଇନପୁଟ୍ ଟୋକେନ୍",
     "outputTokens": "ଆଉଟପୁଟ୍ ଟୋକେନ୍",
     "estCost": "ଆନୁମାନିକ ଖର୍ଚ୍ଚ",
+    "costSplit": "ରିପୋର୍ଟ ହୋଇଥିବା {reported} · ଆନୁମାନିକ {estimated}",
+    "costSplitUnverified": "ରିପୋର୍ଟ ହୋଇଥିବା {reported} · ଆନୁମାନିକ {estimated} · ଯାଞ୍ଚ ହୋଇନଥିବା {unknown}",
     "infraTitle": "ଭିତ୍ତିଭୂମି",
     "usedInPeriodTitle": "ଏହି ଅବଧିରେ ବ୍ୟବହୃତ \\|",
     "usedInPeriodHint": "ଖାତା, ପ୍ରଦାନକାରୀ, API କି ଏବଂ ମଡେଲ ଯାହା ମନୋନୀତ ଅବଧିରେ ଅତି କମରେ ଗୋଟିଏ ଅନୁରୋଧ ପରିଚାଳନା କରେ \\| ଟ୍ରାଫିକ୍ ବିନା ସଂଯୋଗ ଏବଂ ଚାବି ଗଣନା କରାଯାଏ ନାହିଁ \\|",
@@ -3686,6 +3688,7 @@
       "hermes": "ଦ୍ରୁତ କାର୍ଯ୍ୟ ପାଇଁ ଏକ ହାଲୁକା ଟର୍ମିନାଲ୍-ନେଟିଭ୍ AI ସହାୟକ ଆବଶ୍ୟକ ହେଲେ ବ୍ୟବହାର କରନ୍ତୁ।",
       "hermes-agent": "OmniRoute ମାଧ୍ୟମରେ ରାଉଟ୍ ହୋଇଥିବା ଡିଫଲ୍ଟ, ଡେଲିଗେସନ୍, ଭିଜନ୍ ଏବଂ ସହାୟକ ମଡେଲ୍ ସହିତ Hermes Agent (by Nousresearch) ଆବଶ୍ୟକ ହେଲେ ବ୍ୟବହାର କରନ୍ତୁ।",
       "whycodes": "ଯେତେବେଳେ ଆପଣ WhyCodes କୁ OmniRoute ଆଡକୁ ନିର୍ଦ୍ଦେଶିତ ବହୁଉଦ୍ଦେଶ୍ୟ ସ୍ୱୟଂଶାସିତ CLI ଏଜେଣ୍ଟ (TUI, ନାମିତ ଏଜେଣ୍ଟ, ମେମୋରୀ, swarm) ଭାବେ ଚାହାଁନ୍ତି ସେତେବେଳେ ବ୍ୟବହାର କରନ୍ତୁ।",
+      "mistral-vibe": "ଯେତେବେଳେ ଆପଣ Mistral Vibe CLI (`vibe` / `vibe-acp`) କୁ OmniRoute ର ସ୍ଥାନୀୟ ଶେଷ ପଏଣ୍ଟ ମାଧ୍ୟମରେ ରାଉଟ୍ କରିବାକୁ ଚାହୁଁଛନ୍ତି ବ୍ୟବହାର କରନ୍ତୁ \\|",
       "custom": "କଷ୍ଟମ୍ ଟୁଲ୍ ଇମ୍ପ୍ଲିମେଣ୍ଟେସନ୍ କିମ୍ବା ସାଧାରଣ OpenAI-ସୁସଙ୍ଗତ କନଫିଗରେସନ୍ ପାଇଁ ବ୍ୟବହାର କରନ୍ତୁ।"
     },
     "toolDescriptions": {
@@ -3728,9 +3731,18 @@
       "agent-deck": "Agent Deck ବହୁ-ଏଜେଣ୍ଟ ସମନ୍ୱୟକାରୀ",
       "5dive": "5dive — ସ୍ୱୟଂ-ହୋଷ୍ଟ କରାଯାଇଥିବା କୋଡିଂ ଏଜେଣ୍ଟମାନଙ୍କର ଏକ ସମୂହ; ଗୋଟିଏ ପ୍ରମାଣୀକରଣ ପ୍ରୋଫାଇଲ୍ ସେମାନଙ୍କୁ OmniRoute ଆଡ଼କୁ ନିର୍ଦ୍ଦେଶ କରେ",
       "whycodes": "OpenAI-ସୁସଙ୍ଗତ base URL ସହିତ WhyCodes ସ୍ୱୟଂଶାସିତ CLI ଏଜେଣ୍ଟ",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp କୋଡିଂ ଏଜେଣ୍ଟ — କଷ୍ଟମ୍ ପ୍ରଦାନକାରୀ ~/ ମାଧ୍ୟମରେ \\|vibe/config.toml",
       "zed": "Zed କୋଡ୍ ଏଡିଟର — OpenAI-ସୁସଙ୍ଗତ ପ୍ରଦାତା ମାଧ୍ୟମରେ ବିଲ୍ଟ-ଇନ୍ ଏଜେଣ୍ଟ"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: ପ୍ରଦାନକାରୀଙ୍କୁ ନିଜସ୍ୱ ନିର୍ଦ୍ଦେଶ ସହିତ ସେଟ୍ କରନ୍ତୁ \\|",
+            "desc": "Cline CLI 3.x ଏହାର ପ୍ରଦାନକାରୀଙ୍କୁ data/settings/providers.json ରେ ରଖେ (ଡିଫଲ୍ଟ ଭାବରେ ~/.cline ଅଧୀନରେ) \\| ଷ୍ଟାର୍ଟ ଅପରେ ଏହା କେବଳ ପୁରାତନ globalState.json ଏବଂ secrets.json ଆମଦାନି କରିଥାଏ ଯାହା କେବଳ providers.json ପାଖରେ ନାହିଁ, ତେଣୁ ଉପରୋକ୍ତ ସେଟିଂସମୂହ ଏହା ବ୍ୟବହାର କରୁଥିବା ପ୍ରଦାନକାରୀଙ୍କୁ ପରିବର୍ତ୍ତନ କରିପାରିବ ନାହିଁ \\| ପ୍ରଦାନକାରୀଙ୍କୁ Cline ର ନିଜ ଫାଇଲରେ ସେଟ୍ କରିବାକୁ, ଏହି ନିର୍ଦ୍ଦେଶକୁ ଥରେ ଚଲାନ୍ତୁ \\| OMNIROUTE_API_KEY କୁ OmniRoute API କିରେ ସେଟ୍ କରନ୍ତୁ ଏବଂ MODEL_ID OmniRoute ରୁ ଏକ ମଡେଲ id ସହିତ ବଦଳାନ୍ତୁ \\|"
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "ଏହି ବୈଶିଷ୍ଟ୍ୟ ବ୍ୟବହାର କରିବାକୁ Cursor Pro ଆକାଉଣ୍ଟ ଆବଶ୍ୟକ।",
@@ -3856,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro ପାଇଁ Amazon ଆକାଉଣ୍ଟ ଆବଶ୍ୟକ।"
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "କ୍ରସ୍ ସଂସ୍ଥାପନ କରନ୍ତୁ \\|",
+            "desc": "ବ୍ରୁ ଇନଷ୍ଟଲ୍ charmbracelet/tap/crush, କିମ୍ବା npm -g @charmland/crush ଇନଷ୍ଟଲ୍ କରନ୍ତୁ \\|"
+          },
+          "2": {
+            "title": "API କି",
+            "desc": "ଚାବିକୁ OMNIROUTE_API_KEY ଭାବରେ ରପ୍ତାନି କରନ୍ତୁ \\| ପ୍ରଦାନକାରୀ ବ୍ଲକ ଏହାକୁ $OMNIROUTE_API_KEY ଭାବରେ ସୂଚିତ କରେ, ତେଣୁ ଚାବି crush.json ରୁ ଦୂରରେ ରହିଥାଏ \\|"
+          },
+          "3": {
+            "title": "ଆଧାର URL",
+            "desc": "ଓପନାଇ-ସୁସଙ୍ଗତ ପ୍ରଦାନକାରୀ ଏହି URL / v1 ସହିତ ବ୍ୟବହାର କରନ୍ତି \\|"
+          },
+          "4": {
+            "title": "ପ୍ରଦାନକାରୀ ଲେଖନ୍ତୁ \\|",
+            "desc": "Omniroute ସେଟଅପ୍-କ୍ରସ୍ ଚଲାନ୍ତୁ \\| ଏହା ~/ ରେ omniroute ନାମକ ଏକ ଓପନାଇ-ସୁସଙ୍ଗତ ପ୍ରଦାନକାରୀ ଯୋଗ କରେ \\|config/crush/crush.json ଏବଂ ବାକି ଫାଇଲ୍ ରଖେ \\| ତା’ପରେ କ୍ରସ୍ ଆରମ୍ଭ କରନ୍ତୁ ଏବଂ ଏକ OmniRoute ମଡେଲ୍ ବାଛନ୍ତୁ \\|"
+          }
+        },
+        "notes": {
+          "0": "ପ୍ରକାରର ଆନ୍ଥ୍ରୋପିକ୍ (କିମ୍ବା ବାର୍ତ୍ତା) ର ଏକ କ୍ରସ୍ ପ୍ରଦାନକାରୀ ଏହାର ଆଧାର_ର୍ଲ୍ / v1 / ସନ୍ଦେଶଗୁଡ଼ିକୁ ଯୋଡିଥାଏ, ତେଣୁ ଏହାକୁ / v1 ବିନା OmniRoute ମୂଳ URL ଦିଅ \\| ଏକ base_url ଯାହା / v1 ରେ ଶେଷ ହୁଏ କ୍ରସ୍ ଅନୁରୋଧ / v1 / v1 / ସନ୍ଦେଶ କରିଥାଏ, ଯାହାକି OmniRoute ମଧ୍ୟ ସେବା କରେ \\| ଓପନାଇ-ସୁସଙ୍ଗତ ପ୍ରଦାନକାରୀ ଯାହା ସେଟଅପ୍-କ୍ରସ୍ ଲେଖେ / v1 ରଖେ \\|"
         }
       },
       "windsurf": {
@@ -4036,6 +4071,9 @@
     "useDefaultKey": "OmniRoute ର ପୂର୍ବନିର୍ଦ୍ଧାରିତ କୀ ବ୍ୟବହାର କରନ୍ତୁ",
     "mainModelAria": "ମୂଳ ମଡେଲ୍",
     "manualConfigTitle": "Grok Build ମାନୁଆଲ୍ ଡିଃ",
+    "mistralVibeInstallHint": "ସିଧାସଳଖ ପ୍ରୟୋଗ ଏହି କମ୍ପ୍ୟୁଟରରେ Mistral Vibe CLI (`vibe` / `vibe-acp`) ଆବଶ୍ୟକ କରେ \\| ମାନୁଆଲ୍ କନଫିଗ୍ ଉପଲବ୍ଧ ଅଛି \\|",
+    "mistralVibeManualConfigTitle": "Mistral Vibe ମାନୁଆଲ୍ ବିନ୍ୟାସ \\|",
+    "mistralVibeApiKeyMissing": "OmniRoute ରେconfig.toml ପଏଣ୍ଟ, କିନ୍ତୁ {envPath} OMNIROUTE_API_KEY ନାହିଁ, ତେଣୁ CLI ପ୍ରାମାଣିକରଣ କରିପାରିବ ନାହିଁ \\| ଏକ ବ୍ୟାକଅପ୍ କେବଳ config.toml ଧାରଣ କରିଥାଏ, ଚାବି କେବେ ନୁହେଁ \\| ଚାବି ପୁଣି ଲେଖିବା ପାଇଁ ପ୍ରୟୋଗ କ୍ଲିକ୍ କରନ୍ତୁ \\|",
     "removeMapping": "ମ୍ୟାପିଂ ହଟାନ୍ତୁ"
   },
   "modelCatalog": {
@@ -6849,6 +6887,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "କଷ୍ଟମ୍ ମଡେଲ୍ଗୁଡ଼ିକ",
     "customModelsHint": "ଡିଫଲ୍ଟ ତାଲିକାରେ ନଥିବା ମଡେଲ୍ IDଗୁଡ଼ିକ ଯୋଡ଼ନ୍ତୁ। ଏଗୁଡ଼ିକ ରାଉଟିଂ ପାଇଁ ଉପଲବ୍ଧ ହେବ।",
+    "discoveredModel": "ଆବିଷ୍କୃତ \\|",
+    "discoveredModelHint": "ପ୍ରଦାନକାରୀଙ୍କ ମଡେଲ ତାଲିକାରୁ ଆମଦାନୀ ହୋଇଛି, ଆପଣଙ୍କ ଦ୍ୱାରା ଟାଇପ୍ ହୋଇନାହିଁ \\|",
     "normalizeToolCallIdLabel": "ଟୁଲ୍ କଲ୍ IDଗୁଡ଼ିକୁ 9ଟି ଅକ୍ଷରକୁ ସାମାନ୍ୟୀକରଣ କରନ୍ତୁ (ଉଦାହରଣ: Mistral)",
     "preserveDeveloperRoleLabel": "OpenAI Responses ଡେଭେଲପର୍ ଭୂମିକା ରଖନ୍ତୁ (ସିଷ୍ଟମ୍କୁ ମ୍ୟାପ୍ କରନ୍ତୁ ନାହିଁ)",
     "compatAdjustmentsTitle": "ସୁସଙ୍ଗତତା",
@@ -6998,6 +7038,7 @@
     "check": "ଯାଞ୍ଚ କରନ୍ତୁ",
     "valid": "ବୈଧ",
     "invalid": "ଅବୈଧ",
+    "localOnly": "କେବଳ ସ୍ଥାନୀୟ \\|",
     "creating": "ସୃଷ୍ଟି କରାଯାଉଛି...",
     "validationChecksAnthropicCompatible": "API କୀ ଯାଞ୍ଚ କରି {provider}ର ବୈଧତା ପରୀକ୍ଷା କରାଯାଏ।",
     "validationChecksOpenAiCompatible": "ଆପଣଙ୍କ ବେସ୍ URLରେ /models ମାଧ୍ୟମରେ {provider}ର ବୈଧତା ପରୀକ୍ଷା କରାଯାଏ।",
@@ -7033,6 +7074,43 @@
     "exportClaudeAuthFile": "ପ୍ରମାଣୀକରଣ ରପ୍ତାନି କରନ୍ତୁ",
     "importClaudeAuth": "ପ୍ରମାଣୀକରଣ ଆମଦାନି କରନ୍ତୁ",
     "importAgyAuth": "ପ୍ରମାଣୀକରଣ ଆମଦାନି କରନ୍ତୁ",
+    "importMistralVibeAuth": "Auth ଆମଦାନି କରନ୍ତୁ \\|",
+    "mistralVibeSectionTitle": "Mistral Vibe ପରିବହନ ଏବଂ ଚାଲିବା ସମୟ \\|",
+    "mistralVibePlanBadge": "ଯୋଜନା: {planType}",
+    "mistralVibeTransportLabel": "ପରିବହନ ମୋଡ୍",
+    "mistralVibeTransportAcp": "ACP ହର୍ଣ୍ଣ (vibe-acp — ସୁପାରିଶ)",
+    "mistralVibeTransportHttp": "ସିଧାସଳଖ HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Mistral ର ଅଫିସିଆଲ୍ vibe-acp stdio ହର୍ଣ୍ଣ ଚଲାଇଥାଏ ତେଣୁ ଆପଣଙ୍କର Vibe ସବସ୍କ୍ରିପସନ୍ ବଜେଟ୍ ବିରୁଦ୍ଧରେ ଗଣନା କରିବାକୁ ଅନୁରୋଧ \\|",
+    "mistralVibeTransportHintHttp": "Api.mistral.ai କୁ ସିଧାସଳଖ / v1 / ଚାଟ୍ / ସଂପୂର୍ଣ୍ଣ ଅନୁରୋଧ ପଠାଏ (Vibe ଆଟ୍ରିବ୍ୟୁସନ୍ ସକ୍ଷମ ନହେବା ପର୍ଯ୍ୟନ୍ତ api_budget ବିରୋଧରେ ବିଲ୍) \\|",
+    "mistralVibeAcpTextOnlyNotice": "ପ୍ରତିଛବି ଇନପୁଟ୍ ଏବଂ ଟୁଲ୍ କଲିଂ କେବଳ Direct HTTP ଉପରେ କାମ କରେ \\| ACP ହର୍ଣ୍ଣ ଗୋଟିଏ ପାଠ୍ୟ ପ୍ରମ୍ପ୍ଟ ଗ୍ରହଣ କରେ, ତେଣୁ OmniRoute ପ୍ରତିଛବି ଏବଂ ଉପକରଣଗୁଡ଼ିକୁ ଅନୁରୋଧରୁ ଛାଡିଦିଏ, ଏହା କରିଥିବା ଲଗ୍, ଏବଂ ଏକ ସଂଯୋଗ ACP ବ୍ୟବହାର କରୁଥିବାବେଳେ ଏହି ପ୍ରଦାନକାରୀଙ୍କ ପାଇଁ କ ability ଣସି ସାମର୍ଥ୍ୟ ତାଲିକାଭୁକ୍ତ କରେ ନାହିଁ \\|",
+    "mistralVibeRuntimeReady": "vibe-acp ପ୍ରସ୍ତୁତ ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp ବାଇନାରୀ PATH କିମ୍ବା ଡିଫଲ୍ଟ ଇନଷ୍ଟଲ୍ ପଥରେ ଚିହ୍ନଟ ହୋଇନାହିଁ \\| ମିଷ୍ଟ୍ରାଲ୍-ଭିବ୍ ସଂସ୍ଥାପନ କରନ୍ତୁ, କିମ୍ବା ଅନ୍ୟ ସ୍ଥାନ ପାଇଁ ସର୍ଭରରେ VIBE_ACP_BIN ସେଟ୍ କରନ୍ତୁ \\|",
+    "mistralVibeAcpBinaryLabel": "ACP ବାଇନାରୀ ଓଭରବ୍ରିଡ୍ \\|",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (ଅଟୋ-ଚିହ୍ନଟ)",
+    "mistralVibeHomeLabel": "VIBE_HOME ନବଲିଖନ କରନ୍ତୁ \\|",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "ଷ୍ଟାମ୍ପ୍ metadata.call_source = vibe_code (ଅପ୍ଟ-ଇନ୍)",
+    "mistralVibeCallSourceHint": "ଯେତେବେଳେ ଉଭୟ MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED ଅନ୍ ଅଛି ଏବଂ whoami plan_type = ଚାଟ୍ ରିପୋର୍ଟ କରେ କେବଳ HTTP ମୋଡ୍ ରେ ପ୍ରଯୁଜ୍ୟ \\|",
+    "mistralVibeCallSourceFlagOffNotice": "ଗ୍ଲୋବାଲ୍ ବ feature ଶିଷ୍ଟ୍ୟ ଫ୍ଲାଗ୍ MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED ସମ୍ପ୍ରତି ଏହି OmniRoute ପରିସ୍ଥିତିରେ ଅକ୍ଷମ ହୋଇଛି, ତେଣୁ HTTP call_source ଟ୍ୟାଗିଂ ବନ୍ଦ ରହିବ \\|",
+    "mistralVibeImportTitle": "Mistral Vibe Auth ଆମଦାନି କରନ୍ତୁ \\|",
+    "mistralVibeImportDescription": "<envPath>$VIBE_HOME/.env</envPath> ରୁ ଆପଣଙ୍କର Mistral Vibe CLI କି ଆମଦାନି କରନ୍ତୁ କିମ୍ବା console.mistral.ai ରୁ ଏକ Vibe API କି କୁ ଲେପନ କରନ୍ତୁ \\|",
+    "mistralVibeTabAutoDetect": "1-ସ୍ଥାନୀୟ CLI କ୍ଲିକ୍ କରନ୍ତୁ \\|",
+    "mistralVibeTabUpload": ".Env ଅପଲୋଡ୍ କରନ୍ତୁ \\|",
+    "mistralVibeTabPaste": "କି / .env ଲେପନ କରନ୍ତୁ \\|",
+    "mistralVibeLocalEnvFound": "{envPath} ରେ MISTRAL_API_KEY ମିଳିଲା \\|",
+    "mistralVibeLocalEnvMissing": "{envPath} ରେ MISTRAL_API_KEY ମିଳିଲା ନାହିଁ \\|",
+    "mistralVibeAutoImportButton": "ସ୍ଥାନୀୟ CLI ରୁ ଆମଦାନୀ କରନ୍ତୁ \\|",
+    "mistralVibeAutoImportFailed": "Mistral Vibe ପରିଚୟପତ୍ରକୁ ଅଟୋ-ଆମଦାନୀ କରିବାରେ ବିଫଳ \\|",
+    "mistralVibeAutoImportSuccess": "Mistral ସ୍ଥାନୀୟ CLI ରୁ ଆମଦାନୀ ହୋଇଥିବା Vibe ପରିଚୟପତ୍ର \\|",
+    "mistralVibeUploadLabel": ".Env ଫାଇଲ୍ ଅପଲୋଡ୍ କରନ୍ତୁ \\|",
+    "mistralVibePasteLabel": "MISTRAL_API_KEY କିମ୍ବା .env ବିଷୟବସ୍ତୁ ଲେପନ କରନ୍ତୁ \\|",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... କିମ୍ବା କଞ୍ଚା ଚାବି \\|",
+    "mistralVibeInvalidInput": "ଏକ ବ valid MISTRAL_API_KEY ମୂଲ୍ୟ ଖୋଜି ପାରିଲା ନାହିଁ \\|",
+    "mistralVibeValidKeyDetected": "ବ Val ଧ Mistral Vibe କି ଚିହ୍ନଟ ହେଲା \\|",
+    "mistralVibeImportFailed": "Mistral Vibe କି ଆମଦାନି କରିବାରେ ବିଫଳ \\|",
+    "mistralVibeImportSuccess": "Mistral Vibe ସଂଯୋଗ ସଫଳତାର ସହିତ ଆମଦାନୀ ହେଲା \\|",
+    "mistralVibeSaving": "ସଞ୍ଚୟ…",
+    "mistralVibeSaveConnection": "ସଂଯୋଗ ସଞ୍ଚୟ କରନ୍ତୁ \\|",
     "agyImportTitle": "Antigravity (Google Cloud Code) କୁ ସଂଯୋଗ କରନ୍ତୁ \\|",
     "agyImportTabLocal": "1-ସ୍ଥାନୀୟ CLI କ୍ଲିକ୍ କରନ୍ତୁ \\|",
     "agyImportTabSingle": "ଟୋକେନ୍ ଫାଇଲ୍ / ଲେପନ କରନ୍ତୁ \\|",
@@ -7881,6 +7959,7 @@
       "codex": "ବର୍ତ୍ତମାନର OAuth ପ୍ରବାହ ସହିତ OpenAI Codexକୁ ସଂଯୋଗ କରନ୍ତୁ।",
       "qwen": "ବର୍ତ୍ତମାନର OAuth ପ୍ରବାହ ସହିତ Qwen Codeକୁ ସଂଯୋଗ କରନ୍ତୁ।",
       "github-models": "github.com/settings/tokensରେ 'models: read' ସ୍କୋପ୍ ସହିତ ଏକ GitHub PAT ସୃଷ୍ଟି କରନ୍ତୁ",
+      "mistral-vibe": "ବ୍ରାଉଜର୍ PKCE ସାଇନ୍-ଇନ୍ ମାଧ୍ୟମରେ Mistral Vibe CLI ସଂଯୋଗ କରନ୍ତୁ, ଆପଣଙ୍କର ସ୍ଥାନୀୟ ~/ ଆମଦାନି କରନ୍ତୁ \\|vibe/.env କି, କିମ୍ବା ଏକ Vibe API କି କୁ ଲେପନ କରନ୍ତୁ \\|",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} ପ୍ରଦାନକାରୀ-ନେଟିଭ୍ ମଡେଲ୍ IDଗୁଡ଼ିକ ଗ୍ରହଣ କରେ। /modelsରୁ ଆମଦାନି କରନ୍ତୁ କିମ୍ବା ରାଉଟିଂ ପାଇଁ କଷ୍ଟମ୍ ID ଯୋଡ଼ନ୍ତୁ।",
@@ -12982,6 +13061,7 @@
     "errorClearSavedProxy": "ସଞ୍ଚିତ ପ୍ରକ୍ସି ସଫା କରିବାରେ ବିଫଳ",
     "errorSaveProxy": "ପ୍ରକ୍ସି ବିନ୍ୟାସ ସଞ୍ଚୟ କରିବାରେ ବିଫଳ",
     "errorClearProxy": "ପ୍ରକ୍ସି ବିନ୍ୟାସ ସଫା କରିବାରେ ବିଫଳ",
+    "errorRedactedCredentials": "ସଞ୍ଚିତ ଚାଳକନାମ ଏବଂ ପାସୱାର୍ଡ ଲୁକ୍କାୟିତ \\| ଏହି ପ୍ରକ୍ସି ପରୀକ୍ଷା କିମ୍ବା ସଂରକ୍ଷଣ କରିବାକୁ ସେମାନଙ୍କୁ ପୁନର୍ବାର ପ୍ରବେଶ କରନ୍ତୁ \\|",
     "errorSocks5Hidden": "SOCKS5 ବିନ୍ୟାସ କରାଯାଇଛି, କିନ୍ତୁ NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false ଥିବାରୁ ଏହା ଲୁକ୍କାୟିତ ଅଛି।"
   },
   "oauthModal": {
@@ -13092,7 +13172,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "ଟୋକେନ୍ ସତେଜ କରନ୍ତୁ \\|",
     "antigravityRefreshTokenDescription": "Antigravity ପାଇଁ ଆପଣଙ୍କର Google OAuth ସତେଜ ଟୋକେନ୍ ଲେପନ କରନ୍ତୁ \\| OmniRoute ସଞ୍ଚୟ କରିବା ପୂର୍ବରୁ ଏହାକୁ ବ valid ଧ କରେ ଏବଂ ବିନିମୟ କରେ \\|",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "ତୁମର Mistral Vibe API କି କୁ ଲେପନ କରନ୍ତୁ (console.mistral.ai → କୋଡ୍ → Vibe CLI, କିମ୍ବା ~/vibe/.env ରେ MISTRAL_API_KEY ) \\| OmniRoute ସେଭ୍ କରିବା ପୂର୍ବରୁ ଏହାକୁ Mistral ର whoami endpoint ବିରୁଦ୍ଧରେ ଯାଞ୍ଚ କରେ \\|",
+    "mistralVibeTokenPlaceholder": "MISTRAL_API_KEY ଲେପନ କରନ୍ତୁ ..."
   },
   "cursorAuthModal": {
     "title": "Cursor ସଂଯୋଗ କରନ୍ତୁ",
@@ -16112,6 +16194,10 @@
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Inline Reasoning Replay",
         "description": "codebuddy-cn thinking ମଡେଲଗୁଡ଼ିକ ପାଇଁ (reasoning replay ଆବଶ୍ୟକ କରୁଥିବା DeepSeek-V4 / Kimi-K2 ପରିବାର), ପ୍ରତ୍ୟେକ ପୁନଃପ୍ରେରିତ assistant reasoning_content କୁ message content ର ଆରମ୍ଭରେ ଏକ ଦୃଶ୍ୟମାନ '<thought>' ବ୍ଲକ୍ ଭାବେ ଯୋଡ଼ନ୍ତୁ, ଯାହାଦ୍ୱାରା reasoning_content ଫିଲ୍ଡ ହଟାଉଥିବା gateway ଦେଇ ମଧ୍ୟ ଏହା ବଞ୍ଚି ରହେ (#13632)। ପୂର୍ବନିର୍ଦ୍ଧାରିତ ଭାବେ ବନ୍ଦ: codebuddy-cn ଅନୁରୋଧଗୁଡ଼ିକ ଅପରିବର୍ତ୍ତିତ ଭାବେ ପଠାଯାଏ; reasoning_content ଫିଲ୍ଡ ନିଜେ ସର୍ବଦା ରଖାଯାଏ।"
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM ଆନ୍ଥ୍ରୋପିକ୍ ପରିବହନ: ପ୍ରମ୍ପ୍ଟ-କ୍ୟାଚ୍ ମାର୍କର୍ସ \\|",
+        "description": "Glm ପ୍ରଦାନକାରୀଙ୍କ Z.ai ଆନ୍ଥ୍ରୋପିକ୍ ଶେଷ ପଏଣ୍ଟକୁ ପଠାଯାଇଥିବା ଅନୁରୋଧରେ ପ୍ରମ୍ପ୍ଟ-କ୍ୟାଚ୍ ମାର୍କର୍ସ (କ୍ୟାଚ୍_କଣ୍ଟ୍ରୋଲ୍ ଏଫେମେରାଲ୍, 5 ମି, କ t ଣସି ttl ଫିଲ୍ଡ) ଯୋଡନ୍ତୁ: ଶେଷ ସିଷ୍ଟମ୍ ବ୍ଲକ୍, ଶେଷ ଉପକରଣ, ଦ୍ୱିତୀୟରୁ ଶେଷ ଉପଭୋକ୍ତା ଟର୍ନ୍ ଏବଂ ଶେଷ ସହାୟକ ଟର୍ନ୍, ଚାରିଟିରେ \\| ZCode ସେହି ଶେଷ ପଏଣ୍ଟକୁ ସମାନ ପ୍ରକାରର ମାର୍କର ପଠାଏ \\| ପୂର୍ବନିର୍ଦ୍ଧାରିତ ଭାବରେ ବନ୍ଦ: ପ୍ରତ୍ୟେକ ମାର୍କର ପୂର୍ବ ପରି glm ଆନ୍ଥ୍ରୋପିକ୍ ଅନୁରୋଧରୁ ଅପସାରିତ ହୋଇଛି \\| Z.ai ରେ କ୍ୟାଚ୍ ହିଟ୍ ହାର ଏପର୍ଯ୍ୟନ୍ତ ନିଶ୍ଚିତ ହୋଇନାହିଁ \\|"
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "ପ୍ରୋଭାଇଡର୍ ସୁରକ୍ଷା ଷ୍ଟପ୍: ଟର୍ମିନାଲ୍",
