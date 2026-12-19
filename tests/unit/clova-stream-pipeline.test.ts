@@ -1,10 +1,24 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
-import { FORMATS } from "../../open-sse/translator/formats.ts";
-import { initTranslators } from "../../open-sse/translator/index.ts";
-import { createSSEStream } from "../../open-sse/utils/stream.ts";
-import { createStreamController, pipeWithDisconnect } from "../../open-sse/utils/streamHandler.ts";
+// createSSEStream reads a feature flag from the DB: give the file its own DATA_DIR
+// and close the handle at the end.
+const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-clova-stream-"));
+process.env.DATA_DIR = TEST_DATA_DIR;
+const core = await import("../../src/lib/db/core.ts");
+const { FORMATS } = await import("../../open-sse/translator/formats.ts");
+const { initTranslators } = await import("../../open-sse/translator/index.ts");
+const { createSSEStream } = await import("../../open-sse/utils/stream.ts");
+const { createStreamController, pipeWithDisconnect } =
+  await import("../../open-sse/utils/streamHandler.ts");
+
+test.after(() => {
+  core.resetDbInstance();
+  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
 
 initTranslators();
 
