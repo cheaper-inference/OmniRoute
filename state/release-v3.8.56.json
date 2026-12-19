@@ -2,74 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b528",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b528-d38ce269ef7c",
-    "candidateSha": "d38ce269ef7c27256d5fc6d6c4ab789b37da1ca6",
-    "baseSha": "b41512b1896cc0206004f58d871fc2d595ec9504",
-    "treeSha": "f340ad532adb43b9c3c17d5a5b104286cb7c18e6",
-    "prs": [
-      {
-        "n": 20877,
-        "head": "80a56aa08c9c27574d9628220d81780411847f69",
-        "title": "fix(resilience): evict cached proxy dispatchers on repeated proxy transport failures",
-        "author": "Ardem2025",
-        "labeledAt": "2026-12-19T16:23:30Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-19T16:28:04.961Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "d8c1304104e23ba1b1c100adcae8820d9fd15f8c",
-    "chainPrs": [
-      {
-        "n": 23029,
-        "head": "6c6fad9b647cb503f0a185f8580164605687a029",
-        "title": "refactor: extract the shared parked connection status vocabulary",
-        "author": "HouMinXi",
-        "labeledAt": "2026-12-19T15:32:10Z"
-      },
-      {
-        "n": 23368,
-        "head": "a7649492fb5dac468b902882b0414072f18327db",
-        "title": "perf(analytics): derive cached input aggregates from one indexed history scan",
-        "author": "Bl0ck154",
-        "labeledAt": "2026-12-19T15:32:15Z"
-      },
-      {
-        "n": 22820,
-        "head": "3de291fb1b34eebd235d7459897e6b20bf004d6e",
-        "title": "fix(sse): route Aliyun account-state 403s to the connection-level path (#22817)",
-        "author": "tadatrolai",
-        "labeledAt": "2026-12-19T15:35:42Z"
-      },
-      {
-        "n": 22514,
-        "head": "efa278d24d476445f1cf66f212e6195e0a11baf1",
-        "title": "fix(sse): keep a client's Connection: close on streamed replies",
-        "author": "AyhamJo7",
-        "labeledAt": "2026-12-19T15:35:47Z"
-      },
-      {
-        "n": 23371,
-        "head": "22df29c5e0758f9464a1837dcf86f1944592be6b",
-        "title": "perf(dashboard): reuse per-account speed summaries across quota polls",
-        "author": "Bl0ck154",
-        "labeledAt": "2026-12-19T15:40:54Z"
-      },
-      {
-        "n": 23375,
-        "head": "265be6def69362a01af36b03ec1d0d60c3547a18",
-        "title": "fix(rate-limit): retain connection overrides on queue settings refresh",
-        "author": "Bl0ck154",
-        "labeledAt": "2026-12-19T16:05:12Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "d38ce269ef7c27256d5fc6d6c4ab789b37da1ca6",
+      "ref": "omni-queue/release-v3.8.56/b528-d38ce269ef7c",
+      "status": "green",
+      "startedAt": "2026-12-19T16:28:04.961Z",
+      "signatures": []
+    },
     {
       "baseSha": "b41512b1896cc0206004f58d871fc2d595ec9504",
       "ref": "omni-queue/release-v3.8.56/b527-b41512b1896c",
@@ -132,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-18T18:27:09.207Z",
       "signatures": []
-    },
-    {
-      "baseSha": "8e0c9039377eb53b7339a76bf6df2dfe573de893",
-      "ref": "omni-queue/release-v3.8.56/b514-8e0c9039377e",
-      "status": "green",
-      "startedAt": "2026-12-18T16:59:08.842Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -147,50 +81,13 @@
   "counters": {
     "batchSeq": 528,
     "ciRuns": 408,
-    "landedPrs": 957,
-    "landedBatches": 362,
+    "landedPrs": 958,
+    "landedBatches": 363,
     "redBatches": 46,
     "bisections": 11,
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T23:05:48.319Z",
-      "type": "landed",
-      "batchId": "b475",
-      "prs": [
-        21926,
-        18677,
-        22826,
-        22164,
-        21266,
-        20613
-      ],
-      "sha": "97ce499d9416a316a41fd00a829c2f9fc9ce0c82",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50179391006"
-    },
-    {
-      "at": "2026-12-17T23:06:34.805Z",
-      "type": "checks-red",
-      "batchId": "b476",
-      "prs": [
-        20168
-      ],
-      "sha": "b5785f0735b64b4a867b2fb75108c38d52a4a5a3",
-      "detail": "Gate / CI, Unit Tests (16/16)",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Unit Tests",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50179641888"
-    },
     {
       "at": "2026-12-17T23:06:34.805Z",
       "type": "flaky-rerun",
@@ -3322,9 +3219,30 @@
       ],
       "sha": "d38ce269ef7c27256d5fc6d6c4ab789b37da1ca6",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50513634289"
+    },
+    {
+      "at": "2026-12-19T16:53:13.587Z",
+      "type": "land-blessed",
+      "batchId": "b528",
+      "prs": [
+        20877
+      ],
+      "sha": "d38ce269ef7c27256d5fc6d6c4ab789b37da1ca6",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50513634289"
+    },
+    {
+      "at": "2026-12-19T16:53:16.979Z",
+      "type": "landed",
+      "batchId": "b528",
+      "prs": [
+        20877
+      ],
+      "sha": "d38ce269ef7c27256d5fc6d6c4ab789b37da1ca6",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50513634289"
     }
   ],
-  "updatedAt": "2026-12-19T16:53:11.534Z",
+  "updatedAt": "2026-12-19T16:53:24.177Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3334,10 +3252,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-19T16:47:20.612Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-19T16:53:11.534Z"
   }
 }
