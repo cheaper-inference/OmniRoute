@@ -61,6 +61,7 @@ import {
   COMBO_SAFETY_DRAIN_MS,
   IDENTICAL_MODEL_ERROR_STREAK,
   hasIdenticalModelErrorStreak,
+  isSetReplayPointless,
   resolveDelayMs,
   requestScopedReplayKey,
 } from "./comboPredicates.ts";
@@ -754,12 +755,14 @@ export async function dispatchWithCooldownRetry(opts: {
 
       // Retry the entire set if more attempts remain -- unless the identical-
       // error streak already proved the request itself is malformed, in which
-      // case a fresh set-try would just reproduce the same streak.
+      // case a fresh set-try would just reproduce the same streak, or the set
+      // failed only with deterministic 4xx errors and local circuit refusals (#22694).
       if (
         setTry < extra.maxSetRetries &&
         !comboRequestMalformed &&
         !state.requestScopedFailureSeen &&
-        !state.cachedQuotaFallbackUsed
+        !state.cachedQuotaFallbackUsed &&
+        !isSetReplayPointless(state.comboErrors)
       ) {
         continue;
       }
