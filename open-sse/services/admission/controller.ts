@@ -632,6 +632,47 @@ export class AdaptiveAdmissionController {
     return (this.virtualLanes.get(tenantKey)?.queue.size ?? 0) > 0;
   }
 
+  private serveLane(queue: FairCostQueue<QueuedPayload>): "full" | "skipped" | "served" {
+    while (queue.size > 0) {
+      const available = BigInt(this.adaptation.currentLimit) - this.activeCost;
+      if (available <= 0n) return "full";
+      const entry = queue.dequeue(Number(available));
+      if (!entry) break;
+      this.clearEntryTimer(entry);
+      this.detachAbort(entry);
+      if (entry.payload.signal?.aborted) {
+        entry.payload.reject(
+          createAdmissionRejectError("ADMISSION_ABORTED", "request aborted while queued")
+        );
+        this.rejectedCount += 1;
+        continue;
+      }
+      if (this.clock.now() >= entry.deadlineMs) {
+        entry.payload.reject(
+          createAdmissionRejectError("ADMISSION_DEADLINE", "admission wait deadline exceeded")
+        );
+        this.rejectedCount += 1;
+        continue;
+      }
+      entry.payload.resolve(this.admit(entry.cost));
+      return "served";
+    }
+    return "skipped";
+  }
+
+  private dispatchLane(key: string): "full" | "skipped" | "served" {
+    const lane = this.virtualLanes.get(key);
+    if (!lane) return "skipped";
+    const outcome = this.serveLane(lane.queue);
+    if (outcome === "full") return outcome;
+    this.removeEmptyLane(key);
+    if (outcome === "served" && this.virtualLanes.get(key) === lane) {
+      this.virtualLanes.delete(key);
+      this.virtualLanes.set(key, lane);
+    }
+    return outcome;
+  }
+
   /**
    * Round-robin dispatch across per-tenant virtual lane queues (#9654). The Map order is
    * the cursor: a lane that was just served moves to the end, so the next freed slot goes
@@ -645,42 +686,9 @@ export class AdaptiveAdmissionController {
     while (served && this.virtualLanes.size > 0) {
       served = false;
       for (const key of Array.from(this.virtualLanes.keys())) {
-        const lane = this.virtualLanes.get(key);
-        if (!lane) continue;
-        let laneServed = false;
-        while (lane.queue.size > 0) {
-          const available = BigInt(this.adaptation.currentLimit) - this.activeCost;
-          if (available <= 0n) return;
-          const entry = lane.queue.dequeue(Number(available));
-          if (!entry) break; // head doesn't fit
-          this.clearEntryTimer(entry);
-          this.detachAbort(entry);
-          if (entry.payload.signal?.aborted) {
-            entry.payload.reject(
-              createAdmissionRejectError("ADMISSION_ABORTED", "request aborted while queued")
-            );
-            this.rejectedCount += 1;
-            continue;
-          }
-          if (this.clock.now() >= entry.deadlineMs) {
-            entry.payload.reject(
-              createAdmissionRejectError("ADMISSION_DEADLINE", "admission wait deadline exceeded")
-            );
-            this.rejectedCount += 1;
-            continue;
-          }
-          entry.payload.resolve(this.admit(entry.cost));
-          laneServed = true;
-          break; // yield to next lane for fairness
-        }
-        this.removeEmptyLane(key);
-        if (laneServed) {
-          served = true;
-          if (this.virtualLanes.get(key) === lane) {
-            this.virtualLanes.delete(key);
-            this.virtualLanes.set(key, lane);
-          }
-        }
+        const outcome = this.dispatchLane(key);
+        if (outcome === "full") return;
+        if (outcome === "served") served = true;
       }
     }
   }
