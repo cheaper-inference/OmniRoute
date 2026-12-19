@@ -173,6 +173,29 @@ export default function ResultNarrated({
                 reason: safeErrorMessage(result.errorMessage),
               })}
             </p>
+            {/* KEA-10222: a failed send keeps the translation that succeeded before it. */}
+            {result.translatedJson && (
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon="code"
+                  onClick={onSeeTranslatedJson}
+                  aria-label={tr("narratedSeeTranslatedJson", "see translated JSON")}
+                >
+                  {tr("narratedSeeTranslatedJson", "see translated JSON")}
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon="account_tree"
+                  onClick={onSeePipeline}
+                  aria-label={tr("narratedSeePipeline", "see pipeline")}
+                >
+                  {tr("narratedSeePipeline", "see pipeline")}
+                </Button>
+              </div>
+            )}
           </div>
         )}
       </div>

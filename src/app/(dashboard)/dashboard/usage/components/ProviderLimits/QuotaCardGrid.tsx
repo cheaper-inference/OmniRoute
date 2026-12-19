@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { PROVIDER_ORDER } from "./constants";
+import { PROVIDER_ORDER, canonicalQuotaProviderGroup } from "./constants";
 import { useProviderOrder } from "./useProviderOrder";
 import { ProviderSortContext, SortableProviderBlock } from "./ProviderRowSort";
 import QuotaCard from "./QuotaCard";
@@ -10,6 +10,8 @@ import QuotaHealthOverview from "./QuotaHealthOverview";
 import { buildHealthGroups, type HealthAccount } from "./healthOverview";
 import { displayAccount } from "./availabilityDisplay";
 import { HealthCounts } from "./HealthOverviewChrome";
+import ProviderQuotaTotals from "./ProviderQuotaTotals";
+import { providerQuotaTotals } from "./providerQuotaTotal";
 import { useTranslations } from "next-intl";
 import {
   worstStatus,
@@ -132,9 +134,10 @@ function buildProviderGroups(
 ) {
   const groups = new Map<string, typeof connections>();
   for (const conn of connections) {
-    const list = groups.get(conn.provider) ?? [];
+    const groupKey = canonicalQuotaProviderGroup(conn.provider);
+    const list = groups.get(groupKey) ?? [];
     list.push(conn);
-    groups.set(conn.provider, list);
+    groups.set(groupKey, list);
   }
 
   return [...groups.entries()]
@@ -208,6 +211,16 @@ function ProviderQuotaHeader({
   );
 }
 
+/** Bind a per-connection quota visibility handler to one connection, if the handler exists. */
+function scopedQuotaHandler<Q>(
+  handler: ((scope: { connectionId: string; provider: string }, quota: Q) => void) | undefined,
+  conn: { id: string; provider: string }
+) {
+  return handler
+    ? (quota: Q) => handler({ connectionId: conn.id, provider: conn.provider }, quota)
+    : undefined;
+}
+
 function ProviderQuotaSection({
   provider,
   connections,
@@ -235,7 +248,6 @@ function ProviderQuotaSection({
   const group =
     accounts && buildHealthGroups(connections.map((c) => accounts[c.id]).filter(Boolean))[0];
   const activeCount = connections.filter((conn) => conn.isActive ?? true).length;
-  const providerLabel = providerLabels[provider] || provider;
 
   return (
     <details
@@ -246,12 +258,15 @@ function ProviderQuotaSection({
       <ProviderQuotaHeader
         dragHandle={dragHandle}
         group={group}
-        providerLabel={providerLabel}
+        providerLabel={providerLabels[provider] || provider}
         activeCount={activeCount}
         count={connections.length}
         open={open}
       />
       <div className="px-3 pb-3">
+        <ProviderQuotaTotals
+          totals={providerQuotaTotals(connections, quotaData, quotaVisibility)}
+        />
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-3">
           {connections.map((conn) => (
             <QuotaCard
@@ -271,16 +286,8 @@ function ProviderQuotaSection({
               redeemingResetCredit={redeemingResetCreditId === conn.id}
               loadingResetCredits={loadingResetCreditsId === conn.id}
               quotaVisibility={quotaVisibility}
-              onHideQuota={
-                onHideQuota
-                  ? (q) => onHideQuota({ connectionId: conn.id, provider: conn.provider }, q)
-                  : undefined
-              }
-              onShowQuota={
-                onShowQuota
-                  ? (q) => onShowQuota({ connectionId: conn.id, provider: conn.provider }, q)
-                  : undefined
-              }
+              onHideQuota={scopedQuotaHandler(onHideQuota, conn)}
+              onShowQuota={scopedQuotaHandler(onShowQuota, conn)}
             />
           ))}
         </div>
@@ -314,9 +321,13 @@ export default function QuotaCardGrid({
   summaryFailed,
 }: Props) {
   const t = useTranslations("usage");
-  const { order, custom, reset, reorder } = useProviderOrder(connections.map((c) => c.provider));
+  const { order, custom, reset, reorder } = useProviderOrder(
+    connections.map((c) => canonicalQuotaProviderGroup(c.provider))
+  );
   const orderedConnections = [...connections].sort(
-    (a, b) => order.indexOf(a.provider) - order.indexOf(b.provider)
+    (a, b) =>
+      order.indexOf(canonicalQuotaProviderGroup(a.provider)) -
+      order.indexOf(canonicalQuotaProviderGroup(b.provider))
   );
   if (connections.length === 0) return null;
 

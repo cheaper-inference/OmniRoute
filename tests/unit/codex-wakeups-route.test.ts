@@ -15,6 +15,7 @@ process.env.DATA_DIR = directory;
 process.env.APP_LOG_TO_FILE = "false";
 
 const route = await import("../../src/app/api/settings/codex-wakeups/route.ts");
+const { updateCodexWakeupTask } = await import("../../src/lib/db/codexWakeups.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const settingsDb = await import("../../src/lib/db/settings.ts");
 const service = await import("../../src/lib/services/codexWakeups.ts");
@@ -149,4 +150,64 @@ test("create, list, run, update and delete a wakeup task", async () => {
   assert.equal(missing.status, 404);
   const missingRun = await route.POST(await post({ action: "run", id: saved.id }));
   assert.equal(missingRun.status, 404);
+});
+
+test("renaming a wakeup task preserves its next run until the schedule changes", async (t) => {
+  const account = await codexAccount();
+  const input = task([account.id], { schedule: { kind: "interval", minutes: 45 } });
+  const created = await route.POST(await post({ action: "create", task: input }));
+  assert.equal(created.status, 201);
+  const { task: saved } = await created.json();
+  t.after(async () => {
+    const removed = await route.POST(await post({ action: "delete", id: saved.id }));
+    assert.equal(removed.status, 200);
+  });
+  assert.equal(typeof saved.nextRunAt, "string");
+
+  await new Promise<void>((resolve) => setTimeout(resolve, 20));
+
+  const renamedInput = { ...input, name: "Renamed wakeup" };
+  const renamed = await route.POST(
+    await post({ action: "update", id: saved.id, task: renamedInput })
+  );
+  assert.equal(renamed.status, 200);
+  const { task: renamedTask } = await renamed.json();
+  assert.equal(renamedTask.name, renamedInput.name);
+  assert.equal(renamedTask.nextRunAt, saved.nextRunAt);
+
+  const rescheduled = await route.POST(
+    await post({
+      action: "update",
+      id: saved.id,
+      task: { ...renamedInput, schedule: { kind: "interval", minutes: 50 } },
+    })
+  );
+  assert.equal(rescheduled.status, 200);
+  const { task: rescheduledTask } = await rescheduled.json();
+  assert.equal(typeof rescheduledTask.nextRunAt, "string");
+  assert.notEqual(rescheduledTask.nextRunAt, saved.nextRunAt);
+});
+
+test("renaming an active wakeup task recalculates a missing next run", async (t) => {
+  const account = await codexAccount();
+  const input = { ...task([account.id]), schedule: { kind: "interval" as const, minutes: 45 } };
+  const created = await route.POST(await post({ action: "create", task: input }));
+  assert.equal(created.status, 201);
+  const { task: saved } = await created.json();
+  t.after(async () => {
+    const removed = await route.POST(await post({ action: "delete", id: saved.id }));
+    assert.equal(removed.status, 200);
+  });
+
+  updateCodexWakeupTask(saved.id, input, null, Date.now());
+
+  const renamedInput = { ...input, name: "Renamed wakeup" };
+  const renamed = await route.POST(
+    await post({ action: "update", id: saved.id, task: renamedInput })
+  );
+  assert.equal(renamed.status, 200);
+  const { task: renamedTask } = await renamed.json();
+  assert.equal(renamedTask.name, renamedInput.name);
+  assert.equal(typeof renamedTask.nextRunAt, "string");
+  assert.equal(new Date(renamedTask.nextRunAt).toISOString(), renamedTask.nextRunAt);
 });

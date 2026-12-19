@@ -4,146 +4,121 @@
 
 ---
 
-**OmniCopilot** ipoġġi kull mudell li jservi OmniRoute tiegħek fis-selettur _nattiv_ tal-mudelli ta’ GitHub Copilot Chat.
-L-ebda sidebar ieħor, l-ebda UI taċ-chat separata — il-modalità tal-aġent ta’ Copilot, is-sejħiet tal-għodod,
-is-servers MCP u l-istruzzjonijiet personalizzati kollha jibqgħu jaħdmu, sempliċement fuq il-mudell li tagħżel.
+**OmniCopilot** iżid il-mudelli u l-combos ta' chat OmniRoute tiegħek mal-picker indiġenu tal-mudell ta Copilot Chat. Uża ċ-chat eżistenti tal-editur u l-flussi tax-xogħol tal-aġent, b'sejħa tal-għodda u viżjoni meta appoġġjati mill-mudell magħżul.
 
-|                        |                                                                                                                                                 |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Installa (VS Code)** | [Marketplace → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)                        |
-| **Installa (forks)**   | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro |
-| **Sors / problemi**    | [github.com/diegosouzapw/OmniCopilot](https://github.com/diegosouzapw/OmniCopilot) (MIT)                                                        |
-| **Jeħtieġ**            | VS Code 1.104+                                                                                                                                  |
+|                           |                                                                                                                                      |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **Installa (Kodiċi VS )** | [Marketplace → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)             |
+| **Installa (Open VSX)**   | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — jeħtieġ fornitur kompatibbli tal-mudell tal-lingwa u chat APIs |
+| **Sors / kwistjonijiet**  | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                   |
+| **Jeħtieġ**               | VS Code 1.104 + (1.122 + biex tużah mingħajr GitHub sign-in jew Copilot plan)                                                        |
+| **Rilaxx kurrenti**       | OmniCopilot v1.5.3 fuq iż-żewġ ħwienet (rilaxxat 2026-11-29)                                                                         |
 
-> **M’hemmx bżonn abbonament ta’ Copilot.** Minn VS Code 1.122 ’il quddiem, fornitur ta’ mudelli lingwistiċi jaħdem
-> mingħajr ma tidħol f’GitHub u mingħajr ebda pjan ta’ Copilot. It-tlestijiet inline u
-> l-karatteristiċi bbażati fuq embeddings jibqgħu barra mill-API tal-fornitur u xorta jeħtieġu Copilot.
+Aħżen snapshot fuq** 2026-12-02 (13:25 UTC)** , rilaxx kurrenti:** 54,469 installazzjonijiet fis-suq** u** 23,856 Miftuħ VSX downloads** . Dawn huma metriċi differenti tal-maħżen, mhux għadd ta' utenti magħqud. Sorsi: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) u [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
----
+Id-disponibbiltà VSX miftuħa waħedha ma tistabbilixxix kompatibilità ma' kull editur li juża dak ir-reġistru. Iċċekkja ċ-chat tal-editur u l-appoġġ API tal-mudell tal-lingwa.
 
-## Konfigurazzjoni
-
-1. **Ħaddem OmniRoute** — `npm install -g omniroute && omniroute` (dashboard fuq `http://localhost:20128`).
-2. **Installa l-estensjoni** — fittex "OmniRoute" fil-veduta tal-Estensjonijiet.
-3. **Agħżel mudell** — Copilot Chat → selettur tal-mudelli → **Immaniġġja l-Mudelli…** → **OmniRoute**, imbagħad immarka
-   dak li trid.
-
-M’hemm xejn x’tikkonfigura meta OmniRoute jaħdem fuq il-port predefinit. Għal istanza remota, iftaħ
-l-**ikona ta’ OmniRoute fl-Activity Bar** (jew ħaddem `OmniRoute: Manage Connection`) u ssettja:
-
-- **URL tas-server** — l-għerq tas-server, eż. `http://192.168.0.15:20128`. Is-suffiss `/v1`
-  jiżdied mill-estensjoni; tinkludihx.
-- **Ċavetta tal-API** — biss meta s-server jistabbilixxi `REQUIRE_API_KEY`. Tinħażen fil-keychain tal-OS permezz ta’
-  VS Code SecretStorage, u qatt f’`settings.json`.
+> **L-ebda abbonament Copilot mhu meħtieġ għal BYOK chat fil-Kodiċi VS 1.122 +.** Microsoft jappoġġja chat, għodod u MCP mingħajr GitHub sign-in meta fornitur jiġi kkonfigurat. Fuq VS Code 1.104–1.121 l-estensjoni għadha taħdem, iżda VS Code jeħtieġ pjan Copilot iffirmat. Suġġerimenti inline u karatteristiċi bbażati fuq inkorporazzjonijiet jibqgħu barra l-fornitur API u xorta jeħtieġu Copilot; Copilot Business/Enterprise admins jistgħu jiskonnettjaw fornituri ta 'mudelli ta' partijiet terzi skont il-politika; furketta turi l-mudelli biss jekk timplimenta ċ-chat-provider API. L-użu tal-fornitur upstream xorta jista' jeħel ħlasijiet. Ara [n-noti tar-rilaxx tal-Kodiċi VS 1.122](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) u l- [gwida tal-mudell tal-lingwa](https://code.visualstudio.com/docs/agent-customization/language-models).
 
 ---
 
-## X’se juri s-selettur
+## Setup
 
-L-estensjoni ma turix direttament il-payload ta’ `GET /v1/models` — tifformattjah, u l-għadd li
-tara huwa iżgħar mid-daqs tal-katalgu għal żewġ raġunijiet intenzjonati.
+1. **Run OmniRoute** — `npm install -g omniroute && omniroute` (dashboard fuq `http://localhost:20128`).
+2. **Installa l-estensjoni** — fittex "OmniRoute" fil-vista Estensjonijiet.
+3. **Qabbad** — żomm il- `http://localhost:20128` default jew issettja URL tas-server tiegħek u ċ-ċavetta API**OmniRoute: Immaniġġja l-Konnessjoni** .
+4. **Agħżel mudell** — Copilot Chat → model picker →** Immaniġġja Mudelli...** →**OmniRoute** , imbagħad immarka dak li trid.
 
-### Titlob id wieħed għal kull mudell
+Għall-issettjar tal-konnessjoni, iftaħ il-**OmniRoute icon fl-Activity Bar** (jew mexxi `OmniRoute: Manage Connection`) u issettja:
 
-`MODELS_CATALOG_PREFIX_MODE` għandu **`dual`** bħala valur predefinit, li jirreklama kull mudell darbtejn — darba
-taħt il-prefiss qasir tal-alias u darba taħt il-prefiss kanoniku tal-fornitur — sabiex konfigurazzjonijiet
-eqdem tal-klijenti jibqgħu jirriżolvu ż-żewġ forom:
+- **Server URL** — l-għerq tas-server, eż. `http://omniroute.example.com:20128`. Is-suffiss `/v1` huwa mehmuż bl-estensjoni; ma jinkluduhiex.
+- **API key** — meħtieġ meta l-politika tal-awtentikazzjoni tal-inferenza tas-server teħtieġ waħda. Maħżuna permezz VS Kodiċi SecretStorage, qatt fi `settings.json`; ċwievet speċifiċi għall-ispazju tax-xogħol huma disponibbli. Uża ċavetta awtorizzata għall-mudelli li trid tesponi.
 
-```
-cc/claude-sonnet-4-6        ← prefiss tal-alias
-claude/claude-sonnet-4-6    ← prefiss kanoniku, l-istess mudell
-```
+L-estensjoni tipprovdi wkoll indikatur tal-konnessjoni, aġġornament tal-mudell, kuntest tal-mudell u metadejta tal-prezzijiet (combos inklużi), raġunament imqassam b'** Sforz ta' ħsieb** menu fuq VS Code 1.120 +, indikatur tal-limitu ta’ kuljum ta’ status-bar u panel tal-użu (OmniRoute 3.8.50 +), konfigurazzjoni CLI u tab tad-dashboard fakultattiva. Il-mudell magħżul u l-politika tas-server jiddeterminaw il-kapaċitajiet li tista 'tuża.
 
-L-estensjoni titlob **`GET /v1/models?prefix=alias`** sabiex jasal id wieħed għal kull mudell, mingħajr
-ma tbiddel is-setting tas-server kollu għall-klijenti l-oħra tiegħek. Fuq istanza ta’ referenza dan naqqas
-**2345 entrata għal 1396 — 949 duplikat, żero mudelli mitlufa.**
+---
 
-Jekk tippreferi tirranġa dan fis-server kollu għal _kull_ klijent, issettja l-feature flag
-`MODELS_CATALOG_PREFIX_MODE` għal `alias` fid-dashboard. Ara
-[API_REFERENCE → prefix](../reference/API_REFERENCE.md#model-id-prefixes-prefix) għall-parametru
-tal-query u t-tabella għal kull modalità.
+## X'se juri l-picker
 
-### Taħbi mudelli li ma jistgħux jiċċettjaw
+L-estensjoni ma turix it-tagħbija mhux maħduma `GET /v1/models` — li tifformaha, u l-għadd li tara huwa inqas mid-daqs tal-katalgu għal żewġ raġunijiet intenzjonati.
 
-Il-katalgu jelenka wkoll mudelli tal-immaġni, tal-vidjo, tal-awdjo, tar-reranking, tal-embedding u tal-moderazzjoni. Dawn
-xorta jiġu rrifjutati f’talba taċ-chat:
+### Hija titlob id waħda għal kull mudell
+
+`MODELS_CATALOG_PREFIX_MODE` defaults li**`dual`** , li tirreklama kull mudell darbtejn — darba taħt il-prefiss tal-alias qasir u darba taħt il-prefiss tal-fornitur kanoniku — sabiex il-konfigurazzjonijiet tal-klijenti anzjani jibqgħu jsolvu kwalunkwe forma:
 
 ```
-HTTP 400 — Il-mudell '<id>' huwa mudell għall-ġenerazzjoni tal-immaġnijiet u ma jistax jintuża fuq
-/v1/chat/completions. Minflok uża POST /v1/images/generations.
+cc/claude-sonnet-4-6        ← alias prefix
+claude/claude-sonnet-4-6    ← canonical prefix, same model
 ```
 
-għalhekk jiġu ffiltrati skont il-field `type` tagħhom qabel ma jaslu fis-selettur. **Il-mudelli tal-Responses-API
-jinżammu** — kull entrata Codex / GPT-5.x tirreklama `supported_endpoints: ["responses"]`,
-u OmniRoute jittraduċihom għal `/v1/chat/completions`, għalhekk jistgħu jintużaw perfettament.
+It-talbiet għall-estensjoni**`GET /v1/models?prefix=alias`** għalhekk id waħda tasal għal kull mudell, mingħajr ma tbiddel l-issettjar tas-server kollu għall-klijenti l-oħra tiegħek. In-numru ta' entrati jiddependi fuq il-fornituri kkonfigurati tiegħek u l-permessi ewlenin.
+
+Jekk tippreferi tirranġaha mas-server kollu għal _kull_ klijent, issettja l-bandiera tal-karatteristika `MODELS_CATALOG_PREFIX_MODE` għal `alias` fid-dashboard. Ara [l-prefiss API_REFERENCE →](../reference/API_REFERENCE.md#model-id-prefixes-prefix) għall-parametru tal-mistoqsija u t-tabella għal kull modalità.
+
+### Hija taħbi mudelli li ma jistgħux chat
+
+Il-katalgu jelenka wkoll mudelli ta' immaġni, vidjow, awdjo, klassifikazzjoni mill-ġdid, inkorporazzjoni u moderazzjoni. Dawk huma rifjutati fuq talba ta' chat xorta waħda:
+
+```
+HTTP 400 — Model '<id>' is an image-generation model and cannot be used on
+/v1/chat/completions. Use POST /v1/images/generations instead.
+```
+
+hekk huma ffiltrati mill-qasam `type` tagħhom qabel ma jaslu l-picker. Il-mudelli API ta' Rispons kapaċi chat jistgħu jibqgħu fil-picker: OmniRoute jittraduċi t-talbiet kompatibbli għall-endpoint taċ-chat tiegħu.
 
 ### Fornituri li qatt ma kkonfigurajt
 
-Il-katalgu jelenka mudelli minn fornituri b’**konnessjoni attiva** _flimkien ma’_ kull fornitur **noAuth**
-— dawk mingħajr ċavetta li jiffurmaw parti kbira mil-livell bla ħlas. Dan huwa intenzjonat. Biex taħbihom,
-żidhom ma’ `blockedProviders` fis-settings tad-dashboard; ma jinbidel xejn fl-estensjoni.
+Il-katalgu viżibbli jsegwi l-konnessjonijiet konfigurati tas-server tiegħek, il-fornituri eliġibbli mingħajr ċavetta u l-politiki tal-API-key. Dħul fil-katalgu mingħajr ċavetta ma jiggarantixxix li s-servizz upstream tiegħu huwa disponibbli bħalissa. Immaniġġja l-espożizzjoni fuq is-server; l-estensjoni tuża l-katalgu lura għall-konnessjoni tagħha. Ara l- [gwida tal-espożizzjoni tal-mudell](../routing/MODEL_EXPOSURE_LIST.md) u [l-gwida tal-livell ħieles](../getting-started/FREE-TIERS-GUIDE.md).
 
 ---
 
-## Dashboard ġewwa tab ta' VS Code
+## Dashboard ġewwa tab Kodiċi VS
 
-`omnicopilot.dashboardOpen: "editor"` jirrendi d-dashboard ta' OmniRoute f'tab tal-editur permezz tas-
-Simple Browser minflok fi browser estern. L-inkorporazzjoni trid tiġi **attivata espliċitament fuq is-server** permezz ta'
-`DASHBOARD_ALLOW_EMBED=vscode`, li jservi l-paġni HTML b'
-`frame-ancestors 'self' vscode-webview:` minflok il-valur awtomatiku `frame-ancestors 'none'` +
-`X-Frame-Options: DENY`. Is-superfiċje tal-API (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) iżżomm l-
-headers stretti fiż-żewġ każijiet.
+`omnicopilot.dashboardOpen: "editor"` jirrendi d-dashboard OmniRoute f'tab editur permezz tas-Sempliċi Browser minflok browser estern. L-inkorporazzjoni hija** opt-in fuq is-server** permezz ta `DASHBOARD_ALLOW_EMBED=vscode`, li jservi l-paġni HTML `frame-ancestors 'self' vscode-webview:` minflok il- `frame-ancestors 'none'` default + `X-Frame-Options: DENY`. Il-wiċċ API (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) iżomm l-intestaturi stretti kull mod.
 
-> ⚠️ **Din hija marka tal-ħin tal-build, mhux tar-runtime.** Next.js jikkompila `headers()` fil-manifest tar-route,
-> għalhekk `next.config.mjs` jaqra l-varjabbli waqt li jkun qed jinbena l-bundle
-> (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`).
-> L-esportazzjoni tagħha qabel server li diġà nbena ma tbiddel xejn — l-headers ikunu inkorporati fil-build.
+> **L-inkorporazzjoni teħtieġ bandiera tal-ħin tal-bini.** Next.js jikkompila `headers()` fil-manifest tar-rotta, għalhekk `next.config.mjs` jaqra l-varjabbli waqt li tinbena l-pakkett (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`). L-esportazzjoni tagħha quddiem server diġà mibni ma tbiddel xejn — l-headers huma moħmija.
 
 ```bash
-# il-varjabbli trid tkun preżenti fil-kmand tal-BUILD
-DASHBOARD_ALLOW_EMBED=vscode npm run build        # jew npm run build:release
+# the variable has to be present on the BUILD command
+DASHBOARD_ALLOW_EMBED=vscode npm run build        # or npm run build:release
 npm start
 ```
 
-| Kif installajtu            | Tista' tattiva l-inkorporazzjoni?                                                                                                                                 |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Mis-source                 | ✅ issettja l-varjabbli fil-kmand tal-build, kif muri hawn fuq                                                                                                    |
-| `npm install -g omniroute` | ❌ il-pakkett ippubblikat jiġi ma' bundle mibni minn qabel — minflok ibni mis-source                                                                              |
-| Immaġni Docker             | ✅ `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — l-immaġni mibnija minn qabel fuq Docker Hub mhix attivata għall-inkorporazzjoni |
+| Kif installajt             | Tista 'tippermetti l-inkorporazzjoni?                                                                                                                          |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mis-sors                   | Issettja l-varjabbli fuq il-kmand tal-bini, kif hawn fuq                                                                                                       |
+| `npm install -g omniroute` | Il-pakkett ippubblikat iwassal pakkett mibni minn qabel — build mis-sors minflok                                                                               |
+| Docker image               | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — l-immaġni mibnija minn qabel fuq Docker Hub mhix attivata għall-inkorporazzjoni |
 
-Mingħajr build attivat għall-inkorporazzjoni, il-paġna tirrifjuta li tidher f'frame; l-estensjoni tinduna b'dan mill-
-headers tar-rispons u terġa' lura għall-browser estern — xejn ma jinkiser, u tavżak darba.
-Ara [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) u l-issue
-[#10273](https://github.com/diegosouzapw/OmniRoute/issues/10273).
+Mingħajr bini embed-enabled il-paġna tirrifjuta li qafas, l-estensjoni tiskopri li mill-headers tar-rispons u taqa 'lura għall-browser estern — xejn jinkiser, u jgħid hekk darba. Ara [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) u ħarġet [#10273](https://github.com/cheaper-inference/OmniRoute/issues/10273).
 
 ---
 
-## Il-konfigurazzjoni tal-għodod l-oħra tiegħek minn ġewwa VS Code
+## Konfigurazzjoni tal-għodda l-oħra tiegħek minn ġewwa VS Code
 
-**`OmniRoute: Configure Coding CLI`** juża s-CLI `omniroute` biex jikteb profili lesti għall-użu
-għal Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode, Goose, Crush, Qwen Code,
-Kilo u Roo — l-istess konfigurazzjonijiet deskritti f'
-[`CLI-INTEGRATIONS.md`](CLI-INTEGRATIONS.md). Iċ-ċavetta tal-API tingħata lis-CLI permezz tal-
-varjabbli tal-ambjent `OMNIROUTE_API_KEY`, u qatt mil-linja tal-kmand.
+**`OmniRoute: Configure Coding CLI`** drives the `omniroute` CLI to write ready-to-use profiles for 16 tools: Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode, Goose, Crush, Qwen Code, Kilo, Roo, Gemini CLI, Zed, WhyCodes and 5dive. The extension invokes `setup-*` commands in the integrated terminal; install a version of the OmniRoute CLI that includes the selected command. See the [CLI integration guide](CLI-INTEGRATIONS.md) for the files and flags each recipe uses and the [extension's tool registry](https://github.com/cheaper-inference/OmniCopilot/blob/main/src/cliBridge.ts).
+
+Iċ-ċavetta API tingħata lill- CLI permezz ta' `OMNIROUTE_API_KEY`, qatt fuq il-linja tal-kmand. Ir-riċetti tas-setup jistgħu jippersistu kredenzjali fil-konfigurazzjoni tal-għodda fil-mira. Meta taqsam ċavetta speċifika għall-ispazju tax-xogħol mal-konfigurazzjoni tal-livell tal-utent ta 'għodda, l-estensjoni titlob konferma l-ewwel.
 
 ---
 
-## Soluzzjoni tal-problemi
+## Issolvi l-problemi
 
-| Sintomu                                                             | Kawża / soluzzjoni                                                                                                                                                                                                                                                                   |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Ma jidhrux mudelli ta' OmniRoute fis-selettur                       | Is-server ma jistax jintlaħaq. It-tikka fl-istrixxa tal-istatus issir griża; ħaddem `OmniRoute: Check Connection`. L-iskoperta hija siekta apposta u ma żżid ebda mudell minflok ma turi mistoqsija.                                                                                 |
-| Kull mudell jidher darbtejn                                         | Qed tuża verżjoni ta' OmniCopilot eqdem minn 1.0.1 — aġġorna. L-estensjoni issa titlob `?prefix=alias`.                                                                                                                                                                              |
-| Mudell tal-immaġni/awdjo kien jidher u issa sparixxa                | Dan huwa intenzjonat minn 1.0.1 'l hawn — qatt ma seta' jwieġeb talba taċ-chat.                                                                                                                                                                                                      |
-| Il-panel nieqes mill-Activity Bar                                   | VS Code jmexxi l-kontenituri żejda tal-veduti lejn l-overflow **"…"** fil-qiegħ tal-Activity Bar, u kontenitur moħbi permezz ta' klikk bil-lemin jibqa' moħbi. Ikklikkja bil-lemin fuq l-Activity Bar → immarka **OmniRoute**, jew iftaħ permezz ta' `OmniRoute: Manage Connection`. |
-| Id-dashboard jinfetaħ fil-browser minkejja l-modalità `editor`      | Is-server ma kienx **mibni** b'`DASHBOARD_ALLOW_EMBED=vscode` (ara hawn fuq) — l-issettjar tiegħu waqt l-istartjar fuq installazzjoni mibnija minn qabel ma jagħmel xejn. Ir-ritorn alternattiv huwa intenzjonat.                                                                    |
-| Il-lista tal-mudelli ma tiġix aġġornata wara li tibdel il-fornituri | `OmniRoute: Refresh Models`, jew il-link ↻ fil-panel.                                                                                                                                                                                                                                |
+| Sintomu                                                     | Ikkawża / tiffissa                                                                                                                                                                                                                                                                          |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ebda mudelli OmniRoute fil-picker                           | Server ma jistax jintlaħaq. It-tikka tal-istrixxa tal-istatus tmur griż; run `OmniRoute: Check Connection`. Discovery hija siekta bid-disinn u ma tikkontribwixxi l-ebda mudelli aktar milli tħeġġeġ.                                                                                       |
+| Kull mudell jidher darbtejn                                 | Inti fuq OmniCopilot eqdem minn aġġornament — 1.0.1. L-estensjoni issa titlob `?prefix=alias`.                                                                                                                                                                                              |
+| Mudell image/audio kien elenkat u marret                    | Intenzjonat mill-1.0.1 — qatt ma setgħet twieġeb talba ta' chat.                                                                                                                                                                                                                            |
+| Panel nieqes mill-Attività Bar                              | VS Code jiċċaqlaq kontenituri tal-vista żejda fil-** "…"** overflow fil-qiegħ tal-Attività Bar, u kontenitur moħbi permezz ta 'click tal-lemin jibqa' moħbi. Ikklikkja bil-lemin fuq l-Activity Bar → immarka**OmniRoute** , jew iftaħ bi `OmniRoute: Manage Connection`.                   |
+| Dashboard jiftaħ fil-browser minkejja `editor` mode         | Is-server ma kienx** mibnija** bi `DASHBOARD_ALLOW_EMBED=vscode` (ara hawn fuq) — li jistabbilixxih fl-istartjar fuq installazzjoni prebuilt ma jagħmel xejn. Ir-riżerva huwa intenzjonat.                                                                                                  |
+| Lista tal-mudelli hija skaduta wara li tbiddel il-fornituri | `OmniRoute: Refresh Models`, jew il-link ↻ fil-panel.                                                                                                                                                                                                                                       |
+| Panel jgħid _Online (mudelli imblukkati)_, picker vojt      | Is-server jirrifjuta ċ-ċavetta. Issejvja ċ-ċavetta t-tajba ma** Ħlief & Test** . Jekk iċ-ċavetta kienet imwaħħla fuq is-server minflok (attivata, jew mogħtija aċċess għall-mudelli), l-estensjoni ma tinnotax waħedha: ħaddem `OmniRoute: Refresh Models` jew tiftaħ il-pannell OmniRoute. |
 
 ---
 
 ## Ara wkoll
 
-- [`CLI-INTEGRATIONS.md`](CLI-INTEGRATIONS.md) — kull għodda oħra tal-ipprogrammar
-- [`REMOTE-MODE.md`](REMOTE-MODE.md) — il-kontroll ta' OmniRoute remot
-- [`../reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) — il-kuntratt ta' `/v1/models`
-- [`docs/CATALOG.md`](https://github.com/diegosouzapw/OmniCopilot/blob/main/docs/CATALOG.md) — in-noti tal-katalgu tal-estensjoni stess
+- [`CLI-INTEGRATIONS.md`](CLI-INTEGRATIONS.md) — kull għodda oħra ta 'kodifikazzjoni
+- [`REMOTE-MODE.md`](REMOTE-MODE.md) — isuq OmniRoute remot
+- [`../reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) — il-kuntratt `/v1/models`
+- [`docs/CATALOG.md`](https://github.com/cheaper-inference/OmniCopilot/blob/main/docs/CATALOG.md) — in-noti tal-katalgu tal-estensjoni stess

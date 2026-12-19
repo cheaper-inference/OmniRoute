@@ -2,11 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-// eMudhra intermediate CA compromise (2026-10-20, https://emudhra.we-have-a-problem.com/):
-// node and Bun ship their own root store, so the images must use runtimes that reject the
-// compromised intermediates. These are the first patched releases; Dependabot may bump the
-// pins upward, but nothing may go below them or back to a floating major-only tag.
-const MIN = { node: [26, 12, 1], bun: [1, 4, 4] };
+// Security floor for pinned Docker runtimes:
+// - eMudhra intermediate CA compromise (2026-10-20, https://emudhra.we-have-a-problem.com/):
+//   Node >= 26.12.1 and Bun >= 1.4.4.
+// - CVE-2026-143945 (V8 JSON.parse() use-after-free / RCE in Node.js 26.x):
+//   Node >= 26.15.1.
+// Dependabot may bump the pins upward, but nothing may go below these floors or back to a
+// floating major-only tag.
+const MIN = { node: [26, 15, 1], bun: [1, 4, 4] };
 
 const read = (rel) => readFileSync(new URL(`../../../${rel}`, import.meta.url), "utf8");
 
@@ -27,6 +30,7 @@ function imageTags(text, image) {
 
 const cases = [
   ["Dockerfile", "node", MIN.node],
+  ["Dockerfile.bun", "node", MIN.node],
   ["docker/devin-bridge/compose.yml", "node", MIN.node],
   ["docker/devin-bridge/Dockerfile", "node", MIN.node],
   ["Dockerfile.bun", "oven/bun", MIN.bun],
@@ -45,7 +49,7 @@ for (const [file, image, min] of cases) {
       );
       assert.ok(
         atLeast(version, min),
-        `${file}: ${image}:${tag} still trusts the compromised eMudhra CAs; need >= ${min.join(".")}`
+        `${file}: ${image}:${tag} is below the security floor; need >= ${min.join(".")}`
       );
     }
   });

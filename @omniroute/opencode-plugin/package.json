@@ -71,6 +71,7 @@
     "effect": "4.0.0-beta.107",
     "esbuild": "^0.28.1",
     "toml": "^5.0.1",
-    "zod": "$zod"
+    "zod": "$zod",
+    "cross-spawn": "^7.1.0"
   }
 }
