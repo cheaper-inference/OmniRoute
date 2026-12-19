@@ -9,6 +9,10 @@
  */
 import { resolveProviderId } from "../../../src/shared/constants/providers";
 import { hasPerModelQuota } from "../accountFallback.ts";
+import {
+  isAnthropicAccountCreditExhausted,
+  isAnthropicCreditProvider,
+} from "./anthropicAccountCredit.ts";
 
 // Bounded quantifiers keep this ReDoS-safe.
 const MODEL_NOT_FOUND_404_REGEX =
@@ -131,6 +135,14 @@ export function hasPerModelFailureScope(
   status?: number,
   errorText?: unknown
 ): boolean {
+  if (
+    status === 400 &&
+    isAnthropicCreditProvider(provider) &&
+    typeof errorText === "string" &&
+    isAnthropicAccountCreditExhausted(errorText)
+  ) {
+    return false;
+  }
   if (
     isModelNotFound404(status, errorText) ||
     isAnthropicModelNotFound(provider, model, status, errorText) ||

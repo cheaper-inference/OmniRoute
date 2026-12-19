@@ -1,6 +1,11 @@
 export { isPassiveCodex } from "@omniroute/open-sse/services/tokenRefresh/passiveCodex.ts";
 import { PROVIDER_ERROR_TYPES } from "@omniroute/open-sse/services/errorClassifier.ts";
 import { isCreditsExhaustedForStatus } from "@omniroute/open-sse/services/accountFallback/creditsExhaustedForStatus.ts";
+import {
+  isAnthropicCreditProvider,
+  isAnthropicUsageLimitWithReset,
+} from "@omniroute/open-sse/services/accountFallback/anthropicAccountCredit.ts";
+import { parseIsoDateTimeResetMs } from "@omniroute/open-sse/services/quotaResetParsing.ts";
 import { takeMistralAmbiguous401SoftStrike } from "@omniroute/open-sse/services/accountFallback/mistralAmbiguousAuth.ts";
 import { resolveProviderId, WEB_COOKIE_PROVIDERS } from "@/shared/constants/providers";
 
@@ -34,14 +39,38 @@ export function isConnectionWideCreditsExhausted(
   return result.creditsExhausted || (status === 402 && !isPerModelQuotaProvider);
 }
 
+const RECOVERABLE_RESET_CAP_MS = 30 * 24 * 60 * 60 * 1000;
+
+function hasRecoverableUsageLimitCooldown(
+  status: number,
+  result: { retryHintSource?: string; quotaResetHintMs?: number },
+  errorText: string,
+  provider: string | null
+): boolean {
+  if (status !== 400 || !isAnthropicCreditProvider(provider)) return false;
+  if (!isAnthropicUsageLimitWithReset(errorText)) return false;
+  if (typeof result.quotaResetHintMs === "number" && result.quotaResetHintMs > 0) return true;
+  return (
+    parseIsoDateTimeResetMs(errorText, RECOVERABLE_RESET_CAP_MS, Date.now(), provider) !== null
+  );
+}
+
 /** Credits-depleted bodies park; renewing billing-cycle quota does not. */
 export function shouldParkCreditsExhausted(
   status: number,
-  result: { permanent?: boolean; creditsExhausted?: boolean },
+  result: {
+    permanent?: boolean;
+    creditsExhausted?: boolean;
+    retryHintSource?: string;
+    quotaResetHintMs?: number;
+  },
   isPerModelQuotaProvider: boolean,
   errorText: string,
   provider: string | null = null
 ): boolean {
+  if (hasRecoverableUsageLimitCooldown(status, result, errorText, provider)) {
+    return false;
+  }
   return (
     isConnectionWideCreditsExhausted(status, result, isPerModelQuotaProvider) ||
     (!isPerModelQuotaProvider && isCreditsExhaustedForStatus(status, provider, errorText))
@@ -90,7 +119,13 @@ function isExpiredAuthFailure(
 
 export function resolveTerminalConnectionStatus(
   status: number,
-  result: { permanent?: boolean; creditsExhausted?: boolean; ambiguousAuth?: boolean },
+  result: {
+    permanent?: boolean;
+    creditsExhausted?: boolean;
+    ambiguousAuth?: boolean;
+    retryHintSource?: string;
+    quotaResetHintMs?: number;
+  },
   providerErrorType: string | null = null,
   provider: string | null = null,
   isPerModelQuotaProvider = false,
