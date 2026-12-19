@@ -45,6 +45,7 @@ test("empty snapshots read null, not 0%, and stay non-exhausted", () => {
   assert.equal(h.remainingPct, null);
   assert.equal(h.isExhausted, false);
   assert.equal(h.trend, "stable");
+  assert.equal(h.dropReason, "no-snapshot");
 });
 
 test("all-null percentages read null (B3)", () => {
@@ -60,4 +61,5 @@ test("worstRemainingPct ignores nulls, null when all null", () => {
   quotaSnapshotsDb.saveQuotaSnapshot({ ...SNAP, remaining_percentage: 42.346 });
   const q = buildQuotaHealth(["openrouter"], "1970-01-01T00:00:00.000Z");
   assert.equal(q.worstRemainingPct, 42.35);
+  assert.equal(q.providers[0].dropReason, null);
 });
