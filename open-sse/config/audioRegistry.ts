@@ -45,6 +45,8 @@ export interface AudioProvider {
   format?: string;
   supportedFormats?: string[];
   async?: boolean;
+  /** Explicitly audited direct, synchronous multipart STT adapter. */
+  strictSingleAttempt?: boolean;
   /**
    * Voice sent by the OpenAI-compatible speech path when the request omits `voice`.
    * Absent means the OpenAI stock default ("alloy").
@@ -141,6 +143,7 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
 
   groq: {
     id: "groq",
+    strictSingleAttempt: true,
     baseUrl: "https://api.groq.com/openai/v1/audio/transcriptions",
     authType: "apikey",
     authHeader: "bearer",
@@ -1186,4 +1189,24 @@ export function getAllAudioModels(customModelsByProvider: Record<string, unknown
   }
 
   return models;
+}
+
+/** No alias, prefix inference, dynamic node or provider substitution. */
+export function resolveStrictTranscriptionModel(value: string) {
+  const slash = value.indexOf("/");
+  if (slash < 1) return null;
+  const provider = value.slice(0, slash);
+  const model = value.slice(slash + 1);
+  if (!Object.hasOwn(AUDIO_TRANSCRIPTION_PROVIDERS, provider)) return null;
+  const config = AUDIO_TRANSCRIPTION_PROVIDERS[provider];
+  if (
+    config.id !== provider ||
+    !config.strictSingleAttempt ||
+    config.authType !== "apikey" ||
+    config.credentialProviderId ||
+    config.async ||
+    (config.format && config.format !== "openai") ||
+    !config.models.some((entry) => entry.id === model)
+  ) return null;
+  return { provider, model, config };
 }

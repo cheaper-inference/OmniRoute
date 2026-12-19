@@ -5,10 +5,12 @@ import { handleAudioTranscription } from "@omniroute/open-sse/handlers/audioTran
 import { fetchRemoteMedia } from "@/shared/network/remoteImageFetch";
 import {
   getProviderCredentialsWithQuotaPreflight,
+  getProviderCredentials,
   clearRecoveredProviderState,
 } from "@/sse/services/auth";
 import {
   parseTranscriptionModel,
+  resolveStrictTranscriptionModel,
   getTranscriptionProvider,
   audioModelAliasCandidates,
   findAlternateAudioProvider,
@@ -20,7 +22,7 @@ import { resolveDynamicAudioProviders } from "@/app/api/v1/_shared/audioProvider
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { getCombinedModelAliases } from "@/sse/services/model";
-import { resolveModel } from "@omniroute/open-sse/services/wildcardRouter.ts";
+import { resolveModel, wildcardMatch } from "@omniroute/open-sse/services/wildcardRouter.ts";
 import { resolveModelAliasFromMap } from "@omniroute/open-sse/services/model.ts";
 import { isModelAllowedForKey } from "@/lib/db/apiKeys";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
@@ -47,6 +49,8 @@ import { getUserDatabaseSettings } from "@/lib/db/databaseSettings";
 import { handleComboChat } from "@omniroute/open-sse/services/combo.ts";
 import { log } from "@omniroute/open-sse/utils/logger.ts";
 import { saveCallLog } from "@/lib/usageDb";
+import { getQuotaFetcher } from "@omniroute/open-sse/services/quotaPreflight.ts";
+import type { StrictSttAttempt } from "@omniroute/open-sse/utils/strictSttTransport.ts";
 import { createCodexAccountRunner } from "./codexAccounts";
 
 /**
@@ -121,11 +125,14 @@ async function transcribeWithModel(
   apiKeyId?: string | null,
   apiKeyName?: string | null,
   allowedConnections: string[] | null = null,
-  signal: AbortSignal | null = null
+  signal: AbortSignal | null = null,
+  strictAttempt?: StrictSttAttempt
 ): Promise<Response> {
   // Provider nodes eligible for transcription: this route's own audio type plus
   // general chat/responses gateways. Remote hosts are opt-in (default OFF).
-  const dynamicProviders = await resolveDynamicAudioProviders(
+  const exact = strictAttempt ? resolveStrictTranscriptionModel(modelStr) : null;
+  if (strictAttempt && !exact) return errorResponse(400, "Unsupported strict STT route");
+  const dynamicProviders = strictAttempt ? [] : await resolveDynamicAudioProviders(
     "/audio/transcriptions",
     "audio-transcriptions"
   );
@@ -136,7 +143,7 @@ async function transcribeWithModel(
   );
   if (endpointMismatch) return errorResponse(HTTP_STATUS.BAD_REQUEST, endpointMismatch);
 
-  const parsed = parseTranscriptionModel(modelStr, dynamicProviders);
+  const parsed = exact ?? parseTranscriptionModel(modelStr, dynamicProviders);
   let provider = parsed.provider;
   let resolvedModel = parsed.model;
   if (!provider) {
@@ -148,13 +155,32 @@ async function transcribeWithModel(
 
   // Check provider config — hardcoded first, then dynamic
   let providerConfig =
-    getTranscriptionProvider(provider) || dynamicProviders.find((dp) => dp.id === provider) || null;
+    exact?.config || getTranscriptionProvider(provider) || dynamicProviders.find((dp) => dp.id === provider) || null;
 
   // Get credentials — skip for local providers (authType: "none").
   // A dynamic node is addressed by its prefix but stores connections under the node
   // id, so credentials must be looked up under `credentialProviderId` when present.
   let credentials = null;
-  if (providerConfig && providerConfig.authType !== "none") {
+  if (strictAttempt) {
+    if (!exact || getQuotaFetcher(provider)) {
+      return errorResponse(503, "Strict STT local credential admission unavailable");
+    }
+    // Local cached eligibility only; never invoke quota preflight or rotate after dispatch.
+    credentials = await getProviderCredentials(provider, null, allowedConnections, exact.model, {
+      serviceKind: "stt",
+    });
+    const selected = credentials as {
+      provider?: string; authType?: string; apiKey?: string; connectionId?: string;
+    } | null;
+    if (
+      !selected?.apiKey || !selected.connectionId || selected.provider !== provider ||
+      selected.authType !== "apikey" ||
+      (allowedConnections !== null && !allowedConnections.includes(selected.connectionId)) ||
+      isKeyScopeBlockedCredentials(credentials) || isAllRateLimitedCredentials(credentials)
+    ) return errorResponse(503, "No eligible exact strict STT credential");
+    strictAttempt.provider = provider;
+    strictAttempt.model = exact.model;
+  } else if (providerConfig && providerConfig.authType !== "none") {
     const credentialKey = providerConfig.credentialProviderId || provider;
     // NOTE: the 2nd arg of this helper is `excludeConnectionId`, not "use this
     // connection" — a combo target's connectionId must never be passed here.
@@ -247,12 +273,14 @@ async function transcribeWithModel(
     remoteMediaFetcher: fetchRemoteMedia,
     signal,
     runCodexAccounts: codexAccounts?.run,
+    strictAttempt,
   });
 
   if (codexAccounts) credentials = codexAccounts.lastAccount();
   const connectionId = (credentials as { connectionId?: string } | null)?.connectionId || undefined;
   const logModel = `${provider}/${resolvedModel}`;
 
+  const endpoint = strictAttempt ? "/v1/audio/transcriptions/strict-v1" : "/v1/audio/transcriptions";
   if (response?.ok) {
     await clearRecoveredProviderState(credentials);
     const usage = await peekBillingUsage(response);
@@ -274,7 +302,7 @@ async function transcribeWithModel(
         apiKeyName,
         startTime,
         requestId,
-        endpoint: "/v1/audio/transcriptions",
+        endpoint,
       },
       bill
     );
@@ -286,10 +314,13 @@ async function transcribeWithModel(
       latencyMs: Date.now() - startTime,
       requestId,
     });
+    if (strictAttempt && typeof usage.seconds === "number") {
+      response.headers.set("X-OmniRoute-STT-Duration-Seconds", String(usage.seconds));
+    }
     saveCallLog({
       id: requestId,
       method: "POST",
-      path: "/v1/audio/transcriptions",
+      path: endpoint,
       status: 200,
       model: logModel,
       provider,
@@ -301,14 +332,14 @@ async function transcribeWithModel(
       apiKeyId: apiKeyId || undefined,
       apiKeyName: apiKeyName || undefined,
     }).catch(() => {});
-  } else if (response) {
-    const errorText = await response
+  } else if (response && (!strictAttempt || strictAttempt.count === 1)) {
+    const errorText = strictAttempt ? "Strict STT upstream failure" : await response
       .clone()
       .text()
       .catch(() => "");
     saveCallLog({
       method: "POST",
-      path: "/v1/audio/transcriptions",
+      path: endpoint,
       status: response.status,
       model: logModel,
       provider,
@@ -368,7 +399,35 @@ async function transcribeWithAlias(
  * POST /v1/audio/transcriptions — transcribe audio files
  * OpenAI Whisper API compatible (multipart/form-data)
  */
-export async function POST(request) {
+export async function POST(request: Request) {
+  return postTranscription(request);
+}
+
+export async function handleStrictTranscription(request: Request): Promise<Response> {
+  const attempt: StrictSttAttempt = { count: 0 };
+  let response: Response;
+  try {
+    response = await postTranscription(request, attempt);
+  } catch {
+    response = errorResponse(request.signal.aborted ? 499 : 503, "Strict STT failed");
+  }
+  if (!response.ok) response.headers.set("X-OmniRoute-Cost-Status", "unknown");
+  response.headers.set("X-OmniRoute-STT-Duration-Status",
+    response.headers.has("X-OmniRoute-STT-Duration-Seconds") ? "known" : "unknown");
+  response.headers.set("X-OmniRoute-STT-Contract", "strict-v1");
+  response.headers.set("X-OmniRoute-STT-Attempts", String(attempt.count));
+  response.headers.set("X-OmniRoute-STT-Status",
+    response.ok ? "success" : attempt.count === 0 ? "rejected" :
+      attempt.upstreamStatus === undefined ? "unknown" : "failed");
+  if (attempt.provider) response.headers.set("X-OmniRoute-STT-Provider", attempt.provider);
+  if (attempt.model) response.headers.set("X-OmniRoute-STT-Model", attempt.model);
+  if (attempt.upstreamStatus !== undefined) {
+    response.headers.set("X-OmniRoute-STT-Upstream-Status", String(attempt.upstreamStatus));
+  }
+  return response;
+}
+
+async function postTranscription(request: Request, strictAttempt?: StrictSttAttempt) {
   let formData;
   try {
     formData = await request.formData();
@@ -383,10 +442,18 @@ export async function POST(request) {
     return errorResponse(HTTP_STATUS.BAD_REQUEST, "Missing model");
   }
   const modelStr = String(model);
+  if (strictAttempt && (
+    typeof model !== "string" || formData.getAll("model").length !== 1 ||
+    formData.getAll("file").length !== 1 || !(formData.get("file") instanceof Blob) ||
+    formData.has("url") || !resolveStrictTranscriptionModel(modelStr)
+  )) return errorResponse(400, "Strict STT requires one file and an exact supported provider/model");
 
   // Enforce API key policies (model restrictions + budget limits)
   const policy = await enforceApiKeyPolicy(request, modelStr);
   if (policy.rejection) return policy.rejection;
+  if (strictAttempt && (!policy.apiKey || !policy.apiKeyInfo?.id)) {
+    return errorResponse(401, "Strict STT requires an authenticated API key");
+  }
 
   // Forwarded into transcribeWithModel() (and combo fan-out below) so the
   // resulting call_logs row is attributable to the API key that made the
@@ -400,6 +467,21 @@ export async function POST(request) {
   const scope = await resolveKeyConnectionScope(policy.apiKeyInfo);
   if (scope.rejection) return scope.rejection;
   const { allowedConnections } = scope;
+  if (strictAttempt) {
+    if (request.signal.aborted) return errorResponse(499, "Strict STT cancelled");
+    const aliases = await getCombinedModelAliases();
+    if (
+      await getComboByName(modelStr) ||
+      Object.hasOwn(aliases, modelStr) ||
+      Object.keys(aliases).some((pattern) => /[*?]/.test(pattern) && wildcardMatch(modelStr, pattern))
+    ) {
+      return errorResponse(400, "Strict STT rejects aliases and combos");
+    }
+    return transcribeWithModel(
+      formData, modelStr, startTime, apiKeyId, apiKeyName, allowedConnections,
+      request.signal, strictAttempt
+    );
+  }
 
   // A bare name (no "/") may be a combo. /v1/models advertises combos, and chat and
   // embeddings both resolve them — resolving here too keeps the catalog honest and

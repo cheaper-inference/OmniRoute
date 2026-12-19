@@ -1931,6 +1931,33 @@ are forwarded. Limits: uploads above 25 MiB or decoded audio longer than 10 minu
 `413`; a conversion that runs longer than 60 s is killed and answers `504`. The API key is sent
 in the `x-goog-api-key` header only, never in the WebSocket URL.
 
+
+### Strict single-attempt transcription (opt-in)
+
+`POST /v1/audio/transcriptions/strict-v1` is intended for clients that need
+a predictable upstream-attempt boundary. The ordinary transcription endpoint
+keeps its existing routing and recovery behavior.
+
+Send one multipart file, the exact cataloged provider/model, and an authenticated
+OmniRoute API key. Initially this contract supports the direct synchronous Groq
+multipart adapter only. Unsupported providers, aliases, combos, remote media
+URLs, proxy-dependent connections and credentials requiring live quota preflight
+are rejected rather than silently falling back. API-key restrictions and
+connection scope remain enforced.
+
+The response carries `X-OmniRoute-STT-Contract: strict-v1`,
+`X-OmniRoute-STT-Attempts: 0|1`, and `X-OmniRoute-STT-Status`
+(`rejected`, `success`, `failed` or `unknown`). When known, the selected
+provider, model, observed upstream HTTP status and duration are reported in
+the corresponding `X-OmniRoute-STT-Provider`, `-Model`, `-Upstream-Status`,
+`-Duration-Status` and `-Duration-Seconds` headers (each with the full
+`X-OmniRoute-STT-` prefix). A counted attempt is not proof of receipt or billing.
+A failed or ambiguous result is not proof of zero cost. No redirect, retry,
+alternate account after dispatch, or alternate provider is attempted.
+An unsupported endpoint must not be retried through the ordinary route by
+clients that require the strict guarantee.
+
+
 ---
 
 ## Ollama Compatibility

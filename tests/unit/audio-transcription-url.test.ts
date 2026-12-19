@@ -270,3 +270,178 @@ test("resolveTranscriptionFileOrResponse maps failures to a sanitized error Resp
   assert.ok("file" in ok);
   assert.equal(ok.file.size, 10);
 });
+
+// STRICT STT SOCKET REGRESSION
+// The listener counts physical HTTP requests, not calls to a mocked fetch.
+test("strict STT transport sends at most one actual HTTP request per attempt", async () => {
+  const { createServer } = await import("node:http");
+  const { sendStrictSttMultipart } = await import("../../open-sse/utils/strictSttTransport.ts");
+  const calls: string[] = [];
+  let onReceived: (() => void) | undefined;
+  const server = createServer((req, res) => {
+    calls.push(req.url || "");
+    req.resume();
+    req.once("end", () => {
+      onReceived?.();
+      if (req.url === "/drop") {
+        req.socket.destroy();
+      } else if (req.url === "/abort") {
+        // Caller aborts after we have observed the request.
+      } else if (req.url === "/ok") {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end('{"text":"synthetic","duration":1}');
+      } else {
+        const status = Number(req.url?.slice(1)) || 500;
+        res.writeHead(status, { Location: "/ok" });
+        res.end("synthetic error");
+      }
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  const base = "http://127.0.0.1:" + address.port;
+  const body = new TextEncoder().encode("synthetic audio");
+  const headers = { "Content-Type": "application/octet-stream" };
+  try {
+    for (const [path, status] of [
+      ["/ok", 200], ["/302", 302], ["/307", 307], ["/308", 308],
+      ["/401", 401], ["/429", 429], ["/503", 503],
+    ] as const) {
+      const before = calls.length;
+      const attempt = { count: 0 as 0 | 1 };
+      const response = await sendStrictSttMultipart(base + path, headers, body, null, attempt);
+      assert.equal(response.status, status);
+      assert.equal(attempt.count, 1);
+      assert.deepEqual(calls.slice(before), [path]);
+      await assert.rejects(sendStrictSttMultipart(base + path, headers, body, null, attempt));
+      assert.deepEqual(calls.slice(before), [path]);
+    }
+    const beforeDrop = calls.length;
+    const drop = { count: 0 as 0 | 1 };
+    await assert.rejects(sendStrictSttMultipart(base + "/drop", headers, body, null, drop));
+    assert.equal(drop.count, 1);
+    assert.deepEqual(calls.slice(beforeDrop), ["/drop"]);
+
+    const controller = new AbortController();
+    const beforeAbort = calls.length;
+    const aborted = { count: 0 as 0 | 1 };
+    onReceived = () => controller.abort();
+    await assert.rejects(sendStrictSttMultipart(base + "/abort", headers, body, controller.signal, aborted));
+    assert.deepEqual(calls.slice(beforeAbort), ["/abort"]);
+    assert.equal(aborted.count, 1);
+    const notStarted = { count: 0 as 0 | 1 };
+    await assert.rejects(sendStrictSttMultipart(base + "/ok", headers, body, controller.signal, notStarted));
+    assert.equal(notStarted.count, 0);
+    assert.deepEqual(calls.slice(beforeAbort), ["/abort"]);
+  } finally {
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+test("strict STT route binds exact model and API-key connection scope; no second socket on failure", async () => {
+  const { createServer } = await import("node:http");
+  const { useDecollidedMigrationsDir } = await import("./helpers/decollidedMigrationsDir.ts");
+  useDecollidedMigrationsDir();
+  process.env.API_KEY_SECRET ||= "strict-stt-synthetic-test-secret";
+  const { AUDIO_TRANSCRIPTION_PROVIDERS } = await import("../../open-sse/config/audioRegistry.ts");
+  const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
+  const { createApiKey } = await import("../../src/lib/db/apiKeys.ts");
+  const { setModelAlias } = await import("../../src/lib/db/models/aliases.ts");
+  const { createCombo } = await import("../../src/lib/db/combos.ts");
+  const { POST } = await import("../../src/app/api/v1/audio/transcriptions/strict-v1/route.ts");
+  const groq = AUDIO_TRANSCRIPTION_PROVIDERS.groq;
+  const model = groq.id + "/" + groq.models[1].id;
+  const calls: { auth: string | undefined; body: string }[] = [];
+  let status = 200;
+  const server = createServer(async (req, res) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) chunks.push(chunk);
+    calls.push({ auth: req.headers.authorization, body: Buffer.concat(chunks).toString() });
+    res.writeHead(status, { "Content-Type": "application/json", Location: "/other" });
+    res.end(JSON.stringify({ text: "synthetic", duration: 1 }));
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  const oldUrl = groq.baseUrl;
+  const oldFetch = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error("Unexpected fetch in strict STT fixture"); };
+  groq.baseUrl = "http://127.0.0.1:" + address.port + "/stt";
+  const seed = (name: string) => createProviderConnection({
+    provider: groq.id, authType: "apikey", name, apiKey: name,
+    isActive: true, testStatus: "active", providerSpecificData: {},
+  });
+  try {
+    const other = await seed("synthetic-other");
+    const allowed = await seed("synthetic-allowed");
+    const key = await createApiKey("strict-scoped", "machine-strict", [], { allowedConnections: [allowed.id] });
+    const deny = await createApiKey("strict-disjoint", "machine-strict", [], {
+      allowedConnections: ["00000000-0000-4000-8000-00000000dead"],
+    });
+    const blockedModel = await createApiKey("strict-model-denied", "machine-strict", [], {
+      modelAccessMode: "restricted",
+      allowedModels: ["openai/only"],
+      allowedConnections: [other.id],
+    });
+    const make = (name: string, token?: string, url = false) => {
+      const fd = new FormData();
+      fd.set("model", name);
+      fd.set("file", new Blob(["synthetic audio"], { type: "audio/ogg" }), "voice.ogg");
+      if (url) fd.set("url", REMOTE_AUDIO_URL);
+      return new Request("http://localhost/v1/audio/transcriptions/strict-v1", {
+        method: "POST",
+        headers: token ? { Authorization: "Bearer " + token } : {},
+        body: fd,
+      });
+    };
+    for (const upstreamStatus of [200, 202, 307, 308, 401, 429, 503]) {
+      status = upstreamStatus;
+      const before = calls.length;
+      const result = await POST(make(model, key.key));
+      assert.equal(result.headers.get("X-OmniRoute-STT-Contract"), "strict-v1");
+      assert.equal(result.headers.get("X-OmniRoute-STT-Attempts"), "1", await result.clone().text());
+      assert.equal(result.headers.get("X-OmniRoute-STT-Upstream-Status"), String(upstreamStatus));
+      assert.equal(result.headers.get("X-OmniRoute-STT-Provider"), groq.id);
+      assert.equal(result.headers.get("X-OmniRoute-STT-Model"), groq.models[1].id);
+      assert.equal(result.ok, upstreamStatus === 200);
+      assert.equal(calls.length, before + 1);
+      assert.equal(calls[before].auth, "Bearer synthetic-allowed");
+      assert.ok(calls[before].body.includes(groq.models[1].id));
+      if (result.ok) {
+        assert.equal(result.headers.get("X-OmniRoute-STT-Duration-Seconds"), "1");
+        assert.equal((await result.json()).text, "synthetic");
+      } else {
+        assert.equal(result.headers.get("X-OmniRoute-Cost-Status"), "unknown");
+        assert.doesNotMatch(await result.text(), /synthetic audio|synthetic-allowed/);
+      }
+    }
+    const before = calls.length;
+    await setModelAlias("strict-alias", model);
+    await createCombo({
+      name: "strict-combo", strategy: "priority",
+      models: [{ provider: groq.id, model: groq.models[1].id }],
+    });
+    for (const request of [
+      make(model), make(model, "invalid"), make(model, deny.key), make(model, blockedModel.key),
+      make("strict-alias", key.key), make("strict-combo", key.key),
+      make(groq.id + "/unknown", key.key), make("deepgram/nova-3", key.key),
+      make(model, key.key, true),
+    ]) {
+      const result = await POST(request);
+      assert.equal(result.ok, false);
+      assert.equal(result.headers.get("X-OmniRoute-STT-Attempts"), "0");
+      assert.equal(calls.length, before);
+    }
+    await setModelAlias(model, groq.id + "/" + groq.models[0].id);
+    const shadowed = await POST(make(model, key.key));
+    assert.equal(shadowed.headers.get("X-OmniRoute-STT-Attempts"), "0");
+    assert.equal(calls.length, before);
+  } finally {
+    groq.baseUrl = oldUrl;
+    globalThis.fetch = oldFetch;
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});

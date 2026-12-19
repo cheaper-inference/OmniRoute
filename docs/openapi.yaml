@@ -2112,6 +2112,51 @@ paths:
             transcription cost is computed per second when pricing is available,
             otherwise `0` (fail-open).
 
+  /api/v1/audio/transcriptions/strict-v1:
+    post:
+      tags: [Audio]
+      summary: Transcribe audio with a single upstream attempt
+      description: >-
+        Opt-in strict transcription. Requires an authenticated API key,
+        an exact supported provider/model and one multipart file. No aliases,
+        combos, remote URLs, redirects or fallback. Initially supports the
+        direct synchronous Groq adapter. Ordinary transcription is unchanged.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, model]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                model:
+                  type: string
+      responses:
+        "200":
+          description: Successful transcription with strict attempt attestation.
+          headers:
+            X-OmniRoute-STT-Contract:
+              schema:
+                type: string
+                enum: [strict-v1]
+            X-OmniRoute-STT-Attempts:
+              schema:
+                type: integer
+                enum: [0, 1]
+            X-OmniRoute-STT-Status:
+              schema:
+                type: string
+                enum: [success]
+        default:
+          description: >-
+            Rejected, failed or unknown outcome. If supplied, strict attempt
+            headers distinguish zero dispatches from a possibly billed attempt.
+
   /api/v1/moderations:
     post:
       tags: [Moderations]
