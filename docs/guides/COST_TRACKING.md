@@ -50,8 +50,8 @@ in this order of precedence (**highest first**):
    (the `pricing` namespace).
 2. **models.dev sync** — pricing fetched from `https://models.dev/api.json`
    (the `models_dev_pricing` namespace).
-3. **LiteLLM sync** — prices fetched from LiteLLM's public
-   `model_prices_and_context_window.json` (the `pricing_synced` namespace).
+3. **External sync** reads LiteLLM's public `model_prices_and_context_window.json`
+   or Cheaper Inference's public catalog into the `pricing_synced` namespace.
 4. **Hardcoded defaults** — rates shipped in
    [`src/shared/constants/pricing/`](../../src/shared/constants/pricing/).
 
@@ -62,16 +62,37 @@ jobs run at the same time. `GET /api/pricing?includeSources=1` returns
 `pricing` and `sourceMap`, whose per-model labels (`user`, `modelsDev`,
 `litellm`, `default`) identify the highest-priority layer containing that model.
 
-**LiteLLM sync** is opt-in, disabled by default. Its environment variables
+**External sync** is opt-in, disabled by default. Its environment variables
 (see [`.env.example`](../../.env.example)) are:
 
 | Env var                 | Default   | Purpose                                                                     |
 | ----------------------- | --------- | --------------------------------------------------------------------------- |
-| `PRICING_SYNC_ENABLED`  | `false`   | Enable background LiteLLM pricing sync.                                     |
+| `PRICING_SYNC_ENABLED`  | `false`   | Enable background pricing sync.                                             |
 | `PRICING_SYNC_INTERVAL` | `86400`   | Sync interval in seconds (daily).                                           |
-| `PRICING_SYNC_SOURCES`  | `litellm` | Source selection for this sync only; currently only `litellm` is supported. |
+| `PRICING_SYNC_SOURCES`  | `litellm` | Comma-separated sources. Choose `litellm`, `cheaperinference`, or both.      |
 
-**models.dev sync** is separate from the LiteLLM sync and is also disabled
+For hourly Cheaper Inference quotes alongside LiteLLM, set these variables
+on the OmniRoute server and restart it.
+
+```dotenv
+PRICING_SYNC_ENABLED=true
+PRICING_SYNC_SOURCES=litellm,cheaperinference
+PRICING_SYNC_INTERVAL=3600
+```
+
+To preview a single refresh, send `{"sources":["cheaperinference"],"dryRun":true}`
+to `POST /api/pricing/sync` with management authentication. A refresh of either
+source preserves the other source's prices. If a source fails, returns no prices, or drops below
+half its stored model count, the sync keeps the previous prices.
+
+Cheaper Inference quotes come from [its public catalog](https://api.cheaperinference.com/public/models)
+without an inference key. OmniRoute stores them under `cinf`. The API's
+`sourceMap` keeps the existing `litellm` label for this shared external layer.
+Prices cover input, output, cache, unconditional long-context tiers and supported
+media units. Per-account terms, conditional premiums and resolution-specific
+prices can change the final bill. Sync affects future estimates only.
+
+**models.dev sync** is separate from external sync and is also disabled
 by default. Enable it in Settings (models.dev sync) or use these variables:
 
 | Env var                    | Default   | Purpose                                                                                                                     |
@@ -80,7 +101,7 @@ by default. Enable it in Settings (models.dev sync) or use these variables:
 | `MODELS_DEV_SYNC_INTERVAL` | `86400`   | Default models.dev sync interval in seconds (daily).                                                                        |
 
 `PRICING_SYNC_SOURCES` does **not** enable models.dev; it controls only
-the LiteLLM sync. Deleting a user override does not clear either synced namespace; the next
+external sync. Deleting a user override does not clear either synced namespace; the next
 available pricing layer becomes effective. For an unpriced model, check both
 sync settings and the `sourceMap` before adding a manual override.
 
@@ -258,14 +279,14 @@ noted.
 
 | Method   | Endpoint                | Purpose                                                                                                                        |
 | -------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `GET`    | `/api/pricing`          | Merged four-layer pricing (user, models.dev, LiteLLM, defaults). `?includeSources=1` returns `pricing` + `sourceMap`.          |
+| `GET`    | `/api/pricing`          | Merged four-layer pricing (user, models.dev, external, defaults). `?includeSources=1` returns `pricing` + `sourceMap`.       |
 | `PATCH`  | `/api/pricing`          | Override pricing for `{ provider: { model: { input, output, cached, … } } }`.                                                  |
-| `DELETE` | `/api/pricing`          | Remove user price overrides (optionally scoped by `?provider=&model=`); synced rates or built-in defaults remain as fallbacks. |
+| `DELETE` | `/api/pricing`          | Remove user price overrides (optionally scoped by `?provider=&model=`); synced rates or built-in defaults remain as fallbacks.|
 | `GET`    | `/api/pricing/defaults` | Show default per-1M fallback rates.                                                                                            |
 | `GET`    | `/api/pricing/models`   | Pricing keyed by model.                                                                                                        |
-| `POST`   | `/api/pricing/sync`     | Trigger a manual sync from external sources (LiteLLM).                                                                         |
-| `GET`    | `/api/pricing/sync`     | Current sync status.                                                                                                           |
-| `DELETE` | `/api/pricing/sync`     | Clear LiteLLM-synced pricing only (`pricing_synced`); models.dev data is separate.                                             |
+| `POST`   | `/api/pricing/sync`     | Refresh LiteLLM, Cheaper Inference, or both.                                                                                 |
+| `GET`    | `/api/pricing/sync`     | Current sync status.                                                                                                         |
+| `DELETE` | `/api/pricing/sync`     | Clear external prices (`pricing_synced`). The models.dev data is separate.                                                   |
 
 ### Other cost-relevant endpoints
 
