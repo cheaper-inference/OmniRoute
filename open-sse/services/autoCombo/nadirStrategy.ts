@@ -25,6 +25,7 @@
  * Config: combo `config.nadir = { apiKey, baseUrl, timeoutMs }`, with
  * `OMNIROUTE_NADIR_API_KEY` / `OMNIROUTE_NADIR_BASE_URL` as env fallbacks.
  */
+import { opaqueTokenFingerprint } from "../../utils/opaqueTokenFingerprint.ts";
 import type { ProviderCandidate } from "./scoring.ts";
 import type { RouterStrategy, RoutingContext, RoutingDecision } from "./routerStrategy.ts";
 
@@ -79,6 +80,30 @@ class NadirHttpError extends Error {
   }
 }
 
+/** Read the body as text; on timeout cancel the stream so it does not stay pending. */
+async function readBodyWithin(response: Response, timeoutMs: number): Promise<string> {
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("error body read timed out")), timeoutMs);
+  });
+  let text = "";
+  try {
+    for (;;) {
+      const { done, value } = await Promise.race([reader.read(), timeout]);
+      if (done) return text + decoder.decode();
+      text += decoder.decode(value, { stream: true });
+    }
+  } catch (err) {
+    reader.cancel().catch(() => {});
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * `HTTP <status>` plus Nadir's error code and message when the body carries
  * them (`{"detail": {"error", "message"}}` or `{"error": ...}`), so the
@@ -86,17 +111,8 @@ class NadirHttpError extends Error {
  */
 async function describeHttpError(response: Response): Promise<string> {
   let detail = "";
-  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const body: unknown = await Promise.race([
-      response.json(),
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(
-          () => reject(new Error("error body read timed out")),
-          ERROR_BODY_READ_TIMEOUT_MS
-        );
-      }),
-    ]);
+    const body: unknown = JSON.parse(await readBodyWithin(response, ERROR_BODY_READ_TIMEOUT_MS));
     const record = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
     const inner = record.detail ?? record.error ?? body;
     const fields =
@@ -111,8 +127,6 @@ async function describeHttpError(response: Response): Promise<string> {
     detail = [code, message].filter(Boolean).join(": ");
   } catch {
     // Non-JSON or stalled body: the status alone.
-  } finally {
-    clearTimeout(timer);
   }
   const head = `HTTP ${response.status}`;
   return detail ? `${head} ${detail.slice(0, MAX_ERROR_DETAIL_CHARS)}` : head;
@@ -124,6 +138,19 @@ export const NADIR_MAX_PROMPT_CHARS = 16_000;
 
 function readString(value: unknown): string | undefined {
   return typeof value === "string" && value.trim().length > 0 ? value.trim() : undefined;
+}
+
+function resolveNadirApiKey(context: RoutingContext): string | undefined {
+  return readString(context.nadir?.apiKey) ?? readString(process.env.OMNIROUTE_NADIR_API_KEY);
+}
+
+/**
+ * An account error (401/402/403) belongs to one credential: key the cooldown by the base URL
+ * plus an opaque fingerprint of the key, so one key's empty balance does not cool down another
+ * key on the same Nadir URL. The raw key never becomes a map key or reaches a log.
+ */
+function nadirCooldownKey(baseUrl: string, apiKey: string | undefined): string {
+  return apiKey ? `${baseUrl}#${opaqueTokenFingerprint(apiKey, { length: 16 })}` : baseUrl;
 }
 
 /** Parse the combo's `config.nadir` block; anything that is not an object yields `undefined`. */
@@ -244,21 +271,23 @@ export class NadirStrategyImpl implements RouterStrategy {
     if (!baseUrl) {
       return this.fallbackDecision(candidates, context, `invalid baseUrl ${configuredBaseUrl}`);
     }
-    if ((this.cooldownUntil.get(baseUrl) ?? 0) > this.now()) {
+    const apiKey = resolveNadirApiKey(context);
+    const cooldownKey = nadirCooldownKey(baseUrl, apiKey);
+    if ((this.cooldownUntil.get(cooldownKey) ?? 0) > this.now()) {
       return this.fallbackDecision(candidates, context, "cooling down after a failed call");
     }
 
     let data: BucketResponse;
     try {
-      data = await this.requestDecision(baseUrl, prompt, candidates, context);
+      data = await this.requestDecision(baseUrl, apiKey, prompt, candidates, context);
     } catch (err) {
       const cooldownMs =
         err instanceof NadirHttpError && ACCOUNT_ERROR_STATUSES.has(err.status)
           ? NADIR_ACCOUNT_COOLDOWN_MS
           : NADIR_FAILURE_COOLDOWN_MS;
       // Concurrent failures: a later 503 must not shorten an active 402 cooldown.
-      const until = Math.max(this.cooldownUntil.get(baseUrl) ?? 0, this.now() + cooldownMs);
-      this.cooldownUntil.set(baseUrl, until);
+      const until = Math.max(this.cooldownUntil.get(cooldownKey) ?? 0, this.now() + cooldownMs);
+      this.cooldownUntil.set(cooldownKey, until);
       const message = err instanceof Error ? err.message : String(err);
       console.warn(
         `[NadirStrategy] decision call failed (${message}); using '${this.fallback.name}' for the next ${cooldownMs / 1000}s`
@@ -271,12 +300,11 @@ export class NadirStrategyImpl implements RouterStrategy {
 
   private async requestDecision(
     baseUrl: string,
+    apiKey: string | undefined,
     prompt: string,
     candidates: ProviderCandidate[],
     context: RoutingContext
   ): Promise<BucketResponse> {
-    const apiKey =
-      readString(context.nadir?.apiKey) ?? readString(process.env.OMNIROUTE_NADIR_API_KEY);
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (apiKey) headers["X-API-Key"] = apiKey;
     const menu = [...new Set(candidates.map((c) => c.model))].slice(0, MAX_MENU_ITEMS);

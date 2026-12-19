@@ -427,3 +427,50 @@ test("nadir — a stalled error body falls back on the status", async (t) => {
   const decision = await pending;
   assert.match(decision.reason, /call failed: HTTP 503\)/);
 });
+
+test("nadir — a 402 for one API key does not cool down another key on the same base URL", async (t) => {
+  t.mock.method(console, "warn", () => {});
+  const { calls, transport } = recordingTransport((call) =>
+    call.init.headers["X-API-Key"] === "key-empty"
+      ? json({ detail: { error: "balance_empty", message: "Top up" } }, 402)
+      : json({ selected_model: "claude-opus-5", bucket: "complex", confidence: 0.9 })
+  );
+  const strategy = nadir(transport, () => 1_000_000);
+  const empty = { ...ctx, nadir: { apiKey: "key-empty" } };
+  const funded = { ...ctx, nadir: { apiKey: "key-funded" } };
+
+  const first = await strategy.selectAsync(pool, empty);
+  assert.match(first.reason, /call failed: HTTP 402 balance_empty/);
+
+  const other = await strategy.selectAsync(pool, funded);
+  assert.equal(calls.length, 2, "the funded key must still reach Nadir");
+  assert.equal(other.strategy, "nadir");
+  assert.equal(other.model, "claude-opus-5");
+
+  const again = await strategy.selectAsync(pool, empty);
+  assert.equal(calls.length, 2, "the key that got the 402 stays in its cooldown");
+  assert.match(again.reason, /cooling down/);
+});
+
+test("nadir — a stalled error body is cancelled when the read times out", async (t) => {
+  t.mock.method(console, "warn", () => {});
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let cancelled = false;
+  const stalled = async () =>
+    new Response(
+      new ReadableStream({
+        start() {},
+        cancel() {
+          cancelled = true;
+        },
+      }),
+      { status: 503, headers: { "Content-Type": "application/json" } }
+    );
+  const pending = nadir(stalled).selectAsync(pool, ctx);
+  await new Promise((resolve) => setImmediate(resolve));
+  t.mock.timers.tick(2_000);
+  const decision = await pending;
+  assert.match(decision.reason, /call failed: HTTP 503\)/);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(cancelled, true, "the stalled body must not stay pending after the fallback");
+});
