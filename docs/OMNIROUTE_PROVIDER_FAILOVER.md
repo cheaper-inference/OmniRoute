@@ -22,7 +22,7 @@ A model id without a `provider/` prefix goes to the model's own vendor where Omn
 
 - An id in OpenAI's catalog, such as `gpt-5.5`, goes to OpenAI even when you have no OpenAI connection. The exception is Codex. With a Codex connection active, Codex CLI's default models, such as `gpt-5.5`, go to Codex even when OpenAI is also connected, and other ids both catalogs share go to Codex when OpenAI is not connected.
 - Claude Code gets bare `claude-*` ids only when you turn on the **Claude Code default** toggle on the Claude Code provider page. It is off by default.
-- Claude Code's hyphenated ids, such as `claude-sonnet-4-6`, also match the dotted form other catalogs use (`claude-sonnet-4.6`). If one active provider serves the dotted form, it gets the request. If several do and Anthropic is one of them, Anthropic gets it. Otherwise the id is ambiguous and needs a prefix.
+- Claude Code's hyphenated ids, such as `claude-sonnet-4-6`, also match the dotted form other catalogs use (`claude-sonnet-4.6`). If one active provider serves the dotted form, it gets the request. If several do and Anthropic is one of them, Anthropic gets it. Otherwise the provider you connected first gets it, and the others become failover targets. With none active, the id is ambiguous and needs a prefix.
 - When no rule applies, the first active provider in catalog order serves the id: the order of OmniRoute's built-in model catalog, then providers whose synced model list has the id. The other active providers that serve it become failover targets (see above). With several candidates and none active, the request fails as ambiguous.
 - A `provider/model` prefix always wins.
 
