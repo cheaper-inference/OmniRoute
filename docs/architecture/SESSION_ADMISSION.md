@@ -34,12 +34,45 @@ is filtered, credential selection returns a short `allRateLimited` capacity resu
 retryable busy response instead of `provider_not_configured`, and a combo target falls
 through to its next leg. It does not silently fall back to an over-threshold account.
 
+## Configured combo accounts (opt-in)
+
+By default, a combo step with a configured `connectionId` remains an explicit pin.
+To apply the account's new-session threshold to such steps, set
+`config.respectPinnedSessionAdmission` to `true` on the saved combo. For example,
+replace the two illustrative connection IDs with configured account IDs:
+
+```json
+{
+  "name": "account-priority",
+  "strategy": "priority",
+  "models": [
+    { "model": "openai/gpt-4.1", "connectionId": "connection-a" },
+    { "model": "openai/gpt-4.1", "connectionId": "connection-b" }
+  ],
+  "config": { "respectPinnedSessionAdmission": true }
+}
+```
+
+If A has a new-session threshold of 1 and a hard cap of 3, an idle A accepts
+a fresh session, but at one running request a fresh session skips A and tries B.
+A live account-affinity or combo-stickiness binding may continue on A below its
+hard cap. Each step still targets its configured account and honors connection
+allowlists; the threshold does not turn a pinned step into a provider-wide pool.
+If the combo fails after a pinned account's admission refusal, it does not try
+the global fallback model outside that combo. The threshold is checked again
+at dispatch rather than reusing preflight credentials.
+
+The option is a per-combo JSON boolean, not a global routing default. Omit it or
+set it to `false` to keep existing pin behavior. An account with no positive
+new-session threshold has no new-session admission limit. Dynamic per-account
+combo expansion already respects the threshold without this option.
+
 ## Scope and concurrency limitations
 
-Requests carrying an explicit `forcedConnectionId` or managed lease options retain
+Explicit request-header pins, configured combo pins without the opt-in, and managed lease options retain
 their existing targeting, affinity-override, and lease claim semantics. This includes
 requests whose force is released by existing cooldown/retry logic. The advisory
-threshold does not reinterpret an explicit target as automatic routing. These paths
+threshold does not reinterpret these explicit targets as automatic routing. These paths
 still use the hard executor gate, quotas, model gates, and lease fencing.
 
 The observation and dispatch are not atomic. Concurrent selections can observe the

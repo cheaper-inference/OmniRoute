@@ -123,13 +123,13 @@ function buildExecutionKey(path: string[], stepId: string): string {
 
 function normalizeRuntimeStep(
   entry: unknown,
-  comboName: string,
+  combo: ComboLike,
   index: number,
   allCombos: ComboCollectionLike,
   path: string[] = []
 ): ComboRuntimeStep | null {
   const step = normalizeComboStep(entry, {
-    comboName,
+    comboName: combo.name,
     index,
     allCombos,
   });
@@ -151,6 +151,16 @@ function normalizeRuntimeStep(
     };
   }
 
+  return normalizeRuntimeModelStep(step, combo, executionKey, weight, label);
+}
+
+function normalizeRuntimeModelStep(
+  step: Exclude<NonNullable<ReturnType<typeof normalizeComboStep>>, { kind: "combo-ref" }>,
+  combo: ComboLike,
+  executionKey: string,
+  weight: number,
+  label: string | null
+): ResolvedComboTarget | null {
   const modelStr = getComboModelString(step);
   if (!modelStr) return null;
 
@@ -165,6 +175,9 @@ function normalizeRuntimeStep(
     provider: getTargetProvider(modelStr, step.providerId),
     providerId: step.providerId || null,
     connectionId,
+    ...(connectionId && combo.config?.respectPinnedSessionAdmission === true
+      ? { pinnedSessionAdmission: true }
+      : {}),
     // #3266: a per-step account allowlist scopes round-robin/weighted selection
     // to a subset of the provider's connections. This is the second writer of
     // `allowedConnectionIds` (tag routing is the first); both feed the existing
@@ -205,7 +218,7 @@ function getTopLevelRuntimeSteps(
   path: string[] = []
 ): ComboRuntimeStep[] {
   return (combo.models || [])
-    .map((entry, index) => normalizeRuntimeStep(entry, combo.name, index, allCombos, path))
+    .map((entry, index) => normalizeRuntimeStep(entry, combo, index, allCombos, path))
     .filter((entry): entry is ComboRuntimeStep => entry !== null);
 }
 
@@ -332,7 +345,7 @@ export function resolveNestedComboTargets(
   maxDepth: number = MAX_COMBO_DEPTH
 ): ResolvedComboTarget[] {
   const directTargets = (combo.models || [])
-    .map((entry, index) => normalizeRuntimeStep(entry, combo.name, index, null, path))
+    .map((entry, index) => normalizeRuntimeStep(entry, combo, index, null, path))
     .filter((entry): entry is ResolvedComboTarget => entry?.kind === "model");
 
   if (depth > maxDepth) return directTargets;

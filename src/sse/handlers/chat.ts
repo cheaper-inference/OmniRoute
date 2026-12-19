@@ -7,8 +7,9 @@ import { resolveChatRequestBody } from "./requestBody";
 import { getComboCredentialAvailability } from "./comboCredentialAvailability.ts";
 import {
   comboDispatchConnectionOptions,
-  comboExpandedConnectionOption,
+  comboConnectionAdmissionOptions,
   comboTargetConnectionOptions,
+  pinnedAdmissionPreflightTarget,
 } from "../services/freshSessionAdmission";
 import * as chatAdmission from "./chatAdmission.ts";
 import { buildClientRawRequest, resolveDispatchClientRawRequest } from "./chat/clientRawRequest.ts";
@@ -454,6 +455,8 @@ type ComboAvailabilityTarget = {
   ignoreCachedQuotaExhaustion?: boolean;
   connectionId?: string | null;
   expandedConnection?: boolean;
+  pinnedSessionAdmission?: boolean;
+  stickyConnection?: boolean;
   allowedConnectionIds?: string[] | null;
   executionKey?: string | null;
   providerId?: string | null;
@@ -1293,6 +1296,10 @@ async function handleAdmittedChat(
     // Pre-check function used by combo routing. A live-test marker may skip
     // availability only after target authorization succeeds.
     const comboPreselectedCredentials = new Map<string, any>();
+    let pinnedSessionAdmissionBlocked = false;
+    const notePinnedSessionAdmissionBlocked = () => {
+      pinnedSessionAdmissionBlocked = true;
+    };
     const getComboCredentialCacheKey = (
       modelString: string,
       target?: { connectionId?: string | null; executionKey?: string | null }
@@ -1317,8 +1324,39 @@ async function handleAdmittedChat(
       (settings || {}) as AffinityPinSettings
     );
     const affinityBindingPending = Boolean(sessionAffinityKey && affinityTtlMs > 0);
+    const evaluateComboCredentials = (
+      creds: Awaited<ReturnType<typeof getProviderCredentialsWithQuotaPreflight>>,
+      modelString: string,
+      target: ComboAvailabilityTarget | undefined,
+      recordState: boolean
+    ) => {
+      if (
+        recordState &&
+        creds &&
+        "pinnedSessionAdmissionBlocked" in creds &&
+        creds.pinnedSessionAdmissionBlocked
+      )
+        notePinnedSessionAdmissionBlocked();
+      const availability = getComboCredentialAvailability(creds);
+      if (availability !== true) return availability;
+      // OAuth selection must happen atomically with occupancy reservation in the
+      // actual dispatch. Availability preflight may finish well before a combo
+      // target runs, so caching OAuth credentials here would reintroduce a race.
+      // Affinity must likewise bind at dispatch, and opted-in configured pins
+      // re-select because their running counts may have changed since preflight.
+      if (
+        canCacheComboCredentials(
+          creds,
+          affinityBindingPending || target?.pinnedSessionAdmission === true
+        )
+      )
+        comboPreselectedCredentials.set(getComboCredentialCacheKey(modelString, target), creds);
+      return true;
+    };
     // An owned Muse session continues on its owner: not a fresh admission (#22553).
-    const museAdmissionTarget = <T extends { expandedConnection?: boolean }>(
+    const museAdmissionTarget = <
+      T extends { expandedConnection?: boolean; pinnedSessionAdmission?: boolean },
+    >(
       target: T | null | undefined,
       provider: string
     ) =>
@@ -1394,23 +1432,17 @@ async function handleAdmittedChat(
           preferredConnectionIds: apiKeyInfo?.preferredConnections ?? null,
           ...(target?.allowRateLimitedConnection ? { allowRateLimitedConnections: true } : {}),
           ...cachedQuotaRecoveryOption(target),
-          ...comboTargetConnectionOptions(await museAdmissionTarget(target, provider)),
+          ...comboTargetConnectionOptions(
+            await museAdmissionTarget(
+              pinnedAdmissionPreflightTarget(target, modelString, combo, settings, body),
+              provider
+            )
+          ),
           ...(bypassProviderQuotaPolicy ? { bypassQuotaPolicy: true } : {}),
           ...(managedLease ? { lease: credentialLease(managedLease) } : {}),
         }
       );
-      const availability = getComboCredentialAvailability(creds);
-      if (availability !== true) return availability;
-
-      // OAuth selection must happen atomically with occupancy reservation in the
-      // actual dispatch. Availability preflight may finish well before a combo
-      // target runs, so caching OAuth credentials here would reintroduce a race.
-      // The preflight also selects with affinityReadOnly, so with session affinity
-      // on it never created or refreshed the binding: dispatch must re-select so
-      // the account that actually serves the request is the one bound.
-      if (canCacheComboCredentials(creds, affinityBindingPending))
-        comboPreselectedCredentials.set(getComboCredentialCacheKey(modelString, target), creds);
-      return true;
+      return evaluateComboCredentials(creds, modelString, target, recordState);
     };
 
     const relayConfig =
@@ -1497,6 +1529,8 @@ async function handleAdmittedChat(
             ),
             isVirtualAutoCombo,
             ...comboDispatchConnectionOptions(target),
+            notePinnedSessionAdmissionBlocked:
+              trafficTypeOf(target) === "shadow" ? undefined : notePinnedSessionAdmissionBlocked,
             allowedConnectionIds: target?.allowedConnectionIds ?? null,
             emptyTurnConnectionId: target?.emptyTurnConnectionId ?? null,
             comboStepId: target?.stepId || null,
@@ -1569,9 +1603,11 @@ async function handleAdmittedChat(
     // ── Global Fallback Provider (#689) ────────────────────────────────────
     // If combo exhausted all models, try the global fallback before giving up. A local pressure
     // shed did not exhaust anything: the fallback would only be shed again, with retries.
+    // An opted-in pin's capacity refusal must not escape the configured combo pool.
     if (
       !response.ok &&
       [502, 503].includes(response.status) &&
+      !pinnedSessionAdmissionBlocked &&
       !isMarkedLocalProcessPressureResponse(response) &&
       typeof (settings as any)?.globalFallbackModel === "string" &&
       (settings as any).globalFallbackModel.trim()
@@ -1850,6 +1886,8 @@ async function handleSingleModelChat(
     forcedConnectionId?: string | null;
     /** forcedConnectionId came from a combo's per-account expansion, not an explicit pin. */
     comboExpandedConnection?: boolean;
+    comboPinnedSessionAdmission?: boolean;
+    notePinnedSessionAdmissionBlocked?: () => void;
     /** The combo's session stickiness bound this conversation to forcedConnectionId. */
     comboStickyConnection?: boolean;
     allowedConnectionIds?: string[] | null;
@@ -2299,9 +2337,10 @@ async function handleSingleModelChat(
   });
   if (museOwner instanceof Response) return museOwner;
   // An owned Muse session continues on its owner and cannot move: not a fresh session.
-  const comboAdmissionOption = comboExpandedConnectionOption({
+  const comboAdmissionOption = comboConnectionAdmissionOptions({
     connectionId: museOwner ? null : forcedConnectionId,
     expandedConnection: runtimeOptions.comboExpandedConnection,
+    pinnedSessionAdmission: runtimeOptions.comboPinnedSessionAdmission,
     stickyConnection: runtimeOptions.comboStickyConnection,
   });
 
@@ -2389,6 +2428,8 @@ async function handleSingleModelChat(
         credentials = await selectCredentials(excludedConnectionIds);
       }
       preselectedCredentials = null;
+      if (credentials?.pinnedSessionAdmissionBlocked)
+        runtimeOptions.notePinnedSessionAdmissionBlocked?.();
       const museUnavailable = museOwner && muse.museOwnerUnavailable(museOwner, credentials);
       if (museUnavailable) return museUnavailable;
 

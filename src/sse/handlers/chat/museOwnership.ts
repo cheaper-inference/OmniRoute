@@ -133,13 +133,18 @@ export async function museSessionIsOwned(args: {
  * owner and cannot move, so the combo's per-account expansion is not a fresh admission
  * (#22553). Other providers and not-yet-owned sessions keep the target unchanged.
  */
-export async function museAdmissionTarget<T extends { expandedConnection?: boolean }>(
+export async function museAdmissionTarget<
+  T extends { expandedConnection?: boolean; pinnedSessionAdmission?: boolean },
+>(
   target: T | null | undefined,
   provider: string,
   args: { body: Record<string, unknown>; headers: unknown; apiKeyId: string | null }
 ): Promise<T | null | undefined> {
-  if (provider !== "muse-code" || target?.expandedConnection !== true) return target;
-  return (await museSessionIsOwned(args)) ? { ...target, expandedConnection: false } : target;
+  if (provider !== "muse-code" || !target) return target;
+  if (target.expandedConnection !== true && target.pinnedSessionAdmission !== true) return target;
+  return (await museSessionIsOwned(args))
+    ? { ...target, expandedConnection: false, pinnedSessionAdmission: false }
+    : target;
 }
 
 /**

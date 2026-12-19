@@ -1166,7 +1166,11 @@ function skipFullAccounts(
   const open = connections.filter((connection) => {
     const fields = buildConnectionConcurrencyFields(connection);
     if (hasAccountQueue(provider)) {
-      fields.maxConcurrent = configuredQueuedAccountCap(provider, fields.maxConcurrent, providerDefault);
+      fields.maxConcurrent = configuredQueuedAccountCap(
+        provider,
+        fields.maxConcurrent,
+        providerDefault
+      );
     }
     const cap = resolveConnectionConcurrencyCap(
       resolveAccountSemaphoreMaxConcurrency(fields, isRateLimitEnabled(connection.id), provider),
@@ -1231,6 +1235,13 @@ export async function getProviderCredentials(
   requestedModel: string | null = null,
   options: CredentialSelectionOptions = {}
 ) {
+  // The opt-in changes admission, not the configured step's account identity.
+  // Even a broader explicit allowlist must not permit affinity or quota fallback
+  // to retarget the step to a sibling. Managed leases retain their own policy.
+  if (options.comboPinnedSessionAdmission && !options.lease && options.forcedConnectionId) {
+    if (allowedConnections && !allowedConnections.includes(options.forcedConnectionId)) return null;
+    allowedConnections = [options.forcedConnectionId];
+  }
   if (isMicrosoftDesignerWebRetiredProviderId(provider)) {
     invalidateManagedLease(options, "AUTHORIZATION_CHANGED");
     log.warn("AUTH", "Retired provider credential selection denied");
@@ -2297,6 +2308,7 @@ export async function getProviderCredentials(
         retryAfterHuman: formatRetryAfter(retryAfter),
         lastError: `All ${provider} accounts are at their new-session routing threshold`,
         lastErrorCode: 503,
+        ...(options.comboPinnedSessionAdmission ? { pinnedSessionAdmissionBlocked: true } : {}),
       };
     }
     const policyValidLeaseCandidates = options._leaseCandidateIds

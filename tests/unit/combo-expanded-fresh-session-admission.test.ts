@@ -88,14 +88,21 @@ async function createExpandingCombo(name: string, step: Record<string, unknown> 
   return name;
 }
 
-function chat(model: string, session: string, headers: Record<string, string> = {}) {
+function chat(
+  model: string,
+  session: string,
+  headers: Record<string, string> = {},
+  content?: string
+) {
   return handleChat(
     buildRequest({
       headers: { "x-session-id": session, ...headers },
       body: {
         model,
         stream: false,
-        messages: [{ role: "user", content: `synthetic ${session} ${crypto.randomUUID()}` }],
+        messages: [
+          { role: "user", content: content ?? `synthetic ${session} ${crypto.randomUUID()}` },
+        ],
       },
     })
   );
@@ -254,4 +261,248 @@ test("when every expanded account is at its threshold the combo answers as an un
     releaseA();
     releaseB();
   }
+});
+
+async function createPinnedCombo(
+  name: string,
+  accounts: Account[],
+  enabled = true,
+  strategy = "priority"
+) {
+  await combosDb.createCombo({
+    name,
+    strategy,
+    models: accounts.map((account) => ({ model: "openai/gpt-4.1", connectionId: account.id })),
+    config: {
+      maxRetries: 0,
+      retryDelayMs: 0,
+      fallbackDelayMs: 0,
+      respectPinnedSessionAdmission: enabled,
+    },
+  });
+  return name;
+}
+
+test("opt-in configured pins skip busy A for B and use A when idle", async () => {
+  const a = await seedAccount("configured-a", 1, 1);
+  const b = await seedAccount("configured-b", 2, null);
+  const combo = await createPinnedCombo("configured-fresh", [a, b]);
+  const dispatched = stubOpenAI();
+  const release = await occupy(a, 1);
+  try {
+    const response = await chat(combo, "configured-busy");
+    assert.equal(response.status, 200, await response.text());
+    assert.deepEqual(dispatched, [b.token]);
+  } finally {
+    release();
+  }
+  const idle = await chat(combo, "configured-idle");
+  assert.equal(idle.status, 200, await idle.text());
+  assert.deepEqual(dispatched, [b.token, a.token]);
+});
+
+test("opt-in configured pins retain a continuing session until the hard cap", async () => {
+  const a = await seedAccount("configured-sticky-a", 1, 1);
+  const b = await seedAccount("configured-sticky-b", 2, null);
+  const combo = await createPinnedCombo("configured-sticky", [a, b]);
+  const dispatched = stubOpenAI();
+  const first = await chat(combo, "configured-continuing");
+  assert.equal(first.status, 200, await first.text());
+  let release = await occupy(a, 2);
+  try {
+    const second = await chat(combo, "configured-continuing");
+    assert.equal(second.status, 200, await second.text());
+    assert.deepEqual(dispatched, [a.token, a.token]);
+  } finally {
+    release();
+  }
+  release = await occupy(a, HARD_CAP);
+  try {
+    const third = await chat(combo, "configured-continuing");
+    assert.equal(third.status, 200, await third.text());
+    assert.deepEqual(dispatched, [a.token, a.token, b.token]);
+  } finally {
+    release();
+  }
+});
+
+test("opt-in configured pins fail with normal capacity response without escaping their pool", async () => {
+  const a = await seedAccount("configured-full-a", 1, 1);
+  const b = await seedAccount("configured-full-b", 2, 1);
+  await seedAccount("configured-unlisted", 3, null);
+  await settingsDb.updateSettings({ globalFallbackModel: "openai/gpt-4.1" });
+  const combo = await createPinnedCombo("configured-full", [a, b]);
+  const dispatched = stubOpenAI();
+  const releaseA = await occupy(a, 1);
+  const releaseB = await occupy(b, 1);
+  try {
+    const response = await chat(combo, "configured-full-session");
+    assert.equal(response.status, 503, await response.text());
+    assert.deepEqual(dispatched, []);
+  } finally {
+    releaseA();
+    releaseB();
+    await settingsDb.updateSettings({ globalFallbackModel: "" });
+  }
+});
+
+test("disabled configured pin admission preserves the forced target", async () => {
+  const a = await seedAccount("configured-disabled-a", 1, 1);
+  const b = await seedAccount("configured-disabled-b", 2, null);
+  const combo = await createPinnedCombo("configured-disabled", [a, b], false);
+  const dispatched = stubOpenAI();
+  const release = await occupy(a, 1);
+  try {
+    const response = await chat(combo, "configured-disabled-session");
+    assert.equal(response.status, 200, await response.text());
+    assert.deepEqual(dispatched, [a.token]);
+  } finally {
+    release();
+  }
+});
+
+test("configured pin admission uses real combo stickiness even without account affinity", async () => {
+  await settingsDb.updateSettings({ sessionAffinityTtlMs: 0 });
+  const a = await seedAccount("configured-message-a", 1, 1);
+  const b = await seedAccount("configured-message-b", 2, null);
+  const combo = await createPinnedCombo("configured-message", [a, b]);
+  const dispatched = stubOpenAI();
+  const message = "synthetic continuing conversation with a stable first user message";
+  const first = await chat(combo, "message-first", {}, message);
+  assert.equal(first.status, 200, await first.text());
+  const release = await occupy(a, 2);
+  try {
+    const second = await chat(combo, "message-second", {}, message);
+    assert.equal(second.status, 200, await second.text());
+    assert.deepEqual(dispatched, [a.token, a.token]);
+    const fresh = await chat(combo, "message-fresh");
+    assert.equal(fresh.status, 200, await fresh.text());
+    assert.deepEqual(dispatched, [a.token, a.token, b.token]);
+  } finally {
+    release();
+  }
+});
+
+test("weighted eligibility does not discard an existing sticky configured account before dispatch", async () => {
+  await settingsDb.updateSettings({ sessionAffinityTtlMs: 0 });
+  const a = await seedAccount("weighted-configured-a", 1, 1);
+  const b = await seedAccount("weighted-configured-b", 2, 1);
+  const combo = await createPinnedCombo("weighted-configured", [a, b], true, "weighted");
+  const dispatched = stubOpenAI();
+  const message = "synthetic weighted conversation with a stable first user message";
+  const releaseB = await occupy(b, 1);
+  try {
+    const first = await chat(combo, "weighted-first", {}, message);
+    assert.equal(first.status, 200, await first.text());
+    assert.deepEqual(dispatched, [a.token]);
+    const releaseA = await occupy(a, 2);
+    try {
+      const second = await chat(combo, "weighted-second", {}, message);
+      assert.equal(second.status, 200, await second.text());
+      assert.deepEqual(dispatched, [a.token, a.token]);
+    } finally {
+      releaseA();
+    }
+  } finally {
+    releaseB();
+  }
+});
+
+test("dispatch rechecks capacity after a successful cached-credential preflight", async () => {
+  await settingsDb.updateSettings({ sessionAffinityTtlMs: 0 });
+  const a = await seedAccount("configured-race-a", 1, 1);
+  const b = await seedAccount("configured-race-b", 2, null);
+  await providersDb.updateProviderConnection(a.id, {
+    providerSpecificData: { quotaPreflightEnabled: true },
+  });
+  const combo = await createPinnedCombo("configured-race", [a, b], true, "round-robin");
+  const dispatched = stubOpenAI();
+  const releases: Array<() => void> = [];
+  // Quota preflight is downstream of credential admission. Occupy the last
+  // fresh slot there, after A was found eligible but before it is dispatched.
+  registerQuotaFetcher("openai", async (connectionId) => {
+    if (connectionId === a.id && releases.length === 0) releases.push(await occupy(a, 1));
+    return { used: 10, total: 100, percentUsed: 0.1 };
+  });
+  try {
+    const response = await chat(combo, "race-fresh");
+    assert.equal(response.status, 200, await response.text());
+    assert.equal(releases.length, 1, "the synthetic race must happen during preflight");
+    assert.deepEqual(dispatched, [b.token]);
+  } finally {
+    releases.forEach((release) => release());
+    registerQuotaFetcher("openai", async () => ({ used: 10, total: 100, percentUsed: 0.1 }));
+  }
+});
+
+test("a wider step allowlist cannot retarget an opted-in pin to an affinity sibling", async () => {
+  const a = await seedAccount("configured-wide-a", 1, 1);
+  const b = await seedAccount("configured-wide-b", 2, null);
+  const c = await seedAccount("configured-wide-c", 3, null);
+  await combosDb.createCombo({
+    name: "configured-wide",
+    strategy: "priority",
+    models: [
+      { model: "openai/gpt-4.1", connectionId: a.id, allowedConnectionIds: [a.id, b.id] },
+      { model: "openai/gpt-4.1", connectionId: c.id },
+    ],
+    config: { respectPinnedSessionAdmission: true, maxRetries: 0, fallbackDelayMs: 0 },
+  });
+  const dispatched = stubOpenAI();
+  const initial = await chat("openai/gpt-4.1", "wide-session", { "x-omniroute-connection": b.id });
+  assert.equal(initial.status, 200, await initial.text());
+  const release = await occupy(a, 1);
+  try {
+    const response = await chat("configured-wide", "wide-session");
+    assert.equal(response.status, 200, await response.text());
+    assert.deepEqual(dispatched, [b.token, c.token]);
+  } finally {
+    release();
+  }
+});
+
+test("enabled configured pin without a fresh-session threshold keeps serving below the hard cap", async () => {
+  const a = await seedAccount("configured-unlimited-fresh-a", 1, null);
+  const b = await seedAccount("configured-unlimited-fresh-b", 2, null);
+  const combo = await createPinnedCombo("configured-no-threshold", [a, b]);
+  const dispatched = stubOpenAI();
+  const release = await occupy(a, 2);
+  try {
+    const response = await chat(combo, "no-threshold-session");
+    assert.equal(response.status, 200, await response.text());
+    assert.deepEqual(dispatched, [a.token]);
+  } finally {
+    release();
+  }
+});
+
+test("configured pin admission is a validated boolean and persists on combo create and update", async () => {
+  const { createComboSchema, updateComboSchema } =
+    await import("../../src/shared/validation/schemas/combo.ts");
+  const a = await seedAccount("configured-schema-a", 1, 1);
+  const parsed = createComboSchema.parse({
+    name: "configured-schema",
+    models: [{ model: "openai/gpt-4.1", connectionId: a.id }],
+    config: { respectPinnedSessionAdmission: true },
+  });
+  const combo = await combosDb.createCombo(parsed);
+  const id = String(combo.id);
+  assert.equal(
+    ((await combosDb.getComboById(id))?.config as Record<string, unknown>)
+      ?.respectPinnedSessionAdmission,
+    true
+  );
+  await combosDb.updateCombo(
+    id,
+    updateComboSchema.parse({ config: { respectPinnedSessionAdmission: false } })
+  );
+  assert.equal(
+    ((await combosDb.getComboById(id))?.config as Record<string, unknown>)
+      ?.respectPinnedSessionAdmission,
+    false
+  );
+  assert.equal(
+    updateComboSchema.safeParse({ config: { respectPinnedSessionAdmission: "true" } }).success,
+    false
+  );
 });
