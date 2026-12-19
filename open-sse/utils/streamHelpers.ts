@@ -173,6 +173,18 @@ function partitionEventLines(eventLines: string[]) {
   return { dataLines, passthroughLines };
 }
 
+/**
+ * One data line is already a whole payload: forward its text and leave parsing to the consumer,
+ * since a parse and stringify here only repeats what the consumer does next. A payload
+ * normalizer (the DeepSeek DSML rewrite) needs the parsed object, so it never takes this path.
+ */
+function forwardsSingleDataLineVerbatim(
+  dataLines: string[],
+  normalizePayload?: (payload: SSEJsonPayload | null) => SSEJsonPayload[]
+): boolean {
+  return !normalizePayload && dataLines.length === 1 && Boolean(dataLines[0].trim());
+}
+
 function emitNormalizedFrame(
   output: string[],
   eventLines: string[],
@@ -182,6 +194,10 @@ function emitNormalizedFrame(
   encode: (payload: SSEJsonPayload) => string
 ) {
   output.push(...passthroughLines);
+  if (forwardsSingleDataLineVerbatim(dataLines, normalizePayload)) {
+    output.push(`data: ${dataLines[0].trim()}`);
+    return;
+  }
   const parsed = dataLines.length ? parseSSEDataLines(dataLines, { logWarning: false }) : null;
   if (parsed) {
     output.push(...(normalizePayload ? normalizePayload(parsed).map(encode) : [encode(parsed)]));
