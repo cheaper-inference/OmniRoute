@@ -3,13 +3,34 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b529",
+    "batchId": "b530",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b529-ece17ddfefcd",
-    "candidateSha": "ece17ddfefcd9eb8a676e0ccd7d6d2414be3b161",
-    "baseSha": "d38ce269ef7c27256d5fc6d6c4ab789b37da1ca6",
-    "treeSha": "5bb476bfc0a38d90447aa90a81e9acba08cba3c4",
+    "candidateRef": "omni-queue/release-v3.8.56/b530-bc44ce827dbf",
+    "candidateSha": "bc44ce827dbfbd669e5e3509f76814792d976706",
+    "baseSha": "ece17ddfefcd9eb8a676e0ccd7d6d2414be3b161",
+    "treeSha": "159da25882fe7658a589a26ea4e2b6b8ddbe5c16",
     "prs": [
+      {
+        "n": 20537,
+        "head": "1a5915754cd2f6a0225864b3a2bfd658ed9fc96e",
+        "title": "fix(sse): keep the requested provider id first for OAuth alias pools",
+        "author": "kambleakash0",
+        "labeledAt": "2026-12-19T17:50:36Z"
+      },
+      {
+        "n": 21413,
+        "head": "ff34924b969b52e57c65a8570867c14b91bdcc6e",
+        "title": "fix(docs): refresh relative .md links on existing wiki pages",
+        "author": "MannXo",
+        "labeledAt": "2026-12-19T17:50:47Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-19T17:52:00.953Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "d38ce269ef7c27256d5fc6d6c4ab789b37da1ca6",
+    "chainPrs": [
       {
         "n": 20840,
         "head": "5a3d3c44d54e2d2c7e059f78ed24f9b048fd56d5",
@@ -17,14 +38,16 @@
         "author": "PGSCOM",
         "labeledAt": "2026-12-19T17:41:29Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-19T17:42:37.495Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "ece17ddfefcd9eb8a676e0ccd7d6d2414be3b161",
+      "ref": "omni-queue/release-v3.8.56/b529-ece17ddfefcd",
+      "status": "green",
+      "startedAt": "2026-12-19T17:42:37.495Z",
+      "signatures": []
+    },
     {
       "baseSha": "d38ce269ef7c27256d5fc6d6c4ab789b37da1ca6",
       "ref": "omni-queue/release-v3.8.56/b528-d38ce269ef7c",
@@ -87,13 +110,6 @@
       "status": "green",
       "startedAt": "2026-12-18T18:45:42.288Z",
       "signatures": []
-    },
-    {
-      "baseSha": "30a008b2a417282e9a5f81cd6bd192e044dc74c7",
-      "ref": "omni-queue/release-v3.8.56/b515-30a008b2a417",
-      "status": "green",
-      "startedAt": "2026-12-18T18:27:09.207Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -102,34 +118,13 @@
   "counters": {
     "batchSeq": 530,
     "ciRuns": 410,
-    "landedPrs": 958,
-    "landedBatches": 363,
+    "landedPrs": 959,
+    "landedBatches": 364,
     "redBatches": 46,
     "bisections": 11,
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T23:28:42.055Z",
-      "type": "land-blessed",
-      "batchId": "b476",
-      "prs": [
-        20168
-      ],
-      "sha": "b5785f0735b64b4a867b2fb75108c38d52a4a5a3",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50183214124"
-    },
-    {
-      "at": "2026-12-17T23:28:45.964Z",
-      "type": "landed",
-      "batchId": "b476",
-      "prs": [
-        20168
-      ],
-      "sha": "b5785f0735b64b4a867b2fb75108c38d52a4a5a3",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50183214124"
-    },
     {
       "at": "2026-12-17T23:29:42.277Z",
       "type": "batch-started",
@@ -3248,9 +3243,30 @@
       ],
       "sha": "ece17ddfefcd9eb8a676e0ccd7d6d2414be3b161",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50521528981"
+    },
+    {
+      "at": "2026-12-19T18:09:00.337Z",
+      "type": "land-blessed",
+      "batchId": "b529",
+      "prs": [
+        20840
+      ],
+      "sha": "ece17ddfefcd9eb8a676e0ccd7d6d2414be3b161",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50521528981"
+    },
+    {
+      "at": "2026-12-19T18:09:04.027Z",
+      "type": "landed",
+      "batchId": "b529",
+      "prs": [
+        20840
+      ],
+      "sha": "ece17ddfefcd9eb8a676e0ccd7d6d2414be3b161",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50521528981"
     }
   ],
-  "updatedAt": "2026-12-19T18:08:58.308Z",
+  "updatedAt": "2026-12-19T18:09:14.336Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3261,46 +3277,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-19T17:51:24.709Z",
-  "stack": [
-    {
-      "batchId": "b530",
-      "candidateRef": "omni-queue/release-v3.8.56/b530-bc44ce827dbf",
-      "candidateSha": "bc44ce827dbfbd669e5e3509f76814792d976706",
-      "baseSha": "ece17ddfefcd9eb8a676e0ccd7d6d2414be3b161",
-      "compareSha": "d38ce269ef7c27256d5fc6d6c4ab789b37da1ca6",
-      "treeSha": "159da25882fe7658a589a26ea4e2b6b8ddbe5c16",
-      "prs": [
-        {
-          "n": 20537,
-          "head": "1a5915754cd2f6a0225864b3a2bfd658ed9fc96e",
-          "title": "fix(sse): keep the requested provider id first for OAuth alias pools",
-          "author": "kambleakash0",
-          "labeledAt": "2026-12-19T17:50:36Z"
-        },
-        {
-          "n": 21413,
-          "head": "ff34924b969b52e57c65a8570867c14b91bdcc6e",
-          "title": "fix(docs): refresh relative .md links on existing wiki pages",
-          "author": "MannXo",
-          "labeledAt": "2026-12-19T17:50:47Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 20840,
-          "head": "5a3d3c44d54e2d2c7e059f78ed24f9b048fd56d5",
-          "title": "fix(sse): accept browser-sized response headers in the shared dispatcher",
-          "author": "PGSCOM",
-          "labeledAt": "2026-12-19T17:41:29Z"
-        }
-      ],
-      "startedAt": "2026-12-19T17:52:00.953Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-19T18:08:58.308Z"
-  }
+  "lastFullReadAt": "2026-12-19T18:09:10.050Z"
 }
