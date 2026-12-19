@@ -124,8 +124,11 @@ describe("discoveryResults DB module", () => {
 });
 
 describe("discovery service reporter delegation", () => {
-  test("persistDiscoveryResult writes through and getDiscoveryResults reads it back", async () => {
+  test("persistDiscoveryResult writes through and getDiscoveryResults reads it back", async (t) => {
     const svc = await import("@/lib/discovery/index");
+    const outbound = t.mock.method(globalThis, "fetch", async () => {
+      throw new Error("Result persistence must remain offline");
+    });
     const saved = svc.persistDiscoveryResult({
       providerId: "zeta",
       method: "public_api",
@@ -140,5 +143,6 @@ describe("discovery service reporter delegation", () => {
     assert.equal(read.length, 1);
     assert.equal(read[0].providerId, "zeta");
     assert.deepEqual(read[0].models, ["zeta-1"]);
+    assert.equal(outbound.mock.callCount(), 0);
   });
 });
