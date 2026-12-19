@@ -193,6 +193,48 @@ function dedupeWithinMessage(
   return { deduped: result, changed };
 }
 
+type BlockOwner = { ownerMsgIdx: number; block: string };
+
+function indexFirstOwners(
+  msgTexts: Array<{ msgIdx: number; text: string }>,
+  minBlockChars: number
+): Map<string, BlockOwner> {
+  const firstSeen = new Map<string, BlockOwner>();
+
+  for (const { msgIdx, text } of msgTexts) {
+    const lines = text.split("\n");
+    const blocks = findSuffixBlocks(lines, minBlockChars);
+    for (const { block } of blocks) {
+      const sha = hashBlock(block);
+      if (!firstSeen.has(sha)) {
+        firstSeen.set(sha, { ownerMsgIdx: msgIdx, block });
+      }
+    }
+  }
+  return firstSeen;
+}
+
+function replaceLongestSharedSuffix(
+  text: string,
+  msgIdx: number,
+  minBlockChars: number,
+  firstSeen: ReadonlyMap<string, BlockOwner>
+): string | null {
+  // Increasing start lines yield strictly shorter suffixes, so the first match wins.
+  for (const { block } of findSuffixBlocks(text.split("\n"), minBlockChars)) {
+    const sha = hashBlock(block);
+    const owner = firstSeen.get(sha);
+    // Verify the exact text as well as the hash before referencing an earlier block.
+    if (!owner || owner.ownerMsgIdx >= msgIdx || owner.block !== block) continue;
+
+    const idx = text.indexOf(block);
+    if (idx !== -1) {
+      return text.slice(0, idx) + `[dedup:ref sha=${sha}]` + text.slice(idx + block.length);
+    }
+  }
+  return null;
+}
+
 /**
  * Runs two-pass dedup over an ordered list of (msgIdx, text) pairs.
  * Returns the replaced texts for duplicate messages, a reverse map, and a count.
@@ -222,67 +264,14 @@ function dedupMessageTexts(
     return { deduped, dedupCount };
   }
 
-  // Multi-message case: apply cross-turn dedup.
-  // Pass 1: for each message, extract suffix blocks and record first ownership.
-  // `firstSeen`: sha → { ownerMsgIdx, block }
-  const firstSeen = new Map<string, { ownerMsgIdx: number; block: string }>();
+  const firstSeen = indexFirstOwners(msgTexts, minBlockChars);
 
-  for (const { msgIdx, text } of msgTexts) {
-    const lines = text.split("\n");
-    const blocks = findSuffixBlocks(lines, minBlockChars);
-    for (const { block } of blocks) {
-      const sha = hashBlock(block);
-      if (!firstSeen.has(sha)) {
-        firstSeen.set(sha, { ownerMsgIdx: msgIdx, block });
-      }
-    }
-  }
-
-  // Pass 2: for each message, find blocks that were FIRST seen in an earlier message.
   // The current turn is never rewritten: a re-read tool result replaced by a marker
   // reads to the model as a lost read, and it reads the file again another way.
   for (const { msgIdx, messageIndex, text } of msgTexts) {
     if (messageIndex >= currentTurnStart) continue;
-    const lines = text.split("\n");
-    const blocks = findSuffixBlocks(lines, minBlockChars);
-
-    // Collect blocks that are duplicates (owned by an earlier message).
-    const dupBlocks: Array<{ block: string; sha: string }> = [];
-    for (const { block } of blocks) {
-      const sha = hashBlock(block);
-      const owner = firstSeen.get(sha);
-      // owner.block === block guards against a (now astronomically unlikely) hash
-      // collision substituting a marker that would reference the wrong block.
-      if (owner && owner.ownerMsgIdx < msgIdx && owner.block === block) {
-        dupBlocks.push({ block, sha });
-      }
-    }
-
-    if (dupBlocks.length === 0) continue;
-
-    // Sort longest-first to prefer replacing the longest matching block.
-    dupBlocks.sort((a, b) => b.block.length - a.block.length);
-
-    let result = text;
-    let changed = false;
-    const replaced = new Set<string>(); // avoid double-replacing overlapping blocks
-
-    for (const { block, sha } of dupBlocks) {
-      // Skip if this block is a suffix of a block already replaced (overlap guard).
-      if ([...replaced].some((r) => r.includes(block))) continue;
-
-      const idx = result.indexOf(block);
-      if (idx !== -1) {
-        const marker = `[dedup:ref sha=${sha}]`;
-        result = result.slice(0, idx) + marker + result.slice(idx + block.length);
-        changed = true;
-        replaced.add(block);
-        // Only replace once per block per message pass.
-        break;
-      }
-    }
-
-    if (changed) {
+    const result = replaceLongestSharedSuffix(text, msgIdx, minBlockChars, firstSeen);
+    if (result !== null) {
       deduped.set(msgIdx, result);
       dedupCount++;
     }
