@@ -101,6 +101,8 @@ export async function GET(request: Request) {
         custom: model.custom === true,
         ...(model.free === true ? { free: true } : {}),
         ...(model.capabilities ? { capabilities: model.capabilities } : {}),
+        ...(model.adapter_limits ? { adapter_limits: model.adapter_limits } : {}),
+        ...(model.account_context_window === null ? { account_context_window: null } : {}),
         ...(typeof model.context_length === "number"
           ? { context_length: model.context_length }
           : {}),

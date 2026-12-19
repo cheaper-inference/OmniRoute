@@ -23,8 +23,22 @@ test("a single user message exactly at the prompt budget is sent whole", () => {
   assert.equal(prepared.prompt, text);
 });
 
+test("the prepared prompt preserves Persian text and emoji at the local character ceiling", () => {
+  const paragraph = "گزارش آزمایشی 🧪 و متن راست‌به‌چپ\n";
+  const text =
+    paragraph.repeat(Math.floor(LIMIT / paragraph.length)) + "x".repeat(LIMIT % paragraph.length);
+  assert.equal(prepare(text).prompt, text);
+  assert.throws(() => prepare(text + "ا"), /prompt is too large/);
+});
+
 test("one char over the budget is rejected", () => {
   assert.throws(() => prepare("x".repeat(LIMIT + 1)), /prompt is too large/);
+});
+
+test("an astral emoji uses two prepared prompt code units", () => {
+  const text = "🧪".repeat(LIMIT / 2);
+  assert.equal(prepare(text).prompt, text);
+  assert.throws(() => prepare(text + "🧪"), /prompt is too large.*24002 chars.*limit 24000/);
 });
 
 test("a long conversation is still compacted inside the budget", () => {

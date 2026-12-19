@@ -1,28 +1,59 @@
 ---
-title: "Providers — ChatGPT Web (Codex)"
+title: "Providers — ChatGPT Web and ChatGPT Web (Codex)"
 version: 3.8.51
-lastUpdated: 2026-08-31
+lastUpdated: 2026-12-07
 ---
 
-# Providers — ChatGPT Web (Codex)
+# Providers — ChatGPT Web and ChatGPT Web (Codex)
+
+## ChatGPT Web
+
+The active `chatgpt-web` provider is the independent browser chat adapter restored in
+[#12239](https://github.com/cheaper-inference/OmniRoute/pull/12239). Its ordinary chat
+requests can include images and files. Client tool calls are separate from ChatGPT's
+native apps. Image generation, image edits, and native Deep Research outputs need their
+own delivery paths. Keep account entitlement and automation permission separate
+from adapter support. [ChatGPT terms](https://openai.com/policies/terms-of-use/)
+
+To transfer a file after a native export, upload the file you selected to `POST /v1/files`
+and retrieve its bytes from `GET /v1/files/{id}/content` using the same API key. The
+upload is stored under that key as a user-supplied file.
+
+### Local browser adapter limits
+
+The active chat routes for `chatgpt-web` and `gemini-web` expose `adapter_limits` in
+`GET /v1/models` and in the dashboard catalog. These values describe request handling
+by OmniRoute. The token fields still describe model context and configured limits.
+The separate `account_context_window` field is `null` because the catalog cannot confirm
+the signed-in account's context window.
+
+- ChatGPT Web prepares up to 24,000 UTF-16 code units. A lone
+  oversized user message is rejected and older turns in larger histories may be compacted.
+  The adapter examines attachments across the submitted history. It accepts up to 10
+  attachments, 20 MiB per image, 50 MiB per other file, and 50 MiB total.
+- Gemini Web (`gweb`) accepts attachments from the last user message. The adapter caps
+  the message at 10 attachments, 100 MiB per non-video file and 2 GiB per video. The
+  `max_total_video_seconds` field reports the local `GEMINI_WEB_MAX_VIDEO_SECONDS`
+  setting, which defaults to 300 seconds. It applies to MP4, MOV (QuickTime) and
+  3GP (3GPP), the formats listed in `video_duration_limit_mime_types`. The adapter
+  rejects files in these formats if it cannot read their duration. Resend an earlier
+  attachment if a follow-up needs its contents.
+
+### Common provider retirement
+
+[#11754](https://github.com/cheaper-inference/OmniRoute/pull/11754) retired the former
+common implementation because its provenance could not be cleared. Migration
+`168_retire_chatgpt_web.sql` tombstones the previous connections and invalidates their
+active session leases while preserving connection history and API-key allowlists.
+Explicit `cgpt-web` requests, including slash-prefixed model IDs and persisted aliases,
+still fail with HTTP `410` and code **PROVIDER_RETIRED** before any upstream request.
+
+## ChatGPT Web (Codex)
 
 `chatgpt-web-codex` (alias `cgpt-codex`) bridges Codex Responses turns through an
-authenticated ChatGPT browser session. It is independent from the retired common
-`chatgpt-web` provider and uses the MIT-noticed implementation under
-`open-sse/vendor/codex-chatgpt-web/`, refreshed through upstream v4.0.7 commit
-`b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494`.
-
-## Common provider retirement
-
-The former common provider IDs `chatgpt-web` and `cgpt-web` no longer ship because the
-provenance of their pre-key/proof-of-work implementation could not be cleared. Explicit
-requests to either ID, including slash-prefixed model IDs and persisted aliases, fail
-closed with HTTP `410` and code **PROVIDER_RETIRED** before any upstream request.
-
-Migration `168_retire_chatgpt_web.sql` tombstones matching provider connections and
-invalidates their active session leases. It preserves connection history and API-key
-allowlists; it does not add replacement access to an allowlist. The Codex provider and
-its connections are not matched by this retirement.
+authenticated ChatGPT browser session. It is independent from the common `chatgpt-web`
+adapter and uses the MIT-noticed implementation under `open-sse/vendor/codex-chatgpt-web/`,
+refreshed through upstream v4.0.7 commit `b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494`.
 
 ## Prerequisites
 

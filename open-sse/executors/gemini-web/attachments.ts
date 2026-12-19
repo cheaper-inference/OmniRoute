@@ -14,12 +14,17 @@
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import {
+  DEFAULT_GEMINI_WEB_MAX_VIDEO_SECONDS,
+  GEMINI_WEB_ATTACHMENT_LIMITS,
+  resolveGeminiWebVideoSeconds as resolveMaxVideoSeconds,
+} from "../../config/webAdapterLimits.ts";
 import { fetchRemoteMedia } from "../../utils/remoteMediaFetch.ts";
 
-export const MAX_GEMINI_WEB_ATTACHMENTS = 10;
-export const MAX_GEMINI_WEB_VIDEO_BYTES = 2 * 1024 * 1024 * 1024;
-export const MAX_GEMINI_WEB_FILE_BYTES = 100 * 1024 * 1024;
-export const DEFAULT_GEMINI_WEB_MAX_VIDEO_SECONDS = 300;
+export const MAX_GEMINI_WEB_ATTACHMENTS = GEMINI_WEB_ATTACHMENT_LIMITS.max_attachments;
+export const MAX_GEMINI_WEB_VIDEO_BYTES = GEMINI_WEB_ATTACHMENT_LIMITS.max_video_bytes;
+export const MAX_GEMINI_WEB_FILE_BYTES = GEMINI_WEB_ATTACHMENT_LIMITS.max_non_video_file_bytes;
+export { DEFAULT_GEMINI_WEB_MAX_VIDEO_SECONDS, resolveMaxVideoSeconds };
 
 const ATTACHMENT_PART_TYPES = new Set([
   "image_url",
@@ -239,13 +244,6 @@ export function readIsoBmffDurationSeconds(buf: Buffer): number | null {
   return timescale > 0 ? duration / timescale : null;
 }
 
-export function resolveMaxVideoSeconds(env: NodeJS.ProcessEnv = process.env): number {
-  const parsed = Number(env.GEMINI_WEB_MAX_VIDEO_SECONDS);
-  return Number.isFinite(parsed) && parsed > 0 && parsed <= 36_000
-    ? parsed
-    : DEFAULT_GEMINI_WEB_MAX_VIDEO_SECONDS;
-}
-
 function decodeDataUrl(ref: string): { bytes: Buffer; mimeType: string } {
   const comma = ref.indexOf(",");
   const header = comma > 5 ? ref.slice(5, comma) : "";
@@ -346,7 +344,11 @@ function validateAttachmentVideoDuration(
 ): { durationSeconds?: number; totalVideoSeconds: number } {
   // ponytail: duration is only measured for ISO-BMFF (mp4/mov/3gp); WebM/AVI/FLV/MPEG/WMV
   // rely on Gemini's own limit. Add an EBML/RIFF duration reader if those become common.
-  if (!["video/mp4", "video/quicktime", "video/3gpp"].includes(mimeType)) {
+  if (
+    !GEMINI_WEB_ATTACHMENT_LIMITS.video_duration_limit_mime_types.some(
+      (supportedType) => supportedType === mimeType
+    )
+  ) {
     return { totalVideoSeconds };
   }
   const durationSeconds = readIsoBmffDurationSeconds(bytes);
