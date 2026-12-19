@@ -52,14 +52,15 @@ function countGrainScans(run: () => Promise<unknown>): Promise<number> {
   db.prepare = function (this: unknown, sql: string) {
     const text = String(sql);
     // The four shared-grain queries read the unified source and group by day, provider, model and
-    // tier only. The API-key query groups by one more column and reads usage_history directly.
+    // tier only. The API-key and account queries group by one more column.
+    const groupBy = text.slice(text.indexOf("GROUP BY"));
     if (
       /FROM\s+\(/.test(text) &&
       /GROUP BY DATE\(timestamp\)/.test(text) &&
       /LOWER\(provider\)/.test(text) &&
       /LOWER\(model\)/.test(text) &&
       /serviceTier/.test(text) &&
-      !/api_key/.test(text.slice(text.indexOf("GROUP BY")))
+      !/api_key|accountKey/.test(groupBy)
     ) {
       scans++;
     }

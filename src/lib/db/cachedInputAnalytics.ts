@@ -1,5 +1,9 @@
 import { getDbInstance } from "./core";
-import { buildUnifiedSource, type BuildUnifiedSourceOptions } from "./usageAnalytics/sources";
+import {
+  buildUnifiedSource,
+  type BuildUnifiedSourceOptions,
+  type UnifiedSourceResult,
+} from "./usageAnalytics/sources";
 
 export type CachedInputMeasurement = {
   cachedInputTokens: number | null;
@@ -17,13 +21,15 @@ type MeasurementRow = {
 
 export function getCachedInputAnalytics(
   options: BuildUnifiedSourceOptions,
-  normalizeModel: (model: string) => string = (model) => model
+  normalizeModel: (model: string) => string = (model) => model,
+  /** A source already built from `options`, such as a rollup (#22825). */
+  source: UnifiedSourceResult = buildUnifiedSource(options)
 ): {
   summary: CachedInputMeasurement;
   byModel: Array<CachedInputMeasurement & { model: string }>;
   byProviderModel: Map<string, CachedInputMeasurement>;
 } {
-  const { unifiedSource, unifiedParams } = buildUnifiedSource(options);
+  const { unifiedSource, unifiedParams } = source;
   const db = getDbInstance();
   const columns = `SUM(cached_input_tokens) as cachedInputTokens,
     COALESCE(SUM(known_fresh_input), 0) as knownFreshInputTokens,
