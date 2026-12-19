@@ -3,12 +3,21 @@ import { dirname, join, resolve } from "node:path";
 import { Worker } from "node:worker_threads";
 import { sanitizeErrorMessage } from "../../utils/errorSanitization.ts";
 import { notifyCompressionFailOpen } from "./failOpenNotifier.ts";
-import type { CompressionResult } from "./types.ts";
+import { shouldRetryCompressionInProcess } from "./workerFailureRecovery.ts";
+import {
+  applyCompressionMessageSymbols,
+  extractCompressionMessageSymbols,
+  type CompressionMessageSymbolMeta,
+} from "./bodyAdapter.ts";
+import type { CompressionMode, CompressionResult } from "./types.ts";
 import type { StackedCompressionStep } from "./strategySelector.ts";
-import type {
-  CompressionWorkerJob,
-  CompressionWorkerMessage,
-  CompressionWorkerOptions,
+import type { compressContext } from "../contextManager.ts";
+import {
+  isStrictlySerializable,
+  type CompressionWorkerJob,
+  type CompressionWorkerJobMode,
+  type CompressionWorkerMessage,
+  type CompressionWorkerOptions,
 } from "./compressionWorkerProtocol.ts";
 
 function positiveInteger(value: string | undefined, fallback: number): number {
@@ -132,8 +141,8 @@ function isWorkerOutOfMemory(error: unknown): boolean {
   return (error as NodeJS.ErrnoException | undefined)?.code === "ERR_WORKER_OUT_OF_MEMORY";
 }
 interface PendingJob extends CompressionWorkerJob {
-  originalBody: Record<string, unknown>;
-  resolve: (result: CompressionResult) => void;
+  originalBody: unknown;
+  resolve: (result: unknown) => void;
   // #13145: a worker failure must be reportable to the caller. Without a reject path the
   // pool could only degrade to `unchanged(...)`, which silently disabled compression for
   // the whole request while every layer above still believed the plan had been applied.
@@ -195,10 +204,18 @@ export class CompressionWorkerPool {
 
   run(
     body: Record<string, unknown>,
-    mode: CompressionWorkerJob["mode"],
+    mode: CompressionMode,
     options?: CompressionWorkerOptions,
     onEngineStep?: (step: StackedCompressionStep) => void
   ): Promise<CompressionResult> {
+    return this.runTask<CompressionResult>(body, mode, options, onEngineStep);
+  }
+  runTask<T = unknown>(
+    body: unknown,
+    mode: CompressionWorkerJobMode,
+    options?: CompressionWorkerOptions,
+    onEngineStep?: (step: StackedCompressionStep) => void
+  ): Promise<T> {
     if (this.broken) {
       // Without this the pool fails open silently forever after the one startup
       // warn — exactly the invisibility that let issue #2 leak for hours.
@@ -206,14 +223,14 @@ export class CompressionWorkerPool {
       notifyCompressionFailOpen(reason);
       return Promise.reject(new CompressionWorkerError(reason, true));
     }
-    return new Promise((resolve, reject) => {
+    return new Promise<T>((resolve, reject) => {
       this.queue.push({
         id: this.nextId++,
         body,
         mode,
         options,
         originalBody: body,
-        resolve,
+        resolve: resolve as (result: unknown) => void,
         reject,
         onEngineStep,
       });
@@ -221,10 +238,12 @@ export class CompressionWorkerPool {
     });
   }
   async close(): Promise<void> {
-    for (const job of this.queue.splice(0)) job.resolve(unchanged(job.originalBody));
+    for (const job of this.queue.splice(0)) {
+      job.resolve(unchanged(job.originalBody as Record<string, unknown>));
+    }
     for (const slot of this.workers) {
       const job = slot.job;
-      if (job) job.resolve(unchanged(job.originalBody));
+      if (job) job.resolve(unchanged(job.originalBody as Record<string, unknown>));
       slot.job = null;
     }
     await Promise.all([...this.workers].map((slot) => this.remove(slot)));
@@ -237,7 +256,7 @@ export class CompressionWorkerPool {
       idle: null,
     };
     this.workers.add(slot);
-    slot.worker.on("message", (message: CompressionWorkerMessage) =>
+    slot.worker.on("message", (message: CompressionWorkerMessage<unknown>) =>
       this.handleMessage(slot, message)
     );
     slot.worker.on("error", (error) =>
@@ -320,7 +339,7 @@ export class CompressionWorkerPool {
       }
     }
   }
-  private handleMessage(slot: PoolWorker, message: CompressionWorkerMessage): void {
+  private handleMessage(slot: PoolWorker, message: CompressionWorkerMessage<unknown>): void {
     const job = slot.job;
     if (!job || job.id !== message.id) return;
     if (message.type === "step") {
@@ -342,7 +361,7 @@ export class CompressionWorkerPool {
       new CompressionWorkerError(`compression worker error: ${message.error}`, true)
     );
   }
-  private finish(slot: PoolWorker, result: CompressionResult): void {
+  private finish(slot: PoolWorker, result: unknown): void {
     const job = slot.job;
     if (!job) return;
     if (slot.timeout) clearTimeout(slot.timeout);
@@ -395,12 +414,212 @@ let pool: CompressionWorkerPool | null = null;
 let workerFactoryOverride: (() => Worker) | undefined;
 export function runCompressionInWorker(
   body: Record<string, unknown>,
-  mode: CompressionWorkerJob["mode"],
+  mode: CompressionMode,
   options?: CompressionWorkerOptions,
   onEngineStep?: (step: StackedCompressionStep) => void
 ): Promise<CompressionResult> {
   pool ??= new CompressionWorkerPool({ workerFactory: workerFactoryOverride });
   return pool.run(body, mode, options, onEngineStep);
+}
+
+export function runWorkerTask<T = unknown>(
+  body: unknown,
+  mode: CompressionWorkerJobMode,
+  options?: CompressionWorkerOptions,
+  onEngineStep?: (step: StackedCompressionStep) => void
+): Promise<T> {
+  pool ??= new CompressionWorkerPool({ workerFactory: workerFactoryOverride });
+  return pool.runTask<T>(body, mode, options, onEngineStep);
+}
+
+export function yieldToEventLoop(): Promise<void> {
+  return new Promise<void>((resolve) => setImmediate(resolve));
+}
+
+export const DEFAULT_EVENTLOOP_WORKER_THRESHOLD_BYTES = 65_536;
+export const DEFAULT_EVENTLOOP_WORKER_THRESHOLD_MESSAGES = 100;
+
+export function getEventLoopWorkerThresholdBytes(): number {
+  const raw = Number(process.env.OMNI_EVENTLOOP_WORKER_THRESHOLD_BYTES);
+  return Number.isFinite(raw) && raw >= 0 ? raw : DEFAULT_EVENTLOOP_WORKER_THRESHOLD_BYTES;
+}
+
+export function getEventLoopWorkerThresholdMessages(): number {
+  const raw = Number(process.env.OMNI_EVENTLOOP_WORKER_THRESHOLD_MESSAGES);
+  return Number.isFinite(raw) && raw >= 0 ? raw : DEFAULT_EVENTLOOP_WORKER_THRESHOLD_MESSAGES;
+}
+
+function approxArrayChars(items: unknown[], limit: number, depth: number): number {
+  const thresholdMessages = getEventLoopWorkerThresholdMessages();
+  if (depth <= 1 && items.length > 0 && items.length >= thresholdMessages) {
+    return limit;
+  }
+  let sum = 2;
+  for (let i = 0; i < items.length; i++) {
+    sum += approxPayloadChars(items[i], limit - sum, depth + 1) + 1;
+    if (sum >= limit) return sum;
+  }
+  return sum;
+}
+
+function approxObjectChars(record: Record<string, unknown>, limit: number, depth: number): number {
+  let sum = 2;
+  for (const key in record) {
+    if (!Object.prototype.hasOwnProperty.call(record, key)) continue;
+    sum += key.length + 3 + approxPayloadChars(record[key], limit - sum, depth + 1);
+    if (sum >= limit) return sum;
+  }
+  return sum;
+}
+
+export function approxPayloadChars(value: unknown, limit: number, depth = 0): number {
+  if (!value) return 0;
+  if (typeof value === "string") return value.length;
+  if (typeof value !== "object" || depth > 8) return 8;
+  if (Array.isArray(value)) return approxArrayChars(value, limit, depth);
+  return approxObjectChars(value as Record<string, unknown>, limit, depth);
+}
+
+export function shouldOffloadToEventLoopWorker(value: unknown): boolean {
+  const thresholdBytes = getEventLoopWorkerThresholdBytes();
+  if (thresholdBytes > 0 && approxPayloadChars(value, thresholdBytes) < thresholdBytes) {
+    return false;
+  }
+  return isStrictlySerializable(value);
+}
+
+const INLINE_BASE64_IMAGE_RE = /^data:image\/[a-zA-Z0-9.+-]+;base64,/;
+const SAFE_FALLBACK_IMAGE_CHARS = 4_800; // 1200 tokens * 4 chars/token
+const SAFE_FALLBACK_MAX_DEPTH = 32;
+
+function fallbackArrayChars(items: unknown[], seen: Set<object>, depth: number): number {
+  let sum = 2;
+  for (let i = 0; i < items.length; i++) {
+    sum += fallbackPayloadChars(items[i], seen, depth + 1) + 1;
+  }
+  return sum;
+}
+
+function fallbackObjectChars(
+  record: Record<string, unknown>,
+  seen: Set<object>,
+  depth: number
+): number {
+  let sum = 2;
+  for (const key in record) {
+    if (!Object.prototype.hasOwnProperty.call(record, key)) continue;
+    sum += key.length + 4 + fallbackPayloadChars(record[key], seen, depth + 1);
+  }
+  return sum;
+}
+
+function isShortJsonEscape(code: number): boolean {
+  return code === 0x08 || code === 0x09 || code === 0x0a || code === 0x0c || code === 0x0d;
+}
+
+function fallbackCharExtraWeight(code: number): number {
+  if (code >= 0x3000) return 3;
+  if (code === 0x22 || code === 0x5c) return 1;
+  if (code < 0x20) return isShortJsonEscape(code) ? 1 : 5;
+  return 0;
+}
+
+function fallbackStringChars(value: string): number {
+  if (INLINE_BASE64_IMAGE_RE.test(value)) return SAFE_FALLBACK_IMAGE_CHARS;
+  let chars = value.length;
+  for (let i = 0; i < value.length; i++) {
+    chars += fallbackCharExtraWeight(value.charCodeAt(i));
+  }
+  return chars;
+}
+
+function fallbackPayloadChars(value: unknown, seen: Set<object>, depth: number): number {
+  if (value === null || value === undefined) return 0;
+  if (typeof value === "string") return fallbackStringChars(value);
+  if (typeof value !== "object") return 8;
+  if (depth >= SAFE_FALLBACK_MAX_DEPTH || seen.has(value)) return 32;
+  seen.add(value);
+  const chars = Array.isArray(value)
+    ? fallbackArrayChars(value, seen, depth)
+    : fallbackObjectChars(value as Record<string, unknown>, seen, depth);
+  seen.delete(value);
+  return chars;
+}
+
+/**
+ * Fast, allocation-free conservative token estimate from payload size.
+ * Used when a worker job times out or hits OOM (`retryInProcess=false`) so
+ * callers never mistake an oversized request for an empty (0-token) payload
+ * without re-running the expensive per-character estimator on the main thread.
+ */
+export function estimateSafeFallbackTokens(value: unknown): number {
+  const chars = fallbackPayloadChars(value, new Set<object>(), 0);
+  return chars > 0 ? Math.max(1, Math.ceil(chars / 4)) : 0;
+}
+
+export async function estimateTokensOffload(
+  value: unknown,
+  fallback: () => number
+): Promise<number> {
+  if (!value || !shouldOffloadToEventLoopWorker(value)) return fallback();
+  try {
+    const res = await runWorkerTask<{ tokens?: number }>(value, "estimateTokens");
+    if (res && typeof res.tokens === "number" && Number.isFinite(res.tokens)) {
+      return res.tokens;
+    }
+  } catch (error) {
+    if (!shouldRetryCompressionInProcess(error)) {
+      return estimateSafeFallbackTokens(value);
+    }
+  }
+  return fallback();
+}
+
+type WorkerCompressResult = ReturnType<typeof compressContext> & {
+  messageMeta?: Array<CompressionMessageSymbolMeta | null> | null;
+};
+
+function finalizeWorkerCompressResult(
+  res: WorkerCompressResult | null | undefined
+): ReturnType<typeof compressContext> | null {
+  if (!res || typeof res !== "object" || !("compressed" in res) || res.stats === null) {
+    return null;
+  }
+  if (res.messageMeta && res.body && Array.isArray(res.body.messages)) {
+    applyCompressionMessageSymbols(res.body.messages, res.messageMeta);
+  }
+  const { messageMeta: _meta, ...cleanResult } = res;
+  return cleanResult;
+}
+
+export async function compressContextOffload(
+  body: Record<string, unknown> | null | undefined,
+  options: {
+    provider?: string;
+    model?: string;
+    maxTokens?: number;
+    reserveTokens?: number;
+    keepLatestImages?: number;
+    countOverhead?: boolean;
+  },
+  fallback: () => ReturnType<typeof compressContext>
+): Promise<ReturnType<typeof compressContext>> {
+  if (!body || !Array.isArray(body.messages) || !shouldOffloadToEventLoopWorker(body.messages)) {
+    return fallback();
+  }
+  const messageMeta = extractCompressionMessageSymbols(body.messages);
+  const workerOptions = messageMeta ? { ...options, messageMeta } : options;
+  if (!isStrictlySerializable({ body, options: workerOptions })) return fallback();
+  try {
+    const res = await runWorkerTask<WorkerCompressResult>(body, "compressContext", workerOptions);
+    const finalized = finalizeWorkerCompressResult(res);
+    if (finalized) return finalized;
+  } catch (error) {
+    if (!shouldRetryCompressionInProcess(error)) {
+      return { body, compressed: false, stats: {} };
+    }
+  }
+  return fallback();
 }
 /** Test seam: force the lazily created shared pool to use a factory that throws
  *  synchronously (Turbopack moduleContext MODULE_NOT_FOUND) or serves fake workers. */
