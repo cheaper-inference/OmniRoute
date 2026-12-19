@@ -214,6 +214,46 @@ test("connection_id lookups are served by an index, not a table scan", () => {
   assert.doesNotMatch(details, /USE TEMP B-TREE FOR ORDER BY/);
 });
 
+test("dashboard speed cache reuses idle results and invalidates only the written account", async () => {
+  await seed([...CONN_A_ROWS, ...CONN_B_ROWS]);
+  const db = core.getDbInstance();
+  const prepare = db.prepare.bind(db);
+  let speedReads = 0;
+  const spy = test.mock.method(db, "prepare", (sql: string) => {
+    if (sql.includes("SELECT model, latency_ms, ttft_ms, tokens_output, tokens_reasoning")) speedReads++;
+    return prepare(sql);
+  });
+  const read = speedStats.getCachedConnectionSpeedStats;
+  try {
+    assert.equal(read("conn-a")?.lastTps, 200);
+    assert.equal(read("conn-b")?.lastTps, 9000);
+    assert.equal(read("idle"), null);
+    assert.equal(read("conn-a")?.lastTps, 200);
+    assert.equal(read("conn-b")?.lastTps, 9000);
+    assert.equal(read("idle"), null);
+    assert.equal(speedReads, 3);
+    await seed([{
+      connectionId: "conn-a",
+      model: "model-x",
+      minutesAgo: 0,
+      latencyMs: 2000,
+      ttftMs: 1000,
+      output: 700,
+    }]);
+    assert.equal(read("conn-a")?.lastTps, 700);
+    assert.equal(read("conn-b")?.lastTps, 9000);
+    assert.equal(speedReads, 4);
+    const { resetUsageHistory } = await import("../../src/lib/db/cleanup.ts");
+    const result = await resetUsageHistory("all");
+    assert.equal(result.errors, 0);
+    assert.equal(read("conn-a"), null);
+    assert.equal(read("conn-b"), null);
+    assert.equal(speedReads, 6);
+  } finally {
+    spy.mock.restore();
+  }
+});
+
 test("summarizeConnectionSpeed is a pure reducer over newest-first rows", () => {
   assert.equal(summarizeConnectionSpeed([]), null);
   const stats = summarizeConnectionSpeed([

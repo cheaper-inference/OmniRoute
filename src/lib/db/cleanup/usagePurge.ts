@@ -7,6 +7,7 @@
  *
  * @module lib/db/cleanup/usagePurge
  */
+import { invalidateConnectionSpeedCache } from "../readCache";
 import { rmdirSync } from "node:fs";
 import { getDbInstance } from "../core";
 import {
@@ -245,6 +246,7 @@ export async function deleteWholeDaysBefore(
       : cutoffDate;
     const reached = nextDay < cutoffDate ? nextDay : cutoffDate;
     const batch = deleteAndRecord(db, remove, record, reached);
+    if (table === "usage_history" && batch > 0) invalidateConnectionSpeedCache();
     deleted += batch;
     if (progress) progress.deleted += batch;
     await yieldToEventLoop();
