@@ -1,0 +1,697 @@
+import {
+  CREDENTIAL_PATTERNS,
+  SECRET_LABEL_KEYWORDS,
+  type CredentialPattern,
+  type CredentialScannerDescriptor,
+} from "./credentialPatterns.ts";
+import {
+  CredentialProtectionFailure,
+  type CredentialCategory,
+  type CredentialDetection,
+} from "./credentialProtectionTypes.ts";
+import { CredentialScanBudget } from "./credentialScanScheduler.ts";
+
+export type CredentialSpan = {
+  start: number;
+  end: number;
+  type: CredentialCategory;
+  kind: "signature" | "explicit" | "preserved";
+};
+export const SECRET_MARKER = "[REDACTED:secret]";
+const FIELD_SUFFIX =
+  /(?:^|_)(?:password|passwd|secret|secret_key|secret_access_key|api_key|access_token|refresh_token|auth_token|private_key)$/;
+const REFERENCE =
+  /^(?:\$\{[A-Za-z_][A-Za-z0-9_]*\}|\$[A-Za-z_][A-Za-z0-9_]*|%[A-Za-z_][A-Za-z0-9_]*%)$/;
+const MARKER = /^(?:<password>|\[REDACTED(?::[A-Za-z0-9_]+)?\]|<<PII_[A-Za-z0-9_]{1,40}>>)$/;
+// Compiled once: the label lane tests a bounded window at every word start, so building a RegExp
+// there would add a per-position compile to every scan.
+const LABEL_KEYWORD_TAIL = new RegExp(`(?:${SECRET_LABEL_KEYWORDS})$`, "i");
+
+export class CredentialDetections {
+  private counts = new Map<CredentialCategory, number>();
+  saturated = false;
+
+  add(type: CredentialCategory, count = 1): void {
+    const total = (this.counts.get(type) ?? 0) + count;
+    if (total > 1000000) this.saturated = true;
+    this.counts.set(type, Math.min(total, 1000000));
+  }
+
+  entries(): CredentialDetection[] {
+    const result: CredentialDetection[] = [];
+    for (const { name } of CREDENTIAL_PATTERNS) {
+      const count = this.counts.get(name);
+      if (count) result.push({ type: name, count });
+    }
+    const count = this.counts.get("secret");
+    if (count) result.push({ type: "secret", count });
+    return result;
+  }
+}
+
+export function* isCredentialField(
+  key: string,
+  budget: CredentialScanBudget
+): Generator<void, boolean, void> {
+  let suffix = "";
+  for (let i = 0; i < key.length; i++) {
+    const c = key.charCodeAt(i);
+    const previous = key.charCodeAt(i - 1);
+    const next = key.charCodeAt(i + 1);
+    if (
+      c >= 65 &&
+      c <= 90 &&
+      ((previous >= 97 && previous <= 122) ||
+        (previous >= 48 && previous <= 57) ||
+        (previous >= 65 && previous <= 90 && next >= 97 && next <= 122))
+    )
+      suffix += "_";
+    suffix = (suffix + (c === 45 ? "_" : key[i].toLowerCase())).slice(-64);
+    if (budget.step()) yield;
+  }
+  return FIELD_SUFFIX.test(suffix);
+}
+
+export function* isPreservedValue(
+  text: string,
+  start: number,
+  end: number,
+  budget: CredentialScanBudget
+): Generator<void, boolean, void> {
+  if (start === end) return true;
+  if (end - start <= 64 && MARKER.test(text.slice(start, end))) return true;
+  return yield* preservedReference(text, start, end, budget);
+}
+
+function* preservedReference(
+  text: string,
+  start: number,
+  end: number,
+  budget: CredentialScanBudget
+): Generator<void, boolean, void> {
+  const first = text[start];
+  if (first !== "$" && first !== "%") return false;
+  let p = start + 1;
+  let closing = "";
+  if (first === "%") closing = "%";
+  else if (text[p] === "{") closing = "}";
+  if (text[p] === "{" && first === "$") p++;
+  const nameStart = p;
+  for (; p < end - closing.length; p++) {
+    if (!(p === nameStart ? /[A-Za-z_]/ : /[A-Za-z0-9_]/).test(text[p])) return false;
+    if (budget.step()) yield;
+  }
+  return (
+    p > nameStart &&
+    (!closing || text[p] === closing) &&
+    (end - start > 64 || REFERENCE.test(text.slice(start, end)))
+  );
+}
+
+function horizontal(c: string): boolean {
+  return c === " " || c === "\t";
+}
+function identifier(c: string): boolean {
+  return /[A-Za-z0-9_]/.test(c ?? "");
+}
+
+function* assignment(
+  text: string,
+  start: number,
+  end: number,
+  budget: CredentialScanBudget
+): Generator<void, CredentialSpan | null, void> {
+  let p = start;
+  p = yield* scanWhile(text, p, end, horizontal, budget);
+  if (text.startsWith("export", p) && horizontal(text[p + 6])) {
+    p = yield* scanWhile(text, p + 6, end, horizontal, budget);
+  }
+  const keyStart = p;
+  if (!/[A-Za-z_]/.test(text[p] ?? "")) return null;
+  while (p < end && identifier(text[p])) {
+    p++;
+    if (budget.step()) yield;
+  }
+  const keyEnd = p;
+  p = yield* scanWhile(text, p, end, horizontal, budget);
+  if (text[p] !== "=" || !(yield* isCredentialField(text.slice(keyStart, keyEnd), budget)))
+    return null;
+  p++;
+  p = yield* scanWhile(text, p, end, horizontal, budget);
+  if (p === end || text[p] === "#") return null;
+  const { valueStart, valueEnd } = yield* assignmentBounds(text, p, end, budget);
+  const preserved = yield* isPreservedValue(text, valueStart, valueEnd, budget);
+  return {
+    start: valueStart,
+    end: valueEnd,
+    type: "secret",
+    kind: preserved ? "preserved" : "explicit",
+  };
+}
+
+function* scanWhile(
+  text: string,
+  start: number,
+  end: number,
+  matches: (c: string) => boolean,
+  budget: CredentialScanBudget
+): Generator<void, number, void> {
+  let p = start;
+  while (p < end && matches(text[p])) {
+    p++;
+    if (budget.step()) yield;
+  }
+  return p;
+}
+
+type AssignmentBounds = { valueStart: number; valueEnd: number };
+
+function* assignmentBounds(
+  text: string,
+  start: number,
+  end: number,
+  budget: CredentialScanBudget
+): Generator<void, AssignmentBounds, void> {
+  let p = start;
+  const quote = text[p] === '"' || text[p] === "'" ? text[p++] : "";
+  if (quote) return yield* quotedAssignmentBounds(text, p, end, quote, budget);
+  return yield* unquotedAssignmentBounds(text, p, end, budget);
+}
+
+function* quotedAssignmentBounds(
+  text: string,
+  start: number,
+  end: number,
+  quote: string,
+  budget: CredentialScanBudget
+): Generator<void, AssignmentBounds, void> {
+  let p = start;
+  for (; p < end; p++) {
+    if (budget.step()) yield;
+    if (quote === '"' && text[p] === "\\") {
+      p++;
+      if (budget.step()) yield;
+      continue;
+    }
+    if (text[p] === quote) break;
+  }
+  if (p >= end) throw new CredentialProtectionFailure();
+  const valueEnd = p++;
+  const closing = p;
+  p = yield* scanWhile(text, p, end, horizontal, budget);
+  if (p < end && !(p > closing && text[p] === "#")) throw new CredentialProtectionFailure();
+  return { valueStart: start, valueEnd };
+}
+
+function* unquotedAssignmentBounds(
+  text: string,
+  start: number,
+  end: number,
+  budget: CredentialScanBudget
+): Generator<void, AssignmentBounds, void> {
+  let valueEnd = end;
+  let escaped = false;
+  for (let p = start; p < end; p++) {
+    if (budget.step()) yield;
+    if (!escaped && text[p] === "#" && p > start && horizontal(text[p - 1])) {
+      valueEnd = p;
+      break;
+    }
+    escaped = !escaped && text[p] === "\\";
+  }
+  while (valueEnd > start && horizontal(text[valueEnd - 1])) {
+    valueEnd--;
+    if (budget.step()) yield;
+  }
+  return { valueStart: start, valueEnd };
+}
+
+export function* environmentSpans(
+  text: string,
+  budget: CredentialScanBudget
+): Generator<void, CredentialSpan[], void> {
+  const spans: CredentialSpan[] = [];
+  let start = 0;
+  for (let p = 0; p <= text.length; p++) {
+    if (budget.step()) yield;
+    if (p !== text.length && text[p] !== "\n" && text[p] !== "\r") continue;
+    const span = yield* assignment(text, start, p, budget);
+    if (span) {
+      budget.allocate(5);
+      spans.push(span);
+    }
+    if (text[p] === "\r" && text[p + 1] === "\n") p++;
+    start = p + 1;
+  }
+  return spans;
+}
+
+export function* applyCredentialSpans(
+  text: string,
+  spans: readonly CredentialSpan[],
+  budget: CredentialScanBudget
+): Generator<void, string, void> {
+  if (!spans.length) return text;
+  const pieces: string[] = [];
+  let offset = 0;
+  let allocated = 0;
+  for (const span of spans) {
+    allocated += yield* appendUnchangedText(text, offset, span.start, pieces, budget);
+    const replacement =
+      span.type === "secret"
+        ? SECRET_MARKER
+        : CREDENTIAL_PATTERNS.find((p) => p.name === span.type)?.replacement;
+    if (!replacement) throw new CredentialProtectionFailure();
+    const marker = replacement.replace("$1", "");
+    budget.allocate(marker.length + 1);
+    allocated += marker.length + 1;
+    pieces.push(marker);
+    offset = span.end;
+    if (budget.step()) yield;
+  }
+  allocated += yield* appendUnchangedText(text, offset, text.length, pieces, budget);
+  const result = pieces.join("");
+  budget.release(allocated);
+  return result;
+}
+
+function* appendUnchangedText(
+  text: string,
+  start: number,
+  end: number,
+  pieces: string[],
+  budget: CredentialScanBudget
+): Generator<void, number, void> {
+  let allocated = 0;
+  for (let offset = start; offset < end; offset += 4096) {
+    const next = Math.min(offset + 4096, end);
+    const length = next - offset;
+    budget.allocate(length + 1);
+    allocated += length + 1;
+    pieces.push(text.slice(offset, next));
+    if (budget.step(length)) yield;
+  }
+  return allocated;
+}
+
+type CatalogEntry = (typeof CREDENTIAL_PATTERNS)[number];
+const ranks = new Map<CredentialCategory, number>(CREDENTIAL_PATTERNS.map((p, i) => [p.name, i]));
+const byInitial = new Map<string, CatalogEntry[]>();
+for (const pattern of CREDENTIAL_PATTERNS) {
+  for (const prefix of pattern.scan.prefixes) {
+    const first = prefix[0].toLowerCase();
+    const list = byInitial.get(first) ?? [];
+    if (!list.includes(pattern)) list.push(pattern);
+    byInitial.set(first, list);
+  }
+}
+const alphabets = new Map<string, RegExp>();
+function inAlphabet(c: string, alphabet: string): boolean {
+  let regex = alphabets.get(alphabet);
+  if (!regex) {
+    regex = new RegExp(`^[${alphabet}]$`);
+    alphabets.set(alphabet, regex);
+  }
+  return regex.test(c ?? "");
+}
+function rank(type: CredentialCategory): number {
+  return ranks.get(type) ?? CREDENTIAL_PATTERNS.length;
+}
+function word(c: string): boolean {
+  return /^[A-Za-z0-9_]$/.test(c ?? "");
+}
+const stickyByPattern = new Map<string, RegExp>();
+function stickyFor(pattern: CredentialPattern): RegExp {
+  let regex = stickyByPattern.get(pattern.name);
+  if (!regex) {
+    regex = new RegExp(pattern.regex.source, pattern.regex.flags.replace("g", "y"));
+    stickyByPattern.set(pattern.name, regex);
+  }
+  return regex;
+}
+function regexAt(text: string, start: number, pattern: CredentialPattern, width: number): number {
+  const left = Math.max(0, start - 1);
+  const part = text.slice(left, start + width + 1);
+  const regex = stickyFor(pattern);
+  regex.lastIndex = start - left;
+  const match = regex.exec(part);
+  return match ? start + match[0].length : start;
+}
+
+function* consume(
+  text: string,
+  start: number,
+  alphabet: string,
+  budget: CredentialScanBudget
+): Generator<void, number, void> {
+  let end = start;
+  while (end < text.length && inAlphabet(text[end], alphabet)) {
+    end++;
+    if (budget.step()) yield;
+  }
+  return end;
+}
+
+function* jwtEnd(
+  text: string,
+  start: number,
+  budget: CredentialScanBudget
+): Generator<void, number, void> {
+  if (word(text[start - 1])) return start;
+  let p = start + 3;
+  let finalStart = p;
+  for (let part = 0; part < 3; part++) {
+    const begin = p;
+    if (part === 2) finalStart = p;
+    p = yield* consume(text, p, "A-Za-z0-9_-", budget);
+    if (p - begin < 10) return start;
+    if (part < 2 && text[p++] !== ".") return start;
+  }
+  while (p > finalStart && !word(text[p - 1])) {
+    p--;
+    if (budget.step()) yield;
+  }
+  return p - finalStart >= 10 ? p : start;
+}
+
+function* connectionEnd(
+  text: string,
+  start: number,
+  prefix: string,
+  budget: CredentialScanBudget
+): Generator<void, number, void> {
+  let p = start + prefix.length;
+  for (const separator of [":", "@"]) {
+    const begin = p;
+    while (p < text.length && !/[:/@\s"']/.test(text[p])) {
+      p++;
+      if (budget.step()) yield;
+    }
+    if (p === begin || text[p++] !== separator) return start;
+  }
+  return p;
+}
+
+function* pemEnd(
+  text: string,
+  start: number,
+  prefix: string,
+  descriptor: Extract<CredentialScannerDescriptor, { kind: "pem" }>,
+  budget: CredentialScanBudget
+): Generator<void, number, void> {
+  for (let p = start + prefix.length; p < text.length; p++) {
+    if (budget.step()) yield;
+    if (!text.startsWith("-----", p)) continue;
+    const ending = descriptor.endings.find((end) => text.startsWith(end, p));
+    return ending ? p + ending.length : start;
+  }
+  return start;
+}
+
+function* labelSpan(
+  text: string,
+  start: number,
+  pattern: CatalogEntry,
+  budget: CredentialScanBudget
+): Generator<void, CredentialSpan | null, void> {
+  const header = pattern.name === "auth_header";
+  const labelEnd = yield* labelEndOffset(text, start, pattern, budget);
+  if (labelEnd === null) return null;
+  let p = yield* labelValueOffset(text, labelEnd, budget);
+  if (p === null) return null;
+  if (!header && !LABEL_KEYWORD_TAIL.test(text.slice(Math.max(start, labelEnd - 64), labelEnd)))
+    return null;
+  if (header) p = yield* headerValueOffset(text, p, budget);
+  const end = yield* consume(
+    text,
+    p,
+    header ? "A-Za-z0-9._~+/=-" : "A-Za-z0-9._~+/=!@#$%^*:-",
+    budget
+  );
+  return end - p >= (header ? 10 : 12) && text[p] !== "$" && text[p] !== "%"
+    ? { start: p, end, type: pattern.name, kind: "signature" }
+    : null;
+}
+
+function* labelEndOffset(
+  text: string,
+  start: number,
+  pattern: CatalogEntry,
+  budget: CredentialScanBudget
+): Generator<void, number | null, void> {
+  let p = start;
+  if (pattern.name === "auth_header") {
+    const prefix = pattern.scan.prefixes.find(
+      (value) => text.slice(start, start + value.length).toLowerCase() === value.toLowerCase()
+    );
+    if (!prefix) return null;
+    p += prefix.length;
+    if (budget.step(prefix.length)) yield;
+  } else {
+    if (/[A-Za-z0-9_-]/.test(text[p - 1] ?? "")) return null;
+    while (p < text.length && /[A-Za-z0-9_-]/.test(text[p])) {
+      p++;
+      if (budget.step()) yield;
+    }
+  }
+  return p;
+}
+
+function whitespace(c: string): boolean {
+  return /\s/.test(c);
+}
+
+function* labelValueOffset(
+  text: string,
+  start: number,
+  budget: CredentialScanBudget
+): Generator<void, number | null, void> {
+  let p = start;
+  if (text[p] === '"' || text[p] === "'") p++;
+  p = yield* scanWhile(text, p, text.length, whitespace, budget);
+  if (text[p] !== ":" && text[p] !== "=") return null;
+  p = yield* scanWhile(text, p + 1, text.length, whitespace, budget);
+  if (text[p] === '"' || text[p] === "'") p++;
+  return p;
+}
+
+function* headerValueOffset(
+  text: string,
+  start: number,
+  budget: CredentialScanBudget
+): Generator<void, number, void> {
+  const scheme = /^(?:Bearer|Basic|Token)\s/i.exec(text.slice(start, start + 8));
+  if (!scheme) return start;
+  return yield* scanWhile(text, start + scheme[0].length, text.length, whitespace, budget);
+}
+
+function* candidate(
+  text: string,
+  start: number,
+  pattern: CatalogEntry,
+  budget: CredentialScanBudget
+): Generator<void, CredentialSpan | null, void> {
+  const descriptor: CredentialScannerDescriptor = pattern.scan;
+  if (descriptor.kind === "label" || descriptor.kind === "header")
+    return yield* labelSpan(text, start, pattern, budget);
+  const prefix = descriptor.prefixes.find((value) => text.startsWith(value, start));
+  if (!prefix) return null;
+  let end = start;
+  switch (descriptor.kind) {
+    case "fixed":
+      end = regexAt(text, start, pattern, descriptor.width);
+      break;
+    case "run":
+      end = yield* runEnd(text, start, prefix, descriptor, budget);
+      break;
+    case "jwt":
+      end = yield* jwtEnd(text, start, budget);
+      break;
+    case "connection":
+      end = yield* connectionEnd(text, start, prefix, budget);
+      break;
+    case "pem":
+      end = yield* pemEnd(text, start, prefix, descriptor, budget);
+      break;
+  }
+  return end > start ? { start, end, type: pattern.name, kind: "signature" } : null;
+}
+
+function* runEnd(
+  text: string,
+  start: number,
+  prefix: string,
+  descriptor: Extract<CredentialScannerDescriptor, { kind: "run" }>,
+  budget: CredentialScanBudget
+): Generator<void, number, void> {
+  if (descriptor.boundary === "word" && word(text[start - 1])) return start;
+  if (descriptor.boundary === "alnum" && /[A-Za-z0-9]/.test(text[start - 1] ?? "")) return start;
+  const next = yield* consume(text, start + prefix.length, descriptor.alphabet, budget);
+  return next - start - prefix.length >= descriptor.minimum ? next : start;
+}
+
+type SignatureLane = { spans: CredentialSpan[]; index: number };
+
+function* collectSignatureLanes(
+  text: string,
+  budget: CredentialScanBudget
+): Generator<void, Map<CredentialCategory, SignatureLane>, void> {
+  const lanes = new Map<CredentialCategory, SignatureLane>();
+  const label = CREDENTIAL_PATTERNS.find((p) => p.name === "labelled_secret");
+  const covered = new Map<CredentialCategory, number>();
+  for (const pattern of CREDENTIAL_PATTERNS) {
+    budget.dispatch();
+    budget.allocate(3);
+    lanes.set(pattern.name, { spans: [], index: 0 });
+  }
+  for (let p = 0; p < text.length; p++) {
+    if (budget.step()) yield;
+    const patterns = byInitial.get(text[p].toLowerCase()) ?? [];
+    const possibleLabel =
+      label && /[A-Za-z0-9_-]/.test(text[p]) && !/[A-Za-z0-9_-]/.test(text[p - 1] ?? "");
+    for (const pattern of patterns) {
+      yield* collectSignature(text, p, pattern, lanes, covered, budget);
+    }
+    if (possibleLabel && label) {
+      yield* collectSignature(text, p, label, lanes, covered, budget);
+    }
+  }
+  return lanes;
+}
+
+function* collectSignature(
+  text: string,
+  start: number,
+  pattern: CatalogEntry,
+  lanes: Map<CredentialCategory, SignatureLane>,
+  covered: Map<CredentialCategory, number>,
+  budget: CredentialScanBudget
+): Generator<void, void, void> {
+  if (start < (covered.get(pattern.name) ?? 0)) return;
+  if (budget.step()) yield;
+  const span = yield* candidate(text, start, pattern, budget);
+  if (!span) return;
+  covered.set(pattern.name, span.end);
+  const lane = lanes.get(pattern.name);
+  if (!lane) throw new CredentialProtectionFailure();
+  budget.allocate(6);
+  lane.spans.push(span);
+}
+
+function* signatures(
+  text: string,
+  budget: CredentialScanBudget
+): Generator<void, CredentialSpan[], void> {
+  const spans: CredentialSpan[] = [];
+  const lanes = yield* collectSignatureLanes(text, budget);
+  // Each catalog lane is ordered; labels can start after a later-discovered token.
+  while (true) {
+    let selected: SignatureLane | null = null;
+    for (const lane of lanes.values()) {
+      const next = lane.spans[lane.index];
+      if (next && (!selected || next.start < selected.spans[selected.index].start)) selected = lane;
+      if (budget.step()) yield;
+    }
+    if (!selected) break;
+    budget.allocate(1);
+    spans.push(selected.spans[selected.index++]);
+  }
+  budget.release(lanes.size * 3 + spans.length * 2);
+  return spans;
+}
+
+export function* mergeSpans(
+  explicit: CredentialSpan[],
+  signatures: CredentialSpan[],
+  budget: CredentialScanBudget
+): Generator<void, CredentialSpan[], void> {
+  const merged: CredentialSpan[] = [];
+  let fieldIndex = 0;
+  let signatureIndex = 0;
+  while (fieldIndex < explicit.length || signatureIndex < signatures.length) {
+    if (budget.step()) yield;
+    const field = explicit[fieldIndex];
+    const signature = signatures[signatureIndex];
+    let span: CredentialSpan;
+    if (field && (!signature || field.start <= signature.start)) {
+      const mergedField = yield* mergeExplicitSpan(field, signatures, signatureIndex, budget);
+      span = mergedField.span;
+      signatureIndex = mergedField.next;
+      fieldIndex++;
+      if (span.kind === "preserved") continue;
+    } else {
+      span = { ...signature };
+      signatureIndex++;
+    }
+    appendMergedSpan(merged, span, budget);
+  }
+  return merged;
+}
+
+function* mergeExplicitSpan(
+  field: CredentialSpan,
+  signatures: CredentialSpan[],
+  start: number,
+  budget: CredentialScanBudget
+): Generator<void, { span: CredentialSpan; next: number }, void> {
+  const span = { ...field };
+  let next = start;
+  while (next < signatures.length && signatures[next].start < field.end) {
+    const inside = signatures[next++];
+    if (inside.type !== "labelled_secret" && rank(inside.type) < rank(span.type))
+      span.type = inside.type;
+    if (span.kind !== "preserved") span.end = Math.max(span.end, inside.end);
+    if (budget.step()) yield;
+  }
+  return { span, next };
+}
+
+function appendMergedSpan(
+  merged: CredentialSpan[],
+  span: CredentialSpan,
+  budget: CredentialScanBudget
+): void {
+  const previous = merged.at(-1);
+  if (previous && span.start < previous.end) {
+    previous.end = Math.max(previous.end, span.end);
+    if (
+      !(previous.kind === "explicit" && span.type === "labelled_secret") &&
+      rank(span.type) < rank(previous.type)
+    )
+      previous.type = span.type;
+  } else {
+    budget.allocate(5);
+    merged.push(span);
+  }
+}
+
+export function* findCredentialSpans(
+  text: string,
+  budget: CredentialScanBudget,
+  explicit = false
+): Generator<void, CredentialSpan[], void> {
+  if (explicit && (yield* isPreservedValue(text, 0, text.length, budget))) return [];
+  const fields: CredentialSpan[] = explicit
+    ? [{ start: 0, end: text.length, type: "secret", kind: "explicit" }]
+    : yield* environmentSpans(text, budget);
+  const found = yield* signatures(text, budget);
+  const spans = yield* mergeSpans(fields, found, budget);
+  budget.release(found.length * 5 + (explicit ? 0 : fields.length * 5));
+  return spans;
+}
+
+export function* protectText(
+  text: string,
+  budget: CredentialScanBudget,
+  counts: CredentialDetections,
+  explicit = false
+): Generator<void, string, void> {
+  const spans = yield* findCredentialSpans(text, budget, explicit);
+  const result = yield* applyCredentialSpans(text, spans, budget);
+  for (const span of spans) {
+    counts.add(span.type);
+    if (budget.step()) yield;
+  }
+  budget.release(spans.length * 5);
+  return result;
+}

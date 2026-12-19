@@ -311,6 +311,7 @@ import {
   logClientRawRequestRedacted,
   redactPendingBody,
 } from "@/lib/guardrails/videoBridgeSnapshotRedaction";
+import { scanExposedSnapshot } from "@/lib/guardrails/credentialProtectionScope";
 import {
   isImplicitGeminiCacheTarget,
   isOpenCodeLane,
@@ -1089,7 +1090,10 @@ async function handleChatCoreInner({
       clientEndpoint: clientRawRequest?.endpoint || "/v1/chat/completions",
       clientRequest: upstreamOnlyBody
         ? upstreamOnlyPendingPayload()
-        : redactPendingBody(clientRawRequest?.body ?? body, videoBridgeObserved),
+        : redactPendingBody(
+            (await scanExposedSnapshot({ body: clientRawRequest?.body ?? body }))?.body,
+            videoBridgeObserved
+          ),
       providerRequest: initialPendingBody(body, effectiveModel, videoBridgeObserved, upstreamOnlyBody),
       stage: "registered",
       correlationId,
@@ -1446,7 +1450,11 @@ async function handleChatCoreInner({
   });
   // 0. Log client raw request (before format conversion) — redacts video transcript
   // cues in the logged copy only; see videoBridgeSnapshotRedaction.ts.
-  logClientRawRequestRedacted(reqLogger, clientRawRequest, videoBridgeObserved);
+  logClientRawRequestRedacted(
+    reqLogger,
+    await scanExposedSnapshot(clientRawRequest),
+    videoBridgeObserved
+  );
   const reasoningRouteDecision =
     body && typeof body === "object"
       ? (body as Record<string, unknown>)._omnirouteReasoningRouteTrace

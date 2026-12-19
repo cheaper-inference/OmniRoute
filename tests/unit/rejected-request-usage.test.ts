@@ -136,12 +136,42 @@ test("combo-exhausted rejection persists the client request body for dashboard i
   });
 });
 
+test("a rejected request log redacts a credential inside message content", async () => {
+  const secret = "sk-abcdefghijklmnopqrstuvwxyz0123456789";
+  await recordRejectedRequestUsage({
+    status: 503,
+    model: "default",
+    requestedModel: "default",
+    provider: "-",
+    endpoint: "/v1/chat/completions",
+    error: "[503] Pipeline gate rejected",
+    apiKeyId: "key-cred-reject",
+    apiKeyName: "cred-reject-test",
+    correlationId: "corr-cred-reject",
+    startTime: Date.now() - 10,
+    requestBody: { model: "default", messages: [{ role: "user", content: "key " + secret }] },
+  });
+  let rejected: { id: string } | undefined;
+  for (let i = 0; i < 50 && !rejected; i++) {
+    const logs = await callLogs.getCallLogs({});
+    const list = (logs.logs ?? logs) as Array<{ id: string; apiKeyName?: string | null }>;
+    rejected = list.find((row) => row.apiKeyName === "cred-reject-test");
+    if (!rejected) await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  assert.ok(rejected, "expected the rejected call log");
+  const detail = await callLogs.getCallLogById(rejected.id);
+  const stored = JSON.stringify(detail);
+  assert.equal(stored.includes(secret), false);
+  assert.equal(stored.includes("[REDACTED:openai_compatible]"), true);
+});
+
 // #12150 P2 item 7: recordRejectedRequestUsage persists the raw client body for
 // a request rejected BEFORE the guardrail chain runs (circuit-breaker-open /
 // combo-exhausted), so the video-bridge guardrail never got a chance to redact
 // the transcript. The body is persisted defensively through
 // redactVideoTranscriptFieldsForLog, so a rejected video request's stored log
 // never retains the raw transcript cues.
+
 test("#12150 P2 item 7: a rejected request's persisted body has its video transcript redacted", async () => {
   const SECRET = "top secret cue text";
   await recordRejectedRequestUsage({
