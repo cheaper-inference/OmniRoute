@@ -13,6 +13,7 @@ import {
   PLAYGROUND_KEY_ID_HEADER,
   resolvePlaygroundKeyId,
 } from "../../providers/utils/playgroundAuth";
+import { extractAudioError } from "./extractAudioError";
 import { PlaygroundCard } from "./PlaygroundCard";
 
 interface Props {
@@ -20,15 +21,6 @@ interface Props {
 }
 
 const ENDPOINT_PATH = "/api/v1/music/generations";
-
-function extractError(data: unknown): string | null {
-  if (!data || typeof data !== "object") return null;
-  const d = data as Record<string, unknown>;
-  const err = d.error as Record<string, unknown> | undefined;
-  if (err?.message) return String(err.message);
-  if (typeof d.message === "string") return d.message;
-  return null;
-}
 
 export function MusicExampleCard({ providerId }: Props) {
   const t = useTranslations("miniPlayground");
@@ -85,7 +77,7 @@ export function MusicExampleCard({ providerId }: Props) {
 
       if (!res.ok) {
         const data: unknown = await res.json().catch(() => null);
-        setError(extractError(data) ?? `HTTP ${res.status}`);
+        setError(extractAudioError(data) ?? `HTTP ${res.status}`);
         return;
       }
 
