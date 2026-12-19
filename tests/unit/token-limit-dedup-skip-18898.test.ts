@@ -120,3 +120,31 @@ test("#18898 Q3: a streaming usage row skipped by the dedup guard is not added t
     "counter must agree with usage_history, not count the skipped duplicate"
   );
 });
+
+test("#18898: tokens go to the window open when the request is recorded, even if the write settles after a reset", async () => {
+  // An agent-session usage write prices the usage before inserting the row, so it can settle
+  // after the window resets. The counter must still charge the window the request belongs to.
+  const limit = dailyModelLimit("k-window");
+  const boundary = tokenLimits.resetWindowIfElapsed(limit, MID_WINDOW).nextResetAt;
+  mock.timers.setTime(boundary - 1);
+  let settle: (skippedDuplicate: boolean) => void = () => {};
+  const usageWrite = new Promise<boolean>((resolve) => {
+    settle = resolve;
+  });
+
+  counter.recordTokenUsage("k-window", "openai", "gpt-4o", 100, boundary - 51, usageWrite);
+  mock.timers.tick(2);
+  settle(false);
+  await flush();
+
+  assert.equal(
+    tokenLimits.getWindowUsage(limit, boundary - 1),
+    100,
+    "counted in the window open when the request was recorded"
+  );
+  assert.equal(
+    tokenLimits.getWindowUsage(limit, Date.now()),
+    0,
+    "not moved into the window that opened while the write was pending"
+  );
+});

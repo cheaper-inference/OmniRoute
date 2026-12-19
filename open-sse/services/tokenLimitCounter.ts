@@ -288,8 +288,9 @@ export function checkTokenLimits(
  *        seed only counts usage_history rows written before it, so the request's
  *        own row is not counted on top of `tokens`.
  * @param usageWrite the request's usage-row write (`saveRequestUsage`). The tokens are
- *        counted after it settles, and not at all when it resolves true: the dedup
- *        guard skipped the row because the same request was already stored and counted.
+ *        counted after it settles, in the window open when this function is called, and not
+ *        at all when it resolves true: the dedup guard skipped the row because the same
+ *        request was already stored and counted.
  */
 export function recordTokenUsage(
   apiKeyId: string,
@@ -303,11 +304,13 @@ export function recordTokenUsage(
   const delta = Number.isFinite(tokens) && tokens > 0 ? Math.floor(tokens) : 0;
   if (delta <= 0) return;
 
-  // Schedule off the hot path; never await, never block the stream.
+  // Schedule off the hot path; never await, never block the stream. The tokens go to the
+  // window open when the request is recorded, even if the usage write settles after a reset.
+  const recordedAt = Date.now();
   Promise.resolve(usageWrite)
     .then((skippedDuplicate) => {
       if (skippedDuplicate === true) return;
-      const now = Date.now();
+      const now = recordedAt;
       const limits = getTokenLimitsForRequest(apiKeyId, provider || "", model || "");
       if (!limits || limits.length === 0) return;
 
