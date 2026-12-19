@@ -180,3 +180,41 @@ test("a Responses call on a conversation is never served from the cache", async 
   }
   assert.equal(sem.isCacheableForRead(question("conversation read question 6"), {}), true);
 });
+
+test("a Responses call on a conversation is never stored in the cache", () => {
+  // Same rule as the read side: the answer belongs to one turn of a conversation that grows upstream.
+  const rows = () =>
+    (
+      core.getDbInstance().prepare("SELECT COUNT(*) AS n FROM semantic_cache").get() as {
+        n: number;
+      }
+    ).n;
+  const streamed = (body: unknown) =>
+    storeStreamingSemanticCacheResponse({
+      enabled: true,
+      streamStatus: 200,
+      streamResponseBody: reply("streamed conversation answer"),
+      body,
+      headers: {},
+      model: "gpt-4o",
+      provider: "openai",
+      apiKeyId: "k1",
+      streamUsage: { prompt_tokens: 1, completion_tokens: 1 },
+    } as unknown as Parameters<typeof storeStreamingSemanticCacheResponse>[0]);
+
+  for (const conversation of ["conv_write_A", { id: "conv_write_B" }]) {
+    const body = { ...question("conversation write question 7"), conversation };
+    assert.equal(sem.isCacheableForWrite(body, {}), false, JSON.stringify(conversation));
+    const before = rows();
+    store(body, {}, "turn-one-answer");
+    streamed(body);
+    assert.equal(rows(), before, `a reply to ${JSON.stringify(conversation)} was stored`);
+  }
+
+  // A request without a conversation is still stored: the check above is not a blanket refusal.
+  const plain = question("conversation write question 7");
+  assert.equal(sem.isCacheableForWrite(plain, {}), true);
+  const before = rows();
+  store(plain, {}, "plain-answer");
+  assert.equal(rows(), before + 1);
+});

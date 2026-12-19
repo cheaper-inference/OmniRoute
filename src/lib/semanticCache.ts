@@ -660,6 +660,8 @@ export function signatureScopeOf(headers): SignatureScope {
 export function isCacheableForWrite(body, headers) {
   if (isCacheBypassedByHeaders(headers, true)) return false;
   if (body.temperature !== 0) return false;
+  // Same rule as the read side: a conversation grows upstream, so a stored reply is never current.
+  if (body.conversation !== undefined && body.conversation !== null) return false;
   return true;
 }
 
