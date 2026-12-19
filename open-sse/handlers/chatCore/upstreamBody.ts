@@ -26,6 +26,7 @@ import {
   type ConnectionCacheOverride,
 } from "../../utils/cacheControlPolicy.ts";
 import { FORMATS } from "../../translator/formats.ts";
+import { raiseResponsesOutputFloor } from "../../utils/responsesOutputFloor.ts";
 import { isGpt62Model } from "../../config/gpt62Models.ts";
 import { stripInternalBodyFields } from "../../config/cliFingerprints.ts";
 import { readBodyReasoningEffort } from "../../executors/base/reasoningEffort.ts";
@@ -380,12 +381,15 @@ async function injectPromptCacheKey(
     !bodyToSend.prompt_cache_key &&
     !providerRejectsPromptCacheKey(provider, connectionCacheOverride)
   ) {
-    const { generatePromptCacheKey } = await import("@/lib/promptCache");
-    const cacheKey = generatePromptCacheKey(
+    const { analyzePrefix } = await import("@/lib/promptCache");
+    const analysis = analyzePrefix(
       isChat ? (bodyToSend.messages as never) : responsesBodyPrefixMessages(bodyToSend)
     );
-    if (cacheKey) {
-      bodyToSend = { ...bodyToSend, prompt_cache_key: cacheKey };
+    // No prefix (the first turn is already the user's): the analyzer's legacy empty-content
+    // hash is one constant, so every such body would share one cache key. Send none, as the
+    // affinity path does (promptCacheAffinity.ts).
+    if (analysis.prefixEndIdx >= 0) {
+      bodyToSend = { ...bodyToSend, prompt_cache_key: `omni-${analysis.prefixHash.slice(0, 32)}` };
     }
   }
   return bodyToSend;
@@ -440,7 +444,7 @@ function applySavedModelRequestDefaults(opts: PrepareUpstreamBodyOptions, body: 
     targetFormat === FORMATS.OPENAI &&
     modelToCall === opts.originModel &&
     opts.resolvedThinkingEffort;
-  return applyModelRequestDefaults(body, {
+  const withDefaults = applyModelRequestDefaults(body, {
     source: (opts.clientRawRequest?.body as Body | undefined) ?? rawBody,
     provider,
     model: modelToCall,
@@ -455,6 +459,9 @@ function applySavedModelRequestDefaults(opts: PrepareUpstreamBodyOptions, body: 
       hasChatEffortSuffix
     ),
   });
+  // A saved `maxTokens` default is written after the translation floored the value.
+  if (targetFormat === FORMATS.OPENAI_RESPONSES) raiseResponsesOutputFloor(withDefaults, provider);
+  return withDefaults;
 }
 
 function hasClaudeOutputEffort(body?: Body): boolean {

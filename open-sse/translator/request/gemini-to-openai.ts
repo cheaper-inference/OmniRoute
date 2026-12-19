@@ -134,7 +134,7 @@ function splitCoLocatedFunctionResponses(contents) {
  * shortcut: no fallback to the previous turn's role for role-less text; add it if clients send
  * role-less multi-turn text.
  */
-function geminiTurnRole(content): "user" | "assistant" {
+export function geminiTurnRole(content): "user" | "assistant" {
   const role = typeof content.role === "string" ? content.role.trim().toLowerCase() : "";
   if (role === "user" || role === "function" || role === "tool") return "user";
   if (role) return "assistant";

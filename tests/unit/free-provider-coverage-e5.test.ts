@@ -8,7 +8,6 @@ import {
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { usesZaiStandardApi } from "@omniroute/open-sse/executors/default/zaiFormatOverride.ts";
 import { isValidModel } from "@/shared/constants/models.ts";
-import { getProviderById } from "@/shared/constants/providers.ts";
 
 import {
   assertCatalogWave,
@@ -27,7 +26,6 @@ const WAVE = [
   "baichuan",
   "orcarouter",
   "paraloncloud",
-  "logfare",
   "gigachat",
   "watsonx",
   "bigmodel",
@@ -64,12 +62,6 @@ test("no catalog row uses the deposit gate", () => {
   }
 });
 
-test("Logfare's API and authentication hints explain Discord verification", () => {
-  const provider = getProviderById("logfare");
-  assert.match(provider?.authHint ?? "", /Discord/);
-  assert.match(provider?.apiHint ?? "", /Discord/);
-});
-
 test("Z.AI's Flash models still use the standard API independently of the Coding Plans", () => {
   for (const model of ["glm-4.7-flash", "glm-4.5-flash", "glm-4.6v-flash"]) {
     assert.ok(usesZaiStandardApi("zai", model), model);
@@ -83,4 +75,12 @@ test("Z.AI's Flash models still use the standard API independently of the Coding
     );
   }
   assert.equal(REGISTRY.bigmodel.baseUrl, "https://open.bigmodel.cn/api/paas/v4/chat/completions");
+});
+
+test("Logfare is absent after its 2026-12-17 shutdown (provider removed)", () => {
+  assert.equal(REGISTRY.logfare, undefined);
+  assert.equal(
+    FREE_MODEL_BUDGETS.some((row) => row.provider === "logfare"),
+    false
+  );
 });
