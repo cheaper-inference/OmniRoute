@@ -138,6 +138,7 @@ import { translateRequest } from "../translator/index.ts";
 import { applyReasoningRuleDirective } from "@/lib/reasoningRouting/policy";
 import { withReasoningRuleContext } from "../utils/reasoningRuleContext.ts";
 import { FORMATS } from "../translator/formats.ts";
+import { claudeEffortRemap } from "../translator/request/openai-to-claude/thinkingConfig.ts";
 import { collectCustomToolNamesForSourceFormat } from "../translator/request/openai-responses/additionalTools.ts";
 import { THINKING_MARKER_HEADER } from "../utils/thinkCloseMarker.ts";
 import { resolveAgentGoalPolicy } from "../utils/agentGoalPolicy.ts";
@@ -346,7 +347,7 @@ import {
   updateFromResponseBody,
   initializeRateLimits,
 } from "../services/rateLimitManager.ts";
-import { isKimiCapacityObservation } from "../services/kimiConcurrency.ts";
+import { isKimiCapacityObservation, isKimiCoding } from "../services/kimiConcurrency.ts";
 import { markBlocked as markAccountSemaphoreBlocked } from "../services/accountSemaphore.ts";
 import {
   getCanonicalLockProvider,
@@ -2064,7 +2065,7 @@ async function handleChatCoreInner({
           principalId: compressionPrincipalId,
           // F3.3: stream per-engine progress live (best-effort) before compression.completed.
           // Event emission extracted to chatCore/compressionLiveEvents.ts (chatCore slice 2).
-          onEngineStep: (s) => emitCompressionStepEvent(emit, traceId, mode, s),
+          onEngineStep: (s) => emitCompressionStepEvent(emit, traceId, mode, s, log),
         };
         const runCompression = (input: Record<string, unknown>) =>
           applyCompressionAsync(input, mode, compressionOptions);
@@ -2567,7 +2568,9 @@ async function handleChatCoreInner({
     }
   }
 
-  const calibrationEstimatedInputTokens = finalEstimatedInputTokens; // #14931 pairing
+  // #14931 pairing: learn actual / RAW estimate. The calibrated value is raw x the learned
+  // factor; pairing it would make the factor converge to sqrt(ratio).
+  const calibrationEstimatedInputTokens = finalInputBreakdown.total;
   const modelOutputCap = toPositiveInteger(
     dotHooshModel?.outputTokenLimit ?? getExplicitModelOutputCap({ provider, model: effectiveModel })
   );
@@ -2634,6 +2637,19 @@ async function handleChatCoreInner({
 
   const isClaudePassthrough = sourceFormat === FORMATS.CLAUDE && targetFormat === FORMATS.CLAUDE;
   const isClaudeCodeCompatible = usesClaudeBridge(provider, targetFormat, credentials);
+  // The client chose reasoning_effort, the Claude translator may lower it: say so in a response header.
+  // kimi-coding sends the effort as asked (applyKimiCodingThinking) and the Claude Code bridge maps
+  // it on its own (claudeCodeCompatible.ts), so on those paths the header would report a wrong value.
+  const effortRemap =
+    sourceFormat === FORMATS.OPENAI &&
+    targetFormat === FORMATS.CLAUDE &&
+    !isClaudeCodeCompatible &&
+    !isKimiCoding(provider)
+      ? claudeEffortRemap(body, model)
+      : null;
+  const effectiveEffortMeta = effortRemap
+    ? `requested=${effortRemap.requested}; effective=${effortRemap.effective}`
+    : null;
   const isClaudeCodeSemanticPassthrough = isClaudeCodeSemanticPassthroughRequest({
     provider,
     sourceFormat,
@@ -3846,7 +3862,14 @@ async function handleChatCoreInner({
             }
           }
         }
-      } catch {}
+      } catch (err) {
+        // A rejected write must leave a trace: the account stays routable and the next request
+        // would call the same dead connection with nothing to explain why.
+        log?.warn?.(
+          "PROVIDER_FAILURE",
+          `classification not persisted for ${errorConnectionId.slice(0, 8)}: ${sanitizeErrorMessage(err)}`
+        );
+      }
     }
 
     if (headers) updateFromHeaders(provider, errorConnectionId, headers, statusCode, targetModel);
@@ -4002,6 +4025,7 @@ async function handleChatCoreInner({
       clientResponseFormat,
       comboStrategy,
       compressionResponseMeta,
+      effectiveEffortMeta,
       connectionId,
       contextEditingEnabled,
       copilotCompatibleReasoning,
@@ -4149,6 +4173,7 @@ async function handleChatCoreInner({
     clientResponseFormat,
     comboStrategy,
     compressionResponseMeta,
+    effectiveEffortMeta,
     connectionId,
     contextEditingEnabled,
     copilotCompatibleReasoning,

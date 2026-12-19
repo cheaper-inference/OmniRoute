@@ -181,6 +181,10 @@ import {
 } from "./catalogNodeModality";
 import { createComboPricingTargetResolver } from "./catalogPricing";
 import {
+  collectTextOnlyTransportProviders,
+  connectionRelaysTextOnly,
+} from "./catalogTextOnlyTransport";
+import {
   extractCatalogApiKey,
   getModelCatalogAuthRejection,
   isCcDiscoveryModelCatalogClient,
@@ -457,6 +461,7 @@ type CatalogBuildContext = {
   capabilityResolutionSnapshot: ReturnType<typeof createModelCapabilityResolutionSnapshot>;
   providerNodeIdByPrefix: Record<string, string>;
   aliasToProviderId: Record<string, string>;
+  textOnlyTransportProviders: Set<string>;
 };
 
 type CatalogBase = CatalogBuildContext & {
@@ -496,6 +501,7 @@ async function loadCatalogConnections(
           includeModels &&
           (qoderProviderKeys.has(provider) || qoderProviderKeys.has(alias)) &&
           canUseQoderImageCredentials(connection),
+        textOnlyTransport: connectionRelaysTextOnly(connection),
       };
     }
   );
@@ -1146,6 +1152,7 @@ async function prepareCatalogBuild(
     capabilityResolutionSnapshot,
     providerNodeIdByPrefix,
     aliasToProviderId,
+    textOnlyTransportProviders: collectTextOnlyTransportProviders(connections, providerIdToAlias),
   };
   if (!options.includeModels) return context;
 
@@ -1733,11 +1740,10 @@ async function prepareCatalogBuild(
     console.error("[catalog] Error fetching synced provider models:", err);
   }
 
-  if (
-    activeAliases.has("openrouter") &&
-    !blockedProviders.has("openrouter") &&
-    !providersWithSyncedModels.has("openrouter")
-  ) {
+  // Synced OpenRouter models come from the default listing, which hides decisions
+  // models: with a sync, only those are still taken from the catalog.
+  const openRouterSynced = providersWithSyncedModels.has("openrouter");
+  if (activeAliases.has("openrouter") && !blockedProviders.has("openrouter")) {
     try {
       const openRouterCatalog = await getOpenRouterCatalog();
       const openRouterCaps: Record<string, ModelCapabilityEntry> = {};
@@ -1754,6 +1760,7 @@ async function prepareCatalogBuild(
           openRouterModel.architecture?.output_modalities
         );
         const modelType = getOpenRouterModelType(inputModalities, outputModalities);
+        if (openRouterSynced && modelType !== "decisions") continue;
         const isFree = isOpenRouterFreeModel(openRouterModel);
         if (hidePaid && !isFree) continue;
         // #9293: respect per-model hidden flags (e.g. operator hid google/chirp-3
@@ -1762,6 +1769,8 @@ async function prepareCatalogBuild(
         // #20970: the auto/* pool checks ("openrouter", <vendor/model>) — use the
         // raw OpenRouter id, not the `openrouter/`-qualified listing id.
         if (shouldHideByExposure("openrouter", openRouterModel.id)) continue;
+        // Same connection-level exclusion (health-check excludedModels) as the synced path.
+        if (isExcludedByProviderConnections("openrouter", openRouterModel.id)) continue;
         const supportedParameters = Array.isArray(openRouterModel.supported_parameters)
           ? openRouterModel.supported_parameters
           : [];
@@ -1810,7 +1819,7 @@ async function prepareCatalogBuild(
         );
         if (capEntry) openRouterCaps[openRouterModel.id] = capEntry;
       }
-      upsertSyncedCapabilities("openrouter", openRouterCaps);
+      if (!openRouterSynced) upsertSyncedCapabilities("openrouter", openRouterCaps);
     } catch (err) {
       console.error("[catalog] Error loading OpenRouter catalog:", err);
     }
@@ -2775,6 +2784,7 @@ function createDefaultContextFallback({
 function createCatalogEnrichmentSnapshot({
   capabilityResolutionSnapshot,
   providerNodeIdByPrefix,
+  textOnlyTransportProviders,
 }: CatalogBuildContext): CatalogEnrichmentSnapshot {
   let modelsDevPricing: ReturnType<typeof getModelsDevPricing> | null = null;
   try {
@@ -2786,6 +2796,7 @@ function createCatalogEnrichmentSnapshot({
     modelsDevPricing,
     capabilityResolutionSnapshot,
     providerNodeIdsByPrefix: providerNodeIdByPrefix,
+    textOnlyTransportProviders,
   };
 }
 

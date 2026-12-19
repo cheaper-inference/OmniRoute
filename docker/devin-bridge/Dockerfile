@@ -1,4 +1,4 @@
-FROM node:26.15.0-bookworm-slim
+FROM node:26.15.1-bookworm-slim
 
 ARG CLAUDE_CODE_VERSION=2.1.337
 ARG DEVIN_CLI_VERSION=3000.16.16
