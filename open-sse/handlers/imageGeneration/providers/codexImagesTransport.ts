@@ -350,19 +350,34 @@ async function fetchSingleCodexImage({
     };
   }
   if (!response.ok) {
-    const safeError = sanitizeUpstreamError(raw);
-    onLogError?.(`Codex Images upstream HTTP error (${response.status})`);
-    return {
-      ok: false,
-      status: response.status,
-      error: safeError,
-      logError: "Codex Images upstream HTTP error",
-      retryable: response.status !== 429 && isModelAccessRetryable(response.status, raw, model),
-      ambiguous: response.status >= 500,
-      quotaResetAtMs: getCodexImageQuotaResetAtMs(response.status, raw, maxCooldownMs),
-    };
+    return codexImagesHttpFailure(
+      response.status, raw, model, maxCooldownMs,
+      sanitizeUpstreamError, isModelAccessRetryable, onLogError
+    );
   }
   return readCodexImagesResponse(raw);
+}
+
+function codexImagesHttpFailure(
+  status: number,
+  raw: string,
+  model: string,
+  maxCooldownMs: number,
+  sanitizeUpstreamError: (raw: string) => unknown,
+  isModelAccessRetryable: (status: number, raw: string, model: string) => boolean,
+  onLogError?: (message: string) => void
+): CodexImagesFailureOutcome {
+  const safeError = sanitizeUpstreamError(raw);
+  onLogError?.(`Codex Images upstream HTTP error (${status})`);
+  return {
+    ok: false,
+    status,
+    error: safeError,
+    logError: "Codex Images upstream HTTP error",
+    retryable: status !== 429 && isModelAccessRetryable(status, raw, model),
+    ambiguous: status >= 500,
+    quotaResetAtMs: getCodexImageQuotaResetAtMs(status, raw, maxCooldownMs),
+  };
 }
 
 function selectCodexImagesBatchFailure(
@@ -442,6 +457,14 @@ export async function executeCodexImagesTransport(
     return selectCodexImagesBatchFailure(failures, outcomes, requestBodyForLog);
   }
 
+  return collectCodexImagesBatch(outcomes, params.requestedCount, requestBodyForLog);
+}
+
+function collectCodexImagesBatch(
+  outcomes: CodexImagesOutcome[],
+  requestedCount: number,
+  requestBodyForLog: Record<string, unknown>
+): CodexImagesTransportResult {
   const collected: string[] = [];
   const successfulSlots: number[] = [];
   const failedSlots: CodexImagesPartialCompletion["failures"] = [];
@@ -465,7 +488,7 @@ export async function executeCodexImagesTransport(
   }
   const partialCompletion = failedSlots.length
     ? {
-        requested_count: params.requestedCount,
+        requested_count: requestedCount,
         successful_slots: successfulSlots,
         failures: failedSlots,
       }
