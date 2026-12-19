@@ -111,9 +111,9 @@ const ANTIGRAVITY_PRICING = {
   "claude-opus-5-5-low": CLAUDE_OPUS_5_5_PRICING,
   "claude-opus-5-5-medium": CLAUDE_OPUS_5_5_PRICING,
   "claude-opus-5-5-high": CLAUDE_OPUS_5_5_PRICING,
-  "claude-sonnet-5-5-low": CLAUDE_SONNET_5_PRICING,
-  "claude-sonnet-5-5-medium": CLAUDE_SONNET_5_PRICING,
-  "claude-sonnet-5-5-high": CLAUDE_SONNET_5_PRICING,
+  "claude-sonnet-5-5-low": CLAUDE_SONNET_5_5_PRICING,
+  "claude-sonnet-5-5-medium": CLAUDE_SONNET_5_5_PRICING,
+  "claude-sonnet-5-5-high": CLAUDE_SONNET_5_5_PRICING,
   "gpt-oss-120b-medium": {
     input: 0.5,
     output: 2.0,

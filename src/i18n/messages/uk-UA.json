@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Ручна конфігурація збірки Grok",
     "mistralVibeInstallHint": "Direct Apply потребує Mistral Vibe CLI (`vibe` / `vibe-acp`) на цьому комп’ютері. Ручна конфігурація залишається доступною.",
     "mistralVibeManualConfigTitle": "конфігурація Mistral Vibe вручну",
+    "mistralVibeApiKeyMissing": "config.toml вказує на OmniRoute, але {envPath} не має OMNIROUTE_API_KEY, тому CLI не може автентифікуватися. Резервна копія містить лише config.toml, а не ключ. Натисніть «Застосувати», щоб повторно написати ключ.",
     "removeMapping": "Видалити зіставлення"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Перевірте",
     "valid": "Дійсний",
     "invalid": "Недійсний",
+    "localOnly": "Тільки місцеві",
     "creating": "Створення...",
     "validationChecksAnthropicCompatible": "Перевірка перевіряє {provider} шляхом підтвердження ключа API.",
     "validationChecksOpenAiCompatible": "Перевірка перевірки {provider} через /models на вашій базовій URL-адресі.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Прямий HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Запускає офіційну програму Mistral vibe-acp stdio, тому запити враховуються у вашому бюджеті підписки Vibe.",
     "mistralVibeTransportHintHttp": "Надсилає прямі запити /v1/chat/completions на api.mistral.ai (рахунки відносяться до api_budget, якщо не ввімкнено атрибуцію Vibe).",
+    "mistralVibeAcpTextOnlyNotice": "Введення зображення та виклик інструментів працюють лише через Direct HTTP. Програма ACP отримує одну текстову підказку, тому OmniRoute залишає зображення та інструменти поза запитом, реєструє, що це було зроблено, і не вказує жодну з можливостей для цього постачальника, коли підключення використовує ACP.",
     "mistralVibeRuntimeReady": "готовий до vibe-acp ({command})",
     "mistralVibeRuntimeMissing": "Двійковий файл vibe-acp не виявлено на шляхах інсталяції PATH або за замовчуванням. Встановіть mistral-vibe або встановіть VIBE_ACP_BIN на сервері для іншого місця.",
     "mistralVibeAcpBinaryLabel": "ACP Binary Override",

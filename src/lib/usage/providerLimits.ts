@@ -1,3 +1,4 @@
+import { TERMINAL_TEST_STATUSES as TERMINAL_STATUSES_FOR_QUOTA_RECOVERY } from "@/shared/utils/parkedStatus";
 import {
   releaseRecoveredAccountGate,
   syncCodexQuotaObservation,
@@ -398,13 +399,6 @@ export function quotaPathShouldMarkExpired(
 
   return true;
 }
-
-const TERMINAL_STATUSES_FOR_QUOTA_RECOVERY = new Set([
-  "credits_exhausted",
-  "banned",
-  "expired",
-  "deactivated",
-]);
 
 function isTerminalStatusForQuotaRecovery(testStatus: string | null | undefined): boolean {
   if (!testStatus) return false;
@@ -1571,10 +1565,14 @@ export async function syncAllProviderLimits(
     concurrency = getProviderLimitsConcurrency(),
     connectionIds,
   } = options;
+  // The scheduled sweep leaves banned accounts alone: each poll of a banned org adds one
+  // more upstream rejection. Manual syncs and per-card reads still poll them live; a usage
+  // read never lifts the ban itself (maybeClearRecoveredQuotaState keeps terminal statuses).
+  const skipBanned = source === "scheduled";
   const connections = filterConnectionsById(
     await getActiveSupportedUsageConnections(),
     connectionIds
-  );
+  ).filter((c) => !(skipBanned && c.testStatus === "banned"));
   const cacheEntries: PendingLimitsCacheEntry[] = [];
   const caches: Record<string, ProviderLimitsCacheEntry> = {};
   const errors: Record<string, string> = {};
