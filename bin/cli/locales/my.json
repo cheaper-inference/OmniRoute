@@ -184,7 +184,9 @@
     "quota": {
       "description": "Provider quota အသုံးပြုမှုကို ပြပါ",
       "provider": "Provider ID ဖြင့် စစ်ထုတ်ပါ",
-      "check": "Request အသစ်တစ်ခုအတွက် quota ရရှိနိုင်ခြင်းရှိမရှိ ပြပါ"
+      "check": "Request အသစ်တစ်ခုအတွက် quota ရရှိနိုင်ခြင်းရှိမရှိ ပြပါ",
+      "subscriptionWindows": "ကက်ရှ်လုပ်ထားသော စာရင်းသွင်းမှု Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% ( {resetAt} ကို ပြန်လည်သတ်မှတ်သည် )"
     },
     "agy": {
       "description": "ပြည်တွင်းတွင် လက်မှတ်ထိုးဝင်ထားသည့် Antigravity CLI အကောင့်အတွက် ခွဲတမ်းကို ပြပါ။",

@@ -2435,6 +2435,8 @@
     "inputTokens": "Tokeni za Ingizo",
     "outputTokens": "Tokeni za Toleo",
     "estCost": "Kadirio la Gharama",
+    "costSplit": "Imeripotiwa {reported} · inakadiriwa {estimated}",
+    "costSplitUnverified": "Imeripotiwa {reported} · inakadiriwa {estimated} · {unknown} haijathibitishwa",
     "infraTitle": "Miundombinu",
     "usedInPeriodTitle": "Inatumika katika kipindi hiki",
     "usedInPeriodHint": "Akaunti, watoa huduma, funguo API na miundo ambayo ilishughulikia angalau ombi moja katika kipindi kilichochaguliwa. Viunganisho na funguo bila trafiki hazihesabiwi.",
@@ -3686,6 +3688,7 @@
       "hermes": "Tumia unapohitaji msaidizi mwepesi wa AI unaotegemea terminali kwa kazi za haraka.",
       "hermes-agent": "Tumia unapohitaji Hermes Agent (kutoka Nousresearch) ikiwa na modeli za chaguo-msingi, ugawaji majukumu, uoni na modeli saidizi zilizoelekezwa kupitia OmniRoute.",
       "whycodes": "Tumia unapotaka WhyCodes kama wakala wa CLI anayejitegemea wa matumizi mengi (TUI, mawakala wenye majina, kumbukumbu, swarm) aliyeelekezwa kwa OmniRoute.",
+      "mistral-vibe": "Tumia unapotaka Mistral Vibe CLI (`vibe` / `vibe-acp`) kupitishwa kwenye sehemu ya mwisho ya OmniRoute ya ndani.",
       "custom": "Tumia kwa utekelezaji maalum wa zana au usanidi wa jumla unaooana na OpenAI."
     },
     "toolDescriptions": {
@@ -3728,9 +3731,18 @@
       "agent-deck": "Mratibu wa mawakala wengi wa Agent Deck",
       "5dive": "5dive — kundi la mawakala wa uandishi wa msimbo unaojipangisha; wasifu mmoja wa auth huwaelekeza wote kwa OmniRoute",
       "whycodes": "Wakala wa CLI anayejitegemea wa WhyCodes mwenye base URL inayooana na OpenAI",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp wakala wa usimbaji — mtoa huduma maalum kupitia ~/.vibe/config.toml",
       "zed": "Kihariri cha msimbo cha Zed — wakala aliyejengewa ndani kupitia mtoa huduma anayeendana na OpenAI"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: weka mtoaji kwa amri yake mwenyewe",
+            "desc": "Cline CLI 3.x huweka mtoaji wake katika data/settings/providers.json (chini ya ~/.cline kwa chaguo-msingi). Inapoanzisha huleta globalState.json na secrets.json za zamani pekee kwa watoa huduma ambao providers.json haina bado, kwa hivyo mipangilio iliyo hapo juu inaweza isibadilishe mtoaji anayetumia. Ili kuweka mtoa huduma katika faili ya Cline mwenyewe, endesha amri hii mara moja. Weka OMNIROUTE_API_KEY kwa ufunguo wako wa OmniRoute API na ubadilishe MODEL_ID na kitambulisho cha mfano kutoka OmniRoute."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Inahitaji akaunti ya Cursor Pro ili kutumia kipengele hiki.",
@@ -3856,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro inahitaji akaunti ya Amazon."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Sakinisha Crush",
+            "desc": "brew install charmbracelet/tap/crush, au npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API muhimu",
+            "desc": "Hamisha ufunguo kama OMNIROUTE_API_KEY. Kizuizi cha mtoa huduma kinarejelea kama $OMNIROUTE_API_KEY, kwa hivyo ufunguo unakaa nje ya crush.json."
+          },
+          "3": {
+            "title": "Msingi URL",
+            "desc": "Mtoa huduma wa openai-compat hutumia URL hii na /v1."
+          },
+          "4": {
+            "title": "Andika mtoa huduma",
+            "desc": "Endesha usanidi wa njia zote. Inaongeza mtoa huduma wa openai-compat aitwaye omniroute kwa ~/.config/crush/crush.json na huhifadhi faili iliyobaki. Kisha anza kuponda na uchague mfano wa OmniRoute."
+          }
+        },
+        "notes": {
+          "0": "Mtoa huduma wa Kuponda wa aina ya anthropic (au ujumbe) anaambatanisha /v1/messages kwa base_url yake, kwa hivyo mpe OmniRoute mzizi URL bila /v1. Base_url inayoisha kwa /v1 hufanya ombi la Ponda /v1/v1/messages, ambayo OmniRoute pia hutumika. Mtoa huduma wa openai-compat ambaye setup-crush huandika huweka /v1."
         }
       },
       "windsurf": {
@@ -4036,6 +4071,9 @@
     "useDefaultKey": "Tumia kiungo chasi ya chaguo-msingi cha OmniRoute",
     "mainModelAria": "Model mkuu",
     "manualConfigTitle": "Mwongozo wa muundo wa Grok manual config",
+    "mistralVibeInstallHint": "Direct Application inahitaji Mistral Vibe CLI (`vibe` / `vibe-acp`) kwenye kompyuta hii. Usanidi wa Mwongozo unaendelea kupatikana.",
+    "mistralVibeManualConfigTitle": "usanidi wa mwongozo wa Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml inaelekeza OmniRoute, lakini {envPath} haina OMNIROUTE_API_KEY, kwa hivyo CLI haiwezi kuthibitisha. Hifadhi rudufu ina config.toml pekee, kamwe ufunguo. Bonyeza Tuma ili kuandika ufunguo tena.",
     "removeMapping": "Ondoa uunganishaji"
   },
   "modelCatalog": {
@@ -6849,6 +6887,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "Modeli Maalum",
     "customModelsHint": "Ongeza vitambulisho vya modeli ambavyo havipo kwenye orodha chaguomsingi. Vitapatikana kwa uelekezaji.",
+    "discoveredModel": "Imegunduliwa",
+    "discoveredModelHint": "Imeingizwa kutoka kwa orodha ya mfano ya mtoa huduma, haijachapwa na wewe",
     "normalizeToolCallIdLabel": "Sawazisha vitambulisho vya miito ya zana viwe na alama 9 (k.m. Mistral)",
     "preserveDeveloperRoleLabel": "Dumisha jukumu la msanidi programu la OpenAI Responses (usilibadilishe kuwa mfumo)",
     "compatAdjustmentsTitle": "Uoanifu",
@@ -6998,6 +7038,7 @@
     "check": "Kagua",
     "valid": "Halali",
     "invalid": "Si halali",
+    "localOnly": "Ndani pekee",
     "creating": "Inaunda...",
     "validationChecksAnthropicCompatible": "Uthibitishaji hukagua {provider} kwa kuthibitisha ufunguo wa API.",
     "validationChecksOpenAiCompatible": "Uthibitishaji hukagua {provider} kupitia /models kwenye URL yako ya msingi.",
@@ -7033,6 +7074,43 @@
     "exportClaudeAuthFile": "Hamisha auth",
     "importClaudeAuth": "Ingiza uthibitisho",
     "importAgyAuth": "Ingiza uthibitisho",
+    "importMistralVibeAuth": "Ingiza uthibitisho",
+    "mistralVibeSectionTitle": "Mistral Vibe Usafiri & Runtime",
+    "mistralVibePlanBadge": "Mpango: {planType}",
+    "mistralVibeTransportLabel": "Hali ya Usafiri",
+    "mistralVibeTransportAcp": "ACP harness (vibe-acp — inapendekezwa)",
+    "mistralVibeTransportHttp": "HTTP ya moja kwa moja (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Huendesha uunganisho rasmi wa vibe-acp stdio wa Mistral ili maombi yahesabiwe dhidi ya bajeti yako ya usajili wa Vibe.",
+    "mistralVibeTransportHintHttp": "Hutuma maombi ya moja kwa moja /v1/chat/completions kwa api.mistral.ai (bili dhidi ya api_budget isipokuwa maelezo ya Vibe yamewezeshwa).",
+    "mistralVibeAcpTextOnlyNotice": "Ingizo la picha na kupiga simu hufanya kazi kupitia Direct HTTP pekee. Kiunga cha ACP hupokea kidokezo kimoja cha maandishi, kwa hivyo OmniRoute huacha picha na zana nje ya ombi, kumbukumbu ambazo ilifanya, na haorodheshi uwezo wowote wa mtoa huduma huyu huku muunganisho ukitumia ACP.",
+    "mistralVibeRuntimeReady": "vibe-acp tayari ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp binary haijatambuliwa kwenye PATH au njia chaguo-msingi za kusakinisha. Sakinisha mistral-vibe, au weka VIBE_ACP_BIN kwenye seva kwa eneo lingine.",
+    "mistralVibeAcpBinaryLabel": "ACP Ubatilishaji wa binary",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (imegunduliwa kiotomatiki)",
+    "mistralVibeHomeLabel": "VIBE_HOME Batilisha",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Stempu metadata.call_source = vibe_code (chagua kuingia)",
+    "mistralVibeCallSourceHint": "Hutumika tu katika hali ya HTTP wakati MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED zote mbili zimewashwa na whoami huripoti plan_type = chat.",
+    "mistralVibeCallSourceFlagOffNotice": "Bendera ya kipengele cha kimataifa MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED imezimwa kwa sasa katika mfano huu OmniRoute, kwa hivyo tagi ya HTTP call_source itasalia kuzimwa.",
+    "mistralVibeImportTitle": "Ingiza Mistral Vibe Auth",
+    "mistralVibeImportDescription": "Ingiza ufunguo wako wa Mistral Vibe CLI kutoka <envPath>$VIBE_HOME/.env</envPath> au ubandike kitufe cha Vibe API kutoka console.mistral.ai.",
+    "mistralVibeTabAutoDetect": "1-Bofya CLI ya Ndani",
+    "mistralVibeTabUpload": "Pakia .env",
+    "mistralVibeTabPaste": "Bandika Ufunguo / .env",
+    "mistralVibeLocalEnvFound": "Imepatikana MISTRAL_API_KEY katika {envPath}.",
+    "mistralVibeLocalEnvMissing": "Hakuna MISTRAL_API_KEY iliyopatikana kwa {envPath}.",
+    "mistralVibeAutoImportButton": "Ingiza kutoka CLI ya ndani",
+    "mistralVibeAutoImportFailed": "Imeshindwa kuagiza kiotomatiki vitambulisho vya Mistral Vibe",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe vitambulisho vilivyoingizwa kutoka CLI ya ndani",
+    "mistralVibeUploadLabel": "Pakia faili ya .env",
+    "mistralVibePasteLabel": "Bandika yaliyomo MISTRAL_API_KEY au .env",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... au ufunguo ghafi",
+    "mistralVibeInvalidInput": "Haikuweza kupata thamani halali MISTRAL_API_KEY.",
+    "mistralVibeValidKeyDetected": "Ufunguo halali Mistral Vibe umegunduliwa.",
+    "mistralVibeImportFailed": "Imeshindwa kuleta ufunguo wa Mistral Vibe",
+    "mistralVibeImportSuccess": "Muunganisho wa Mistral Vibe umeingizwa kwa mafanikio",
+    "mistralVibeSaving": "Inahifadhi...",
+    "mistralVibeSaveConnection": "Hifadhi Muunganisho",
     "agyImportTitle": "Unganisha Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1-Bofya CLI ya Ndani",
     "agyImportTabSingle": "Faili / Bandika Tokeni",
@@ -7881,6 +7959,7 @@
       "codex": "Unganisha OpenAI Codex na mtiririko uliopo wa OAuth.",
       "qwen": "Unganisha Qwen Code na mtiririko uliopo wa OAuth.",
       "github-models": "Unda PAT ya GitHub yenye upeo wa 'models: read' kwenye github.com/settings/tokens",
+      "mistral-vibe": "Unganisha Mistral Vibe CLI kupitia kivinjari PKCE kuingia, ingiza ~/ yako ya ndani.vibe/.env, au ubandike kitufe cha Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} inakubali vitambulisho vya asili vya mtoa huduma. Ingiza kutoka /miundo au ongeza vitambulisho maalum vya kuelekeza.",
@@ -12982,6 +13061,7 @@
     "errorClearSavedProxy": "Imeshindwa kufuta proksi iliyohifadhiwa",
     "errorSaveProxy": "Imeshindwa kuhifadhi usanidi wa proksi",
     "errorClearProxy": "Imeshindwa kufuta usanidi wa proksi",
+    "errorRedactedCredentials": "Jina la mtumiaji na nenosiri lililohifadhiwa limefichwa. Ziweke tena ili kujaribu au kuhifadhi seva mbadala hii hapa.",
     "errorSocks5Hidden": "SOCKS5 imesanidiwa lakini imefichwa kwa sababu NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -13092,7 +13172,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Onyesha upya Tokeni",
     "antigravityRefreshTokenDescription": "Bandika tokeni yako ya kuonyesha upya Google OAuth kwa Antigravity. OmniRoute inaithibitisha na kuibadilisha kabla ya kuhifadhi.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Bandika ufunguo wako wa Mistral Vibe API (kutoka console.mistral.ai → Msimbo → Vibe CLI, au MISTRAL_API_KEY katika ~/.vibe/.env). OmniRoute huithibitisha dhidi ya sehemu ya mwisho ya Mistral ya whoami kabla ya kuhifadhi.",
+    "mistralVibeTokenPlaceholder": "Bandika MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Connect Cursor IDE",
@@ -16112,6 +16194,10 @@
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Mchezo Upya wa Mchango wa Kichujio",
         "description": "Kwa michoro ya kichujio ya codebuddy-cn (famili za DeepSeek-V4 / Kimi-K2 zinazohitaji mchezo upya wa mchango wa kichujio), weka kila 'reasoning_content' ya msaidizi iliyoshutuliwa kama kituonekani cha '<thought>' block sehemu ya awali ya mwenendo wa ujumbe, ili liendee kupitisha mwingiliano unaoziba uwepo wa reasoning_content field (#13632). Imezimwa kwa chaguo-msingi: ombi za codebuddy-cn zinatumwa bila kubadilishwa; reasoning_content field yenyewe imeachwa kama ya mwenendo."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Usafiri wa Anthropic: Alama za Akiba ya haraka",
+        "description": "Ongeza vialamisho vya akiba ya papo hapo (cache_control ephemeral, 5m, no ttl field) kwa maombi yanayotumwa kwa kituo cha mwisho cha Anthropic cha mtoa huduma wa glm: kizuizi cha mwisho cha mfumo, zana ya mwisho, zamu ya mtumiaji wa pili hadi wa mwisho na zamu ya mwisho ya msaidizi, angalau nne. ZCode hutuma aina zilezile za alama kwenye sehemu hiyo ya mwisho. Imezimwa kwa chaguo-msingi: kila alama huondolewa kwenye maombi ya glm ya Anthropic, kama hapo awali. Kasi ya akiba ya kugonga kwenye Z.ai bado haijathibitishwa."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Mizani ya Uzalishaji: Kwa Kutoka Kwa Upeketi",

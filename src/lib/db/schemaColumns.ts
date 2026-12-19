@@ -133,6 +133,11 @@ export function dropPrefixDuplicateIndexes(db: SqliteDatabase) {
 export function ensureUsageHistoryAccountIndex(db: SqliteDatabase) {
   try {
     db.exec("CREATE INDEX IF NOT EXISTS idx_uh_account_key ON usage_history(account_key)");
+    db.exec(`
+      CREATE INDEX IF NOT EXISTS idx_uh_account_label_latest
+      ON usage_history(account_key, COALESCE(account_label_priority, 0) DESC, timestamp DESC, id DESC)
+      WHERE NULLIF(TRIM(account_label), '') IS NOT NULL
+    `);
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
     console.warn("[DB] Failed to verify usage_history account index:", message);

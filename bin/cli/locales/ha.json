@@ -184,7 +184,9 @@
     "quota": {
       "description": "Nuna amfani da ƙayyadadden rabon mai samarwa",
       "provider": "Tace ta ID na mai samarwa",
-      "check": "Nuna ko akwai isasshen rabo don sabuwar buƙata"
+      "check": "Nuna ko akwai isasshen rabo don sabuwar buƙata",
+      "subscriptionWindows": "Cached Subscription Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (sake saita {resetAt})"
     },
     "agy": {
       "description": "Nuna keɓaɓɓun keɓaɓɓun asusun Antigravity CLI mai shiga cikin gida",

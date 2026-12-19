@@ -6,9 +6,9 @@
  * reuses it on every turn; a fresh id per request makes each turn look like a new conversation
  * and forces a full prefix re-cache. So the id is derived, not randomized:
  *
- *   1. an explicit client session (`prompt_cache_key`, then the shared header/body session
- *      fields incl. Claude Code `metadata.user_id`) — reused as-is when it is already a UUID,
- *      hashed into UUID shape otherwise;
+ *   1. an explicit client session (`prompt_cache_key`, then the native `CommandCode-Session-Id`
+ *      header, then the shared header/body session fields incl. Claude Code `metadata.user_id`)
+ *      — reused as-is when it is already a UUID, hashed into UUID shape otherwise;
  *   2. otherwise the conversation-stable prefix (system text + first user turn), which does not
  *      change while later turns are appended;
  *   3. a random UUID only when there is nothing to key on.
@@ -25,6 +25,7 @@ import { resolveOpencodeSessionIdentity } from "../../utils/opencodeSessionIdent
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const HASH_NAMESPACE = "omniroute:commandcode:";
 const MAX_CLIENT_SESSION_LENGTH = 256;
+const NATIVE_SESSION_HEADER = "commandcode-session-id";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -64,6 +65,24 @@ function hashedId(kind: string, tenantKey: string, value: string): string {
   );
 }
 
+function isClientSessionValue(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > MAX_CLIENT_SESSION_LENGTH) return false;
+  return !/[\u0000-\u001f\u007f]/.test(trimmed);
+}
+
+/** Client-supplied native `CommandCode-Session-Id` header, any casing. */
+function nativeSessionHeader(
+  clientHeaders: Record<string, string> | null | undefined
+): string | undefined {
+  for (const [key, value] of Object.entries(clientHeaders ?? {})) {
+    if (key.toLowerCase() !== NATIVE_SESSION_HEADER) continue;
+    if (isClientSessionValue(value)) return value.trim();
+  }
+  return undefined;
+}
+
 function explicitClientSession(
   body: unknown,
   clientHeaders: Record<string, string> | null | undefined
@@ -74,6 +93,8 @@ function explicitClientSession(
     const trimmed = cacheKey.trim();
     if (trimmed) return trimmed;
   }
+  const native = nativeSessionHeader(clientHeaders);
+  if (native) return native;
   return resolveOpencodeSessionIdentity(clientHeaders, body);
 }
 
@@ -88,6 +109,91 @@ function conversationPrefix(params: CommandCodeSessionInput["params"]): string |
   const firstUserContent = firstUser ? JSON.stringify(firstUser.content ?? "") : "";
   if (!system && !firstUserContent) return null;
   return `${system}\0${firstUserContent}`;
+}
+
+function extractMessageText(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content
+    .filter(
+      (part): part is JsonRecord =>
+        !!part &&
+        typeof part === "object" &&
+        !Array.isArray(part) &&
+        ((part as JsonRecord).type === "text" || (part as JsonRecord).type === "input_text") &&
+        typeof (part as JsonRecord).text === "string"
+    )
+    .map((part) => part.text as string)
+    .join("\n");
+}
+
+function isJsonRecord(value: unknown): value is JsonRecord {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+/** Text of the `system` / `developer` entries of a message or input-item array. */
+function systemTextParts(entries: unknown[]): string[] {
+  const parts: string[] = [];
+  for (const entry of entries) {
+    if (!isJsonRecord(entry)) continue;
+    if (entry.role !== "system" && entry.role !== "developer") continue;
+    const text = extractMessageText(entry.content);
+    if (text) parts.push(text);
+  }
+  return parts;
+}
+
+function withSystem(
+  system: string,
+  messages: unknown[]
+): { system?: unknown; messages: unknown[] } {
+  return system ? { system, messages } : { messages };
+}
+
+/** Chat / Claude Messages body: `messages` array plus an optional top-level `system`. */
+function messagesProviderParams(
+  input: JsonRecord,
+  messages: unknown[]
+): { system?: unknown; messages: unknown[] } {
+  const parts = systemTextParts(messages);
+  const systemText = extractMessageText(input.system);
+  if (systemText) parts.push(systemText);
+  return withSystem(parts.join("\n\n"), messages);
+}
+
+/** Responses body: `instructions`, `system`/`developer` input items and `input`. */
+function responsesProviderParams(input: JsonRecord): {
+  system?: unknown;
+  messages: unknown[];
+} {
+  const parts: string[] = [];
+  if (typeof input.instructions === "string" && input.instructions) {
+    parts.push(input.instructions);
+  }
+  if (typeof input.input === "string") {
+    return withSystem(parts.join("\n\n"), [{ role: "user", content: input.input }]);
+  }
+  if (!Array.isArray(input.input)) return withSystem(parts.join("\n\n"), []);
+  const items = input.input.filter(isJsonRecord);
+  parts.push(...systemTextParts(items));
+  return withSystem(
+    parts.join("\n\n"),
+    items.map((item) => ({ role: item.role, content: item.content }))
+  );
+}
+
+/**
+ * Normalize a provider-path request body (Chat, Messages, or Responses) into
+ * the `{ system, messages }` shape consumed by `commandCodeSessionId()`.
+ */
+export function providerConversationParams(body: unknown): {
+  system?: unknown;
+  messages: unknown[];
+} {
+  if (!isJsonRecord(body)) return { messages: [] };
+  if (Array.isArray(body.messages)) return messagesProviderParams(body, body.messages);
+  if (body.input !== undefined) return responsesProviderParams(body);
+  return { messages: [] };
 }
 
 /**
