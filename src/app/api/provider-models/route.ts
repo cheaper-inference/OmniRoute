@@ -8,6 +8,7 @@ import {
   getAllCustomModels,
   addCustomModel,
   removeCustomModel,
+  reconcileLegacyCustomModelIds,
   replaceCustomModels,
   deleteSyncedAvailableModelsForProvider,
   removeSyncedAvailableModel,
@@ -43,7 +44,10 @@ import { clearHealthCheckHiddenMarks } from "@/lib/db/modelHealthAutoHidden";
 export const dynamic = "force-dynamic";
 import { providerModelMutationSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
-import { normalizeNodeModelId } from "@/lib/providerModels/modelIdNormalization";
+import {
+  normalizeNodeModelId,
+  resolveNormalizedIdMatcher,
+} from "@/lib/providerModels/modelIdNormalization";
 import { getCachedProviderNodes } from "@/lib/db/readCache";
 import { resolveChatCoreTargetFormat } from "@omniroute/open-sse/handlers/chatCore/targetFormat";
 import { describeModelRequestDefaults } from "@omniroute/open-sse/services/modelRequestDefaults";
@@ -180,15 +184,20 @@ async function setHiddenByStoredIds(
   provider: string,
   modelIds: string[],
   isHidden: boolean,
-  modality: string | undefined
+  modality: string | undefined,
+  normalizeId: (modelId: string) => string
 ): Promise<string[]> {
   const normalizedIds: string[] = [];
+  const existingCompatIds = new Set(getModelCompatOverrides(provider).map((row) => row.id));
   for (const requestedId of modelIds) {
-    const modelId = await normalizeNodeModelId(provider, requestedId);
+    const modelId = normalizeId(requestedId);
     normalizedIds.push(modelId);
     const updatedModel = await updateCustomModel(provider, modelId, { isHidden });
     if (!updatedModel) {
       mergeModelCompatOverride(provider, modelId, { isHidden, modality });
+      if (requestedId !== modelId && existingCompatIds.has(requestedId)) {
+        mergeModelCompatOverride(provider, requestedId, { isHidden, modality });
+      }
     }
     // #11777: a manual hide/unhide makes the user the owner of the visibility state,
     // so the scheduled health check must never restore this model on its own. Clear
@@ -383,7 +392,13 @@ export async function POST(request) {
     // would stack another prefix at catalog emission (`<alias>/<alias>/<model>`).
     // Self-aliased canonical providers' ids (`nvidia/nemotron-*`) and
     // alias-namespaced upstreams (`freetheai`'s `fta/*`) pass through untouched.
-    const storedModelId = await normalizeNodeModelId(provider, modelId);
+    const normalizeId = await resolveNormalizedIdMatcher(provider);
+    const storedModelId = normalizeId(modelId);
+    await reconcileLegacyCustomModelIds(
+      provider,
+      storedModelId,
+      (id) => normalizeId(id) === storedModelId
+    );
 
     const model = await addCustomModel(
       provider,
@@ -468,7 +483,8 @@ export async function PUT(request) {
     // Same write-path contract as POST: address (and, with createIfMissing,
     // create) the row under the bare upstream id so a prefixed paste cannot
     // re-introduce a stacked custom row through the update verb.
-    const storedModelId = await normalizeNodeModelId(provider, modelId);
+    const normalizeId = await resolveNormalizedIdMatcher(provider);
+    const storedModelId = normalizeId(modelId);
 
     const raw = rawBody as Record<string, unknown>;
     const updates: Record<string, unknown> = {};
@@ -528,12 +544,22 @@ export async function PUT(request) {
     const requestSettings = { thinkingReplay, requestDefaults };
     const hasRequestSettings = Object.values(requestSettings).some((value) => value !== undefined);
 
+    // Reconcile any legacy prefixed custom row onto storedModelId before mutating
+    // so clearing/updating fields edits one canonical row and cannot leave a stale
+    // legacy row's overrides active. No-op when no legacy custom row exists.
+    const migratedLegacyIds = await reconcileLegacyCustomModelIds(
+      provider,
+      storedModelId,
+      (id) => normalizeId(id) === storedModelId
+    );
+
     const model = await updateCustomModel(provider, storedModelId, updates, {
       createIfMissing:
         !contextOnly && (maxOutputTokenOverride === undefined || Object.keys(updates).length > 0),
     });
-    clearLegacyVisionOverride(provider, storedModelId, updates);
-    if (storedModelId !== modelId) clearLegacyVisionOverride(provider, modelId, updates);
+    for (const id of new Set([storedModelId, modelId, ...migratedLegacyIds])) {
+      clearLegacyVisionOverride(provider, id, updates);
+    }
 
     if (!model) {
       const rawKeys = Object.keys(raw);
@@ -767,11 +793,22 @@ export async function PATCH(request) {
 
     // #22046: the write path stores the node-normalized (bare) id, so the
     // before snapshot and the recount must read under the same stored id or a
-    // prefixed paste misses the row it just wrote.
-    const storedIds = await Promise.all(
-      modelIds.map((modelId) => normalizeNodeModelId(provider, modelId))
-    );
+    // prefixed paste misses the row it just wrote. Reconcile any legacy prefixed
+    // custom rows onto their bare ids first so unhiding/hiding updates the one
+    // effective row and counts the real visibility change.
+    const normalizeId = await resolveNormalizedIdMatcher(provider);
+    const storedIds = modelIds.map((modelId) => normalizeId(modelId));
     const uniqueStoredIds = Array.from(new Set(storedIds));
+    const migratedLegacyIds: string[] = [];
+    for (const storedId of uniqueStoredIds) {
+      migratedLegacyIds.push(
+        ...(await reconcileLegacyCustomModelIds(
+          provider,
+          storedId,
+          (id) => normalizeId(id) === storedId
+        ))
+      );
+    }
 
     // #22042: `updated` used to mirror the request length, so a no-op write
     // (the stale-scoped-entry bug) reported success. Snapshot the effective
@@ -785,7 +822,12 @@ export async function PATCH(request) {
       ])
     );
     const hiddenBefore = snapshotHidden(provider, uniqueStoredIds, modalitiesByStoredId);
-    const aliasTargetIds = await setHiddenByStoredIds(provider, modelIds, isHidden, modality);
+    const aliasTargetIds = Array.from(
+      new Set([
+        ...(await setHiddenByStoredIds(provider, modelIds, isHidden, modality, normalizeId)),
+        ...migratedLegacyIds,
+      ])
+    );
     const aliasChanges = await aliasChangesForHidden(provider, aliasTargetIds, isHidden);
 
     return Response.json({

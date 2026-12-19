@@ -425,3 +425,161 @@ test("resolveBuiltInAliasPrefix and stripStoredModelPrefix guardrails", () => {
     "nvidia/nemotron-3-nano-30b-a3b"
   );
 });
+
+test("synced canonical row uses bareModelId so prefixed synced and custom rows merge into one", async () => {
+  await resetStorage();
+  const conn = await providersDb.createProviderConnection({
+    provider: PROVIDER,
+    authType: "apikey",
+    name: "tokenrouter-prefixed-sync",
+    apiKey: "sk-tokenrouter-test",
+    isActive: true,
+    testStatus: "active",
+  });
+  await modelsDb.replaceSyncedAvailableModelsForConnection(PROVIDER, conn.id, [
+    {
+      id: MODEL_PREFIXED,
+      name: MODEL_BARE,
+      supportedEndpoints: ["chat"],
+    },
+  ]);
+  await modelsDb.addCustomModel(
+    PROVIDER,
+    MODEL_PREFIXED,
+    MODEL_BARE,
+    "manual",
+    "chat-completions",
+    ["chat"],
+    undefined,
+    {},
+    true
+  );
+
+  v1ModelsCatalog.__resetCatalogBuilderRunsForTest();
+  const response = await v1ModelsCatalog.getUnifiedModelsResponse(
+    new Request("http://localhost/api/v1/models?prefix=canonical")
+  );
+  assert.equal(response.status, 200);
+  const body = (await response.json()) as { data: Array<Record<string, unknown>> };
+  const tokenRouterRows = body.data.filter(
+    (m) => m.owned_by === PROVIDER && String(m.id).includes(MODEL_BARE)
+  );
+  assert.deepEqual(
+    tokenRouterRows.map((m) => m.id),
+    [`${PROVIDER}/${MODEL_BARE}`],
+    `expected a single merged canonical row, got ${JSON.stringify(tokenRouterRows.map((m) => m.id))}`
+  );
+  assert.equal(tokenRouterRows[0].custom, true);
+  assert.equal(
+    (tokenRouterRows[0].capabilities as Record<string, unknown> | undefined)?.vision,
+    true
+  );
+});
+
+test("PUT reconciles a legacy alias-prefixed custom row so clearing supportsVision leaves one bare row", async () => {
+  await resetStorage();
+  await seedTokenRouterWithSyncedModels();
+  process.env.OMNIROUTE_API_KEY = "sk-builtin-alias-mgmt";
+  const headers = {
+    "Content-Type": "application/json",
+    Authorization: "Bearer sk-builtin-alias-mgmt",
+  };
+
+  await modelsDb.addCustomModel(
+    PROVIDER,
+    MODEL_PREFIXED,
+    "Operator Custom Name",
+    "manual",
+    "chat-completions",
+    ["chat"],
+    undefined,
+    { inputTokenLimit: 131072 },
+    true
+  );
+
+  const putRes = await providerModelsRoute.PUT(
+    new Request("http://localhost/api/provider-models", {
+      method: "PUT",
+      headers,
+      body: JSON.stringify({
+        provider: PROVIDER,
+        modelId: MODEL_PREFIXED,
+        supportsVision: null,
+      }),
+    })
+  );
+  assert.equal(putRes.status, 200);
+
+  const stored = (await modelsDb.getCustomModels(PROVIDER)) as Array<Record<string, unknown>>;
+  assert.deepEqual(
+    stored.map((m) => m.id),
+    [MODEL_BARE],
+    `expected legacy row reconciled to one bare row, got ${JSON.stringify(stored.map((m) => m.id))}`
+  );
+  assert.equal(stored[0].name, "Operator Custom Name", "other metadata must be preserved");
+  assert.equal(stored[0].inputTokenLimit, 131072, "token limit metadata must be preserved");
+  assert.equal(stored[0].supportsVision, undefined, "supportsVision must be cleared");
+
+  v1ModelsCatalog.__resetCatalogBuilderRunsForTest();
+  const catalogRes = await v1ModelsCatalog.getUnifiedModelsResponse(
+    new Request("http://localhost/api/v1/models?prefix=alias")
+  );
+  const catalogBody = (await catalogRes.json()) as { data: Array<Record<string, unknown>> };
+  const row = catalogBody.data.find((m) => m.id === MODEL_PREFIXED);
+  assert.ok(row);
+  assert.equal(
+    (row.capabilities as Record<string, unknown> | undefined)?.vision,
+    undefined,
+    "cleared vision override must not remain active from a stale legacy row"
+  );
+});
+
+test("PATCH reconciles a legacy hidden alias-prefixed custom row when unhiding", async () => {
+  await resetStorage();
+  await seedTokenRouterWithSyncedModels();
+  process.env.OMNIROUTE_API_KEY = "sk-builtin-alias-mgmt";
+  const headers = {
+    "Content-Type": "application/json",
+    Authorization: "Bearer sk-builtin-alias-mgmt",
+  };
+
+  await modelsDb.addCustomModel(PROVIDER, MODEL_PREFIXED, "Hidden Legacy Model", "manual");
+  await modelsDb.updateCustomModel(PROVIDER, MODEL_PREFIXED, { isHidden: true });
+
+  const patchRes = await providerModelsRoute.PATCH(
+    new Request(
+      `http://localhost/api/provider-models?provider=${encodeURIComponent(PROVIDER)}&modelId=${encodeURIComponent(MODEL_PREFIXED)}`,
+      { method: "PATCH", headers, body: JSON.stringify({ isHidden: false }) }
+    )
+  );
+  assert.equal(patchRes.status, 200);
+  const patchBody = (await patchRes.json()) as { ok: boolean; updated: number };
+  assert.equal(patchBody.ok, true);
+  assert.equal(patchBody.updated, 1, "unhiding a legacy hidden row must count as 1 update");
+
+  const stored = (await modelsDb.getCustomModels(PROVIDER)) as Array<Record<string, unknown>>;
+  assert.deepEqual(
+    stored.map((m) => m.id),
+    [MODEL_BARE],
+    `expected legacy hidden row migrated to bare id, got ${JSON.stringify(stored.map((m) => m.id))}`
+  );
+  assert.equal(stored[0].isHidden, false);
+  assert.equal(stored[0].name, "Hidden Legacy Model");
+
+  v1ModelsCatalog.__resetCatalogBuilderRunsForTest();
+  const v1Res = await v1ModelsCatalog.getUnifiedModelsResponse(
+    new Request("http://localhost/api/v1/models?prefix=alias")
+  );
+  const v1Body = (await v1Res.json()) as { data: Array<Record<string, unknown>> };
+  assert.ok(
+    v1Body.data.some((m) => m.id === MODEL_PREFIXED),
+    "unhidden model must appear in /v1/models"
+  );
+
+  const betaRes = await v1BetaModelsRoute.GET(new Request("http://localhost/api/v1beta/models"));
+  const betaBody = (await betaRes.json()) as { models: Array<Record<string, unknown>> };
+  assert.ok(
+    betaBody.models.some((m) => m.name === `models/${PROVIDER}/${MODEL_BARE}`),
+    "unhidden model must appear in /v1beta/models"
+  );
+});

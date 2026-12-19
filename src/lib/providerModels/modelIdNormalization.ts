@@ -63,17 +63,20 @@ export function stripStoredModelPrefix(
 }
 
 /**
- * Normalize a model id for storage: strip any stacked copy of a compatible
- * node's own prefix (`strata/strata/qwen-…` → `qwen-…`) or a built-in
- * provider's distinct public alias prefix (`trk/deepseek/…` → `deepseek/…`).
+ * Build a reusable normalizer for `provider` that strips any stacked copy of a
+ * compatible node's own prefix (`strata/strata/qwen-…` → `qwen-…`) or a
+ * built-in provider's distinct public alias prefix (`trk/deepseek/…` →
+ * `deepseek/…`).
  *
  * Self-aliased canonical providers' slashed ids (`nvidia/nemotron-…`) and
  * providers whose upstream ids start with their own alias (`freetheai`'s
- * `fta/…`) are stored verbatim. Fail-open by design: if the node lookup is
+ * `fta/…`) pass through verbatim. Fail-open by design: if the node lookup is
  * unavailable, built-in alias normalization still runs and unknown ids pass
  * through rather than failing the write.
  */
-export async function normalizeNodeModelId(provider: string, modelId: string): Promise<string> {
+export async function resolveNormalizedIdMatcher(
+  provider: string
+): Promise<(modelId: string) => string> {
   let nodePrefix: string | null = null;
   try {
     const nodes = await getCachedProviderNodes();
@@ -83,9 +86,15 @@ export async function normalizeNodeModelId(provider: string, modelId: string): P
     // Fail-open on DB/node lookup errors; built-in alias lookup below is static.
   }
   if (nodePrefix) {
-    return collapseProviderPrefix(`${nodePrefix}/${modelId}`, [nodePrefix]);
+    return (modelId: string) => collapseProviderPrefix(`${nodePrefix}/${modelId}`, [nodePrefix]);
   }
   const builtInAlias = resolveBuiltInAliasPrefix(provider);
-  if (!builtInAlias) return modelId;
-  return collapseProviderPrefix(modelId, [builtInAlias]);
+  if (!builtInAlias) return (modelId: string) => modelId;
+  return (modelId: string) => collapseProviderPrefix(modelId, [builtInAlias]);
+}
+
+/** Normalize a single model id for storage using `resolveNormalizedIdMatcher`. */
+export async function normalizeNodeModelId(provider: string, modelId: string): Promise<string> {
+  const normalize = await resolveNormalizedIdMatcher(provider);
+  return normalize(modelId);
 }

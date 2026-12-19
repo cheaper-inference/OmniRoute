@@ -1720,7 +1720,7 @@ async function prepareCatalogBuild(
         }
 
         if (includeCanonical && canonicalProviderId !== alias && !prefix) {
-          const providerPrefixedId = `${canonicalProviderId}/${displayModelId}`;
+          const providerPrefixedId = `${canonicalProviderId}/${bareModelId}`;
           if (!models.some((model) => model.id === providerPrefixedId)) {
             models.push({
               id: providerPrefixedId,

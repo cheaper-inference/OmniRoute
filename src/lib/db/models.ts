@@ -863,6 +863,72 @@ function applyTriStateBooleanOverride(
   next[field] = Boolean(updates[field]);
 }
 
+/**
+ * Migrate any legacy custom-model row(s) whose id matches `matchesLegacyId`
+ * (for example an alias- or node-prefixed row written before normalization)
+ * onto `canonicalModelId` so subsequent updates or visibility toggles mutate
+ * one normalized row instead of leaving a stale prefixed duplicate behind.
+ * Existing canonical fields take precedence over legacy fields; a legacy name
+ * equal to its old id updates to `canonicalModelId`. Returns the migrated
+ * legacy ids (empty when nothing changed).
+ */
+export async function reconcileLegacyCustomModelIds(
+  providerId: string,
+  canonicalModelId: string,
+  matchesLegacyId: (id: string) => boolean
+): Promise<string[]> {
+  const db = getDbInstance();
+  const row = db
+    .prepare("SELECT value FROM key_value WHERE namespace = 'customModels' AND key = ?")
+    .get(providerId);
+  const value = row ? getKeyValue(row).value : null;
+  if (!value) return [];
+
+  const models: JsonRecord[] = JSON.parse(value);
+  if (!Array.isArray(models)) return [];
+
+  const legacyRows: JsonRecord[] = [];
+  const legacyIds: string[] = [];
+  let canonicalIndex = -1;
+  const kept: JsonRecord[] = [];
+
+  for (const entry of models) {
+    const id = typeof entry?.id === "string" ? entry.id : "";
+    if (id === canonicalModelId) {
+      canonicalIndex = kept.length;
+      kept.push(entry);
+      continue;
+    }
+    if (id && matchesLegacyId(id)) {
+      legacyRows.push(entry);
+      legacyIds.push(id);
+      continue;
+    }
+    kept.push(entry);
+  }
+
+  if (legacyRows.length === 0) return [];
+
+  let merged: JsonRecord = {};
+  for (const legacy of legacyRows) {
+    const normalizedLegacy =
+      legacy.name === legacy.id ? { ...legacy, name: canonicalModelId } : legacy;
+    merged = { ...merged, ...normalizedLegacy };
+  }
+  if (canonicalIndex !== -1) {
+    kept[canonicalIndex] = { ...merged, ...kept[canonicalIndex], id: canonicalModelId };
+  } else {
+    kept.push({ ...merged, id: canonicalModelId });
+  }
+
+  db.prepare(
+    "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('customModels', ?, ?)"
+  ).run(providerId, JSON.stringify(kept));
+  finishModelCatalogWriteWithBackup();
+  notifyQuotaCombosForProvider(providerId);
+  return legacyIds;
+}
+
 export async function updateCustomModel(
   providerId: string,
   modelId: string,
