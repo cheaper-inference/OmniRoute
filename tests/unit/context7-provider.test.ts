@@ -101,6 +101,8 @@ test("web-fetch routing policies pin context7 as explicit-only and anonymous-cap
       "nimble-search",
       "parallel-search",
       "keenable-search",
+      "deepseek-search",
+      "aimlapi",
     ]
   );
 });
@@ -468,6 +470,8 @@ test("isValidContext7LibraryId: canonical shapes pass, everything else fails", (
     42,
     "reactjs/react.dev",
     "/only-one",
+    "/owner/repo/extra",
+    "/owner/repo\n",
     "/foo..bar/baz",
     "/foo/bar..baz",
     "/../evil/x",

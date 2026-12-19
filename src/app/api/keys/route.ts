@@ -89,11 +89,10 @@ export async function GET(request: Request) {
       key: maskStoredApiKey(k.key),
     }));
 
-    return NextResponse.json({
-      keys: maskedKeys,
-      total,
-      allowKeyReveal: isApiKeyRevealEnabled(),
-    });
+    return NextResponse.json(
+      { keys: maskedKeys, total, allowKeyReveal: isApiKeyRevealEnabled() },
+      { headers: NO_STORE_HEADERS }
+    );
   } catch (error) {
     log.error("keys", "Error fetching keys", error);
     return NextResponse.json({ error: "Failed to fetch keys" }, { status: 500 });

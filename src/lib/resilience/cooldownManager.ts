@@ -7,6 +7,7 @@
  * they need new credentials or an explicit operator reset, not a cooldown lift.
  */
 
+import { PARKED_WITH_QUOTA_EXCEPT_DEACTIVATED as TERMINAL_STATUSES } from "@/shared/utils/parkedStatus";
 import { getRawProviderConnections } from "@/lib/db/providers";
 import { clearAccountError } from "@/sse/services/auth";
 import {
@@ -36,7 +37,6 @@ const COLUMNS = [
 ];
 
 const CONNECTION_LIMIT = 1000;
-const TERMINAL_STATUSES = new Set(["banned", "expired", "credits_exhausted"]);
 
 export type CooldownStatus =
   "terminal" | "cooling_down" | "model_locked" | "unavailable" | "healthy";
@@ -45,6 +45,8 @@ export interface CooldownLockout {
   model: string;
   reason: string;
   remainingMs: number;
+  lockedAt: string;
+  until: number;
 }
 
 export interface CooldownConnection {
@@ -139,6 +141,8 @@ function toCooldownConnection(
       model: lockout.model,
       reason: lockout.reason,
       remainingMs: lockout.remainingMs,
+      lockedAt: lockout.lockedAt,
+      until: lockout.until,
     })),
   };
 }

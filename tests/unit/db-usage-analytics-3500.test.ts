@@ -252,6 +252,9 @@ test("#3500 getDailyUsage — groups by date, ascending order", () => {
   assert.equal(march1!.promptTokens, 15, "promptTokens summed on march 1");
   assert.equal(march1!.completionTokens, 30, "completionTokens summed on march 1");
   assert.equal(march1!.totalTokens, 45, "totalTokens summed on march 1");
+  assert.deepEqual(
+    mod.dailyUsageFromCostRows(mod.getDailyCostRows(unifiedSource, unifiedParams)), rows
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -315,10 +318,10 @@ test("#3500 getHeatmapRows — groups by date, respects conditions", () => {
 });
 
 // ---------------------------------------------------------------------------
-// getModelUsageRows
+// getDailyCostRows as the per-model view (the shared grain behind the old getModelUsageRows)
 // ---------------------------------------------------------------------------
 
-test("#3500 getModelUsageRows — returns per-model aggregates", () => {
+test("#3500 getDailyCostRows — returns per-model aggregates", () => {
   const rawCutoffDate = "2020-01-01";
   const ts = "2025-06-01T10:00:00.000Z";
 
@@ -349,7 +352,7 @@ test("#3500 getModelUsageRows — returns per-model aggregates", () => {
     apiKeyParams: {},
   });
 
-  const rows = mod.getModelUsageRows(unifiedSource, unifiedParams);
+  const rows = mod.getDailyCostRows(unifiedSource, unifiedParams);
   const row = rows.find((r) => r.model === "gpt-5" && r.provider === "openai");
 
   assert.ok(row, "gpt-5/openai row present");
@@ -361,10 +364,10 @@ test("#3500 getModelUsageRows — returns per-model aggregates", () => {
 });
 
 // ---------------------------------------------------------------------------
-// getProviderCostRows
+// getDailyCostRows as the provider cost view (the shared grain behind the old getProviderCostRows)
 // ---------------------------------------------------------------------------
 
-test("#3500 getProviderCostRows — groups by provider+model+serviceTier", () => {
+test("#3500 getDailyCostRows — passes provider cache tokens through", () => {
   const rawCutoffDate = "2020-01-01";
   const ts = "2025-07-01T12:00:00.000Z";
 
@@ -385,7 +388,7 @@ test("#3500 getProviderCostRows — groups by provider+model+serviceTier", () =>
     apiKeyParams: {},
   });
 
-  const rows = mod.getProviderCostRows(unifiedSource, unifiedParams);
+  const rows = mod.getDailyCostRows(unifiedSource, unifiedParams);
   const row = rows.find((r) => r.provider === "gemini");
 
   assert.ok(row, "gemini row present");
@@ -485,10 +488,10 @@ test("#3500 getApiKeyMetadataRows — returns api key metadata with lastUsed", (
 });
 
 // ---------------------------------------------------------------------------
-// getServiceTierUsageRows
+// getDailyCostRows as the service-tier view (the shared grain behind the old getServiceTierUsageRows)
 // ---------------------------------------------------------------------------
 
-test("#3500 getServiceTierUsageRows — groups by serviceTier+provider+model", () => {
+test("#3500 getDailyCostRows — splits requests and tokens by serviceTier", () => {
   const rawCutoffDate = "2020-01-01";
   const ts = "2025-09-01T12:00:00.000Z";
 
@@ -525,7 +528,7 @@ test("#3500 getServiceTierUsageRows — groups by serviceTier+provider+model", (
     apiKeyParams: {},
   });
 
-  const rows = mod.getServiceTierUsageRows(unifiedSource, unifiedParams);
+  const rows = mod.getDailyCostRows(unifiedSource, unifiedParams);
 
   const flexRow = rows.find((r) => r.serviceTier === "flex" && r.model === "gpt-5");
   const stdRow = rows.find((r) => r.serviceTier === "standard" && r.model === "gpt-5");
@@ -566,6 +569,8 @@ test("#3500 getWeeklyPatternRows — groups by day of week, ascending", () => {
   assert.ok(monday, "Monday row present");
   assert.ok(monday!.requests >= 2, "at least 2 requests on Monday");
   assert.ok(monday!.totalTokens >= 45, "totalTokens >= 45");
+  assert.deepEqual(mod.weeklyPatternFromDailyUsage(mod.getDailyUsage(unifiedSource, unifiedParams)), rows);
+
 });
 
 // ---------------------------------------------------------------------------
@@ -697,4 +702,27 @@ test("#3500 buildUnifiedSource UNION — summary rows merged into getDailyUsage 
   assert.ok(june1, "2023-06-01 summary row is visible through UNION");
   // daily_usage_summary synthesizes a timestamp at noon; totalTokens = 500+750 = 1250
   assert.equal(june1!.totalTokens, 1250, "tokens from summary row: 500+750=1250");
+});
+
+test("weekly chart reuses local daily groups and archived UTC dates", () => {
+  const dailyRows = [
+    { date: "2025-03-08", requests: 2, promptTokens: 20, completionTokens: 10, totalTokens: 30 },
+    { date: "2025-03-09", requests: 1, promptTokens: 10, completionTokens: 5, totalTokens: 15 },
+    { date: "2025-03-15", requests: 3, promptTokens: 30, completionTokens: 15, totalTokens: 45 },
+  ];
+  assert.deepEqual(mod.weeklyPatternFromDailyUsage(dailyRows), [
+    { dayOfWeek: "0", days: 1, requests: 1, totalTokens: 15 },
+    { dayOfWeek: "6", days: 2, requests: 5, totalTokens: 75 },
+  ]);
+  assert.deepEqual(mod.weeklyPatternFromDailyUsage([]), []);
+});
+
+test("daily reuse sums finer groups and falls back for unsafe legacy counters", () => {
+  const a = { date: "2025-03-08", requests: 2, promptTokens: 20, completionTokens: 10, totalTokens: 30 };
+  const b = { ...a, requests: 1, promptTokens: 5, completionTokens: 0, totalTokens: 5 };
+  assert.deepEqual(mod.dailyUsageFromCostRows([a, b]), [
+    { date: a.date, requests: 3, promptTokens: 25, completionTokens: 10, totalTokens: 35 },
+  ]);
+  assert.equal(mod.dailyUsageFromCostRows([{ ...a, promptTokens: 0.5 }]), null);
+  assert.equal(mod.dailyUsageFromCostRows([{ ...a, totalTokens: Number.MAX_SAFE_INTEGER }, b]), null);
 });

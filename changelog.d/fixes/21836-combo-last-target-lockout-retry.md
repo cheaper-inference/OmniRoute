@@ -1,0 +1,1 @@
+- **fix(combo):** the last target of a combo keeps its same-model retry on a transient 408/429/5xx instead of failing on the model-lockout short-circuit; with no sibling left the lock is recorded only after retries are exhausted, so the retry still reaches the upstream ([#21836](https://github.com/cheaper-inference/OmniRoute/pull/21836))

@@ -13,42 +13,30 @@ const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const auth = await import("../../src/sse/services/auth.ts");
 const fallback = await import("../../open-sse/services/accountFallback.ts");
-const readCache = await import("../../src/lib/db/readCache.ts");
-const modelLockoutSettings = await import("../../src/lib/resilience/modelLockoutSettings.ts");
 const modelDeprecation = await import("../../open-sse/services/modelDeprecation.ts");
-const { opencode_goProvider } = await import(
-  "../../open-sse/config/providers/registry/opencode/go/index.ts"
-);
+const { opencode_goProvider } =
+  await import("../../open-sse/config/providers/registry/opencode/go/index.ts");
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
-// The retired-model lock must be bounded by the operator's model-lockout cap
-// (mlSettings.maxCooldownMs, ~30min by default), not the old 24h connection cooldown.
-async function assertLockBoundedByMaxCooldown(
+// Retired-model 410 locks ONLY that model for ~24h (model-scoped, never connection-wide, #21882).
+function assertRetiredModelLock(
   provider: string,
   connectionId: string,
   model: string,
   cooldownMs: number | undefined
 ) {
-  const { maxCooldownMs } = modelLockoutSettings.resolveModelLockoutSettings(
-    await readCache.getCachedSettings()
-  );
   const lock = fallback.getModelLockoutInfo(provider, connectionId, model);
 
   assert.ok(lock, "the retired model must hold an active lock");
-  assert.ok(lock.remainingMs > 0, "the retired model lock must still be active");
-  // remainingMs is measured after the lock was created, so it can only shrink: no slack needed.
   assert.ok(
-    lock.remainingMs <= maxCooldownMs,
-    `lock must be bounded by maxCooldownMs (${maxCooldownMs}ms), got ${lock.remainingMs}ms`
+    lock.remainingMs > ONE_DAY_MS - 60_000 && lock.remainingMs <= ONE_DAY_MS,
+    `retired model lock must be ~24h, got ${lock.remainingMs}ms`
   );
-  assert.ok(
-    lock.remainingMs < ONE_DAY_MS,
-    "lock must be far below the old 24h connection cooldown"
-  );
-  assert.ok(
-    typeof cooldownMs === "number" && cooldownMs > 0 && cooldownMs <= maxCooldownMs,
-    `reported cooldown must be bounded by maxCooldownMs (${maxCooldownMs}ms), got ${cooldownMs}ms`
+  assert.equal(
+    cooldownMs,
+    ONE_DAY_MS,
+    `reported cooldown must be 24h (${ONE_DAY_MS}ms), got ${cooldownMs}ms`
   );
 }
 
@@ -126,12 +114,7 @@ for (const provider of ["opencode-zen", "opencode-go"]) {
       "the retired model itself should be locked"
     );
 
-    await assertLockBoundedByMaxCooldown(
-      provider,
-      connection.id,
-      DEAD_MODEL,
-      result.cooldownMs
-    );
+    assertRetiredModelLock(provider, connection.id, DEAD_MODEL, result.cooldownMs);
 
     assert.equal(
       fallback.isModelLocked(provider, connection.id, HEALTHY_MODEL),
@@ -182,12 +165,7 @@ for (const provider of ["opencode-zen", "opencode-go"]) {
       "the retired model should be locked even when the body names no model"
     );
 
-    await assertLockBoundedByMaxCooldown(
-      provider,
-      connection.id,
-      DEAD_MODEL,
-      result.cooldownMs
-    );
+    assertRetiredModelLock(provider, connection.id, DEAD_MODEL, result.cooldownMs);
   });
 }
 
@@ -195,7 +173,10 @@ test("opencode-go registry exposes live GLM-5.3 probe model and sync capability 
   assert.equal(opencode_goProvider.models[0].id, "glm-5.3");
   assert.equal(opencode_goProvider.passthroughModels, true);
   assert.equal(opencode_goProvider.modelsUrl, "https://opencode.ai/zen/go/v1/models");
-  assert.equal(opencode_goProvider.models.some((m) => m.id === "glm-5.3-flash"), true);
+  assert.equal(
+    opencode_goProvider.models.some((m) => m.id === "glm-5.3-flash"),
+    true
+  );
 });
 
 test("opencode-go glm-5.2 410 deprecation locks out only glm-5.2 without cooling connection (#20686)", async () => {
@@ -241,13 +222,7 @@ test("glm-5.2 deprecation aliases forward to glm-5.3 (#20686)", () => {
   assert.equal(modelDeprecation.resolveModelAlias("glm-5.2-max", "opencode-go"), "glm-5.3-max");
 });
 
-test("other per-model providers retain existing 410 connection scope", async () => {
-  assert.equal(
-    fallback.hasPerModelQuota("gemini", DEAD_MODEL),
-    true,
-    "Gemini provides a non-OpenCode per-model control case"
-  );
-
+test("other providers with a retired model also lock only that model (#21882)", async () => {
   const connection = await seedOpencodeConnection("gemini", "gemini-410-control");
 
   const result = await auth.markAccountUnavailable(
@@ -259,23 +234,18 @@ test("other per-model providers retain existing 410 connection scope", async () 
   );
 
   assert.equal(result.shouldFallback, true);
+  assert.equal(result.cooldownMs, ONE_DAY_MS, "the retired Gemini model should report a 24h lock");
 
   const after = await providersDb.getProviderConnectionById(connection.id);
+  assert.equal(after?.rateLimitedUntil ?? null, null);
+  assert.equal(after?.testStatus, "active");
+  assert.equal(fallback.isModelLocked("gemini", connection.id, DEAD_MODEL), true);
+  assert.equal(fallback.isModelLocked("gemini", connection.id, HEALTHY_MODEL), false);
 
-  assert.ok(
-    after?.rateLimitedUntil,
-    "410 must remain connection-scoped for per-model providers without an explicit 410 contract"
-  );
-
+  const healthyCredentials = await auth.getProviderCredentials("gemini", null, null, HEALTHY_MODEL);
   assert.equal(
-    after?.testStatus,
-    "unavailable",
-    "the OpenCode-specific 410 fix must not change other provider semantics"
-  );
-
-  assert.equal(
-    fallback.isModelLocked("gemini", connection.id, DEAD_MODEL),
-    false,
-    "a generic per-model provider must not inherit the OpenCode 410 model lock"
+    healthyCredentials?.connectionId,
+    connection.id,
+    "the same Gemini connection must remain selectable for a healthy sibling model"
   );
 });

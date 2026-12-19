@@ -85,6 +85,6 @@ test("encodeAgentRunRequest embeds verbatim live catalog model id", () => {
   });
   const text = buf.toString("latin1");
   const full = text.split("claude-opus-5-low").length - 1;
-  assert.ok(full >= 4, `verbatim id must appear in RequestedModel + ModelDetails (got ${full})`);
+  assert.equal(full, 1, `verbatim id must appear once, in RequestedModel (got ${full})`);
   assert.ok(!text.includes("effort"), "must not emit effort parameter for live verbatim id");
 });

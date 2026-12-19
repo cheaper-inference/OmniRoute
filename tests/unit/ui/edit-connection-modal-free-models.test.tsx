@@ -11,6 +11,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 vi.mock("next-intl", () => ({
+  useLocale: () => "en",
   useTranslations: () => (key: string) => key,
 }));
 
@@ -312,7 +313,7 @@ describe("EditConnectionModal — encrypted Responses reasoning", () => {
     expect(el.querySelector(PRESERVE_TOGGLE)?.getAttribute("aria-checked")).toBe("false");
   });
 
-  it("hides the redundant opt-in for Codex while keeping its effective controls", async () => {
+  it("hides the store opt-in for a native Codex OAuth connection while keeping its other controls", async () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     const el = render({
       providerId: "codex",
@@ -326,9 +327,7 @@ describe("EditConnectionModal — encrypted Responses reasoning", () => {
     });
     expect(el.querySelector(PRESERVE_TOGGLE)).toBeNull();
     expect(el.textContent).toContain("defaultThinkingStrengthLabel");
-    expect(
-      el.querySelector('[role="switch"][aria-label="openaiResponsesStoreLabel"]')
-    ).toBeTruthy();
+    expect(el.querySelector('[role="switch"][aria-label="openaiResponsesStoreLabel"]')).toBeNull();
     const saveBtn = Array.from(el.querySelectorAll("button")).find(
       (button) => button.textContent?.trim() === "save"
     )!;

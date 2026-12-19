@@ -8,7 +8,10 @@ import {
   stripDotsToolCallBlocks,
 } from "../utils/dotsToolCalls.ts";
 import { stripInternalReasoningPlaceholder } from "../utils/reasoningPlaceholder.ts";
-import { normalizeOpenAICompatibleFinishReason } from "../utils/finishReason.ts";
+import {
+  isIncompleteFinishReason,
+  normalizeOpenAICompatibleFinishReason,
+} from "../utils/finishReason.ts";
 import {
   collapseExcessiveNewlines,
   extractThinkingFromContent,
@@ -252,7 +255,8 @@ export function sanitizeOpenAIResponse(
         message &&
         Array.isArray(message.tool_calls) &&
         message.tool_calls.length > 0 &&
-        sanitizedChoice.finish_reason !== "tool_calls"
+        sanitizedChoice.finish_reason !== "tool_calls" &&
+        !isIncompleteFinishReason(sanitizedChoice.finish_reason)
       ) {
         sanitizedChoice.finish_reason = "tool_calls";
       }
@@ -419,8 +423,7 @@ function applyTextualToolCallSanitization(sanitized: JsonRecord, msgRecord: Json
 function applyDotsToolCallSanitization(sanitized: JsonRecord, msgRecord: JsonRecord): void {
   if (typeof sanitized.content !== "string" || !hasDotsToolCalls(sanitized.content)) return;
   // Non-streaming body only: a whole message, so nothing is held back for a later chunk.
-  // finish_reason belongs to the choice; sanitizeOpenAIResponse promotes it to
-  // "tool_calls" once the message carries tool_calls.
+  // sanitizeOpenAIResponse normalizes the choice's finish_reason after parsing the calls.
   const dotsResult = parseDotsToolCalls(sanitized.content, { final: true });
   if (dotsResult.toolCalls.length > 0 && !msgRecord.tool_calls && !sanitized.tool_calls) {
     sanitized.content = dotsResult.content || null;
@@ -471,6 +474,14 @@ function sanitizeMessage(msg: unknown, options: ParseOptions = {}): unknown {
 /**
  * Sanitize usage object — keep only standard fields.
  */
+/** Keep DigitalOcean's cache-write alias under the standard internal counter. */
+function applyCacheCreatedAliasToUsage(usageRecord: JsonRecord, sanitized: JsonRecord): void {
+  const cacheCreated = toNumber(usageRecord.cache_created_input_tokens);
+  if (cacheCreated !== undefined && cacheCreated >= 0) {
+    sanitized.cache_creation_input_tokens ??= cacheCreated;
+  }
+}
+
 function sanitizeUsage(usage: unknown): unknown {
   const usageRecord = toRecord(usage);
   if (!usageRecord) return usage;
@@ -493,6 +504,7 @@ function sanitizeUsage(usage: unknown): unknown {
     }
   }
   applyCacheHitTokensToUsage(usageRecord, sanitized); // DeepSeek/MiniMax/Bedrock cache-hit passthrough (#8171)
+  applyCacheCreatedAliasToUsage(usageRecord, sanitized);
   // OpenRouter's provider-billed USD cost: keep it only as a finite bare number.
   const reportedCost = usageRecord.cost;
   if (typeof reportedCost === "number" && Number.isFinite(reportedCost) && reportedCost >= 0) {
@@ -1088,8 +1100,11 @@ function convertOpenAIResponseToResponses(openaiResponse: JsonRecord): JsonRecor
  * Sanitize a streaming SSE chunk for passthrough mode.
  * Lighter than full sanitization — only strips problematic extra fields.
  * Fast-path: returns original when no mutations are needed.
+ * A chat chunk always leaves with `created` (like the non-streaming path) and with `model`
+ * when the upstream sent one or `fallbackModel` is known: strict clients parse each chunk into
+ * a typed struct and abort the stream on a missing key.
  */
-export function sanitizeStreamingChunk(parsed: unknown): unknown {
+export function sanitizeStreamingChunk(parsed: unknown, fallbackModel?: string | null): unknown {
   const parsedRecord = toRecord(parsed);
   if (!parsedRecord) return parsed;
 
@@ -1147,8 +1162,9 @@ export function sanitizeStreamingChunk(parsed: unknown): unknown {
     );
   }
   sanitized.object = toString(parsedRecord.object) || "chat.completion.chunk";
-  if (parsedRecord.created !== undefined) sanitized.created = parsedRecord.created;
-  if (parsedRecord.model !== undefined) sanitized.model = parsedRecord.model;
+  sanitized.created = parsedRecord.created ?? Math.floor(Date.now() / 1000);
+  const chunkModel = parsedRecord.model ?? fallbackModel;
+  if (chunkModel !== undefined && chunkModel !== null) sanitized.model = chunkModel;
 
   // Sanitize choices with delta
   if (Array.isArray(parsedRecord.choices)) {

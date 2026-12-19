@@ -259,7 +259,7 @@ test("kilo POST: trailing-comma auth.json is not a false refusal", async () => {
   assert.equal(res.status, 200);
   const auth = JSON.parse(fs.readFileSync(authPath, "utf8"));
   assert.equal(auth.anthropic.refresh, "keep");
-  assert.ok(auth["openai-compatible"]);
+  assert.ok(auth.omniroute);
 });
 
 test("kilo POST: a commented VS Code settings.json is skipped, not replaced", async () => {

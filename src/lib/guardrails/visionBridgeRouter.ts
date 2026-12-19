@@ -84,7 +84,9 @@ const DEFAULT_ROUTER_CONFIG: VisionBridgeRouterConfig = {
 
 // In-memory latency tracker (would be Redis in production)
 const latencyStore = new Map<string, LatencyRecord[]>();
-const selectionCache = new Map<string, { modelId: string; expiresAt: number }>();
+type SelectionEntry = { modelId: string; expiresAt: number };
+type SelectionFlight = { deps: VisionBridgeRouterDeps; result: Promise<string | null> };
+let selectionCache = new Map<string, SelectionEntry>();
 /**
  * Keys that recently resolved to "no vision-capable model has usable
  * credentials". `getVisionCapableModels` walks every provider in
@@ -92,7 +94,17 @@ const selectionCache = new Map<string, { modelId: string; expiresAt: number }>()
  * this an install with images and no usable describer repeats that scan on
  * the request path for every image of every request.
  */
-const noCandidateCache = new Map<string, number>();
+let noCandidateCache = new Map<string, number>();
+let pendingSelections = new Map<string, Set<SelectionFlight>>();
+
+function sameSelectionChecks(a: VisionBridgeRouterDeps, b: VisionBridgeRouterDeps): boolean {
+  return (
+    a.hasUsableCredentials === b.hasUsableCredentials &&
+    a.getActiveSyncedCatalog === b.getActiveSyncedCatalog &&
+    a.isModelLocked === b.isModelLocked &&
+    a.isBlockedNoAuthProvider === b.isBlockedNoAuthProvider
+  );
+}
 
 /**
  * Record a latency measurement for a model.
@@ -459,9 +471,10 @@ async function resolveCachedSelection(
   cacheKey: string,
   virtualCombo: string | undefined,
   deps: VisionBridgeRouterDeps,
-  scoped = false
+  scoped = false,
+  cache = selectionCache
 ): Promise<string | null> {
-  const cached = selectionCache.get(cacheKey);
+  const cached = cache.get(cacheKey);
   if (!cached || cached.expiresAt <= Date.now()) return null;
 
   if (await cachedModelRemainsAvailable(cached.modelId, deps)) {
@@ -469,8 +482,88 @@ async function resolveCachedSelection(
     if (!virtualCombo && !scoped) return cached.modelId;
     if ((await checkCreds(cached.modelId)) !== false) return virtualCombo ?? cached.modelId;
   }
-  selectionCache.delete(cacheKey);
+  if (cache.get(cacheKey) === cached) cache.delete(cacheKey);
   return null;
+}
+
+function getVisionSelectionCacheKey(config: VisionBridgeRouterConfig): string {
+  // Check selection cache — key includes excluded models to prevent cache pollution
+  // across different configurations
+  const baseCacheKey =
+    config.excludedModels.length > 0
+      ? `excl:${[...config.excludedModels].sort().join(",")}`
+      : "default";
+  return config.cacheScope ? `scope:${config.cacheScope}|${baseCacheKey}` : baseCacheKey;
+}
+
+function hasRecentNoCandidate(cacheKey: string, negative: Map<string, number>): boolean {
+  // A recent scan already proved nothing here is usable. Re-running it costs a
+  // full PROVIDER_MODELS walk plus a credential lookup per candidate, all on
+  // the request path, and it cannot succeed until credentials or provider
+  // blocks change.
+  const noCandidateUntil = negative.get(cacheKey);
+  if (noCandidateUntil === undefined) return false;
+  if (noCandidateUntil > Date.now()) return true;
+  negative.delete(cacheKey);
+  return false;
+}
+
+function getVisionSelectionFlightKey(config: VisionBridgeRouterConfig): string | null {
+  // A zero negative TTL explicitly asks to rescan on every call.
+  const numbers = [
+    config.noCandidateCacheTtlMs,
+    config.selectionCacheTtlMs,
+    config.minLatencySamples,
+    config.maxFallbackAttempts,
+  ];
+  if (config.noCandidateCacheTtlMs === 0 || !numbers.every(Number.isFinite)) return null;
+  return JSON.stringify([
+    config.cacheScope ?? null,
+    config.fixedModel ?? null,
+    [...config.excludedModels].sort(),
+    ...numbers,
+  ]);
+}
+
+function joinOrStartVisionSelection(
+  flights: Map<string, Set<SelectionFlight>>,
+  key: string,
+  deps: VisionBridgeRouterDeps,
+  scan: () => Promise<string | null>
+): { flight: SelectionFlight; release?: () => void } {
+  let group = flights.get(key);
+  const existing = group && [...group].find((flight) => sameSelectionChecks(flight.deps, deps));
+  if (existing) return { flight: existing };
+
+  if (!group) flights.set(key, (group = new Set()));
+  const flight = { deps, result: Promise.resolve().then(scan) };
+  group.add(flight);
+  return {
+    flight,
+    release: () => {
+      group.delete(flight);
+      if (group.size === 0) flights.delete(key);
+    },
+  };
+}
+
+function getVisionSelectionCredentialCheck(
+  deps: VisionBridgeRouterDeps
+): NonNullable<VisionBridgeRouterDeps["hasUsableCredentials"]> {
+  return deps.hasUsableCredentials ?? hasUsableCredentialsForModel;
+}
+
+function finishVisionSelection(
+  member: string | null,
+  virtualCombo: string | undefined,
+  flights: Map<string, Set<SelectionFlight>>,
+  config: Partial<VisionBridgeRouterConfig>,
+  deps: VisionBridgeRouterDeps,
+  onNoMember?: () => Promise<string | null>
+): string | null | Promise<string | null> {
+  if (flights !== pendingSelections) return getBestVisionModel(config, deps);
+  if (member !== null) return virtualCombo ?? member;
+  return onNoMember ? onNoMember() : null;
 }
 
 /**
@@ -485,6 +578,16 @@ export async function getBestVisionModel(
   deps: VisionBridgeRouterDeps = {}
 ): Promise<string | null> {
   const fullConfig = { ...DEFAULT_ROUTER_CONFIG, ...config };
+  fullConfig.excludedModels = [...fullConfig.excludedModels];
+  deps = {
+    hasUsableCredentials: deps.hasUsableCredentials,
+    getActiveSyncedCatalog: deps.getActiveSyncedCatalog,
+    isModelLocked: deps.isModelLocked,
+    isBlockedNoAuthProvider: deps.isBlockedNoAuthProvider,
+  };
+  const positive = selectionCache;
+  const negative = noCandidateCache;
+  const flights = pendingSelections;
   const virtualCombo = resolveVirtualCombo(fullConfig.fixedModel);
 
   // If fixed model is configured, validate it has usable credentials first.
@@ -494,68 +597,90 @@ export async function getBestVisionModel(
   // (#12237) A virtual combo is exempt here and goes through the pool
   // selection below instead; see `resolveVirtualCombo`.
   if (fullConfig.fixedModel && !virtualCombo) {
-    const checkCreds = deps.hasUsableCredentials ?? hasUsableCredentialsForModel;
+    const checkCreds = getVisionSelectionCredentialCheck(deps);
     const usable = await checkCreds(fullConfig.fixedModel);
     // Only skip credential validation when the check is indeterminate (null).
     // A confirmed `false` means fall through to auto-selection.
     if (await isFixedModelSelectable(fullConfig.fixedModel, usable, deps)) {
-      return fullConfig.fixedModel;
+      return finishVisionSelection(fullConfig.fixedModel, undefined, flights, config, deps);
     }
   }
 
-  // Check selection cache — key includes excluded models to prevent cache pollution
-  // across different configurations
-  const baseCacheKey =
-    fullConfig.excludedModels.length > 0
-      ? `excl:${[...fullConfig.excludedModels].sort().join(",")}`
-      : "default";
-  const cacheKey = fullConfig.cacheScope
-    ? `scope:${fullConfig.cacheScope}|${baseCacheKey}`
-    : baseCacheKey;
+  const cacheKey = getVisionSelectionCacheKey(fullConfig);
   const cachedPick = await resolveCachedSelection(
     cacheKey,
     virtualCombo,
     deps,
-    Boolean(fullConfig.cacheScope)
+    Boolean(fullConfig.cacheScope),
+    positive
   );
+  if (flights !== pendingSelections) return getBestVisionModel(config, deps);
   if (cachedPick) return cachedPick;
 
-  // A recent scan already proved nothing here is usable. Re-running it costs a
-  // full PROVIDER_MODELS walk plus a credential lookup per candidate, all on
-  // the request path, and it cannot succeed until credentials or provider
-  // blocks change.
-  const noCandidateUntil = noCandidateCache.get(cacheKey);
-  if (noCandidateUntil !== undefined) {
-    if (noCandidateUntil > Date.now()) return null;
-    noCandidateCache.delete(cacheKey);
+  if (hasRecentNoCandidate(cacheKey, negative)) return null;
+
+  // Return the concrete member of a virtual combo so a follower rechecks exactly
+  // its own choice even if a different flight finishes under the same cache key.
+  const scan = () => selectAndCacheVisionModel(fullConfig, deps, cacheKey, positive, negative);
+  const finish = async (result: Promise<string | null>): Promise<string | null> => {
+    const member = await result;
+    return finishVisionSelection(member, virtualCombo, flights, config, deps);
+  };
+
+  const key = getVisionSelectionFlightKey(fullConfig);
+  if (key === null) return finish(scan());
+  const { flight, release } = joinOrStartVisionSelection(flights, key, deps, scan);
+  if (release) {
+    try {
+      return await finish(flight.result);
+    } finally {
+      release();
+    }
   }
 
+  const shared = await flight.result;
+  if (flights !== pendingSelections) return getBestVisionModel(config, deps);
+  if (shared === null) return null;
+  // A follower never inherits a permission to a model solely from the leader.
+  const check = getVisionSelectionCredentialCheck(deps);
+  const available = await cachedModelRemainsAvailable(shared, deps);
+  const permitted = available && (await check(shared)) !== false;
+  return finishVisionSelection(permitted ? shared : null, virtualCombo, flights, config, deps, () =>
+    finish(scan())
+  );
+}
+
+async function selectAndCacheVisionModel(
+  config: VisionBridgeRouterConfig,
+  deps: VisionBridgeRouterDeps,
+  cacheKey: string,
+  positive: Map<string, SelectionEntry>,
+  negative: Map<string, number>
+): Promise<string | null> {
   // Get all vision-capable candidates
   const candidates = await getVisionCapableModels(deps);
 
   // Select best model
-  const best = selectBestModel(candidates, fullConfig);
+  const best = selectBestModel(candidates, config);
 
   if (!best) {
     // No vision-capable candidate has usable credentials on this instance
-    if (fullConfig.noCandidateCacheTtlMs > 0) {
-      noCandidateCache.set(cacheKey, Date.now() + fullConfig.noCandidateCacheTtlMs);
+    if (config.noCandidateCacheTtlMs > 0) {
+      negative.set(cacheKey, Date.now() + config.noCandidateCacheTtlMs);
     }
     return null;
   }
 
   // A usable candidate appeared, so any remembered failure is stale.
-  noCandidateCache.delete(cacheKey);
+  negative.delete(cacheKey);
 
   // Cache the selection
-  selectionCache.set(cacheKey, {
+  positive.set(cacheKey, {
     modelId: best.fullName,
-    expiresAt: Date.now() + fullConfig.selectionCacheTtlMs,
+    expiresAt: Date.now() + config.selectionCacheTtlMs,
   });
 
-  // A virtual combo is returned as-is once the pool proves at least one
-  // vision-capable member is usable; it rotates its own members downstream.
-  return virtualCombo ?? best.fullName;
+  return best.fullName;
 }
 
 /**
@@ -591,8 +716,10 @@ export async function getFallbackModels(
  * Clear the selection cache (e.g., after config change).
  */
 export function clearSelectionCache(): void {
-  selectionCache.clear();
-  noCandidateCache.clear();
+  // An older asynchronous scan may still finish. Its writes belong to its own generation.
+  selectionCache = new Map();
+  noCandidateCache = new Map();
+  pendingSelections = new Map();
 }
 
 /**

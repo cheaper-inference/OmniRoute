@@ -2,15 +2,17 @@
 
 import { NextResponse } from "next/server";
 
-import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
+import { buildErrorBody, sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 
 import { guardCliConfigWrite } from "@/lib/api/cliConfigWriteGuard";
 import { requireCliToolsAuth } from "@/lib/api/requireCliToolsAuth";
 import { saveCliToolLastConfigured, deleteCliToolLastConfigured } from "@/lib/db/cliToolState";
 import { createBackup } from "@/shared/services/backupService";
 import {
+  OMNIROUTE_PROVIDER_KEY,
   PI_TOOL_ID,
   applyOmniRoutePiProvider,
+  ensurePiV1BaseUrl,
   getPiModelsPath,
   hasOmniRoutePiProvider,
   hasUnownedOmniRoutePiProvider,
@@ -22,6 +24,8 @@ import {
 import { getCliRuntimeStatus } from "@/shared/services/cliRuntime";
 import { getRuntimePorts } from "@/lib/runtime/ports";
 import { resolveApiKey } from "@/shared/services/apiKeyResolver";
+import { getResolvedModelCapabilities } from "@/lib/modelCapabilities";
+import { isRequireApiKeyEnabled } from "@/shared/utils/featureFlags";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { cliModelConfigSchema } from "@/shared/validation/schemas";
 import {
@@ -41,6 +45,34 @@ import {
 
 type PiRuntimeStatus = Awaited<ReturnType<typeof getCliRuntimeStatus>>;
 type PiModelsRead = Awaited<ReturnType<typeof readPiModelsJson>>;
+
+const PI_NO_AUTH_VALUE = "omniroute-no-auth";
+
+function usablePiApiKey(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const key = value.trim();
+  return key && key !== "sk_omniroute" && key !== PI_NO_AUTH_VALUE ? key : null;
+}
+
+async function resolvePiApiKey(
+  keyId: string | null,
+  submittedKey: string | null | undefined,
+  baseUrl: string,
+  config: PiModelsRead["config"]
+): Promise<string | null> {
+  const requestedKey = usablePiApiKey(await resolveApiKey(keyId, submittedKey));
+  if (requestedKey) return requestedKey;
+
+  const existing = config?.providers[OMNIROUTE_PROVIDER_KEY];
+  if (typeof existing?.baseUrl === "string" && ensurePiV1BaseUrl(existing.baseUrl) === baseUrl) {
+    const savedKey = usablePiApiKey(existing.apiKey);
+    if (savedKey) return savedKey;
+  }
+
+  // Never pick a dashboard key on the user's behalf: with auth required the caller must select one.
+  // Pi needs a non-empty value to make custom models selectable in keyless setups.
+  return isRequireApiKeyEnabled() ? null : PI_NO_AUTH_VALUE;
+}
 
 function piRuntimeFields(runtime: PiRuntimeStatus, modelsPath: string) {
   return {
@@ -110,6 +142,17 @@ export async function GET(request: Request) {
   }
 }
 
+// Only what the catalog declares for the model is written; Pi's own defaults stand for the rest.
+const catalogModelFields = (model: string) => {
+  const caps = getResolvedModelCapabilities(model);
+  return {
+    ...(caps.contextWindow && { contextWindow: caps.contextWindow }),
+    ...(caps.maxOutputTokens && { maxTokens: caps.maxOutputTokens }),
+    ...(caps.supportsVision === true && { input: ["text", "image"] }),
+    ...(caps.supportsThinking === true && { reasoning: true }),
+  };
+};
+
 // POST — write the OmniRoute provider into Pi's models.json
 export async function POST(request: Request) {
   const authError = await requireCliToolsAuth(request);
@@ -137,8 +180,6 @@ export async function POST(request: Request) {
     } catch (err) {
       return NextResponse.json({ error: { message: sanitizeErrorMessage(err) } }, { status: 400 });
     }
-    const apiKey = await resolveApiKey(keyId, validation.data.apiKey);
-
     // Refuse to write into a container-ephemeral home; clients render the
     // hostCommand guidance from the returned body.
     const refusal = guardCliConfigWrite(getPiModelsPath(), {
@@ -156,15 +197,27 @@ export async function POST(request: Request) {
     // as a models.json (bad JSON, no `providers` object, wrong shape) would be
     // replaced by our single provider and lose the user's other providers, so it
     // is refused with the shared 409 contract (#16523) and left untouched.
-    const { error: modelsError } = await readPiModelsJson();
+    const { config, error: modelsError } = await readPiModelsJson();
     if (modelsError) {
       throw new ConfigClobberRefusedError(modelsPath, { cause: new Error(modelsError) });
+    }
+
+    const apiKey = await resolvePiApiKey(keyId, validation.data.apiKey, baseUrl, config);
+    if (!apiKey) {
+      return NextResponse.json(buildErrorBody(400, "Select an API key to configure Pi"), {
+        status: 400,
+      });
     }
 
     await createBackup(PI_TOOL_ID, modelsPath);
     // No `modelName`: the card has no name field, so the applied id is not a
     // user-chosen label. piConfig keeps a hand-set `name` from models.json.
-    await applyOmniRoutePiProvider({ baseUrl, apiKey, model });
+    await applyOmniRoutePiProvider({
+      baseUrl,
+      apiKey,
+      model,
+      modelFields: catalogModelFields(model),
+    });
 
     try {
       saveCliToolLastConfigured(PI_TOOL_ID);
