@@ -370,3 +370,51 @@ test("handleVideoGeneration routes a source video to xAI edits, or extensions wi
     globalThis.setTimeout = originalSetTimeout;
   }
 });
+
+test("handleVideoGeneration rejects a malformed xAI source video before creating a job", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url) => {
+    calls.push(String(url));
+    throw new Error(`Unexpected URL: ${String(url)}`);
+  };
+
+  try {
+    const result = await handleVideoGeneration({
+      body: { model: "xai/grok-imagine-video", prompt: "make it snow", video: 42 },
+      credentials: { apiKey: "xai-key" },
+      log: null,
+    });
+
+    assert.equal(result.success, false);
+    assert.equal(result.status, 400);
+    assert.match(result.error, /^video must be/);
+    assert.equal(calls.length, 0, "no text-to-video job is created for a malformed video");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("handleVideoGeneration rejects a malformed Grok Build extend video before creating a job", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url) => {
+    calls.push(String(url));
+    throw new Error(`Unexpected URL: ${String(url)}`);
+  };
+
+  try {
+    const result = await handleVideoGeneration({
+      body: { model: "grok-cli/grok-imagine-video", prompt: "x", video: 42, mode: "extend" },
+      credentials: { accessToken: "grok-token" },
+      log: null,
+    });
+
+    assert.equal(result.success, false);
+    assert.equal(result.status, 400);
+    assert.match(result.error, /^video must be/);
+    assert.equal(calls.length, 0, "a malformed extend video never reaches the proxy");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

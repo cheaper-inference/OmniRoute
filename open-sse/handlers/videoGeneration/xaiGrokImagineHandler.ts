@@ -446,6 +446,9 @@ export async function handleXaiVideoGeneration({
   const knobError = xaiVideoKnobError(timeoutMs, pollIntervalMs, clientMaxPolls);
   if (knobError) return knobError;
 
+  const videoError = xaiVideoInputError(body.video);
+  if (videoError) return videoError;
+
   // The Grok Build proxy serves generations and edits only; POST /videos/extensions is a 405.
   if (provider === "grok-cli" && xaiVideoEndpoint(body) === "extensions") {
     return {
@@ -523,6 +526,19 @@ function xaiVideoKnobError(
           ? `max_polls must be a number of polls between 1 and ${MAX_POLLS}`
           : null;
   return message === null ? null : { success: false, status: 400, error: message };
+}
+
+/**
+ * The 400 result for a `video` that xAI cannot take, or null when it is absent or usable.
+ * Without it a malformed `video` falls through to a billed text-to-video generation.
+ */
+function xaiVideoInputError(video: unknown) {
+  if (video == null || xaiMediaInput(video) !== undefined) return null;
+  return {
+    success: false,
+    status: 400,
+    error: "video must be a URL string or an object such as { url } or { file_id }",
+  };
 }
 
 /** Grok Build (`grok-cli`) swaps in its refreshed CLI token and media headers; xAI keys pass through. */
