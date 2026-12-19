@@ -4,8 +4,10 @@
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import en from "../../../src/i18n/messages/en.json" with { type: "json" };
 import {
   ORCH_STATES,
+  ORCH_STATE_KEY,
   orchStateColor,
   orchStateBadgeBg,
 } from "../../../src/app/(dashboard)/dashboard/orchestration/model/orchestrationTypes.ts";
@@ -486,4 +488,15 @@ describe("mergeSnapshot", () => {
       )
     );
   });
+});
+
+it("maps every orchestration state to its translation key", () => {
+  for (const state of ORCH_STATES) {
+    const suffix = state
+      .split("_")
+      .map((word) => word[0].toUpperCase() + word.slice(1))
+      .join("");
+    assert.equal(ORCH_STATE_KEY[state], `state${suffix}`);
+    assert.ok(en.orchestration[ORCH_STATE_KEY[state]].trim());
+  }
 });
