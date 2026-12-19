@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { PendingStencilRotation } from "@omniroute/open-sse/utils/registeredConnectionStore.ts";
 import { opaqueTokenFingerprint } from "@omniroute/open-sse/utils/opaqueTokenFingerprint.ts";
 import { stencilGrantVersion } from "@omniroute/open-sse/services/tokenRefresh/stencilRotation.ts";
+import { STALE_SNAPSHOT_TEMP_MS } from "../backupRetention";
 import { DATA_DIR, getDbInstance, isCloud } from "../core";
 import {
   decrypt,
@@ -43,7 +44,8 @@ function recoveryPath(id: string) {
 
 // Bare hashes are legacy journals. New writers publish once to a unique
 // generation, so a pending unlink never targets a later writer's pathname.
-const journalName = /^([a-f0-9]{64})(?:\.[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})?$/;
+// The encrypted staging file is recoverable even if publication was interrupted.
+const journalName = /^([a-f0-9]{64})(?:\.[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}(?:\.tmp)?)?$/;
 
 function journalPaths(owner?: string): string[] {
   const stat = fs.lstatSync(directory, { throwIfNoEntry: false });
@@ -78,14 +80,40 @@ function retireFile(path: string, expected?: string): void {
   }
 }
 
+// A writer can finish the rename between enumeration and retirement. Both
+// names belong to this generation alone. Remove the staging name first.
+function retireGeneration(path: string) {
+  retireFile(path);
+  if (path.endsWith(".tmp")) retireFile(path.slice(0, -4));
+}
+
+// A temporary file may still be growing. Prune only interrupted writes, not
+// complete envelopes that are unreadable because the storage key changed.
+function incompleteStage(path: string, contents: string) {
+  if (!path.endsWith(".tmp")) return false;
+  if (/^enc:v1:[a-f0-9]{32}:[a-f0-9]+:[a-f0-9]{32}$/.test(contents)) return false;
+  const stat = fs.lstatSync(path, { throwIfNoEntry: false });
+  if (
+    stat?.isFile() &&
+    stat.size === Buffer.byteLength(contents) &&
+    Date.now() - stat.mtimeMs >= STALE_SNAPSHOT_TEMP_MS
+  ) {
+    retireFile(path);
+  }
+  return true;
+}
+
 function readGrant(path: string, id: string): PendingStencilRotation | undefined {
   try {
     const encrypted = fs.readFileSync(path, "utf8");
+    if (incompleteStage(path, encrypted)) return undefined;
     const plaintext = looksEncrypted(encrypted) && decrypt(encrypted, { quiet: true });
     const grant = plaintext && pendingGrant.parse(JSON.parse(plaintext));
     if (grant && grant.connectionId === id) return grant;
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return path.endsWith(".tmp") ? readGrant(path.slice(0, -4), id) : undefined;
+    }
   }
   throw new Error("Could not read pending OMP Pass rotation");
 }
@@ -139,9 +167,16 @@ export function reconcileStencilRotations() {
   for (const path of paths) {
     if (!live.has(basename(path).split(".")[0])) {
       memory.delete(path);
-      retireFile(path);
+      retireGeneration(path);
     } else if (retired.has(path)) {
       retireFile(path, retired.get(path));
+    } else if (path.endsWith(".tmp")) {
+      try {
+        incompleteStage(path, fs.readFileSync(path, "utf8"));
+      } catch (error) {
+        // Publication can rename the staging file after enumeration.
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      }
     }
   }
 }
@@ -160,16 +195,19 @@ export const stencilRecovery = {
     if (isCloud || !isEncryptionEnabled()) return;
     const generation = `${path}.${randomUUID()}`;
     const temporary = `${generation}.tmp`;
+    let staged = false;
     try {
       // encrypt() may return its input on failure. Never publish it in that case.
       const encrypted = encrypt(JSON.stringify(grant));
       if (!encrypted || !looksEncrypted(encrypted)) return;
       fs.mkdirSync(directory, { recursive: true, mode: DB_SECRET_DIR_MODE });
       fs.writeFileSync(temporary, encrypted, { flag: "wx", mode: DB_SECRET_FILE_MODE, flush: true });
+      staged = true;
       fs.renameSync(temporary, generation);
       memory.delete(path);
     } catch {
       // A read-only or full volume must not lose the in-process copy.
+      if (staged) return; // A complete encrypted grant is usable after a failed rename.
       try {
         fs.rmSync(temporary, { force: true });
       } catch {
@@ -197,12 +235,41 @@ export const stencilRecovery = {
 
   clear(id: string, version?: string) {
     const path = recoveryPath(id);
+    const pending = memory.get(path);
+    if (!version || pending?.version === version) memory.delete(path);
+    if (isCloud) return;
     try {
-      if (!version || memory.get(path)?.version === version) memory.delete(path);
-      if (isCloud) return;
-      for (const file of journalPaths(basename(path))) {
-        if (version && readGrant(file, id)?.version !== version) continue;
-        retireFile(file);
+      const files = journalPaths(basename(path));
+      if (!version) {
+        for (const file of files) retireGeneration(file);
+        return;
+      }
+
+      // Retire only the selected input and its verified predecessors. A grant
+      // issued from a later sign-in is not part of this chain.
+      const records = new Map<string, PendingStencilRotation>();
+      for (const file of files) {
+        if (retired.has(file)) continue;
+        try {
+          const grant = readGrant(file, id);
+          if (grant) records.set(file, grant);
+        } catch {
+          // Leave this file for fail-closed recovery; other generations may be verifiable.
+        }
+      }
+      const obsolete = new Set([version]);
+      const predecessors = new Map<string, string[]>();
+      for (const grant of records.values()) {
+        const output = stencilGrantVersion(grant);
+        const inputs = predecessors.get(output) ?? [];
+        inputs.push(grant.version);
+        predecessors.set(output, inputs);
+      }
+      for (const output of obsolete) {
+        for (const input of predecessors.get(output) ?? []) obsolete.add(input);
+      }
+      for (const [file, grant] of records) {
+        if (obsolete.has(grant.version)) retireGeneration(file);
       }
     } catch {
       // A failed version check is not permission to suppress an unreadable journal.

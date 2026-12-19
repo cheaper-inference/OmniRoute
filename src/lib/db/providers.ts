@@ -33,7 +33,10 @@ import {
 } from "./providers/providerSpecificData";
 import { mergeConnectionProviderSpecificData } from "./providers/providerSpecificDataMerge";
 import { registerConnectionStore } from "@omniroute/open-sse/utils/registeredConnectionStore.ts";
-import { stencilRotation } from "@omniroute/open-sse/services/tokenRefresh/stencilRotation.ts";
+import {
+  stencilGrantVersion,
+  stencilRotation,
+} from "@omniroute/open-sse/services/tokenRefresh/stencilRotation.ts";
 import { stencilRecovery } from "./providers/stencilRecovery";
 import { isStencilProvider } from "@omniroute/open-sse/config/providers/registry/stencil/index.ts";
 import {
@@ -1294,7 +1297,22 @@ export async function updateProviderConnection(
   })();
   if (!applied) return null;
   const { existing, existingCamel, merged, committedFence } = applied;
-  if (opts?.relogin && isStencilProvider(existingCamel.provider)) stencilRecovery.clear(id);
+  if (opts?.relogin && isStencilProvider(existingCamel.provider)) {
+    // Use the pre-update transaction snapshot, not a reread: another process
+    // may already be rotating the newly committed sign-in.
+    const prior = decryptConnectionFields({ ...existingCamel });
+    if (
+      typeof prior.refreshToken === "string" &&
+      prior.refreshToken &&
+      (prior.refreshToken !== merged.refreshToken || prior.accessToken !== merged.accessToken)
+    ) {
+      const version = stencilGrantVersion({
+        accessToken: toStringOrNull(prior.accessToken),
+        refreshToken: prior.refreshToken,
+      });
+      stencilRecovery.clear(id, version);
+    }
+  }
   syncCoolingOptOutTransition(id, applied.wasOptedOut, applied.isOptedOut);
   if (committedFence) opts?.onCodexFenceCommitted?.(committedFence);
   notifyOnExpiredTransition(existingCamel, merged, data, opts?.authFailure);
