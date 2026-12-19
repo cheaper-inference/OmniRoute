@@ -107,19 +107,20 @@ test("xAI: an http image URL is left to the provider", () => {
   assert.ok(JSON.stringify(userParts(xaiChat(chatMessages(url)))).includes(url));
 });
 
-test("xAI: a body without images is byte-identical to before the filter", () => {
+test("xAI: the filter preserves text-only content after Chat translation", () => {
   const messages = [{ role: "user", content: "plain text" }];
-  assert.deepEqual((xaiChat(messages) as { messages: unknown }).messages, messages);
+  assert.deepEqual(userParts(xaiChat(messages)), [{ type: "input_text", text: "plain text" }]);
 });
 
 test("xAI: two calls, the second with one more turn, replace the same image with the same note", () => {
-  const first = xaiChat(chatMessages(GIF)) as { messages: unknown[] };
+  const first = xaiChat(chatMessages(GIF)) as { input: unknown[] };
   const second = xaiChat([
     ...chatMessages(GIF),
     { role: "assistant", content: "a gif" },
     { role: "user", content: "and now?" },
-  ]) as { messages: unknown[] };
-  assert.equal(JSON.stringify(first.messages[1]), JSON.stringify(second.messages[1]));
+  ]) as { input: unknown[] };
+  assert.ok(first.input[0]);
+  assert.deepEqual(first.input[0], second.input[0]);
 });
 
 // ── OpenAI and Codex: png, jpeg, gif and webp ───────────────────────────────────────

@@ -4,9 +4,7 @@ import assert from "node:assert/strict";
 import { XaiExecutor } from "../../open-sse/executors/xai.ts";
 import { applyStreamUsageOptions } from "../../open-sse/executors/streamUsageOptions.ts";
 
-// insoln/OmniRoute#8: xAI chat-completions streams only carry a usage chunk
-// when stream_options.include_usage is set. Without it the Claude-format path
-// forwards a heuristic estimate that clients treat as real usage.
+// Responses carries usage in response.completed and rejects Chat stream_options.
 
 const credentials = { apiKey: "test-key" };
 const chatBody = () => ({
@@ -40,7 +38,7 @@ test("applyStreamUsageOptions strips stream_options from non-streaming requests"
   assert.equal(applyStreamUsageOptions(untouched, false), untouched);
 });
 
-test("XaiExecutor requests streaming usage and ensures stream:true on the chat-completions path", () => {
+test("XaiExecutor streams translated Chat requests without Chat stream_options", () => {
   const out = new XaiExecutor().transformRequest(
     "grok-4.3",
     chatBody(),
@@ -48,7 +46,8 @@ test("XaiExecutor requests streaming usage and ensures stream:true on the chat-c
     credentials
   ) as Record<string, unknown>;
   assert.equal(out.stream, true);
-  assert.deepEqual(out.stream_options, { include_usage: true });
+  assert.equal(out.stream_options, undefined);
+  assert.ok(Array.isArray(out.input));
 });
 
 test("XaiExecutor strips stream_options when body explicitly sets stream:false", () => {
