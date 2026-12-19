@@ -48,7 +48,8 @@ export async function gateBifrostFastPath(
   const keyPolicy = await enforceApiKeyPolicy(
     request,
     typeof body.model === "string" ? body.model : null,
-    { directModelDispatch: true }
+    // The sidecar receives the requested model as-is; OmniRoute combos are not run there.
+    { directModelDispatch: true, comboRouting: "none" }
   );
   if (keyPolicy.rejection) {
     return { rejection: keyPolicy.rejection, allow: false };
