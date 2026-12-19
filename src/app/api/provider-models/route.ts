@@ -208,13 +208,39 @@ async function setHiddenByStoredIds(
   return Array.from(new Set([...modelIds, ...normalizedIds]));
 }
 
+async function clearAllProviderModelsResponse(provider: string) {
+  await replaceCustomModels(provider, [], { allowEmpty: true });
+  clearModelCompatOverrides(provider);
+  const syncedAvailableModelListsRemoved = await deleteSyncedAvailableModelsForProvider(provider);
+  const removedAliases = await deleteManagedAvailableModelAliasesForProvider(provider);
+  return Response.json({
+    cleared: true,
+    syncedAvailableModelListsRemoved,
+    aliasChanges: { removed: removedAliases, assigned: [] },
+  });
+}
+
+async function reconcileAndNormalizeModelId(
+  provider: string,
+  modelId: string
+): Promise<{ normalizedModelId: string; migratedLegacyIds: string[] }> {
+  const normalizeId = await resolveNormalizedIdMatcher(provider);
+  const normalizedModelId = normalizeId(modelId);
+  const migratedLegacyIds = await reconcileLegacyCustomModelIds(
+    provider,
+    normalizedModelId,
+    (id) => normalizeId(id) === normalizedModelId
+  );
+  return { normalizedModelId, migratedLegacyIds };
+}
+
 /**
  * DELETE ?resetEndpoints=true: restore a model's endpoint override. Overrides
  * follow the same write contract as the rows they annotate (bare upstream id),
  * so the id resolves as submitted, then by its normalized form.
  */
 async function resetEndpointOverrideResponse(provider: string, modelId: string) {
-  const normalizedId = await normalizeNodeModelId(provider, modelId);
+  const { normalizedModelId: normalizedId } = await reconcileAndNormalizeModelId(provider, modelId);
   const restored = await tryEachIdForm(modelId, normalizedId, (id) =>
     resetModelEndpointOverride(provider, id)
   );
@@ -879,18 +905,8 @@ export async function DELETE(request) {
     }
 
     // DELETE /api/provider-models?provider=<id>&all=true — clear all models
-    const all = searchParams.get("all");
-    if (all === "true") {
-      await replaceCustomModels(provider, [], { allowEmpty: true });
-      clearModelCompatOverrides(provider);
-      const syncedAvailableModelListsRemoved =
-        await deleteSyncedAvailableModelsForProvider(provider);
-      const removedAliases = await deleteManagedAvailableModelAliasesForProvider(provider);
-      return Response.json({
-        cleared: true,
-        syncedAvailableModelListsRemoved,
-        aliasChanges: { removed: removedAliases, assigned: [] },
-      });
+    if (searchParams.get("all") === "true") {
+      return await clearAllProviderModelsResponse(provider);
     }
 
     if (!modelId) {
@@ -910,11 +926,15 @@ export async function DELETE(request) {
     // Resetting a user-owned overlay must never delete the same-id synced base.
     // The normal delete action retains its existing behavior for a standalone
     // synced row, while the detail-page reset control uses resetOverride=true.
-    // Match the row the operator can see: the id as submitted, then its
-    // node-normalized form, so both legacy stacked rows and pasted prefixed
-    // ids resolve to the same delete.
-    const normalizedModelId = await normalizeNodeModelId(provider, modelId);
-    const modelIdForms = Array.from(new Set([modelId, normalizedModelId]));
+    // Match the row the operator can see: reconcile any legacy prefixed custom
+    // row onto the normalized id first (same contract as POST/PUT/PATCH), then
+    // try the id as submitted and its normalized form so deleting a bare id
+    // removes the legacy custom overlay instead of leaving it behind.
+    const { normalizedModelId, migratedLegacyIds } = await reconcileAndNormalizeModelId(
+      provider,
+      modelId
+    );
+    const modelIdForms = Array.from(new Set([modelId, normalizedModelId, ...migratedLegacyIds]));
     const removedCustom = await tryEachIdForm(modelId, normalizedModelId, (id) =>
       removeCustomModel(provider, id)
     );

@@ -34,6 +34,7 @@ type CatalogModule = typeof import("../../src/app/api/v1/models/catalog.ts");
 type V1BetaModelsRouteModule = typeof import("../../src/app/api/v1beta/models/route.ts");
 type ProviderModelsRouteModule = typeof import("../../src/app/api/provider-models/route.ts");
 type NormalizationModule = typeof import("../../src/lib/providerModels/modelIdNormalization.ts");
+type SseModelModule = typeof import("../../src/sse/services/model.ts");
 
 let core: CoreModule;
 let providersDb: ProvidersDbModule;
@@ -43,6 +44,7 @@ let v1ModelsCatalog: CatalogModule;
 let v1BetaModelsRoute: V1BetaModelsRouteModule;
 let providerModelsRoute: ProviderModelsRouteModule;
 let modelIdNormalization: NormalizationModule;
+let sseModelService: SseModelModule;
 
 const PROVIDER = "tokenrouter";
 const ALIAS = "trk";
@@ -92,6 +94,7 @@ test.before(async () => {
   v1BetaModelsRoute = await import("../../src/app/api/v1beta/models/route.ts");
   providerModelsRoute = await import("../../src/app/api/provider-models/route.ts");
   modelIdNormalization = await import("../../src/lib/providerModels/modelIdNormalization.ts");
+  sseModelService = await import("../../src/sse/services/model.ts");
   await resetStorage();
 });
 
@@ -582,4 +585,109 @@ test("PATCH reconciles a legacy hidden alias-prefixed custom row when unhiding",
     betaBody.models.some((m) => m.name === `models/${PROVIDER}/${MODEL_BARE}`),
     "unhidden model must appear in /v1beta/models"
   );
+});
+
+test("DELETE reconciles a legacy alias-prefixed custom row when addressed bare without deleting the synced row", async () => {
+  await resetStorage();
+  await seedTokenRouterWithSyncedModels();
+  process.env.OMNIROUTE_API_KEY = "sk-builtin-alias-mgmt";
+  const auth = { Authorization: "Bearer sk-builtin-alias-mgmt" };
+
+  await modelsDb.addCustomModel(PROVIDER, MODEL_PREFIXED, "Legacy Prefixed Custom", "manual");
+
+  const del = await providerModelsRoute.DELETE(
+    new Request(
+      `http://localhost/api/provider-models?provider=${encodeURIComponent(PROVIDER)}&model=${encodeURIComponent(MODEL_BARE)}`,
+      { method: "DELETE", headers: auth }
+    )
+  );
+  assert.equal(del.status, 200);
+  assert.equal(((await del.json()) as { removed: boolean }).removed, true);
+  assert.deepEqual(
+    await modelsDb.getCustomModels(PROVIDER),
+    [],
+    "legacy alias-prefixed custom row must be removed when deleted by bare id"
+  );
+  const synced = (await modelsDb.getSyncedAvailableModels(PROVIDER)) as Array<{ id: string }>;
+  assert.ok(
+    synced.some((m) => m.id === MODEL_BARE),
+    "deleting the legacy custom overlay must leave the synced row intact"
+  );
+});
+
+test("/v1beta/models collapses a legacy alias-prefixed synced row and merges it with a bare custom row", async () => {
+  await resetStorage();
+  const conn = await providersDb.createProviderConnection({
+    provider: PROVIDER,
+    authType: "apikey",
+    name: "tokenrouter-v1beta-prefixed-sync",
+    apiKey: "sk-tokenrouter-test",
+    isActive: true,
+    testStatus: "active",
+  });
+  await modelsDb.replaceSyncedAvailableModelsForConnection(PROVIDER, conn.id, [
+    {
+      id: MODEL_PREFIXED,
+      name: MODEL_BARE,
+      supportedEndpoints: ["chat"],
+    },
+  ]);
+  await modelsDb.addCustomModel(
+    PROVIDER,
+    MODEL_BARE,
+    "DeepSeek Custom Overlay",
+    "manual",
+    "chat-completions",
+    ["chat"],
+    undefined,
+    { inputTokenLimit: 262144 }
+  );
+
+  const betaRes = await v1BetaModelsRoute.GET(new Request("http://localhost/api/v1beta/models"));
+  assert.equal(betaRes.status, 200);
+  const betaBody = (await betaRes.json()) as { models: Array<Record<string, unknown>> };
+  const matching = betaBody.models.filter((m) => String(m.name).includes(MODEL_BARE));
+  assert.deepEqual(
+    matching.map((m) => m.name),
+    [`models/${PROVIDER}/${MODEL_BARE}`],
+    `expected a single normalized /v1beta/models entry, got ${JSON.stringify(matching.map((m) => m.name))}`
+  );
+  assert.equal(matching[0].inputTokenLimit, 262144);
+});
+
+test("getModelInfo attaches runtime metadata from a legacy alias-prefixed custom row", async () => {
+  await resetStorage();
+  await seedTokenRouterWithSyncedModels();
+  await modelsDb.addCustomModel(
+    PROVIDER,
+    MODEL_PREFIXED,
+    "Legacy Responses Model",
+    "manual",
+    "responses",
+    ["chat"],
+    "openai-responses",
+    {},
+    true
+  );
+
+  for (const addressed of [MODEL_PREFIXED, `${PROVIDER}/${MODEL_BARE}`]) {
+    const info = await sseModelService.getModelInfo(addressed);
+    assert.equal(info.provider, PROVIDER, `[${addressed}] provider`);
+    assert.equal(info.model, MODEL_BARE, `[${addressed}] model`);
+    assert.equal(
+      info.apiFormat,
+      "responses",
+      `[${addressed}] expected legacy custom row apiFormat`
+    );
+    assert.equal(
+      info.targetFormat,
+      "openai-responses",
+      `[${addressed}] expected legacy custom row targetFormat`
+    );
+    assert.equal(
+      info.supportsVision,
+      true,
+      `[${addressed}] expected legacy custom row supportsVision`
+    );
+  }
 });
