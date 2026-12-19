@@ -94,3 +94,8 @@ test("a stats read flushes the recorded hits together with the global counters",
   assert.equal(stats.tokensSaved, 5);
   assert.equal(storedHitCount("sig-record-stats"), 1);
 });
+
+test("the per-hit hit_count UPDATE helper is gone: only the buffered flush writes hit_count", async () => {
+  const dbModule = await import("../../src/lib/db/semanticCache.ts");
+  assert.equal("incrementSemanticCacheEntryHitCount" in dbModule, false);
+});
