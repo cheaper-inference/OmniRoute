@@ -104,6 +104,7 @@ test("oauth constants (src/lib/oauth/constants/oauth.ts) export exactly this sur
     "KIRO_CONFIG",
     "MEGABRAIN_CONFIG",
     "MINIMAX_CODE_CONFIG",
+    "MISTRAL_VIBE_CONFIG",
     "MUSE_CODE_CONFIG",
     "OAUTH_TIMEOUT",
     "OPENAI_CONFIG",
@@ -161,6 +162,7 @@ test("OAuth provider registry: ids and flow types", () => {
     "zed-hosted": "authorization_code",
     "muse-code": "device_code",
     "minimax-code": "device_code",
+    "mistral-vibe": "device_code",
     "copilot-m365-web": "authorization_code_pkce",
     "google-ai-ultra-hermes": "authorization_code_pkce",
   });

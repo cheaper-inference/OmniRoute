@@ -184,7 +184,9 @@
     "quota": {
       "description": "პროვაიდერის კვოტის გამოყენების ჩვენება",
       "provider": "პროვაიდერის ID-ით გაფილტვრა",
-      "check": "ახალი მოთხოვნისთვის კვოტის ხელმისაწვდომობის ჩვენება"
+      "check": "ახალი მოთხოვნისთვის კვოტის ხელმისაწვდომობის ჩვენება",
+      "subscriptionWindows": "ქეშირებული გამოწერა Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (გადატვირთვა {resetAt})"
     },
     "agy": {
       "description": "აჩვენეთ კვოტა ადგილობრივად შესული Antigravity CLI ანგარიშისთვის",

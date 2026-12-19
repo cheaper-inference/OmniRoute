@@ -7,6 +7,7 @@
 import { canonicalKimiProvider } from "@omniroute/open-sse/config/kimiProvider.ts";
 import { isAntigravityClientOnlyModelId } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
 import { isRetiredGitHubCopilotModelId } from "@omniroute/open-sse/config/providers/registry/github/retiredModels.ts";
+import { resolveProviderModelAlias } from "@omniroute/open-sse/services/modelCanonicalization.ts";
 import {
   isCheaperInferenceBatchVariant,
   isUnverifiedCheaperInferenceBatchVariant,
@@ -862,6 +863,87 @@ function applyTriStateBooleanOverride(
   next[field] = Boolean(updates[field]);
 }
 
+function partitionLegacyCustomModels(
+  models: JsonRecord[],
+  canonicalModelId: string,
+  matchesLegacyId: (id: string) => boolean
+) {
+  const legacyRows: JsonRecord[] = [];
+  const legacyIds: string[] = [];
+  const kept: JsonRecord[] = [];
+  let canonicalIndex = -1;
+
+  for (const entry of models) {
+    const id = typeof entry?.id === "string" ? entry.id : "";
+    if (id === canonicalModelId) {
+      canonicalIndex = kept.length;
+      kept.push(entry);
+    } else if (id && matchesLegacyId(id)) {
+      legacyRows.push(entry);
+      legacyIds.push(id);
+    } else {
+      kept.push(entry);
+    }
+  }
+  return { legacyRows, legacyIds, kept, canonicalIndex };
+}
+
+function mergeLegacyCustomModelRows(
+  legacyRows: JsonRecord[],
+  canonicalModelId: string,
+  existingCanonical?: JsonRecord
+): JsonRecord {
+  const merged = legacyRows.reduce<JsonRecord>((acc, legacy) => {
+    const normalized = legacy.name === legacy.id ? { ...legacy, name: canonicalModelId } : legacy;
+    return { ...acc, ...normalized };
+  }, {});
+  return { ...merged, ...existingCanonical, id: canonicalModelId };
+}
+
+/**
+ * Migrate any legacy custom-model row(s) whose id matches `matchesLegacyId`
+ * (for example an alias- or node-prefixed row written before normalization)
+ * onto `canonicalModelId` so subsequent updates or visibility toggles mutate
+ * one normalized row instead of leaving a stale prefixed duplicate behind.
+ * Existing canonical fields take precedence over legacy fields; a legacy name
+ * equal to its old id updates to `canonicalModelId`. Returns the migrated
+ * legacy ids (empty when nothing changed).
+ */
+export async function reconcileLegacyCustomModelIds(
+  providerId: string,
+  canonicalModelId: string,
+  matchesLegacyId: (id: string) => boolean
+): Promise<string[]> {
+  const db = getDbInstance();
+  const value = readCustomModelValue(db, providerId);
+  if (!value) return [];
+
+  const models: JsonRecord[] = JSON.parse(value);
+  if (!Array.isArray(models)) return [];
+
+  const { legacyRows, legacyIds, kept, canonicalIndex } = partitionLegacyCustomModels(
+    models,
+    canonicalModelId,
+    matchesLegacyId
+  );
+  if (legacyRows.length === 0) return [];
+
+  const merged = mergeLegacyCustomModelRows(
+    legacyRows,
+    canonicalModelId,
+    canonicalIndex !== -1 ? kept[canonicalIndex] : undefined
+  );
+  if (canonicalIndex !== -1) kept[canonicalIndex] = merged;
+  else kept.push(merged);
+
+  db.prepare(
+    "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('customModels', ?, ?)"
+  ).run(providerId, JSON.stringify(kept));
+  finishModelCatalogWriteWithBackup();
+  notifyQuotaCombosForProvider(providerId);
+  return legacyIds;
+}
+
 export async function updateCustomModel(
   providerId: string,
   modelId: string,
@@ -890,8 +972,18 @@ export async function updateCustomModel(
     // Endpoint-only edits are virtual overlays, not manually declared chat
     // models. Do not persist guessed name/apiFormat fields: doing so would
     // overwrite the real synced metadata when catalog rows are merged.
-    if (Object.keys(updates).length === 1 && "supportedEndpoints" in updates) {
+    const singleField = Object.keys(updates).length === 1;
+    if (singleField && "supportedEndpoints" in updates) {
       models.push({ id: modelId, source: "endpoint-override" });
+    } else if (singleField && "supportsVision" in updates) {
+      // #23363: a "Vision capable" toggle is the same kind of overlay. A guessed
+      // apiFormat or ["chat"] endpoint list would replace the discovered protocol
+      // and endpoint tags of the model it only marks as vision-capable.
+      // Clearing (`null`) with no row has nothing to clear here: return null so
+      // the route's compat-only path clears the legacy override instead of
+      // leaving an empty manual row behind.
+      if (updates.supportsVision === null) return null;
+      models.push({ id: modelId, name: modelId, source: "manual" });
     } else {
       models.push({
         id: modelId,
@@ -1233,9 +1325,11 @@ export function getHiddenModelsByProvider(modality: string = "chat"): Map<string
 
   return new Map(
     [...visibilityByProvider].flatMap(([providerId, visibility]) => {
-      const hiddenModels = [...visibility].flatMap(([modelId, isHidden]) =>
-        isHidden ? [modelId] : []
-      );
+      const hiddenModels = [...visibility].flatMap(([modelId, isHidden]) => {
+        if (!isHidden) return [];
+        const canonicalId = resolveProviderModelAlias(providerId, modelId);
+        return canonicalId && canonicalId !== modelId ? [modelId, canonicalId] : [modelId];
+      });
       return hiddenModels.length > 0 ? [[providerId, new Set(hiddenModels)] as const] : [];
     })
   );

@@ -5746,29 +5746,6 @@
       "stream": "https://arena.ai/nextjs-api/stream/create-evaluation"
     }
   },
-  "logfare": {
-    "format": "openai",
-    "headers": {
-      "apiKey": {
-        "Accept": "text/event-stream",
-        "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json"
-      },
-      "nonStream": {
-        "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json"
-      },
-      "oauth": {
-        "Accept": "text/event-stream",
-        "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json"
-      }
-    },
-    "url": {
-      "nonStream": "https://logfare.ai/v1/chat/completions",
-      "stream": "https://logfare.ai/v1/chat/completions"
-    }
-  },
   "longcat": {
     "format": "openai",
     "headers": {
@@ -6185,6 +6162,32 @@
         "Accept": "text/event-stream",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.mistral.ai/v1/chat/completions",
+      "stream": "https://api.mistral.ai/v1/chat/completions"
+    }
+  },
+  "mistral-vibe": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json",
+        "User-Agent": "Mistral-Vibe/2.4.0"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json",
+        "User-Agent": "Mistral-Vibe/2.4.0"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json",
+        "User-Agent": "Mistral-Vibe/2.4.0"
       }
     },
     "url": {
@@ -8983,29 +8986,6 @@
     "url": {
       "nonStream": "https://api.hunyuan.cloud.tencent.com/v1/chat/completions",
       "stream": "https://api.hunyuan.cloud.tencent.com/v1/chat/completions"
-    }
-  },
-  "tencent-aistudio-web": {
-    "format": "openai",
-    "headers": {
-      "apiKey": {
-        "Accept": "text/event-stream",
-        "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json"
-      },
-      "nonStream": {
-        "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json"
-      },
-      "oauth": {
-        "Accept": "text/event-stream",
-        "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json"
-      }
-    },
-    "url": {
-      "nonStream": "https://aistudio.tencent.ai/api/chat",
-      "stream": "https://aistudio.tencent.ai/api/chat"
     }
   },
   "tensormesh": {

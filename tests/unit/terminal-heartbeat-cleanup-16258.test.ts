@@ -134,6 +134,24 @@ function fixture(t: TestContext, highWaterMark: number, accountUsage = false) {
   // Capture the real inner reader only so a failing regression can clean up too.
   const innerReader = inner.getReader();
   t.mock.method(inner, "getReader", () => innerReader);
+  // The usage pipeline (createSSEStream) yields one macrotask per chunk once 4 ms of
+  // wall clock have passed since its last yield, so on a loaded runner the tail can
+  // need more turns than settle() gives, and disposal was checked before the flush.
+  // Wait for the inner (heartbeat) stream itself to end, counted in turns rather than
+  // time. A pipeline that never ends still fails the disposal check below.
+  let innerEnded = false;
+  innerReader.closed.then(
+    () => {
+      innerEnded = true;
+    },
+    () => {
+      innerEnded = true;
+    }
+  );
+  const ended = async () => {
+    for (let turns = 0; turns < 100 && !innerEnded; turns++) await turn();
+    await settle();
+  };
   const outer = createDisconnectAwareStream(
     { readable: inner, writable: createNoopAbortWritable() },
     sc,
@@ -187,6 +205,7 @@ function fixture(t: TestContext, highWaterMark: number, accountUsage = false) {
     send,
     receive,
     closed,
+    ended,
     disposed,
   };
 }
@@ -227,7 +246,7 @@ for (const highWaterMark of [0, 16384]) {
       assert.deepEqual(f.completions, [], "EOF must occur after disconnect");
       if (tail === "DONE+EOF") f.send("data: [DONE]\n\n");
       f.source.close();
-      await settle();
+      await f.ended();
       f.disposed();
       assert.deepEqual(f.completions, [{ status: 200, input: 10, output: 2 }]);
       t.mock.timers.tick(50);
@@ -298,6 +317,8 @@ for (const highWaterMark of [0, 16384]) {
   });
 
   test(`#16258 terminal tool response cancel does not abandon a registered drain (buffer ${highWaterMark})`, async (t) => {
+    // The 50 ms drain grace must not expire on the wall clock of a slow runner.
+    t.mock.timers.enable({ apis: ["setTimeout"] });
     const f = fixture(t, highWaterMark, true);
     f.send(handoff + completed);
     await f.receive("response.completed");
@@ -307,7 +328,7 @@ for (const highWaterMark of [0, 16384]) {
     assert.deepEqual(f.completions, []);
     f.send("data: [DONE]\n\n");
     f.source.close();
-    await settle();
+    await f.ended();
     f.disposed();
     assert.deepEqual(f.cancels, []);
     assert.deepEqual(f.completions, [{ status: 200, input: 10, output: 2 }]);
@@ -315,6 +336,8 @@ for (const highWaterMark of [0, 16384]) {
   });
 
   test(`#16258 terminal disconnect preserves recorded usage success (buffer ${highWaterMark})`, async (t) => {
+    // The 50 ms drain grace must not expire on the wall clock of a slow runner.
+    t.mock.timers.enable({ apis: ["setTimeout"] });
     const f = fixture(t, highWaterMark, true);
     f.send(content + completed);
     await f.receive("response.completed");
@@ -325,7 +348,7 @@ for (const highWaterMark of [0, 16384]) {
     assert.deepEqual(f.cancels, []);
     f.send("data: [DONE]\n\n");
     f.source.close();
-    await settle();
+    await f.ended();
     f.disposed();
     assert.deepEqual(f.completions, [{ status: 200, input: 10, output: 2 }]);
     assert.deepEqual(f.cancels, []);
@@ -367,6 +390,8 @@ for (const highWaterMark of [0, 16384]) {
   });
 
   test(`#16258 completed tool handoff drains delayed usage to EOF (buffer ${highWaterMark})`, async (t) => {
+    // The 50 ms drain grace must not expire on the wall clock of a slow runner.
+    t.mock.timers.enable({ apis: ["setTimeout"] });
     const f = fixture(t, highWaterMark, true);
     f.send(handoff);
     await f.receive("response.output_item.done");
@@ -378,7 +403,7 @@ for (const highWaterMark of [0, 16384]) {
     f.send(completed);
     f.send("data: [DONE]\n\n");
     f.source.close();
-    await settle();
+    await f.ended();
     f.disposed();
     assert.deepEqual(f.completions, [{ status: 200, input: 10, output: 2 }]);
     assert.deepEqual(f.cancels, []);

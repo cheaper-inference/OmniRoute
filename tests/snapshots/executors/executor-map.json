@@ -475,6 +475,11 @@
       "configSource": "<custom-config>",
       "provider": "minimax-code"
     },
+    "mistral-vibe": {
+      "className": "MistralVibeExecutor",
+      "configSource": "mistral-vibe",
+      "provider": "mistral-vibe"
+    },
     "mmcode": {
       "className": "MinimaxCodeExecutor",
       "configSource": "<custom-config>",
@@ -494,6 +499,11 @@
       "className": "MuseSparkWebExecutor",
       "configSource": "<custom-config>",
       "provider": "muse-spark-web"
+    },
+    "mvibe": {
+      "className": "MistralVibeExecutor",
+      "configSource": "mistral-vibe",
+      "provider": "mistral-vibe"
     },
     "nlpcloud": {
       "className": "NlpCloudExecutor",
@@ -620,20 +630,10 @@
       "configSource": "<custom-config>",
       "provider": "t3-web"
     },
-    "tasw": {
-      "className": "TencentAIStudioWebExecutor",
-      "configSource": "<custom-config>",
-      "provider": "tencent-aistudio-web"
-    },
     "tcw": {
       "className": "TinyCmsExecutor",
       "configSource": "<custom-config>",
       "provider": "tinycms-web"
-    },
-    "tencent-aistudio-web": {
-      "className": "TencentAIStudioWebExecutor",
-      "configSource": "<custom-config>",
-      "provider": "tencent-aistudio-web"
     },
     "tinycms-web": {
       "className": "TinyCmsExecutor",

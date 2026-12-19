@@ -17,7 +17,7 @@ import type { IncomingHttpHeaders, IncomingMessage, ServerResponse } from "node:
 import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { maskSecret } from "../maskSecrets";
-import { sanitizeHeaders } from "../sanitizeHeaders";
+import { sanitizeForwardedHeaders, sanitizeHeaders } from "../sanitizeHeaders";
 import type { AgentId } from "../types";
 import type { InterceptedRequest } from "../inspector/types";
 
@@ -208,7 +208,7 @@ export abstract class MitmHandlerBase {
         ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
         "x-omniroute-source": "agent-bridge",
         "x-omniroute-agent": this.agentId,
-        ...sanitizeHeaders(headers),
+        ...sanitizeForwardedHeaders(headers),
       },
       body: typeof body === "string" ? body : JSON.stringify(body),
     });

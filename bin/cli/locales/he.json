@@ -184,7 +184,9 @@
     "quota": {
       "description": "הצגת ניצול מכסת הספק",
       "provider": "סינון לפי מזהה ספק",
-      "check": "הצגה אם המכסה זמינה לבקשה חדשה"
+      "check": "הצגה אם המכסה זמינה לבקשה חדשה",
+      "subscriptionWindows": "מנוי במטמון Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (איפוס {resetAt})"
     },
     "agy": {
       "description": "הצג מכסה עבור חשבון Antigravity CLI עם כניסה מקומית",

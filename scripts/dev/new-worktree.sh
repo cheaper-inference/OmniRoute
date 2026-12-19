@@ -1,31 +1,31 @@
 #!/usr/bin/env bash
-# Cria uma worktree isolada seguindo o protocolo obrigatório do AGENTS.md
-# (Git Workflow → "Worktree isolation" / Hard Rule #19), incluindo os dois
-# passos que são fáceis de esquecer e falham em silêncio:
+# Create an isolated worktree as required by AGENTS.md (Git Workflow →
+# "Worktree isolation" / Hard Rule #19). Two steps are easy to miss,
+# and skipping either can cause failures that are hard to trace.
 #
-#   1. node_modules por HARD LINK (`cp -al`), nunca symlink — um symlink que
-#      resolve fora da raiz mata o Turbopack com um FATAL que culpa a
-#      "filesystem root" e não a worktree (incidente 2026-07-31, #9043).
-#   2. `.husky/_` copiado — é gitignored, então uma worktree nova NÃO o tem, e
-#      `core.hooksPath=.husky/_` aponta para um diretório inexistente: TODOS os
-#      hooks de pre-commit ficam mudos, sem aviso nenhum. Foi assim que 59
-#      commits com identidade trocada passaram pelo gate entre 29/08 e 02/09
-#      (ver .mailmap e scripts/check/check-git-identity.sh).
+#   1. Use hard links (`cp -al`) for node_modules. Never use a symlink.
+#      If it resolves outside the root, Turbopack reports a fatal error
+#      blaming the "filesystem root" instead of the worktree (2026-07-31, #9043).
+#   2. Copy `.husky/_`. Git ignores this directory, so a new worktree lacks it.
+#      With `core.hooksPath=.husky/_` pointing to a missing directory, Git
+#      silently skips all pre-commit hooks. That's how 59 commits with the
+#      wrong identity passed the gate between August 29 and September 2
+#      (see .mailmap and scripts/check/check-git-identity.sh).
 #
-# Concorrência: várias sessões criam worktrees ao mesmo tempo no mesmo .git.
-# Sem exclusão mútua, invocações paralelas disputam .git/config ("could not lock
-# config file", exit 255) depois que `git branch` já rodou, deixando a branch sem
-# worktree (campanha 2026-10: 3 de 6 falharam). Por isso o script:
-#   - serializa as invocações com um lock em <git-common-dir>/omniroute-new-worktree.lock
-#     (flock; fallback por mkdir quando flock não existe), esperando até
-#     NEW_WORKTREE_LOCK_WAIT segundos (padrão 600) com aviso visível;
-#   - se `git worktree add` falhar depois de criar a branch, remove a branch
-#     (só a que ESTA execução criou) e avisa — repetir o comando basta.
+# Multiple sessions can create worktrees concurrently in the same repository.
+# Without a lock, they can race on .git/config ("could not lock config file",
+# exit 255) after `git branch` runs, leaving a branch without a worktree.
+# Three of six attempts failed in October 2026. To prevent this, the script
+#   - serializes runs using <git-common-dir>/omniroute-new-worktree.lock
+#     (flock, falling back to mkdir if flock is unavailable) and prints a
+#     notice while waiting up to NEW_WORKTREE_LOCK_WAIT seconds (default 600)
+#   - warns and removes only the branch created by this run if `git worktree add`
+#     fails after branch creation. Just rerun the command to retry.
 #
-# Uso:  scripts/dev/new-worktree.sh <branch> [base-branch]
-# Ex.:  scripts/dev/new-worktree.sh fix/12345-algo release/v3.8.51
-# Env:  NEW_WORKTREE_LOCK_WAIT  segundos de espera pelo lock (padrão 600)
-#       NEW_WORKTREE_NO_FLOCK   força o fallback por mkdir (usado nos testes)
+# Usage    scripts/dev/new-worktree.sh <branch> [base-branch]
+# Example  scripts/dev/new-worktree.sh fix/12345-algo release/v3.8.51
+# Env      NEW_WORKTREE_LOCK_WAIT  Seconds to wait for the lock (default 600)
+#          NEW_WORKTREE_NO_FLOCK   Force the mkdir fallback (used in tests)
 
 set -euo pipefail
 

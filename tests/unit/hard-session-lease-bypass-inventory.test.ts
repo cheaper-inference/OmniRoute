@@ -131,10 +131,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // cannot dispatch. Ownership, connection limits and later-message budgets are route-tested.
     "src/lib/fal/runtime.ts": 1,
     "src/lib/images/adobeFireflyEdit.ts": 1,
-    // PR #11390: second site is the generic derived-provider listing fallback —
-    // read-only key presence probe used to decide whether a configured chat
-    // provider may appear in the memory embedding-source dropdown.
-    "src/lib/memory/embedding/index.ts": 2,
+    // PR #21478: the built-in embedding providers and the #11390 derived-provider
+    // fallback now share one read-only key presence probe, hasEmbeddingProviderCredentials,
+    // used to decide whether a provider may appear in the memory embedding-source dropdown, 2->1.
+    "src/lib/memory/embedding/index.ts": 1,
     "src/lib/search/executeWebSearch.ts": 2,
     "src/lib/skills/webFetchExecution.ts": 1,
     "src/sse/handlers/chat.ts": 1,
@@ -248,6 +248,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/app/api/oauth/kiro/auto-import/route.ts": 2,
     "src/app/api/oauth/kiro/import/route.ts": 1,
     "src/app/api/oauth/kiro/social-exchange/route.ts": 1,
+    // Mistral Vibe local ~/.vibe/.env auto-import reads mistral-vibe connections behind
+    // management auth only to deduplicate update-vs-create during import; no dispatch (class C).
+    "src/app/api/oauth/mistral-vibe/auto-import/route.ts": 1,
     "src/app/api/playground/simulate-route/route.ts": 1,
     "src/app/api/provider-nodes/[id]/route.ts": 1,
     "src/app/api/providers/[id]/chatgpt-web-codex-doctor/route.ts": 1,
@@ -423,6 +426,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // with the one the fetch used (an edit during the fetch retires the reading). It is a
     // read-back guard, never selection or dispatch, so the class stays the same.
     "src/lib/usage/providerLimits.ts": 5,
+    // After clearing recovered Antigravity family locks via mergeConnectionProviderSpecificData,
+    // re-reads the row by id only to return the refreshed connection state — a state read-back,
+    // never connection selection or dispatch, so class C (same shape as glmResetCardRecovery.ts).
+    "src/lib/usage/providerLimits/antigravityFamilyLockRecovery.ts": 1,
     // #4305 port: after a confirmed reset-credit redemption (whose caller already passed
     // the auxiliary-lease gate) the row is re-read only to check its terminal/codex-scope
     // state before lifting the local quota cooldown — a state read, never connection

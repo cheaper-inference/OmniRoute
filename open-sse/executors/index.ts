@@ -116,6 +116,8 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   zcode: () => import("./zcode.ts").then((m) => new m.ZcodeExecutor()),
   "minimax-code": () => import("./minimax-code.ts").then((m) => new m.MinimaxCodeExecutor()),
   mmcode: () => import("./minimax-code.ts").then((m) => new m.MinimaxCodeExecutor()), // Alias
+  "mistral-vibe": () => import("./mistral-vibe.ts").then((m) => new m.MistralVibeExecutor()),
+  mvibe: () => import("./mistral-vibe.ts").then((m) => new m.MistralVibeExecutor()), // Alias
   zc: () => import("./zcode.ts").then((m) => new m.ZcodeExecutor()), // Alias
   "devin-cli-agentic": () =>
     import("./devin-cli-agentic.ts").then((m) => new m.DevinCliAgenticExecutor()),
@@ -147,9 +149,6 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   huggingchat: () => import("./huggingchat.ts").then((m) => new m.HuggingChatExecutor()),
   hc: () => import("./huggingchat.ts").then((m) => new m.HuggingChatExecutor()), // Alias
   "yuanbao-web": () => import("./yuanbao-web.ts").then((m) => new m.YuanbaoWebExecutor()),
-  "tencent-aistudio-web": () =>
-    import("./tencent-aistudio-web.ts").then((m) => new m.TencentAIStudioWebExecutor()),
-  tasw: () => import("./tencent-aistudio-web.ts").then((m) => new m.TencentAIStudioWebExecutor()), // Alias
   ybw: () => import("./yuanbao-web.ts").then((m) => new m.YuanbaoWebExecutor()), // Alias
   "notrack-web": () => import("./notrack-web.ts").then((m) => new m.NotrackWebExecutor()),
   ntw: () => import("./notrack-web.ts").then((m) => new m.NotrackWebExecutor()), // Alias
