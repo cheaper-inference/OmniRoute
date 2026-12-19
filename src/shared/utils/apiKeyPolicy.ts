@@ -840,21 +840,9 @@ async function validateModelAccess(context: PolicyContext): Promise<Response | n
   if (comboAccess.rejection) return comboAccess.rejection;
   // The native chat router reports unknown reserved IDs after combo authorization.
   if (shouldDeferAutoComboModelCheck(context, modelStr)) return null;
-  let requestedComboName = comboAccess.comboName;
-
-  const hasModelRestrictions = requiresModelPermissionCheck(apiKeyInfo);
-  if (!requestedComboName && hasModelRestrictions) {
-    if (isQuotaVirtualComboModel(modelStr)) {
-      requestedComboName = modelStr;
-    } else {
-      try {
-        requestedComboName = await resolveRequestedComboName(modelStr);
-      } catch {
-        requestedComboName = null;
-      }
-    }
-  }
-  if (!hasModelRestrictions) return null;
+  if (!requiresModelPermissionCheck(apiKeyInfo)) return null;
+  const requestedComboName =
+    comboAccess.comboName || (await resolveComboNameForModelCheck(modelStr));
   if (requestedComboName && (await routeRunsRequestedCombo(context.comboRouting, modelStr))) {
     return null;
   }
@@ -867,6 +855,31 @@ async function validateModelAccess(context: PolicyContext): Promise<Response | n
     "invalid_request_error",
     HTTP_STATUS.BAD_REQUEST
   );
+}
+
+/** The combo a restricted key's request names, for the combo shortcut (null when none). */
+async function resolveComboNameForModelCheck(modelStr: string): Promise<string | null> {
+  if (isQuotaVirtualComboModel(modelStr)) return modelStr;
+  try {
+    return await resolveRequestedComboName(modelStr);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether the chat router would run `modelStr` as a combo: built-in auto route, reserved
+ * auto combo, exact stored name, `combo/<name>` or a model-to-combo mapping. Callers that
+ * dispatch outside the router use it to hand such requests to the native pipeline.
+ * A failed lookup answers false, so the caller keeps checking the model itself.
+ */
+export async function requestedModelResolvesToCombo(modelStr: string): Promise<boolean> {
+  if (!modelStr) return false;
+  try {
+    return (await resolveRequestedComboName(modelStr)) !== null;
+  } catch {
+    return false;
+  }
 }
 
 async function isStoredComboName(name: string): Promise<boolean> {

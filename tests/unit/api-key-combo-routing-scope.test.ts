@@ -19,6 +19,8 @@ process.env.DATA_DIR = directory;
 process.env.API_KEY_SECRET = "key-combo-routing-scope-fixture-only";
 
 const { enforceApiKeyPolicy } = await import("../../src/shared/utils/apiKeyPolicy.ts");
+const { gateBifrostFastPath } =
+  await import("../../src/shared/services/bifrost/bifrostFastPathGate.ts");
 const keys = await import("../../src/lib/db/apiKeys.ts");
 const combos = await import("../../src/lib/db/combos.ts");
 const mappings = await import("../../src/lib/db/modelComboMappings.ts");
@@ -200,6 +202,27 @@ test("a combo the key's combo list excludes stays refused on every route", async
   for (const mode of ["full", "exact", "exact-bare", "exact-or-prefixed", "none"] as const) {
     assert.equal(await statusFor(key, "/v1/embeddings", GLOB_MAPPED_MODEL, mode), 403, mode);
   }
+});
+
+// The Bifrost sidecar sends the requested model as-is. A model the chat router runs as a
+// combo goes to the native pipeline instead (allow: false), which routes it and applies the
+// full policy; any other model is checked against the key's model list.
+test("Bifrost fast path: combos go native, direct models face the model list", async () => {
+  const gate = async (model: string) => {
+    const result = await gateBifrostFastPath(
+      new Request("http://localhost/v1/chat/completions", {
+        method: "POST",
+        headers: { authorization: `Bearer ${restrictedKey}` },
+      }),
+      { model, messages: [] }
+    );
+    return { status: result.rejection?.status ?? null, allow: result.allow };
+  };
+  for (const model of [BARE_COMBO, `combo/${BARE_COMBO}`, GLOB_MAPPED_MODEL]) {
+    assert.deepEqual(await gate(model), { status: null, allow: false }, model);
+  }
+  assert.deepEqual(await gate("openai/gpt-4.1"), { status: 403, allow: false });
+  assert.deepEqual(await gate(ALLOWED_MODEL), { status: null, allow: true });
 });
 
 // ── Route contract ─────────────────────────────────────────────────────────────
