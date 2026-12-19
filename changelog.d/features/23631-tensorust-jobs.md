@@ -1,0 +1,1 @@
+- **feat(sse):** Request public job postings by keyword and location with the explicit `tensorust-jobs` provider in `POST /v1/search` ([#23631](https://github.com/cheaper-inference/OmniRoute/pull/23631)) — thanks @Mattbusel
