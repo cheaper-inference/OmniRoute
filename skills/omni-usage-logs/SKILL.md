@@ -11,7 +11,7 @@ Access detailed call logs and usage analytics. Filter by provider, model, time r
 
 ## Authentication
 
-All requests require a valid Bearer token or session cookie. Obtain a token via `POST /api/auth/login` or configure `REQUIRE_API_KEY=false` for local development.
+`POST /api/auth/login` returns an `auth_token` session cookie. Management routes (`/api/*`) accept that cookie or `Authorization: Bearer <key>` with an API key that has the `manage` scope. The client API (`/v1/*`) needs a Bearer API key only when `REQUIRE_API_KEY=true`.
 
 ## Endpoints
 
@@ -96,6 +96,40 @@ Get request logs
 ```bash
 curl http://localhost:20128/api/usage/request-logs \
   -H "Authorization: Bearer $OMNIROUTE_TOKEN"
+```
+
+### GET /api/usage/reprice
+
+Get the repricing job cursor
+
+Returns the stored cursor `(lastTimestamp, lastId)` and the running totals of the
+resumable cost-ledger repricing job. Opt-in: answers 404 unless
+`OMNIROUTE_USAGE_REPRICE_JOB_ENABLED` is on.
+
+
+```bash
+curl http://localhost:20128/api/usage/reprice \
+  -H "Authorization: Bearer $OMNIROUTE_TOKEN"
+```
+
+### POST /api/usage/reprice
+
+Run the repricing job
+
+Prices never-priced `request_cost_ledger` rows (stored with no cost and no unit prices)
+from the stored cursor, in batches. Each row's timestamp is passed to the price lookup,
+but the default lookup keeps no dated price history and uses today's pricing row, so
+after a price change older rows are estimated at the current rate. Rows whose stored
+usage evidence is missing or has unknown input, output or cached-token counts are
+refused. The body is optional; every option has a default. Call again while `done` is
+false. Opt-in: answers 404 unless `OMNIROUTE_USAGE_REPRICE_JOB_ENABLED` is on.
+
+
+```bash
+curl -X POST http://localhost:20128/api/usage/reprice \
+  -H "Authorization: Bearer $OMNIROUTE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{}'
 ```
 
 ### GET /api/usage/budget
