@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import plugin from "../src/index.js";
+import { setHostSink } from "../src/shared/index.js";
 
 interface CapturedCall {
   kind: "provider" | "integration";
@@ -299,5 +300,38 @@ describe("plugin-v2 entrypoint", () => {
     } finally {
       globalThis.fetch = origFetch;
     }
+  });
+
+  it("handles OpenCode 2.6+ context without client by clearing stale host sink and keeping console fallback (#23326)", async () => {
+    const seen: CapturedCall[] = [];
+    const staleHostCalls: string[] = [];
+    setHostSink((_level, msg) => staleHostCalls.push(msg));
+    const warns: string[] = [];
+    const origWarn = console.warn;
+    console.warn = (...args: unknown[]) => {
+      warns.push(args.map(String).join(" "));
+    };
+    try {
+      const ctxWithoutClient = fakeCtx(
+        { baseURL: "https://gw.example.com", providerId: "omniroute" },
+        seen
+      );
+      assert.equal("client" in ctxWithoutClient, false);
+      await (plugin as unknown as { setup: (ctx: FakeCtx) => Promise<void> }).setup(
+        ctxWithoutClient
+      );
+    } finally {
+      console.warn = origWarn;
+      setHostSink(undefined);
+    }
+    assert.equal(
+      staleHostCalls.length,
+      0,
+      "stale host sink must be cleared when ctx has no client"
+    );
+    assert.ok(
+      warns.some((line) => line.includes("no management token configured")),
+      "console fallback must still record startup warnings"
+    );
   });
 });

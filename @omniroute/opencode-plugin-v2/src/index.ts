@@ -75,12 +75,16 @@ export default Plugin.define({
     resolved.logger = log;
     resolved.logLevel = parsed.logLevel;
     resolved.startupDebug = parsed.startupDebug;
-    // Forward plugin lines to the host log when the host exposes one, so a
-    // service install (stdout lost) still records warnings. Defensive at
-    // every level: without it the console output above stays the only copy.
+    // Forward plugin lines to the host log when an older host exposes
+    // `ctx.client.app.log`. OpenCode 2.6+ no longer exposes `ctx.client` on the
+    // Promise plugin context (#23326), so guard the property check explicitly,
+    // clear any stale sink, and stay on console-only logging.
+    setHostSink(undefined);
     try {
-      const maybeClient = (ctx as { client?: unknown }).client as
-        { app?: { log?: unknown } } | undefined;
+      const maybeClient =
+        ctx && typeof ctx === "object" && "client" in ctx
+          ? ((ctx as { client?: unknown }).client as { app?: { log?: unknown } } | undefined)
+          : undefined;
       const appLog = maybeClient?.app?.log;
       if (typeof appLog === "function") {
         const hostLog = appLog as (input: {
@@ -92,8 +96,11 @@ export default Plugin.define({
           });
           return out;
         });
+      } else {
+        log.debug("[omniroute-v2] host ctx.client.app.log unavailable; using console logger");
       }
     } catch (err) {
+      setHostSink(undefined);
       // The probe itself threw (a throwing getter on the host object):
       // trace it on the console so a missed host log is never silent.
       console.warn(
@@ -460,7 +467,11 @@ export default Plugin.define({
           const fingerprint = JSON.stringify([
             publishKey,
             catalogContentFingerprint(effective.models, effective.combos),
-            optionalTierFingerprint(effective.providers ?? [], effective.enrichment, effective.combos),
+            optionalTierFingerprint(
+              effective.providers ?? [],
+              effective.enrichment,
+              effective.combos
+            ),
             // Usage memory can restore models without changing those source snapshots.
             payload.models.map((model) => model.id).sort(),
           ]);
