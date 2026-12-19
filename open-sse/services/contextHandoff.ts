@@ -352,6 +352,19 @@ function escapeXml(value: string): string {
     .replaceAll("'", "&apos;");
 }
 
+function firstOutputText(output: unknown): string | undefined {
+  if (!Array.isArray(output)) return undefined;
+  for (const item of output) {
+    if (!item || typeof item !== "object") continue;
+    const content = (item as Record<string, unknown>).content;
+    if (!Array.isArray(content)) continue;
+    for (const part of content) {
+      if (typeof part?.text === "string") return part.text;
+    }
+  }
+  return undefined;
+}
+
 function getResponseText(json: Record<string, unknown>): string {
   const choices = Array.isArray(json.choices) ? json.choices : [];
   const firstChoice = choices[0] as Record<string, unknown> | undefined;
@@ -364,16 +377,8 @@ function getResponseText(json: Record<string, unknown>): string {
     return toTextContent(firstMessage.content);
   }
 
-  const output = Array.isArray(json.output) ? json.output : [];
-  for (const item of output) {
-    if (!item || typeof item !== "object") continue;
-    const content = Array.isArray((item as Record<string, unknown>).content)
-      ? ((item as Record<string, unknown>).content as Array<Record<string, unknown>>)
-      : [];
-    for (const part of content) {
-      if (typeof part?.text === "string") return part.text;
-    }
-  }
+  const outputText = firstOutputText(json.output);
+  if (outputText !== undefined) return outputText;
 
   const content = Array.isArray(json.content) ? json.content : [];
   for (const part of content) {
