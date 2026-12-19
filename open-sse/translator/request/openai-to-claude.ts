@@ -599,6 +599,8 @@ export function openaiToClaudeRequest(
       result.tool_choice = { type: "none" };
     }
   }
+  // Anthropic answers 400 to a `tool_choice` on a request that declares no tool.
+  if (!result.tools?.length) delete result.tool_choice;
 
   // response_format: inject JSON structured output instruction into system prompt.
   // Claude doesn't natively support response_format, so we insert a system-level instruction.
