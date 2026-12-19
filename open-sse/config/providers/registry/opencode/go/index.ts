@@ -27,10 +27,12 @@ export const opencode_goProvider: RegistryEntry = {
   // ceiling well above the 110s global cap for long reasoning generations.
   fetchStartTimeoutCapMs: 600_000,
   models: [
-    // GLM-5.3 and GLM-5.3-Flash (#6922, #20686) come from OPENCODE_ZEN_GO_SHARED_MODELS below,
-    // declared identically on opencode-zen; do not repeat them here.
-    ...OPENCODE_ZEN_GO_SHARED_MODELS,
-    // models[0] (kimi-k2.7-code) is the dashboard default (LlmChatCard/ProviderTestSlideOver take models[0]).
+    // GLM-5.3 and GLM-5.3-Flash (#6922, #20686) come from OPENCODE_ZEN_GO_SHARED_MODELS,
+    // declared identically on opencode-zen; do not repeat them here. glm-5.3 goes first on this
+    // tier only: models[0] is the dashboard default and the probe model (LlmChatCard and
+    // ProviderTestSlideOver take models[0]).
+    ...OPENCODE_ZEN_GO_SHARED_MODELS.filter((model) => model.id === "glm-5.3"),
+    ...OPENCODE_ZEN_GO_SHARED_MODELS.filter((model) => model.id !== "glm-5.3"),
 
     // #10788: the glm-5.2 base row keeps the tier vocabulary shared with OpencodeExecutor's
     // EFFORT_TIERS. Requests for it still reach upstream (passthrough) and a 410 locks only

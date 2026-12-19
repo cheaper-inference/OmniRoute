@@ -170,8 +170,8 @@ for (const provider of ["opencode-zen", "opencode-go"]) {
 }
 
 test("opencode-go registry exposes live GLM-5.3 models and sync capability (#20686)", () => {
-  // models[0] is the first OPENCODE_ZEN_GO_SHARED_MODELS row; glm-5.3 comes from that same list.
-  assert.equal(opencode_goProvider.models[0].id, "kimi-k2.7-code");
+  // glm-5.3 (from OPENCODE_ZEN_GO_SHARED_MODELS) is placed first on opencode-go: the probe model.
+  assert.equal(opencode_goProvider.models[0].id, "glm-5.3");
   assert.equal(
     opencode_goProvider.models.some((m) => m.id === "glm-5.3"),
     true
