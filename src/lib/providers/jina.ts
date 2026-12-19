@@ -16,8 +16,6 @@ export const JINA_READER_PROVIDER_ID = "jina-reader";
 export const JINA_SEARCH_PROVIDER_ID = "jina-search";
 
 export const JINA_FOUNDATION_BASE_URL = "https://api.jina.ai";
-export const JINA_READER_BASE_URL = "https://r.jina.ai";
-export const JINA_SEARCH_BASE_URL = "https://s.jina.ai";
 export const JINA_SEGMENT_BASE_URL = "https://segment.jina.ai";
 
 /** Call-log / credential sentinel when the request used the process env key. */
