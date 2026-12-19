@@ -263,6 +263,14 @@ export function classifyStrictZeroCostCandidate(
   // trust regardless of its answer.
   if (budgetEntry.hardStopGuaranteed !== true) return { outcome: "no-hard-stop" };
 
+  return classifyQuotaConnections(candidate, resolveFreeAccessState, options);
+}
+
+function classifyQuotaConnections(
+  candidate: StrictZeroCostCandidate,
+  resolveFreeAccessState: StrictZeroCostOptions["resolveFreeAccessState"],
+  options: Pick<StrictZeroCostOptions, "minRemainingAllowance" | "maxStateAgeMs" | "now">
+): StrictZeroCostVerdict {
   const candidateConnectionIds = candidate.connectionId
     ? [candidate.connectionId]
     : (candidate.allowedConnectionIds ?? []);
