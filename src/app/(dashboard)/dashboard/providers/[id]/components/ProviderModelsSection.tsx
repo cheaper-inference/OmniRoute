@@ -28,6 +28,7 @@ import { useStrictFreeBadge } from "./useStrictFreeBadge";
 import PassthroughModelsSection from "./PassthroughModelsSection";
 import CompatibleModelsSection from "./CompatibleModelsSection";
 import { useProviderContextOverrides } from "../hooks/useProviderContextOverrides";
+import { useModelVisionOverrides } from "../hooks/useModelVisionOverrides";
 import type { ModelCompatSavePatch } from "../hooks/useModelVisibilityHandlers";
 
 export interface ProviderModelsSectionProps {
@@ -208,6 +209,9 @@ export default function ProviderModelsSection({
   const isCatalogBranch = !isManagedAvailableModelsProvider && !providerInfo?.passthroughModels;
   const { contextOverrides, savingContextModelId, saveContextWindowOverride } =
     useProviderContextOverrides(providerId, t, { enabled: isCatalogBranch });
+  const visionOverrides = useModelVisionOverrides(providerId, t, fetchProviderModelMeta, {
+    enabled: isCatalogBranch,
+  });
   const canConfigureAutoFetchModels = connections.some(
     (connection) => connection.isActive !== false && typeof connection.id === "string"
   );
@@ -606,6 +610,15 @@ export default function ProviderModelsSection({
               contextWindowOverride={contextOverrides[model.id] ?? null}
               onSaveContextWindowOverride={saveContextWindowOverride}
               savingContextOverride={savingContextModelId === model.id}
+              supportsVision={
+                visionOverrides.overrides[model.id] ??
+                (typeof (model as { supportsVision?: unknown }).supportsVision === "boolean"
+                  ? (model as { supportsVision: boolean }).supportsVision
+                  : undefined)
+              }
+              visionOverride={visionOverrides.overrides[model.id]}
+              onSaveVisionOverride={visionOverrides.save}
+              savingVisionOverride={visionOverrides.savingModelId !== null}
             />
           );
         })}
