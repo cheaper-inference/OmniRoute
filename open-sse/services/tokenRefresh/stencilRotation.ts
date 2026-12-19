@@ -15,7 +15,7 @@ const key = Symbol.for("omniroute.stencilRotation");
 const stores = globalThis as typeof globalThis & { [key]?: AsyncLocalStorage<Rotation> };
 export const stencilRotation = (stores[key] ??= new AsyncLocalStorage<Rotation>());
 
-function version(grant: Grant): string {
+export function stencilGrantVersion(grant: Grant): string {
   // Bind the recovery record to the original pair without retaining the old secrets.
   return opaqueTokenFingerprint(JSON.stringify([grant.accessToken ?? "", grant.refreshToken]));
 }
@@ -39,7 +39,7 @@ export async function recoverStencilRotation(connectionId: string, persist?: Per
     throw new Error("OMP Pass connection no longer available");
   }
   if (current.accessToken !== accessToken || current.refreshToken !== refreshToken) {
-    if (version(current) !== pending.version) {
+    if (stencilGrantVersion(current) !== pending.version) {
       recovery.clear(connectionId, pending.version);
       throw new Error("OMP Pass credentials changed during recovery");
     }
@@ -68,7 +68,7 @@ export async function persistStencilRotation(
   // replay already has an absolute expiry and must never restart its lifetime.
   let pendingVersion: string | undefined;
   if (result.refreshToken !== refreshToken && result.expiresIn) {
-    pendingVersion = version(expected);
+    pendingVersion = stencilGrantVersion(expected);
     store.stencilRecovery?.save({
       connectionId,
       version: pendingVersion,

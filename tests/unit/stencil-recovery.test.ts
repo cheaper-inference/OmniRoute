@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import { join } from "node:path";
 import test, { type TestContext } from "node:test";
@@ -10,13 +12,22 @@ process.env.STORAGE_ENCRYPTION_KEY = "synthetic-recovery-key";
 process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
 // Load database modules only after selecting the isolated data directory.
 const { getDbInstance } = await import("../../src/lib/db/core.ts");
-const { createProviderConnection, deleteProviderConnection } =
+const { createProviderConnection, deleteProviderConnection, updateProviderConnection } =
   await import("../../src/lib/db/providers.ts");
 const { stencilRecovery } = await import("../../src/lib/db/providers/stencilRecovery.ts");
 const { runScheduledCleanupPass } = await import("../../src/lib/db/cleanup.ts");
 const { updateDatabaseSettings } = await import("../../src/lib/db/databaseSettings.ts");
 updateDatabaseSettings({ retention: { autoCleanupEnabled: false } });
 test.after(cleanup);
+
+function journalFiles(id: string) {
+  const directory = join(dir, "stencil-rotations");
+  const prefix = opaqueTokenFingerprint(id);
+  return fs
+    .readdirSync(directory)
+    .filter((name) => name.startsWith(prefix))
+    .map((name) => join(directory, name));
+}
 
 async function seed(accountId: string) {
   const row = await createProviderConnection({
@@ -35,9 +46,9 @@ async function seed(accountId: string) {
     expiresAt: "2030-01-01T00:00:00.000Z",
   };
   stencilRecovery.save(replacement);
-  const path = join(dir, "stencil-rotations", opaqueTokenFingerprint(id));
-  assert.ok(fs.existsSync(path));
-  return { id, path, replacement };
+  const files = journalFiles(id);
+  assert.equal(files.length, 1);
+  return { id, path: files[0], replacement };
 }
 
 function refuseRemoval(t: TestContext, path: string) {
@@ -72,6 +83,107 @@ test("retiring one file does not hide or remove a replacement from another proce
   stencilRecovery.clear(id);
 });
 
+test("a second process publishing after the retirement check cannot lose its replacement", async (t) => {
+  const { id, path, replacement } = await seed("publish-during-remove");
+  const denied = refuseRemoval(t, path);
+  stencilRecovery.clear(id);
+  denied.mock.restore();
+
+  const remove = fs.rmSync;
+  let published = false;
+  t.mock.method(fs, "rmSync", (target: fs.PathLike, options?: fs.RmOptions) => {
+    if (target === path && !published) {
+      // Interleave a real publisher between the last identity check and unlink.
+      const publish = `
+        import { stencilRecovery } from "./src/lib/db/providers/stencilRecovery.ts";
+        stencilRecovery.save({
+          connectionId: process.argv[2], version: "later-grant",
+          accessToken: "later-access", refreshToken: "later-refresh",
+          expiresAt: "2030-01-01T00:00:00.000Z"
+        });
+      `;
+      execFileSync(
+        process.execPath,
+        ["--import", "tsx/esm", "--input-type=module", "-e", publish, fileURLToPath(import.meta.url), id],
+        { cwd: new URL("../../", import.meta.url), timeout: 30_000 }
+      );
+      published = true;
+    }
+    remove(target, options);
+  });
+
+  const next = stencilRecovery.load(id);
+  assert.equal(published, true);
+  assert.equal(next?.refreshToken, "later-refresh");
+  stencilRecovery.clear(id, replacement.version);
+  assert.equal(stencilRecovery.load(id)?.version, "later-grant");
+  stencilRecovery.clear(id);
+});
+
+test("a pending successor wins over its committed legacy journal regardless of file order", async () => {
+  const { id, path, replacement } = await seed("legacy-and-successor");
+  const legacy = join(dir, "stencil-rotations", opaqueTokenFingerprint(id));
+  fs.renameSync(path, legacy);
+  assert.deepEqual(stencilRecovery.load(id), replacement);
+  const { accessToken, refreshToken } = replacement;
+  await updateProviderConnection(id, { accessToken, refreshToken });
+  const successor = {
+    ...replacement,
+    version: opaqueTokenFingerprint(JSON.stringify([accessToken, refreshToken])),
+    accessToken: "new-access",
+    refreshToken: "new-refresh",
+  };
+  stencilRecovery.save(successor);
+  assert.deepEqual(stencilRecovery.load(id), successor);
+  stencilRecovery.clear(id, replacement.version);
+  assert.equal(fs.existsSync(legacy), false);
+  assert.deepEqual(stencilRecovery.load(id), successor);
+  stencilRecovery.clear(id);
+});
+
+test("conflicting replacements of the same credential are not selected by directory order", async () => {
+  const { id } = await seed("conflicting-grants");
+  const version = opaqueTokenFingerprint(JSON.stringify(["fixture-access", "fixture-refresh"]));
+  for (const refreshToken of ["replacement-A", "replacement-B"]) {
+    stencilRecovery.save({
+      connectionId: id,
+      version,
+      accessToken: "new-access",
+      refreshToken,
+      expiresAt: "2030-01-01T00:00:00.000Z",
+    });
+  }
+  assert.throws(() => stencilRecovery.load(id), /Conflicting OMP Pass rotations/);
+  stencilRecovery.clear(id);
+});
+
+test("startup without background services cleans orphan journals and retains live grants", async () => {
+  const orphan = await seed("orphan-at-boot");
+  const live = await seed("live-at-boot");
+  const legacy = await seed("old-format-at-boot");
+  const legacyPath = join(dir, "stencil-rotations", opaqueTokenFingerprint(legacy.id));
+  fs.renameSync(legacy.path, legacyPath);
+  getDbInstance().prepare("DELETE FROM provider_connections WHERE id = ?").run(legacy.id);
+  getDbInstance().prepare("DELETE FROM provider_connections WHERE id = ?").run(orphan.id);
+  const boot = `
+    import { ensureDbReadyForBoot } from "./src/instrumentation-node.ts";
+    await ensureDbReadyForBoot();
+  `;
+  execFileSync(
+    process.execPath,
+    ["--import", "tsx/esm", "--input-type=module", "-e", boot, fileURLToPath(import.meta.url)],
+    {
+      cwd: new URL("../../", import.meta.url),
+      env: { ...process.env, OMNIROUTE_DISABLE_BACKGROUND_SERVICES: "true" },
+      timeout: 30_000,
+    }
+  );
+  assert.equal(fs.existsSync(orphan.path), false);
+  assert.equal(fs.existsSync(legacyPath), false);
+  assert.deepEqual(stencilRecovery.load(live.id), live.replacement);
+  stencilRecovery.clear(live.id);
+});
+
 test("a journal that was never retired fails closed when unreadable", async () => {
   const { id, path } = await seed("unreadable");
   fs.writeFileSync(path, "not ciphertext");
@@ -99,7 +211,7 @@ test("startup and periodic cleanup prune only journals orphaned by a committed d
 });
 
 test("a DB outage cannot discard a late rotation before ownership can be checked", async (t) => {
-  const { id, replacement, path } = await seed("offline-delete");
+  const { id, replacement } = await seed("offline-delete");
   await deleteProviderConnection(id);
   const db = getDbInstance();
   const prepare = db.prepare.bind(db);
@@ -108,18 +220,19 @@ test("a DB outage cannot discard a late rotation before ownership can be checked
     return prepare(sql);
   });
   stencilRecovery.save(replacement);
-  assert.ok(fs.existsSync(path));
+  const pending = journalFiles(id);
+  assert.equal(pending.length, 1);
   await runScheduledCleanupPass("periodic");
-  assert.ok(fs.existsSync(path), "a failed DB read cannot establish deletion");
+  assert.deepEqual(journalFiles(id), pending, "a failed DB read cannot establish deletion");
   offline.mock.restore();
   await runScheduledCleanupPass("periodic");
-  assert.equal(fs.existsSync(path), false);
+  assert.deepEqual(journalFiles(id), []);
 });
 
 test("a late issuer response cannot publish a new journal for a deleted account", async () => {
-  const { id, path, replacement } = await seed("late-issuer");
+  const { id, replacement } = await seed("late-issuer");
   await deleteProviderConnection(id);
   stencilRecovery.save(replacement);
-  assert.equal(fs.existsSync(path), false);
+  assert.deepEqual(journalFiles(id), []);
   assert.equal(stencilRecovery.load(id), undefined);
 });
