@@ -141,6 +141,71 @@ test("tempBan: matches across IPv6 spellings", () => {
   assert.equal(checkIP("2001:db8::1").allowed, true);
 });
 
+test("lists: a short IPv6 entry saved by an older build is normalised on load and can be removed", () => {
+  // Builds before the canonical form stored entries as typed. removeFromBlacklist
+  // normalises its argument, so a raw "::1" left in the saved config could never
+  // be removed again.
+  core
+    .getDbInstance()
+    .prepare("INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)")
+    .run(
+      "ipFilter",
+      "config",
+      JSON.stringify({
+        enabled: true,
+        mode: "blacklist",
+        blacklist: ["::1", " 2001:DB8::1 ", "::ffff:192.0.2.10", "10.0.0.0/8"],
+        whitelist: ["::FFFF:198.51.100.7"],
+      })
+    );
+  assert.deepEqual(getIPFilterConfig().blacklist, [
+    "0:0:0:0:0:0:0:1",
+    "2001:db8:0:0:0:0:0:1",
+    "192.0.2.10",
+    "10.0.0.0/8",
+  ]);
+  assert.deepEqual(getIPFilterConfig().whitelist, ["198.51.100.7"]);
+  removeFromBlacklist("::1");
+  removeFromBlacklist("2001:db8::1");
+  assert.deepEqual(getIPFilterConfig().blacklist, ["192.0.2.10", "10.0.0.0/8"]);
+});
+
+test("lists: configureIPFilter stores every entry in canonical form", () => {
+  configureIPFilter({
+    enabled: true,
+    mode: "blacklist",
+    blacklist: ["::1", "::ffff:192.0.2.10", "2001:db8::/32"],
+    whitelist: [" 2001:DB8::2 "],
+  });
+  assert.deepEqual(getIPFilterConfig().blacklist, [
+    "0:0:0:0:0:0:0:1",
+    "192.0.2.10",
+    "2001:db8::/32",
+  ]);
+  assert.deepEqual(getIPFilterConfig().whitelist, ["2001:db8:0:0:0:0:0:2"]);
+  removeFromBlacklist("0:0:0:0:0:0:0:1");
+  removeFromWhitelist("2001:db8::2");
+  assert.deepEqual(getIPFilterConfig().blacklist, ["192.0.2.10", "2001:db8::/32"]);
+  assert.deepEqual(getIPFilterConfig().whitelist, []);
+});
+
+test("CIDR: an IPv4-mapped network keeps its prefix in IPv4 terms", () => {
+  // ::ffff:10.0.0.0/104 is the IPv6 spelling of 10.0.0.0/8. The network is judged
+  // as its IPv4 address, so the 96 bits of the ::ffff:0:0/96 wrapper come off the mask.
+  configureIPFilter({ enabled: true, mode: "blacklist", blacklist: ["::ffff:10.0.0.0/104"] });
+  assert.equal(checkIP("10.1.2.3").allowed, false);
+  assert.equal(checkIP("::ffff:10.200.0.1").allowed, false);
+  assert.equal(checkIP("11.0.0.1").allowed, true);
+
+  configureIPFilter({ blacklist: ["::ffff:192.0.2.0/120"] });
+  assert.equal(checkIP("192.0.2.77").allowed, false);
+  assert.equal(checkIP("192.0.3.1").allowed, true);
+
+  // A prefix shorter than the wrapper is not an IPv4 range: it still matches nothing.
+  configureIPFilter({ blacklist: ["::ffff:0.0.0.0/80"] });
+  assert.equal(checkIP("10.1.2.3").allowed, true);
+});
+
 // ─── Whitelist Mode ─────────────────────────────────────────────────────────
 
 test("whitelist: only allows listed IPs", () => {

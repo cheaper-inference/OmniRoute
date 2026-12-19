@@ -45,8 +45,8 @@ function ensureLoaded() {
     };
     _config.enabled = parsed.enabled === true;
     if (typeof parsed.mode === "string") _config.mode = parsed.mode;
-    _config.blacklist = new Set(Array.isArray(parsed.blacklist) ? parsed.blacklist : []);
-    _config.whitelist = new Set(Array.isArray(parsed.whitelist) ? parsed.whitelist : []);
+    _config.blacklist = new Set(normalizeList(parsed.blacklist));
+    _config.whitelist = new Set(normalizeList(parsed.whitelist));
   } catch {
     // No DB / table yet — keep the in-memory defaults.
   }
@@ -86,8 +86,8 @@ export function configureIPFilter(config) {
   ensureLoaded();
   if (config.enabled !== undefined) _config.enabled = config.enabled;
   if (config.mode) _config.mode = config.mode;
-  if (config.blacklist) _config.blacklist = new Set(config.blacklist);
-  if (config.whitelist) _config.whitelist = new Set(config.whitelist);
+  if (config.blacklist) _config.blacklist = new Set(normalizeList(config.blacklist));
+  if (config.whitelist) _config.whitelist = new Set(normalizeList(config.whitelist));
   persist();
 }
 
@@ -320,6 +320,17 @@ function normalizeIP(ip) {
   return expandIpv6(value) ?? value.toLowerCase();
 }
 
+/**
+ * Canonical form of every list entry. A list saved by an older build, or sent whole
+ * by the settings route, may hold "::1" while removeFromBlacklist/removeFromWhitelist
+ * look up the canonical "0:0:0:0:0:0:0:1", so the raw entry could never be removed.
+ * CIDR and wildcard entries are not addresses and only get trimmed and lowercased.
+ */
+function normalizeList(list) {
+  if (!Array.isArray(list)) return [];
+  return list.map((entry) => (typeof entry === "string" ? normalizeIP(entry) : entry));
+}
+
 function isIpv4Mapped(bytes) {
   return bytes.subarray(0, 10).every((b) => b === 0) && bytes[10] === 0xff && bytes[11] === 0xff;
 }
@@ -385,14 +396,27 @@ function matchesCIDR(ip, cidr) {
   const slash = cidr.indexOf("/");
   if (slash <= 0) return false;
 
-  const network = normalizeIP(cidr.slice(0, slash));
-  const mask = Number.parseInt(cidr.slice(slash + 1), 10);
+  const rawNetwork = cidr.slice(0, slash);
+  const network = normalizeIP(rawNetwork);
+  const mask = cidrMaskFor(rawNetwork, network, cidr.slice(slash + 1));
   const family = isIP(ip);
   if (!network || Number.isNaN(mask) || family === 0 || family !== isIP(network)) return false;
   if (mask < 0 || mask > (family === 4 ? 32 : 128)) return false;
   if (mask === 0) return true;
 
   return family === 4 ? matchesIpv4Cidr(ip, network, mask) : matchesIpv6Cidr(ip, network, mask);
+}
+
+/**
+ * Prefix length in the family the network is judged in. An IPv4-mapped network
+ * ("::ffff:10.0.0.0/104") is normalised to its IPv4 address, so the 96 bits of the
+ * ::ffff:0:0/96 wrapper come off the mask (104 -> 8). A mapped prefix shorter than
+ * the wrapper goes negative and the range check below refuses it.
+ */
+function cidrMaskFor(rawNetwork, network, rawMask) {
+  const mask = Number.parseInt(rawMask, 10);
+  const mapped = isIP(network) === 4 && isIP(rawNetwork.split("%")[0].trim()) === 6;
+  return mapped ? mask - 96 : mask;
 }
 
 function ipToNum(ip) {
