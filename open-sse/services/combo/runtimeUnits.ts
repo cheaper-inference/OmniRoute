@@ -252,6 +252,9 @@ export async function executeRuntimeUnitCombo(args: {
     : args.handleSingleModel;
   let encounteredTransportReadFailure = false;
   const startTime = Date.now();
+  const comboTimeoutMs =
+    Number(args.config.comboTimeoutMs) > 0 ? Number(args.config.comboTimeoutMs) : 0;
+  const isComboTimedOut = () => comboTimeoutMs > 0 && Date.now() - startTime >= comboTimeoutMs;
   const effectiveStrategy = args.effectiveComboStrategy ?? args.strategy;
   const { honorsFallbackOnlyTargets } = getStrategyTraits(effectiveStrategy);
   let lastResponse: Response | null = null;
@@ -331,6 +334,14 @@ export async function executeRuntimeUnitCombo(args: {
     }
 
     for (let retry = 0; retry <= maxRetries; retry += 1) {
+      if (isComboTimedOut()) {
+        args.log.warn(
+          "COMBO",
+          `Combo "${args.combo.name}" exceeded comboTimeoutMs (${comboTimeoutMs}ms) before ${unitDisplayName(unit)}`
+        );
+        const timeoutRes = lastResponse || errorResponse(504, "Combo timeout exceeded");
+        return { response: finalFailure(timeoutRes), unit };
+      }
       if (args.signal?.aborted) {
         if (preContentTransportRecovery)
           return { response: errorResponse(499, "Client disconnected"), unit };
