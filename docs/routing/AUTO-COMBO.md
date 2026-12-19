@@ -401,10 +401,13 @@ For example, a short request can keep the saved order, while a long request can 
 lower-ranked model first. If the request is estimated to exceed a target's known context
 limit and multiple candidates remain, the compatibility filter can promote targets that
 appear to fit. The estimate can include both the input and the requested output budget.
-A fitting target with a stored context override can move
-ahead of a fitting target whose limit comes only from the catalog. A stored override may
-come from automatic model discovery as well as an operator edit. An undersized or unknown
-context window is not, by itself, a hard exclusion.
+The promoted targets keep their saved order, and the targets with an undersized or unknown
+context window follow them, also in saved order. An undersized or unknown context window is
+not, by itself, a hard exclusion. One case still reorders the fitting targets: when the
+estimate is above a manual context override but no more than five times it, the fitting
+targets with a stored override go first, then that manual-override target, then the
+fitting targets whose limit comes only from the catalog. A stored override may come from
+automatic model discovery as well as an operator edit.
 
 Separately, if `evalRouting` is enabled, eligible recent evaluation results can reorder
 targets before the compatibility filter runs.

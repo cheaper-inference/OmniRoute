@@ -10,9 +10,8 @@
  * build tools; invoke `go` directly with fixed argv arrays.
  */
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, realpathSync, rmSync } from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { readNativeBinaryTarget } from "./native-binary-compat.mjs";
 
 const GO_OS = new Map([
@@ -141,7 +140,7 @@ export function stageAntigravityGoTlsBinary(bundleDir, builtPath) {
   copyFileSync(builtPath, outputPath);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   const res = buildAntigravityGoTlsNative(process.cwd());
   if (!res.built) {
     console.warn(`[build:native:antigravity-go-tls] skipped: ${res.reason}`);

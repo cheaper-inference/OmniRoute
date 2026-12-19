@@ -208,6 +208,7 @@ import {
 export { CREDITS_EXHAUSTED_SIGNALS } from "./accountFallback/creditExhaustionSignals.ts";
 import { isMistralAmbiguous401 } from "./accountFallback/mistralAmbiguousAuth.ts";
 import { parseClineTryAgainInMs } from "./accountFallback/clineTryAgainIn.ts";
+import { parseTryAgainInMs } from "../utils/proseRetryDelay.ts";
 import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 import { boundedMap } from "@/lib/quota/boundedMap";
 // #16797: providerErrorRules.ts stays free of src/ imports; its opt-in flags
@@ -602,9 +603,10 @@ export const MALFORMED_REQUEST_PATTERNS = [
   /\binvalid.*message.*format/i,
   /\bmessages must alternate\b/i,
   /\bempty (message|content)\b/i,
-  // Assistant prefill rejected: the body must end with a user turn (request shape).
+  // Assistant prefill / trailing model turn rejected: body must end with a user turn (request shape).
   /\bdoes\s+not\s+support\s+assistant\s+message\s+prefill\b/i,
   /\bconversation\s+must\s+end\s+with\s+a\s+user\s+message\b/i,
+  /\brequests\s+ending\s+with\s+a\s+model\s+turn\s+are\s+not\s+supported\b/i,
   // Tool call function name errors
   /\bfunction'?s? name (?:can't|can not|is|has) (?:blank|empty|missing)/i,
   /function.*name.*(?:blank|empty|missing)/i,
@@ -2002,6 +2004,11 @@ export function parseDetailedRetryFromErrorText(
   // Cline free tier: "Try again in 19h 39m" — `body` provenance, so the operator cap applies.
   const clineMs = parseClineTryAgainInMs(msg, provider, MAX_PROVIDER_COOLDOWN_MS);
   if (clineMs !== null) return bodyHint(clineMs);
+
+  // #20533: any provider's "Try again in 42 seconds" (SAP, OpenAI-style 429s). A number is
+  // required, so a vague "try again in a moment" never matches; capped like "Please retry in Ns".
+  const tryAgainMs = parseTryAgainInMs(msg);
+  if (tryAgainMs !== null) return bodyHint(Math.min(tryAgainMs, MAX_SHORT_RETRY_HINT_MS));
 
   const countdownMs = parseRelativeCountdownProseMs(msg);
   if (countdownMs !== undefined) return bodyHint(countdownMs);

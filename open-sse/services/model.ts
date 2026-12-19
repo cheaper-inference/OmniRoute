@@ -61,10 +61,21 @@ const CROSS_PROXY_MODEL_ALIASES_LOWER = Object.fromEntries(
 
 // Reverse index: modelId -> providerIds that expose this model
 const MODEL_TO_PROVIDERS = new Map<string, string[]>();
+// modelId -> providerIds whose static catalog declares it `requiresProviderPrefix`. A bare id
+// never infers these providers, even when their synced live catalog lists the same id.
+const PREFIX_ONLY_MODEL_PROVIDERS = new Map<string, Set<string>>();
 for (const [aliasOrId, models] of Object.entries(PROVIDER_MODELS)) {
   const providerId = ALIAS_TO_PROVIDER_ID[aliasOrId] || aliasOrId;
   for (const modelEntry of models || []) {
-    if (modelEntry?.requiresProviderPrefix) continue;
+    if (modelEntry?.requiresProviderPrefix) {
+      for (const modelId of [modelEntry.id, ...(modelEntry.aliases || [])]) {
+        if (!modelId) continue;
+        const providers = PREFIX_ONLY_MODEL_PROVIDERS.get(modelId) || new Set<string>();
+        providers.add(providerId);
+        PREFIX_ONLY_MODEL_PROVIDERS.set(modelId, providers);
+      }
+      continue;
+    }
     // Registry aliases are routable ids too: a client pinned to a legacy id must
     // still infer the provider that declares it, even when the catalog dropped
     // the standalone row (e.g. opencode-zen's deepseek-v4-flash-free alias).
@@ -290,7 +301,11 @@ function normalizeProviderScopedModelId(provider: string | null, modelId: string
   return normalizeCrossProxyModelId(modelId).modelId;
 }
 
-function getInferredProvidersForModel(modelId: string, dynamicProviders: string[] = []) {
+function getInferredProvidersForModel(modelId: string, syncedProviders: string[] = []) {
+  const prefixOnly = PREFIX_ONLY_MODEL_PROVIDERS.get(modelId);
+  const dynamicProviders = prefixOnly
+    ? syncedProviders.filter((provider) => !prefixOnly.has(provider))
+    : syncedProviders;
   return Array.from(
     new Set([...(MODEL_TO_PROVIDERS.get(modelId) || []), ...dynamicProviders])
   ).filter((provider) => !getRegistryEntry(provider)?.manualRoutingOnly);

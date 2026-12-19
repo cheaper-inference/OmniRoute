@@ -181,6 +181,10 @@ import {
 } from "./catalogNodeModality";
 import { createComboPricingTargetResolver } from "./catalogPricing";
 import {
+  collectTextOnlyTransportProviders,
+  connectionRelaysTextOnly,
+} from "./catalogTextOnlyTransport";
+import {
   extractCatalogApiKey,
   getModelCatalogAuthRejection,
   isCcDiscoveryModelCatalogClient,
@@ -457,6 +461,7 @@ type CatalogBuildContext = {
   capabilityResolutionSnapshot: ReturnType<typeof createModelCapabilityResolutionSnapshot>;
   providerNodeIdByPrefix: Record<string, string>;
   aliasToProviderId: Record<string, string>;
+  textOnlyTransportProviders: Set<string>;
 };
 
 type CatalogBase = CatalogBuildContext & {
@@ -496,6 +501,7 @@ async function loadCatalogConnections(
           includeModels &&
           (qoderProviderKeys.has(provider) || qoderProviderKeys.has(alias)) &&
           canUseQoderImageCredentials(connection),
+        textOnlyTransport: connectionRelaysTextOnly(connection),
       };
     }
   );
@@ -1160,6 +1166,7 @@ async function prepareCatalogBuild(
     capabilityResolutionSnapshot,
     providerNodeIdByPrefix,
     aliasToProviderId,
+    textOnlyTransportProviders: collectTextOnlyTransportProviders(connections, providerIdToAlias),
   };
   if (!options.includeModels) return context;
 
@@ -2791,6 +2798,7 @@ function createDefaultContextFallback({
 function createCatalogEnrichmentSnapshot({
   capabilityResolutionSnapshot,
   providerNodeIdByPrefix,
+  textOnlyTransportProviders,
 }: CatalogBuildContext): CatalogEnrichmentSnapshot {
   let modelsDevPricing: ReturnType<typeof getModelsDevPricing> | null = null;
   try {
@@ -2802,6 +2810,7 @@ function createCatalogEnrichmentSnapshot({
     modelsDevPricing,
     capabilityResolutionSnapshot,
     providerNodeIdsByPrefix: providerNodeIdByPrefix,
+    textOnlyTransportProviders,
   };
 }
 

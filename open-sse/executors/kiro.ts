@@ -576,18 +576,20 @@ export class KiroExecutor extends BaseExecutor {
       thinkingExpected,
       clientDeclaresWrapperName: kiroRequestDeclaresToolCallWrapperName(body),
     };
-    const transformedResponse =
-      stream && isKiroToolCallRepairEnabled()
-        ? createKiroToolCallRepairStream({
-            upstream: response,
-            transform: (raw, opts) =>
-              this.transformEventStreamToSSE(raw, model, { ...sseOpts, ...opts }),
-            retry: async (payload, retrySignal) => (await send(payload, retrySignal)).res,
-            transformedBody,
-            signal,
-            log,
-          })
-        : this.transformEventStreamToSSE(response, model, sseOpts);
+    // A non-streaming turn is repaired too: nothing reaches its client before the turn
+    // ends, so the repair holds each attempt back and can replay it after text (#18303).
+    const transformedResponse = isKiroToolCallRepairEnabled()
+      ? createKiroToolCallRepairStream({
+          upstream: response,
+          transform: (raw, opts) =>
+            this.transformEventStreamToSSE(raw, model, { ...sseOpts, ...opts }),
+          retry: async (payload, retrySignal) => (await send(payload, retrySignal)).res,
+          transformedBody,
+          signal,
+          log,
+          bufferAttempts: !stream,
+        })
+      : this.transformEventStreamToSSE(response, model, sseOpts);
 
     return { response: transformedResponse, url, headers, transformedBody };
   }
