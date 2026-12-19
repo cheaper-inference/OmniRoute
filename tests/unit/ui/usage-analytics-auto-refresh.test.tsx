@@ -131,7 +131,8 @@ it("keeps the last total visible during a failed refresh and updates after recov
 it("keeps filters usable on cold load and never labels an old report as a new range", async () => {
   const initial = Promise.withResolvers<Response>();
   const next = Promise.withResolvers<Response>();
-  const fetchAnalytics = vi.fn<typeof fetch>()
+  const fetchAnalytics = vi
+    .fn<typeof fetch>()
     .mockReturnValueOnce(initial.promise)
     .mockReturnValueOnce(next.promise);
   vi.stubGlobal("fetch", fetchAnalytics);
@@ -188,5 +189,56 @@ it("preserves the independent provider-date selection while a new report loads",
 
   expect((screen.getByLabelText("Date") as HTMLInputElement).value).toBe("2026-10-20");
   expect(screen.getByText("openai")).toBeTruthy();
-  expect(fetchMock.mock.calls.filter(([url]) => url.includes("requests-by-provider-date"))).toHaveLength(1);
+  expect(
+    fetchMock.mock.calls.filter(([url]) => url.includes("requests-by-provider-date"))
+  ).toHaveLength(1);
+});
+
+it("waits for a slow first report instead of cutting it after a few intervals", async () => {
+  const slow = Promise.withResolvers<Response>();
+  const fetchAnalytics = vi.fn<typeof fetch>().mockReturnValueOnce(slow.promise);
+  vi.stubGlobal("fetch", fetchAnalytics);
+
+  render(<UsageAnalytics />);
+  await advanceClock(0);
+  await advanceClock(5 * 60_000);
+  expect(fetchAnalytics).toHaveBeenCalledTimes(1);
+  expect(fetchAnalytics.mock.calls[0][1]?.signal?.aborted).toBe(false);
+
+  await act(async () => {
+    slow.resolve(analyticsResponse(100));
+  });
+  expect(totalTokensCard().getByLabelText("110")).toBeTruthy();
+});
+
+it("shows a translated timeout for a first read that never settles and recovers on the next poll", async () => {
+  const stalled = (_url: RequestInfo | URL, init?: RequestInit) =>
+    new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+    });
+  const retry = Promise.withResolvers<Response>();
+  const fetchAnalytics = vi
+    .fn<typeof fetch>()
+    .mockImplementationOnce(stalled)
+    .mockReturnValueOnce(retry.promise);
+  vi.stubGlobal("fetch", fetchAnalytics);
+
+  render(<UsageAnalytics />);
+  await advanceClock(0);
+  await advanceClock(10 * 60_000 - 1);
+  expect(fetchAnalytics).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText(/took too long to load/)).toBeNull();
+
+  await advanceClock(1);
+  expect(fetchAnalytics.mock.calls[0][1]?.signal?.aborted).toBe(true);
+  expect(screen.getByText(/The usage report took too long to load/)).toBeTruthy();
+  expect(screen.queryByText(/background read timed out/)).toBeNull();
+
+  await advanceClock(30_000);
+  expect(fetchAnalytics).toHaveBeenCalledTimes(2);
+  await act(async () => {
+    retry.resolve(analyticsResponse(100));
+  });
+  expect(totalTokensCard().getByLabelText("110")).toBeTruthy();
+  expect(screen.queryByText(/took too long to load/)).toBeNull();
 });

@@ -12,12 +12,12 @@ export default function DegradationBadge() {
   const t = useTranslations("common");
 
   useEffect(() => {
-    const checkDegradation = async () => {
+    const checkDegradation = async (signal: AbortSignal) => {
       try {
-        const res = await fetch("/api/health/degradation?summary=true");
+        const res = await fetch("/api/health/degradation?summary=true", { signal });
         if (res.ok) {
           const data = await res.json();
-          setDegraded(data.isDegraded);
+          if (!signal.aborted) setDegraded(data.isDegraded);
         }
       } catch {
         // Ignore error
