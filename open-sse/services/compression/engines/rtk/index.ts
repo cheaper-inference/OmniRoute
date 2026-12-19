@@ -102,7 +102,11 @@ export interface RtkProcessResult {
   rawOutputPointers?: RtkRawOutputPointer[];
 }
 
-function normalizeLimit(value: unknown, minimum: number, fallback: number): number {
+function normalizeLimit<T extends number | undefined>(
+  value: unknown,
+  minimum: number,
+  fallback: T
+): number | T {
   return typeof value === "number" && Number.isFinite(value)
     ? Math.max(minimum, Math.floor(value))
     : fallback;
