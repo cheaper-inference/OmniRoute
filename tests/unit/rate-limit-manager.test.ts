@@ -391,6 +391,21 @@ test("request queue settings refresh preserves existing per-connection overrides
   assert.equal(effective.reservoirRefreshAmount, 60);
   assert.equal(effective.maxConcurrent, 12);
   assert.equal(effective.minTime, 100);
+
+  // Transfer imports update storage without invoking the provider PATCH refresh.
+  await providersDb.updateProviderConnection(connection.id, { rateLimitOverrides: {} });
+  updates.length = 0;
+  await rateLimitManager.applyRequestQueueSettings({
+    ...resilienceSettings.DEFAULT_RESILIENCE_SETTINGS.requestQueue,
+    requestsPerMinute: 30,
+    concurrentRequests: 6,
+    minTimeBetweenRequestsMs: 350,
+  });
+  const cleared = Object.assign({}, ...updates);
+  assert.equal(cleared.reservoir, 30);
+  assert.equal(cleared.reservoirRefreshAmount, 30);
+  assert.equal(cleared.maxConcurrent, 6);
+  assert.equal(cleared.minTime, 350);
 });
 
 test("connection overrides changed after eviction replace stale pending configuration", async () => {
