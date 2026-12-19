@@ -77,7 +77,7 @@ export const REMOVED_PROVIDERS: readonly RemovedProvider[] = [
     id: "tencent-aistudio-web",
     alias: "tasw",
     domains: ["aistudio.tencent.ai"],
-    removalPr: null,
+    removalPr: 23599,
   },
 ];
 
