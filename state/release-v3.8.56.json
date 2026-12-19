@@ -3,23 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b538",
+    "batchId": "b539",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b538-e2f5b7bae1b1",
-    "candidateSha": "e2f5b7bae1b1624e940cc42b7247e6eedd19e8ee",
-    "baseSha": "deb776625545467521ed5ecb708fd220a91d2d69",
-    "treeSha": "2302ff3c97676b95d6d0885cb57724b5f002aac6",
+    "candidateRef": "omni-queue/release-v3.8.56/b539-a3e510290dae",
+    "candidateSha": "a3e510290daeb1a85182e521adbefe8fc278dc8a",
+    "baseSha": "e2f5b7bae1b1624e940cc42b7247e6eedd19e8ee",
+    "treeSha": "190acad4a88f0cee22daa49495ea83ec73e06fe2",
     "prs": [
       {
-        "n": 20329,
-        "head": "aae663b3973fc2516aee129555b2a9d0da4b9683",
-        "title": "fix(docs): resolve README mirror images and links from docs/i18n/<locale>/",
-        "author": "eltociear",
-        "labeledAt": "2026-12-19T21:01:56Z"
+        "n": 23611,
+        "head": "a8c9ad9ffdc01f5615844e8e5079183b438bbb7b",
+        "title": "fix(i18n): keep the refresh PR body under the GitHub limit",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-19T21:13:50Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-19T21:11:08.947Z",
+    "stage": "testing",
+    "startedAt": "2026-12-19T21:25:47.633Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "bc44ce827dbfbd669e5e3509f76814792d976706",
@@ -170,11 +170,24 @@
         "title": "fix(providers): retire tencent-aistudio-web, its chat endpoint answers 405 (#21021)",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-19T20:57:54Z"
+      },
+      {
+        "n": 20329,
+        "head": "aae663b3973fc2516aee129555b2a9d0da4b9683",
+        "title": "fix(docs): resolve README mirror images and links from docs/i18n/<locale>/",
+        "author": "eltociear",
+        "labeledAt": "2026-12-19T21:01:56Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "e2f5b7bae1b1624e940cc42b7247e6eedd19e8ee",
+      "ref": "omni-queue/release-v3.8.56/b538-e2f5b7bae1b1",
+      "status": "green",
+      "startedAt": "2026-12-19T21:11:08.947Z",
+      "signatures": []
+    },
     {
       "baseSha": "deb776625545467521ed5ecb708fd220a91d2d69",
       "ref": "omni-queue/release-v3.8.56/b537-deb776625545",
@@ -237,13 +250,6 @@
       "status": "green",
       "startedAt": "2026-12-19T17:42:37.495Z",
       "signatures": []
-    },
-    {
-      "baseSha": "d38ce269ef7c27256d5fc6d6c4ab789b37da1ca6",
-      "ref": "omni-queue/release-v3.8.56/b528-d38ce269ef7c",
-      "status": "green",
-      "startedAt": "2026-12-19T16:28:04.961Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -252,43 +258,13 @@
   "counters": {
     "batchSeq": 539,
     "ciRuns": 419,
-    "landedPrs": 982,
-    "landedBatches": 372,
+    "landedPrs": 983,
+    "landedBatches": 373,
     "redBatches": 46,
     "bisections": 11,
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-18T01:34:06.438Z",
-      "type": "landed",
-      "batchId": "b485",
-      "prs": [
-        22758,
-        23038,
-        23224,
-        23232,
-        23234
-      ],
-      "sha": "fff0e3af791fe4e5b1009b2258177dbdf04b5128",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50202072524"
-    },
-    {
-      "at": "2026-12-18T01:34:55.091Z",
-      "type": "batch-started",
-      "batchId": "b487",
-      "prs": [
-        20109
-      ],
-      "sha": "40cdcfd6e9fe8ca1ea98fcdf9dba609c348abbbf",
-      "detail": "1 PR(s) on 4f20b6417835; window 8; stacked on b486, compared with bb8a9244b14b",
-      "labeledAt": {
-        "20109": "2026-12-18T01:28:39Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50202072524"
-    },
     {
       "at": "2026-12-18T01:52:06.700Z",
       "type": "checks-green",
@@ -3291,9 +3267,30 @@
       ],
       "sha": "e2f5b7bae1b1624e940cc42b7247e6eedd19e8ee",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50542685325"
+    },
+    {
+      "at": "2026-12-19T21:36:13.742Z",
+      "type": "land-blessed",
+      "batchId": "b538",
+      "prs": [
+        20329
+      ],
+      "sha": "e2f5b7bae1b1624e940cc42b7247e6eedd19e8ee",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50542685325"
+    },
+    {
+      "at": "2026-12-19T21:36:17.495Z",
+      "type": "landed",
+      "batchId": "b538",
+      "prs": [
+        20329
+      ],
+      "sha": "e2f5b7bae1b1624e940cc42b7247e6eedd19e8ee",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50542685325"
     }
   ],
-  "updatedAt": "2026-12-19T21:36:11.198Z",
+  "updatedAt": "2026-12-19T21:36:27.946Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3304,186 +3301,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-19T21:25:21.920Z",
-  "stack": [
-    {
-      "batchId": "b539",
-      "candidateRef": "omni-queue/release-v3.8.56/b539-a3e510290dae",
-      "candidateSha": "a3e510290daeb1a85182e521adbefe8fc278dc8a",
-      "baseSha": "e2f5b7bae1b1624e940cc42b7247e6eedd19e8ee",
-      "compareSha": "bc44ce827dbfbd669e5e3509f76814792d976706",
-      "treeSha": "190acad4a88f0cee22daa49495ea83ec73e06fe2",
-      "prs": [
-        {
-          "n": 23611,
-          "head": "a8c9ad9ffdc01f5615844e8e5079183b438bbb7b",
-          "title": "fix(i18n): keep the refresh PR body under the GitHub limit",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-19T21:13:50Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 23355,
-          "head": "bcff8cf80ba45835ebbe31bb2ba604a5aa5b6fe0",
-          "title": "fix(codex): force store=false for native OAuth connections",
-          "author": "HouMinXi",
-          "labeledAt": "2026-12-19T19:07:41Z"
-        },
-        {
-          "n": 23376,
-          "head": "cf4579804f8b554dc4e929e08dc9e93a3cb78dbf",
-          "title": "fix(opencode-plugin-v2): use supported console logging",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-19T19:07:47Z"
-        },
-        {
-          "n": 23585,
-          "head": "769dd14dde88afc5cf2b832d48260b60f84abeb6",
-          "title": "fix(db): encrypt the stored SkillsMP, CLIProxyAPI and ngrok keys at rest",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-19T19:29:11Z"
-        },
-        {
-          "n": 23584,
-          "head": "73bc86ab50c0ebab95dcca5c1da2678a73bd7821",
-          "title": "fix(api): keep the CLIProxyAPI import route on the loopback-only tier",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-19T19:29:19Z"
-        },
-        {
-          "n": 23590,
-          "head": "7603c596b32358b85245ec774cc919494a49f023",
-          "title": "docs(radar): re-anchor the hosted-service evidence to the current Radar server",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-19T19:29:25Z"
-        },
-        {
-          "n": 23591,
-          "head": "d848a88fe5b17fb604ff010bf618e9cde59ed498",
-          "title": "fix(cursor): forward an explicit reasoning effort for claude-haiku-5-5",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-19T19:29:30Z"
-        },
-        {
-          "n": 23595,
-          "head": "6d5ca5ff99a3dc44fc3e7e7b8f447f0902a25121",
-          "title": "fix(providers): show the unofficial-service risk notice for WorkBuddy and CodeBuddy",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-19T19:29:37Z"
-        },
-        {
-          "n": 23597,
-          "head": "d371368b4e086d6605a9138f7417873d26495728",
-          "title": "feat(providers): add GPT-6 Luna and MAI Code 2 Flash to the GitHub Copilot catalog and retire MAI-Code-1.1-Flash",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-19T19:29:42Z"
-        },
-        {
-          "n": 23596,
-          "head": "b2ac63314c22c5e1c6507978a092a828edc2837a",
-          "title": "docs(security): document the optional Antigravity Go TLS sidecar",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-19T19:29:48Z"
-        },
-        {
-          "n": 22952,
-          "head": "1ce4b8fe2546224b18eb61111f3a39678e73cb7f",
-          "title": "fix(oauth): add opt-in PKCE to the Antigravity browser sign-in",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-19T19:29:54Z"
-        },
-        {
-          "n": 23374,
-          "head": "adb682f5851669c6f454f3a383a1adbd23bd0859",
-          "title": "fix(api): strip built-in provider alias prefixes from custom model ids",
-          "author": "b84330808",
-          "labeledAt": "2026-12-19T19:30:01Z"
-        },
-        {
-          "n": 19940,
-          "head": "fc83a0c89540fb11c35796f604eea73c1f4c255a",
-          "title": "fix(gemini): retain stable Flash free-tier models in free-only imports",
-          "author": "Bl0ck154",
-          "labeledAt": "2026-12-19T19:30:08Z"
-        },
-        {
-          "n": 23372,
-          "head": "7e8a759ed4d82480ea3cae325e8033825fbe976e",
-          "title": "fix(sse): honor effective account caps during credential selection",
-          "author": "Bl0ck154",
-          "labeledAt": "2026-12-19T19:30:14Z"
-        },
-        {
-          "n": 23507,
-          "head": "fb22edbd7e754a19226ea6915756bbd30a9b8ff7",
-          "title": "fix(api): give unnamed transcription uploads an audio extension",
-          "author": "kremnyi",
-          "labeledAt": "2026-12-19T19:46:44Z"
-        },
-        {
-          "n": 23504,
-          "head": "43d401559c8876a9a4851d4c674db4b6f6afe8a0",
-          "title": "fix(sse): join multiline data before parsing Responses events",
-          "author": "kremnyi",
-          "labeledAt": "2026-12-19T19:57:57Z"
-        },
-        {
-          "n": 23373,
-          "head": "12bf21cc817e12d5afd4a1014528ce9fb25f1c29",
-          "title": "perf(analytics): reuse grouped daily data and accelerate calendar formatting",
-          "author": "Bl0ck154",
-          "labeledAt": "2026-12-19T19:58:09Z"
-        },
-        {
-          "n": 23592,
-          "head": "fa93fd10186cc660530b5843ac5fea1c689d671e",
-          "title": "fix(dashboard): include the last minute of yesterday in usage analytics",
-          "author": "kremnyi",
-          "labeledAt": "2026-12-19T20:14:48Z"
-        },
-        {
-          "n": 23379,
-          "head": "6218374a79820d6363bf3d436ccd6dd74ea13f39",
-          "title": "fix(deps): move node-gyp to 13.2.0 so it uses tar 8",
-          "author": "htmldaemon",
-          "labeledAt": "2026-12-19T20:15:02Z"
-        },
-        {
-          "n": 23608,
-          "head": "f37e4f7ffde4dd17867139a55f9edbb800ec307b",
-          "title": "fix(ci): log each thread and a zombie's stat before killing a stuck test file",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-19T20:43:33Z"
-        },
-        {
-          "n": 23358,
-          "head": "2e053b97200fe037b4de0dd1118648fb0c554dd5",
-          "title": "fix(usage): bill 1-hour Claude cache writes at their own price behind an opt-in setting",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-19T20:57:41Z"
-        },
-        {
-          "n": 23599,
-          "head": "70b461bcd8a15bae55ac277ca35e0ada9d07b595",
-          "title": "fix(providers): retire tencent-aistudio-web, its chat endpoint answers 405 (#21021)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-19T20:57:54Z"
-        },
-        {
-          "n": 20329,
-          "head": "aae663b3973fc2516aee129555b2a9d0da4b9683",
-          "title": "fix(docs): resolve README mirror images and links from docs/i18n/<locale>/",
-          "author": "eltociear",
-          "labeledAt": "2026-12-19T21:01:56Z"
-        }
-      ],
-      "startedAt": "2026-12-19T21:25:47.633Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-19T21:36:11.198Z"
-  }
+  "lastFullReadAt": "2026-12-19T21:36:23.543Z"
 }
