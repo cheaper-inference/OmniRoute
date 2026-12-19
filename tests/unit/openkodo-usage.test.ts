@@ -139,6 +139,52 @@ describe("OpenKodo usage", () => {
     assert.match(r.quotas!.plan!.displayName || "", /micro-credit/i);
   });
 
+  it("follows upstream *_used_pct for remainingPercentage even when it diverges from the ratio", async () => {
+    globalThis.fetch = async () =>
+      jsonResponse({
+        ...USAGE_PAYLOAD,
+        plan_used_pct: 95,
+        window_5h_used_pct: 40,
+        window_7d_used_pct: 10,
+      });
+    const r = (await getOpenkodoUsage("ok_live_test")) as UsageResult;
+    // Ratios would say 66.67% / 16.67% / 15% used; the documented API pct wins.
+    assert.equal(r.quotas!.plan!.remainingPercentage, 5);
+    assert.equal(r.quotas!.five_hour!.remainingPercentage, 60);
+    assert.equal(r.quotas!.weekly!.remainingPercentage, 90);
+    // Micro-credits stay untouched for display.
+    assert.equal(r.quotas!.plan!.used, 80_000_000);
+    assert.equal(r.quotas!.five_hour!.used, 2_500_000);
+  });
+
+  it("falls back to the remaining/total ratio when the *_used_pct field is absent", async () => {
+    const { plan_used_pct, window_5h_used_pct, window_7d_used_pct, ...rest } = USAGE_PAYLOAD;
+    void plan_used_pct;
+    void window_5h_used_pct;
+    void window_7d_used_pct;
+    globalThis.fetch = async () => jsonResponse(rest);
+    const r = (await getOpenkodoUsage("ok_live_test")) as UsageResult;
+    assert.equal(r.quotas!.plan!.remainingPercentage, (40_000_000 / 120_000_000) * 100);
+    assert.equal(
+      r.quotas!.five_hour!.remainingPercentage,
+      ((15_000_000 - 2_500_000) / 15_000_000) * 100
+    );
+  });
+
+  it("clamps an out-of-range upstream *_used_pct into 0-100", async () => {
+    globalThis.fetch = async () =>
+      jsonResponse({
+        ...USAGE_PAYLOAD,
+        plan_used_pct: 130,
+        window_5h_used_pct: -20,
+        window_7d_used_pct: 100,
+      });
+    const r = (await getOpenkodoUsage("ok_live_test")) as UsageResult;
+    assert.equal(r.quotas!.plan!.remainingPercentage, 0);
+    assert.equal(r.quotas!.five_hour!.remainingPercentage, 100);
+    assert.equal(r.quotas!.weekly!.remainingPercentage, 0);
+  });
+
   it("dispatches getUsageForProvider('openkodo', ...) to the fetcher", async () => {
     globalThis.fetch = async () => jsonResponse(USAGE_PAYLOAD);
     const r = (await getUsageForProvider({

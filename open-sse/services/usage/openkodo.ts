@@ -35,6 +35,7 @@ function microQuota(
   totalValue: unknown,
   remainingValue: unknown,
   resetValue: unknown,
+  usedPctValue: unknown,
   displayName: string
 ): UsageQuota | null {
   const total = Math.max(0, toNumber(totalValue, 0));
@@ -45,11 +46,23 @@ function microQuota(
     used,
     total,
     remaining,
-    remainingPercentage: clampPercentage((remaining / total) * 100),
+    remainingPercentage: remainingPercentageFor(usedPctValue, remaining, total),
     resetAt: parseResetTime(resetValue),
     unlimited: false,
     displayName,
   };
+}
+
+/**
+ * The upstream `*_used_pct` fields are the documented source of truth (0-100,
+ * used percentage); the codebase contract for `remainingPercentage` is the
+ * leftover share of the window (see percentUsedForQuota: used = 100 - remaining).
+ * Absent or non-numeric pct → fall back to the micro-credit ratio.
+ */
+function remainingPercentageFor(usedPctValue: unknown, remaining: number, total: number): number {
+  const usedPct = toNumber(usedPctValue, Number.NaN);
+  if (Number.isFinite(usedPct)) return clampPercentage(100 - usedPct);
+  return clampPercentage((remaining / total) * 100);
 }
 
 function readPlanQuota(data: JsonRecord): UsageQuota | null {
@@ -63,6 +76,7 @@ function readPlanQuota(data: JsonRecord): UsageQuota | null {
     total,
     remaining,
     data.period_end,
+    data.plan_used_pct,
     "Plan allowance (micro-credit units; 1,000,000 = $1 of plan allowance)"
   );
 }
@@ -71,6 +85,7 @@ function readWindowQuota(
   usedValue: unknown,
   totalValue: unknown,
   resetValue: unknown,
+  usedPctValue: unknown,
   displayName: string
 ): UsageQuota | null {
   const total = Math.max(0, toNumber(totalValue, 0));
@@ -81,6 +96,7 @@ function readWindowQuota(
     total,
     total - Math.min(Math.max(0, used), total),
     resetValue,
+    usedPctValue,
     displayName
   );
 }
@@ -98,6 +114,7 @@ function shapeUsage(data: JsonRecord) {
     data.cost_5h_micros,
     data.credits_per_5h_micros,
     data.resets_5h_at,
+    data.window_5h_used_pct,
     "5-hour window (micro-credits, 1e6 = $1 plan allowance)"
   );
   if (fiveHour) quotas.five_hour = fiveHour;
@@ -105,6 +122,7 @@ function shapeUsage(data: JsonRecord) {
     data.cost_7d_micros,
     data.credits_per_week_micros,
     data.resets_7d_at,
+    data.window_7d_used_pct,
     "7-day window (micro-credits, 1e6 = $1 plan allowance)"
   );
   if (weekly) quotas.weekly = weekly;
