@@ -3,30 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b537",
+    "batchId": "b538",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b537-deb776625545",
-    "candidateSha": "deb776625545467521ed5ecb708fd220a91d2d69",
-    "baseSha": "f286c47f468cd60cab31b23408288b0b0a3fa9c6",
-    "treeSha": "dfa31376ba32d1d9c7c4efda86ed72a3413da03b",
+    "candidateRef": "omni-queue/release-v3.8.56/b538-e2f5b7bae1b1",
+    "candidateSha": "e2f5b7bae1b1624e940cc42b7247e6eedd19e8ee",
+    "baseSha": "deb776625545467521ed5ecb708fd220a91d2d69",
+    "treeSha": "2302ff3c97676b95d6d0885cb57724b5f002aac6",
     "prs": [
       {
-        "n": 23358,
-        "head": "2e053b97200fe037b4de0dd1118648fb0c554dd5",
-        "title": "fix(usage): bill 1-hour Claude cache writes at their own price behind an opt-in setting",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-19T20:57:41Z"
-      },
-      {
-        "n": 23599,
-        "head": "70b461bcd8a15bae55ac277ca35e0ada9d07b595",
-        "title": "fix(providers): retire tencent-aistudio-web, its chat endpoint answers 405 (#21021)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-19T20:57:54Z"
+        "n": 20329,
+        "head": "aae663b3973fc2516aee129555b2a9d0da4b9683",
+        "title": "fix(docs): resolve README mirror images and links from docs/i18n/<locale>/",
+        "author": "eltociear",
+        "labeledAt": "2026-12-19T21:01:56Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-19T20:59:05.967Z",
+    "stage": "testing",
+    "startedAt": "2026-12-19T21:11:08.947Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "bc44ce827dbfbd669e5e3509f76814792d976706",
@@ -163,11 +156,31 @@
         "title": "fix(ci): log each thread and a zombie's stat before killing a stuck test file",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-19T20:43:33Z"
+      },
+      {
+        "n": 23358,
+        "head": "2e053b97200fe037b4de0dd1118648fb0c554dd5",
+        "title": "fix(usage): bill 1-hour Claude cache writes at their own price behind an opt-in setting",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-19T20:57:41Z"
+      },
+      {
+        "n": 23599,
+        "head": "70b461bcd8a15bae55ac277ca35e0ada9d07b595",
+        "title": "fix(providers): retire tencent-aistudio-web, its chat endpoint answers 405 (#21021)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-19T20:57:54Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "deb776625545467521ed5ecb708fd220a91d2d69",
+      "ref": "omni-queue/release-v3.8.56/b537-deb776625545",
+      "status": "green",
+      "startedAt": "2026-12-19T20:59:05.967Z",
+      "signatures": []
+    },
     {
       "baseSha": "f286c47f468cd60cab31b23408288b0b0a3fa9c6",
       "ref": "omni-queue/release-v3.8.56/b536-f286c47f468c",
@@ -230,74 +243,21 @@
       "status": "green",
       "startedAt": "2026-12-19T16:28:04.961Z",
       "signatures": []
-    },
-    {
-      "baseSha": "b41512b1896cc0206004f58d871fc2d595ec9504",
-      "ref": "omni-queue/release-v3.8.56/b527-b41512b1896c",
-      "status": "green",
-      "startedAt": "2026-12-19T16:20:45.372Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 538,
-    "ciRuns": 418,
-    "landedPrs": 980,
-    "landedBatches": 371,
+    "batchSeq": 539,
+    "ciRuns": 419,
+    "landedPrs": 982,
+    "landedBatches": 372,
     "redBatches": 46,
     "bisections": 11,
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-18T01:26:41.681Z",
-      "type": "landed",
-      "batchId": "b484",
-      "prs": [
-        23230,
-        22926,
-        22927
-      ],
-      "sha": "fe52632db1ed7b7e7b38a87649b19053df9fe51b",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50201072917"
-    },
-    {
-      "at": "2026-12-18T01:27:23.759Z",
-      "type": "batch-started",
-      "batchId": "b486",
-      "prs": [
-        22413,
-        23079,
-        23201
-      ],
-      "sha": "4f20b6417835d6f9805a992daca073b0363ef984",
-      "detail": "3 PR(s) on fff0e3af791f; window 8; stacked on b485, compared with bb8a9244b14b",
-      "labeledAt": {
-        "22413": "2026-12-18T01:09:55Z",
-        "23079": "2026-12-18T01:09:55Z",
-        "23201": "2026-12-18T01:09:55Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50201072917"
-    },
-    {
-      "at": "2026-12-18T01:33:31.345Z",
-      "type": "checks-green",
-      "batchId": "b485",
-      "prs": [
-        22758,
-        23038,
-        23224,
-        23232,
-        23234
-      ],
-      "sha": "fff0e3af791fe4e5b1009b2258177dbdf04b5128",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50202072524"
-    },
     {
       "at": "2026-12-18T01:34:02.738Z",
       "type": "land-blessed",
@@ -3296,9 +3256,48 @@
       ],
       "sha": "deb776625545467521ed5ecb708fd220a91d2d69",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50541566109"
+    },
+    {
+      "at": "2026-12-19T21:25:10.201Z",
+      "type": "land-blessed",
+      "batchId": "b537",
+      "prs": [
+        23358,
+        23599
+      ],
+      "sha": "deb776625545467521ed5ecb708fd220a91d2d69",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50541566109"
+    },
+    {
+      "at": "2026-12-19T21:25:13.437Z",
+      "type": "landed",
+      "batchId": "b537",
+      "prs": [
+        23358,
+        23599
+      ],
+      "sha": "deb776625545467521ed5ecb708fd220a91d2d69",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50541566109"
+    },
+    {
+      "at": "2026-12-19T21:25:51.237Z",
+      "type": "batch-started",
+      "batchId": "b539",
+      "prs": [
+        23611
+      ],
+      "sha": "a3e510290daeb1a85182e521adbefe8fc278dc8a",
+      "detail": "1 PR(s) on e2f5b7bae1b1; window 9; stacked on b538, compared with bc44ce827dbf",
+      "labeledAt": {
+        "23611": "2026-12-19T21:13:50Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50541566109"
     }
   ],
-  "updatedAt": "2026-12-19T21:25:08.042Z",
+  "updatedAt": "2026-12-19T21:25:52.649Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3309,22 +3308,22 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-19T21:10:30.843Z",
+  "lastFullReadAt": "2026-12-19T21:25:21.920Z",
   "stack": [
     {
-      "batchId": "b538",
-      "candidateRef": "omni-queue/release-v3.8.56/b538-e2f5b7bae1b1",
-      "candidateSha": "e2f5b7bae1b1624e940cc42b7247e6eedd19e8ee",
-      "baseSha": "deb776625545467521ed5ecb708fd220a91d2d69",
+      "batchId": "b539",
+      "candidateRef": "omni-queue/release-v3.8.56/b539-a3e510290dae",
+      "candidateSha": "a3e510290daeb1a85182e521adbefe8fc278dc8a",
+      "baseSha": "e2f5b7bae1b1624e940cc42b7247e6eedd19e8ee",
       "compareSha": "bc44ce827dbfbd669e5e3509f76814792d976706",
-      "treeSha": "2302ff3c97676b95d6d0885cb57724b5f002aac6",
+      "treeSha": "190acad4a88f0cee22daa49495ea83ec73e06fe2",
       "prs": [
         {
-          "n": 20329,
-          "head": "aae663b3973fc2516aee129555b2a9d0da4b9683",
-          "title": "fix(docs): resolve README mirror images and links from docs/i18n/<locale>/",
-          "author": "eltociear",
-          "labeledAt": "2026-12-19T21:01:56Z"
+          "n": 23611,
+          "head": "a8c9ad9ffdc01f5615844e8e5079183b438bbb7b",
+          "title": "fix(i18n): keep the refresh PR body under the GitHub limit",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-19T21:13:50Z"
         }
       ],
       "chainPrs": [
@@ -3474,14 +3473,17 @@
           "title": "fix(providers): retire tencent-aistudio-web, its chat endpoint answers 405 (#21021)",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-19T20:57:54Z"
+        },
+        {
+          "n": 20329,
+          "head": "aae663b3973fc2516aee129555b2a9d0da4b9683",
+          "title": "fix(docs): resolve README mirror images and links from docs/i18n/<locale>/",
+          "author": "eltociear",
+          "labeledAt": "2026-12-19T21:01:56Z"
         }
       ],
-      "startedAt": "2026-12-19T21:11:08.947Z",
+      "startedAt": "2026-12-19T21:25:47.633Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-19T21:25:08.042Z"
-  }
+  ]
 }
