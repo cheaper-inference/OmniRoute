@@ -22,6 +22,27 @@ function snapshotKey(provider: string, model: string): string {
   return `${provider.toLowerCase()}::${model.toLowerCase()}`;
 }
 
+function buildTierPricingSnapshot(
+  merged: Record<string, Record<string, unknown>>
+): Map<string, DbPrice> {
+  const next = new Map<string, DbPrice>();
+  for (const [provider, models] of Object.entries(merged)) {
+    for (const [model, raw] of Object.entries(models)) {
+      const price = raw as { input?: unknown; output?: unknown };
+      const input = Number(price?.input);
+      const output = Number(price?.output);
+      // Output defaults to input, mirroring classifyTierAsync below.
+      if (Number.isFinite(input) && input >= 0) {
+        next.set(snapshotKey(provider, model), {
+          input,
+          output: Number.isFinite(output) && output >= 0 ? output : input,
+        });
+      }
+    }
+  }
+  return next;
+}
+
 function refreshTierPricingSnapshot(): void {
   // An injected snapshot (see setTierPricingSnapshot) is authoritative
   // until released: never let a refresh clobber it.
@@ -60,21 +81,7 @@ function refreshTierPricingSnapshot(): void {
         }
       }
     }
-    const next = new Map<string, DbPrice>();
-    for (const [provider, models] of Object.entries(merged)) {
-      for (const [model, raw] of Object.entries(models)) {
-        const price = raw as { input?: unknown; output?: unknown };
-        const input = Number(price?.input);
-        const output = Number(price?.output);
-        // Output defaults to input, mirroring classifyTierAsync below.
-        if (Number.isFinite(input) && input >= 0) {
-          next.set(snapshotKey(provider, model), {
-            input,
-            output: Number.isFinite(output) && (output as number) >= 0 ? (output as number) : input,
-          });
-        }
-      }
-    }
+    const next = buildTierPricingSnapshot(merged);
     tierPricingSnapshot.clear();
     for (const [k, v] of next) tierPricingSnapshot.set(k, v);
   } catch {
