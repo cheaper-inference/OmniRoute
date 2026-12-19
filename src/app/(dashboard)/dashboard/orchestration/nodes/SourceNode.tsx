@@ -3,9 +3,9 @@ import { memo } from "react";
 import { Handle, Position } from "@xyflow/react";
 import { useTranslations } from "next-intl";
 import { FlowNode } from "@omniroute/ui-kit/flow-node";
-import Badge from "@/shared/components/Badge";
 import { cn } from "@/shared/utils/cn";
-import { ORCH_STATES, orchStateBadgeVariant, type OrchNode } from "../model/orchestrationTypes";
+import type { OrchNode } from "../model/orchestrationTypes";
+import { renderStateCounts } from "./renderStateCounts";
 const HANDLE = "!bg-transparent !border-0 !w-0 !h-0";
 const LABEL_KEY: Record<string, string> = {
   "cloud-agent": "sourceCloudAgent",
@@ -24,7 +24,6 @@ function SourceNodeImpl({ data }: { data: OrchNode }) {
     data.staleSince && Number.isFinite(Date.parse(data.staleSince))
       ? new Date(data.staleSince).toLocaleTimeString()
       : "—";
-  const states = ORCH_STATES.filter((s) => (data.counts?.[s] ?? 0) > 0);
   const offline = data.sourceIssue === "offline";
   return (
     // FlowNode names its heading `title`, so the tooltip and the disclosure state stay on a
@@ -51,15 +50,7 @@ function SourceNodeImpl({ data }: { data: OrchNode }) {
         status={stale ? "warning" : undefined}
         statusLabel={stale ? t("sourceStale", { since }) : offline ? t("sourceOffline") : undefined}
       >
-        {states.length > 0 ? (
-          <div className="flex flex-wrap gap-1">
-            {states.map((s) => (
-              <Badge key={s} size="sm" variant={orchStateBadgeVariant(s)}>
-                {data.counts?.[s]}
-              </Badge>
-            ))}
-          </div>
-        ) : undefined}
+        {renderStateCounts(data.counts)}
       </FlowNode>
       <Handle type="target" position={Position.Top} className={HANDLE} />
       <Handle type="source" position={Position.Bottom} className={HANDLE} />
