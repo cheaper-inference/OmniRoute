@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { queryRecord } from "@/app/api/_shared/videoDrilldownQuery";
 
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { createErrorResponse } from "@/lib/api/errorResponse";
@@ -158,20 +159,6 @@ function invalid(message: string, status = 400): Response {
 }
 
 class VideoDrilldownRequestAbortedError extends Error {}
-
-function queryRecord(searchParams: URLSearchParams): Record<string, string | string[]> {
-  const values: Record<string, string | string[]> = {};
-  for (const [key, value] of searchParams) {
-    const existing = values[key];
-    values[key] =
-      existing === undefined
-        ? value
-        : Array.isArray(existing)
-          ? [...existing, value]
-          : [existing, value];
-  }
-  return values;
-}
 
 function yieldToEventLoop(): Promise<void> {
   return new Promise((resolve) => setImmediate(resolve));
