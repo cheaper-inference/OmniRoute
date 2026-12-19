@@ -229,33 +229,41 @@ Models: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 
 ---
 
-## 🎨 Kombinationer
+## 🎨 Combos
 
-Du kan ændre rækkefølgen af kombinationskort direkte i **Instrumentpanel → Kombinationer** ved at trække i håndtaget på hvert kort. Rækkefølgen gemmes i SQLite og gendannes ved genindlæsning.
+Du kan genbestille kombinationskort direkte ind** Dashboard → Combos** ved at trække i håndtaget på hvert kort. Ordren gemmes i SQLite og gendannes ved genindlæsning.
+
+### Find en udbyder, model eller konto
+
+I Opret eller rediger kombination inkluderer trin-for-trin udbyder, model, konto og kombinationsreferencevælgere et lokalt søgefelt. Søg efter et vist navn, identifikator, udbyderalias eller modelkilde, og klik derefter på et resultat, eller brug piletasterne og Enter. Flere søgetermer skal alle matche. Sletning af søgningen eller tryk på Escape forlader den valgte værdi uændret.
+
+Det automatiske kontovalg forbliver synligt, mens du søger. Dens valgfri kontobegrænsningsliste har et separat filter: udvalgte konti uden for de synlige resultater forbliver valgt, og optællingen inkluderer dem. Skjulte e-mail-fragmenter er ikke søgbare, mens e-mail-privatliv er slået til. Tilføj trinnet og gem kombinationen som normalt; at skrive en forespørgsel gemmer eller tester ikke noget.
+
+Den samme lokale søgning er tilgængelig for forbindelsestestmodeller, tilpassede CLI standard- og aliasmodeller og valg af gemt proxy. Eksisterende gemme-, anvend- og testhandlinger forbliver adskilte.
 
 ### Eksempel 1: Maksimer abonnement → Billig backup
 
 ```
-Instrumentpanel → Kombinationer → Opret ny
+Dashboard → Combos → Create New
 
-Navn: premium-coding
-Modeller:
-  1. cc/claude-opus-4-7 (Primært abonnement)
-  2. glm/glm-4.7 (Billig backup, $0.6/1M)
-  3. minimax/MiniMax-M2.7 (Billigste reserveløsning, $0.3/1M)
+Name: premium-coding
+Models:
+  1. cc/claude-opus-4-7 (Subscription primary)
+  2. glm/glm-4.7 (Cheap backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (Cheapest fallback, $0.3/1M)
 
-Brug i CLI: premium-coding
+Use in CLI: premium-coding
 ```
 
-### Eksempel 2: Kun gratis (ingen omkostninger)
+### Eksempel 2: Kun gratis (nul omkostninger)
 
 ```
-Navn: free-combo
-Modeller:
-  1. if/kimi-k2.7-code (angivet med gratis adgang; udbyderbegrænsninger kan være gældende)
-  2. kr/qwen3-coder-next (gratis Kiro-reserveløsning)
+Name: free-combo
+Models:
+  1. if/kimi-k2.7-code (listed free access; provider limits may apply)
+  2. kr/qwen3-coder-next (Kiro free fallback)
 
-Omkostning: aktuelt angivet som $0; vilkår og tilgængelighed kan ændre sig
+Cost: currently listed as $0; terms and availability may change
 ```
 
 ---
@@ -356,7 +364,7 @@ omniroute
 omniroute --port 3000
 ```
 
-CLI indlæser automatisk `.env` fra `~/.omniroute/.env` eller `./.env`. En `./.env` i arbejdsbiblioteket kan kun angive en kort tilladelsesliste med nøgler (porte, `REQUIRE_API_KEY`, lokalitet og farveindstillinger); læg alt andet i `~/.omniroute/.env`. Se [CLI lanceringskontrakter](CLI-LAUNCH-CONTRACTS.md#working-directory-env).
+CLI indlæser automatisk `.env` fra `~/.omniroute/.env` eller `./.env`. En `./.env` i arbejdsbiblioteket kan kun angive en kort tilladelsesliste med nøgler (`REQUIRE_API_KEY`, locale, tidszone og farveindstillinger, ikke portene); læg alt andet i `~/.omniroute/.env`. Se [CLI lanceringskontrakter](CLI-LAUNCH-CONTRACTS.md#working-directory-env).
 
 ### Bakketilstand
 
@@ -415,7 +423,7 @@ Når du ikke længere har brug for OmniRoute, leverer vi to hurtige scripts til 
 ### VPS -implementering
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -497,8 +505,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -582,87 +590,104 @@ post_install() {
 
 ### Miljøvariabler
 
-| Variabel                                | Misligholdelse           | Beskrivelse                                                                                                                                                        |
-| --------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `JWT_SECRET`                            | _(automatisk genereret)_ | JWT -signeringshemmeligheden — blev automatisk genereret ved første kørsel og blev ved med at `server.env`; indstil det eksplicit, når databiblioteket er flygtigt |
-| `INITIAL_PASSWORD`                      | _(frakoblet)_            | Første login-adgangskode. npm/source installationer starter med `CHANGEME`: udskift det. Frakoblet: onboarding-guide                                               |
-| `DATA_DIR`                              | `~/.omniroute`           | Datamappe (db, forbrug, logfiler)                                                                                                                                  |
-| `PORT`                                  | rammestandard            | Serviceport (`20128` i eksempler)                                                                                                                                  |
-| `HOSTNAME`                              | rammestandard            | Bind vært (Docker er standard til `0.0.0.0`)                                                                                                                       |
-| `NODE_ENV`                              | runtime standard         | Indstil `production` til implementering                                                                                                                            |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128` | Offentlig base URL dukkede op til dashboardet og eksponeret for serveren (erstatter ældre `BASE_URL`)                                                              |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`  | Cloud sync slutpunkt base URL (erstatter ældre `CLOUD_URL`)                                                                                                        |
-| `API_KEY_SECRET`                        | _(automatisk genereret)_ | HMAC hemmelighed for genererede API nøgler — blev automatisk genereret ved første kørsel og blev ved med at `server.env`                                           |
-| `REQUIRE_API_KEY`                       | `false`                  | Gennemtving bærer API nøgle på `/v1/*`                                                                                                                             |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                  | Tillad autentificerede dashboardbrugere at afsløre fulde lagrede API nøgleværdier efter behov                                                                      |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                     | Server-side opdateringskadence for cachelagrede Provider Limits-data; UI refresh-knapper udløser stadig manuel synkronisering                                      |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                  | Deaktiver automatiske SQLite snapshots før writes/import/restore; manuelle sikkerhedskopier fungerer stadig                                                        |
-| `APP_LOG_TO_FILE`                       | `true`                   | Aktiverer program- og revisionslogoutput til disk                                                                                                                  |
-| `AUTH_COOKIE_SECURE`                    | `false`                  | Tving `Secure` auth-cookie (bag HTTPS omvendt proxy)                                                                                                               |
-| `CLOUDFLARED_BIN`                       | deaktiveret              | Brug en eksisterende `cloudflared` binær i stedet for administreret download                                                                                       |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                  | Transport til administrerede hurtige tunneler (`http2`, `quic` eller `auto`)                                                                                       |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                    | Node.js heap grænse i MB                                                                                                                                           |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                     | Maks. prompt-cache-indgange                                                                                                                                        |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                    | Maksimal semantisk cache-indgange                                                                                                                                  |
+| Variabel                                | Misligholdelse           | Beskrivelse                                                                                                                                                      |
+| --------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                            | _(automatisk genereret)_ | JWT -signeringshemmeligheden — blev automatisk genereret ved første kørsel og fortsatte med `server.env`; indstil det eksplicit, når databiblioteket er flygtigt |
+| `INITIAL_PASSWORD`                      | _(frakoblet)_            | Første login-adgangskode. npm/source installationer starter med `CHANGEME`: udskift det. Frakoblet: onboarding-guide                                             |
+| `DATA_DIR`                              | `~/.omniroute`           | Datamappe (db, forbrug, logfiler)                                                                                                                                |
+| `PORT`                                  | rammestandard            | Serviceport (`20128` i eksempler)                                                                                                                                |
+| `HOSTNAME`                              | rammestandard            | Bind vært (Docker er standard til `0.0.0.0`)                                                                                                                     |
+| `NODE_ENV`                              | runtime standard         | Indstil `production` til implementering                                                                                                                          |
+| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128` | Offentlig base URL dukkede op til dashboardet og eksponeret for serveren (erstatter ældre `BASE_URL`)                                                            |
+| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`  | Cloud sync slutpunkt base URL (erstatter ældre `CLOUD_URL`)                                                                                                      |
+| `API_KEY_SECRET`                        | _(automatisk genereret)_ | HMAC hemmelighed for genererede API nøgler — blev automatisk genereret ved første kørsel og blev ved med at `server.env`                                         |
+| `REQUIRE_API_KEY`                       | `false`                  | Gennemtving bærer API nøgle på `/v1/*`                                                                                                                           |
+| `ALLOW_API_KEY_REVEAL`                  | `false`                  | Tillad autentificerede dashboardbrugere at afsløre fulde lagrede API nøgleværdier efter behov                                                                    |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                     | Server-side opdateringskadence for cachelagrede Provider Limits-data; UI refresh-knapper udløser stadig manuel synkronisering                                    |
+| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                  | Deaktiver automatiske SQLite snapshots før writes/import/restore; manuelle sikkerhedskopier fungerer stadig                                                      |
+| `APP_LOG_TO_FILE`                       | `true`                   | Aktiverer program- og revisionslogoutput til disk                                                                                                                |
+| `AUTH_COOKIE_SECURE`                    | `false`                  | Tving `Secure` auth-cookie (bag HTTPS omvendt proxy)                                                                                                             |
+| `CLOUDFLARED_BIN`                       | deaktiveret              | Brug en eksisterende `cloudflared` -binær i stedet for administreret download                                                                                    |
+| `CLOUDFLARED_PROTOCOL`                  | `http2`                  | Transport til administrerede hurtige tunneler (`http2`, `quic` eller `auto`)                                                                                     |
+| `OMNIROUTE_MEMORY_MB`                   | `512`                    | Node.js heap grænse i MB                                                                                                                                         |
+| `PROMPT_CACHE_MAX_SIZE`                 | `50`                     | Maks. prompt-cache-indgange                                                                                                                                      |
+| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                    | Maksimal semantisk cache-indgange                                                                                                                                |
 
 For den fulde reference til miljøvariablen, se [README](../README.md).
 
 ---
 
-## 📊 Tilgængelige modeller
+## 📊 tilgængelige modeller
 
 <details>
 <summary><b>Se alle tilgængelige modeller</b></summary>
 
-> Listen nedenfor er kurateret fra `open-sse/config/providerRegistry.ts` for v3.8.0. Skymodelkataloger (Gemini, OpenRouter osv.) synkroniseres dynamisk — åbn **Dashboard → Providers → [provider] → Available Models**, eller kald `GET /api/models/catalog`, for at se det fulde aktuelle katalog.
+> Listen nedenfor er kurateret fra `open-sse/config/providerRegistry.ts` til v3.8.0. Cloud-kataloger (Gemini, OpenRouter, osv.) synkroniseres dynamisk — for hele live-kataloget åbent** Dashboard → Udbydere → [udbyder] → Tilgængelige modeller** eller ring til `GET /api/models/catalog`.
 >
-> Hvis en providers indbyggede liste er forældet, skal du bruge **Import from /models** på den pågældende side (eller aktivere **Auto-Sync**) for at hente det aktuelle upstream-katalog. Dette blev verificeret i v3.8.50 for LLM7.io (`gemini-3.1-flash-lite`) og UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); anonym adgang til Pollinations var fortsat begrænset af upstream under samme testrunde.
+> Hvis en udbyders indbyggede liste er forsvundet, skal du bruge** Importer fra /models** på den side (eller aktiver** Auto-synkronisering** ) for at trække live upstream-kataloget. Dette blev verificeret i v3.8.50 for LLM7.io (`gemini-3.1-flash-lite`) og UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); Den anonyme adgang til bestøvning forblev opstrøms begrænset under det samme testpas.
 
-**Claude Code (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Claude -kode (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
-**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ niveauer for indsats: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
+**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ indsatsniveauer: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — GRATIS OAuth: brug det aktuelle katalog, der vises under **Dashboard → Providers → Kiro → Available Models**. Tilgængeligheden afhænger af kontoen og abonnementet.
+**Kiro (`kr/`)** — FREE OAuth: brug livekataloget vist under** Dashboard → Udbydere → Kiro → Tilgængelige modeller** . Tilgængelighed afhænger af kontoen og planen.
 
-**Qoder (`if/`)** — GRATIS OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
 **GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
 **MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/md. fast pris eller efter forbrug: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo flad eller pr-brug: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
-**DeepSeek (`ds/`)** — API-nøgle: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
+**DeepSeek (`ds/`)** — API nøgle: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
 **Groq (`groq/`)** — Ultrahurtig: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
 
-**xAI (`xai/`)** — Indbygget Grok: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
+**xAI (`xai/`)** — Grok native: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — Hostet i EU: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — EU-hostet: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral trækker sig tilbage fra Codestral den 31-12-2026; OmniRoute afviser det med 410 fra den dato)
 
-**Perplexity (`pplx/`)** — Søgeforstærket: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**Forvirring (`pplx/`)** — Search-augmented: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
-**Together AI (`together/`)** — Open source: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (gratis), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
+**Together AI (`together/`)** — Open-source: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (gratis), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
 **Fireworks AI (`fireworks/`)** — Hurtig inferens: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
 **Cerebras (`cerebras/`)** — Wafer-skala: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
 
-**Cohere (`cohere/`)** — Fokuseret på RAG: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
+**Cohere (`cohere/`)** — RAG-fokuseret: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
 
-**NVIDIA NIM (`nvidia/`)** — Til virksomheder: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
+**NVIDIA NIM (`nvidia/`)** — Enterprise: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
 **Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
+**Ollama Cloud (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: Synkroniseres løbende pr. API-nøgle fra Google — ingen statisk liste. Tilslut en nøgle under **Dashboard → Providers**, og brug derefter **Available Models** til at importere det aktuelle katalog (f.eks. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+**Gemini (Google Cloud `gemini/`)** : Synkroniseret live pr. API -nøgle fra Google — ingen statisk liste. Tilslut en nøgle ind** Dashboard → udbydere** brug derefter** Tilgængelige modeller** for at importere det aktuelle katalog (f.eks. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-**Andre kompatible udbydere** (udvalgte): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (via `aws-bedrock`), `azure-ai`, `openrouter` (viderestillet katalog), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Hver af dem vedligeholder sin egen modelliste i `providerRegistry.ts` og kan synkroniseres automatisk, når udbyderen stiller et `/models`-slutpunkt til rådighed.
+#### Vertex AI med applikationsstandardoplysninger
 
-**Bemærkning om model-ID'er:** OmniRoute bruger udbydernes oprindelige ID'er (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Nogle ID'er indeholder versioner med punktummer, fordi det er sådan, upstream-API'en forventer dem. Hvis en model ikke er angivet ovenfor, skal du køre `omniroute models --search <term>` eller kalde `GET /api/models/catalog` for at bekræfte tilgængeligheden.
+ADC er slået fra som standard. Indstil `OMNIROUTE_VERTEX_ADC=true` på serveren først: det lader en nøglefri Vertex-forbindelse bruge OmniRoute værtens egen Google Cloud-identitet.
+
+For en lokal OmniRoute server skal du køre disse kommandoer som den bruger, der kører serveren:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+Start OmniRoute med det miljø. I** Dashboard → udbydere** , tilføje en** Vertex AI** eller** Vertex AI partnere** forbindelse. Lad legitimationsfeltet stå tomt, indtast et Google Cloud-projekt ID hvis du vil tilsidesætte serverens projekt, og vælg en region. Standardområdet er `us-central1`. Bruge** Check** for at bekræfte, at serveren kan få et token, før du gemmer.
+
+En medfølgende API nøgle eller servicekontolegitimationsoplysninger har forrang. Når feltet er tomt, kontrollerer OmniRoute `GOOGLE_APPLICATION_CREDENTIALS` for en servicekonto eller en autoriseret bruger JSON -fil, derefter den lokale ADC fil, der er oprettet af gcloud, og derefter den vedhæftede servicekonto på Google Cloud. Kør gcloud, hvor OmniRoute processen kan læse dens ADC fil. For en ekstern server eller container skal du angive legitimationsoplysninger i det miljø.
+
+Forbindelsesprojektet har forrang over `GOOGLE_CLOUD_PROJECT` og `GCLOUD_PROJECT`. Hvis ingen er indstillet, kan en servicekontofil eller Google Cloud-runtime levere sit projekt. En gcloud-bruger ADC fil kan indstille et kvoteprojekt separat fra Vertex-ressourceprojektet. Se [Google Clouds ADC -opsætningsvejledning](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) og [REST -kvoteprojektkrav](https://docs.cloud.google.com/docs/authentication/rest).
+
+**Andre kompatible udbydere** (valgt): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (via `aws-bedrock`), `azure-ai`, `openrouter` (gennemgangskatalog), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink` `nous-research`, `friendliai`, `reka`, `volcengine`, `ai21` `gigachat` Hver vedligeholder sin egen modelliste i `providerRegistry.ts` og kan automatisk synkroniseres, når udbyderen afslører et `/models` slutpunkt.
+
+**Bemærk om model IDs:** OmniRoute bruger udbyder-native IDs (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Nogle IDs inkluderer prikkede versioner, fordi det er sådan, opstrøms API forventer dem. Hvis en model ikke er angivet ovenfor, skal du køre `omniroute models --search <term>` eller trykke på `GET /api/models/catalog` for at bekræfte tilgængeligheden.
 
 </details>
 
@@ -718,8 +743,8 @@ Vælg et særskilt præfiks (`mygw`, `acme-proxy`). Hvis anmodninger til en brug
 
 Disse taster går i en forbindelses `providerSpecificData` (for eksempel via `PUT /api/providers/{id}`):
 
-- `toolNameMaxLength` (heltal, 1–1024) — for OpenAI chat-format-kompatible forbindelser, hvis gateway afviser lange værktøjsnavne. Længere navne sendes som korte aliaser og gendannes i svaret.
-- `quotaEndpoint` — gatewayens quota/credits endepunkt, læs for dashboard-kvotestrimmel og kvotebevidst routing. Virker på både OpenAI- og Anthropic-kompatible forbindelser; den fulde form er dokumenteret i `open-sse/services/usage/openaiCompatible.ts`.
+- `toolNameMaxLength` (heltal, 1-1024) — for OpenAI chat-format-kompatible forbindelser, hvis gateway afviser lange værktøjsnavne. Længere navne sendes som korte aliaser og gendannes i svaret. OpenAI, Azure OpenAI, Azure AI Foundry , Mistral, NVIDIA, OpenCode Zen/Go og Muse Code er allerede aliaser over 64 tegn uden indstilling. En forbindelsesværdi erstatter Azure OpenAI / Azure AI Foundry-standarden (en Azure-forbindelse bag en strengere gateway) og sætter grænsen for en tilpasset kompatibel node; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go og Muse Code beholder deres registreringsgrænse og ignorerer den.
+- `quotaEndpoint` — gatewayens quota/credits endepunkt, læs for dashboard-kvotestriben og kvotebevidst routing. Virker på både OpenAI- og Anthropic-kompatible forbindelser; den fulde form er dokumenteret i `open-sse/services/usage/openaiCompatible.ts`.
 
 ```json
 {
@@ -756,7 +781,7 @@ OMNIROUTE_PEER_MAX_HOPS=4
 
 Kun anmodninger sendt til en eksplicit godkendt peer URL modtager `X-OmniRoute-Peer-Trace` headeren. En gateway afviser en gentaget forekomst ID eller opbrugt hop budget med HTTP `508 Loop Detected`; almindelige upstream-udbydere modtager ingen peer-metadata.
 
-Peer-chaining er ikke databasereplikering eller host-failover. Hver gateway holder uafhængig SQLite tilstand, caches, hastighedstællere og sessioner. Brug en sundhedstjekket omvendt proxy eller klient-failover for active/passive eller active/active tilgængelighed, og monter aldrig én SQLite database i flere kørende OmniRoute instanser.
+Peer-chaining er ikke databasereplikering eller host-failover. Hver gateway holder uafhængig SQLite tilstand, caches, hastighedstællere og sessioner. Brug en sundhedskontrolleret omvendt proxy eller klient-failover for active/passive eller active/active tilgængelighed, og monter aldrig én SQLite database i flere kørende OmniRoute forekomster.
 
 ### Dedikerede udbyderruter
 
@@ -816,7 +841,7 @@ Returnerer modeller grupperet efter udbyder med typer (`chat`, `embedding`, `ima
 
 ### LLM Gateway Intelligence (fase 9)
 
-- **Semantisk cache** — Auto-cacher ikke-streaming, temperatur = 0 svar (omgå med `X-OmniRoute-No-Cache: true`)
+- **Semantisk cache** — automatisk cacher ikke-streaming, temperatur = 0 svar (omgå med `X-OmniRoute-No-Cache: true`)
 - **Anmod om idempotens** — Deduplikerer anmodninger inden for 5s via `Idempotency-Key` eller `X-Request-Id` header
 - **Sporing af fremskridt** — Opt-in SSE `event: progress` begivenheder via `X-OmniRoute-Progress: true` header
 
@@ -843,20 +868,20 @@ Adgang via** Dashboard → Oversætter** . Debug og visualiser, hvordan OmniRout
 
 ### Routing strategier
 
-Konfigurer via** Dashboard → Indstillinger → Routing** . Dashboardet afslører de seks mest anvendte strategier; combos og auto-routeren understøtter internt et bredere sæt.
+Konfigurer via** Dashboard → Indstillinger → Routing** . Dashboardet afslører de seks mest anvendte strategier; combos og auto-router internt understøtter et bredere sæt.
 
 **Dashboard-synlige strategier (routing på kontoniveau):**
 
-| Strategi                       | Beskrivelse                                                                                                     |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| **Fyld først**                 | Bruger konti i prioriteret rækkefølge - primær konto håndterer alle anmodninger, indtil de ikke er tilgængelige |
-| **Round Robin**                | Går gennem alle konti med en konfigurerbar sticky grænse (standard: 3 opkald pr. konto)                         |
-| **P2C (Power of Two Choices)** | Vælger 2 tilfældige konti og ruter til den sundere - balancerer belastning med bevidsthed om sundhed            |
-| **Tilfældig**                  | Vælger tilfældigt en konto for hver anmodning ved hjælp af Fisher-Yates shuffle                                 |
-| **Mindst brugt**               | Ruter til kontoen med det ældste `lastUsedAt` tidsstempel, der fordeler trafikken jævnt                         |
-| **Omkostningsoptimeret**       | Ruter til kontoen med den laveste prioritetsværdi, der optimerer til de billigste udbydere                      |
+| Strategi                       | Beskrivelse                                                                                                      |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| **Fyld først**                 | Bruger konti i prioriteret rækkefølge — primære konto håndterer alle anmodninger, indtil de ikke er tilgængelige |
+| **Round Robin**                | Går gennem alle konti med en konfigurerbar sticky grænse (standard: 3 opkald pr. konto)                          |
+| **P2C (Power of Two Choices)** | Vælger 2 tilfældige konti og ruter til den sundere — balancerer belastning med bevidsthed om sundhed             |
+| **Tilfældig**                  | Vælger tilfældigt en konto for hver anmodning ved hjælp af Fisher-Yates shuffle                                  |
+| **Mindst brugt**               | Ruter til kontoen med det ældste `lastUsedAt` tidsstempel, der fordeler trafikken jævnt                          |
+| **Omkostningsoptimeret**       | Ruter til kontoen med den laveste prioritetsværdi, der optimerer til de billigste udbydere                       |
 
-**Avancerede kombinations- og autostrategier** (kan konfigureres pr. kombination eller via `auto/*` præfikser - se [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ):
+**Avancerede kombinations- og autostrategier** (kan konfigureres pr. kombination eller via `auto/*` -præfikser — se [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ):
 
 - `priority` — streng orden, aldrig round-robins
 - `weighted` — proportional trafik opdelt efter vægt pr. model
@@ -864,10 +889,10 @@ Konfigurer via** Dashboard → Indstillinger → Routing** . Dashboardet afslør
 - `round-robin` / `strict-random` / `random`
 - `p2c` (Power of Two Choices)
 - `least-used` og `cost-optimized`
-- `auto` — scoredrevet på tværs af alle kandidater
+- `auto` — score-drevet på tværs af alle kandidater
 - `lkgp` (Last Known Good Provider) — pins til den sidste succesrige udbyder, og falder derefter tilbage til reglerne
-- `context-optimized` — vælger modellen med det største frie kontekstvindue
-- `context-relay` — kæder langkontekstmodeller til opfølgende vendinger
+- `context-optimized` — prøver først modellen med det største kendte kontekstvindue
+- `context-relay` — prioritetsrækkefølge plus et overdragelsesresumé, når samtalen flyttes til en anden konto
 
 #### Ekstern Sticky Session Header
 
@@ -915,7 +940,7 @@ Her er eksempler på mønstre til at kombinere flere udbydere og routing mellem 
 
 #### 1. Coding Agent Combo: High-End Reasoning med Cost/Speed Fallback
 
-Ideel til kodningsmidler (OpenCode, Claude Code, Cursor, Cline). Ruter til at begynde med til frontier-ræsonneringsmodeller, falder tilbage til hurtige kodningsmodeller om kvoteopbrug eller fejl.
+Ideel til kodningsmidler (OpenCode, Claude Code, Cursor, Cline). Ruter indledningsvis til grænse-ræsonneringsmodeller, falder tilbage til hurtige kodningsmodeller om kvoteopbrug eller fejl.
 
 - **Dashboard** : Combos → Ny Combo → Navn: `agent-coding` → Strategi: `Priority`
 - **Modeller** :
@@ -974,32 +999,32 @@ Konfigurer via** Dashboard → Indstillinger → Resilience** .
 
 OmniRoute implementerer modstandsdygtighed på udbyderniveau med fem komponenter:
 
-1. **Anmod om kø og tempo** — Anmodningsformning på systemniveau:
-   - **Forespørgsler pr. minut (RPM)** — Maksimalt antal anmodninger pr. minut pr. konto
+1. **Anmod om kø og tempo** — Anmodning på systemniveau:
+   - **Forespørgsler pr. minut (RPM)** — Maksimale anmodninger pr. minut pr. konto
    - **Minimum tid mellem anmodninger** — Minimum mellemrum i millisekunder mellem anmodninger
    - **Maks. samtidige anmodninger** — Maksimalt antal samtidige anmodninger pr. konto
 
-2. **Forbindelse Nedkøling** — Per-auth-type konfiguration for en enkelt forbindelse efter gentagelsesfejl:
+2. **Forbindelse Nedkøling** — Per-auth-type konfiguration for en enkelt forbindelse efter fejl, der kan prøves igen:
    - **Grundafkøling** — Standard nedkølingsvindue for opstrømsfejl, der kan prøves igen
-   - **Brug Upstream-tip igen** — Hæderer autoritative `Retry-After` eller nulstil tip, når de leveres
+   - **Brug Upstream-tip igen** — ærer autoritative `Retry-After` eller nulstil tip, når de leveres
    - **Max Backoff Steps** — Maksimalt eksponentielt backoff-niveau for gentagne fejl
 
 3. **Udbyder strømafbryder** — Sporer ende-til-ende udbyderfejl, markerer en udbyder forringet ved den konfigurerede advarselstærskel og åbner afbryderen, når den konfigurerede fejltærskel er nået:
-   - **Nedbrydningstærskel** — Konsekutive udbyderfejl, før du går ind i `DEGRADED`
-   - **Fejltærskel** — Konsekutive udbyderfejl, før du går ind i `OPEN`
+   - **Nedbrydningstærskel** — Konsekutive udbyderfejl, før du indtaster `DEGRADED`
+   - **Fejltærskel** — Konsekutive udbyderfejl, før du indtaster `OPEN`
    - **Nulstil timeout** — Tidsvindue før udbyderen testes igen
    - **CLOSED** (Sund) — Anmodninger flyder normalt
-   - **DEGRADED** — Anmodninger flyder stadig, mens forhøjede fejl spores
-   - **OPEN** — Udbyderen er midlertidigt blokeret efter gentagne fejl
-   - **HALF_OPEN** — Test af, om udbyderen er kommet sig
+   - **DEGRADED** — -anmodninger flyder stadig, mens forhøjede fejl spores
+   - **OPEN** — udbyderen er midlertidigt blokeret efter gentagne fejl
+   - **HALF_OPEN** — Tester om udbyderen er genoprettet
 
    Forbindelsesbestemte `429` -hastighedsgrænser forbliver inden for** Forbindelse Nedkøling** og tæller ikke med i udbyderafbryderen.
 
    Udbyderafbryderens køretidstilstand vises på** Dashboard → Health** kun.
 
-4. **Vent på nedkøling** — Hvis alle kandidatforbindelser allerede er ved at køle ned, kan OmniRoute vente på den tidligste nedkøling og automatisk prøve den samme klientanmodning igen.
+4. **Vent på nedkøling** — Hvis hver kandidatforbindelse allerede er ved at køle ned, kan OmniRoute vente på den tidligste nedkøling og automatisk prøve den samme klientanmodning igen.
 
-5. **Rate Limit Auto-detektion** — Når upstream-udbydere returnerer eksplicitte ventevinduer, tilsidesætter disse tip den lokale forbindelsesnedkøling, når indstillingen er aktiveret.
+5. **Rate Limit Auto-detektion** — Når upstream-udbydere returnerer eksplicitte ventevinduer, tilsidesætter disse tip nedkølingen af den lokale forbindelse, når indstillingen er aktiveret.
 
 **Pro tip:** Brug** Sundhed** side for at inspicere og nulstille live-udbyderafbrydere efter en strømafbrydelse. Siden Resilience ændrer kun konfigurationen.
 
@@ -1029,6 +1054,8 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 **Importvalidering:** Den importerede fil er valideret for integritet (SQLite pragma check), påkrævede tabeller (`provider_connections`, `provider_nodes`, `combos`, `api_keys`) og størrelse (maks. 100MB).
 
+**System API nøgler:** begge downloads udelader hemmeligheden bag systemejede API nøgler (nøgler, som en serverfunktion opretter og kun bruger inde på serveren). `.sqlite` filen og arkivet indeholder i stedet en ikke-hemmelig markør, så efter import af en downloadet fil kan disse nøgler ikke længere bruges (`required_api_key_unavailable`), og den funktion, der ejer dem, skal binde en ny nøgle. Gendannelse af en serversikkerhedskopi efter id (`POST /api/db-backups`) beholder dem. Almindelige API nøgler eksporteres som før.
+
 **Brugstilfælde:**
 
 - Migrer OmniRoute mellem maskiner
@@ -1044,14 +1071,14 @@ Indstillingssiden er organiseret i** 7 faner** for nem navigation:
 | Tab                    | Indhold                                                                                                                                                              |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Generel**            | Systemlagerværktøjer, standardadfærd, Synlighed for endepunkttunnel                                                                                                  |
-| **Udseende**           | Temakontrolelementer (light/dark/system), sidebjælkesynlighed, panelskift til Cloudflare/Tailscale/ngrok tunnelkort                                                  |
+| **Udseende**           | Temakontrol (light/dark/system), sidebjælkesynlighed, panelskift til Cloudflare/Tailscale/ngrok -tunnelkort                                                          |
 | **AI**                 | Tænkende budget (passthrough / auto-strip / brugerdefineret / adaptiv — se [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), global systemprompt, prompt cache-statistik |
 | **Sikkerhed**          | Login/Password indstillinger, IP adgangskontrol, API auth for `/models`, Provider Blocking, prompt-injection guard                                                   |
 | **Routing**            | Global routingstrategi (Fill First / Round Robin / P2C / Random / Mindst brugt / Cost Optimized), jokertegn-modelaliaser, reservekæder, kombinationsstandarder       |
-| **Modstandsdygtighed** | Anmodningskø, nedkøling af forbindelse, konfiguration af udbyderafbryder og opførsel af vente-på-afkøling                                                            |
+| **Modstandsdygtighed** | Anmodningskø, nedkøling af forbindelsen, konfiguration af udbyderafbryder og opførsel af vente-på-afkøling                                                           |
 | **Fremskreden**        | Global proxy-konfiguration (HTTP/SOCKS5), proxy-tilsidesættelser pr. udbyder                                                                                         |
 
-Generelt dublerer ikke længere skrivebeskyttet logning og cache-noter. Databaseopbevaring og optimeringsindstillinger opretholdes gennem `/api/settings/database`; manuel cacherydning bruger `DELETE /api/cache`. Forespørgsels- og proxylogrækkelofter styres af `CALL_LOGS_TABLE_MAX_ROWS` og `PROXY_LOGS_TABLE_MAX_ROWS`.
+Generelt dublerer ikke længere skrivebeskyttet logning og cache-noter. Databaseopbevaring og optimeringsindstillinger opretholdes gennem `/api/settings/database`; manuel cacherydning bruger `DELETE /api/cache`. Request- og proxy-logrækkelofter styres af `CALL_LOGS_TABLE_MAX_ROWS` og `PROXY_LOGS_TABLE_MAX_ROWS`.
 
 ---
 
@@ -1062,7 +1089,7 @@ Adgang via** Dashboard → Omkostninger** .
 | Tab             | Formål                                                                                         |
 | --------------- | ---------------------------------------------------------------------------------------------- |
 | **Budget**      | Indstil forbrugsgrænser pr. API -nøgle med daily/weekly/monthly budgetter og sporing i realtid |
-| **Prissætning** | Se og rediger modelprisangivelser - pris pr. 1K input/output tokens pr. udbyder                |
+| **Prissætning** | Se og rediger modelprisposter — pris pr. 1K input/output tokens pr. udbyder                    |
 
 ```bash
 # API: Set a budget
@@ -1142,7 +1169,7 @@ Konfigurer per-combo indbalancering** Dashboard → Combos → Create/Edit → S
 
 Globale kombinationsstandarder kan indstilles** Dashboard → Indstillinger → Routing → Combo Standarder** . Kombinerede måltimeouter arver som standard den aktuelle anmodningstimeout. Bruge** Mål timeout (sekunder)** på kombinationsstandarder eller en individuel kombination kun, når en kortere per-mål-grænse skulle udløse hurtigere fallback.
 
-Kombinationsoptimeringer uden latens er tilvalg. Forlade** Optimeringer uden latens** deaktiveret for at forhindre disse latency-funktioner i at køre over fallback-mål, springe over mål baseret på TTFT historik eller komprimere fallback-anmodninger; aktiverer det tillader konfigureret afdækning, forudsigende TTFT overspring og proaktiv fallback-komprimering for at handle routing/request fidelity for lavere hale latency.
+Kombinationsoptimeringer uden latens er tilvalg. Forlade** Optimeringer uden latens** deaktiveret for at forhindre disse latency-funktioner i at køre over fallback-mål, springe over mål baseret på TTFT historik eller komprimere fallback-anmodninger; aktiverer den tillader konfigureret afdækning, forudsigelige TTFT overspring og proaktiv fallback-komprimering for at handle routing/request fidelity for lavere hale latency.
 
 Deaktiver** Begrundelse token buffer** når upstream-udbydere kræver strenge `max_tokens` / `maxOutputTokens` -grænser. Når den er aktiveret, tilføjer combo routing kun rum til ræsonnement-model for modeller med et kendt output cap og lader klienttokengrænsen være uændret, når den sikre bufferværdi ville overstige dette loft. Hvis klientgrænsen allerede er over en kendt cap, klemmer OmniRoute den ned til den cap, før den sender upstream-anmodningen.
 
@@ -1152,14 +1179,14 @@ Deaktiver** Begrundelse token buffer** når upstream-udbydere kræver strenge `m
 
 Adgang via** Dashboard → Health** . Oversigt over systemets tilstand i realtid med 6 kort:
 
-| Kort                  | Hvad det viser                                               |
-| --------------------- | ------------------------------------------------------------ |
-| **Systemstatus**      | Oppetid, version, hukommelsesforbrug, datakatalog            |
-| **Udbyder sundhed**   | Global udbyders afbryderdriftstilstand                       |
-| **Satsgrænser**       | Aktiv forbindelsesnedkøling pr. konto med resterende tid     |
-| **Aktive lockouts**   | Aktive lockouts med modelomfang og midlertidige udelukkelser |
-| **Signatur cache**    | Deduplikeringscache-statistikker (aktive nøgler, hitrate)    |
-| **Latency Telemetri** | p50/p95/p99 latenstid aggregering pr. udbyder                |
+| Kort                  | Hvad det viser                                              |
+| --------------------- | ----------------------------------------------------------- |
+| **Systemstatus**      | Oppetid, version, hukommelsesforbrug, datakatalog           |
+| **Udbyder sundhed**   | Global udbyders afbryderdriftstilstand                      |
+| **Satsgrænser**       | Aktiv forbindelsesnedkøling pr. konto med resterende tid    |
+| **Aktive lockouts**   | Aktive modelbestemte lockouter og midlertidige udelukkelser |
+| **Signatur cache**    | Deduplikeringscache-statistikker (aktive nøgler, hitrate)   |
+| **Latency Telemetri** | p50/p95/p99 latenssammenlægning pr. udbyder                 |
 
 **Pro tip:** Sundhedssiden opdateres automatisk hvert 10. sekund. Brug afbryderkortet til at identificere, hvilke udbydere der oplever problemer.
 
@@ -1316,32 +1343,34 @@ Se [API_REFERENCE.md](../reference/API_REFERENCE.md) for det komplette katalog o
 
 ## 💻 Intern CLI
 
-OmniRoute leveres med en intern CLI (`omniroute …`) til opsætning, diagnosticering og styring under kørsel. Denne er **adskilt fra siden "CLI-værktøjer" i kontrolpanelet**, som konfigurerer tredjeparts-CLI'er (Claude Code, Cursor, Codex, Cline, …), så de kan kommunikere med OmniRoute.
+OmniRoute sender en intern CLI (`omniroute …`) til opsætning, diagnostik og kørselstidskontrol. Dette er** adskilt fra siden "CLI Tools" i dashboardet** , som konfigurerer tredjeparts CLIs (Claude Code, Cursor, Codex, Cline, ...), så de kan tale med OmniRoute.
 
 ```bash
-omniroute setup                    # Interaktiv guide (adgangskode, udbydere, kombinationer)
-omniroute setup --non-interactive  # Velegnet til CI
-omniroute doctor                   # Sundhedsdiagnosticering (datamappe, database, udbydere, porte)
-omniroute providers available      # Vis understøttede udbydere
-omniroute providers list           # Vis konfigurerede forbindelser
-omniroute providers test <id>      # Test en udbyderforbindelse direkte
-omniroute combos list              # Vis kombinationer
-omniroute combos switch <name>     # Angiv standardkombination
-omniroute models                   # Vis tilgængelige modeller (--json, --search)
-omniroute keys add | list | remove # Administrer API-nøgler fra terminalen
-omniroute backup                   # Opret øjebliksbillede af konfiguration og database
-omniroute restore [<timestamp>]    # Gendan fra et øjebliksbillede
-omniroute health                   # Detaljeret sundhedsstatus (afbrydere, cache, hukommelse)
-omniroute quota                    # Brug af udbyderkvoter
-omniroute mcp status               # Status for MCP-server
-omniroute a2a status               # Status for A2A-server
-omniroute tunnel list|create|stop  # Cloudflare-/Tailscale-/ngrok-tunneler
-omniroute reset-password           # Nulstil administratoradgangskoden
-omniroute --mcp                    # Start MCP-serveren via stdio
-omniroute --port 3000              # Start serveren på en brugerdefineret port
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-Tip: Kombiner `omniroute doctor --json` med dit overvågningsværktøj for at modtage advarsler om usunde udbyderforbindelser.
+Tip: par `omniroute doctor --json` med dit overvågningsværktøj for at advare om en ødelagt lokal installation. `doctor` tester ikke udbyderforbindelser; brug `omniroute providers test <id>` til det.
 
 ---
 

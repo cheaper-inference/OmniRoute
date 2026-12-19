@@ -1,111 +1,128 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, type ReactElement } from "react";
 import { useTranslations } from "next-intl";
+import { Popover, PopoverContent, PopoverTrigger } from "@omniroute/ui-kit/popover";
 import Button from "@/shared/components/Button";
 import Input from "@/shared/components/Input";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
+import { fromDisplayDateTime, toDisplayDateTime } from "@/shared/utils/displayTimeZone";
 
 interface CustomRangePickerProps {
+  /** The control that opens the picker; the panel is anchored to it. */
+  children: ReactElement;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   start: string;
   end: string;
   onApply: (start: string, end: string) => void;
-  onClose: () => void;
 }
 
-function toLocalDatetime(iso: string): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+function toLocalDatetime(date: Date, timeZone: string): string {
+  return Number.isFinite(date.getTime()) ? toDisplayDateTime(date, timeZone).slice(0, 16) : "";
 }
 
-function fromLocalDatetime(local: string): string {
-  if (!local) return "";
-  return new Date(local).toISOString();
+function useRangeEndpoint(iso: string, timeZone: string) {
+  // Presets keep their exact instant. Only typed values follow the displayed wall clock.
+  const [value, setValue] = useState<string | Date>(() => new Date(iso));
+  if (typeof value !== "string") {
+    return { local: toLocalDatetime(value, timeZone), instant: value, setValue };
+  }
+
+  // The displayed minute can represent two instants during a fall-back overlap.
+  const original = new Date(iso);
+  const instant =
+    value === toLocalDatetime(original, timeZone) ? original : fromDisplayDateTime(value, timeZone);
+  return { local: value, instant, setValue };
 }
 
-function getPresetRange(preset: string): { start: string; end: string } {
-  const now = new Date();
-  const end = toLocalDatetime(now.toISOString());
-  const s = new Date(now);
+function getPresetRange(preset: string, timeZone: string): { start: Date; end: Date } {
+  // Treat the selected zone's wall clock as UTC for calendar arithmetic.
+  let end = new Date();
+  const wallNow = toDisplayDateTime(end, timeZone);
+  const start = new Date(`${wallNow}Z`);
 
   switch (preset) {
     case "today":
-      s.setHours(0, 0, 0, 0);
+      start.setUTCHours(0, 0, 0, 0);
       break;
     case "yesterday": {
-      s.setDate(s.getDate() - 1);
-      s.setHours(0, 0, 0, 0);
-      const e = new Date(s);
-      e.setHours(23, 59, 59, 999);
-      return { start: toLocalDatetime(s.toISOString()), end: toLocalDatetime(e.toISOString()) };
+      const midnight = fromDisplayDateTime(`${wallNow.slice(0, 10)}T00:00`, timeZone);
+      start.setUTCDate(start.getUTCDate() - 1);
+      start.setUTCHours(0, 0, 0, 0);
+      end = new Date(midnight.getTime() - 1);
+      break;
     }
     case "thisWeek":
-      s.setDate(s.getDate() - s.getDay());
-      s.setHours(0, 0, 0, 0);
+      start.setUTCDate(start.getUTCDate() - start.getUTCDay());
+      start.setUTCHours(0, 0, 0, 0);
       break;
     case "thisMonth":
-      s.setDate(1);
-      s.setHours(0, 0, 0, 0);
+      start.setUTCDate(1);
+      start.setUTCHours(0, 0, 0, 0);
       break;
     case "last3d":
-      s.setDate(s.getDate() - 3);
+      start.setUTCDate(start.getUTCDate() - 3);
       break;
     case "last14d":
-      s.setDate(s.getDate() - 14);
+      start.setUTCDate(start.getUTCDate() - 14);
       break;
     default:
-      s.setDate(s.getDate() - 7);
+      start.setUTCDate(start.getUTCDate() - 7);
   }
 
-  return { start: toLocalDatetime(s.toISOString()), end };
+  return { start: fromDisplayDateTime(start.toISOString().slice(0, 16), timeZone), end };
 }
 
+/**
+ * Custom date-range panel on the kit Popover: body portal, collision-aware placement, Escape and
+ * outside press to close, focus back on the trigger. The form mounts with the panel, so each
+ * opening starts from the applied range.
+ */
 export default function CustomRangePicker({
+  children,
+  open,
+  onOpenChange,
+  start,
+  end,
+  onApply,
+}: CustomRangePickerProps) {
+  const t = useTranslations("analytics");
+  return (
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <PopoverTrigger asChild>{children}</PopoverTrigger>
+      <PopoverContent align="end" aria-label={t("customRange")} className="w-[340px]">
+        <RangeForm start={start} end={end} onApply={onApply} onClose={() => onOpenChange(false)} />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function RangeForm({
   start,
   end,
   onApply,
   onClose,
-}: CustomRangePickerProps) {
+}: {
+  start: string;
+  end: string;
+  onApply: (start: string, end: string) => void;
+  onClose: () => void;
+}) {
   const t = useTranslations("analytics");
-  const [localStart, setLocalStart] = useState(toLocalDatetime(start) || "");
-  const [localEnd, setLocalEnd] = useState(toLocalDatetime(end) || "");
-  const ref = useRef<HTMLDivElement>(null);
+  const timeZone = useDisplayTimeZone();
+  const from = useRangeEndpoint(start, timeZone);
+  const to = useRangeEndpoint(end, timeZone);
+  const isValid = from.instant <= to.instant;
+  const handleApply = () => {
+    if (isValid) onApply(from.instant.toISOString(), to.instant.toISOString());
+  };
 
-  // Close on click outside
-  useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        onClose();
-      }
-    }
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, [onClose]);
-
-  // Close on Escape
-  useEffect(() => {
-    function handleKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-    }
-    document.addEventListener("keydown", handleKey);
-    return () => document.removeEventListener("keydown", handleKey);
-  }, [onClose]);
-
-  const handleApply = useCallback(() => {
-    if (localStart && localEnd) {
-      onApply(fromLocalDatetime(localStart), fromLocalDatetime(localEnd));
-    }
-  }, [localStart, localEnd, onApply]);
-
-  const handlePreset = useCallback((preset: string) => {
-    const { start: s, end: e } = getPresetRange(preset);
-    setLocalStart(s);
-    setLocalEnd(e);
-  }, []);
-
-  const isValid = localStart && localEnd && new Date(localStart) <= new Date(localEnd);
+  const handlePreset = (preset: string) => {
+    const range = getPresetRange(preset, timeZone);
+    from.setValue(range.start);
+    to.setValue(range.end);
+  };
 
   const presets = [
     { key: "today", label: t("rangeToday") },
@@ -117,13 +134,10 @@ export default function CustomRangePicker({
   ];
 
   return (
-    <div
-      ref={ref}
-      className="absolute right-0 top-full z-50 mt-2 w-[340px] rounded-xl border border-border/50 bg-surface p-4 shadow-xl"
-    >
+    <>
       {/* Quick presets */}
       <div className="mb-3">
-        <p className="text-[10px] font-semibold uppercase tracking-wider text-text-muted mb-1.5">
+        <p className="text-3xs font-semibold uppercase tracking-wider text-text-muted mb-1.5">
           {t("rangeQuickSelect")}
         </p>
         <div className="flex flex-wrap gap-1">
@@ -133,7 +147,7 @@ export default function CustomRangePicker({
               variant="outline"
               size="sm"
               onClick={() => handlePreset(p.key)}
-              className="h-7 min-h-7 px-2.5 text-[11px]"
+              className="h-7 min-h-7 px-2.5 text-2xs"
             >
               {p.label}
             </Button>
@@ -148,19 +162,19 @@ export default function CustomRangePicker({
         <Input
           type="datetime-local"
           label={t("rangeStart")}
-          value={localStart}
-          onChange={(e) => setLocalStart(e.target.value)}
+          value={from.local}
+          onChange={(e) => from.setValue(e.target.value)}
         />
         <Input
           type="datetime-local"
           label={t("rangeEnd")}
-          value={localEnd}
-          onChange={(e) => setLocalEnd(e.target.value)}
+          value={to.local}
+          onChange={(e) => to.setValue(e.target.value)}
         />
       </div>
 
       {/* Validation hint */}
-      {localStart && localEnd && !isValid && (
+      {from.local && to.local && !isValid && (
         <p className="mt-1.5 text-xs text-error">{t("rangeErrorInvalid")}</p>
       )}
 
@@ -173,6 +187,6 @@ export default function CustomRangePicker({
           {t("rangeApply")}
         </Button>
       </div>
-    </div>
+    </>
   );
 }

@@ -346,6 +346,15 @@ export function normalizeQuotaPreflightSettings(
   return { enabled, defaultThresholdPercent, warnThresholdPercent, providerWindowDefaults };
 }
 
+/**
+ * #23110: Wait for Cooldown's total wait budget ceiling — 10 minutes (it used to stop at 5).
+ * Kept inside the streaming slow-path deadline (SLOW_PATH_DEADLINE_MS, 1 980 s), which is
+ * sized from the other in-handler waits (queue 300 s + park-and-resume 120 s + first-byte
+ * readiness 600 s) plus this budget: a larger ceiling would let the deadline cut a stream
+ * off before the configured budget is spent.
+ */
+export const WAIT_FOR_COOLDOWN_MAX_BUDGET_MS = 10 * 60 * 1000;
+
 export function normalizeWaitForCooldownSettings(
   next: unknown,
   fallback: WaitForCooldownSettings
@@ -359,10 +368,10 @@ export function normalizeWaitForCooldownSettings(
   const maxRetryWaitMs = maxRetryWaitSec * 1000;
   // Cumulative cap across all waits for one request (#7360 follow-up) — mirrors
   // comboCooldownWait.budgetMs. Floored at maxRetryWaitMs so at least one wait
-  // can always fire; ceiling matches the same 5-minute give-up point.
+  // can always fire; the ceiling stays inside the stream slow-path deadline (#23110).
   const budgetMs = toInteger(record.budgetMs, fallback.budgetMs, {
     min: maxRetryWaitMs,
-    max: 5 * 60 * 1000,
+    max: WAIT_FOR_COOLDOWN_MAX_BUDGET_MS,
   });
   const enabled =
     toBoolean(record.enabled, fallback.enabled) && maxRetries > 0 && maxRetryWaitSec > 0;
@@ -423,7 +432,13 @@ export function normalizeP2CLatencySettings(
   fallback: P2CLatencySettings
 ): P2CLatencySettings {
   const record = asRecord(next);
-  return { weight: toInteger(record.weight, fallback.weight, { min: 0, max: 20 }) };
+  return {
+    weight: toInteger(record.weight, fallback.weight, { min: 0, max: 20 }),
+    oneSidedFloorMs: toInteger(record.oneSidedFloorMs, fallback.oneSidedFloorMs ?? 0, {
+      min: 0,
+      max: 600_000,
+    }),
+  };
 }
 
 export function normalizeProviderCooldownSettings(
@@ -497,11 +512,23 @@ function normalizeProviderQuotaOverrideEntry(raw: unknown): ProviderQuotaOverrid
   if (concurrency !== undefined) out.concurrency = concurrency;
   const providerConcurrency = pickTruncated(record.providerConcurrency, (n) => n >= 0);
   if (providerConcurrency !== undefined) out.providerConcurrency = providerConcurrency;
+  const defaultConnectionConcurrency = pickTruncated(
+    record.defaultConnectionConcurrency,
+    (n) => n >= 1 && n <= 10_000
+  );
+  if (defaultConnectionConcurrency !== undefined)
+    out.defaultConnectionConcurrency = defaultConnectionConcurrency;
   // Per-provider rate-limit retry delay: <=0/non-finite means "Auto" (dropped); capped at 6h.
   const cooldownSeconds = pickTruncated(record.rateLimitCooldownSeconds, (n) => n >= 1);
   if (cooldownSeconds !== undefined) {
     out.rateLimitCooldownSeconds = Math.min(cooldownSeconds, 21_600);
   }
+  // Internal Retry-After ceiling: out-of-range values are dropped (no cap), never clamped.
+  const retryAfterMaxSeconds = pickTruncated(
+    record.retryAfterHeaderMaxSeconds,
+    (n) => n >= 1 && n <= 2_592_000
+  );
+  if (retryAfterMaxSeconds !== undefined) out.retryAfterHeaderMaxSeconds = retryAfterMaxSeconds;
   return Object.keys(out).length > 0 ? out : null;
 }
 

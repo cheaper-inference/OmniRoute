@@ -1,6 +1,13 @@
 import { getSettings } from "@/lib/db/settings";
+import { getApiKeyById } from "@/lib/db/apiKeys";
+import { isSyntheticApiKeyId } from "@/shared/constants/apiKeyIdentities";
 import { isProviderBlockedByIdOrAlias } from "@/shared/utils/noAuthProviders";
 import { getProviderCredentials } from "@/sse/services/auth";
+import {
+  keyAdmitsKeylessProviders,
+  resolveKeyConnectionScope,
+  withoutKeyScopeBlocked,
+} from "@/sse/services/keyConnectionScope";
 import { searchKeyLockModel } from "@omniroute/open-sse/handlers/search/borrowedKeyLock.ts";
 import { isCredentialDiagnosticSentinel } from "@/sse/services/credentialSentinel";
 import { isModelLocked } from "@omniroute/open-sse/services/accountFallback.ts";
@@ -69,8 +76,17 @@ export class WebSearchExecutionError extends Error {
   }
 }
 
-async function resolveSearchCredentials(providerId: string) {
-  const creds = await getProviderCredentials(providerId).catch(() => null);
+/**
+ * Every lookup stays inside the caller key's connection scope
+ * (`allowedConnections`, null = unscoped), as on /v1/search. A provider whose
+ * connections are all outside the scope counts as unconfigured.
+ */
+async function resolveSearchCredentials(providerId: string, allowedConnections: string[] | null) {
+  const creds = withoutKeyScopeBlocked(
+    await getProviderCredentials(providerId, null, allowedConnections, null, {
+      serviceKind: "webSearch",
+    }).catch(() => null)
+  );
   if (creds && !isCredentialDiagnosticSentinel(creds)) {
     if (
       providerId === "codex-search" &&
@@ -82,12 +98,15 @@ async function resolveSearchCredentials(providerId: string) {
     return creds;
   }
   for (const fallbackId of getSearchCredentialFallbacks(providerId)) {
-    const fallback = await getProviderCredentials(
-      fallbackId,
-      null,
-      null,
-      searchKeyLockModel(providerId)
-    ).catch(() => null);
+    const fallback = withoutKeyScopeBlocked(
+      await getProviderCredentials(
+        fallbackId,
+        null,
+        allowedConnections,
+        searchKeyLockModel(providerId),
+        { serviceKind: "webSearch" }
+      ).catch(() => null)
+    );
     if (fallback && !isCredentialDiagnosticSentinel(fallback)) {
       if (
         providerId === "codex-search" &&
@@ -102,11 +121,36 @@ async function resolveSearchCredentials(providerId: string) {
   return null;
 }
 
-/** The blockedProviders policy /v1/search applies to everything auto-select may pick. */
+/** The blockedProviders policy /v1/search applies to an explicit provider and to auto-select. */
 async function loadAutoSelectPolicy() {
   const settings = await getSettings().catch(() => null);
   return (provider: SearchProviderConfig) =>
     !isProviderBlockedByIdOrAlias(provider.id, settings?.blockedProviders);
+}
+
+/**
+ * Hosted search runs for the same key as the chat turn, so it gets that key's
+ * connection scope. "local" is the sentinel for keyless and local chat callers,
+ * and the synthetic env-key / self-loop identities have no `api_keys` row and
+ * no connection allowlist; all of them stay unscoped. Any other id that no
+ * longer names a key fails closed before a credential lookup or a cache read.
+ */
+async function resolveSearchKeyScope(
+  apiKeyId: string | null | undefined
+): Promise<string[] | null> {
+  if (!apiKeyId || apiKeyId === "local" || isSyntheticApiKeyId(apiKeyId)) return null;
+  const apiKeyInfo = await getApiKeyById(apiKeyId);
+  if (!apiKeyInfo) {
+    throw new WebSearchExecutionError("API key is no longer available for search", 403);
+  }
+  const scope = await resolveKeyConnectionScope(apiKeyInfo);
+  if (scope.rejection) {
+    throw new WebSearchExecutionError(
+      "No eligible connections matched the requested routing constraints",
+      scope.rejection.status
+    );
+  }
+  return scope.allowedConnections;
 }
 
 function buildDomainFilter(filters?: {
@@ -162,6 +206,7 @@ export async function executeWebSearch(
   input: ExecuteWebSearchInput
 ): Promise<ExecuteWebSearchResult> {
   assertValidSearchInput(input);
+  const allowedConnections = await resolveSearchKeyScope(input.apiKeyId);
 
   const log = input.log || defaultLog;
   if (input.provider === "x_search") input.provider = "x-search";
@@ -173,11 +218,18 @@ export async function executeWebSearch(
   }
   if (input.provider === "x-search" || input.provider === "xquik-search") input.search_type = "x";
   const searchType = input.search_type || "web";
+  const isAllowed = await loadAutoSelectPolicy();
 
   if (input.provider) {
     const explicitProvider = resolveSearchProvider(input.provider);
     if (!explicitProvider) {
       throw new WebSearchExecutionError(`Unknown search provider: ${input.provider}`, 400);
+    }
+    if (!isAllowed(explicitProvider)) {
+      throw new WebSearchExecutionError(
+        `Search provider ${input.provider} is blocked by security policy`,
+        403
+      );
     }
     if (!supportsSearchType(explicitProvider, searchType)) {
       throw new WebSearchExecutionError(
@@ -204,21 +256,21 @@ export async function executeWebSearch(
   let alternateCredentials: Record<string, any> | null = null;
 
   if (input.provider) {
-    credentials = await resolveSearchCredentials(providerConfig.id);
+    credentials = await resolveSearchCredentials(providerConfig.id, allowedConnections);
     if (
       !credentials &&
       providerConfig.authType === "none" &&
+      keyAdmitsKeylessProviders(allowedConnections) &&
       typeof input.provider_options?.baseUrl === "string" &&
       input.provider_options.baseUrl.trim().length > 0
     ) {
-      credentials = {
-        providerSpecificData: { baseUrl: input.provider_options.baseUrl.trim() },
-      };
+      // The caller URL stays caller input (public hosts only), not operator config.
+      credentials = {};
     }
     if (!credentials) {
       throw new WebSearchExecutionError(
         providerConfig.authType === "none"
-          ? `Search provider ${providerConfig.id} is not configured. Set its base URL in the dashboard or pass provider_options.baseUrl.`
+          ? `Search provider ${providerConfig.id} is not configured. Set its base URL in the dashboard, or pass a public provider_options.baseUrl.`
           : `No credentials configured for search provider: ${providerConfig.id}. Add an API key for "${providerConfig.id}" in the dashboard.`,
         400
       );
@@ -228,11 +280,10 @@ export async function executeWebSearch(
     // credentials. Fallback-only free providers are a last resort, so a
     // configured paid provider is never skipped just because a cheaper
     // no-credentials provider appears first in the cost sort (issue #11524).
-    const isAllowed = await loadAutoSelectPolicy();
     const candidateProviders = autoSearchCandidates(searchType).filter(isAllowed);
 
     for (const candidate of candidateProviders) {
-      const candidateCredentials = await resolveSearchCredentials(candidate.id);
+      const candidateCredentials = await resolveSearchCredentials(candidate.id, allowedConnections);
       if (admitsAutoCandidate(candidate, candidateCredentials)) {
         providerConfig = candidate;
         credentials = candidateCredentials;
@@ -254,10 +305,15 @@ export async function executeWebSearch(
       for (const fallbackProvider of fallbackProviders) {
         providerConfig = fallbackProvider;
         if (fallbackProvider.id === "duckduckgo-free") {
+          // A keyless provider is outside a connection scope unless the scope admits noauth.
+          if (!keyAdmitsKeylessProviders(allowedConnections)) continue;
           credentials = {};
           break;
         }
-        const fallbackCredentials = await resolveSearchCredentials(fallbackProvider.id);
+        const fallbackCredentials = await resolveSearchCredentials(
+          fallbackProvider.id,
+          allowedConnections
+        );
         if (fallbackCredentials) {
           credentials = fallbackCredentials;
           break;
@@ -282,7 +338,7 @@ export async function executeWebSearch(
 
     for (const providerId of otherIds) {
       const altConfig = getSearchProvider(providerId);
-      const altCreds = await resolveSearchCredentials(providerId);
+      const altCreds = await resolveSearchCredentials(providerId, allowedConnections);
       if (altConfig && admitsAutoCandidate(altConfig, altCreds)) {
         alternateProviderId = providerId;
         alternateCredentials = altCreds;
@@ -303,6 +359,10 @@ export async function executeWebSearch(
       filters: input.filters,
       offset: input.offset,
       time_range: input.time_range,
+      // A scoped result must not be served to another scope (or to an unscoped caller).
+      connection_scope: allowedConnections
+        ? [...allowedConnections].sort((a, b) => a.localeCompare(b))
+        : undefined,
     }
   );
   const ttl = providerConfig.cacheTTLMs ?? SEARCH_CACHE_DEFAULT_TTL_MS;

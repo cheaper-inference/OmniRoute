@@ -4,7 +4,7 @@
 
 ---
 
-> **Az igazság forrása:** `electron/` munkaterület** Utolsó frissítés:** 2026-06-28 — v3.8.40
+> **Az igazság forrása:** `electron/` munkaterület
 
 OmniRoute egy többplatformos asztali alkalmazást (Windows / macOS / Linux) szállít, amelyre épül**Electron 41** +** elektronépítő 26.10** . Az asztali alkalmazás a Next.js önálló kiszolgálót gyermekfolyamatként hozza létre, egy `BrowserWindow` mutat rá, és hozzáad egy rendszertálcát, automatikus frissítőt, IPC hidat és nulla konfigurációs titkos rendszerindítót.
 
@@ -149,6 +149,16 @@ Fénypontok:
 - `before-quit` legfeljebb 5 másodpercet vár a kecses SIGTERM -re (WAL checkpoint), majd elküldi SIGKILL.
 - A tálcán lévő portváltó (`20128`, `3000`, `8080`) leállítja és újraindítja a szervert, majd újratölti a BrowserWindow.
 
+### Következő szabad port (feliratkozás)
+
+Alapértelmezés szerint a beágyazott szerver kéri `20128` portot, és ott megáll. `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (újraindításhoz szükséges funkciójelző, alapértelmezés szerint kikapcsolt) esetén a foglalt `20128` arra készteti az alkalmazást, hogy egyenként próbálja meg `20129` `20133` parancsot, és használja az elsőt, amelyet össze tud kötni.
+
+- **Ahol a zászlót olvassák.** A Electron főfolyamat CommonJS, és az adatbázis vagy irányítópult létezése előtt elindítja a kiszolgálót, így kiolvassa a jelzőt a környezetéből: a folyamatkörnyezetből, `<DATA_DIR>/.env` vagy `<DATA_DIR>/server.env`. A jelző műszerfali felülírását a fő folyamat nem olvassa be; állítsa be a környezeti változót, és indítsa újra az alkalmazást. A csomagolt alkalmazásnak nincs zod-függősége, így a zászló értékét és a IPC eseményeket kézzel érvényesítik `electron/lib/localServerStartup.js` ben (szigorú típus, porttartomány, korlátos kód, megfelelő token).
+- **Csak a megerősített kötés számít.** A szerverburkoló (`server-ws.mjs`) `listening` vagy a hallgatási hibát jelenti a shellnek egy privát IPC csatornán keresztül, amely egy kísérletenkénti tokennel van címkézve, amelyet a shell áthalad a környezetben (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). A shell csak az aktív gyermek által jelentett `EADDRINUSE` és a gyermek kilépése után mozog a következő portra. Egy másik program, amely `20128` re válaszol `200` -n, soha nem engedélyez semmit: az ablak URL, tálca, `port-changed`, `server-status`, `get-app-info` és a szerver `PORT`/`OMNIROUTE_PORT` -je mind azt a portot követik, amelyet az aktív gyermek megerősített (és átment az állapotellenőrzésen).
+- **Hatály.** Helyi grafikus mód csak az alapértelmezett porttal. Egy explicit `PORT` vagy `OMNIROUTE_PORT`, egy felosztott `API_PORT`/`DASHBOARD_PORT`, egy távoli kiszolgáló, a fejlesztői mód és a fej nélküli mód fenntartja az egyportos indítást. Az újraindul, és a tálcaportváltó továbbra is a megerősített portot használja, és soha többé nem keres. Nincs véletlen-port tartalék.
+- **Amikor minden kikötő foglalt** (vagy a kötés más okból, például `EACCES` miatt meghiúsul) az alkalmazás egy hibadobozt jelenít meg, és ablak megnyitása helyett kilép.
+- **Örökségi kötegek.** Az a köteg, amelynek `server-ws.mjs` nem jelenti a kötést (régebbi buildek vagy csupasz `server.js`), nem tudja megerősíteni a portot, így a keresés kikapcsolva marad, és az indítás az örökölt.
+
 ## Zero-config Secret Bootstrap
 
 Az első indításkor a fő folyamat automatikusan generálódik, és a hiányzó titkok továbbra is megmaradnak:
@@ -198,7 +208,7 @@ Beállítás `session.defaultSession.webRequest.onHeadersReceived` keresztül. F
 
 ## Automatikus frissítés
 
-`electron-updater` használja a GitHub szolgáltatóval (`diegosouzapw/OmniRoute`).
+`electron-updater` használja a GitHub szolgáltatóval (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - `update-status` IPC keresztül a megjelenítőhöz továbbított események: `checking`, `available`, `not-available`, `downloading` ( `percent`), `downloaded`, `error`
@@ -210,6 +220,12 @@ Beállítás `session.defaultSession.webRequest.onHeadersReceived` keresztül. F
 1. `npm run build` → Next.js önálló a `.next/standalone`.
 2. `prepare-electron-standalone.mjs` → átlép `.next/electron-standalone` -be, és átírja az abszolút útvonalakat `server.js` + `required-server-files.json` belül, így a köteg áthelyezhető.
 3. `electron-builder` csomagok `main.js`, `preload.js`, `node_modules` és `extraResources: { ../.next/electron-standalone → app }`.
+
+### Telepítse letiltott életciklus-szkriptekkel
+
+Futtassa `npm ci --ignore-scripts` `electron/`. Az asztali zárolási fájl nem rendelkezik jóváhagyott telepítési horgokkal. A kiadási munkafolyamat ugyanazt a szkript nélküli gyökértelepítést használja a megosztott önálló és a futónkénti tartalékhoz, majd a csomagolás előtt hidratálja a platform opcionális elemeit.
+
+`prepare:bundle` a szakaszos `better-sqlite3` csomagot és a Node-API előépítést igényli a gazdagéphez. A keresztcsomagoláshoz állítsa be `ELECTRON_TARGET_PLATFORM` és `ELECTRON_TARGET_ARCHS` a telepítői céloknak megfelelően. A Linux kiadás `linux` és `x64,arm64` használja mindkét glibc-előépítés ellenőrzésére.
 
 ### Építsen célokat
 
@@ -273,7 +289,7 @@ Leletek landolnak `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-A kiadásokat GitHub Releases (`diegosouzapw/OmniRoute`) közzéteszi, ahol `electron-updater` is keresi az új verziókat.
+A kiadásokat GitHub Releases (`cheaper-inference/OmniRoute`) közzéteszi, ahol `electron-updater` is keresi az új verziókat.
 
 ## Hibaelhárítás
 

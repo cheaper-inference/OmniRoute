@@ -8,124 +8,138 @@
 
 > Rantaian model yang mengurus sendiri dengan pemarkahan adaptif + penghalaan automatik tanpa konfigurasi
 
-## Penghalaan Automatik Tanpa Konfigurasi (awalan `auto/`)
+## Penghalaan Auto Tanpa Konfigurasi (awalan `auto/`)
 
-> **BAHARU:** Penciptaan kombo tidak diperlukan. Gunakan awalan `auto/` secara langsung dalam mana-mana klien.
+Tiada penciptaan gabungan diperlukan. Gunakan `auto` atau varian `auto/` secara terus dalam klien anda.
 
-### Contoh Ringkas
+### Contoh Pantas
 
-| ID Model       | Varian  | Tingkah Laku                                                                                    |
-| -------------- | ------- | ----------------------------------------------------------------------------------------------- |
-| `auto`         | lalai   | Semua penyedia yang disambungkan, strategi LKGP, pemberat seimbang                              |
-| `auto/coding`  | coding  | Pemberat yang mengutamakan kualiti, sesuai untuk penjanaan kod                                  |
-| `auto/fast`    | fast    | Pemilihan berwajaran dengan kependaman rendah                                                   |
-| `auto/cheap`   | cheap   | Penghalaan yang dioptimumkan untuk kos (kos terendah didahulukan)                               |
-| `auto/offline` | offline | Mengutamakan penyedia dengan ketersediaan kuota tertinggi                                       |
-| `auto/smart`   | smart   | Mengutamakan kualiti + kadar penerokaan lebih tinggi (10%) untuk penemuan model yang lebih baik |
-| `auto/lkgp`    | lkgp    | LKGP eksplisit (sama seperti `auto` lalai)                                                      |
-| `auto/chaos`   | chaos   | Pengembangan selari, satu model bagi setiap penyedia (bukan suntikan kegagalan)                 |
+| ID Model            | Tingkah Laku                                                                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `auto`              | Model pembekal yang layak, strategi LKGP dan pemberat seimbang                                                                                               |
+| `auto/coding`       | Pemberat yang mengutamakan kualiti untuk tugas pengekodan                                                                                                    |
+| `auto/fast`         | Mengutamakan kependaman lebih rendah dan pembekal yang sihat                                                                                                 |
+| `auto/cheap`        | Pemberat menjimatkan kos: mengutamakan harga katalog yang lebih rendah; mengekalkan kelekatan LKGP, bukan pengisihan ketat daripada termurah dahulu          |
+| `auto/subscription` | Kuota yang termasuk dalam pelan sahaja, disahkan secara langsung; kumpulan kosong mengembalikan HTTP 503, tanpa sandaran berbayar                            |
+| `auto/thrifty`      | langganan → tanpa kunci → percuma → murah → premium, satu tahap pada satu masa; boleh mengenakan bayaran                                                     |
+| `auto/offline`      | Mengutamakan ketersediaan kuota dan kesihatan pembekal (pek `offline-friendly`); bukan inferens luar talian — permintaan masih dihantar kepada pembekal jauh |
+| `auto/smart`        | Pemberat yang mengutamakan kualiti dengan kadar penerokaan 10%                                                                                               |
+| `auto/lkgp`         | LKGP eksplisit, dengan pemberat yang sama seperti `auto` lalai                                                                                               |
+| `auto/chaos`        | Panel selari dengan satu model bagi setiap pembekal, sehingga lima secara lalai, dan mengembalikan satu jawapan                                              |
+
+Varian pemberat mengekalkan kelekatan LKGP, jadi `fast` dan `cheap` menyatakan keutamaan dan bukannya menjamin kependaman atau harga terendah pada setiap permintaan. `auto/chaos` membuat beberapa panggilan huluan. `auto/thrifty` mungkin menggunakan kapasiti berbayar; kembali kepada kuota pelan bergantung pada kelayakan yang diperbaharui dan tempoh bertenang sambungan, bukan masa tetapan semula semata-mata. Lihat
+[Penghalaan yang mengutamakan langganan](./SUBSCRIPTION_LADDER.md).
 
 ### Komposisi Kategori × Tahap (`auto/<category>:<tier>`)
 
-Akhiran gaya OpenRouter memisahkan **jenis laluan** (kategori) daripada **cara mengoptimumkannya** (tahap), supaya anda boleh menggubahnya secara bebas (#4235 Fasa B, `open-sse/services/autoCombo/suffixComposition.ts`):
+Sufiks gaya OpenRouter memisahkan **jenis laluan** (kategori) daripada **cara mengoptimumkannya** (tahap), supaya anda boleh menggabungkannya secara bebas (#4235 Fasa B, `open-sse/services/autoCombo/suffixComposition.ts`):
 
-- **Kategori** (tapis kumpulan calon mengikut keupayaan): `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` mengekalkan model berkeupayaan penglihatan; `reasoning` mengekalkan model penaakulan/pemikiran.
-- **Tahap** (pilih pemberat pemarkahan / penapis kumpulan): `fast` (penghantaran pantas) · `cheap` (alias `floor`, penjimat kos) · `reliable` (kesihatan pemutus litar + kestabilan kependaman) · `free` / `pro` (tapis kumpulan mengikut tahap model melalui `classifyTier` — tahap percuma berbanding premium).
+- **Kategori**: `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` mengekalkan model yang berkebolehan penglihatan; `reasoning` mengekalkan model penaakulan/pemikiran. `coding` dan `chat` tidak menambah penapis keupayaan. Kategori bukan sembang memilih pemberat yang mengutamakan kualiti sebelum sebarang penggantian tahap.
+- **Tahap** (pilih pemberat pemarkahan / penapis kumpulan): `fast` (penghantaran pantas) · `cheap` (alias `floor`, penjimat kos) · `reliable` (kesihatan pemutus litar + kestabilan kependaman) · `free` / `pro` (menapis kumpulan mengikut tahap model melalui `classifyTier` — tahap percuma berbanding premium). `subscription` dan `thrifty` menggunakan [tangga langganan](./SUBSCRIPTION_LADDER.md) berasaskan sambungan.
 
-| Contoh                 | Diselesaikan kepada                                                     |
-| ---------------------- | ----------------------------------------------------------------------- |
-| `auto/coding:fast`     | kumpulan pengekodan, pemberat kependaman rendah                         |
-| `auto/coding:cheap`    | kumpulan pengekodan, dioptimumkan untuk kos (alias `auto/coding:floor`) |
-| `auto/reasoning:pro`   | model penaakulan/pemikiran sahaja, tahap premium                        |
-| `auto/vision`          | model berkeupayaan penglihatan (tiada tahap → pemberat seimbang)        |
-| `auto/multimodal:free` | model berkeupayaan multimodal, tahap percuma sahaja                     |
+| Contoh                 | Diselesaikan kepada                                                      |
+| ---------------------- | ------------------------------------------------------------------------ |
+| `auto/coding:fast`     | kumpulan yang layak, pemberat kependaman rendah                          |
+| `auto/coding:cheap`    | kumpulan yang layak, pemberat penjimat kos (alias `auto/coding:floor`)   |
+| `auto/reasoning:pro`   | model penaakulan/pemikiran sahaja, tahap premium                         |
+| `auto/vision`          | model berkebolehan penglihatan dengan pemberat yang mengutamakan kualiti |
+| `auto/multimodal:free` | model berkebolehan multimodal, tahap percuma sahaja                      |
 
-Mana-mana `auto/<category>[:<tier>]` yang sah diselesaikan apabila diperlukan; subset terpilih diiklankan dalam `/v1/models` dan papan pemuka (`AUTO_SUFFIX_VARIANTS` dalam `open-sse/services/autoCombo/builtinCatalog.ts`). Penapisan adalah **gagal-terbuka** — jika sesuatu kekangan tidak sepadan dengan mana-mana model yang disambungkan, kumpulan penuh digunakan supaya penghalaan tidak pernah terjejas. Pemarkah teras (`combo.ts`) tidak berubah; penapis kategori/tahap digunakan dalam `buildAutoCandidates`.
+Mana-mana `auto/<category>[:<tier>]` yang sah diselesaikan atas permintaan; subset terpilih diiklankan dalam
+`/v1/models` dan papan pemuka (`AUTO_SUFFIX_VARIANTS` dalam
+`open-sse/services/autoCombo/builtinCatalog.ts`). Penapisan kategori/tahap adalah **gagal-tertutup secara lalai**: jika tiada model yang layak sepadan, gabungan maya mempunyai kumpulan kosong dan penyelesai sembang mengembalikan HTTP 503 (`src/sse/handlers/chatHelpers.ts`). Penapis tersebut ialah
+`narrowPoolByCategoryTier` dalam `open-sse/services/autoCombo/virtualFactory.ts`.
 
-> **Kecerdasan model langsung:** kesesuaian penghalaan automatik dipandu oleh kedudukan **Arena ELO** langsung + data tahap **models.dev** apabila bendera `ARENA_ELO_SYNC_ENABLED` dihidupkan (jika tidak, kembali menggunakan peta kesesuaian statik).
+`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` memulihkan sandaran kategori/tahap legasi
+kepada kumpulan penuh apabila tiada padanan penapis; ini boleh menggugurkan kekangan tahap atau keupayaan yang diminta. Penapis keluarga model tidak pernah menggunakan sandaran tersebut, dan penghalaan langganan sahaja masih memerlukan kapasiti yang termasuk dalam pelan dan telah disahkan.
+
+> **Perisikan model langsung:** kesesuaian penghalaan auto dimaklumkan oleh kedudukan **Arena ELO** langsung + data tahap **models.dev** apabila bendera `ARENA_ELO_SYNC_ENABLED` dihidupkan (jika tidak, peta kesesuaian statik digunakan).
 
 **Cara menggunakan:**
 
 ```bash
-# Mana-mana alat IDE atau CLI yang menyokong format OpenAI
-URL Asas: http://localhost:20128/v1
-Kunci API:  <kunci-titik-akhir-anda>
+# Sebarang alat IDE atau CLI yang menyokong format OpenAI
+Base URL: http://localhost:20128/v1
+API Key:  <your-endpoint-key>
 
 # Dalam kod/konfigurasi anda, tetapkan model kepada:
 model: "auto"                 # lalai seimbang
-model: "auto/coding"          # terbaik untuk tugas pengekodan
-model: "auto/fast"            # paling pantas yang tersedia
-model: "auto/cheap"           # paling murah bagi setiap token
+model: "auto/coding"          # utamakan kesesuaian tugas pengekodan
+model: "auto/fast"            # utamakan kependaman lebih rendah
+model: "auto/cheap"           # utamakan kos katalog lebih rendah
 ```
 
-**Perkara yang berlaku:**
+**Apa yang berlaku:**
 
 1. OmniRoute mengesan awalan `auto/` dalam `src/sse/handlers/chat.ts`
-2. Mendapatkan semua **sambungan penyedia aktif** daripada pangkalan data
-3. Menapis kepada sambungan yang mempunyai bukti kelayakan sah (kunci API atau token OAuth)
-4. Menentukan model bagi setiap sambungan (`connection.defaultModel` atau model pertama penyedia)
-5. Membina **kombo maya** dalam memori (tidak disimpan dalam DB)
-6. Menghalakan menggunakan profil pemberat varian yang dipilih + strategi LKGP
+2. Menyoal semua **sambungan pembekal aktif** daripada pangkalan data
+3. Menggunakan penapis kelayakan, keterlihatan model dan kelayakan
+4. Membina calon pembekal/model logik daripada model yang tersedia, sambil mengekalkan senarai benarkan akaun yang layak untuk penghantaran
+5. Membina **gabungan maya** dalam memori (tidak disimpan dalam DB)
+6. Menghala menggunakan profil pemberat varian yang dipilih + strategi LKGP
 
 **Sifat utama:**
 
-- ✅ **Sentiasa aktif:** Tiada togol, tiada penciptaan kombo, tiada konfigurasi diperlukan
-- ✅ **Dinamik:** Mencerminkan penyedia yang sedang disambungkan secara automatik
-- ✅ **Kelekatan sesi:** LKGP memastikan penyedia terakhir yang berjaya diberi keutamaan
-- ✅ **Menyokong berbilang akaun:** Setiap sambungan penyedia menjadi calon yang berasingan
-- ✅ **Tiada penulisan DB:** Kombo maya hanya wujud untuk permintaan tersebut, tanpa overhed pengekalan
+- ✅ **Sentiasa aktif:** Tiada togol, tiada penciptaan combo, tiada konfigurasi diperlukan
+- ✅ **Dinamik:** Mencerminkan pembekal yang sedang disambungkan secara automatik
+- ✅ **Kelekatan sesi:** LKGP memastikan pembekal terakhir yang berjaya diberi keutamaan
+- ✅ **Menyedari berbilang akaun:** Calon pembekal/model logik mengekalkan senarai benarkan akaun yang layak
+- ✅ **Tiada combo tersimpan diperlukan:** Konfigurasi maya kekal dalam memori; metrik penghalaan biasa dan keadaan masa jalan masih boleh dikekalkan
 
 ### Kawalan calon bagi setiap kunci (#7819, Tahap 1+2)
 
 `GET /v1/auto-combo/{channel}/candidates` (`{channel}` = akhiran selepas `auto/`, atau
 literal `auto` untuk saluran asas) ialah titik akhir **baca sahaja** yang menyenaraikan
-kumpulan calon semasa bagi saluran `auto/*` yang dilengkapi dengan status kebolehcapaian langsung, dengan menggunakan semula
-bacaan ketahanan sedia ada (bukan `state` pemutus mentah):
+kumpulan calon semasa saluran `auto/*` yang dihiasi dengan kebolehcapaian masa nyata,
+dengan menggunakan semula bacaan daya tahan sedia ada (tidak pernah menggunakan `state`
+pemutus litar mentah):
 
-- pemutus litar penyedia — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
+- pemutus litar pembekal — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
 - tempoh bertenang sambungan — `rateLimitedUntil` / `testStatus` pada baris
   `provider_connections` yang telah diselesaikan
-- penguncian model — `isModelLocked(provider, connectionId, model)`
+- kunci keluar model — `isModelLocked(provider, connectionId, model)`
 
 Setiap calon turut membawa bendera `excluded` bagi kunci API ini. Pengecualian disimpan
-bagi setiap kunci API (jadual `auto_candidate_overrides`, migrasi `128`) — OmniRoute ialah
-sistem penyewa tunggal tanpa jadual `users`, maka `apiKeyId` ialah identiti sebenar
-bagi setiap pemanggil yang paling hampir — dan dikuatkuasakan pada titik sempit kumpulan calon dalam
+mengikut kunci API (`auto_candidate_overrides` table, migration `128`) — OmniRoute ialah
+sistem penyewa tunggal tanpa jadual `users`, jadi `apiKeyId` ialah identiti per pemanggil
+sebenar yang paling hampir — dan dikuatkuasakan pada titik kawalan kumpulan calon dalam
 `open-sse/services/autoCombo/virtualFactory.ts` melalui
-`filterExcludedCandidates()` yang tulen dan diuji unit (`open-sse/services/autoCombo/candidateOverrides.ts`).
-Penapis ini bersifat **gagal-terbuka**: apiKeyId/saluran yang tidak ditetapkan atau kegagalan carian DB kedua-duanya
-membiarkan kumpulan tidak ditapis, supaya pengendali tanpa tindanan yang dikonfigurasikan melihat penghalaan
-yang serupa bait demi bait seperti sebelum ciri ini.
+`filterExcludedCandidates()` yang tulen dan diuji unit
+(`open-sse/services/autoCombo/candidateOverrides.ts`).
+Penapis ini bersifat **fail-open**: `apiKeyId`/saluran yang tidak ditetapkan atau kegagalan
+carian DB kedua-duanya menyebabkan kumpulan calon tidak ditapis, jadi operator tanpa
+penggantian yang dikonfigurasikan akan melihat penghalaan yang sama tepat pada tahap bait
+seperti sebelum ciri ini.
 
-**Ditangguhkan kepada isu susulan:** pemberat bagi setiap calon + pengisihan eksplisit (Tahap 3
-— disalurkan ke laluan strategi berwajaran/keutamaan sedia ada) dan menyematkan strategi
-`combo.ts` tertentu bagi setiap saluran `auto/*` (Tahap 4). Lihat rancangan #7819 untuk persoalan
-terbuka sama ada penggantian harus kekal bagi setiap kunci API atau menjadi global berdasarkan
-model penyewa tunggal.
+**Ditangguhkan kepada isu susulan:** wajaran bagi setiap calon + susunan eksplisit (Tahap 3
+— disalurkan ke laluan strategi berwajaran/keutamaan sedia ada) dan penetapan strategi
+`combo.ts` tertentu bagi setiap saluran `auto/*` (Tahap 4). Lihat pelan #7819 untuk
+persoalan terbuka tentang sama ada penggantian harus kekal mengikut kunci API atau menjadi
+global berdasarkan model penyewa tunggal.
 
 **Di sebalik tabir:**
 
 ```txt
-Permintaan: { model: "auto/coding" }
+Request: { model: "auto/coding" }
    ↓
-src/sse/handlers/chat.ts mengesan awalan
+src/sse/handlers/chat.ts detects prefix
    ↓
-createVirtualAutoCombo('coding') → candidatePool daripada sambungan aktif
+createVirtualAutoCombo('coding') → candidatePool from active connections
    ↓
-handleComboChat (enjin yang sama seperti kombo tersimpan)
+handleComboChat (same engine as persisted combos)
    ↓
-Pemarkahan automatik memilih penyedia/model terbaik bagi setiap permintaan
+Auto-scoring selects best provider/model per request
 ```
 
 **Fail pelaksanaan:**
 
-| Fail                                                      | Tujuan                                              |
-| --------------------------------------------------------- | --------------------------------------------------- |
-| `open-sse/services/autoCombo/autoPrefix.ts`               | Penghurai awalan (`parseAutoPrefix`)                |
-| `open-sse/services/autoCombo/virtualFactory.ts`           | Mencipta objek `AutoComboConfig` maya               |
-| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Cangkuk ujian untuk mengolah penyedia daftar tiruan |
-| `src/sse/handlers/chat.ts`                                | Penyepaduan: pintasan awal awalan automatik         |
-| `src/shared/constants/providers.ts`                       | Entri sistem `SYSTEM_PROVIDERS.auto`                |
+| Fail                                                      | Tujuan                                           |
+| --------------------------------------------------------- | ------------------------------------------------ |
+| `open-sse/services/autoCombo/autoPrefix.ts`               | Penghurai awalan (`parseAutoPrefix`)             |
+| `open-sse/services/autoCombo/virtualFactory.ts`           | Mencipta objek `AutoComboConfig` maya            |
+| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Cangkuk ujian untuk memalsukan registry pembekal |
+| `src/sse/handlers/chat.ts`                                | Integrasi: pintasan awalan auto                  |
+| `src/shared/constants/providers.ts`                       | Entri sistem `SYSTEM_PROVIDERS.auto`             |
 
 ## Pilihan akaun untuk kombo Auto yang disimpan
 
@@ -148,48 +162,45 @@ Peta yang ditinggalkan atau kosong mengekalkan penghalaan sedia ada. Keutamaan t
 
 Keutamaan yang dikonfigurasikan menggunakan laluan Auto sedar akaun: pintasan cache konteks yang tidak terikat, saluran paip pintar, huru-hara dan bayangan tidak dihantar. Lindung nilai spekulatif dilumpuhkan untuk permintaan ini jadi akaun rizab tidak boleh berlumba dengan akaun pilihan. Strategi kombo lain tidak mentafsir tetapan ini. Menukar kombo dari Auto mengekalkan pilihan yang disimpan untuk pertukaran kemudian kembali.
 
-## Nama Combo yang Sepadan dengan Id Model Sebenar
+## Nama Kombo yang Sepadan dengan Id Model Sebenar
 
-Combo yang `name`-nya sama dengan id model biasa (contohnya combo bernama
-`gpt-5.5`) ialah **corak yang disengajakan dan disokong**, bukannya pepijat: ia merupakan
-mekanisme sandaran penyedia bagi setiap id model yang didokumentasikan dalam
-[#6940](https://github.com/diegosouzapw/OmniRoute/issues/6940). Oleh sebab resolusi combo
-disemak sebelum resolusi id model biasa
-(`getComboForModel()` dalam `src/sse/services/model.ts`), permintaan untuk id biasa
-`gpt-5.5` dihalakan melalui sasaran combo tersebut (contohnya
+Kombo yang `name`-nya sama dengan id model mentah (contohnya, kombo bernama
+`gpt-5.5`) ialah **corak yang disengajakan dan disokong**, bukannya pepijat: ia
+merupakan mekanisme untuk fallback penyedia bagi setiap id model yang
+didokumenkan dalam
+[#6940](https://github.com/cheaper-inference/OmniRoute/issues/6940). Oleh sebab
+resolusi kombo disemak sebelum resolusi id model mentah
+(`getComboForModel()` dalam `src/sse/services/model.ts`), permintaan untuk id
+mentah `gpt-5.5` dialihkan melalui sasaran kombo (contohnya,
 `acme-responses/gpt-5.5`, `backup-responses/gpt-5.5`) dan bukannya terus kepada
-satu penyedia — ini menggunakan semula keutamaan combo-sebelum-penulisan-semula yang dibina untuk
-[#3227/#3233](https://github.com/diegosouzapw/OmniRoute/issues/3227) dan
-diuji bagi regresi oleh `tests/unit/responses-combo-resolution-3227.test.ts` dan
+satu penyedia — ini menggunakan semula keutamaan kombo-sebelum-penulisan semula
+yang dibina untuk
+[#3227/#3233](https://github.com/cheaper-inference/OmniRoute/issues/3227) dan
+diuji regresi oleh `tests/unit/responses-combo-resolution-3227.test.ts` serta
 `tests/unit/combo-name-codex-responses-rewrite.test.ts`.
 
-Mencipta atau menamakan semula combo kepada nama yang membayangi id model sebenar
-**tidak akan sekali-kali ditolak** — tindakan sedemikian akan menjejaskan aliran kerja yang didokumentasikan ini. Sebaliknya
-(#8530), `POST /api/combos` dan `PUT /api/combos/[id]` melampirkan medan
-`warning` yang tidak menyekat pada respons apabila nama (baharu) bertembung dengan id
-model sebenar:
+Mencipta atau menamakan semula kombo kepada nama yang membayangi id model sebenar
+**tidak pernah ditolak** — berbuat demikian akan memecahkan aliran kerja yang
+didokumenkan ini. Sebaliknya (#8530), `POST /api/combos` dan `PUT /api/combos/[id]` melampirkan medan
+`warning` yang tidak menyekat pada respons apabila nama (baharu) bertembung
+dengan id model sebenar:
 
 ```json
-{
-  "warning": {
-    "code": "COMBO_NAME_SHADOWS_MODEL",
-    "modelId": "gpt-5.5",
-    "providerId": "openai"
-  }
-}
+{ "warning": { "code": "COMBO_NAME_SHADOWS_MODEL", "modelId": "gpt-5.5", "providerId": "openai" } }
 ```
 
-Semasa pemulaan, `scanComboModelNameCollisionsAtBoot()`
-(`src/instrumentation-node.ts`) turut merekodkan amaran `[STARTUP]` satu baris
-yang menyenaraikan setiap combo sedia ada yang membayangi id model, supaya pengendali yang
-menghadapi perkara ini secara tidak sengaja (dan bukannya dengan sengaja, seperti dalam #6940) menerima isyarat.
-Pembantu pengesanan terletak dalam `src/lib/combos/modelNameCollision.ts`.
+Semasa but, `scanComboModelNameCollisionsAtBoot()`
+(`src/instrumentation-node.ts`) turut mencatat amaran `[STARTUP]` satu baris yang
+menyenaraikan setiap kombo sedia ada yang membayangi id model, supaya pengendali
+yang melakukannya secara tidak sengaja (bukannya dengan sengaja, seperti dalam #6940)
+mendapat petunjuk. Pembantu pengesanan terletak dalam
+`src/lib/combos/modelNameCollision.ts`.
 
 ## Memanggil Combo Tersuai daripada Klien
 
-Combo tersimpan (Settings → Combos) hanya digunakan apabila klien menghantar **nama tepat** combo tersebut dalam medan `model` — tiada pemadanan kabur atau separa bagi nama combo, dan tiada awalan `auto/` yang terlibat. Urutan resolusi (`getComboForModel()` dalam `src/sse/services/model.ts`):
+Combo yang disimpan (Settings → Combos) hanya digunakan apabila klien menghantar **nama tepat** combo dalam medan `model` — tiada padanan kabur atau separa untuk nama combo, dan tiada awalan `auto/` yang terlibat. Susunan penyelesaian (`getComboForModel()` dalam `src/sse/services/model.ts`):
 
-1. padanan tepat nama combo (`model: "my-combo"`),
+1. padanan nama combo yang tepat (`model: "my-combo"`),
 2. awalan `combo/<name>` (`model: "combo/my-combo"`),
 3. pemetaan glob model→combo (`/api/model-combo-mappings`).
 
@@ -200,43 +211,60 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   -d '{"model":"my-combo","messages":[{"role":"user","content":"Hello"}]}'
 ```
 
-Dua kesilapan lazim:
+Dua perangkap umum:
 
-- **`auto` tidak menggunakan combo anda.** `auto`/`auto/*` membina kumpulan calonnya sendiri tanpa konfigurasi dan hanya merujuk combo tersimpan jika sesuatu combo benar-benar dinamakan `auto` (tidak disyorkan). Untuk menghalakan melalui combo, hantar nama tepatnya — bukan `auto`.
-- **`openrouter/auto` ialah produk OpenRouter berbayar yang sebenar** ("Auto Best Available"), bukannya alias OmniRoute. Ia merupakan entri model statik tunggal dalam daftar OpenRouter (`open-sse/config/providers/registry/openrouter/index.ts`) dan dibilkan secara berasingan. Gunakan Settings → Routing → Hide paid models untuk mengecualikannya daripada kumpulan `auto`.
+- **`auto` tidak menggunakan combo anda.** `auto`/`auto/*` membina kumpulan calon sifar konfigurasi sendiri dan hanya merujuk combo yang disimpan jika combo benar-benar dinamakan `auto` (tidak disyorkan). Untuk menghalakan permintaan melalui combo, hantar nama tepatnya — bukan `auto`.
+- **`openrouter/auto` ialah produk OpenRouter berbayar yang sebenar** ("Auto Best Available"), bukannya alias OmniRoute. Ia ialah satu-satunya entri model statik dalam daftar OpenRouter (`open-sse/config/providers/registry/openrouter/index.ts`) dan dibilkan secara berasingan. Gunakan Settings → Routing → Hide paid models untuk mengecualikannya daripada kumpulan `auto`.
 
-Lihat [#7992](https://github.com/diegosouzapw/OmniRoute/issues/7992) dan [#7111](https://github.com/diegosouzapw/OmniRoute/issues/7111) untuk kekeliruan asal yang didokumentasikan di sini.
+Lihat [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) dan [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) untuk kekeliruan asal yang didokumenkan di sini.
 
-## Cara Ia Berfungsi (Auto-Combo Tersimpan)
+## Cara Ia Berfungsi (Auto-Combo Disimpan)
 
-Enjin Auto-Combo memilih penyedia/model terbaik secara dinamik bagi setiap permintaan menggunakan **fungsi pemarkahan 16 faktor** (ditakrifkan dalam `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Jumlah pemberat lalai ialah `1.0`; pemberat tersuai dinormalkan semula oleh `normalizeScoringWeights()`. Dua daripada enam belas faktor tersebut — `cacheAffinity` dan `resetWindowAffinity` — mempunyai pemberat lalai `0`; `reliability` mempunyai pemberat `0` dalam `DEFAULT_WEIGHTS` tetapi `0.03` dalam pek generik dan `0.04` dalam `reliability-first`, manakala `quality` mempunyai pemberat `0.02` dalam pek (`0.03` dalam `quality-first`): faktor-faktor ini masih dikira bagi setiap calon, dan `cacheAffinity` mengawal penyahduplikasian cache gesaan di luar skor, jadi faktor dengan nilai lalai sifar tidak mempengaruhi keputusan secara lalai manakala pek menggunakannya.
+Enjin Auto-Combo menilai calon penyedia/model secara dinamik menggunakan **16 faktor yang diisytiharkan** (ditakrifkan dalam `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Pemberat lalai berjumlah
+`1.0`; pemberat tersuai dinormalkan semula oleh `normalizeScoringWeights()`. Tiga
+faktor mempunyai pemberat sifar secara lalai: `cacheAffinity`, `resetWindowAffinity` dan `reliability`. Pek mod memberikan `reliability` pemberat `0.03`, atau `0.04` dalam `reliability-first`; `quality`
+membawa `0.03` secara lalai dan dalam `quality-first`, serta `0.02` dalam pek lain.
+`cacheAffinity` turut mengawal deduplikasi cache gesaan di luar skor berwajaran.
 
-![Pemarkahan 16 faktor Auto-Combo](../diagrams/exported/auto-combo-scoring.svg)
+![Pemarkahan Auto-Combo 16 faktor](../diagrams/exported/auto-combo-scoring.svg)
 
-> Sumber: [diagrams/auto-combo-scoring.mmd](../diagrams/auto-combo-scoring.mmd) (jana semula melalui `npm run docs:render-diagrams`). Nama fail tersebut bersifat historikal; sumber dan rajah yang dipaparkan menunjukkan kesemua 16 faktor yang diisytiharkan dalam `DEFAULT_WEIGHTS`.
+> Sumber: [diagrams/auto-combo-scoring.mmd](../diagrams/auto-combo-scoring.mmd) (jana semula melalui `npm run docs:render-diagrams`). Nama fail ini adalah sejarah; sumber dan rajah yang dirender menunjukkan kesemua 16 faktor yang diisytiharkan dalam `DEFAULT_WEIGHTS`.
 
-| Faktor                | Pemberat Lalai | Penerangan                                                                                                                                                                                                                              |
-| :-------------------- | :------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `quota`               | 0.1429         | Baki kuota / ruang had kadar [0..1]                                                                                                                                                                                                     |
-| `health`              | 0.1605         | Skor kesihatan daripada pemutus litar (CLOSED=1.0, HALF_OPEN=0.5, OPEN=0.0)                                                                                                                                                             |
-| `costInv`             | 0.1429         | Kos **campuran** songsang (60% harga token input + 40% harga token output, dinormalkan) — lebih murah = skor lebih tinggi                                                                                                               |
-| `latencyInv`          | 0.1143         | Kependaman p95 songsang yang dinormalkan mengikut kumpulan — lebih pantas = skor lebih tinggi                                                                                                                                           |
-| `taskFit`             | 0.0762         | Kesesuaian jenis tugas (pengekodan, semakan, perancangan, analisis, penyahpepijatan, dokumentasi)                                                                                                                                       |
-| `stability`           | 0.0476         | Kestabilan berasaskan varians daripada sisihan piawai kependaman — calon dengan masa respons yang tidak menentu menerima skor lebih rendah                                                                                              |
-| `tierPriority`        | 0.0476         | Keutamaan peringkat akaun — Ultra=1.0, Pro=0.67, Standard=0.33, Free=0.0                                                                                                                                                                |
-| `tierAffinity`        | 0.0476         | Keserasian antara peringkat calon dengan peringkat yang disyorkan oleh manifes                                                                                                                                                          |
-| `specificityMatch`    | 0.0476         | Padanan antara kekhususan permintaan (petunjuk manifes) dengan peringkat model                                                                                                                                                          |
-| `contextAffinity`     | 0.0476         | Keserasian antara keperluan tetingkap konteks permintaan dengan tetingkap konteks model                                                                                                                                                 |
-| `sessionAvailability` | 0.0476         | Ketersediaan sesi OAuth bagi sambungan calon untuk sesi ini (`getOAuthSessionAvailability()`; sambungan bukan OAuth menerima skor 1.0)                                                                                                  |
-| `connectionDensity`   | 0.0476         | Mengagihkan beban merentas sambungan daripada penyedia yang sama (antipenumpuan)                                                                                                                                                        |
-| `cacheAffinity`       | 0.00           | Keserasian hash rendezvous terhadap sambungan yang berkemungkinan besar telah menyimpan awalan cache gesaan permintaan ini (`open-sse/services/combo/promptCacheAffinity.ts`); dilumpuhkan secara lalai (#8008)                         |
-| `resetWindowAffinity` | 0.00           | Kecondongan terhadap sambungan yang mempunyai tetingkap penetapan semula kuota yang menguntungkan (dilumpuhkan secara lalai)                                                                                                            |
-| `quality`             | 0.03           | Isyarat kualiti output berpandukan maklum balas daripada penjejak kualiti peristiwa penghalaan; calon tanpa pemerhatian menerima nilai neutral 0.5                                                                                      |
-| `reliability`         | 0.00           | Bahagian kejayaan yang diperhatikan, `1 - failureRate`, daripada sejarah penggunaan 24 jam dengan paras minimum sepuluh sampel (jika tidak, metrik masa nyata); calon tanpa pemerhatian dianggap bernilai 1.0. Dilumpuhkan secara lalai |
+| Faktor                | Pemberat Lalai | Perihalan                                                                                                                                                                                                                                                  |
+| :-------------------- | :------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `quota`               | 0.1429         | Kuota berbaki / ruang had kadar [0..1]                                                                                                                                                                                                                     |
+| `health`              | 0.1605         | Skor kesihatan daripada pemutus litar (CLOSED=1.0, HALF_OPEN=0.5, OPEN=0.0)                                                                                                                                                                                |
+| `costInv`             | 0.1429         | Kos **gabungan** songsang (harga token input 60% + output 40%, dinormalkan) — lebih murah = skor lebih tinggi                                                                                                                                              |
+| `latencyInv`          | 0.1143         | Kependaman p95 songsang yang dinormalkan kepada kumpulan — lebih pantas = skor lebih tinggi                                                                                                                                                                |
+| `taskFit`             | 0.0762         | Kesesuaian jenis tugas (pengekodan, semakan, perancangan, analisis, penyahpepijatan, dokumentasi)                                                                                                                                                          |
+| `stability`           | 0.0476         | Kestabilan berasaskan varians daripada sisihan piawai kependaman — calon yang masa responsnya berubah-ubah mendapat skor lebih rendah                                                                                                                      |
+| `tierPriority`        | 0.0476         | Keutamaan peringkat akaun — Ultra=1.0, Pro=0.67, Standard=0.33, Free=0.0                                                                                                                                                                                   |
+| `tierAffinity`        | 0.0476         | Keserasian antara peringkat calon dengan peringkat yang disyorkan oleh manifes                                                                                                                                                                             |
+| `specificityMatch`    | 0.0476         | Padanan antara kekhususan permintaan (petunjuk manifes) dengan peringkat model                                                                                                                                                                             |
+| `contextAffinity`     | 0.0476         | Keserasian antara keperluan tetingkap konteks permintaan dengan tetingkap konteks model                                                                                                                                                                    |
+| `sessionAvailability` | 0.0476         | Ketersediaan sesi OAuth bagi sambungan calon untuk sesi ini (`getOAuthSessionAvailability()`; sambungan bukan OAuth mendapat skor 1.0)                                                                                                                     |
+| `connectionDensity`   | 0.0476         | Menyebarkan beban merentas sambungan daripada penyedia yang sama (anti-pemusatan)                                                                                                                                                                          |
+| `cacheAffinity`       | 0.00           | Keserasian cincangan Rendezvous terhadap sambungan yang berkemungkinan besar sudah menyimpan awalan cache gesaan permintaan ini (`open-sse/services/combo/promptCacheAffinity.ts`); dilumpuhkan secara lalai (#8008)                                       |
+| `resetWindowAffinity` | 0.00           | Kecondongan terhadap sambungan yang tetingkap tetapan semula kuotanya menguntungkan (dilumpuhkan secara lalai)                                                                                                                                             |
+| `quality`             | 0.03           | Isyarat kualiti output berasaskan maklum balas daripada penjejak kualiti peristiwa penghalaan; calon tanpa pemerhatian menerima nilai neutral 0.5                                                                                                          |
+| `reliability`         | 0.00           | Bahagian kejayaan yang diperhatikan, `1 - failureRate`, daripada sejarah penggunaan selama 24 jam dengan had minimum sepuluh sampel (metrik masa nyata digunakan dalam keadaan lain); calon tanpa pemerhatian dibaca sebagai 1.0. Dilumpuhkan secara lalai |
 
-`quality` (`open-sse/services/routing/quality.ts`): `cold restart → ∅`; `observations = 0 → score 0.5`.
+Penjejak `quality` dalam memori (`open-sse/services/routing/quality.ts`) kosong
+selepas mula semula sejuk, jadi setiap calon mendapat skor neutral `0.5` sehingga
+pemerhatian pertama direkodkan.
 
-**Jumlah:** `0.1429 + 0.1605 + 0.1429 + 0.1143 + 0.0762 + (7 × 0.0476) + 0.00 + 0.00 + 0.03 + 0.00 = 1.0` seperti yang diisytiharkan dalam `DEFAULT_WEIGHTS`; pemberat yang dikonfigurasikan pengguna dinormalkan semula menjadi suatu taburan oleh `normalizeScoringWeights()` sebelum pemarkahan.
+> **Kuota tidak boleh dibaca (#15347).** Apabila pembekal mempunyai pengambil kuota tetapi ia tidak mengembalikan apa-apa yang boleh dibaca
+> (pengambilan gagal, kelayakan tiada, penggunaan hanya berupa mesej, atau petikan yang cacat tanpa
+> `windows` yang boleh dihuraikan dan tanpa `percentUsed` terhingga, termasuk `percentUsed: null`), calon
+> mendapat skor `0` pada paksi `quota` dan skor akhirnya didarab dengan
+> `UNREADABLE_QUOTA_SOFT_DEPRIORITIZE_FACTOR` (0.5, `autoStrategy.ts`), iaitu corak penalti lembut
+> yang sama seperti penalti status sambungan. Pembacaan penggunaan yang gagal ialah bukti tentang telemetri,
+> bukan pembekal, maka kedudukannya semestinya di bawah mana-mana bacaan sebenar, termasuk bacaan yang mengesahkan
+> penggunaan 100%, tetapi ia tidak pernah disekat sepenuhnya atau disingkirkan. Pembekal tanpa had melaporkan
+> `unlimited: true` dan mendapat skor sebagai kuota penuh; pembekal tanpa pengambil kuota yang didaftarkan tidak
+> mempunyai sumber telemetri langsung dan mengekalkan nilai lalai `100`.
+
+**Jumlah:** `0.1429 + 0.1605 + 0.1429 + 0.1143 + 0.0762 + (7 × 0.0476) + 0.00 + 0.00 + 0.03 + 0.00 = 1.0` seperti yang diisytiharkan dalam `DEFAULT_WEIGHTS`; pemberat yang dikonfigurasi pengguna dinormalkan semula menjadi taburan oleh `normalizeScoringWeights()` sebelum pemarkahan.
 
 ## Pek Mod
 
@@ -301,53 +329,94 @@ ditentukan disalurkan kepada input `config.modePack` / `config.budgetCap` /
 `config.budgetFallback` sedia ada bagi enjin. `config.budgetFallback` yang disimpan untuk sesuatu kombo ("strict" |
 "cheapest") menetapkan dasar berterusan; pengepala tersebut mengatasinya untuk satu permintaan.
 
-## Semua Strategi Laluan
+## Semua Strategi Penghalaan
 
-enjin kombo OmniRoute menyokong** 20 strategi laluan** (diisytiharkan dalam `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`). Enjin Auto Combo itu sendiri terdedah di bawah strategi `auto` ; yang lain tersedia untuk kombo berterusan.
+Enjin kombo OmniRoute menyokong **22 strategi penghalaan** (diisytiharkan dalam `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`). Enjin Auto Combo sendiri didedahkan di bawah strategi `auto`; strategi lain tersedia untuk kombo yang disimpan.
 
-| Strategi            | Penerangan                                                                                                                                                                                             |
-| :------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `priority`          | Senarai tertib sasaran pertama dengan keutamaan yang jelas                                                                                                                                             |
-| `weighted`          | Ditimbang secara rawak mengikut berat setiap sasaran                                                                                                                                                   |
-| `round-robin`       | Kitar melalui sasaran mengikut urutan (berkelompok; lihat di bawah)                                                                                                                                    |
-| `context-relay`     | Serahkan konteks merentas sasaran (perbualan panjang)                                                                                                                                                  |
-| `fill-first`        | Isi kuota setiap sasaran sebelum beralih ke seterusnya                                                                                                                                                 |
-| `p2c`               | imbangan beban rawak Power-of-2-choices                                                                                                                                                                |
-| `random`            | Pemilihan rawak seragam                                                                                                                                                                                |
-| `least-used`        | Pilih sasaran dengan beban semasa paling rendah                                                                                                                                                        |
-| `cost-optimized`    | Minimumkan $ setiap permintaan yang diberikan harga katalog                                                                                                                                            |
-| `reset-aware` ⭐    | Utamakan mengikut masa tetapan semula kuota — tetingkap tetapan semula pendek mendapat kedudukan lebih tinggi                                                                                          |
-| `reset-window`      | Pilih sasaran yang tetingkap kuotanya ditetapkan semula secepat mungkin                                                                                                                                |
-| `headroom`          | Pilih sasaran dengan ruang kepala kuota yang paling banyak                                                                                                                                             |
-| `quota-weighted`    | Langkau akaun yang habis, kemudian pilih antara yang lain mengikut perkadaran kuota sisa dibahagikan dengan muatan dalam penerbangan; perbualan sedia ada kekal disematkan                             |
-| `strict-random`     | Rawak tanpa deduplikasi ulangan                                                                                                                                                                        |
-| `auto`              | Gunakan pemarkahan Auto Combo (16-faktor) —** disyorkan**                                                                                                                                              |
-| `lkgp`              | Laluan Terakhir-Diketahui-Baik (pin kepada penyedia terakhir yang berjaya, kemudian kembali kepada peraturan)                                                                                          |
-| `context-optimized` | Pilih sasaran yang paling sesuai untuk saiz konteks semasa                                                                                                                                             |
-| `cache-optimized`   | Susun semula sasaran mengikut perkaitan cache segera — sambungan yang paling mungkin telah menahan awalan cache permintaan ini dicuba dahulu (`open-sse/services/combo/promptCacheAffinity.ts`, #8008) |
-| `fusion` 🧬         | Kipas ke panel model secara selari, kemudian sintesis satu jawapan melalui hakim (lihat di bawah)                                                                                                      |
-| `pipeline`          | Jalankan sasaran secara berurutan, masukkan output setiap langkah ke input langkah seterusnya; hanya jawapan akhir dikembalikan (#6396)                                                                |
+| Strategy            | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| :------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `priority`          | Senarai tersusun sasaran pertama dengan keutamaan eksplisit                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `weighted`          | Pemilihan rawak berkadar bagi setiap permintaan berdasarkan pemberat sasaran; sasaran lain menjadi sandaran (lihat di bawah)                                                                                                                                                                                                                                                                                                                                       |
+| `round-robin`       | Kitar melalui sasaran mengikut susunan, dalam kelompok lekit (3 kejayaan bagi setiap sasaran secara lalai; lihat di bawah)                                                                                                                                                                                                                                                                                                                                         |
+| `context-relay`     | Susunan keutamaan serta ringkasan serahan apabila perbualan berpindah ke akaun lain                                                                                                                                                                                                                                                                                                                                                                                |
+| `fill-first`        | Penuhi kuota setiap sasaran sebelum beralih ke sasaran seterusnya                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `p2c`               | Ambil sampel dua sasaran dan utamakan sasaran yang lebih sihat serta lebih pantas                                                                                                                                                                                                                                                                                                                                                                                  |
+| `random`            | Rombakan Fisher-Yates baharu bagi setiap permintaan; permintaan berturutan boleh bermula pada sasaran yang sama                                                                                                                                                                                                                                                                                                                                                    |
+| `least-used`        | Pilih sasaran dengan permintaan direkodkan paling sedikit dalam kombo ini (bagi setiap model + akaun)                                                                                                                                                                                                                                                                                                                                                              |
+| `cost-optimized`    | Cuba harga token input katalog yang paling rendah dahulu; harga yang tidak diketahui diletakkan terakhir (bukan kos akhir permintaan)                                                                                                                                                                                                                                                                                                                              |
+| `reset-aware` ⭐    | Beri skor berdasarkan kuota sesi dan mingguan yang berbaki serta keutamaan penetapan semula; sasaran yang hampir seri diputar gilir                                                                                                                                                                                                                                                                                                                                |
+| `reset-window`      | Utamakan sasaran yang tetingkap kuotanya ditetapkan semula paling awal                                                                                                                                                                                                                                                                                                                                                                                             |
+| `expiry-first`      | Gunakan akaun yang kuotanya mungkin luput tanpa digunakan terlebih dahulu — baki tertinggi dengan tarikh akhir penetapan semula paling hampir didahulukan                                                                                                                                                                                                                                                                                                          |
+| `headroom`          | Pilih sasaran dengan ruang kuota berbaki paling banyak                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `quota-weighted`    | Agihkan permintaan berdasarkan ketersediaan kuota dan beban yang sedang berjalan; kekalkan pertalian sesi                                                                                                                                                                                                                                                                                                                                                          |
+| `strict-random`     | Dek dikocok bagi setiap gabungan: setiap sasaran digunakan sekali sebelum dikocok semula; sasaran terakhir bagi satu kitaran tidak pernah memulakan kitaran seterusnya                                                                                                                                                                                                                                                                                             |
+| `auto`              | Gunakan pemarkahan Auto Combo (16 faktor) — **disyorkan**                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `lkgp`              | Laluan Terakhir-Diketahui-Baik (dipautkan kepada penyedia yang berjaya terakhir, kemudian kembali kepada peraturan)                                                                                                                                                                                                                                                                                                                                                |
+| `context-optimized` | Cuba tetingkap konteks terbesar yang diketahui dahulu (had keupayaan model yang diselesaikan)                                                                                                                                                                                                                                                                                                                                                                      |
+| `cache-optimized`   | Utamakan sambungan yang layak dan berkemungkinan menyimpan awalan gesaan dalam cache (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                                                                                                     |
+| `fusion` 🧬         | Hantar kepada panel model secara selari, kemudian hasilkan satu jawapan melalui hakim (lihat di bawah)                                                                                                                                                                                                                                                                                                                                                             |
+| `pipeline`          | Jalankan sasaran secara berurutan, dengan output setiap langkah disalurkan ke input langkah seterusnya; hanya jawapan akhir dikembalikan (#6396)                                                                                                                                                                                                                                                                                                                   |
+| `jev`               | Senarai keutamaan mengikut kedudukan pengguna; TypeSafe Jev menentukan entri yang dijalankan untuk permintaan ini. Pemenang didahulukan, manakala sasaran lain yang diterima mengekalkan susunan anda. Pilihan ikut serta dan berbayar: hanya dipanggil apabila `COMBO_JEV_STRATEGY_ENABLED` diaktifkan (dilumpuhkan secara lalai); setiap panggilan menghantar petikan terhad kepada api.typesafe.ai. Kembali kepada susunan anda apabila tidak tersedia (#15276) |
 
 ⭐ = Baharu dalam v3.8.0 · 🧬 = Baharu dalam v3.8.36
 
-### semantik `weighted`
+Strategi `jev` membuat panggilan TypeSafe berbayar hanya apabila `COMBO_JEV_STRATEGY_ENABLED` diaktifkan.
+Kunci TypeSafe yang disimpan sahaja tidak mengaktifkannya. Apabila flag dimatikan, combo mengekalkan
+susunan operator tanpa membuat panggilan tersebut (`open-sse/services/combo/jevAsk.ts`).
 
-`weighted` ialah a** cabutan rawak berkadar setiap permintaan** (`open-sse/services/combo/targetSorters.ts` → `selectWeightedTarget`), bukan penyamaan:
+### Semantik `weighted`
 
-- Setiap permintaan menarik** satu** langkah dengan kebarangkalian `weight / totalWeight`; langkah yang selebihnya dipesan dengan menurunkan berat sebagai rantai sandaran untuk permintaan itu.
-- Satu langkah yang beratnya `0` (atau hilang) adalah** tidak pernah dilukis** manakala mana-mana langkah lain mempunyai berat > 0 — ia hanya boleh berfungsi sebagai sandaran selepas langkah yang dilukis gagal. Hanya apabila** semua** pemberat adalah 0 adakah pemilihan menjadi seragam.
-- Langkah-langkah yang sasarannya semuanya tidak tersedia pemutus litar pembekal — `OPEN`, tempoh masa sambungan, model kunci keluar — dialih keluar daripada cabutan sebelum ia berlaku (`open-sse/services/combo/targetResolution.ts`), jadi satu langkah yang sihat boleh memenangi setiap permintaan buat sementara waktu.
-- `stickyWeightedLimit` (konfigurasi kombo, `1` = lalai dimatikan) menyematkan langkah yang dilukis untuk banyak kejayaan berturut-turut sebelum melukis semula.
+`weighted` ialah **cabutan rawak berkadar bagi setiap permintaan**
+(`open-sse/services/combo/targetSorters.ts` → `selectWeightedTarget`), bukannya penyama:
 
-Untuk putaran ketat gunakan `round-robin`; pemberat yang sama pada `weighted` memberikan — statistik bukan baki — yang ketat.
+- Setiap permintaan mencabut **satu** langkah dengan kebarangkalian `weight / totalWeight`; langkah yang selebihnya
+  disusun mengikut berat menurun sebagai rantaian sandaran untuk permintaan tersebut.
+- Langkah yang beratnya `0` (atau tiada) **tidak pernah dicabut** selagi mana-mana langkah lain mempunyai
+  berat > 0 — langkah itu hanya boleh berfungsi sebagai sandaran selepas langkah yang dicabut gagal. Hanya apabila **semua**
+  berat ialah 0, pemilihan menjadi seragam.
+- Langkah yang semua sasarannya tidak tersedia — pemutus litar penyedia `OPEN`, tempoh bertenang sambungan, kunci keluar model — dialih keluar daripada cabutan sebelum cabutan berlaku
+  (`open-sse/services/combo/targetResolution.ts`), jadi satu langkah yang sihat boleh menang buat sementara waktu bagi setiap permintaan.
+- `stickyWeightedLimit` (konfigurasi combo, lalai `1` = dimatikan) memautkan langkah yang dicabut untuk bilangan kejayaan berturut-turut tersebut sebelum cabutan semula.
 
-### Mod saluran paip agen
+Untuk putaran ketat, gunakan `round-robin`; berat yang sama pada `weighted` memberikan keseimbangan statistik — bukan keseimbangan ketat.
 
-Kombo `pipeline` dengan sekurang-kurangnya dua model boleh mengikut serta dalam penghalaan planner/executor dengan `config.agenticOrchestration.enabled`. Sasaran pertama memiliki perancangan dan jawapan akhir; sasaran kedua mengeluarkan panggilan alat asli klien. OmniRoute mengesan kesinambungan hasil alat daripada protokol permintaan, bertanya kepada perancang sama ada pusingan alat lain diperlukan, dan secara dinamik menjadikan sama ada pelaksana atau perancang langkah terakhir yang dihadapi pelanggan.
+### Mod pipeline beragen
 
-Pada penerusan hasil alat, OmniRoute juga menghentikan pelaksanaan apabila dua pusingan selesai berturut-turut mengulangi panggilan alat yang sama dengan keputusan yang tidak berubah, atau apabila setiap yang ditanda secara eksplisit menghasilkan dua pusingan berturut-turut gagal. Keputusan yang diubah membenarkan panggilan berulang (contohnya, pengundian). Pengawal menetapkan semula pada permintaan pengguna baharu, mengumpulkan panggilan selari ke dalam satu pusingan, dan menyokong Anthropic, Penyelesaian Sembang, Respons dan sejarah Gemini. Perancang menerima sebab dan memiliki jawapan akhir walaupun ia meminta pusingan alat lain.
+Combo `pipeline` dengan sekurang-kurangnya dua model boleh memilih penghalaan perancang/pelaksana dengan
+`config.agenticOrchestration.enabled`. Sasaran pertama mengendalikan perancangan dan jawapan akhir;
+sasaran kedua menghasilkan panggilan alat asli klien. OmniRoute mengesan kesinambungan hasil alat daripada protokol permintaan, bertanya kepada perancang sama ada pusingan alat yang lain diperlukan, dan secara dinamik menjadikan pelaksana atau perancang sebagai langkah akhir yang berhadapan dengan klien.
 
-Model tambahan selepas sasaran kedua diperintahkan sandaran pelaksana. Respons HTTP yang gagal atau pengecualian pengangkutan diteruskan ke pelaksana seterusnya, membawa keputusan perancang yang sama dan alatan asli tetapi langkah pelaksana itu sendiri menggesa dan menyelesaikan sambungan. Respons pertama yang berjaya dikembalikan tidak berubah, termasuk penstriman SSE ; kegagalan selepas strim yang berjaya dimulakan tidak boleh dicuba semula di sini. Jika semua pelaksana gagal, kegagalan terakhir dikembalikan. Pelanggan menghentikan penghantaran berhenti.
+`config.agenticOrchestration.contextCompaction` pilihan menggunakan belanjawan muatan berasingan sebelum setiap penghantaran perancang atau pelaksana. Aktifkan secara eksplisit:
+
+```json
+{
+  "enabled": true,
+  "defaultMaxChars": 400000,
+  "targetRatio": 0.72,
+  "toolResultMaxChars": 24000,
+  "modelMaxChars": { "provider/planner": 175000, "provider/executor": 300000 }
+}
+```
+
+Ini ialah belanjawan aksara JSON bersiri yang dipilih oleh operator, bukannya tetingkap konteks token atau had huluan yang dijamin. ID model yang tepat mengatasi nilai lalai.
+Apabila melebihi ambang, pemadatan mengalih keluar takrif alat yang sama, memendekkan bukti alat yang terlalu besar dengan digest, dan mengalih keluar kumpulan sejarah lengkap yang lama sehingga mencapai nisbah sasaran. Ia mengekalkan arahan sistem/pembangun, permintaan pengguna terkini, pusingan alat terakhir termasuk panggilan/hasil selari, serta arahan penghalaan utama Gemini.
+Arahan peringkat teratas dan tetapan alat dikekalkan. Penanda peninggalan merekodkan sejarah yang dialih keluar; ini ialah pemendekan deterministik, bukan ringkasan semantik. Jika konteks yang dipautkan masih melebihi belanjawan, permintaan mengembalikan 413 sebelum menghubungi model.
+Dengan pemadatan dilumpuhkan atau apabila berada di bawah ambang, permintaan diteruskan tanpa perubahan.
+
+Pada kesinambungan hasil alat, OmniRoute turut menghentikan pelaksanaan apabila dua pusingan
+lengkap berturut-turut mengulangi panggilan alat yang sama dengan hasil yang tidak berubah, atau
+apabila setiap hasil yang ditandakan secara eksplisit dalam dua pusingan berturut-turut gagal. Hasil
+yang berubah membenarkan panggilan berulang (contohnya, pengundian). Pengawal ini ditetapkan semula
+pada permintaan pengguna baharu, mengumpulkan panggilan selari ke dalam satu pusingan, serta
+menyokong sejarah Anthropic, Chat Completions, Responses dan Gemini. Perancang menerima sebab
+tersebut dan bertanggungjawab terhadap jawapan akhir walaupun ia meminta pusingan alat yang lain.
+
+Model tambahan selepas sasaran kedua disusun sebagai sandaran pelaksana. Respons HTTP yang gagal
+atau pengecualian pengangkutan akan beralih kepada pelaksana seterusnya, sambil membawa keputusan
+perancang dan alat natif yang sama, tetapi menggunakan gesaan langkah dan sambungan terselesai milik
+pelaksana tersebut. Respons berjaya pertama dikembalikan tanpa perubahan, termasuk penstriman SSE;
+kegagalan selepas penstriman berjaya bermula tidak boleh dicuba semula di sini. Jika semua pelaksana
+gagal, kegagalan terakhir dikembalikan. Pembatalan oleh klien menghentikan penghantaran.
 
 ```json
 {
@@ -359,17 +428,106 @@ Model tambahan selepas sasaran kedua diperintahkan sandaran pelaksana. Respons H
 }
 ```
 
-Pelaksana boleh mengeluarkan berbilang panggilan bebas dalam satu respons. Panggilan bergantung dikendalikan dalam giliran hasil alat klien kemudian, dengan perancang menyemak setiap keputusan. `maxToolRounds` lalai kepada `8` dan menerima `1`–`32`; sebaik sahaja dicapai, perancang mesti menghasilkan jawapan akhir terbaik yang tersedia. Keputusan perancang dalaman ditimbal, manakala respons yang dihadapi pelanggan yang dipilih mengekalkan pilihan penstriman asal.
+Pelaksana boleh mengeluarkan beberapa panggilan bebas dalam satu respons. Panggilan bergantung
+dikendalikan dalam giliran hasil alat klien yang seterusnya, dengan perancang menyemak setiap hasil.
+`maxToolRounds` lalai kepada `8` dan menerima `1`–`32`; apabila had ini dicapai, perancang mesti
+menghasilkan jawapan akhir terbaik yang tersedia. Keputusan dalaman perancang disimpan dalam penimbal,
+manakala respons terpilih yang dihadapkan kepada klien mengekalkan keutamaan penstriman asal.
 
-### `round-robin` sticky batch dan pengembangan akaun
+### `round-robin` kelompok melekat dan peluasan akaun
 
-Round-robin adalah berkumpulan, bukan satu permintaan setiap langkah:
+Round-robin dikumpulkan, bukan satu permintaan bagi setiap langkah:
 
-- `stickyRoundRobinLimit` (konfigurasi kombo, kemudian `comboStickyRoundRobinLimit`, kemudian `settings.stickyRoundRobinLimit`, lalai** 3** ) mengekalkan sasaran yang sama untuk banyak kejayaan berturut-turut sebelum berputar. Tetapkan ganti kombo kepada `1` untuk penggiliran satu permintaan. Editor kombo menunjukkan nilai berkesan dan lapisan mana ia berasal.
-- `connectionAwareExpansion` (konfigurasi kombo, kemudian tetapan, lalai** palsu** ) mengembangkan setiap langkah peringkat pembekal ke dalam sasaran setiap akaun sebelum penggiliran. Strategi Kumpulan-B (keutamaan, wajaran, round-robin, rawak, p2c, paling kurang digunakan, dioptimumkan kos, lkgp, isikan dahulu, rawak ketat, dioptimumkan konteks, dioptimumkan cache, penyampai konteks, gabungan, saluran paip) mengekalkan paparan peringkat pembekal sehingga ini dihidupkan. Editor kombo mendedahkan warisan / hidup / mati; mewarisi menggunakan lalai global (dimatikan).
-- Penghalaan lokaliti cache segera (`promptCacheAffinityEnabled`, lalai** benar** ) menyusun semula sambungan yang disematkan supaya kunci cache yang sepadan kekal pada satu akaun. Ia diutamakan berbanding pusingan pusingan dan berwajaran merentas langkah setiap akaun yang disematkan. Matikannya di bawah Tetapan → Kombo lalai jika anda memerlukan putaran yang ketat. Tiada penggantian per-kombo.
+- `stickyRoundRobinLimit` (konfigurasi combo, kemudian `comboStickyRoundRobinLimit`, kemudian
+  `settings.stickyRoundRobinLimit`, lalai **3**) mengekalkan sasaran yang sama untuk bilangan
+  kejayaan berturut-turut tersebut sebelum berputar. Tetapkan penggantian combo kepada `1` untuk
+  putaran satu permintaan. Penyunting combo memaparkan nilai berkesan dan lapisan asalnya.
+- `connectionAwareExpansion` (konfigurasi combo, kemudian settings, lalai **false**) mengembangkan
+  setiap langkah peringkat penyedia kepada sasaran bagi setiap akaun sebelum putaran. Strategi
+  Kumpulan-B (priority, weighted, round-robin, random, p2c, least-used, cost-optimized, lkgp,
+  fill-first, strict-random, context-optimized, cache-optimized, context-relay, fusion, pipeline,
+  jev) mengekalkan paparan peringkat penyedia sehingga pilihan ini dihidupkan. Penyunting combo
+  mendedahkan pilihan inherit / on / off; inherit menggunakan lalai global (off).
+- Penghalaan lokaliti cache gesaan (`promptCacheAffinityEnabled`, lalai **true**) menyusun semula
+  sambungan yang dipinkan supaya kunci cache yang sepadan kekal pada satu akaun. Ia mempunyai
+  keutamaan berbanding round-robin dan putaran berwajaran merentas langkah per akaun yang dipinkan.
+  Matikannya di bawah Settings → Combo defaults jika anda memerlukan putaran ketat. Tiada
+  penggantian per-combo.
 
-Untuk penggiliran berbilang akaun pada satu model, lebih suka** satu langkah akaun dinamik** ( `connectionId` kosong, seluruh kolam) dengan had melekit `1`, bukan tiga `connectionId` s yang disematkan. Langkah yang disematkan serta perkaitan runtuh pada akaun yang sama walaupun semasa kaunter RR maju.
+Untuk putaran berbilang akaun pada satu model, utamakan **satu langkah akaun dinamik**
+(`connectionId` kosong, seluruh kumpulan) dengan had melekat `1`, bukannya tiga
+`connectionId` yang dipinkan. Langkah yang dipinkan bersama afiniti akan tertumpu pada akaun yang
+sama walaupun pembilang RR terus meningkat.
+
+### Penahanan penaakulan (pilihan)
+
+Secara lalai, combo melakukan komit pada sasaran penstriman sebaik sahaja acara pertamanya membawa
+penaakulan. Sasaran yang membuat penaakulan untuk suatu tempoh lalu terputus sudah pun melakukan
+komit pada penstriman, jadi combo tidak boleh melakukan failover dengan kemas. Penahanan ini
+menutup jurang tersebut untuk combo yang memintanya:
+
+- Ia memerlukan bendera ciri `COMBO_REASONING_HOLDBACK_ENABLED` (lalai **off**) dan
+  `retainReasoningBeforeAnswer: true` dalam konfigurasi **sendiri** combo. Settings → Combo
+  defaults tidak pernah memberikannya.
+- Skop: permintaan Chat Completions penstriman, pilihan tunggal, dengan sejarah teks biasa
+  (tiada alat, hasil alat atau media), tanpa sesi terikat atau model dipinkan, serta penghantaran
+  berjujukan (tiada hedging, tiada sasaran keutamaan yang dilindungi). Selain itu, tingkah laku
+  hari ini dikekalkan. Ia berjalan dalam get laluan output pertama bagi setiap sasaran, jadi ia juga
+  memerlukan tamat masa per sasaran melebihi `0`: apabila tamat masa dilumpuhkan, penahanan tidak
+  digunakan (penaakulan distrim seperti biasa) dan pelaksana mencatat amaran yang menamakan sasaran.
+- Selagi sasaran hanya menghantar penaakulan, acara peranan atau ulasan, penstriman ditahan. Token
+  jawapan pertama, panggilan alat, penolakan, sebab selesai atau bingkai yang tidak dikenali akan
+  melakukan komit padanya dan setiap bait yang ditahan sampai kepada klien sekali, mengikut susunan.
+  Paling banyak **64 KiB** ditahan, dan baki belanjawan output pertama sasaran masih terpakai.
+- Jika sasaran terputus, tamat masa atau melebihi had ketika membuat penaakulan, combo beralih
+  kepada sasaran seterusnya. Hanya pemutusan atau tamat masa meninggalkan draf; limpahan tidak
+  pernah memajukannya. Draf hanya dimajukan kepada sasaran yang penyedianya disenaraikan dalam
+  `reasoningCheckpointProviders`, sebagai data JSON tidak dipercayai dalam mesej sistem pendahuluan
+  dengan rentetan berbentuk kelayakan disunting. Sasaran yang tidak disenaraikan, atau permintaan
+  yang boleh memanggil alat, menerima isi asal. Penaakulan yang ditandatangani, disulitkan atau
+  tersembunyi tidak pernah menjadi sebahagian daripada draf.
+- Draf hidup dalam memori untuk permintaan tersebut sahaja. Ia tidak pernah dilog, dan penghantaran
+  yang memajukannya dikendalikan seperti permintaan tanpa log: tiada log panggilan, tangkapan
+  saluran paip atau muatan permintaan yang dikekalkan menyimpan isi yang membawanya (pembilang
+  penggunaan dan hasil masih direkodkan).
+
+```json
+{
+  "name": "careful-reasoner",
+  "strategy": "priority",
+  "models": [{ "model": "provider-a/reasoner" }, { "model": "provider-b/answerer" }],
+  "config": {
+    "retainReasoningBeforeAnswer": true,
+    "reasoningCheckpointProviders": ["provider-b"]
+  }
+}
+```
+
+### Menyambung semula penstriman yang terputus (pilihan)
+
+Penahanan di atas mengendalikan pemutusan ketika penaakulan. Pemutusan selepas sebahagian jawapan
+sampai kepada klien ialah keadaan yang berbeza: combo boleh menyambungnya pada sasaran seterusnya.
+
+- Ia memerlukan bendera ciri `COMBO_STREAM_CHECKPOINT_ENABLED` (lalai **dimatikan**),
+  `resumeStreamFromCheckpoint: true` dalam konfigurasi **sendiri** combo dan `reasoningCheckpointProviders` yang tidak kosong; hanya sasaran kemudian daripada penyedia yang disenaraikan boleh mengambil alih. Ia
+  tidak memerlukan `retainReasoningBeforeAnswer`.
+- Skopnya sama seperti holdback (penstriman, Chat Completions pilihan tunggal, sejarah teks biasa, tiada sesi terikat atau model dipinkan, penghantaran berjujukan).
+- Satu penggantian bagi setiap pemotongan, diterima melalui get biasa, menggunakan satu slot `maxGlobalAttempts`. Ia mesti menggemakan sauh tepat daripada teks yang dihantar; kemudian klien hanya menerima kandungan selepasnya. Tanpa sauh yang sepadan, atau jika berlaku sebarang kegagalan, klien mengekalkan awalan dan menerima kegagalan asal.
+
+Butiran, had dan keutamaan berbanding penerusan sasaran yang sama:
+[`REASONING_REPLAY.md`](REASONING_REPLAY.md#resuming-a-cut-stream-at-the-next-target-opt-in).
+
+```json
+{
+  "name": "resumable-answer",
+  "strategy": "priority",
+  "models": [{ "model": "provider-a/answerer" }, { "model": "provider-b/answerer" }],
+  "config": {
+    "resumeStreamFromCheckpoint": true,
+    "reasoningCheckpointProviders": ["provider-b"]
+  }
+}
+```
 
 ## Strategi Fusion
 
@@ -469,22 +627,22 @@ Ini bermakna **penambahan penyedia baharu dengan `auto/*` didayakan akan mengemb
 
 ## API
 
-**Tiada titik akhir khusus `POST /api/combos/auto`** — Auto-Combo digunakan melalui dua cara:
+**Tiada endpoint `POST /api/combos/auto` khusus** — Auto-Combo digunakan dalam dua cara:
 
-1. **Konfigurasi sifar (disyorkan):** Hantar sebarang permintaan pelengkapan sembang dengan `model: "auto"` atau `model: "auto/<variant>"`. Kilang maya membina combo bagi setiap permintaan — tiada pengekalan dan tiada panggilan API diperlukan.
+1. **Tanpa konfigurasi (disyorkan):** Hantar sebarang permintaan pelengkapan sembang dengan `model: "auto"` atau `model: "auto/<variant>"`. Kilang maya membina combo bagi setiap permintaan — tiada kegigihan atau panggilan API diperlukan.
 
-2. **Combo tersimpan dengan `strategy: "auto"`:** Cipta combo biasa melalui `POST /api/combos` dan tetapkan `strategy: "auto"` serta `config.auto.weights` / `config.auto.candidatePool`. Enjin pemarkahan yang sama digunakan; combo disimpan dalam `combos` dan boleh digunakan semula melalui ID.
+2. **Combo berterusan dengan `strategy: "auto"`:** Cipta combo biasa melalui `POST /api/combos` dan tetapkan `strategy: "auto"` bersama `config.auto.weights` / `config.auto.candidatePool`. Enjin pemarkahan yang sama digunakan; combo disimpan dalam `combos` dan boleh digunakan semula mengikut ID.
 
-Untuk penemuan, `GET /api/combos/auto` menyenaraikan setiap varian dengan kumpulan calon yang telah ditentukan serta `context_length` / `max_output_tokens` — nilai MAX merentas tetingkap kumpulan calon. Klien (contohnya pemalam opencode) mesti mengiklankan nilai ini dan bukannya `0`: konteks sifar menyahdayakan pemadatan automatik opencode sepenuhnya, membolehkan sesi berkembang sehingga penghapusan sejarah oleh get laluan memusnahkan konteks. MAX selamat untuk diiklankan kerana pra-penapis konteks auto-combo menghalakan permintaan yang terlalu besar kepada calon dengan tetingkap besar.
+Untuk penemuan, `GET /api/combos/auto` menyenaraikan setiap varian dengan kumpulan calon terselesainya serta `context_length` / `max_output_tokens` — nilai MAX merentas tetingkap kumpulan calon. Klien (contohnya pemalam opencode) mesti mengiklankan nilai ini dan bukannya `0`: konteks sifar melumpuhkan pemadatan automatik opencode sepenuhnya, menyebabkan sesi berkembang sehingga pemadaman sejarah gateway memusnahkan konteks. MAX selamat untuk diiklankan kerana prapenapis konteks auto-combo menghalakan permintaan yang terlalu besar kepada calon dengan tetingkap besar.
 
 ```bash
-# Penggunaan konfigurasi sifar (tanpa penciptaan combo)
+# Penggunaan tanpa konfigurasi (tiada penciptaan combo)
 curl -X POST http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer <key>" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto/coding","messages":[{"role":"user","content":"Hello"}]}'
 
-# Combo auto tersimpan melalui titik akhir combo biasa
+# Combo auto berterusan melalui endpoint combos biasa
 curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
@@ -492,23 +650,38 @@ curl -X POST http://localhost:20128/api/combos \
 
 ### Strategi penghala auto
 
-Combo `strategy: "auto"` yang disimpan boleh menetapkan `config.routerStrategy` (atau `config.auto.routerStrategy` legasi) kepada salah satu daripada:
+Combo `strategy: "auto"` yang berterusan boleh menetapkan `config.routerStrategy` (atau
+`config.auto.routerStrategy` legasi) kepada salah satu daripada pilihan berikut:
 
 - `rules` — pemarkahan berwajaran lalai
-- `score` — memilih skor berwajaran tertinggi yang dikonfigurasikan. Ikatan tepat mengekalkan susunan calon yang dikonfigurasikan; `explorationRate` sedia ada membuat pensampelan daripada keseluruhan kumpulan berperingkat.
+- `score` — memilih skor berwajaran yang dikonfigurasi paling tinggi. Seri tepat mengekalkan
+  susunan calon yang dikonfigurasi; `explorationRate` sedia ada mengambil sampel daripada kumpulan
+  berperingkat penuh.
 - `cost` / `eco` — penyedia sihat yang paling murah
 - `latency` / `fast` — kependaman p95 terendah dengan penalti kebolehpercayaan
-- `sla-aware` / `sla` — mengutamakan calon yang memenuhi SLO kependaman p95, kadar ralat dan kos pilihan
+- `sla-aware` / `sla` — mengutamakan calon yang memenuhi SLO kependaman p95, kadar ralat dan kos
+  pilihan
 - `lkgp` — penyedia terakhir yang diketahui baik didahulukan
-- `nadir` — meminta API keputusan [Nadir](https://getnadir.com) menentukan model dalam kumpulan yang diperlukan oleh prom; ikut serta secara pilihan, dan beralih kepada `rules` jika gagal
+- `nadir` — bertanya kepada API keputusan [Nadir](https://getnadir.com) model mana dalam kumpulan
+  yang diperlukan oleh gesaan; pilihan ikut serta, gagal terbuka kepada `rules`
+- `decision` — bertanya kepada pemutus yang dikonfigurasi (TypeSafe System One, URL keputusan anda
+  sendiri atau salah satu model combo itu sendiri) model mana dalam kumpulan yang paling sesuai
+  dengan permintaan; dilindungi di sebalik bendera `COMBO_DECISION_ROUTER_ENABLED` yang dinyahaktifkan
+  secara lalai, dan gagal terbuka kepada `rules`
 
 ### Strategi penghala secara terperinci
 
-Enjin auto-combo menyediakan 7 pelaksanaan **RouterStrategy** boleh pasang yang boleh anda tukar melalui `config.routerStrategy` (atau `config.auto.routerStrategy` legasi). Setiap strategi memilih satu penyedia daripada kumpulan calon berdasarkan `RoutingContext` (jenis tugas, petunjuk alat/visual, anggaran token, dasar SLA pilihan dan penyedia terakhir yang diketahui baik secara pilihan).
+Enjin auto-combo mendedahkan 7 pelaksanaan **RouterStrategy** boleh pasang yang
+boleh ditukar melalui `config.routerStrategy` (atau `config.auto.routerStrategy` legasi).
+Setiap strategi memilih satu penyedia daripada kumpulan calon berdasarkan `RoutingContext`
+(jenis tugas, petunjuk alat/visual, anggaran token, dasar SLA pilihan dan penyedia terakhir
+yang diketahui baik, jika ada).
 
 #### 1. `rules` (lalai) — pemarkahan berwajaran 16 faktor
 
-Membalut enjin pemarkahan sedia ada. Menapis keluar calon pemutus litar `OPEN`, kemudian menjalankan `scorePool()` dengan jenis tugas semasa dan `getTaskFitness()`, lalu memilih penyedia dengan skor tertinggi.
+Membalut enjin pemarkahan sedia ada. Menapis calon pemutus litar
+`OPEN`, kemudian menjalankan `scorePool()` dengan jenis tugas semasa dan `getTaskFitness()`,
+lalu memilih penyedia dengan skor tertinggi.
 
 ```ts
 class RulesStrategyImpl implements RouterStrategy {
@@ -528,7 +701,7 @@ class RulesStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Masa untuk digunakan**: Lalai. Gunakan apabila anda mahukan pertukaran seimbang antara semua isyarat.
+**Bila hendak digunakan**: Lalai. Gunakan apabila anda mahukan pertukaran yang seimbang merentas semua isyarat.
 
 **Alias**: `rules` (tiada alias)
 
@@ -536,7 +709,8 @@ class RulesStrategyImpl implements RouterStrategy {
 
 #### 2. `cost` / `eco` — penyedia sihat yang paling murah
 
-Mengisih kumpulan calon mengikut `costPer1MTokens` (menaik) dan memilih yang paling murah. Menapis keluar calon `OPEN` terlebih dahulu.
+Mengisih kumpulan calon mengikut `costPer1MTokens` (menaik) dan memilih yang paling murah.
+Menapis calon `OPEN` terlebih dahulu.
 
 ```ts
 class CostStrategyImpl implements RouterStrategy {
@@ -551,7 +725,7 @@ class CostStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Masa untuk digunakan**: Beban kerja yang sensitif terhadap kos, pemprosesan kelompok atau tugas latar belakang.
+**Bila hendak digunakan**: Beban kerja yang sensitif terhadap kos, pemprosesan kelompok atau tugas latar belakang.
 
 **Alias**: `cost`, `eco`
 
@@ -559,7 +733,8 @@ class CostStrategyImpl implements RouterStrategy {
 
 #### 3. `latency` / `fast` — kependaman p95 terendah dengan penalti kebolehpercayaan
 
-Mengisih mengikut `p95LatencyMs + (errorRate * 1000)`. Penalti kadar ralat memastikan penyedia yang tidak boleh dipercayai diberi kedudukan lebih rendah walaupun kependaman nominal mereka rendah.
+Mengisih berdasarkan `p95LatencyMs + (errorRate * 1000)`. Penalti kadar ralat memastikan
+penyedia yang tidak boleh dipercayai diberi kedudukan lebih rendah walaupun kependaman nominalnya rendah.
 
 ```ts
 class LatencyStrategyImpl implements RouterStrategy {
@@ -576,7 +751,7 @@ class LatencyStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Masa untuk digunakan**: Beban kerja yang sensitif terhadap kependaman seperti sembang masa nyata, pelengkapan automatik atau pembantu pengekodan interaktif.
+**Bila hendak digunakan**: Beban kerja sensitif terhadap kependaman seperti sembang masa nyata, pelengkapan automatik atau pembantu pengekodan interaktif.
 
 **Alias**: `latency`, `fast`
 
@@ -584,19 +759,19 @@ class LatencyStrategyImpl implements RouterStrategy {
 
 #### 4. `sla-aware` / `sla` — pematuhan SLO kependaman/ralat/kos
 
-Memberi skor kepada setiap calon berdasarkan sejauh mana calon tersebut memenuhi dasar SLO yang dikonfigurasikan:
+Memberi skor kepada setiap calon berdasarkan sejauh mana calon tersebut memenuhi dasar SLO yang dikonfigurasi:
 
-| Faktor          | Wajaran | Formula                                                      |
-| --------------- | ------- | ------------------------------------------------------------ |
-| Skor kependaman | 35%     | `threshold / max(value, ε)`                                  |
-| Skor ralat      | 35%     | `threshold / max(value, ε)`                                  |
-| Skor kesihatan  | 15%     | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN)            |
-| Skor kos        | 10%     | `threshold / max(value, ε)` atau dinormalkan secara songsang |
-| Skor kestabilan | 5%      | sisihan piawai kependaman yang dinormalkan secara songsang   |
+| Faktor          | Berat | Formula                                             |
+| --------------- | ----- | --------------------------------------------------- |
+| Skor kependaman | 35%   | `threshold / max(value, ε)`                         |
+| Skor ralat      | 35%   | `threshold / max(value, ε)`                         |
+| Skor kesihatan  | 15%   | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN)   |
+| Skor kos        | 10%   | `threshold / max(value, ε)` atau ternormal songsang |
+| Skor kestabilan | 5%    | sisihan piawai kependaman ternormal songsang        |
 
 Apabila `hardConstraints: true`, calon diisih terutamanya mengikut **skor pelanggaran**
-(sejauh mana calon melebihi mana-mana SLO), kemudian mengikut skor komposit. Jika tidak,
-calon hanya diisih mengikut skor komposit.
+(sejauh mana calon melebihi mana-mana SLO), kemudian mengikut skor komposit. Jika tidak, ia hanya
+mengikut skor komposit.
 
 ```ts
 class SLAStrategyImpl implements RouterStrategy {
@@ -605,12 +780,12 @@ class SLAStrategyImpl implements RouterStrategy {
     "Selects the provider most likely to satisfy latency, error-rate, and cost SLOs";
 
   select(pool, context) {
-    // ... memberi skor kepada setiap calon berdasarkan dasar: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
+    // ... menilai setiap calon berdasarkan dasar: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
   }
 }
 ```
 
-**Medan SLA** (ditetapkan pada konfigurasi gabungan):
+**Medan SLA** (ditetapkan pada konfigurasi combo):
 
 ```json
 {
@@ -625,16 +800,16 @@ class SLAStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Bila hendak digunakan**: Beban kerja pengeluaran dengan bajet kependaman, kadar ralat atau kos yang ketat.
+**Bila perlu digunakan**: Beban kerja produksi dengan had kependaman, kadar ralat atau kos yang ketat.
 
 **Alias**: `sla-aware`, `sla`
 
 ---
 
-#### 5. `lkgp` — penyedia terakhir yang diketahui baik didahulukan
+#### 5. `lkgp` — penyedia baik terakhir yang diketahui didahulukan
 
-Mencuba **penyedia terakhir yang diketahui baik** (jika ditetapkan) terlebih dahulu, kemudian kembali kepada
-strategi `rules`. Berguna untuk kekekalan sesi — penyedia yang sama mengendalikan
+Cuba **penyedia baik terakhir yang diketahui** (jika ditetapkan) terlebih dahulu, kemudian kembali kepada
+strategi `rules`. Berguna untuk kelekatan sesi — penyedia yang sama mengendalikan
 permintaan susulan dalam sesuatu perbualan.
 
 ```ts
@@ -662,20 +837,20 @@ class LKGPStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Bila hendak digunakan**: Perbualan berbilang giliran apabila anda mahu penyedia yang sama mengendalikan
-permintaan susulan (contohnya, untuk pencachean, kesinambungan konteks atau konsistensi harga).
+**Bila perlu digunakan**: Perbualan berbilang pusingan apabila anda mahu penyedia yang sama mengendalikan
+permintaan susulan (contohnya, untuk caching, kesinambungan konteks atau konsistensi harga).
 
 **Alias**: `lkgp` (tiada alias)
 
 ---
 
-#### 6. `nadir` — pemilihan model peka gesaan melalui Nadir
+#### 6. `nadir` — pemilihan model berasaskan prompt melalui Nadir
 
-Setiap strategi di atas menyusun kedudukan calon berdasarkan telemetri masing-masing; tiada satu pun yang membaca
-permintaan. `nadir` menghantar giliran pengguna terakhir berserta ID model kumpulan kepada
-API keputusan [Nadir](https://getnadir.com) (`POST /v1/bucket`) dan menghalakan permintaan kepada model
-yang dipilih oleh Nadir daripada menu tersebut (`simple` → model berkeupayaan yang paling murah, `complex` → model
-barisan hadapan). Sambungan yang menyediakan model tersebut masih dipilih oleh `rules`, jadi kuota,
+Setiap strategi di atas menyusun calon berdasarkan telemetri masing-masing; tiada satu pun daripadanya membaca
+permintaan. `nadir` menghantar giliran pengguna terakhir bersama id model pool kepada
+API keputusan [Nadir](https://getnadir.com) (`POST /v1/bucket`) dan menghala kepada model
+yang dipilih Nadir daripada menu tersebut (`simple` → model berkeupayaan paling murah, `complex` → model
+termaju). Sambungan yang menyediakan model itu masih dipilih oleh `rules`, jadi kuota,
 kesihatan dan kos terus menentukan akaun yang digunakan.
 
 ```json
@@ -692,28 +867,113 @@ kesihatan dan kos terus menentukan akaun yang digunakan.
 }
 ```
 
-`OMNIROUTE_NADIR_API_KEY` dan `OMNIROUTE_NADIR_BASE_URL` ialah nilai sandaran persekitaran untuk kedua-dua
-rentetan tersebut. `baseUrl` hanya diperlukan untuk Nadir yang dihoskan sendiri (`/v1` di hujungnya boleh diterima).
-Panggilan tanpa kunci akan menggunakan peringkat tanpa nama Nadir, yang mempunyai had kadar bagi setiap IP. Dengan kunci
-([cipta satu](https://app.getnadir.com/dashboard/api-keys)), setiap keputusan akan
-direkodkan ke papan pemuka Nadir anda. Persediaan dan pengesahan lengkap:
+`OMNIROUTE_NADIR_API_KEY` dan `OMNIROUTE_NADIR_BASE_URL` ialah sandaran persekitaran untuk dua
+rentetan tersebut. `baseUrl` hanya diperlukan untuk Nadir yang dihoskan sendiri (akhiran `/v1` diterima).
+Panggilan tanpa kunci dihantar ke peringkat tanpa nama Nadir, yang dihadkan kadarnya mengikut IP. Dengan kunci
+([cipta satu](https://app.getnadir.com/dashboard/api-keys)), setiap keputusan
+direkodkan pada papan pemuka Nadir anda. Persediaan dan pengesahan penuh:
 [getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
 
-Perkara yang dihantar keluar: teks mesej pengguna terakhir (16 ribu aksara pertama), ID
-model calon dan tag saluran `source: "omniroute"`. Tiada gesaan sistem, sejarah, alat atau
-pengepala.
+Perkara yang meninggalkan kotak: teks mesej pengguna terakhir (16k aksara pertama), id model calon
+dan tag saluran `source: "omniroute"`. Tiada gesaan sistem, sejarah, alat atau
+header.
 
-Gelagat kegagalan ialah terbuka semasa gagal: tamat masa (lalai 2000 ms), respons bukan 2xx, hos yang tidak dapat
-dicapai, respons yang tidak sah atau pilihan di luar kumpulan akan kembali kepada keputusan `rules`
-dan sebabnya diawali dengan `NadirStrategy: fallback (…)`. Selepas panggilan gagal,
-strategi akan melangkau rangkaian selama 30 s, supaya gangguan perkhidmatan hanya menyebabkan satu tamat masa bagi setiap 30 s dan bukannya
-satu bagi setiap permintaan. Peristiwa penghalaan melaporkan `strategy: "nadir"` hanya apabila Nadir benar-benar membuat
-pilihan tersebut.
+Tingkah laku kegagalan ialah buka-gagal: tamat masa (lalai 2000 ms), respons bukan 2xx, hos yang tidak dapat dicapai,
+respons yang cacat atau pemilihan di luar pool akan diselesaikan kepada keputusan `rules`
+dan sebabnya diawali dengan `NadirStrategy: fallback (…)`. Selepas panggilan yang gagal, strategi melangkau rangkaian selama 30 saat,
+jadi gangguan menyebabkan satu tamat masa setiap 30 saat, bukannya satu untuk setiap permintaan. Peristiwa penghalaan melaporkan
+`strategy: "nadir"` hanya apabila Nadir benar-benar membuat pilihan.
 
-**Bila hendak digunakan**: trafik dengan tahap kesukaran bercampur pada kumpulan yang merangkumi beberapa aras model (model kecil, pertengahan
-dan barisan hadapan), apabila anda mahu mengurangkan kos akibat sentiasa menggunakan model barisan hadapan.
+**Bila perlu digunakan**: Trafik dengan tahap kesukaran bercampur pada pool yang merentasi peringkat model (model kecil, pertengahan
+dan termaju), apabila sentiasa menggunakan model termaju ialah kos yang ingin anda kurangkan.
 
 **Alias**: `nadir` (tiada alias)
+
+---
+
+#### 7. `decision` — penentu boleh pasang memilih model
+
+`decision` meminta **penentu** untuk memilih model dalam pool yang sesuai dengan permintaan, kemudian mengecilkan
+pool kepada model tersebut dan membenarkan `rules` memilih sambungan (kuota, kesihatan dan kos masih
+memilih akaun). Penentu ditetapkan dalam blok keputusan combo — `config.decision`
+apabila kawalan penghala berada di bahagian atas `config` (seperti yang ditulis oleh papan pemuka), atau
+`config.auto.decision` bersebelahan dengan `config.auto.routerStrategy`:
+
+| `decider`     | Pihak yang menjawab                                                                                                          | Keperluan                                      |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `systemone`   | TypeSafe System One (`POST https://api.typesafe.ai/v1/systemone`), model lalai `jev-latest`                                  | sambungan `typesafe` atau kunci env            |
+| `http`        | decider anda sendiri di `baseUrl`: `wire: "systemone"` (`{baseUrl}/v1/systemone`) atau `"openai-chat"` (pelengkapan sembang) | `baseUrl` + `model`; kunci adalah pilihan      |
+| `combo-model` | salah satu model pembekal anda, dipanggil dalam proses seperti hakim fusion                                                  | `model` sebagai `provider/model` (tanpa combo) |
+
+```json
+{
+  "strategy": "auto",
+  "config": {
+    "routerStrategy": "decision",
+    "decision": {
+      "decider": "http",
+      "baseUrl": "https://decider.example.com",
+      "wire": "openai-chat",
+      "model": "qwen-small",
+      "connectionId": "<stored connection id>",
+      "timeoutMs": 2000,
+      "minConfidence": 0.6,
+      "descriptions": { "gpt-4o-mini": "Quick drafts and short answers" }
+    }
+  }
+}
+```
+
+Medan (disahkan oleh skema ketat semasa penyimpanan dan sekali lagi pada masa permintaan):
+
+- `decider` — `systemone`, `http` atau `combo-model`.
+- `model` — model TypeSafe, model keputusan di URL anda, atau `provider/model` bagi panggilan
+  combo-model (sehingga 200 aksara).
+- `baseUrl` — `http` sahaja: URL `http(s)` sehingga 500 aksara, tanpa kelayakan,
+  pertanyaan atau fragmen. URL yang menunjuk ke OmniRoute ini (loopback + `PORT`) ditolak.
+- `wire` — `http` sahaja: `systemone` (lalai) atau `openai-chat`.
+- `connectionId` — sambungan tersimpan yang kuncinya digunakan (hanya dalam sambungan yang
+  dibenarkan oleh kunci API pemanggil). Tanpanya, `systemone` membaca sambungan `typesafe`
+  dan setiap decider rangkaian kembali kepada `OMNIROUTE_DECISION_API_KEY`. Tiada medan
+  `apiKey`: kunci tidak pernah disimpan dalam combo.
+- `timeoutMs` — integer, 100–5000, lalai 2000.
+- `minConfidence` — 0–1; jawapan dengan keyakinan lebih rendah kembali kepada `rules` (decider
+  yang tidak melaporkan keyakinan dikira sebagai 0).
+- `descriptions` — sehingga 50 entri (kunci sehingga 300, teks sehingga 1000 aksara), dipetakan
+  berdasarkan id model atau `provider/model`; entri yang tidak ditetapkan mendapat perihalan
+  kedudukan kos yang dijana.
+
+**Bendera.** `COMBO_DECISION_ROUTER_ENABLED` (lalai `false`) mengawal setiap decider. Semasa ia
+dimatikan, combo `decision` tidak membaca kelayakan, tidak membuat panggilan dan menghala dengan
+`rules`; log menyatakan `fallback (disabled)`. Kunci yang disimpan sahaja tidak akan
+menghidupkannya. Combo tanpa blok keputusan langsung tidak terjejas.
+
+**Perkara yang keluar dari kotak.** Hanya teks mesej pengguna terakhir (sehingga 8000 aksara;
+`messages` bagi chat/Claude atau `input` bagi Responses) dan menu id model berserta
+perihalannya. Gesaan sistem, `instructions` Responses, alat, sejarah, pengepala atau data akaun
+tidak pernah dihantar. Panggilan rangkaian melalui pengawal keluar pembekal tanpa percubaan
+semula, tanpa ubah hala dan dengan had respons 64 KB. Panggilan `combo-model` tidak menstrim,
+tanpa alat, dengan `temperature: 0` dan bajet 256 token; keputusan yang dimulakan dalam panggilan
+keputusan akan ditolak.
+
+**Tingkah laku kegagalan** ialah terbuka-gagal: sebarang kegagalan diselesaikan kepada keputusan
+`rules`, dan sebab dibaca sebagai `decision(<decider>): fallback (<reason>)`, dengan `<reason>` salah
+satu daripada `disabled`, `not_configured`, `missing_credential`, `timeout`, `http_error`,
+`invalid_response`, `out_of_menu`, `refused`, `cooldown`, `network_error`, `recursion`,
+`low_confidence`, `single_option` atau `no_user_text`. Selepas tamat masa, ralat HTTP atau ralat
+rangkaian, titik akhir dilangkau selama 30 saat. Pemilihan yang berjaya dibaca sebagai
+`decision(<decider>): selected <model> from <n>; confidence <c> (<rules reason>)`. Tiada URL,
+kunci, gesaan atau isi huluan sampai ke log.
+
+Pembina combo memaparkan medan ini apabila strategi penghala ialah `decision`, dengan perihalan
+yang dijana sebagai ruang letak dan butang **Uji keputusan** yang memanggil
+`POST /api/combos/decision-preview` sekali menggunakan tetapan yang belum disimpan (bendera yang
+sama).
+
+**Bila hendak digunakan**: trafik dengan tahap kesukaran bercampur apabila anda mahu peringkat
+dipilih bagi setiap permintaan oleh pengelas pilihan anda, bukan oleh Nadir secara khusus.
+
+**Alias**: `decision` (tiada alias)
 
 ---
 
@@ -732,7 +992,7 @@ class MyCustomStrategy implements RouterStrategy {
   readonly description = "My custom routing strategy";
 
   select(pool, context) {
-    // Logik penghalaan anda di sini
+    // Your routing logic here
     return {
       provider: pool[0].provider,
       model: pool[0].model,
@@ -762,16 +1022,17 @@ Kemudian gunakannya:
 
 ### Panduan pemilihan strategi penghala
 
-| Kes penggunaan            | Strategi    | Sebab                                     |
-| ------------------------- | ----------- | ----------------------------------------- |
-| Beban kerja seimbang      | `rules`     | Lalai — mempertimbangkan semua faktor     |
-| Minimumkan kos            | `cost`      | Sentiasa memilih yang paling murah        |
-| Minimumkan kependaman     | `latency`   | Memilih penyedia andal yang paling pantas |
-| SLO yang ketat            | `sla-aware` | Menapis mengikut ambang p95/ralat/kos     |
-| Sembang berbilang giliran | `lkgp`      | Kelekatan sesi                            |
-| Kesukaran bercampur       | `nadir`     | Memilih tahap model bagi setiap gesaan    |
+| Kes penggunaan            | Strategi    | Sebab                                                    |
+| ------------------------- | ----------- | -------------------------------------------------------- |
+| Beban kerja seimbang      | `rules`     | Lalai — mempertimbangkan semua faktor                    |
+| Meminimumkan kos          | `cost`      | Sentiasa memilih yang paling murah                       |
+| Meminimumkan latensi      | `latency`   | Memilih pembekal yang boleh dipercayai dan paling pantas |
+| SLO ketat                 | `sla-aware` | Menapis berdasarkan ambang p95/ralat/kos                 |
+| Sembang berbilang giliran | `lkgp`      | Kekekalan sesi                                           |
+| Kesukaran bercampur       | `nadir`     | Memilih peringkat model bagi setiap gesaan               |
+| Pengelas sendiri          | `decision`  | Decider anda memilih model                               |
 
-Medan peka SLA:
+Medan SLA-aware:
 
 ```json
 {
@@ -790,13 +1051,19 @@ Medan peka SLA:
 
 Lebih 30 model dinilai merentas 6 jenis tugas (`coding`, `review`, `planning`, `analysis`, `debugging`, `documentation`). Menyokong corak kad bebas (contohnya, `*-coder` → skor pengekodan tinggi).
 
-## Ringkasan Varian Auto
+## Imbas Kembali Varian Auto
 
-Termasuk `auto` asas (lalai) serta 6 nilai `AutoVariant` yang diisytiharkan dalam `autoPrefix.ts`, terdapat **7 ID model yang boleh digunakan**:
+`AutoVariant` dalam `autoPrefix.ts` mengisytiharkan **7 nilai** (`coding`, `fast`, `cheap`, `offline`,
+`smart`, `lkgp`, `chaos`). Bersama-sama dengan `auto` tanpa varian (dikendalikan oleh
+`parseAutoPrefix()` sebagai `variant: undefined`) dan dua tindanan peringkat rata `auto/subscription` dan
+`auto/thrifty` (`FLAT_TIER_OVERLAY_IDS` dalam `builtinCatalog.ts`), terdapat **10 ID model rata**:
 
-`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`
+`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`,
+`auto/chaos`, `auto/subscription`, `auto/thrifty`
 
-(`AutoVariant` itu sendiri menyenaraikan 6 nilai; pilihan ke-7 ialah "tiada varian" — `auto` asas — yang dikendalikan oleh `parseAutoPrefix()` sebagai `variant: undefined`.)
+Selain itu, gubahan `auto/<category>[:<tier>]`, ID keluarga model (contohnya
+`auto/claude-opus`) serta alias `auto/best-*` / `auto/pro-*` dalam `builtinCatalog.ts` turut
+diselesaikan.
 
 ## Cara peringkat berfungsi dalam Auto-Combo
 
@@ -821,47 +1088,48 @@ Untuk mengutamakan Peringkat 1 (langganan) dengan ketara, tingkatkan berat `tier
 
 Lihat [`docs/guides/TIERS.md`](../guides/TIERS.md) untuk takrif peringkat dan pengelasan penyedia.
 
-## Pengujian & Liputan
+## Ujian & Liputan
 
 ### Matriks keputusan penghalaan deterministik (`npm run test:combo:matrix`)
 
-`tests/integration/combo-matrix/*.test.ts` membuktikan **keputusan** penghalaan bagi kesemua 19
-strategi awam secara hujung ke hujung melalui saluran kombo sebenar dengan huluan olok-olok.
+`tests/integration/combo-matrix/*.test.ts` membuktikan **keputusan** penghalaan strategi awam yang diliputinya secara menyeluruh melalui saluran paip combo sebenar dengan upstream yang dimock.
 Liputan merangkumi:
 
-- Kesemua 19 strategi `ROUTING_STRATEGY_VALUES` (ordered, weighted, cost, context, fusion, …).
-- `quota-share` (dalaman) secara hujung ke hujung: keadilan DRR + penurunan keutamaan akibat ketepuan melalui
-  titik sambungan `selectQuotaShareTarget` sebenar (`registerQuotaFetcher` / `setLKGP` /
+- 18 daripada 22 strategi `ROUTING_STRATEGY_VALUES` awam (bertertib, berwajaran, kos, konteks,
+  gabungan, …); `quota-weighted`, `cache-optimized`, `pipeline` dan `jev` tidak diuji oleh
+  matriks ini dan bergantung pada ujian unit masing-masing.
+- `quota-share` (dalaman) secara menyeluruh: keadilan DRR + pengurangan keutamaan apabila tepu melalui
+  seam `selectQuotaShareTarget` sebenar (`registerQuotaFetcher` / `setLKGP` /
   `__setHeadroomSaturationFetcherForTests`).
-- Liputan penyerahan universal `context-relay` merentas setiap bilangan sasaran.
+- Liputan `context-relay` untuk penyerahan universal merentasi setiap bilangan sasaran.
 
-Suit ini dijalankan dalam CI (tugas `test:integration`) dengan `--test-concurrency=1` dan
-`--test-force-exit` supaya ia bersifat deterministik dan tidak memerlukan kelayakan langsung.
+Suite ini dijalankan dalam CI (tugas `test:integration`) dengan `--test-concurrency=1` dan
+`--test-force-exit` supaya bersifat deterministik dan tidak memerlukan kelayakan langsung.
 
-### Ujian asap langsung berpagar (BUKAN dalam CI — penyedia sebenar)
+### Smoke langsung berpagar (TIDAK dalam CI — penyedia sebenar)
 
-| Perintah                               | Fungsinya                                                                                                      |
-| :------------------------------------- | :------------------------------------------------------------------------------------------------------------- |
-| `npm run test:combo:live`              | Penghalaan sebenar dalam proses dengan `RUN_COMBO_LIVE=1`; mengambil petikan pangkalan data OmniRoute langsung |
-| `npm run test:combo:live:vps`          | Panggilan HTTP terhadap pelayan OmniRoute langsung (tetapkan `COMBO_LIVE_BASE_URL`)                            |
-| `npm run test:combo:live:vps:failover` | Sama, dengan senario failover yang disengajakan                                                                |
+| Perintah                               | Fungsinya                                                                                           |
+| :------------------------------------- | :-------------------------------------------------------------------------------------------------- |
+| `npm run test:combo:live`              | Penghalaan sebenar dalam proses dengan `RUN_COMBO_LIVE=1`; mengambil snapshot DB OmniRoute langsung |
+| `npm run test:combo:live:vps`          | Panggilan HTTP terhadap pelayan OmniRoute langsung (tetapkan `COMBO_LIVE_BASE_URL`)                 |
+| `npm run test:combo:live:vps:failover` | Sama, dengan senario failover yang disengajakan                                                     |
 
-Ujian asap ini menguji laluan komunikasi sebenar (kombo → penyedia → pelengkapan). Ujian ini
+Ujian smoke ini menguji laluan wayar sebenar (combo → penyedia → pelengkapan). Ujian ini
 sengaja dikecualikan daripada CI kerana memerlukan kelayakan langsung dan akses VPS.
 
 ---
 
 ## Fail
 
-| Fail                                                      | Tujuan                                                                                                                         |
-| :-------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------- |
-| `open-sse/services/autoCombo/scoring.ts`                  | Fungsi pemarkahan 16 faktor, `DEFAULT_WEIGHTS`, norma kumpulan                                                                 |
-| `open-sse/services/autoCombo/taskFitness.ts`              | Carian kesesuaian model × tugas                                                                                                |
-| `open-sse/services/autoCombo/engine.ts`                   | Logik pemilihan, bandit, had bajet                                                                                             |
-| `open-sse/services/autoCombo/selfHealing.ts`              | Pengecualian, prob, mod insiden                                                                                                |
-| `open-sse/services/autoCombo/modePacks.ts`                | 6 profil pemberat (hantar pantas, penjimat kos, utamakan kualiti, mesra luar talian, utamakan kebolehpercayaan, mod huru-hara) |
-| `open-sse/services/autoCombo/autoPrefix.ts`               | Penghurai awalan `auto/` + 6 varian                                                                                            |
-| `open-sse/services/autoCombo/virtualFactory.ts`           | Membina `AutoComboConfig` dalam memori daripada sambungan aktif                                                                |
-| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Cangkuk ujian untuk mengolah pendaftaran penyedia                                                                              |
-| `src/shared/constants/routingStrategies.ts`               | `ROUTING_STRATEGY_VALUES` (20 strategi)                                                                                        |
-| `src/sse/handlers/chat.ts`                                | Penyepaduan: pintasan awalan automatik                                                                                         |
+| Fail                                                      | Tujuan                                                                                                    |
+| :-------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------- |
+| `open-sse/services/autoCombo/scoring.ts`                  | Fungsi pemarkahan 16 faktor, `DEFAULT_WEIGHTS`, norma pool                                                |
+| `open-sse/services/autoCombo/taskFitness.ts`              | Carian kecergasan model × tugas                                                                           |
+| `open-sse/services/autoCombo/engine.ts`                   | Logik pemilihan, bandit, had bajet                                                                        |
+| `open-sse/services/autoCombo/selfHealing.ts`              | Pengecualian, probe, mod insiden                                                                          |
+| `open-sse/services/autoCombo/modePacks.ts`                | 6 profil pemberat (ship-fast, cost-saver, quality-first, offline-friendly, reliability-first, chaos-mode) |
+| `open-sse/services/autoCombo/autoPrefix.ts`               | Penghurai awalan `auto/` + 6 varian                                                                       |
+| `open-sse/services/autoCombo/virtualFactory.ts`           | Membina `AutoComboConfig` dalam memori daripada sambungan langsung                                        |
+| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Cangkuk ujian untuk memalsukan pendaftaran pembekal                                                       |
+| `src/shared/constants/routingStrategies.ts`               | `ROUTING_STRATEGY_VALUES` (22 strategi)                                                                   |
+| `src/sse/handlers/chat.ts`                                | Integrasi: pintasan awalan auto                                                                           |

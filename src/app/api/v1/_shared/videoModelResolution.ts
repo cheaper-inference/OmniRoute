@@ -1,6 +1,7 @@
 import { getAllCustomModels } from "@/lib/db/models";
 import { parseVideoModel } from "@omniroute/open-sse/config/videoRegistry.ts";
 import { getProviderCredentialsWithQuotaPreflight } from "@/sse/services/auth";
+import type { ConnectionMediaKind } from "@/shared/constants/serviceKinds";
 import { isAllRateLimitedCredentials } from "@/app/api/v1/_shared/rateLimit";
 import {
   keylessProviderRejection,
@@ -79,12 +80,19 @@ export function isVideoPromptOptional(parsed: { provider: string | null; model: 
  */
 export async function resolveLocalOverrideCredentials(
   provider: string,
-  allowedConnections: string[] | null = null
+  allowedConnections: string[] | null = null,
+  serviceKind?: ConnectionMediaKind
 ): Promise<{ credentials: Record<string, unknown> | null; rejection: Response | null }> {
   // GHSA-3w2r: a connection outside the caller key's scope is never used for
   // the override, and a connection-scoped key reaches the zero-configuration
   // default only when its allowlist admits keyless providers (chat's #9057).
-  const lookup = await getProviderCredentialsWithQuotaPreflight(provider, null, allowedConnections);
+  const lookup = await getProviderCredentialsWithQuotaPreflight(
+    provider,
+    null,
+    allowedConnections,
+    null,
+    { serviceKind }
+  );
   const rejection = await keylessProviderRejection(
     provider,
     allowedConnections,

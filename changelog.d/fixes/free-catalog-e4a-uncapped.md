@@ -1,0 +1,1 @@
+- **fix(sse):** List eight verified free API models across AnyAPI, EmpirioLabs, LLM.Kiwi and Mixlayer and refresh outdated free-access claims.

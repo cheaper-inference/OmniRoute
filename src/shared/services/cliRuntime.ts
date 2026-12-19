@@ -5,14 +5,21 @@ import path from "path";
 import { spawn } from "child_process";
 import { getHermesHome } from "@/lib/cli-helper/config-generator/hermesHome";
 import { getPiModelsPath } from "./piConfig";
-import { getCachedLoginShellPath, mergeShellPath } from "./loginShellPath";
+import { ensureLoginShellPath, getCachedLoginShellPath, mergeShellPath } from "./loginShellPath";
 import { withSettingsFallback } from "./cliInstallFallback";
 import { GROK_BUILD_RUNTIME_ENTRY, AMP_RUNTIME_ENTRY } from "./cliRuntimeGrokBuild";
+import { MISTRAL_VIBE_RUNTIME_ENTRY } from "./cliRuntimeMistralVibe";
+import { resolveMistralVibeConfigPath } from "./mistralVibeConfig";
 import { WHYCODES_RUNTIME_ENTRY } from "./cliRuntimeWhyCodes";
 import { isLocationTrusted, findKnownPathMatch } from "./cliRuntimeKnownPath";
 import { buildHealthcheckPath } from "./cliRuntimeHealthcheckPath";
 import { appendWindowsKnownBinPaths, mergeWindowsLookupPath } from "./cliRuntimeWindowsNode";
-import { getNpmGlobalPrefix } from "./cliRuntimeNpmPrefix";
+import { ensureNpmGlobalPrefix, getNpmGlobalPrefix } from "./cliRuntimeNpmPrefix";
+import {
+  findRunnableAlternate,
+  listPosixPathCandidates,
+  parseWhereCandidates,
+} from "./cliRuntimeFallthrough";
 import {
   describeContainerTarget,
   hasBindMountAt,
@@ -34,7 +41,9 @@ const CLI_TOOLS: Record<string, any> = {
     defaultCommand: "claude",
     envBinKey: "CLI_CLAUDE_BIN",
     requiresBinary: true,
-    healthcheckTimeoutMs: 4000,
+    // `claude --version` is a full Node CLI boot and takes ~5s warm on Windows,
+    // past the 4s default, which reported a working install as healthcheck_failed.
+    healthcheckTimeoutMs: 15000,
     paths: {
       settings: ".claude/settings.json",
       auth: [".claude/.credentials.json", ".config/claude/credentials.json"],
@@ -163,6 +172,17 @@ const CLI_TOOLS: Record<string, any> = {
       config: ".config/opencode/opencode.json",
     },
   },
+  omp: {
+    defaultCommand: "omp",
+    envBinKey: "CLI_OMP_BIN",
+    requiresBinary: true,
+    // Oh My Pi may take several seconds on cold start (mirrors opencode).
+    healthcheckTimeoutMs: 15000,
+    paths: {
+      models: ".omp/agent/models.yml",
+      settings: ".omp/agent/config.yml",
+    },
+  },
   hermes: {
     // Original / legacy simple Hermes entry (recovered from origin/main)
     defaultCommand: "hermes",
@@ -273,15 +293,6 @@ const CLI_TOOLS: Record<string, any> = {
       config: ".config/deepseek-tui/config.toml",
     },
   },
-  omp: {
-    defaultCommand: "omp",
-    envBinKey: "CLI_OMP_BIN",
-    requiresBinary: true,
-    healthcheckTimeoutMs: 8000,
-    paths: {
-      config: ".omp/agent/models.yml",
-    },
-  },
   letta: {
     defaultCommand: "letta",
     envBinKey: "CLI_LETTA_BIN",
@@ -349,6 +360,7 @@ const CLI_TOOLS: Record<string, any> = {
       authProfiles: "auth-profiles",
     },
   },
+  "mistral-vibe": MISTRAL_VIBE_RUNTIME_ENTRY,
   whycodes: WHYCODES_RUNTIME_ENTRY,
 };
 
@@ -666,6 +678,12 @@ export const getKnownToolPaths = (toolId: string): string[] => {
       ["omp.cmd", "omp"],
       ["omp.exe", "omp"],
     ],
+    "mistral-vibe": [
+      ["vibe.exe", "vibe"],
+      ["vibe.cmd", "vibe"],
+      ["vibe-acp.exe", "vibe-acp"],
+      ["vibe-acp.cmd", "vibe-acp"],
+    ],
   };
 
   const bins = toolBins[toolId] || [];
@@ -767,6 +785,9 @@ const getNvmNodePath = (): string | null => {
   return null;
 };
 
+export const ensureCliLookupPaths = () =>
+  Promise.all([ensureNpmGlobalPrefix(), ensureLoginShellPath()]);
+
 export const getLookupEnv = () => {
   const env = { ...process.env };
   const extraPaths = getExtraPaths();
@@ -774,7 +795,7 @@ export const getLookupEnv = () => {
 
   // #3321: on macOS GUI/Electron the inherited PATH is truncated (no Homebrew/nvm/volta),
   // so CLI detection and CLI spawns can't find tools the user actually has installed.
-  // Enrich with the login-shell PATH (cached, darwin-only, fail-safe → null elsewhere).
+  // Enrich with the cached login-shell PATH on macOS and Linux.
   const loginShellPath = getCachedLoginShellPath();
   const enrichedPath = loginShellPath ? mergeShellPath(basePath, loginShellPath) : basePath;
 
@@ -934,6 +955,7 @@ export const checkKnownPath = async (commandPath: string) => {
     //
     // #7753: also trust the pre-resolution `commandPath` itself, not just `realPath`
     // — see isLocationTrusted() in cliRuntimeKnownPath.ts for the rationale.
+    await ensureNpmGlobalPrefix();
     const isWithinExpected = await isLocationTrusted(
       commandPath,
       realPath,
@@ -1154,6 +1176,14 @@ export const getCliConfigPaths = (toolId: string) => {
     };
   }
 
+  if (toolId === "omp") {
+    const home = getCliConfigHome();
+    return {
+      models: path.join(home, ".omp", "agent", "models.yml"),
+      settings: path.join(home, ".omp", "agent", "config.yml"),
+    };
+  }
+
   // hermes-agent: honour HERMES_HOME env var instead of the generic CLI_CONFIG_HOME (#3628).
   if (toolId === "hermes-agent") {
     return {
@@ -1175,6 +1205,25 @@ export const getCliConfigPaths = (toolId: string) => {
   if (toolId === "pi") {
     return {
       config: getPiModelsPath(),
+    };
+  }
+
+  // qwen: Qwen Code reads its global dir from QWEN_HOME (absolute, or ~-prefixed), else ~/.qwen.
+  // A relative value resolves against the client's cwd, which is unknown here: use the default.
+  if (toolId === "qwen") {
+    const override = String(process.env.QWEN_HOME || "").trim();
+    const qwenDir = /^~([\\/]|$)/.test(override)
+      ? path.join(os.homedir(), override.slice(2))
+      : override;
+    if (path.isAbsolute(qwenDir)) {
+      return { settings: path.join(qwenDir, "settings.json"), env: path.join(qwenDir, ".env") };
+    }
+  }
+
+  // mistral-vibe: honours VIBE_HOME (default ~/.vibe) instead of CLI_CONFIG_HOME.
+  if (toolId === "mistral-vibe") {
+    return {
+      config: resolveMistralVibeConfigPath(),
     };
   }
 
@@ -1211,6 +1260,44 @@ export const getCliPrimaryConfigPath = (toolId: string) => {
   return firstKey ? paths[firstKey] : null;
 };
 
+const listAlternateCandidates = async (
+  command: string,
+  env: Record<string, string | undefined>
+): Promise<string[]> => {
+  if (command.includes("/") || command.includes("\\")) return [];
+  if (!isWindows()) return listPosixPathCandidates(command, env.PATH || "");
+  const located = await runProcess("where.exe", [command], {
+    env,
+    timeoutMs: 3000,
+    useShell: false,
+  });
+  return located.ok ? parseWhereCandidates(located.stdout, normalizeMsys2Path) : [];
+};
+
+// #20452: a stale shim must not hide a working binary later on PATH.
+const healthcheckWithFallthrough = async (
+  command: string | null | undefined,
+  commandPath: string | null | undefined,
+  env: Record<string, string | undefined>,
+  healthTimeout: number
+) => {
+  let healthcheck = await checkRunnable(commandPath || command || "", env, healthTimeout);
+  let resolvedPath = commandPath;
+  if (!healthcheck.runnable && command) {
+    const alt = await findRunnableAlternate(
+      await listAlternateCandidates(command, env),
+      commandPath ?? null,
+      isSafePath,
+      (candidate) => checkRunnable(candidate, env, healthTimeout)
+    );
+    if (alt) {
+      healthcheck = alt.healthcheck as typeof healthcheck;
+      resolvedPath = alt.commandPath;
+    }
+  }
+  return { healthcheck, resolvedPath };
+};
+
 export const getCliRuntimeStatus = async (toolId: string) => {
   toolId = normalizeCliToolId(toolId);
   const tool = CLI_TOOLS[toolId];
@@ -1227,6 +1314,7 @@ export const getCliRuntimeStatus = async (toolId: string) => {
     };
   }
 
+  await ensureCliLookupPaths();
   const env = getLookupEnv();
   const commands = resolveToolCommands(toolId);
   const requiresBinary = tool.requiresBinary !== false;
@@ -1273,8 +1361,9 @@ export const getCliRuntimeStatus = async (toolId: string) => {
     };
   }
 
-  const healthcheck = await checkRunnable(
-    located.commandPath || command || "", // located + executable ⇒ commandPath set
+  const { healthcheck, resolvedPath } = await healthcheckWithFallthrough(
+    command,
+    located.commandPath,
     env,
     Number(tool.healthcheckTimeoutMs || 4000)
   );
@@ -1283,7 +1372,7 @@ export const getCliRuntimeStatus = async (toolId: string) => {
     runnable: healthcheck.runnable,
     version: healthcheck.version,
     command,
-    commandPath: located.commandPath,
+    commandPath: resolvedPath,
     reason: healthcheck.reason,
     runtimeMode,
     requiresBinary,

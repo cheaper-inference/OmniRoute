@@ -14,9 +14,9 @@ Din il-paġna tiddokumenta l-lista integrata, il-fluss tas-sejbien, l-ambitu tie
 flimkien ma’ `open-sse/services/errorClassifier.ts` għall-klassi ta’ verifika mhux terminali
 (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) u għall-fergħa 403 li tużaha.
 
-## Kliem ewlieni integrat
+## Inkorporati keywords
 
-Dawn is-7 sottostrings japplikaw dejjem (mingħajr ma titqies id-differenza bejn ittri kbar u żgħar), irrispettivament minn kwalunkwe lista personalizzata:
+Dawn is-7 substrings dejjem japplikaw (insensittiv għall-każ), irrispettivament minn kwalunkwe lista tad-dwana:
 
 ```
 account_deactivated
@@ -28,73 +28,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> Din il-lista tevolvi hekk kif il-fornituri jbiddlu l-formulazzjonijiet tal-projbizzjoni tagħhom. Il-kopja
-> awtorevoli hija `ACCOUNT_DEACTIVATED_SIGNALS` f’`open-sse/services/accountFallback.ts`;
-> ikkunsidra l-blokka ta’ hawn fuq bħala stampa tal-mument.
+> Din il-lista tevolvi hekk kif il-fornituri jibdlu l-kliem tal-projbizzjoni tagħhom. Il-kopja awtorevoli hija `ACCOUNT_DEACTIVATED_SIGNALS` in `open-sse/services/accountFallback.ts`; ittratta l-blokk ta' hawn fuq bħala stampa.
 
-### Mhijiex projbizzjoni: talbiet ta’ verifika li l-operatur jista’ jaġixxi fuqhom
+### Mhux projbizzjoni: verifika azzjonabbli mill-operatur iqajjem
 
-`verify your account to continue` **kienet** fil-lista ta’ hawn fuq. Mhijiex sinjal ta’
-projbizzjoni u issa tinsab f’`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, li jikklassifikaha bħala
-`PROJECT_ROUTE_ERROR` li jista’ jiġi rkuprat minnu minflok ma jtemm il-konnessjoni b’mod permanenti.
+`verify your account to continue`** użati biex ikunu** fil-lista ta’ hawn fuq. Mhuwiex sinjal ta 'projbizzjoni u issa jgħix `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, li jikklassifika bħala `PROJECT_ROUTE_ERROR` rekuperabbli aktar milli jittermina l-konnessjoni.
 
-Google Cloud Code / Antigravity jirritornawha bħala `403 VALIDATION_REQUIRED`. Hija
-**tranżitorja u sseħħ fuq kontijiet f’saħħithom u bil-kwota kollha disponibbli** — kif imkejjel fuq
-skjerament attiv (2026-09-25, `proxy_logs`): konnessjoni waħda ta’ Antigravity irritornat 33 minn dawn
-l-iżbalji 403 fi żmien 10 minuti u baqgħet `active`, filwaqt li konnessjoni oħra tal-istess tip li kellha 100 % tal-
-kwota tagħha fis-17-il perjodu kollha ġiet ipprojbita b’mod permanenti minn każ **wieħed** biss. L-unika
-differenza kienet liema tentattiv inzerta ġie moqdi.
+Google Cloud Code / Antigravity lura bħala `403 VALIDATION_REQUIRED`. Huwa** temporanju u nirien fuq kontijiet b'saħħithom, b'kwota sħiħa** — imkejjel fuq skjerament live (2026-09-25, `proxy_logs`): konnessjoni Antigravity waħda rritornat 33 minn dawn l-403s fi żmien 10 minuti u baqgħet `active`, filwaqt li konnessjoni aħwa li kellha 100 % tal-kwota tagħha fuq is-17-il tieqa kollha kienet ipprojbita b'mod permanenti minn** waħdieni** wieħed. L-unika differenza kienet liema attentat inzerta li ġie moqdi.
 
-Id-distinzjoni hija importanti għaliex qbil terminali jkun `permanent: true` (perjodu ta’ stennija ta’ sena,
-u qatt ma jirkupra awtomatikament), filwaqt li l-operatur jista’ jneħħi talba ta’ verifika minn browser.
-Iż-żamma tal-frażi fil-lista tal-projbizzjonijiet kienet ukoll tagħmel il-fergħa 403 ta’ cloud-code li tista’
-tiġi rkuprata f’`classifyProviderError` inaċċessibbli għal din il-formulazzjoni, għaliex `accountDeactivated`
-jiġi evalwat l-ewwel — għalhekk l-irkupru tar-rotta tal-proġett miżjud għal Gemini Code Assist f’
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) u
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452) qatt ma seta’ jitħaddem.
+Id-distinzjoni hija importanti għaliex taqbila terminali hija `permanent: true` (tkessiħ ta' sena, qatt ma tirkupra awtomatikament), filwaqt li l-operatur ineħħi pront ta' verifika fil-browser. Iż-żamma tal-frażi fil-lista tal-projbizzjoni għamlet ukoll il-fergħa 403 tal-cloud-code li tista' tiġi rkuprata `classifyProviderError` ma tistax tintlaħaq għal dan il-kliem, minħabba li `accountDeactivated` huwa evalwat l-ewwel — u għalhekk l-irkupru tar-rotta tal-proġett miżjud għal Gemini Code Assist [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) u [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) qatt ma jista' jaħdem.
 
-Tliet tabelli tas-sinjali biswit xulxin, iżda **separati**, _mhumiex_ parti mill-identifikazzjoni tal-kliem ewlieni tal-projbizzjoni:
+Tliet biswit,** separati** it-tabelli tas-sinjali huma _mhux_ parti mill-iskoperta ta' kliem ewlieni pprojbit:
 
-- `CREDITS_EXHAUSTED_SIGNALS` — il-kreditu tal-kontijiet/il-kwota ġew eżawriti (`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → `credits_exhausted` terminali.
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **mhux terminali**; aġġornament tat-token jista’ jwassal għall-irkupru.
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **mhux terminali**; l-operatur irid
-  jerġa’ jivverifika l-kont għand il-fornitur. Tinsab f’`open-sse/services/errorClassifier.ts`
-  (it-tnejn l-oħra jinsabu f’`accountFallback.ts`). Ara t-taqsima ta’ hawn fuq.
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota eżawrit (`insufficient_quota`, `credit_balance_too_low`, `payment required`, …) → terminal `credits_exhausted`.
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** mhux terminali** ; token refresh jista' jirkupra.
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** mhux terminali** ; l-operatur irid jivverifika mill-ġdid il-kont upstream. Jgħix `open-sse/services/errorClassifier.ts` (it-tnejn l-oħra jgħixu `accountFallback.ts`). Ara t-taqsima hawn fuq.
 
-Nota: frażijiet tranżitorji komuni bħal **`rate limit`** / `429` jiġu ġestiti mill-mogħdija tal-
-limitu tar-rata / il-perjodu ta’ stennija tal-konnessjoni u **mhumiex** sinjali ta’ projbizzjoni.
+Nota: frażijiet temporanji komuni bħal**`rate limit`** / `429` huma ttrattati mill-mogħdija tar-rata-limitu / konnessjoni-cooldown u huma** le** sinjali ta' projbizzjoni.
 
-## Fluss tal-iskoperta
+## Fluss ta 'skoperta
 
 ```
-tweġiba ta’ żball upstream
-  → il-body jinbidel fi string + f’ittri żgħar
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [qbil ta’ substring]
-  → hemm qbil?
-      → testStatus tal-konnessjoni = "banned"      (permanenti — cooldown ta’ sena, qatt ma jirkupra awtomatikament)
-      → jekk is-setting `autoDisableBannedAccounts` ikun mixgħul u `autoDisableBannedScope`
-        jinkludi din il-konnessjoni (`all`, jew `subscription` għal OAuth/cookie/session)
-        → anki isActive = false. Iċ-ċwievet API mħallsa minn qabel jibqgħu attivi meta l-ambitu jkun
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
         `subscription`.
-      → il-konnessjoni tinqabeż waqt l-għażla tal-kont (statuses combo QUOTA_BLOCKING)
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- Il-qbil huwa tfittxija ta’ **substring mingħajr ma titqies il-kapitalizzazzjoni** fil-**body**
-  tat-tweġiba (`isAccountDeactivated`, `accountFallback.ts`).
-- It-terminalizzazzjoni permanenti `banned` tiskatta meta l-body ikun fih sinjal ta’ projbizzjoni fi **kwalunkwe
-  status HTTP** (permezz ta’ `markAccountUnavailable` → `checkFallbackError`). It-tikketta
-  aktar speċifika **`deactivated`** (`isActive=false` meta l-konnessjoni ma jkollhiex
-  ċwievet API żejda) tinkiteb mill-mogħdija inline ta’ `chatCore.ts` fuq **HTTP 401 / 403**
-  (ikklassifikata permezz ta’ `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Innota li
-  l-mogħdija `markAccountUnavailable()` tikteb status terminali _differenti_ —
-  **`expired`** — għall-istess sinjal `ACCOUNT_DEACTIVATED` (permezz ta’
-  `resolveTerminalConnectionStatus`), għalhekk l-istess projbizzjoni tista’ tidher jew bħala
-  `deactivated` jew bħala `expired`, skont liema mogħdija tkun ittrattat it-tweġiba. (Il-
-  kumment eqdem fil-kodiċi jgħid "meta body ta’ 401 ikun fih dawn l-strings" — dan
-  inaqqas mill-firxa tal-imġiba attwali.)
-- Konnessjoni `banned` tiġi eskluża mill-għażla kull fejn jiġu ffiltrati l-istatuses
-  terminali (`isTerminalConnectionStatus`, il-combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
+- Il-logħba hija a** substring insensittiv għall-każ** fittex fuq ir-rispons** korp** (`isAccountDeactivated`, `accountFallback.ts`).
+- It-terminalizzazzjoni permanenti `banned` tispara fuq korp ta 'sinjal ipprojbit fi kwalunkwe status HTTP** ħlief 408, 429 u 5xx** (status temporanju li jikkwota biss frażi ta' projbizzjoni mhuwiex projbizzjoni), permezz `markAccountUnavailable` → `checkFallbackError`. L-idjaq**`deactivated`** it-tikketta (`isActive=false` meta l-konnessjoni ma jkollha l-ebda ċwievet API żejda) hija miktuba mill-mogħdija `chatCore.ts` inline fuq**HTTP 401 / 403** (klassifikati permezz `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Innota l-passaġġ `markAccountUnavailable()` jikteb status terminali _differenti_ —**`expired`** — għall-istess sinjal `ACCOUNT_DEACTIVATED` (permezz `resolveTerminalConnectionStatus`), għalhekk l-istess projbizzjoni tista' tispiċċa jew `deactivated` jew `expired` skont liema mogħdija ttrattat ir-rispons. (Il-kumment tal-kodiċi antik jgħid "meta korp 401 ikun fih dawn il-kordi" — li jissottovaluta l-imġieba attwali.)
+- Konnessjoni `banned` hija eskluża mill-għażla kull fejn l-istatus tat-terminal huma ffiltrati (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
 ## Ambitu — liema fornituri jiġu skennjati
 
