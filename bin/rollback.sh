@@ -2,23 +2,23 @@
 # bin/rollback.sh — roll OmniRoute back to a previous release to mitigate a bad
 # deploy. Part of the deploy-rollback incident-recovery flow.
 #
-# Methods (auto-detected; override with --method):
-#   • npm    — `npm install -g omniroute@<version>` and, if PM2 manages it,
-#              `pm2 restart omniroute`. This is how the VPS deploy runs.
-#   • docker — re-tag the local image omniroute:<version> to omniroute:prod and
-#              recreate the prod service from docker-compose.prod.yml. (That
-#              compose builds the `prod` tag locally rather than pulling a
-#              registry tag, so the versioned image must already exist locally.)
-# With no <version>, targets the highest published release strictly below the
-# current package.json version.
+# The v2 breaker-key boundary supports a guarded downgrade to the adjacent
+# previous stable 3.8 release, not a direct swap on a migrated database.
+# npm requires one managed PM2 instance and an explicit DATA_DIR; Docker
+# requires the production Compose service and its existing named volume.
 set -euo pipefail
 SCRIPT_NAME="rollback"
+# shellcheck source=bin/_ops-common.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_ops-common.sh"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 usage() {
   cat <<'EOF'
-Usage: bin/rollback.sh [<version>] [--method npm|docker] [--yes|-y] [-h|--help]
+Usage: bin/rollback.sh [<version>] [--method npm|docker] [--data-dir <path>] [--yes]
+
+Supports the adjacent previous stable release across the connection-breaker migration.
+For npm, --data-dir must match the single managed PM2 instance's absolute DATA_DIR.
+Docker uses the verified production Compose service and data volume.
 
 Rolls OmniRoute back to <version> (e.g. 3.8.35 or v3.8.35). With no version,
 picks the highest published release below the current package.json version.
@@ -28,9 +28,11 @@ EOF
 
 VERSION=""
 METHOD=""
+ROLLBACK_DATA_DIR=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --yes | -y) ASSUME_YES=1; shift ;;
+    --data-dir) ROLLBACK_DATA_DIR="${2:?--data-dir needs a path}"; shift 2 ;;
     --method) METHOD="${2:?--method needs npm|docker}"; shift 2 ;;
     -h | --help) usage; exit 0 ;;
     -*) ops_die "unknown argument: $1 (see --help)" ;;
@@ -74,29 +76,16 @@ if [ -z "$VERSION" ]; then
   [ -n "$VERSION" ] || ops_die "could not resolve the previous published version — pass <version> explicitly"
 fi
 
+[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || ops_die "target must be a stable version"
 ops_log "target: omniroute@$VERSION via $METHOD"
 ops_confirm "Roll OmniRoute back to $VERSION via $METHOD?" || ops_die "aborted"
 
+ops_require_cmd node
+# shellcheck source=bin/_breaker-rollback.sh
+source "$REPO_ROOT/bin/_breaker-rollback.sh"
 case "$METHOD" in
-  npm)
-    ops_require_cmd npm
-    npm install -g "omniroute@$VERSION"
-    if command -v pm2 >/dev/null 2>&1 && pm2 jlist 2>/dev/null | grep -q '"name":"omniroute"'; then
-      pm2 restart omniroute --update-env
-      ops_log "pm2 restarted omniroute"
-    else
-      ops_log "installed omniroute@$VERSION — restart the service to apply (no PM2 'omniroute' process found)"
-    fi
-    ;;
-  docker)
-    ops_require_cmd docker
-    if ! docker image inspect "omniroute:$VERSION" >/dev/null 2>&1; then
-      ops_die "local image omniroute:$VERSION not found — build it from the $VERSION checkout first (this compose builds the 'prod' tag, it does not pull a registry tag)"
-    fi
-    docker tag "omniroute:$VERSION" omniroute:prod
-    docker compose -f "$REPO_ROOT/docker-compose.prod.yml" up -d --no-build
-    ops_log "recreated prod service from omniroute:$VERSION"
-    ;;
+  npm) rollback_npm ;;
+  docker) rollback_docker ;;
   *) ops_die "unknown method: $METHOD (use npm or docker)" ;;
 esac
 ops_log "rollback to $VERSION complete"
