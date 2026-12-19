@@ -1900,6 +1900,14 @@
       "sourceUrl": "https://docs.flex.ai/inference-api/quickstart",
       "checkedAt": "2026-12-09",
       "checkedExcerpt": "Pick a text model from the catalog. The examples below use Llama-3.3-70B-Instruct-FP8, and call the US endpoint, https://api.flex.ai/v1."
+    },
+    {
+      "providerId": "nodehelix",
+      "addedOn": "2026-12-19",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://nodehelix.io/api/v1/openapi.json",
+      "checkedAt": "2026-12-19",
+      "checkedExcerpt": "Public surface of the NodeHelix AI Gateway. Chat follows the OpenAI Chat Completions format, so OpenAI client libraries work by changing the base URL and the API key."
     }
   ],
   "contributorPending": [
@@ -12049,6 +12057,518 @@
           "source": "listing-api",
           "sourceUrl": "https://api.flex.ai/v1/models",
           "checkedAt": "2026-12-09"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "nodehelix": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/api/v1/openapi.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/api/v1/openapi.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash-economy",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash-economy",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash-economy",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash-economy",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-pro",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-pro",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-pro",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-pro",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-flash",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-flash",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4-flash",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.4",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.4",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.4",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.4",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.2",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.2",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.2",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.2",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.1-turbo",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.1-turbo",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.1-turbo",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.1-turbo",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-pro",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-pro",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-pro",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-pro",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-lite",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-lite",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-lite",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-lite",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-mini",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-mini",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-mini",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-mini",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-code",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://nodehelix.io/api/v1/models",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-code",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-code",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "seed-2.0-code",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nodehelix.io/pricing.json",
+          "checkedAt": "2026-12-19"
         }
       ],
       "historicalGaps": []
