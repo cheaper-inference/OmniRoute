@@ -25,7 +25,7 @@
         "labeledAt": "2026-12-19T17:50:47Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-19T17:52:00.953Z",
     "attempts": 0,
     "bisect": null,
@@ -38,7 +38,8 @@
         "author": "PGSCOM",
         "labeledAt": "2026-12-19T17:41:29Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -125,26 +126,6 @@
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T23:29:42.277Z",
-      "type": "batch-started",
-      "batchId": "b478",
-      "prs": [
-        23058,
-        23218,
-        20417
-      ],
-      "sha": "8828f87d054753e41274540a495637fbb09fc6c3",
-      "detail": "3 PR(s) on 9286e6615951; window 8; stacked on b477, compared with d0944d7f5914",
-      "labeledAt": {
-        "20417": "2026-12-17T23:15:15Z",
-        "23058": "2026-12-17T22:42:32Z",
-        "23218": "2026-12-17T22:42:37Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50183214124"
-    },
     {
       "at": "2026-12-17T23:30:06.370Z",
       "type": "checks-red",
@@ -3264,9 +3245,20 @@
       ],
       "sha": "ece17ddfefcd9eb8a676e0ccd7d6d2414be3b161",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50521528981"
+    },
+    {
+      "at": "2026-12-19T18:16:41.834Z",
+      "type": "checks-green",
+      "batchId": "b530",
+      "prs": [
+        20537,
+        21413
+      ],
+      "sha": "bc44ce827dbfbd669e5e3509f76814792d976706",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50522400655"
     }
   ],
-  "updatedAt": "2026-12-19T18:15:15.546Z",
+  "updatedAt": "2026-12-19T18:16:59.553Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3277,5 +3269,9 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-19T18:15:12.156Z"
+  "lastFullReadAt": "2026-12-19T18:15:12.156Z",
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-19T18:16:59.553Z"
+  }
 }
