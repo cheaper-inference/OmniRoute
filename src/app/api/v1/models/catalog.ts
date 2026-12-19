@@ -943,8 +943,8 @@ async function prepareCatalogBuild(
     const syncedVision =
       typeof synced?.attachment === "boolean"
         ? synced.attachment
-        : syncedInputModalities.length > 0 || syncedOutputModalities.length > 0
-          ? [...syncedInputModalities, ...syncedOutputModalities].some((entry) =>
+        : syncedInputModalities.length > 0
+          ? syncedInputModalities.some((entry) =>
               // eslint-disable-next-line no-restricted-syntax -- technical string check, not a user-text search
               entry.toLowerCase().includes("image")
             )
