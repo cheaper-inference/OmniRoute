@@ -308,11 +308,12 @@ function buildCatalogCacheKey(
   const hideNoThink = catalogSettings?.hideNoThinkVariants ? "1" : "0";
   const page = catalogPageCacheKey(parseCatalogPage(request));
   const options = catalogOptionSuffix(catalogSettings);
+  const generated = url.searchParams.get("includeGenerated") === "true" ? "|generated" : "";
   // Launch session (`olx_` bearer, catalogLaunchView.ts): keyed on its PARENT credential, so
   // every session of a parent reuses the parent's build; the view suffix ("" without a view)
   // separates a session whose view narrows it. Null for every other bearer.
   const { auth, launchView } = catalogCacheKeyIdentity(apiKey, launch);
-  return `${prefix}|${isCodex}|${auth}|${configuredOnly}|${hideAuto}|${hideNoThink}|${page}${options}${launchView}`;
+  return `${prefix}|${isCodex}|${auth}|${configuredOnly}|${hideAuto}|${hideNoThink}|${page}${options}${generated}${launchView}`;
 }
 
 /** Append a suffix only for an enabled catalog option. */

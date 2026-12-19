@@ -17,13 +17,14 @@ process.env.API_KEY_SECRET = "synthetic-catalog-hidden-effort-18726";
 process.env.CATALOG_BUILD_TIMEOUT_MS = "120000";
 
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
-const { createProviderConnection, createProviderNode } =
+const { createProviderConnection, createProviderNode, deleteProviderConnection } =
   await import("../../src/lib/db/providers.ts");
 const { replaceSyncedAvailableModelsForConnection, setModelIsHidden } =
   await import("../../src/lib/db/models.ts");
 const { updateSettings } = await import("../../src/lib/db/settings.ts");
 const { invalidateModelCatalogCache } = await import("../../src/lib/db/readCache.ts");
 const modelsRoute = await import("../../src/app/api/v1/models/route.ts");
+const { createApiKey, resetApiKeyState } = await import("../../src/lib/db/apiKeys.ts");
 const { applyCatalogPostFilters, syntheticVariantListingIds } =
   await import("../../src/app/api/v1/models/catalogResponse.ts");
 const { removeFeatureFlagOverride, setFeatureFlagOverride } =
@@ -32,6 +33,7 @@ const { setFunctionalGatewayProviderSetting } =
   await import("../../src/lib/db/functionalGatewayMirrors.ts");
 
 test.after(() => {
+  resetApiKeyState();
   resetDbInstance();
   fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
@@ -82,6 +84,120 @@ test("post-filter without a hidden predicate still lists every variant", async (
     { connections: [], prefixMode: "dual", aliasToProviderId: {}, hideNoThinkVariants: true }
   );
   assert.ok(out.some((m) => m.id === "cmd/claude-opus-4-7-low"));
+});
+
+test("includeGenerated marks only retained synthesized Claude and synced effort rows", async () => {
+  const base = [
+    { id: "cmd/claude-opus-4-7", owned_by: "command-code", type: "chat" },
+    { id: "cmd/claude-opus-4-7-low", owned_by: "command-code", type: "chat" },
+    {
+      id: "myp/my-model",
+      owned_by: "myp",
+      type: "chat",
+      capabilities: { effort_tiers: ["low", "medium", "high"] },
+    },
+    { id: "myp/my-model-low", owned_by: "myp", type: "chat" },
+  ];
+  const context = {
+    connections: [],
+    prefixMode: "dual",
+    aliasToProviderId: {},
+    hideNoThinkVariants: true,
+    isSyntheticVariantHidden: (model: Record<string, unknown>) => model.id === "myp/my-model-high",
+    authorizeSyntheticModel: (model: Record<string, unknown>) =>
+      model.id !== "cmd/claude-opus-4-7-high",
+  };
+  const plain = await applyCatalogPostFilters(
+    new Request("http://localhost/v1/models"),
+    base,
+    context
+  );
+  const labeled = await applyCatalogPostFilters(
+    new Request("http://localhost/v1/models?includeGenerated=true"),
+    base,
+    context
+  );
+
+  assert.deepEqual(
+    labeled.map(({ id }) => id),
+    plain.map(({ id }) => id)
+  );
+  assert.ok(plain.every((model) => !Object.hasOwn(model, "omniroute_generated")));
+  const withLabel = new Map(labeled.map((model) => [model.id, model.omniroute_generated]));
+  assert.equal(withLabel.get("cmd/claude-opus-4-7-medium"), "effort_variant");
+  assert.equal(withLabel.get("myp/my-model-medium"), "effort_variant");
+  for (const id of ["cmd/claude-opus-4-7", "cmd/claude-opus-4-7-low", "myp/my-model-low"]) {
+    assert.ok(withLabel.has(id), id);
+    assert.equal(withLabel.get(id), undefined, id);
+  }
+  assert.equal(withLabel.has("myp/my-model-high"), false, "operator-hidden");
+  assert.equal(withLabel.has("cmd/claude-opus-4-7-high"), false, "denied by key");
+});
+
+test("includeGenerated GET preserves authorized catalog rows and labels the serialized variants", async () => {
+  const originalFetch = globalThis.fetch;
+  let connectionId: string | undefined;
+  globalThis.fetch = async () => {
+    throw new Error("catalog fixture has no outbound network");
+  };
+  try {
+    const connection = await createProviderConnection({
+      provider: "command-code",
+      authType: "apikey",
+      name: "generated marker fixture",
+      apiKey: "synthetic-command-code-generated-marker",
+      isActive: true,
+      testStatus: "active",
+    });
+    connectionId = connection.id;
+    await replaceSyncedAvailableModelsForConnection("command-code", connection.id, [
+      {
+        id: "claude-opus-4-7",
+        name: "Claude Opus fixture",
+        source: "imported",
+        supportedThinkingEfforts: ["low", "medium", "high"],
+      },
+    ]);
+    const key = await createApiKey("generated marker fixture", "generated-marker-machine");
+    setModelIsHidden("command-code", "claude-opus-4-7-low", true);
+    invalidateModelCatalogCache();
+
+    const read = async (query = "") => {
+      const response = await modelsRoute.GET(
+        new Request(`http://localhost/v1/models${query}`, {
+          headers: { authorization: `Bearer ${key.key}` },
+        })
+      );
+      assert.equal(response.status, 200, await response.clone().text());
+      const body: { data: Array<{ id: string; omniroute_generated?: string }> } =
+        await response.json();
+      return body.data;
+    };
+    const plain = await read();
+    const labeled = await read("?includeGenerated=true");
+    assert.deepEqual(
+      labeled.map(({ id }) => id),
+      plain.map(({ id }) => id)
+    );
+    assert.ok(
+      labeled.some(
+        (row) =>
+          row.id.endsWith("/claude-opus-4-7-high") && row.omniroute_generated === "effort_variant"
+      )
+    );
+    assert.ok(
+      labeled.some(
+        (row) => row.id.endsWith("/claude-opus-4-7") && !Object.hasOwn(row, "omniroute_generated")
+      )
+    );
+    assert.ok(labeled.every((row) => !row.id.endsWith("/claude-opus-4-7-low")));
+    assert.ok(plain.every((row) => !Object.hasOwn(row, "omniroute_generated")));
+    assert.ok((await read()).every((row) => !Object.hasOwn(row, "omniroute_generated")));
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (connectionId) await deleteProviderConnection(connectionId);
+    setModelIsHidden("command-code", "claude-opus-4-7-low", false);
+  }
 });
 
 test("a real claude/ row is not read as a discovery mirror", () => {

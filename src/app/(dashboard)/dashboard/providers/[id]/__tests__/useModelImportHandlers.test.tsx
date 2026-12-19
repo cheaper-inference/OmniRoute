@@ -425,6 +425,35 @@ describe("useModelImportHandlers — import through the model sync", () => {
     expect(progress.status).toBe("providerPublishesNoModelList");
   });
 
+  it("explains skipped policy rows instead of claiming all upstream models were imported", async () => {
+    const hook = renderHook(buildParams({ connections: [conn("cn-1", true)] }));
+    vi.mocked(fetch).mockResolvedValue(
+      Response.json({
+        ok: true,
+        source: "api",
+        addedModelIds: [],
+        removedModelIds: [],
+        discoveryReconciliation: {
+          providerModelCount: 5,
+          discoveredModelCount: 2,
+          excludedByPolicy: { "batch-api": 2, "unsupported-api-surface": 1 },
+          unusableModelCount: 0,
+          excludedModelIds: ["not-for-the-normal-dialog"],
+        },
+      })
+    );
+
+    await act(async () => {
+      await hook.get().handleImportModels();
+    });
+    const progress = hook.get().importProgress;
+    expect(progress.status).toBe("modelDiscoveryExcludedHeadline");
+    expect(progress.logs).toContain("modelDiscoverySummary");
+    expect(progress.logs).toContain("modelDiscoveryBatchExcluded");
+    expect(progress.logs).toContain("modelDiscoveryUnsupportedSurface");
+    expect(progress.logs.join(" ")).not.toContain("not-for-the-normal-dialog");
+  });
+
   it("ends a free-only import whose provider lists no free model with that message", async () => {
     const hook = renderHook(buildParams({ connections: [conn("c-1", true)] }));
     vi.mocked(fetch).mockResolvedValue(
