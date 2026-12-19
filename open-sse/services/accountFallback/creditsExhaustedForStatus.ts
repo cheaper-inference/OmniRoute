@@ -34,6 +34,12 @@ const MESSAGE_ONLY_CREDIT_PROVIDERS_BY_STATUS = new Map<number, Set<string>>([
   [403, new Set(["friendliai"])],
 ]);
 
+// "payment required" is not a free-text signal: anywhere else it is easy to echo
+// (a field or model id). On a 402 it is the status's own wording, so there it still
+// counts, as it did when it sat in CREDITS_EXHAUSTED_SIGNALS.
+const PAYMENT_REQUIRED_402_SIGNAL = "payment required";
+const CREDIT_SIGNALS_402 = [...CREDITS_EXHAUSTED_SIGNALS, PAYMENT_REQUIRED_402_SIGNAL];
+
 const CREDIT_ERROR_CODES = new Set([
   "insufficient_user_quota",
   "insufficient_quota",
@@ -142,7 +148,7 @@ export function quotaTextSignalCountsForStatus(
  * engine and terminal-status resolution. `structured` is what the caller holds
  * apart from the text: the upstream's error code, its parsed error body, or
  * checkFallbackError's structuredError. On every status but 402 the text signal
- * needs an anchor (see the header).
+ * needs an anchor (see the header); on 402 "payment required" also counts.
  */
 export function isCreditsExhaustedForStatus(
   status: number,
@@ -151,7 +157,7 @@ export function isCreditsExhaustedForStatus(
   structured?: unknown
 ): boolean {
   const text = String(errorText || "");
+  if (status === 402) return isCreditsExhaustedWithSharedWallet(text, CREDIT_SIGNALS_402);
   if (!isCreditsExhaustedWithSharedWallet(text, CREDITS_EXHAUSTED_SIGNALS)) return false;
-  if (status === 402) return true;
   return isAnchoredCreditSignal(status, provider, text, structured);
 }

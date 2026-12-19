@@ -16,6 +16,7 @@ const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-credit-te
 process.env.DATA_DIR = TEST_DATA_DIR;
 
 const core = await import("../../src/lib/db/core.ts");
+const { COOLDOWN_MS } = await import("../../open-sse/config/constants.ts");
 const { checkFallbackError, CREDITS_EXHAUSTED_SIGNALS } =
   await import("../../open-sse/services/accountFallback.ts");
 const { classifyProviderError, PROVIDER_ERROR_TYPES } =
@@ -130,17 +131,24 @@ test("402 keeps the plain text match: the status is the upstream's billing verdi
   }
 });
 
-test("402 Payment Required still parks through its status alone", () => {
-  const text = JSON.stringify({ error: { message: "Payment Required" } });
-  const v = verdicts(402, text);
-  assert.equal(v.classified, PROVIDER_ERROR_TYPES.QUOTA_EXHAUSTED);
-  // Same as any bare 402: a quota fallback, and the status parks the connection.
-  const result = checkFallbackError(402, text, 0, MODEL, PROVIDER);
-  assert.equal(result.shouldFallback, true);
-  assert.equal(result.reason, "quota_exhausted");
-  assert.equal(v.park, true);
-  assert.equal(v.terminal, "credits_exhausted");
-});
+for (const [label, text] of [
+  ["JSON body", JSON.stringify({ error: { message: "Payment Required" } })],
+  ["text body", "Payment Required"],
+] as const) {
+  test(`402 Payment Required (${label}) keeps the credits verdict and its cooldown`, () => {
+    // "payment required" only counts on a 402, where it is the status's own wording.
+    assert.equal(isCreditsExhaustedForStatus(402, PROVIDER, text), true);
+    const result = checkFallbackError(402, text, 0, MODEL, PROVIDER);
+    assert.equal(result.shouldFallback, true);
+    assert.equal(result.reason, "quota_exhausted");
+    assert.equal(result.creditsExhausted, true);
+    assert.equal(result.cooldownMs, COOLDOWN_MS.paymentRequired);
+    const v = verdicts(402, text);
+    assert.equal(v.classified, PROVIDER_ERROR_TYPES.QUOTA_EXHAUSTED);
+    assert.equal(v.park, true);
+    assert.equal(v.terminal, "credits_exhausted");
+  });
+}
 
 test('"payment required" is no longer a free-text credit signal', () => {
   assert.equal(CREDITS_EXHAUSTED_SIGNALS.includes("payment required"), false);
