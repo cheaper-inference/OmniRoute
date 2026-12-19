@@ -163,6 +163,43 @@ export function parseSystemOneChoiceResponse(body: unknown): SystemOneChoiceResu
   };
 }
 
+function normalizeCriteria(criteriaEntries: [string, unknown][]): Record<string, string | null> {
+  const criteria: Record<string, string | null> = {};
+  for (const [key, value] of criteriaEntries) {
+    criteria[key.trim()] =
+      typeof value === "string"
+        ? value
+        : value === null || value === undefined
+          ? null
+          : String(value);
+  }
+
+  return criteria;
+}
+
+function resolveChoiceOptions(options: EvaluateSystemOneChoiceOptions) {
+  const rawState = typeof options.state === "string" ? options.state : "";
+  const state =
+    rawState.length > TYPESAFE_MAX_STATE_CHARS
+      ? rawState.slice(0, TYPESAFE_MAX_STATE_CHARS)
+      : rawState;
+  const instructions =
+    typeof options.instructions === "string" && options.instructions.trim().length > 0
+      ? options.instructions.trim()
+      : DEFAULT_INSTRUCTIONS;
+  const model =
+    typeof options.model === "string" && options.model.trim().length > 0
+      ? options.model.trim()
+      : TYPESAFE_DEFAULT_MODEL;
+  const timeoutMs =
+    typeof options.timeoutMs === "number" &&
+    Number.isFinite(options.timeoutMs) &&
+    options.timeoutMs > 0
+      ? options.timeoutMs
+      : TYPESAFE_SYSTEM_ONE_TIMEOUT_MS;
+  return { state, instructions, model, timeoutMs };
+}
+
 /**
  * Ask System One (Jev) to pick one option from `criteria`.
  *
@@ -190,35 +227,8 @@ export async function evaluateSystemOneChoice(
     );
   }
 
-  const criteria: Record<string, string | null> = {};
-  for (const [key, value] of criteriaEntries) {
-    criteria[key.trim()] =
-      typeof value === "string"
-        ? value
-        : value === null || value === undefined
-          ? null
-          : String(value);
-  }
-
-  const rawState = typeof options.state === "string" ? options.state : "";
-  const state =
-    rawState.length > TYPESAFE_MAX_STATE_CHARS
-      ? rawState.slice(0, TYPESAFE_MAX_STATE_CHARS)
-      : rawState;
-  const instructions =
-    typeof options.instructions === "string" && options.instructions.trim().length > 0
-      ? options.instructions.trim()
-      : DEFAULT_INSTRUCTIONS;
-  const model =
-    typeof options.model === "string" && options.model.trim().length > 0
-      ? options.model.trim()
-      : TYPESAFE_DEFAULT_MODEL;
-  const timeoutMs =
-    typeof options.timeoutMs === "number" &&
-    Number.isFinite(options.timeoutMs) &&
-    options.timeoutMs > 0
-      ? options.timeoutMs
-      : TYPESAFE_SYSTEM_ONE_TIMEOUT_MS;
+  const criteria = normalizeCriteria(criteriaEntries);
+  const { state, instructions, model, timeoutMs } = resolveChoiceOptions(options);
   const baseUrl = (options.baseUrl || TYPESAFE_SYSTEM_ONE_BASE_URL).replace(/\/+$/, "");
 
   if (options.signal?.aborted) {
