@@ -3,13 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b540",
+    "batchId": "b541",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b540-330ff6f92079",
-    "candidateSha": "330ff6f9207983a3db62dc0c25a9dcf52c7b67cb",
-    "baseSha": "a3e510290daeb1a85182e521adbefe8fc278dc8a",
-    "treeSha": "ed8abb811a44e0d239c88b7b1289537e30f985b7",
+    "candidateRef": "omni-queue/release-v3.8.56/b541-e4dd77c36261",
+    "candidateSha": "e4dd77c36261b7f8f985a1369577f813cc8e6b46",
+    "baseSha": "330ff6f9207983a3db62dc0c25a9dcf52c7b67cb",
+    "treeSha": "8fabe5ae2f315b60a134c977ac244176d42fa86c",
     "prs": [
+      {
+        "n": 22484,
+        "head": "593a29f36ff86a4953527df546376971d531916a",
+        "title": "fix(pii): prevent email regex ReDoS and add @ fast-path in sanitizePII",
+        "author": "Ardem2025",
+        "labeledAt": "2026-12-19T22:19:31Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-19T22:28:11.874Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "a3e510290daeb1a85182e521adbefe8fc278dc8a",
+    "chainPrs": [
       {
         "n": 20308,
         "head": "153497b85de5722060c2e37e9c6352ddf00f2f9a",
@@ -17,26 +31,16 @@
         "author": "JxnLexn",
         "labeledAt": "2026-12-19T21:45:25Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-19T21:52:06.878Z",
-    "attempts": 0,
-    "bisect": null,
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.56/b540-330ff6f92079",
-      "requestedAt": "2026-12-19T22:13:56.215Z",
-      "afterMs": 1797718403000,
-      "runIds": [
-        50544306377
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Unit Tests (15/16)"
-      ]
-    },
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "330ff6f9207983a3db62dc0c25a9dcf52c7b67cb",
+      "ref": "omni-queue/release-v3.8.56/b540-330ff6f92079",
+      "status": "green",
+      "startedAt": "2026-12-19T21:52:06.878Z",
+      "signatures": []
+    },
     {
       "baseSha": "a3e510290daeb1a85182e521adbefe8fc278dc8a",
       "ref": "omni-queue/release-v3.8.56/b539-a3e510290dae",
@@ -99,13 +103,6 @@
       "status": "green",
       "startedAt": "2026-12-19T19:19:25.166Z",
       "signatures": []
-    },
-    {
-      "baseSha": "bc44ce827dbfbd669e5e3509f76814792d976706",
-      "ref": "omni-queue/release-v3.8.56/b530-bc44ce827dbf",
-      "status": "green",
-      "startedAt": "2026-12-19T17:52:00.953Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -114,44 +111,13 @@
   "counters": {
     "batchSeq": 541,
     "ciRuns": 421,
-    "landedPrs": 984,
-    "landedBatches": 374,
+    "landedPrs": 985,
+    "landedBatches": 375,
     "redBatches": 47,
     "bisections": 11,
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-18T02:18:03.123Z",
-      "type": "checks-green",
-      "batchId": "b488",
-      "prs": [
-        21478,
-        22793,
-        22834,
-        22838,
-        23246,
-        23243
-      ],
-      "sha": "a2a550985ed84e214c3389f0e87b4ec482e0e290",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50208203983"
-    },
-    {
-      "at": "2026-12-18T02:18:44.530Z",
-      "type": "land-blessed",
-      "batchId": "b488",
-      "prs": [
-        21478,
-        22793,
-        22834,
-        22838,
-        23246,
-        23243
-      ],
-      "sha": "a2a550985ed84e214c3389f0e87b4ec482e0e290",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50208203983"
-    },
     {
       "at": "2026-12-18T02:18:47.537Z",
       "type": "landed",
@@ -3146,9 +3112,30 @@
         "Unit Tests"
       ],
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50548245578"
+    },
+    {
+      "at": "2026-12-19T22:32:11.780Z",
+      "type": "land-blessed",
+      "batchId": "b540",
+      "prs": [
+        20308
+      ],
+      "sha": "330ff6f9207983a3db62dc0c25a9dcf52c7b67cb",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50548245578"
+    },
+    {
+      "at": "2026-12-19T22:32:15.488Z",
+      "type": "landed",
+      "batchId": "b540",
+      "prs": [
+        20308
+      ],
+      "sha": "330ff6f9207983a3db62dc0c25a9dcf52c7b67cb",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50548245578"
     }
   ],
-  "updatedAt": "2026-12-19T22:32:09.722Z",
+  "updatedAt": "2026-12-19T22:32:26.765Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3159,39 +3146,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-19T22:27:36.612Z",
-  "stack": [
-    {
-      "batchId": "b541",
-      "candidateRef": "omni-queue/release-v3.8.56/b541-e4dd77c36261",
-      "candidateSha": "e4dd77c36261b7f8f985a1369577f813cc8e6b46",
-      "baseSha": "330ff6f9207983a3db62dc0c25a9dcf52c7b67cb",
-      "compareSha": "a3e510290daeb1a85182e521adbefe8fc278dc8a",
-      "treeSha": "8fabe5ae2f315b60a134c977ac244176d42fa86c",
-      "prs": [
-        {
-          "n": 22484,
-          "head": "593a29f36ff86a4953527df546376971d531916a",
-          "title": "fix(pii): prevent email regex ReDoS and add @ fast-path in sanitizePII",
-          "author": "Ardem2025",
-          "labeledAt": "2026-12-19T22:19:31Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 20308,
-          "head": "153497b85de5722060c2e37e9c6352ddf00f2f9a",
-          "title": "fix(routing): retain discovered Claude versions across refresh failures",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-19T21:45:25Z"
-        }
-      ],
-      "startedAt": "2026-12-19T22:28:11.874Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-19T22:32:09.722Z"
-  }
+  "lastFullReadAt": "2026-12-19T22:32:22.489Z"
 }
