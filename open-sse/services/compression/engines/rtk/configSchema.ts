@@ -92,6 +92,17 @@ export const RTK_SCHEMA: EngineConfigField[] = [
 
 export function validateRtkEngineConfig(config: Record<string, unknown>): EngineValidationResult {
   const errors: string[] = [];
+
+  function checkNumericLimits(keys: string[], minimum: 0 | 1): void {
+    const requirement = minimum === 0 ? "non-negative" : "positive";
+    for (const key of keys) {
+      const value = config[key];
+      if (value !== undefined && (typeof value !== "number" || value < minimum)) {
+        errors.push(`${key} must be a ${requirement} number`);
+      }
+    }
+  }
+
   if (
     config.intensity !== undefined &&
     config.intensity !== "minimal" &&
@@ -110,16 +121,11 @@ export function validateRtkEngineConfig(config: Record<string, unknown>): Engine
       errors.push(`${key} must be a boolean`);
     }
   }
-  for (const key of ["maxLinesPerResult", "maxCharsPerResult", "deduplicateThreshold"]) {
-    if (config[key] !== undefined && (typeof config[key] !== "number" || config[key] < 0)) {
-      errors.push(`${key} must be a non-negative number`);
+  checkNumericLimits(["maxLinesPerResult", "maxCharsPerResult", "deduplicateThreshold"], 0);
+  for (const key of ["enabledFilters", "disabledFilters"]) {
+    if (config[key] !== undefined && !Array.isArray(config[key])) {
+      errors.push(`${key} must be an array`);
     }
-  }
-  if (config.enabledFilters !== undefined && !Array.isArray(config.enabledFilters)) {
-    errors.push("enabledFilters must be an array");
-  }
-  if (config.disabledFilters !== undefined && !Array.isArray(config.disabledFilters)) {
-    errors.push("disabledFilters must be an array");
   }
   if (
     config.rawOutputRetention !== undefined &&
@@ -129,10 +135,6 @@ export function validateRtkEngineConfig(config: Record<string, unknown>): Engine
   ) {
     errors.push("rawOutputRetention must be never, failures, or always");
   }
-  for (const key of ["rawOutputMaxFiles", "rawOutputMaxAgeDays"]) {
-    if (config[key] !== undefined && (typeof config[key] !== "number" || config[key] < 1)) {
-      errors.push(`${key} must be a positive number`);
-    }
-  }
+  checkNumericLimits(["rawOutputMaxFiles", "rawOutputMaxAgeDays"], 1);
   return { valid: errors.length === 0, errors };
 }
