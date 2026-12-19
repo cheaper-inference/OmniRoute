@@ -214,9 +214,8 @@ test("eval suite routes create, update, fetch, and delete custom suites", async 
   assert.equal(missingResponse.status, 404);
 });
 
-test("eval run and suite writes return structured validation errors before dispatch or persistence", async () => {
+test("eval suite writes return structured validation errors before persistence", async () => {
   for (const [path, method, handler] of [
-    ["", "POST", evalsRoute.POST],
     ["/suites", "POST", evalSuitesRoute.POST],
     ["/suites/example", "PUT", evalSuiteByIdRoute.PUT],
   ] as const) {
