@@ -4,15 +4,14 @@
  */
 
 import { getQuotaCache } from "@/domain/quotaCache";
+import type { QuotaInfo } from "@/domain/quotaCacheState";
 import { formatQuotaWindowLabel } from "../quotaWindowLabel.ts";
 
 export type QuotaSkipTarget = {
   provider?: string;
   model?: string;
   modelStr?: string;
-  // `string | null`, not `string | undefined`: ResolvedComboTarget carries null for an
-  // unpinned target, and this module only reads the field. Line 29 already narrows with
-  // `typeof === "string"`, so null costs nothing here (TS2345 under typecheck:core).
+  // Unpinned targets carry null.
   connectionId?: string | null;
 };
 
@@ -24,44 +23,46 @@ export type QuotaSkipExclusion = {
 
 const EXHAUSTED_USED_PERCENT = 99;
 
+function nonEmptyString(value: unknown): string | undefined {
+  return typeof value === "string" && value.length > 0 ? value : undefined;
+}
+
+function exhaustedWindowReason(key: string, quota: QuotaInfo, connPrefix: string): string | null {
+  const remaining = quota.remainingPercentage;
+  if (typeof remaining !== "number" || !Number.isFinite(remaining)) return null;
+  const used = Math.max(0, Math.min(100, 100 - remaining));
+  if (used < EXHAUSTED_USED_PERCENT) return null;
+
+  const label = formatQuotaWindowLabel({
+    key,
+    displayName: quota.displayName,
+    windowSeconds: quota.windowSeconds,
+  });
+  return `quota:${label} ${Math.round(used)}% conn:${connPrefix}`;
+}
+
 export function collectQuotaWindowExclusions(targets: QuotaSkipTarget[]): QuotaSkipExclusion[] {
   const seen = new Set<string>();
   const out: QuotaSkipExclusion[] = [];
 
   for (const target of targets) {
-    const connectionId = typeof target.connectionId === "string" ? target.connectionId : "";
+    const connectionId = nonEmptyString(target.connectionId);
     if (!connectionId) continue;
     const entry = getQuotaCache(connectionId);
     if (!entry?.quotas) continue;
 
-    const provider =
-      typeof target.provider === "string" && target.provider ? target.provider : "unknown";
-    const model =
-      (typeof target.modelStr === "string" && target.modelStr) ||
-      (typeof target.model === "string" && target.model) ||
-      undefined;
+    const provider = nonEmptyString(target.provider) ?? "unknown";
+    const model = nonEmptyString(target.modelStr) ?? nonEmptyString(target.model);
+    const identity = model ? { provider, model } : { provider };
     const connPrefix = connectionId.slice(0, 8);
 
     for (const [key, quota] of Object.entries(entry.quotas)) {
-      const remaining = quota.remainingPercentage;
-      if (typeof remaining !== "number" || !Number.isFinite(remaining)) continue;
-      const used = Math.max(0, Math.min(100, 100 - remaining));
-      if (used < EXHAUSTED_USED_PERCENT) continue;
-
-      const label = formatQuotaWindowLabel({
-        key,
-        displayName: quota.displayName,
-        windowSeconds: quota.windowSeconds,
-      });
-      const reason = `quota:${label} ${Math.round(used)}% conn:${connPrefix}`;
+      const reason = exhaustedWindowReason(key, quota, connPrefix);
+      if (reason === null) continue;
       const dedupe = `${provider}|${model ?? ""}|${reason}`;
       if (seen.has(dedupe)) continue;
       seen.add(dedupe);
-      out.push({
-        provider,
-        ...(model ? { model } : {}),
-        reason,
-      });
+      out.push({ ...identity, reason });
     }
   }
 
