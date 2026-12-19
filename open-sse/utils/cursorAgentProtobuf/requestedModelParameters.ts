@@ -62,8 +62,8 @@ function fallbackEffortParameterId(
   effort: string
 ): (typeof CURSOR_EFFORT_PARAMETER_IDS)[number] | null {
   const isGrok = id.startsWith("grok-") || id.startsWith("cursor-grok-");
-  const isClaude = ["claude-opus-", "claude-sonnet-", "claude-fable-"].some((prefix) =>
-    id.startsWith(prefix)
+  const isClaude = ["claude-opus-", "claude-sonnet-", "claude-fable-", "claude-haiku-5-5"].some(
+    (prefix) => id.startsWith(prefix)
   );
   const isGpt = id.startsWith("gpt-5.");
   // Opt-in (CURSOR_GROK_47_DROP_MAX_EFFORT): Grok 4.7 exposes exactly GROK_47_EFFORTS (no "max");

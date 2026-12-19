@@ -5,11 +5,17 @@ import UsageAnalytics from "@/shared/components/UsageAnalytics";
 // The token cards are rendered by UsageAnalytics directly. Stub the other dashboard widgets.
 vi.mock("@/shared/components/analytics", async (importOriginal) => {
   const widgets = await importOriginal<typeof import("@/shared/components/analytics")>();
-  return Object.fromEntries(Object.keys(widgets).map((name) => [name, () => null]));
+  return {
+    ...Object.fromEntries(Object.keys(widgets).map((name) => [name, () => null])),
+    RequestCountByProviderDateTable: widgets.RequestCountByProviderDateTable,
+  };
 });
 
 function analyticsResponse(promptTokens: number) {
-  return Response.json({ summary: { promptTokens, completionTokens: 10, totalRequests: 1 } });
+  return Response.json({
+    summary: { promptTokens, completionTokens: 10, totalRequests: 1 },
+    providerDailyUsage: [],
+  });
 }
 
 function totalTokensCard() {
@@ -122,6 +128,72 @@ it("keeps the last total visible during a failed refresh and updates after recov
   expect(totalTokensCard().getByLabelText("160")).toBeTruthy();
 });
 
+it("keeps filters usable on cold load and never labels an old report as a new range", async () => {
+  const initial = Promise.withResolvers<Response>();
+  const next = Promise.withResolvers<Response>();
+  const fetchAnalytics = vi
+    .fn<typeof fetch>()
+    .mockReturnValueOnce(initial.promise)
+    .mockReturnValueOnce(next.promise);
+  vi.stubGlobal("fetch", fetchAnalytics);
+
+  render(<UsageAnalytics />);
+  await advanceClock(0);
+  expect(screen.getByRole("button", { name: "7D" })).toBeTruthy();
+  expect(screen.queryByRole("group", { name: "Total Tokens" })).toBeNull();
+
+  await act(async () => initial.resolve(analyticsResponse(100)));
+  expect(totalTokensCard().getByLabelText("110")).toBeTruthy();
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "7D" }));
+  });
+  await advanceClock(0);
+  expect(screen.queryByRole("group", { name: "Total Tokens" })).toBeNull();
+  expect(screen.getByRole("button", { name: "7D" })).toBeTruthy();
+  await act(async () => next.resolve(analyticsResponse(200)));
+  expect(totalTokensCard().getByLabelText("210")).toBeTruthy();
+  expect(fetchAnalytics).toHaveBeenCalledTimes(2);
+});
+
+it("preserves the independent provider-date selection while a new report loads", async () => {
+  const next = Promise.withResolvers<Response>();
+  const fetchMock = vi.fn(async (url: string) => {
+    if (url.includes("requests-by-provider-date")) {
+      return Response.json({
+        rows: [
+          {
+            date: "2026-10-20",
+            provider: "openai",
+            requests: 12,
+            promptTokens: 10,
+            completionTokens: 5,
+            totalTokens: 15,
+          },
+        ],
+      });
+    }
+    return url.includes("range=7d") ? next.promise : analyticsResponse(100);
+  });
+  vi.stubGlobal("fetch", fetchMock);
+
+  render(<UsageAnalytics />);
+  await advanceClock(0);
+  fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2026-10-20" } });
+  await advanceClock(0);
+  expect(screen.getByText("openai")).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: "7D" }));
+  await advanceClock(0);
+  expect(screen.queryByRole("group", { name: "Total Tokens" })).toBeNull();
+  await act(async () => next.resolve(analyticsResponse(200)));
+
+  expect((screen.getByLabelText("Date") as HTMLInputElement).value).toBe("2026-10-20");
+  expect(screen.getByText("openai")).toBeTruthy();
+  expect(
+    fetchMock.mock.calls.filter(([url]) => url.includes("requests-by-provider-date"))
+  ).toHaveLength(1);
+});
+
 it("shows a first read that runs out of time and recovers on the next poll", async () => {
   const stalled = (_url: RequestInfo | URL, init?: RequestInit) =>
     new Promise<Response>((_resolve, reject) => {
@@ -142,7 +214,6 @@ it("shows a first read that runs out of time and recovers on the next poll", asy
 
   await advanceClock(30_000);
   expect(fetchAnalytics.mock.calls[0][1]?.signal?.aborted).toBe(true);
-  // The skeleton gives way to the error card instead of waiting on the retry.
   expect(screen.getByText(/Error Short/)).toBeTruthy();
 
   await advanceClock(30_000);
