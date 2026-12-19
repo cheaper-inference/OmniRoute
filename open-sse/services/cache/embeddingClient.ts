@@ -25,21 +25,22 @@ export type EmbeddingGenerator = (
   }
 ) => Promise<EmbeddingResult | null>;
 
+function extractPartText(part: unknown): string | null {
+  if (typeof part === "string") return part;
+  if (!part || typeof part !== "object") return null;
+  const item = part as Record<string, unknown>;
+  if (typeof item.text === "string") return item.text;
+  if (item.type === "text" && typeof item.content === "string") return item.content;
+  return null;
+}
+
 function extractTextFromContent(content: unknown): string {
   if (typeof content === "string") return content.trim();
   if (Array.isArray(content)) {
     const parts: string[] = [];
     for (const part of content) {
-      if (typeof part === "string") {
-        parts.push(part);
-      } else if (part && typeof part === "object") {
-        const item = part as Record<string, unknown>;
-        if (typeof item.text === "string") {
-          parts.push(item.text);
-        } else if (item.type === "text" && typeof item.content === "string") {
-          parts.push(item.content);
-        }
-      }
+      const text = extractPartText(part);
+      if (text !== null) parts.push(text);
     }
     return parts.join(" ").trim();
   }
