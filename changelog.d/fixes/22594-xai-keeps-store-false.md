@@ -1,0 +1,1 @@
+- **fix(xai):** a client-sent `store: false` is now forwarded to xAI (`xai`, `xai-oauth`) instead of being removed, so zero-data-retention teams keep their opt-out. `store: true` and other values are still dropped, and every other provider is unchanged. ([#22594](https://github.com/cheaper-inference/OmniRoute/pull/22594))

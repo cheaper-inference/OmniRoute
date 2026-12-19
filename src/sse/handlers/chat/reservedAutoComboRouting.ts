@@ -2,6 +2,7 @@ import { getImageModelEntry, isImageOnlyModel } from "@omniroute/open-sse/config
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { isReservedComboName } from "@/lib/combos/autoNames";
 import { getComboByName } from "@/lib/db/combos";
+import { getCachedComboByName } from "@/lib/db/readCache";
 import { getRequestedModelEndpointMismatch } from "@/lib/providerModels/modelEndpointGuard";
 import type { ReasoningRuleDecision } from "@/lib/reasoningRouting/policy";
 import { validateResolvedAutoComboAccess, type ApiKeyMetadata } from "@/shared/utils/apiKeyPolicy";
@@ -18,6 +19,24 @@ export async function isChatImageOnlyModel(model: string): Promise<boolean> {
 
 export function getChatEndpointMismatch(model: string) {
   return isReservedComboName(model) ? null : getRequestedModelEndpointMismatch(model, "chat");
+}
+
+/**
+ * A stored combo with no chat models (an embeddings-only combo, #22406) does not serve chat.
+ * getComboForModel() skips it as "no combo", which would let a same-named provider model answer
+ * instead, so the chat path rejects it like an inactive combo.
+ */
+async function rejectChatlessStoredCombo(
+  storedCombo: unknown,
+  modelStr: string,
+  autoRouting: AutoRoutingState
+) {
+  if (storedCombo || autoRouting.isAutoRouting || isReservedComboName(modelStr)) return null;
+  const exact = await getCachedComboByName(modelStr);
+  const stored =
+    exact ?? (modelStr.startsWith("combo/") ? await getCachedComboByName(modelStr.slice(6)) : null);
+  if (!stored || (Array.isArray(stored.models) && stored.models.length > 0)) return null;
+  return errorResponse(400, "Routing combo has no chat models");
 }
 
 export async function resolveChatCombo(
@@ -38,6 +57,8 @@ export async function resolveChatCombo(
   if (storedCombo && (storedCombo as { isActive?: unknown }).isActive === false) {
     return errorResponse(400, "Routing combo is inactive");
   }
+  const chatlessRejection = await rejectChatlessStoredCombo(storedCombo, modelStr, autoRouting);
+  if (chatlessRejection) return chatlessRejection;
 
   const combo = await createVirtualAutoCombo(autoRouting, storedCombo, apiKeyInfo?.id);
   if (combo instanceof Response) return combo;

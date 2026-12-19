@@ -2435,6 +2435,8 @@
     "inputTokens": "የግቤት ቶከኖች",
     "outputTokens": "የውጤት ቶከኖች",
     "estCost": "የተገመተ ወጪ",
+    "costSplit": "ሪፖርት የተደረገ {reported} · ግምት {estimated}",
+    "costSplitUnverified": "ሪፖርት የተደረገ {reported} · ግምት {estimated} · ያልተረጋገጠ {unknown}",
     "infraTitle": "መሠረተ ልማት",
     "usedInPeriodTitle": "በዚህ ጊዜ ውስጥ ጥቅም ላይ ይውላል",
     "usedInPeriodHint": "በተመረጠው ጊዜ ውስጥ ቢያንስ አንድ ጥያቄን የያዙ መለያዎች፣ አቅራቢዎች፣ API ቁልፎች እና ሞዴሎች። ያለ ትራፊክ ግንኙነቶች እና ቁልፎች አይቆጠሩም.",
@@ -3185,6 +3187,7 @@
     "videoDescription": "AnimateDiff፣ Stable Video Diffusion፣ ComfyUI ወይም SD WebUIን በመጠቀም ቪዲዮዎችን ይፍጠሩ።",
     "musicDescription": "Stable Audio Open ወይም MusicGen ን በComfyUI በኩል በመጠቀም ሙዚቃ ይቀናብሩ።",
     "kinds": {
+      "llm": "LLM",
       "embedding": "ኢምቤዲንግ",
       "image": "ምስል",
       "imageToText": "ምስል ወደ ጽሑፍ",
@@ -3429,6 +3432,38 @@
     "compareEmptyDescription": "ውጤቶች ከምላሽ ጊዜ፣ ወጪ እና የURL መደራረብ ጋር ጎን ለጎን ይታያሉ"
   },
   "cliTools": {
+    "ompRoleDefault": "ነባሪ",
+    "ompRoleDefaultDesc": "ለእያንዳንዱ የኦምፕ ውይይት እና የወኪል መዞር ዋና ሞዴል",
+    "ompRoleSmol": "ፈጣን (ስሞል)",
+    "ompRoleSmolDesc": "ፈጣን ሥራ: የ sonic subgent, prewalk, የክህሎት መግለጫዎች; ውድቀትን መፈጸም",
+    "ompRoleSlow": "ማሰብ (ቀርፋፋ)",
+    "ompRoleSlowDesc": "ጥልቅ የማመዛዘን ሞዴል (omp --slow / --model ቀርፋፋ)",
+    "ompRolePlan": "አርክቴክት (እቅድ)",
+    "ompRolePlanDesc": "እቅድ እና አርክቴክቸር (omp --plan / እቅድ ሁነታ)",
+    "ompRoleVision": "ራዕይ",
+    "ompRoleVisionDesc": "ገባሪ ሞዴል ጽሑፍ-ብቻ ሲሆን የተያያዙ ምስሎችን ይገልጻል",
+    "ompRoleTask": "ንዑስ ተግባር (ተግባር)",
+    "ompRoleTaskDesc": "በተግባር መሣሪያው የተፈለፈሉ አጠቃላይ ዓላማ ንዑስ ወኪሎች",
+    "ompRoleAdvisor": "አማካሪ",
+    "ompRoleAdvisorDesc": "እያንዳንዱን ተራ የሚገመግም እና ማስታወሻዎችን የሚያስገባ አማካሪ የሩጫ ጊዜ",
+    "ompRoleCommit": "ቁርጠኝነት",
+    "ompRoleCommitDesc": "omp መፈጸም መልእክት ማመንጨት (ወደ smol ይመለሳል)",
+    "ompRoleTiny": "ጥቃቅን",
+    "ompRoleTinyDesc": "የክፍለ ጊዜ ርዕሶች እና የበስተጀርባ ምደባ (ለመፈፀም ተመልሶ ይወድቃል፣ ከዚያ smol)",
+    "ompRoleMemory": "ማህደረ ትውስታ",
+    "ompRoleMemoryDesc": "የበስተጀርባ ማህደረ ትውስታ ተግባራት (የኦምፕ ማህደረ ትውስታ ሚና)",
+    "ompUnset": "አልተዘጋጀም (omp fallback)",
+    "ompOnDisk": "በዲስክ ላይ",
+    "ompPending": "በመጠባበቅ ላይ",
+    "ompVerified": "በዲስክ ላይ የተረጋገጠ",
+    "ompApply": "ወደ ኦህ ፓይ ያመልክቱ",
+    "ompConfirmApply": "{count} ሚና ለውጥ(ዎች) ወደ {path} ይፃፉ? በጊዜ ማህተም የተያዘ ምትኬ ተቀምጧል።",
+    "ompSavedVerified": "ወደ {path} ተቀምጧል እና በዲስክ ላይ የተረጋገጠ ({count} ሚና(ዎች) ተቀይሯል። አዲስ የኦምፕ ክፍለ ጊዜዎች አዲሶቹን ሞዴሎች ይጠቀማሉ።",
+    "ompSavedUnverified": "ወደ {path} ተቀምጧል፣ ነገር ግን ተነባቢው — ጋር አልተዛመደም ፋይሉን አረጋግጥ።",
+    "ompRolesWillUpdate": "{count} ሚና(ዎች) ይዘምናል።",
+    "ompNoModels": "ምንም የሚመረጡት ምንም ንቁ OmniRoute ሞዴሎች የሉም። መጀመሪያ አቅራቢን ያገናኙ።",
+    "ompNotInstalled": "Oh My Pi ውቅር {path} ላይ አልተገኘም።",
+    "ompSaveDescription": "ሁሉን አቀፍ አቅራቢውን ለ ~/ ይጽፋል።omp/agent/models.yml እና OmniRoute-ባለቤትነት ያለው modelRoles ብቻ በ ~/ ውስጥ።omp/agent/config.yml (በጊዜ ማህተም የተደረገባቸው መጠባበቂያዎች ይቀመጣሉ፤ ሊተነተን የማይችል ፋይል በጭራሽ አይጻፍም)። በሌሎች አቅራቢዎች ላይ የሚጠቁሙ ሚናዎች ሳይነኩ ይቀራሉ። የፕሮጀክት የራሱ .omp/config.yml አሁንም በዚያ ፕሮጀክት ውስጥ ያሉትን ይሽራል።",
     "title": "የCLI መሣሪያዎች",
     "classifierCompatTitle": "የራስ-ሰር ፈቃድ መድቢያ ተኳኋኝነት",
     "classifierCompatDescription": "ተለዋጭ መስመሮች ተዘግተው እንዳይከሽፉ፣ የClaude Code <code>--permission-mode auto</code> የደህንነት መድቢያን በሰው ሠራሽ የፍቀድ ምላሽ ይለፉት። በነባሪ ጠፍቷል።",
@@ -3447,6 +3482,8 @@
     "ccOnboardingCopied": "ተቀድቷል",
     "ccOnboardingKeyPlaceholder": "'<your OmniRoute API key>'",
     "ccOnboardingWindowNote": "Claude Code ለማያውቀው ማንኛውም የሞዴል መለያ የ200K የአውድ መስኮት እንዳለው ይገምታል። የተለየ እውነተኛ መስኮት ላለው ሞዴል፣ ራስ-ሰር ማጠቃለል በጣም ቀድሞ እንዳይጀምር CLAUDE_CODE_AUTO_COMPACT_WINDOW ከእሱ በታች ያክሉ።",
+    "ccOnboardingWindowLabel": "በራስ-የታመቀ መስኮት (ቶከኖች፣ አማራጭ)",
+    "ccOnboardingWindowInvalid": "ሙሉ ቁጥር ከ0 በላይ አስገባ ወይም መስኩን ባዶ ተወው።",
     "failedSave": "ማስቀመጥ አልተሳካም",
     "profileSyncTitle": "የCLI መገለጫ ራስ-ሰር ማመሳሰል",
     "profileSyncDescription": "የአቅራቢ ሞዴሎች ከተመሳሰሉ በኋላ፣ ከቀጥታው ካታሎግ የCLI መሣሪያ መገለጫዎችን በራስ-ሰር እንደገና ይፍጠሩ። በነባሪ ጠፍቷል — የሚጻፉት የመገለጫ ፋይሎች ብቻ ናቸው፤ ንቁው/ነባሪው ውቅር ፈጽሞ አይቀየርም።",
@@ -3651,6 +3688,7 @@
       "hermes": "ለፈጣን ተግባራት ቀላል የተርሚናል-ተወላጅ AI ረዳት ሲፈልጉ ይጠቀሙ።",
       "hermes-agent": "የHermes Agent (by Nousresearch) ነባሪ፣ ውክልና፣ ምስላዊ እና ረዳት ሞዴሎችን በOmniRoute በኩል ማስተላለፍ ሲፈልጉ ይጠቀሙ።",
       "whycodes": "WhyCodesን በOmniRoute ላይ የተጠቆመ ሁለገብ ራስ-ገዝ CLI ወኪል (TUI፣ የተሰየሙ ወኪሎች፣ ማህደረ ትውስታ፣ swarm) አድርገው ሲፈልጉ ይጠቀሙ።",
+      "mistral-vibe": "Mistral Vibe CLI (`vibe` / `vibe-acp`) በ OmniRoute's local endpoint እንዲተላለፍ ሲፈልጉ ይጠቀሙ።",
       "custom": "ለብጁ የመሣሪያ ትግበራዎች ወይም አጠቃላይ OpenAI-ተኳኋኝ ውቅሮች ይጠቀሙ።"
     },
     "toolDescriptions": {
@@ -3693,9 +3731,18 @@
       "agent-deck": "Agent Deck የብዙ ወኪሎች አስተባባሪ",
       "5dive": "5dive — በራስ አገልጋይ ላይ የሚስተናገድ የኮድ ወኪሎች ስብስብ፤ አንድ የማንነት ማረጋገጫ መገለጫ ሁሉንም ወደ OmniRoute ያመራል",
       "whycodes": "WhyCodes ራስ-ገዝ ወኪል CLI ከOpenAI ጋር ተኳሃኝ base URL ያለው",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp ኮድ ወኪል — ብጁ አቅራቢ በ ~/ በኩል።vibe/config.toml",
       "zed": "Zed የኮድ አርታዒ — አብሮ የተሰራ ወኪል በOpenAI-ተኳሃኝ አቅራቢ በኩል"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x፡ አቅራቢውን በራሱ ትእዛዝ ያዘጋጁ",
+            "desc": "Cline CLI 3.x አቅራቢውን በ data/settings/providers.json ያቆያል (በነባሪ በ ~/.ክሊን)። ሲጀመር providers.json ገና ለሌላቸው አቅራቢዎች ብቻ የድሮውን globalState.json እና secrets.json ያስመጣል፣ስለዚህ ከላይ ያሉት መቼቶች የሚጠቀመውን አቅራቢ ላይቀይሩት ይችላሉ። አቅራቢውን በ Cline በራሱ ፋይል ለማቀናበር ይህን ትዕዛዝ አንድ ጊዜ ያሂዱ። OMNIROUTE_API_KEY ወደ የእርስዎ OmniRoute API ቁልፍ ያቀናብሩ እና MODEL_ID ከ OmniRoute በሞዴል መታወቂያ ይተኩ።"
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "ይህን ባህሪ ለመጠቀም Cursor Pro መለያ ያስፈልጋል።",
@@ -3772,6 +3819,36 @@
           "1": "መሠረታዊ URLን ወደ OmniRoute endpointዎ ያዘጋጁ።"
         }
       },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Oh My Pi ን ጫን",
+            "desc": "በ curl ጫን፡ curl -fsSL https://omp.sh/install | sh (ወይም በ bun: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API ቁልፍ"
+          },
+          "3": {
+            "title": "OmniRoute አዋቅር",
+            "desc": "አሂድ: omniroute setup-omp — ሁሉን አቀፍ አቅራቢውን ወደ ~/ ይጽፋል።omp/agent/models.yml እና ሞዴል ሚናዎች ወደ ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "ሞዴል ይምረጡ"
+          },
+          "5": {
+            "title": "ማዋቀርን ያረጋግጡ",
+            "desc": "Oh My Pi ከ OmniRoute የተገኙትን ሞዴሎች ይዘርዝሩ፡ omp ሞዴሎች ሁሉን አቀፍ"
+          },
+          "6": {
+            "title": "ሩጡ"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi ብጁ OpenAI-ተኳሃኝ አቅራቢዎችን ከ ~/ ያነባል።omp/agent/models.yml. OmniRoute እራሱን እንደ አቅራቢ ያክላል በራስ-ግኝት — ሞዴሎች በ omp's/model menu ውስጥ በራስ-ሰር ይታያሉ።",
+          "1": "መንገዶችን አዋቅር ~/.omp/agent/models.yml (አቅራቢዎች) እና ~/.omp/agent/config.yml (ሞዴል ሚናዎች)",
+          "2": "omp's /model picker mirrors OmniRoute's /v1/ሞዴሎች አንድ ለአንድ (ኮምቦስ እና image/free-tier ካታሎጎች ተካትተዋል)። በ `omp models find PATTERN` ጠባብ ወይም ፒን ሚናዎች በ `omniroute setup-omp --role ROLE=MODEL_ID`."
+        }
+      },
       "kiro": {
         "steps": {
           "1": {
@@ -3791,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro የAmazon መለያ ያስፈልገዋል።"
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Crush ን ጫን",
+            "desc": "ጠመቃ መጫን charmbracelet/tap/crush, ወይም npm ጫን -g @charmland/crush"
+          },
+          "2": {
+            "title": "API ቁልፍ",
+            "desc": "ቁልፉን እንደ OMNIROUTE_API_KEY ወደ ውጪ ላክ። የአቅራቢው ብሎክ እንደ $OMNIROUTE_API_KEY ይጠቅሳል፣ ስለዚህ ቁልፉ ከ crush.json ውጭ ይቆያል።"
+          },
+          "3": {
+            "title": "ቤዝ URL",
+            "desc": "Openai-compat አቅራቢው ይህንን URL በ/v1 ይጠቀማል።"
+          },
+          "4": {
+            "title": "አቅራቢውን ይፃፉ",
+            "desc": "ሁሉን አቀፍ ማዋቀር-መጨፍለቅ ያሂዱ። omniroute የሚባል የ openai-compat አቅራቢን ወደ ~/ ያክላል።config/crush/crush.json እና የቀረውን ፋይል ያቆያል. ከዚያ መፍጨት ይጀምሩ እና የ OmniRoute ሞዴል ይምረጡ።"
+          }
+        },
+        "notes": {
+          "0": "የ Crush አይነት አንትሮፖኒክ (ወይም መልእክቶች) አቅራቢው /v1/መልእክቶችን ወደ ቤዝ_url ይጨመራል፣ ስለዚህ OmniRoute ስርወ URL ያለ/v1 ይስጡት። በ/v1 የሚያልቅ ቤዝ_ዩአርኤል የCrush ጥያቄን/v1/v1/messages ያደርጋል፣ይህም OmniRoute የሚያገለግል ነው። ማዋቀር-ክራሽ የሚጽፈው openai-compat አቅራቢ /v1."
         }
       },
       "windsurf": {
@@ -3971,6 +4071,9 @@
     "useDefaultKey": "የOmniRoute ድምፅ ቁልፍ ይጠቀሙ",
     "mainModelAria": "ዋና ሞዴል",
     "manualConfigTitle": "Grok Build የራስ-ሰር ኮንፊግ",
+    "mistralVibeInstallHint": "Direct Apply በዚህ ኮምፒውተር ላይ Mistral Vibe CLI (`vibe` / `vibe-acp`) ያስፈልገዋል። በእጅ ማዋቀር እንዳለ ይቆያል።",
+    "mistralVibeManualConfigTitle": "Mistral Vibe በእጅ ማዋቀር",
+    "mistralVibeApiKeyMissing": "config.toml በ OmniRoute ላይ ይጠቁማል፣ ነገር ግን {envPath} ምንም OMNIROUTE_API_KEY የለውም፣ ስለዚህ CLI ማረጋገጥ አይችልም። ምትኬ config.toml ብቻ ነው የሚይዘው፣ በጭራሽ ቁልፉ የለም። ቁልፉን እንደገና ለመጻፍ ተግብር የሚለውን ጠቅ ያድርጉ።",
     "removeMapping": "ማዛመዱን አስወግድ"
   },
   "modelCatalog": {
@@ -5651,7 +5754,11 @@
       "cleanupSuccess": "{count} ነጥብ(ቦች) ተወግደዋል",
       "cleanupFailed": "ማጽዳት አልተሳካም",
       "hostLabel": "አስተናጋጅ",
-      "collectionLabel": "ስብስብ"
+      "collectionLabel": "ስብስብ",
+      "searchTestRequired": "ከማንቃትዎ በፊት የተሳካ የፍለጋ ሙከራ ያሂዱ። የመክተት ሞዴል እና የስብስብ መጠንን ያረጋግጣል.",
+      "collectionCompatible": "ስብስብ ከ <strong>{vectorSize}</strong>-dimension vectors ጋር ተኳሃኝ ነው። የተዋቀረው ሞዴል ተመሳሳይ መጠን ማምረት አለበት.",
+      "collectionVectorName": "የቬክተር ስም: {vectorName}.",
+      "collectionMissing": "ስብስቡ እስካሁን የለም። የተረጋገጠውን ሞዴል በመጠቀም በመጀመሪያው ጽሁፍ ላይ ይፈጠራል."
     },
     "rerank": {
       "enableLabel": "ዳግም ደረጃ ማስያዝን አንቃ",
@@ -6577,6 +6684,8 @@
     "modelsNoLongerListed": "{count, plural, one {# ሞዴል ከእንግዲህ በአቅራቢው ዝርዝር ውስጥ የለም} other {# ሞዴሎች ከእንግዲህ በአቅራቢው ዝርዝር ውስጥ የሉም}}",
     "noNewModelsToImport": "የሚገቡ አዲስ ሞዴሎች የሉም — ሁሉም ሞዴሎች አስቀድመው በመዝገቡ ወይም በብጁ ሞዴሎች ዝርዝር ውስጥ ይገኛሉ",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "በቀጥታ ካታሎግ ውስጥ የለም።",
+    "liveCatalogMissingHint": "የአቅራቢው የቀጥታ ሞዴል ዝርዝር ከአሁን በኋላ ይህን ሞዴል አያካትትም፣ ስለዚህ ለእሱ የሚቀርቡ ጥያቄዎች ውድቅ ናቸው።",
     "discoveryDegradedStatus": "የሞዴል ግኝት አልተሳካም {time}",
     "skippingExistingModels": "{count} ነባር ሞዴሎችን በመዝለል ላይ",
     "autoSync": "ራስ-ሰር ማመሳሰል",
@@ -6778,6 +6887,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "ብጁ ሞዴሎች",
     "customModelsHint": "በነባሪው ዝርዝር ውስጥ የሌሉ የሞዴል IDዎችን ያክሉ። እነዚህ ለማዘዋወር ዝግጁ ይሆናሉ።",
+    "discoveredModel": "ተገኝቷል",
+    "discoveredModelHint": "ከአቅራቢው ሞዴል ዝርዝር የመጣ እንጂ በእርስዎ የተተየበ አይደለም።",
     "normalizeToolCallIdLabel": "የመሣሪያ ጥሪ IDዎችን ወደ 9 ቁምፊዎች መደበኛ አድርግ (ለምሳሌ Mistral)",
     "preserveDeveloperRoleLabel": "የOpenAI Responses የገንቢ ሚናን አቆይ (ወደ system አትቀይር)",
     "compatAdjustmentsTitle": "ተኳሃኝነት",
@@ -6927,6 +7038,7 @@
     "check": "ፈትሽ",
     "valid": "ትክክለኛ",
     "invalid": "ልክ ያልሆነ",
+    "localOnly": "የአካባቢ ብቻ",
     "creating": "በመፍጠር ላይ...",
     "validationChecksAnthropicCompatible": "ማረጋገጫው የAPI ቁልፉን በማረጋገጥ {provider}ን ይፈትሻል።",
     "validationChecksOpenAiCompatible": "ማረጋገጫው በመሠረታዊ URLዎ ላይ ባለው /models በኩል {provider}ን ይፈትሻል።",
@@ -6962,6 +7074,43 @@
     "exportClaudeAuthFile": "የማረጋገጫ መረጃውን ወደ ውጭ ላክ",
     "importClaudeAuth": "የማረጋገጫ መረጃውን አስመጣ",
     "importAgyAuth": "የማረጋገጫ መረጃውን አስመጣ",
+    "importMistralVibeAuth": "ማስመጣት ማረጋገጫ",
+    "mistralVibeSectionTitle": "Mistral Vibe ትራንስፖርት እና የሩጫ ጊዜ",
+    "mistralVibePlanBadge": "እቅድ {planType}",
+    "mistralVibeTransportLabel": "የመጓጓዣ ሁነታ",
+    "mistralVibeTransportAcp": "ACP harness (vibe-acp — የሚመከር)",
+    "mistralVibeTransportHttp": "ቀጥታ HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "የ Mistral ኦፊሴላዊ የ vibe-acp stdio ትጥቆችን ያስኬዳል ስለዚህ ጥያቄዎች ከ Vibe የደንበኝነት ምዝገባ በጀት ጋር ይቆጠራሉ።",
+    "mistralVibeTransportHintHttp": "ቀጥታ/v1/ቻት/ማጠናቀቂያ ጥያቄዎችን ወደ api.mistral.ai ይልካል (የ Vibe attribution ካልነቃ በስተቀር) በapi_budget ላይ ያሉ ሂሳቦች።",
+    "mistralVibeAcpTextOnlyNotice": "የምስል ግብዓት እና የመሳሪያ ጥሪ በቀጥታ HTTP ላይ ብቻ ይሰራሉ። የ ACP መታጠቂያው አንድ የጽሑፍ መጠየቂያ ይቀበላል፣ስለዚህ OmniRoute ምስሎችን እና መሳሪያዎችን ከጥያቄው ውጭ ይተዋል፣ያደረጋቸውን ምዝግቦች ይመዘግባል እና ግንኙነቱ ACP በሚጠቀምበት ጊዜ ሁለቱንም የዚህ አገልግሎት አቅራቢ አቅም አይዘረዝርም።",
+    "mistralVibeRuntimeReady": "vibe-acp ዝግጁ ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp ሁለትዮሽ በ PATH ወይም በነባሪ የመጫኛ መንገዶች ላይ አልተገኘም። mistral-vibeን ጫን፣ ወይም VIBE_ACP_BIN ለሌላ ቦታ በአገልጋዩ ላይ አዘጋጅ።",
+    "mistralVibeAcpBinaryLabel": "ACP ሁለትዮሽ መሻር",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (በራስ-ሰር የተገኘ)",
+    "mistralVibeHomeLabel": "VIBE_HOME መሻር",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Stamp metadata.call_source = vibe_code (መርጦ ግባ)",
+    "mistralVibeCallSourceHint": "ሁለቱም MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED ሲበራ እና whoami plan_type = ቻትን ሲዘግብ ብቻ በ HTTP ሁነታ ተፈጻሚ ይሆናል።",
+    "mistralVibeCallSourceFlagOffNotice": "የአለምአቀፍ ባህሪ ባንዲራ MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED በአሁኑ ጊዜ በዚህ OmniRoute ምሳሌ ላይ ተሰናክሏል፣ ስለዚህ HTTP የጥሪ_ምንጭ መለያ መስጠት እንደጠፋ ይቆያል።",
+    "mistralVibeImportTitle": "Mistral Vibe Auth አስመጣ",
+    "mistralVibeImportDescription": "የእርስዎን Mistral Vibe CLI ቁልፍ ከ <envPath>$VIBE_HOME/.env</envPath> ያስመጡ ወይም Vibe API ቁልፍን ከ console.mistral.ai ይለጥፉ።",
+    "mistralVibeTabAutoDetect": "1- የአካባቢ CLI ጠቅ ያድርጉ",
+    "mistralVibeTabUpload": "ስቀል .env",
+    "mistralVibeTabPaste": "ቁልፍ ለጥፍ / .env",
+    "mistralVibeLocalEnvFound": "MISTRAL_API_KEY በ {envPath} ውስጥ ተገኝቷል።",
+    "mistralVibeLocalEnvMissing": "በ {envPath} ላይ ምንም MISTRAL_API_KEY አልተገኘም።",
+    "mistralVibeAutoImportButton": "ከአካባቢው CLI አስመጣ",
+    "mistralVibeAutoImportFailed": "Mistral Vibe ምስክርነቶችን በራስ-ማስመጣት አልተሳካም።",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe ምስክርነቶች ከአገር ውስጥ CLI",
+    "mistralVibeUploadLabel": "የኢንቪ ፋይል ስቀል",
+    "mistralVibePasteLabel": "MISTRAL_API_KEY ወይም .env ይዘቶችን ለጥፍ",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... ወይም ጥሬ ቁልፍ",
+    "mistralVibeInvalidInput": "የሚሰራ MISTRAL_API_KEY እሴት ማግኘት አልተቻለም።",
+    "mistralVibeValidKeyDetected": "ትክክለኛ Mistral Vibe ቁልፍ ተገኝቷል።",
+    "mistralVibeImportFailed": "Mistral Vibe ቁልፍን ማስመጣት አልተሳካም።",
+    "mistralVibeImportSuccess": "Mistral Vibe ግንኙነት በተሳካ ሁኔታ መጥቷል።",
+    "mistralVibeSaving": "በማስቀመጥ ላይ…",
+    "mistralVibeSaveConnection": "ግንኙነት አስቀምጥ",
     "agyImportTitle": "Antigravity (Google Cloud Code) ያገናኙ",
     "agyImportTabLocal": "1- የአካባቢ CLI ጠቅ ያድርጉ",
     "agyImportTabSingle": "ፋይል / ለጥፍ ማስመሰያ",
@@ -7620,6 +7769,9 @@
       "ant-ling": "በAnt Ling API ኮንሶል (https://chat.ant-ling.com/open) ይመዝገቡና የAPI ቁልፍ ይፍጠሩ፣ ከዚያም እዚህ ይለጥፉት። OmniRoute የውይይት ትራፊክን ወደ https://api.ant-ling.com/v1/chat/completions ያስተላልፋል፤ አቅራቢው ከOpenAI ጋር ተኳኋኝ ሲሆን ከAnthropic ጋር ተኳኋኝ የሆነ በይነገጽም ያቀርባል።",
       "api-airforce": "የAPI ቁልፍዎን ከhttps://panel.api.airforce ያግኙ — ከOpenAI ጋር ተኳኋኝ endpoint በhttps://api.airforce/v1",
       "arcee-ai": "የAPI ቁልፍን ከarcee.ai ያግኙ",
+      "ashna": "በ https://app.ashna.ai (Account → API) ላይ API ቁልፍ ይፍጠሩ፣ ከዚያ እዚህ ይለጥፉት። OmniRoute መንገዶች የውይይት ትራፊክ ወደ https://api.ashna.ai/v1/api/chat/completions; አስተናጋጁ እንዲሁ የአንትሮፖክ መልእክቶችን እና OpenAI ምላሾችን ይናገራል፣ እና የቀጥታ/ሞዴሎች ካታሎግ (~ 88 ids) ከወለሉ ላይ ተገኝቷል።",
+      "gapgpt": "የ API ቁልፍን በ https://gapgpt.app ይግዙ (የፋርስ የሱቅ ፊት፣ ቁልፎች በደቂቃዎች ውስጥ)፣ ከዚያ እዚህ ይለጥፉ። OmniRoute መስመሮች የውይይት ትራፊክ ወደ https://api.gapgpt.app/v1/chat/completions; የ ~ 129-መታወቂያ የቀጥታ ካታሎግ ከወለሉ ላይ ተገኝቷል። በኢራን የተስተናገደ ቅብብል — ከኢራን በቀጥታ OpenAI/Anthropic መዳረሻ ከታገደበት ጥቅም ላይ ይውላል።",
+      "hooshyar": "በኢራን የሚስተናገደው OpenAI-ተኳሃኝ መግቢያ በር። ቁልፎች የሚሰጡት በአገልግሎት ኦፕሬተር ነው (በሚፃፍበት ጊዜ ምንም አይነት የህዝብ የግል አገልግሎት ምዝገባ የለም) እና የተሰጠው ቶከኖች ጊዜው ያልፍበታል፣ስለዚህ ጥሪው ሲመለስ ያድሱ 402. OmniRoute መስመሮች ትራፊክን ወደ https://wqai.morvism.ir/v1/chat/completions; ሲወያዩ ባለ 10-መታወቂያ የቀጥታ ካታሎግ ወደ ላይ ተገኝቷል።",
       "azure-ai": "Foundry የማሰማሪያ ስሞችን እንደ ሞዴሎች በመጠቀም የOpenAI v1 በይነገጽን ይጠቀማል። OmniRoute የroot resource URLsን ለv1 chat እና /models endpoints ያስተካክላል።",
       "azure-openai": "የAzure OpenAI API ቁልፍዎን ይጠቀሙ። Base URL የresource endpointዎ መሆን አለበት፣ ለምሳሌ https://my-resource.openai.azure.com።",
       "bai": "ከTheB.AI የተለየው ከOpenAI ጋር ተኳኋኝ የb.ai LLM gateway የBearer API ቁልፍ። በhttps://docs.b.ai ቁልፍ ይፍጠሩ፣ ከዚያም https://api.b.ai/v1ን ከOpenAI ጋር ተኳኋኝ Base URL አድርገው ይጠቀሙ።",
@@ -7807,6 +7959,7 @@
       "codex": "OpenAI Codexን በነባሩ OAuth ፍሰት ያገናኙ።",
       "qwen": "Qwen Codeን በነባሩ OAuth ፍሰት ያገናኙ።",
       "github-models": "በgithub.com/settings/tokens ላይ 'models: read' ወሰን ያለው GitHub PAT ይፍጠሩ",
+      "mistral-vibe": "Mistral Vibe CLI በአሳሽ PKCE መግቢያ በኩል ያገናኙ፣ የአካባቢዎን ~/ ያስመጡ።vibe/.env ቁልፍ፣ ወይም Vibe API ቁልፍ ለጥፍ።",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} የአቅራቢውን ቤተኛ የሞዴል መለያዎች ይቀበላል። ከ/models ያስመጡ ወይም ለማስተላለፍ ብጁ መለያዎችን ያክሉ።",
@@ -8057,7 +8210,21 @@
     "customJsonFieldInvalidJson": "መስክ {name} ትክክለኛ JSON መያዝ አለበት።",
     "customJsonTemplateInvalidJson": "የጥያቄ አብነቱ ትክክለኛ JSON መሆን አለበት።",
     "customJsonConfigInvalid": "ልክ ያልሆነ ብጁ JSON ውቅር፦ {detail}",
-    "customJsonFieldsModeUnavailable": "ይህ አብነት ነባሪዎቹን model እና messages መስኮች አይልክም፤ እንደ ሙሉ JSON ማስተካከልዎን ይቀጥሉ።"
+    "customJsonFieldsModeUnavailable": "ይህ አብነት ነባሪዎቹን model እና messages መስኮች አይልክም፤ እንደ ሙሉ JSON ማስተካከልዎን ይቀጥሉ።",
+    "rosebudPanel": {
+      "title": "Rosebud የደንበኝነት ምዝገባ",
+      "description": "ለእያንዳንዱ መለያ አንድ ጊዜ ፍቀድ። ምስሎችን፣ ድምጽን ወይም ቪዲዮን መፍጠር የዚያ መለያ ያሉትን የ Rosebud ክሬዲቶች ወጪ ያደርጋል።",
+      "connect": "የ Rosebud መለያን ያገናኙ",
+      "approve": "በ Rosebud ላይ አጽድቅ",
+      "checkAccount": "ፈቃድ እና ክሬዲት ያረጋግጡ",
+      "reauthorize": "እንደገና ፍቀድ",
+      "refreshModels": "ሞዴሎችን ያድሱ",
+      "defaultAccountName": "Rosebud መለያ",
+      "balanceUnavailable": "አይገኝም",
+      "accountStatus": "{status}: {account} — {balance} ምስጋናዎች",
+      "modelsDiscovered": "{count} ሞዴሎች ተገኝተዋል። ዋጋዎች በ Rosebud ክሬዲቶች ውስጥ ናቸው።",
+      "requestFailed": "ይህን ጥያቄ ማጠናቀቅ አልተቻለም። የ Rosebud ፍቃድ በ OmniRoute አገልጋይ ላይ ይሰራል እና አካባቢያዊ ወይም LAN መዳረሻ ያስፈልገዋል።"
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8578,6 +8745,7 @@
     "vercelRelayTokenHint": "ቶከኑ በማሰማራት ጊዜ ብቻ ጥቅም ላይ ይውላል — ፈጽሞ አይቀመጥም።",
     "denoRelayTokenRequired": "የDeno Deploy ቶከን ያስፈልጋል",
     "denoRelayOrgDomainRequired": "የድርጅት ጎራ ያስፈልጋል",
+    "denoRelaySuccess": "ደኖ ቅብብል ተዘርግቷል።",
     "denoRelayDeployFailed": "Deno Deploy አልተሳካም",
     "denoRelayTokenHint": "ከconsole.deno.com → Organization → Settings → Organization Tokens የሚገኝ የድርጅት ቶከን (መነሻው ddo_)። ለማሰማራት አንድ ጊዜ ብቻ ጥቅም ላይ ይውላል፣ ፈጽሞም አይቀመጥም።",
     "denoRelayOrgDomainHint": "የDeno Deploy ድርጅትዎ ነባሪ ጎራ (ለምሳሌ acme.deno.net)። ማስተላለፊያው በhttps://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net ላይ ተደራሽ ይሆናል።",
@@ -9853,6 +10021,13 @@
         "CLIENT_API": "የደንበኛ API",
         "PUBLIC": "ይፋዊ"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "መልሶ መመለሻ-ብቻ መንገዶች። የትንፋሽ ልጅ ሂደቶች; እነሱን ለአካባቢያዊ ላልሆኑ ትራፊክ ማጋለጥ የታወቀ CVE ክፍል (GHSA-fhh6-4qxv-rpqj) ነው። አንዳንድ ግቤቶች መርጠው መግባት የሚችሉት በአስተዳደር ወሰን (ገዳይ-መቀየሪያ የተከለለ) ነው።",
+        "ALWAYS_PROTECTED": "ማረጋገጫ ያለ ምንም ቅድመ ሁኔታ ያስፈልጋል፣ requireLogin= ሐሰት ቢሆንም። አጥፊ / የማይቀለበስ ስራዎችን ይሸፍናል (መዘጋት ፣ የውሂብ ጎታ ቅንብሮች)።",
+        "MANAGEMENT": "ነባሪ ደረጃ ለ/api/* የአስተዳዳሪ የመጨረሻ ነጥቦች። requireLogin= ሐሰት ካልሆነ በስተቀር ማረጋገጥ ያስፈልጋል። PATCHes በመንካት ደህንነት ላይ ተጽዕኖ የሚያሳድሩ ቁልፎች currentPassword እንደገና ማረጋገጥ ያስፈልገዋል።",
+        "CLIENT_API": "ከደንበኛ ጋር የተገናኘ መረጃ APIs. Bearer API ቁልፎችን ተቀበል; በዳሽቦርድ ክፍለ ጊዜዎች አልተሸፈነም።",
+        "PUBLIC": "ያልተረጋገጡ መንገዶች፡- የጤና መመርመሪያዎች፣ የህዝብ ንብረቶች፣ ተሳፍሪ ቡትስትራፕ።"
+      },
       "bypass": {
         "section": "የmanage-scope ማለፊያ",
         "kill_switch": {
@@ -10265,6 +10440,11 @@
     "semanticCacheDefaultUrl": "ነባሪ URL",
     "semanticCacheModelDimensions": "{name} ({count, number} ልኬቶች)",
     "semanticCacheDimensions": "ልኬቶች፦ {count, number}",
+    "semanticCacheEmbeddingDimension": "መክተት ልኬት",
+    "semanticCacheEmbeddingDimensionHint": "የቬክተር መጠን በእርስዎ የመክተት ሞዴል ተመልሷል። በትክክል መመሳሰል አለበት; የግንኙነት ሙከራው ትክክለኛውን መጠን ያሳያል።",
+    "semanticCacheDimensionEnvHint": "በ OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION ተሽሯል፡ የሩጫ ጊዜው {count, number} ልኬቶችን ይጠቀማል። እሱን ለማርትዕ የአካባቢን ተለዋዋጭ ይለውጡ።",
+    "semanticCacheDimensionDetected": "በግንኙነት ሙከራ የተገኙትን የ {count, number} ልኬቶችን በመጠቀም።",
+    "semanticCacheDimensionMismatch": "የመጨረሻው ነጥብ {detected, number} ልኬቶችን መልሷል ግን {configured, number} ተዋቅሯል። የተዋቀረው እሴት ተይዟል; ባዶ የቬክተር ግጥሚያዎችን ለማስቀረት ወደ {detected, number} ያዋቅሩት።",
     "semanticCacheMaxTokens": "ከፍተኛ የቶከኖች ብዛት፦ {count, number}",
     "semanticCacheInputTypes": "ግብዓት፦ {types}",
     "semanticCacheHideAdvanced": "የላቁ የመጨረሻ ነጥብ መተካቶችን ደብቅ",
@@ -10855,6 +11035,8 @@
     "installing": "እየተጫነ ነው…",
     "autoStart": "በራስ-ሰር ማስጀመር",
     "autoStartDescription": "OmniRoute ሲጀምር {name}ን በራስ-ሰር አስጀምር",
+    "autoRestartAdopted": "ተቀባይነት ያለው ሂደት በራስ-ሰር እንደገና ያስጀምሩ",
+    "autoRestartAdoptedDescription": "ይህ አገልግሎት እየሰራ ከተገኘ (እንደ አዲስ ከመጀመር ይልቅ የተወሰደ) ምዝግብ ማስታወሻዎች እንዲያዙ ይገድሉት እና እንደገና ያስጀምሩት። በነባሪ ጠፍቷል።",
     "apiKey": "API ቁልፍ",
     "apiKeyDescription": "OmniRoute ከ{name} ጋር ማንነቱን ለማረጋገጥ የሚጠቀምበት ቁልፍ",
     "keyRotated": "ቁልፉ ተቀይሯል — አዲሱን ቁልፍ ተግባራዊ ለማድረግ {name} እንደገና ተጀምሯል",
@@ -12470,8 +12652,10 @@
     "privacyDataApiKeysDesc": "ከAI አቅራቢዎች ጋር ማንነትን ለማረጋገጥ ተመስጥሮ በአካባቢው ይከማቻል",
     "privacyDataUsageLogsDesc": "የጥያቄ ብዛቶች፣ የቶከን አጠቃቀም፣ የሞዴል ስሞች፣ የጊዜ ማህተሞች እና የምላሽ ጊዜዎች",
     "privacyDataApplicationSettingsDesc": "የገጽታ ምርጫዎች፣ የማዘዋወሪያ ስልት እና የጥምር ውቅሮች",
+    "privacyDataRadarStar": "<strong>የራዳር ኮከብ መክፈቻ</strong>፣ ከከፈቱት ብቻ GitHub ተጠቃሚ ስምህ፣ ማለፊያው እና የ GitHub ፍቃድ፣ ስለዚህ OmniRoute እንደገና ሳይጠይቅህ ጊዜው ከማለፉ 7 ቀናት በፊት ሊያድስ ይችላል። ማለፊያው እና ፈቀዳው እንደ አቅራቢ ምስክርነቶች በተመሳሳይ መንገድ የተመሰጠረ ነው።",
     "privacySection3Title": "3. ቴሌሜትሪ የለም",
     "privacySection3Text": "OmniRoute ቴሌሜትሪ፣ ትንታኔዎች ወይም የብልሽት ሪፖርቶችን አይሰበስብም። ምንም ውሂብ ወደ እኛ ወይም ወደ ማንኛውም ሦስተኛ ወገን አይላክም። የአጠቃቀም ዘይቤዎችዎ፣ API ጥሪዎችዎ እና ውቅሮችዎ ሙሉ በሙሉ የግል ሆነው ይቆያሉ።",
+    "privacyRadarStarSent": "<strong>የራዳር ኮከብ ክፈት (ለመክፈት ከመረጡ ብቻ)።</strong> ራዳር የቀጥታ ምግቦቹን ከመላኩ በፊት በ OmniRoute ማከማቻ ላይ የ GitHub ኮከብ ሊጠይቅ ይችላል። ለመክፈት ከመረጡ OmniRoute በgithub.com ላይ ፍቃድ እንዲሰጡ ይጠይቅዎታል፤ ምንም ተጨማሪ ፍቃዶችን አይጠይቅም (ምንም OAuth scopes የለም)፣ ስለዚህ ፈቃዱ የህዝብ መረጃን የማንበብ መዳረሻ ብቻ ይሰጣል። OmniRoute ያን ፍቃድ ኮከብህን ለማረጋገጥ አንድ ጊዜ ወደ radar.omniroute.online ይልካል። የእኛ አገልጋይ GitHub ለመለያዎ ID ለመጠየቅ ይጠቀምበታል፣የተጠቃሚ ስምዎን እና የመረጃ ማከማቻውን ኮከብ ያደረጉበት እንደሆነ እና ከዚያ ይጥሉትታል፡ ሶፍትዌራችን አያከማችም ወይም አይመዘግብም። ኮከብ ካደረግክ አገልጋያችን የአንተን GitHub መለያ ID እና የተጠቃሚ ስም፣ ማከማቻው እና የተሰጠበትን ጊዜ እና ጊዜው የሚያበቃበትን የተፈረመ የይለፍ ቃል ይመልሳል። ማለፊያ ለ30 ቀናት ያገለግላል። የእኛ አገልጋይ ምንም ቅጂ አይይዝም። የእርስዎ OmniRoute ማለፊያውን በእያንዳንዱ የራዳር ምግብ ጥያቄ ራስጌ ይልካል፣ እና የእኛ ሶፍትዌር አይቀዳም። የእኛ ማስተናገጃ አቅራቢ Vercel መደበኛ የጥያቄ ምዝግብ ማስታወሻዎችን (የጥያቄ ዘዴ፣ ዱካ፣ መጠይቅ መለኪያዎች፣ የሁኔታ ኮድ፣ ጊዜ፣ የተጠቃሚ ወኪል እና ክልል) እስከ 1 ቀን ያቆያል፤ ፈቃድም ሆነ ማለፊያ የእነዚያ ምዝግብ ማስታወሻዎች አካል አይደሉም። Vercel በራሱ የግላዊነት ፖሊሲ አገልግሎቱን ለማቅረብ እና ለመጠበቅ የ IP አድራሻዎን ሊያስኬድ ይችላል። GitHub ፈቃዱን በራሱ የግላዊነት መግለጫ ያስኬዳል።",
     "privacySection4Title": "4. የሦስተኛ ወገን AI አቅራቢዎች",
     "privacySection4Text": "በOmniRoute በኩል API ጥሪዎችን ሲያደርጉ፣ ጥያቄዎችዎ ወደ ያዋቀሯቸው AI አቅራቢዎች (ለምሳሌ፦ OpenAI፣ Anthropic፣ Google) ይተላለፋሉ። እነዚህ አቅራቢዎች ውሂብዎን እንዴት እንደሚይዙ የሚወስኑ የራሳቸው የግላዊነት ፖሊሲዎች አሏቸው። እባክዎ የሚከተሉትን ይገምግሙ፦",
     "privacyOpenAiPolicy": "የOpenAI የግላዊነት ፖሊሲ",
@@ -12484,6 +12668,7 @@
     "privacySection7Title": "7. መብቶችዎ",
     "privacySection7TextStart": "ሁሉም ውሂብ በአካባቢው ስለሚከማች ሙሉ ቁጥጥር አለዎት። ውሂብዎን በማንኛውም ጊዜ የ",
     "privacySection7TextEnd": "ማውጫውን በማስወገድ ወይም በዳሽቦርዱ ውስጥ ያሉትን የውሂብ ጎታ ምትኬ እና መልሶ ማግኛ ባህሪያት በመጠቀም መሰረዝ ይችላሉ።",
+    "privacyRadarStarForget": "ራዳርን ማጥፋት ወይም <code>ሁለንተናዊ ራዳር ኮከብ --forget</code> ማስኬድ የተጠቃሚ ስምን፣ ማለፊያውን እና የ GitHub ፍቃድን ከማሽንዎ ይሰርዛል። በ GitHub ላይ ያለውን ፍቃድ ለመሻር በመተግበሪያዎች ስር በ GitHub ቅንጅቶችዎ ውስጥ ያስወግዱት።",
     "termsSection1Title": "1. አጠቃላይ እይታ",
     "termsSection1Text": "OmniRoute ሙሉ በሙሉ በእርስዎ ማሽን ላይ የሚሠራ፣ በአካባቢያዊ አሠራር ላይ ያተኮረ AI API ፕሮክሲ ራውተር ነው። ጥያቄዎችን የጭነት ማመጣጠን፣ በብልሽት ጊዜ ወደ ሌላ አቅራቢ መቀየር እና የአጠቃቀም ክትትልን በመጠቀም ወደ በርካታ AI አቅራቢዎች ያዘዋውራል።",
     "termsSection2Title": "2. የተጠቃሚ ኃላፊነቶች",
@@ -12876,6 +13061,7 @@
     "errorClearSavedProxy": "የተቀመጠውን ፕሮክሲ ማጽዳት አልተሳካም",
     "errorSaveProxy": "የፕሮክሲ ውቅርን ማስቀመጥ አልተሳካም",
     "errorClearProxy": "የፕሮክሲ ውቅርን ማጽዳት አልተሳካም",
+    "errorRedactedCredentials": "የተቀመጠው የተጠቃሚ ስም እና የይለፍ ቃል ተደብቀዋል። ይህን ተኪ ለመሞከር ወይም እዚህ ለማስቀመጥ እንደገና አስገባቸው።",
     "errorSocks5Hidden": "SOCKS5 ተዋቅሯል፣ ነገር ግን NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false ስለሆነ ተደብቋል።"
   },
   "oauthModal": {
@@ -12986,7 +13172,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "አድስ ማስመሰያ",
     "antigravityRefreshTokenDescription": "ለ Antigravity የእርስዎን Google OAuth አድስ ማስመሰያ ይለጥፉ። OmniRoute ከማስቀመጡ በፊት አረጋግጦ ይለውጠዋል።",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "የእርስዎን Mistral Vibe API ቁልፍ ይለጥፉ (ከኮንሶሶል.mistral.ai → ኮድ → Vibe CLI፣ ወይም MISTRAL_API_KEY በ ~/.vibe/.env)። OmniRoute ከማስቀመጥዎ በፊት Mistral's whoami የመጨረሻ ነጥብ ጋር ያረጋግጠዋል።",
+    "mistralVibeTokenPlaceholder": "ዝቃን MISTRAL_API_KEY…"
   },
   "cursorAuthModal": {
     "title": "Cursorን አገናኝ",
@@ -13293,6 +13481,10 @@
     "thinking": "ማሰብ",
     "effort": "ጥረት",
     "effortDefault": "ነባሪ",
+    "persistentMode": "የማያቋርጥ ሁነታ (24 ሰ)",
+    "persistentModeHint": "የተራዘመ ራስን በራስ የማመዛዘን ችሎታ እስከ 24h; ቋሚ ጥረትን ያሰናክላል እና አጠቃቀምን ይጨምራል.",
+    "persistentModeStatus": "የማያቋርጥ {status}",
+    "persistentModeCancel": "ተግባር ሰርዝ",
     "seedPlaceholder": "በዘፈቀደ (ባዶ ይተዉት)",
     "presetsLabel": "ቅድመ-ቅንብሮች",
     "loadPreset": "ቅድመ-ቅንብር ጫን",
@@ -15891,6 +16083,10 @@
         "label": "የAntigravity መለያ ኪራይ",
         "description": "የተመረጠውን የAntigravity መለያ ለመረጠው ጥያቄ የዥረት የህይወት ዑደት ያስይዙ፣ በዚህም በአንድ ጊዜ የሚደረግ ዳግም ሙከራ ወይም የማረጋገጫ ምስክርነት ማስተላለፍ ቀድሞውኑ በመካሄድ ላይ ላለ ዥረት የተመደበውን መለያ ዳግም መምረጥ አይችልም። ቦታ ማስያዙ ወሰኑ በ(connection, callable upstream model) የተገደበ ነው፣ ስለዚህ አንድ መለያ አሁንም ሁለት የተለያዩ ሞዴሎችን በአንድ ጊዜ ማገልገል ይችላል። ለዚያ ሞዴል ብቁ የሆኑ ሁሉም መለያዎች ቀድመው ሲያዙ፣ ጥያቄው ስራ በሚበዛበት መለያ ላይ ከመጨናነቅ ይልቅ የተወሰነ Retry-After ያለው የተቀናበረ 503 POOL_BUSY ይመልሳል። በነባሪነት ጠፍቷል፡ የመለያ ምርጫ ልክ እንደ ቀድሞው ይቆያል፣ እና ምንም ቦታ ማስያዝ አይደረግም።"
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "Antigravity የቤተሰብ ኮታ ምክር",
+        "description": "ለተጠየቀው ሞዴል ኮታ አውቶማቲክ Antigravity መለያ መገለልን ይገድቡ። የቤተሰብ ክፍለ ጊዜ እና ሳምንታዊ ድምር ምክሮች ይሆናሉ፣ እና ወደላይ የሚተላለፉ 429 ምላሾች አሁንም መቀዝቀዝ ያስከትላሉ። በነባሪ ጠፍቷል። ሲሰናከል፣ የተዳከመ የቤተሰብ መስኮት መለያውን ማግለል ይችላል።"
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "ጊዜ ያለፈባቸውን የCombo ደረጃዎች በራስ-ሰር ማጽዳት",
         "description": "ከአስተማማኝ የቀጥታ ካታሎግ ጋር የተሳካ የሞዴል ማመሳሰል ከተከናወነ በኋላ፣ ካታሎጉ ከአሁን በኋላ ለማይዘረዝራቸው ሞዴሎች የተሰኩ የcombo ደረጃዎችን ያስወግዱ፣ ለእያንዳንዱ ለተወገደ ደረጃ አንድ የኦዲት ግቤት ይመዘገባል። ባልተሳካ፣ በተዳከመ ወይም ነፃ-ብቻ በሆነ ማመሳሰል ላይ በጭራሽ አያጸዳም፣ እንዲሁም comboን ፈጽሞ ባዶ አያደርግም። በነባሪነት ጠፍቷል፡ ጊዜ ያለፈባቸው ደረጃዎች ምልክት ብቻ ይደረግባቸዋል።"
@@ -15963,6 +16159,10 @@
         "label": "አውቶ-ኮምቦ፡ ቁልፍ የሌለው ትራንስፖርት ግባት",
         "description": "ቁልፍ የሌላቸው (የላሊ-ማጣቀሻ) አቅራሪዎችን፣ የትራንስፖርታቸውን ባህርያዊ ብራውዘር (browserBacked) ወይም በአካላዊ ማዕከል የተጫነ CLI (isLocalCli) የሚያስፈልጉትን፣ ከ-auto/* ካንዲዴይት ጋራ ለይቦ ማቆም፣ ስለዚህ የተዘገገ አባል auto ጥያቄ እስከ የግብት ጊዜ-መቆጣጠሪያ (#17036) እንዳይቆም. በነባሪነት ጠፍቷል፡ ሁሉም ስነ-ምግባ ካለው የግልባጭ መሣሪያ ትግባ አቅራሪ ወደፊት እንደ ማፍሰስ በጋራው ውስጥ ይቀራል። ቀጥታ '<alias>'/'<model>' ጥራቶች ሁለቱንም ጊዜ ይሰራሉ።"
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "ወደላይ አቆይ-ከስኬት በኋላ መቆለፊያዎችን ዳግም አስጀምር",
+        "description": "በተሳካ የውይይት ምላሽ ላይ ቅዝቃዜው የተረጋገጠ የላይ ዥረት ዳግም ማስጀመር (እንደገና ሞክር-በኋላ፣ X-RateLimit-Reset or RetryInfo) የሞዴል መቆለፊያዎችን እስከ ተገለጸው ቅጽበት ድረስ አቆይ እና የውስጥ የቀጥታ ሙከራ ፍተሻዎች ምንም መቆለፊያን እንዲያጸዱ ወይም ኮታ ጤናማ እንደሆነ ምልክት አድርግ። በነባሪነት ጠፍቷል፡ እያንዳንዱ ስኬት የሞዴሉን መቆለፊያ ያፀዳል እና ልክ እንደበፊቱ ኮታውን ጤናማ ያደርገዋል።"
+      },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "ምላሾች፡- ውርጃን በማቆም ምክንያት የሚያልቁ አለመሳካቶች",
         "description": "የምላሾች ዥረት በምላሽ ጨርስ። አልተሳካም (502 ወደላይ_የተሰረዘ) ወደ ላይ ያለው መታጠፊያ በምላሽ ፈንታ እንደ Gemini FINISH_REASON_UNSPECIFIED ወይም OTHER ባሉ ውርጃ አጨራረስ ምክንያት ሲያልቅ #22154 አንድ ደንበኛ እነዚያን ተራዎች እንደገና ሊሞክር ይችላል። በነባሪነት ጠፍቷል፡ ልክ እንደበፊቱ አሁንም እንደተጠናቀቀ ማዞሪያዎች ያበቃል።"
@@ -15983,9 +16183,21 @@
         "label": "ተርሚናል ምክንያት ማጠቃለያ ማግኛ",
         "description": "በመጀመሪያ በተርሚናል ምላሽ ላይ የሚታየው የዥረት ምክንያት ማጠቃለያ OpenAI ምላሾች ዥረት የተጠናቀቀ ቅጽበታዊ ገጽ እይታ እና በ Claude-format ደንበኞች ላይ የመሳሪያ ጥሪዎች እስኪዘጋ ድረስ የሚመጣውን ምክንያት ይይዛሉ። በነባሪነት ጠፍቷል፡ ምክኒያት በምላሽ ብቻ ነው የሚታየው።የተጠናቀቀ አይተላለፍም፣ እና የክላውድ ደንበኞች እንደደረሱ የሚያስቡ ዴልታዎች ያገኛሉ።"
       },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "በማይተላለፉ መልዕክቶች ላይ አንትሮፒክ መለያ ራስጌዎች",
+        "description": "እንዲሁም በዥረት የማይለቀቁ/v1/መልዕክቶች ምላሾች ላይ ወደ ላይ ያለውን አንትሮፖክ-ተመን-* እና አንትሮፖክ-ድርጅት-መታወቂያ ራስጌዎችን በዥረት መልቀቅ (ወደ ፊት፣ ራስ-ሰር ወይም ስትሪፕ) በተመሳሳይ የቁልፍ ፖሊሲ ያስተላልፉ። በነባሪነት ጠፍቷል፡-የዥረት ያልሆኑ ምላሾች እንደበፊቱ ምንም የወራጅ አንትሮፒክ መለያ ራስጌዎችን አይያዙም።"
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "ኤፒአይ-ቁልፍ ኮታ አድስ እና Kimi ገደብ ውርስ",
+        "description": "ከኮታ መሸጎጫ ውስጥ ከመጣል ይልቅ አቅራቢዎቻቸው ኮታ ሪፖርት የሚያደርጉት እንደ kimi-coding-apikey ከበስተጀርባ ላለው የኤፒአይ-ቁልፍ ግንኙነቶች ኮታ አድስ እና kimi-coding-apikey በየመስኮት የኮታ ገደቦችን (የራሱን ገደቦች ያሸንፋል) ይውረስ። በነባሪ ጠፍቷል OAuth ግንኙነቶች ብቻ የሚታደሱ ናቸው እና kimi-coding-apikey የሚጠቀመው የራሱን ገደቦች ብቻ ነው።"
+      },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN፡ በቀጥታ ምክንያታዊ ማሳወቂያ ማግኘት",
         "description": "ለ-codebuddy-cn ምክንያታዊ ሞዴሎች (DeepSeek-V4 / Kimi-K2 ስድራ-ቤቶች ውስጥ ምክንያታዊ ማግኘት ግዴታ ያላቸው)፣ እያንዳንዱን ተመላሽ ምክንያታዊ reasoning_content እንደ ተዘክሯል በመግለጫ ይዞ ወደ መልእክት ይዞች ፊት በነጭ ጽሕፈት '<thought>' ቦታ ገልብጦ፣ ምክንያታዊ reasoning_content መስክን የሚያጠቃ ግቤን ሊገዛ ይችላል (#13632)። በነባሪነት ጠፍቷል፡ codebuddy-cn ጥያቆች ሳይተካ ይላካሉ፤ የreasoning_content መስኩ ወደፊት ከፈታ ይቆዳል።"
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM ሰው ሰራሽ መጓጓዣ፡ ፈጣን መሸጎጫ ማርከሮች",
+        "description": "ወደ glm አቅራቢው የZ.ai Anthropic የመጨረሻ ነጥብ ለተላኩ ጥያቄዎች የፈጣን መሸጎጫ ማርከሮችን (cache_control ephemeral፣ 5m፣ no ttl field) ጨምር፡ የመጨረሻው የስርዓት እገዳ፣ የመጨረሻው መሳሪያ፣ ከሁለተኛ እስከ መጨረሻ ተጠቃሚ መታጠፊያ እና የመጨረሻው ረዳት መታጠፍ ቢበዛ አራት። ZCode ወደዚያ የመጨረሻ ነጥብ አንድ አይነት ምልክቶችን ይልካል። በነባሪ ጠፍቷል፡ እያንዳንዱ ምልክት እንደበፊቱ ከ glm አንትሮፖኒክ ጥያቄዎች ይወገዳል። በZ.ai ላይ ያለው የመሸጎጫ መጠን እስካሁን አልተረጋገጠም።"
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "የአቅራቢ ደህንነት ማቆሚያዎች: ተርሚናል",
@@ -16018,8 +16230,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI የሆርዴ ምስል ካታሎግ ዳራ አድስ",
         "description": "ካታሎጉ ከበስተጀርባ ሲያድስ AI Horde ምስል ሞዴሎችን ከመጨረሻው የተሳካ ቅጽበታዊ ገጽ እይታ ይዘርዝሩ። የመጀመሪያው እድሳት እስኪሳካ ድረስ AI Horde ምስል ሞዴሎች ከዝርዝሩ ውስጥ የሉም። በነባሪ ጠፍቷል።"
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antigravity CLI፡ ሂድ crypto/tls HTTP/1.1 መጓጓዣ",
+        "description": "መስመር Antigravity CLI ወደ ውጪ የሚሄዱ ጥያቄዎች በአማራጭ Go HTTP/1.1 የጎን መኪና። የጎን መኪናው በሚነሳበት ጊዜ መገኘት አለበት። መደበኛ ማምጣት ጥቅም ላይ የሚውለው የጎን መኪና በማይገኝበት ጊዜ ነው ወይም እንደገና መሞከር ደህንነቱ የተጠበቀ ነው። በነባሪ ጠፍቷል።"
       }
-    }
+    },
+    "envOnlyHint": "ከተሰማራበት አካባቢ ያንብቡ። ዳሽቦርዱ ሊቀይረው አይችልም።"
   },
   "combo": {
     "sort": {
@@ -17250,7 +17467,9 @@
     "headersAfter": "አርከቶች በኋላ",
     "firstChunkAfter": "የመጀመሪያ ቁርጽ በኋ�",
     "servedBy": "የተሰጠ በ",
-    "correlationId": "የተያያዘ መለያ"
+    "correlationId": "የተያያዘ መለያ",
+    "attemptNumber": "ሙከራ",
+    "attemptIssue": "{issue, select, served {አገልግሏል} abandoned {የተተወ} other {—}}"
   },
   "requestTimeline": {
     "title": "የጥያቄ ጊዜ መስመር",

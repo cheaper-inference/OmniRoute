@@ -2435,6 +2435,8 @@
     "inputTokens": "טוקני קלט",
     "outputTokens": "טוקני פלט",
     "estCost": "עלות משוערת",
+    "costSplit": "דווח {reported} · אומדן {estimated}",
+    "costSplitUnverified": "דווח {reported} · אומדן {estimated} · {unknown} לא מאומת",
     "infraTitle": "תשתית",
     "usedInPeriodTitle": "בשימוש בתקופה זו",
     "usedInPeriodHint": "חשבונות, ספקים, מפתחות API ודגמים שטיפלו בבקשה אחת לפחות בתקופה שנבחרה. חיבורים ומפתחות ללא תנועה אינם נספרים.",
@@ -3185,6 +3187,7 @@
     "videoDescription": "יצירת סרטונים באמצעות AnimateDiff ו-Stable Video Diffusion דרך ComfyUI או SD WebUI.",
     "musicDescription": "הלחנת מוזיקה באמצעות Stable Audio Open או MusicGen דרך ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "הטמעה",
       "image": "תמונה",
       "imageToText": "תמונה לטקסט",
@@ -3429,6 +3432,38 @@
     "compareEmptyDescription": "התוצאות יוצגו זו לצד זו עם השהיה, עלות וחפיפת כתובות URL"
   },
   "cliTools": {
+    "ompRoleDefault": "בְּרִירַת מֶחדָל",
+    "ompRoleDefaultDesc": "מודל עיקרי לכל צ'אט ותור של סוכן",
+    "ompRoleSmol": "מהיר (סמול)",
+    "ompRoleSmolDesc": "עבודה מהירה: המשנה הקולי, prewalk, תיאורי מיומנויות; לבצע נסיגה",
+    "ompRoleSlow": "חשיבה (איטית)",
+    "ompRoleSlowDesc": "מודל חשיבה עמוקה (omp --slow / --model איטי)",
+    "ompRolePlan": "אדריכל (תוכנית)",
+    "ompRolePlanDesc": "תכנון ואדריכלות (אומפ --plan / מצב תוכנית)",
+    "ompRoleVision": "חָזוֹן",
+    "ompRoleVisionDesc": "מתאר תמונות מצורפות כאשר הדגם הפעיל הוא טקסט בלבד",
+    "ompRoleTask": "משימה משנה (משימה)",
+    "ompRoleTaskDesc": "תת-סוכנים למטרות כלליות שהולידה על ידי כלי המשימות",
+    "ompRoleAdvisor": "יועץ",
+    "ompRoleAdvisorDesc": "זמן ריצה של יועץ שסוקר כל סיבוב ומזריק הערות",
+    "ompRoleCommit": "לְבַצֵעַ",
+    "ompRoleCommitDesc": "omp commit generation message (נופל בחזרה ל-smol)",
+    "ompRoleTiny": "זָעִיר",
+    "ompRoleTinyDesc": "כותרות הפעלות וסיווג הרקע (נופל אחורה להתחייב, ואז סמול)",
+    "ompRoleMemory": "זֵכֶר",
+    "ompRoleMemoryDesc": "משימות זיכרון רקע (תפקיד זיכרון אומפ)",
+    "ompUnset": "לא מוגדר (אומפ סתירה)",
+    "ompOnDisk": "על דיסק",
+    "ompPending": "תָלוּי וְעוֹמֵד",
+    "ompVerified": "מאומת בדיסק",
+    "ompApply": "החל על Oh My Pi",
+    "ompConfirmApply": "לכתוב שינוי(ים) בתפקיד {count} ל- {path}? גיבוי עם חותמת זמן נשמר.",
+    "ompSavedVerified": "נשמר ב- {path} ואומת בדיסק (תפקידי {count} השתנו). הפעלות חדשות של אומפ משתמשות במודלים החדשים.",
+    "ompSavedUnverified": "נשמר ב- {path}, אך החזרת הקריאה לא התאימה — בדוק את הקובץ.",
+    "ompRolesWillUpdate": "תפקידי {count} יתעדכנו",
+    "ompNoModels": "אין דגמי OmniRoute פעילים לבחירה. חבר קודם ספק.",
+    "ompNotInstalled": "Oh My Pi config לא נמצא ב- {path}.",
+    "ompSaveDescription": "כותב את ספק ה-omniroute ל- ~/.omp/agent/models.yml ורק ערכי modelRoles שבבעלות OmniRoute ב- ~/.omp/agent/config.yml (גיבויים עם חותמת זמן נשמרים; קובץ בלתי ניתן לניתוח לעולם לא מוחלף). תפקידים שמצביעים על ספקים אחרים נותרים ללא נגיעה. .omp/config.yml של פרויקט עצמו עדיין עוקף אותם בתוך הפרויקט הזה.",
     "title": "כלי CLI",
     "classifierCompatTitle": "תאימות מסווג הרשאות אוטומטי",
     "classifierCompatDescription": "עקיפת מסווג האבטחה <code>--permission-mode auto</code> של Claude Code באמצעות תגובת אישור סינתטית כדי שנתיבי גיבוי לא ייכשלו במצב סגור. כבוי כברירת מחדל.",
@@ -3447,6 +3482,8 @@
     "ccOnboardingCopied": "הועתק",
     "ccOnboardingKeyPlaceholder": "'<מפתח ה-API של OmniRoute שלך>'",
     "ccOnboardingWindowNote": "Claude Code מניח חלון הקשר של 200K עבור כל מזהה מודל שהוא לא מזהה. עבור מודל עם חלון אמיתי שונה, הוסף CLAUDE_CODE_AUTO_COMPACT_WINDOW מיד מתחתיו כך שהדחיסה האוטומטית לא תתבצע מוקדם מדי.",
+    "ccOnboardingWindowLabel": "חלון קומפקטי אוטומטי (אסימונים, אופציונלי)",
+    "ccOnboardingWindowInvalid": "הזן מספר שלם מעל 0, או השאר את השדה ריק.",
     "failedSave": "השמירה נכשלה",
     "profileSyncTitle": "סנכרון אוטומטי של פרופילי CLI",
     "profileSyncDescription": "לאחר סנכרון מודלי הספקים, ייצור מחדש באופן אוטומטי של פרופילי כלי ה-CLI מתוך הקטלוג הפעיל. כבוי כברירת מחדל — רק קובצי הפרופיל נכתבים; תצורת הפעיל/ברירת המחדל לעולם אינה משתנה.",
@@ -3651,6 +3688,7 @@
       "hermes": "השתמש כאשר אתה צריך עוזר AI קל משקל יליד מסוף למשימות מהירות.",
       "hermes-agent": "השתמש כאשר יש צורך ב-Hermes Agent (מבית Nousresearch) עם מודלי ברירת מחדל, האצלה, ראייה ועזר המנותבים דרך OmniRoute.",
       "whycodes": "השתמש כאשר אתה רוצה את WhyCodes כסוכן CLI אוטונומי רב-תכליתי (TUI, סוכנים בעלי שם, זיכרון, swarm) המכוון ל-OmniRoute.",
+      "mistral-vibe": "השתמש כאשר אתה רוצה Mistral Vibe CLI (`vibe` / `vibe-acp`) מנותב דרך נקודת הקצה המקומית של OmniRoute.",
       "custom": "השתמש עבור הטמעת כלים מותאמים אישית או תצורות כלליות תואמות OpenAI."
     },
     "toolDescriptions": {
@@ -3693,9 +3731,18 @@
       "agent-deck": "מתזמר מרובה סוכנים Agent Deck",
       "5dive": "5dive — צי מתארח עצמאית של סוכני קוד; פרופיל אימות אחד מכוון את כולם ל-OmniRoute",
       "whycodes": "סוכן CLI אוטונומי WhyCodes עם כתובת URL בסיסית תואמת OpenAI",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp סוכן קידוד — ספק מותאם אישית דרך ~/.vibe/config.toml",
       "zed": "עורך הקוד Zed — סוכן מובנה דרך ספק תואם OpenAI"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: הגדר את הספק עם פקודה משלו",
+            "desc": "Cline CLI 3.x שומר את הספק שלו ב- data/settings/providers.json (תחת ~/.cline כברירת מחדל). בהפעלה היא מייבאת את globalState.json וה- secrets.json הישנים יותר רק עבור ספקים שעדיין אין ל- providers.json, כך שההגדרות שלמעלה עשויות שלא לשנות את הספק שבו הוא משתמש. כדי להגדיר את הספק בקובץ של Cline עצמו, הפעל את הפקודה הזו פעם אחת. הגדר OMNIROUTE_API_KEY למפתח OmniRoute API שלך והחלף MODEL_ID במזהה דגם מ- OmniRoute."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "דורש חשבון Cursor Pro כדי להשתמש בתכונה זו.",
@@ -3772,6 +3819,36 @@
           "1": "הגדר את כתובת האתר הבסיסית לנקודת הקצה של OmniRoute שלך."
         }
       },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "התקן את Oh My Pi",
+            "desc": "התקן באמצעות curl: curl -fsSL https://omp.sh/install | sh (או באמצעות bun: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "מפתח API"
+          },
+          "3": {
+            "title": "הגדר את OmniRoute",
+            "desc": "הפעלה: omniroute setup-omp — כותב את ספק ה-omniroute לתוך ~/.omp/agent/models.yml ומודל תפקידים לתוך ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "בחר דגם"
+          },
+          "5": {
+            "title": "אמת את ההגדרה",
+            "desc": "רשום את הדגמים ש- Oh My Pi גילה מ- OmniRoute: omp models omniroute"
+          },
+          "6": {
+            "title": "לָרוּץ"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi קורא ספקים מותאמים אישית תואמי OpenAI מ- ~/.omp/agent/models.yml. OmniRoute מוסיף את עצמו כספק עם דגמי — לגילוי אוטומטי מופיעים אוטומטית בתפריט /model של omp.",
+          "1": "נתיבי תצורה: ~/.omp/agent/models.yml (ספקים) ו- ~/.omp/agent/config.yml (תפקידי מודל).",
+          "2": "בורר /דגם של omp משקף את /v1/מודלים של OmniRoute אחד לאחד (שילובים וקטלוגים image/free-tier כלולים). צמצם אותו עם `omp models find PATTERN` או הצמד תפקידים עם `omniroute setup-omp --role ROLE=MODEL_ID`."
+        }
+      },
       "kiro": {
         "steps": {
           "1": {
@@ -3791,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro דורש חשבון אמזון."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "התקן Crush",
+            "desc": "brew install charmbracelet/tap/crush, או npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "מפתח API",
+            "desc": "ייצא את המפתח בתור OMNIROUTE_API_KEY. בלוק הספק מתייחס אליו כ- $OMNIROUTE_API_KEY, כך שהמפתח נשאר מחוץ ל- crush.json."
+          },
+          "3": {
+            "title": "בסיס URL",
+            "desc": "ספק ה-openai-compat משתמש ב- URL הזה עם /v1."
+          },
+          "4": {
+            "title": "כתוב את הספק",
+            "desc": "הפעל את omniroute setup-crush. זה מוסיף ספק openai-compat בשם omniroute ל- ~/.config/crush/crush.json ושומר את שאר הקובץ. לאחר מכן התחל לרסק ובחר דגם OmniRoute."
+          }
+        },
+        "notes": {
+          "0": "ספק Crush מסוג anthropic (או הודעות) מוסיף /v1/messages ל-base_url שלו, אז תן לו את השורש OmniRoute URL ללא /v1. base_url שמסתיים ב-/v1 גורם ל-Crush request /v1/v1/messages, ש- OmniRoute משרת גם. ספק ה-openai-compat ש-setup-crush כותב שומר על /v1."
         }
       },
       "windsurf": {
@@ -3971,6 +4071,9 @@
     "useDefaultKey": "השתמש במפתח ברירת המעלד של OmniRoute",
     "mainModelAria": "מודל ראשי",
     "manualConfigTitle": "הגדרה ידנית של Grok Build",
+    "mistralVibeInstallHint": "Direct Apply צריך את Mistral Vibe CLI (`vibe` / `vibe-acp`) במחשב זה. תצורה ידנית נשארת זמינה.",
+    "mistralVibeManualConfigTitle": "תצורה ידנית Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml מצביע על OmniRoute, אבל {envPath} אין OMNIROUTE_API_KEY, כך שה- CLI לא יכול לאמת. גיבוי מחזיק רק config.toml, אף פעם לא את המפתח. לחץ על החל כדי לכתוב את המפתח שוב.",
     "removeMapping": "הסרת מיפוי"
   },
   "modelCatalog": {
@@ -5651,7 +5754,11 @@
       "cleanupSuccess": "{count} נקודות הוסרו",
       "cleanupFailed": "הניקוי נכשל",
       "hostLabel": "מארח",
-      "collectionLabel": "אוסף"
+      "collectionLabel": "אוסף",
+      "searchTestRequired": "הפעל בדיקת חיפוש מוצלחת לפני ההפעלה. זה מאמת את מודל ההטמעה ואת ממד האיסוף.",
+      "collectionCompatible": "האוסף תואם לוקטורים של <strong>{vectorSize}</strong>-dimension. המודל המוגדר חייב לייצר את אותו ממד.",
+      "collectionVectorName": "שם וקטור: {vectorName}.",
+      "collectionMissing": "האוסף עדיין לא קיים. זה ייווצר בכתיבה הראשונה באמצעות המודל המאומת."
     },
     "rerank": {
       "enableLabel": "הפעל Rerank",
@@ -6577,6 +6684,8 @@
     "modelsNoLongerListed": "{count, plural, one {מודל אחד אינו מופיע עוד אצל הספק} other {# מודלים אינם מופיעים עוד אצל הספק}}",
     "noNewModelsToImport": "אין דגמים חדשים לייבוא — כל הדגמים כבר קיימים ברישום או ברשימת הדגמים המותאמים",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "לא בקטלוג חי",
+    "liveCatalogMissingHint": "רשימת הדגמים החיים של הספק כבר לא כוללת את הדגם הזה, ולכן הבקשות אליו נדחות.",
     "discoveryDegradedStatus": "גילוי מודלים נכשל {time}",
     "skippingExistingModels": "מדלג על {count} דגמים קיימים",
     "autoSync": "סנכרון אוטומטי",
@@ -6778,6 +6887,8 @@
     "openRouterModelPlaceholder": "אנתרופי/קלאוד-3-אופוס",
     "customModels": "דגמים מותאמים אישית",
     "customModelsHint": "הוסף מזהי דגמים שאינם ברשימת ברירת המחדל. אלה יהיו זמינים לניתוב.",
+    "discoveredModel": "התגלה",
+    "discoveredModelHint": "מיובא מרשימת הדגמים של הספק, לא הוקלדת על ידך",
     "normalizeToolCallIdLabel": "נרמול מזהי קריאות לכלים ל-9 תווים (למשל Mistral)",
     "preserveDeveloperRoleLabel": "שמירת תפקיד המפתח של OpenAI Responses (לא למפות למערכת)",
     "compatAdjustmentsTitle": "תאימות",
@@ -6927,6 +7038,7 @@
     "check": "בדוק",
     "valid": "תקף",
     "invalid": "לא חוקי",
+    "localOnly": "מקומי בלבד",
     "creating": "יוצר...",
     "validationChecksAnthropicCompatible": "אימות בודק {provider} על ידי אימות מפתח ה-API.",
     "validationChecksOpenAiCompatible": "בדיקת אימות {provider} באמצעות /models בכתובת האתר הבסיסית שלך.",
@@ -6962,6 +7074,43 @@
     "exportClaudeAuthFile": "ייצוא אישור",
     "importClaudeAuth": "ייבוא אישור",
     "importAgyAuth": "ייבוא אישור",
+    "importMistralVibeAuth": "ייבוא אישור",
+    "mistralVibeSectionTitle": "Mistral Vibe Transport & Runtime",
+    "mistralVibePlanBadge": "תוכנית: {planType}",
+    "mistralVibeTransportLabel": "מצב תחבורה",
+    "mistralVibeTransportAcp": "רתמת ACP (מומלץ vibe-acp — )",
+    "mistralVibeTransportHttp": "ישיר HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "מפעיל את הרתמה הרשמית של vibe-acp stdio של Mistral, כך שבקשות נחשבות כנגד תקציב המנוי שלך ל-Vibe.",
+    "mistralVibeTransportHintHttp": "שולח בקשות /v1/chat/completions ישירות אל api.mistral.ai (חשבונות כנגד api_budget אלא אם ייחוס Vibe מופעל).",
+    "mistralVibeAcpTextOnlyNotice": "קלט תמונה וקריאה לכלי פועלים רק על Direct HTTP. רתמת ה- ACP מקבלת הנחית טקסט אחת, כך ש- OmniRoute משאיר תמונות וכלים מחוץ לבקשה, מתעד את זה, ואינו מפרט אף אחת מהיכולות עבור ספק זה בזמן שחיבור משתמש ACP.",
+    "mistralVibeRuntimeReady": "vibe-acp מוכן ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp בינארי לא זוהה ב- PATH או בנתיבי התקנת ברירת מחדל. התקן mistral-vibe, או הגדר VIBE_ACP_BIN בשרת עבור מיקום אחר.",
+    "mistralVibeAcpBinaryLabel": "ACP ביטול בינארי",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (זוהה אוטומטית)",
+    "mistralVibeHomeLabel": "ביטול VIBE_HOME",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Stamp metadata.call_source = vibe_code (הצטרפות)",
+    "mistralVibeCallSourceHint": "חל רק במצב HTTP כאשר גם MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED מופעל וגם whoami מדווח plan_type = chat.",
+    "mistralVibeCallSourceFlagOffNotice": "דגל תכונה גלובלי MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED מושבת כעת במופע של OmniRoute זה, ולכן תיוג HTTP call_source יישאר כבוי.",
+    "mistralVibeImportTitle": "ייבוא Mistral Vibe Auth",
+    "mistralVibeImportDescription": "ייבא את מפתח Mistral Vibe CLI שלך מ- <envPath>$VIBE_HOME/.env</envPath> או הדבק מפתח Vibe API מ-console.mistral.ai.",
+    "mistralVibeTabAutoDetect": "1-לחץ על Local CLI",
+    "mistralVibeTabUpload": "העלה .env",
+    "mistralVibeTabPaste": "הדבק מפתח / .env",
+    "mistralVibeLocalEnvFound": "נמצא MISTRAL_API_KEY ב- {envPath}.",
+    "mistralVibeLocalEnvMissing": "לא נמצא MISTRAL_API_KEY ב- {envPath}.",
+    "mistralVibeAutoImportButton": "ייבוא מ- CLI מקומי",
+    "mistralVibeAutoImportFailed": "ייבוא אוטומטי של אישורי Mistral Vibe נכשל",
+    "mistralVibeAutoImportSuccess": "אישורי Mistral Vibe מיובאים מ- CLI מקומי",
+    "mistralVibeUploadLabel": "העלה קובץ .env",
+    "mistralVibePasteLabel": "הדבק תוכן MISTRAL_API_KEY או .env",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... או מפתח גולמי",
+    "mistralVibeInvalidInput": "לא ניתן היה למצוא ערך MISTRAL_API_KEY חוקי.",
+    "mistralVibeValidKeyDetected": "זוהה מפתח Mistral Vibe חוקי.",
+    "mistralVibeImportFailed": "ייבוא מפתח Mistral Vibe נכשל",
+    "mistralVibeImportSuccess": "חיבור Mistral Vibe יובא בהצלחה",
+    "mistralVibeSaving": "חִסָכוֹן…",
+    "mistralVibeSaveConnection": "שמור חיבור",
     "agyImportTitle": "חבר Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1-לחץ על Local CLI",
     "agyImportTabSingle": "קובץ / הדבק אסימון",
@@ -7620,6 +7769,9 @@
       "ant-ling": "הרשם וצור מפתח API בקונסולת ה-API של Ant Ling (https://chat.ant-ling.com/open), ואז הדבק אותו כאן. OmniRoute מנתב את תנועת הצ'אט ל-https://api.ant-ling.com/v1/chat/completions; הספק תואם ל-OpenAI וגם מציע ממשק תואם ל-Anthropic.",
       "api-airforce": "קבל את מפתח ה-API שלך מ-https://panel.api.airforce — נקודת קצה תואמת OpenAI ב-https://api.airforce/v1",
       "arcee-ai": "קבל מפתח API ב-arcee.ai",
+      "ashna": "צור מפתח API ב- https://app.ashna.ai (Account → API), ולאחר מכן הדבק אותו כאן. OmniRoute מנתב תעבורת צ'אט ל- https://api.ashna.ai/v1/api/chat/completions; המארח גם מדבר הודעות אנטרופיות ו- OpenAI Responses, והקטלוג החי /מודלים (~ 88 ids) מתגלה ממעלה הזרם.",
+      "gapgpt": "קנה מפתח API ב- https://gapgpt.app (חלון ראווה פרסי; מפתחות תוך דקות), ולאחר מכן הדבק אותו כאן. OmniRoute מנתב תעבורת צ'אט ל- https://api.gapgpt.app/v1/chat/completions; הקטלוג החי של ~ 129-id מתגלה ממעלה הזרם. ממסר — המתארח באיראן שמיש מאיראן שבו חסומה גישה ישירה OpenAI/Anthropic.",
+      "hooshyar": "שער תואם OpenAI המתארח באיראן. מפתחות מונפקים על ידי מפעיל השירות (אין הרשמה ציבורית לשירות עצמי מתועדת בזמן כתיבת שורות אלו) ותוקפם של אסימונים שהונפקו פג, אז יש לחדש כאשר השיחות חוזרות 402. OmniRoute מנתב תעבורת צ'אט ל- https://wqai.morvism.ir/v1/chat/completions; הקטלוג החי 10-ID מתגלה ממעלה הזרם.",
       "azure-ai": "Foundry משתמש בממשק OpenAI v1 עם שמות פריסה כמודלים. OmniRoute מנרמל כתובות URL של משאבי שורש לנקודות הקצה v1 chat ו-/models.",
       "azure-openai": "השתמש במפתח ה-API שלך עבור Azure OpenAI. כתובת ה-URL הבסיסית צריכה להיות נקודת הקצה של המשאב שלך, לדוגמה https://my-resource.openai.azure.com.",
       "bai": "מפתח API מסוג Bearer עבור שער ה-LLM התואם ל-OpenAI של b.ai (נבדל מ-TheB.AI). צור מפתח ב-https://docs.b.ai, ולאחר מכן השתמש ב-https://api.b.ai/v1 ככתובת ה-URL הבסיסית התואמת ל-OpenAI.",
@@ -7807,6 +7959,7 @@
       "codex": "חבר את OpenAI Codex באמצעות תהליך ה-OAuth הקיים.",
       "qwen": "חבר את Qwen Code באמצעות תהליך ה-OAuth הקיים.",
       "github-models": "צור GitHub PAT עם הרשאת 'models: read' ב-github.com/settings/tokens",
+      "mistral-vibe": "חבר Mistral Vibe CLI דרך הכניסה לדפדפן PKCE, ייבא ~/ המקומי שלך. מקש vibe/.env, או הדבק מקש Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} מקבל מזהי מודל מקוריים של ספק. ייבא מ /models או הוסף מזהים מותאמים אישית לניתוב.",
@@ -8057,7 +8210,21 @@
     "customJsonFieldInvalidJson": "השדה {name} חייב להכיל JSON תקין.",
     "customJsonTemplateInvalidJson": "תבנית הבקשה חייבת להיות JSON תקין.",
     "customJsonConfigInvalid": "תצורת JSON מותאמת לא תקינה: {detail}",
-    "customJsonFieldsModeUnavailable": "תבנית זו אינה שולחת את שדות ברירת המחדל model ו-messages; המשיכו לערוך אותה כ-JSON מלא."
+    "customJsonFieldsModeUnavailable": "תבנית זו אינה שולחת את שדות ברירת המחדל model ו-messages; המשיכו לערוך אותה כ-JSON מלא.",
+    "rosebudPanel": {
+      "title": "מנוי Rosebud",
+      "description": "אשר כל חשבון פעם אחת. יצירת תמונות, סאונד או וידאו מוציאה את הזיכויים הקיימים של החשבון ל-Rosebud.",
+      "connect": "חבר את חשבון Rosebud",
+      "approve": "אשר על Rosebud",
+      "checkAccount": "בדוק הרשאות וזיכויים",
+      "reauthorize": "הרשאה מחדש",
+      "refreshModels": "רענון דגמים",
+      "defaultAccountName": "חשבון Rosebud",
+      "balanceUnavailable": "לא זמין",
+      "accountStatus": "{status}: {account} — {balance}",
+      "modelsDiscovered": "התגלו דגמי {count}. המחירים הם בזיכויים של Rosebud.",
+      "requestFailed": "לא ניתן להשלים בקשה זו. הרשאת Rosebud פועלת על שרת OmniRoute ודורשת גישה מקומית או LAN."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8578,6 +8745,7 @@
     "vercelRelayTokenHint": "האסימון משמש רק במהלך הפריסה — ואינו נשמר לעולם.",
     "denoRelayTokenRequired": "נדרש אסימון Deno Deploy",
     "denoRelayOrgDomainRequired": "נדרש דומיין של הארגון",
+    "denoRelaySuccess": "ממסר Deno נפרס",
     "denoRelayDeployFailed": "Deno Deploy נכשל",
     "denoRelayTokenHint": "אסימון ארגון (קידומת ddo_) מתוך console.deno.com → Organization → Settings → Organization Tokens. משמש פעם אחת לפריסה ואינו נשמר לעולם.",
     "denoRelayOrgDomainHint": "דומיין ברירת המחדל של ארגון ה-Deno Deploy שלך (למשל acme.deno.net). הממסר יהיה נגיש בכתובת https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net.",
@@ -9853,6 +10021,13 @@
         "CLIENT_API": "API ללקוח",
         "PUBLIC": "ציבורי"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "מסלולים עם לולאה בלבד. הולידו תהליכי ילד; חשיפתם לתנועה לא מקומית היא מחלקה ידועה CVE (GHSA-fhh6-4qxv-rpqj). חלק מהערכים ניתנים לעקיפה באמצעות טווח הניהול (הסגר עם מתג הרג).",
+        "ALWAYS_PROTECTED": "אישור נדרש ללא תנאי, גם כאשר requireLogin= שקר. מכסה פעולות הרסניות / בלתי הפיכות (כיבוי, הגדרות מסד נתונים).",
+        "MANAGEMENT": "שכבת ברירת מחדל עבור /api/* נקודות קצה לניהול. נדרש אישור אלא אם כן requireLogin= false. נגיעת מפתחות המשפיעים על האבטחה PATCHes דורשת אימות מחדש currentPassword.",
+        "CLIENT_API": "מסקנות מול לקוח APIs. קבל מפתחות API נושאת; לא סגור על ידי הפעלות של לוח המחוונים.",
+        "PUBLIC": "מסלולים לא מאומתים: בדיקות בריאות, נכסים ציבוריים, רצועת אתחול."
+      },
       "bypass": {
         "section": "מעקף manage-scope",
         "kill_switch": {
@@ -10265,6 +10440,11 @@
     "semanticCacheDefaultUrl": "URL ברירת מחדל",
     "semanticCacheModelDimensions": "{name} ({count, number} ממדים)",
     "semanticCacheDimensions": "ממדים: {count, number}",
+    "semanticCacheEmbeddingDimension": "מימד הטמעה",
+    "semanticCacheEmbeddingDimensionHint": "גודל וקטור שהוחזר על ידי דגם ההטמעה שלך. זה חייב להתאים בדיוק; בדיקת החיבור מדווחת על הגודל האמיתי.",
+    "semanticCacheDimensionEnvHint": "עוקף על ידי OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION: זמן הריצה משתמש במידות {count, number}. שנה את משתנה הסביבה כדי לערוך אותו.",
+    "semanticCacheDimensionDetected": "שימוש במידות {count, number} שזוהו בבדיקת החיבור.",
+    "semanticCacheDimensionMismatch": "נקודת הקצה החזירה ממדי {detected, number} אבל {configured, number} מוגדר. הערך המוגדר נשמר; הגדר אותו ל- {detected, number} כדי להימנע מהתאמות וקטוריות ריקות.",
     "semanticCacheMaxTokens": "מספר טוקנים מרבי: {count, number}",
     "semanticCacheInputTypes": "קלט: {types}",
     "semanticCacheHideAdvanced": "הסתרת הגדרות מתקדמות לדריסת נקודת קצה",
@@ -10855,6 +11035,8 @@
     "installing": "מתקין…",
     "autoStart": "הפעלה אוטומטית",
     "autoStartDescription": "הפעל את {name} באופן אוטומטית כאשר OmniRoute מופעל",
+    "autoRestartAdopted": "תהליך שאומץ להפעלה מחדש אוטומטית",
+    "autoRestartAdoptedDescription": "אם השירות הזה נמצא כבר פועל (אומץ במקום התחיל מחדש), הרוג והפעל אותו מחדש באופן אוטומטי כדי שניתן יהיה ללכוד יומנים. כבוי כברירת מחדל.",
     "apiKey": "מפתח API",
     "apiKeyDescription": "המפתח המשמש את OmniRoute לאימות מול {name}",
     "keyRotated": "המפתח הוחלף — {name} הופעל מחדש כדי להחיל את המפתח החדש",
@@ -12470,8 +12652,10 @@
     "privacyDataApiKeysDesc": "מוצפן ומאוחסן באופן מקומי לצורך אימות מול ספקי AI",
     "privacyDataUsageLogsDesc": "ספירת בקשות, שימוש באסימונים, שמות דגמים, חותמות זמן וזמני תגובה",
     "privacyDataApplicationSettingsDesc": "העדפות נושא, אסטרטגיית ניתוב ותצורות משולבות",
+    "privacyDataRadarStar": "<strong>פתיחת כוכב מכ\"ם</strong>, רק אם ביטלת את הנעילה: שם המשתמש שלך GitHub, הכרטיס והרשאת GitHub, כך ש- OmniRoute יכול לחדש את הכרטיס כ-7 ימים לפני שיפוג תוקפו מבלי לשאול אותך שוב. הכרטיס וההרשאה מוצפנים באותו אופן כמו אישורי הספק.",
     "privacySection3Title": "3. אין טלמטריה",
     "privacySection3Text": "OmniRoute אינו אוסף דוחות טלמטריה, ניתוחים או קריסה. שום מידע לא נשלח אלינו או לצד שלישי כלשהו. דפוסי השימוש, קריאות ה-API והתצורות שלך נשארים פרטיים לחלוטין.",
+    "privacyRadarStarSent": "<strong>פתיחת כוכב מכ\"ם (רק אם תבחר לבטל את הנעילה).</strong> Radar עשוי לבקש כוכב GitHub במאגר OmniRoute לפני שהוא שולח את העדכונים החיים. אם תבחר לבטל את הנעילה, OmniRoute יבקש ממך לאשר זאת ב-github.com; הוא לא מבקש הרשאות נוספות (ללא היקפי OAuth ), כך שההרשאה נותנת רק גישת קריאה למידע ציבורי. OmniRoute שולח את ההרשאה הזו אל radar.omniroute.online פעם אחת כדי לבדוק את הכוכב שלך. השרת שלנו משתמש בו כדי לבקש מ- GitHub את החשבון שלך ID, את שם המשתמש שלך והאם סימנת בכוכב את המאגר, ואז משליך אותו: התוכנה שלנו לא מאחסנת או מתעדת אותו. אם סימנת בכוכב, השרת שלנו מחזיר כרטיס חתום שמכיל את חשבון GitHub שלך ID ואת שם המשתמש, המאגר והפעמים שבהן הוא הוצא ופוג. הכרטיס תקף ל-30 יום. השרת שלנו לא שומר שום עותק שלו. OmniRoute שלך שולח את המעבר בכותרת בקשה עם כל בקשת הזנת רדאר, והתוכנה שלנו לא מקליטת אותו. ספק האירוח שלנו, Vercel, שומר יומני בקשות סטנדרטיים (שיטת בקשה, נתיב, פרמטרים של שאילתה, קוד סטטוס, זמן, סוכן משתמש ואזור) למשך עד יום אחד; לא האישור ולא המעבר הם חלק מהיומנים האלה. Vercel עשויה גם לעבד את כתובת IP שלך כדי לספק ולהגן על השירות, במסגרת מדיניות הפרטיות שלה. GitHub מעבדת את ההרשאה תחת הצהרת הפרטיות שלה.",
     "privacySection4Title": "4. ספקי AI של צד שלישי",
     "privacySection4Text": "כאשר אתה מבצע קריאות API דרך OmniRoute, הבקשות שלך מועברות לספקי AI שהגדרת (לדוגמה: OpenAI, Anthropic, Google). לספקים אלה יש מדיניות פרטיות משלהם המסדירה את אופן הטיפול בנתונים שלך. אנא בדוק:",
     "privacyOpenAiPolicy": "מדיניות הפרטיות של OpenAI",
@@ -12484,6 +12668,7 @@
     "privacySection7Title": "7. הזכויות שלך",
     "privacySection7TextStart": "מכיוון שכל הנתונים מאוחסנים באופן מקומי, יש לך שליטה מלאה. אתה יכול למחוק את הנתונים שלך בכל עת על ידי הסרת ה-",
     "privacySection7TextEnd": "ספרייה או באמצעות תכונות הגיבוי והשחזור של מסד הנתונים בלוח המחוונים.",
+    "privacyRadarStarForget": "כיבוי של Radar, או הפעלת <code>כוכב מכ\"ם omniroute --forget</code>, מוחקת את שם המשתמש, הכרטיס והרשאת GitHub מהמחשב שלך. כדי לבטל את ההרשאה גם ב- GitHub, הסר אותו בהגדרות GitHub שלך תחת יישומים.",
     "termsSection1Title": "1. סקירה כללית",
     "termsSection1Text": "OmniRoute הוא נתב פרוקסי AI API מקומי ראשון שפועל כולו על המחשב שלך. הוא מנתב בקשות לספקי AI מרובים עם איזון עומסים, כשל ומעקב אחר שימוש.",
     "termsSection2Title": "2. אחריות המשתמש",
@@ -12876,6 +13061,7 @@
     "errorClearSavedProxy": "נכשל ניקוי ה-proxy השמור",
     "errorSaveProxy": "שמירת תצורת ה-proxy נכשלה",
     "errorClearProxy": "נכשל ניקוי תצורת ה-proxy",
+    "errorRedactedCredentials": "שם המשתמש והסיסמה השמורים מוסתרים. הזן אותם שוב כדי לבדוק או לשמור את ה-proxy הזה כאן.",
     "errorSocks5Hidden": "SOCKS5 מוגדר אך מוסתר בגלל NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -12986,7 +13172,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "רענן אסימון",
     "antigravityRefreshTokenDescription": "הדבק את אסימון הרענון של Google OAuth עבור Antigravity. OmniRoute מאמת ומחליף אותו לפני השמירה.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "הדבק את מפתח Mistral Vibe API (מ-console.mistral.ai → Code → Vibe CLI, או MISTRAL_API_KEY ב- ~/.vibe/.env). OmniRoute מאמת את זה מול נקודת הקצה whoami של Mistral לפני השמירה.",
+    "mistralVibeTokenPlaceholder": "הדבק MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "חבר את הסמן IDE",
@@ -13293,6 +13481,10 @@
     "thinking": "חשיבה",
     "effort": "מאמץ",
     "effortDefault": "ברירת מחדל",
+    "persistentMode": "מצב מתמשך (24 שעות)",
+    "persistentModeHint": "חשיבה אוטונומית מורחבת עד 24 שעות; משבית מאמץ קבוע ומגביר את השימוש.",
+    "persistentModeStatus": "מתמיד: {status}",
+    "persistentModeCancel": "בטל משימה",
     "seedPlaceholder": "אקראי (יש להשאיר ריק)",
     "presetsLabel": "הגדרות קבועות מראש",
     "loadPreset": "טעינת הגדרה קבועה מראש",
@@ -15891,6 +16083,10 @@
         "label": "חכירת חשבון Antigravity",
         "description": "שומר את חשבון ה-Antigravity שנבחר למשך מחזור חיי ההזרמה של הבקשה שבחרה בו, כך שניסיון חוזר מקבילי או העברת אישורים לא יוכלו לבחור שוב חשבון שכבר מחויב להזרמה פעילה (in-flight stream). השמירה מוגבלת ל-(connection, callable upstream model), כך שחשבון יחיד עדיין יכול לשרת שני מודלים שונים בו-זמנית. כאשר כל חשבון מתאים כבר חכור עבור אותו מודל, הבקשה מחזירה שגיאת 503 POOL_BUSY מובנית עם Retry-After תָּחום במקום להעמיס על חשבון עמוס. מושבת כברירת מחדל: בחירת החשבונות נשארת בדיוק כפי שהייתה קודם, ולא מתבצעת שמירה."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "ייעוץ מכסות משפחתיות נגד כבידה",
+        "description": "הגבל החרגה אוטומטית של חשבון Antigravity למכסה של הדגם המבוקש. הפגישה המשפחתית והסיכומים השבועיים הופכים לייעוץ, ו-429 תגובות במעלה הזרם עדיין מעוררות צינון. כבוי כברירת מחדל. כשהוא מושבת, חלון משפחתי מוצה יכול לא לכלול את החשבון."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "גיזום אוטומטי של שלבי קומבו לא עדכניים",
         "description": "לאחר סנכרון מודלים מוצלח מול קטלוג חי ומוסמך, מסיר שלבי קומבו המוצמדים למודלים שכבר אינם מופיעים בקטלוג, עם רשומת ביקורת אחת עבור כל שלב שהוסר. לעולם אינו גוזם במקרה של סנכרון שנכשל, סנכרון במצב מנוון (degraded) או סנכרון של מודלים חינמיים בלבד, ולעולם אינו מרוקן קומבו. מושבת כברירת מחדל: שלבים לא עדכניים מסומנים בלבד."
@@ -15963,6 +16159,10 @@
         "label": "שילוב אוטומטי: שער תעבורה ללא מפתח",
         "description": "שומר על ספקים ללא מפתח (ללא אימות) שדורשים תעבורה הדורשת דפדפן מקומי (browserBacked) או CLI מותקן מקומית (isLocalCli) מחוץ לפואול המועמדים של auto/*, כך שאיבר תקוע לא יכול לשבש בקשת אוטומטית עד לטוהוֹמַט־הסיום לספק הספציפי (#17036). כבה כברירת מחדל: כל ספק ללא אימות עם הקריאה לכלים מדומה נשאר בפואול בדיוק כמו קודם. קריאות ישירות של '<alias>'/'<model>' עובדות בכל מקרה."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "שמור על נעילות איפוס במעלה הזרם לאחר הצלחה",
+        "description": "בתגובת צ'אט מוצלחת, שמור על נעילות מודל שההתקררות שלהן הייתה איפוס מאומת במעלה הזרם (Retry-After, X-RateLimit-Reset או RetryInfo) עד הרגע המוצהר, ואפשר לבדיקות פנימיות של בדיקה חיה לנקות ללא נעילה או לסמן את המכסה כתקינה. כבוי כברירת מחדל: כל הצלחה מנקה את נעילת הדגם ומסמנת את המכסה בריאה, כמו קודם."
+      },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "תגובות: תפניות נכשלות שמסתיימות עם סיבת הפסקת סיום",
         "description": "סיים זרם תגובות עם response.failed (502 upstream_aborted) כאשר הפנייה במעלה הזרם מסתיימת עם סיבת סיום ביטול כגון Gemini FINISH_REASON_UNSPECIFIED או OTHER, במקום response.completed עם טקסט חלקי (#22154). לקוח יכול לנסות שוב את הפניות הללו. כבוי כברירת מחדל: פניות כאלה עדיין מסתיימות כמו שהושלמו, כמו קודם."
@@ -15983,9 +16183,21 @@
         "label": "שחזור סיכום נימוקים מסוף",
         "description": "זרם סיכומי חשיבה המופיעים לראשונה בתצלום המסוף response.completed של זרם תגובות OpenAI, ובלקוחות בפורמט קלוד מחזיקים נימוקים שמגיעים בזמן קריאות הכלים פתוחות עד שבלוקים הכלים האלה נסגרים. כבוי כברירת מחדל: ההיגיון הנראה רק ב-response.completed אינו זורם, ולקוחות קלוד מקבלים דלתות חשיבה כשהם מגיעים."
       },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "כותרות חשבון אנתרופיות בהודעות שאינן זורמות",
+        "description": "העבר גם את הכותרות anthropic-ratelimit-* ו-anthropic-organization-id בתגובות /v1/messages שאינן זורמות, תחת אותה מדיניות לכל מפתח כמו סטרימינג (העבר, אוטומטי או רצועה). כבוי כברירת מחדל: תגובות שאינן זורמות אינן נושאות כותרות של חשבון Anthropic במעלה הזרם, כמו קודם."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API-Key Quota Refresh ו- Kimi Threshold Heritation",
+        "description": "רענן מכסה ברקע עבור חיבורי מפתח API שהספק שלהם מדווח על מכסה, כגון kimi-coding-apikey, במקום להוריד אותם ממטמון המכסה, ואפשר ל-kimi-coding-apikey לרשת את ספי מכסת הקימי-קימי לחלון (הסף שלו מנצח). כבוי כברירת מחדל: רק חיבורי OAuth מתרעננים ו-kimi-coding-apikey משתמש רק בספים משלו."
+      },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: ניסוי חזרה של התחביר המקומי",
         "description": "עבור דגמי חשיבה של codebuddy-cn (משפחות ה- DeepSeek-V4 / Kimi-K2 המצריכות ניסוי חזרה), מציג כל content של reasoning_content מולא של עוזר כבלוק '<thought>' גלוי בחלקה הראשון של תוכן ההודעה, כך שהוא שורד שער שמפיל את שדה ה- reasoning_content (#13632). כבה כברירת מחדל: בקשות codebuddy-cn נשלחות ללא שינוי; שדה ה- reasoning_content עצמו תמיד נשמר."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Anthropic Transport: Prompt-Cache Markers",
+        "description": "הוסף סמני prompt-cache (cache_control ephemeral, 5m, no ttl field) לבקשות שנשלחות לנקודת הקצה Z.ai Anthropic של ספק glm: בלוק המערכת האחרון, הכלי האחרון, פניית המשתמש השניה-לאחרונה ופניית העוזר האחרונה, לכל היותר ארבע. ZCode שולח את אותו סוג של סמנים לאותה נקודת קצה. כבוי כברירת מחדל: כל סמן מוסר מבקשות אנתרופיות של glm, כמו קודם. קצב הפגיעה במטמון ב-Z.ai עדיין לא אושר."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "עצירות בטיחות של ספק: טרמינליות",
@@ -16018,8 +16230,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde Image קטלוג רענון רקע",
         "description": "רשום דגמי תמונה AI Horde מתמונת המצב המוצלחת האחרונה בזמן שהקטלוג מתרענן ברקע. דגמי התמונות AI Horde נעדרים מהרשימה עד שהרענון הראשון יצליח. כבוי כברירת מחדל."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antigravity CLI: Go crypto/tls HTTP/1.1 Transport",
+        "description": "נתב בקשות יוצאות של Antigravity CLI דרך הצד האופציונלי של Go HTTP/1.1. רכב הצד חייב להיות זמין בעת ההפעלה. אחזור סטנדרטי משמש כאשר הקרון הצדדי אינו זמין או ניסיון חוזר בטוח. כבוי כברירת מחדל."
       }
-    }
+    },
+    "envOnlyHint": "קרא מסביבת הפריסה. לוח המחוונים לא יכול לשנות את זה."
   },
   "combo": {
     "sort": {
@@ -17250,7 +17467,9 @@
     "headersAfter": "כותרות אחרי",
     "firstChunkAfter": "החלק הראשון אחרי",
     "servedBy": "מוגש על ידי",
-    "correlationId": "מזהה קורלציה"
+    "correlationId": "מזהה קורלציה",
+    "attemptNumber": "לְנַסוֹת",
+    "attemptIssue": "{issue, select, served {מוגש} abandoned {נָטוּשׁ} other {—}}"
   },
   "requestTimeline": {
     "title": "ציר זמן הבקשה",

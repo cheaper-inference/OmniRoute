@@ -2435,6 +2435,8 @@
     "inputTokens": "इनपुट टोकन्स",
     "outputTokens": "आउटपुट टोकन्स",
     "estCost": "अंदाजित खर्च",
+    "costSplit": "अहवाल दिलेला {reported} · अंदाजे {estimated}",
+    "costSplitUnverified": "अहवाल दिलेला {reported} · अंदाजे {estimated} · असत्यापित {unknown}",
     "infraTitle": "इन्फ्रास्ट्रक्चर",
     "usedInPeriodTitle": "या काळात वापरले",
     "usedInPeriodHint": "खाती, प्रदाता, API की आणि मॉडेल ज्यांनी निवडलेल्या कालावधीत किमान एक विनंती हाताळली. रहदारीशिवाय कनेक्शन आणि की मोजल्या जात नाहीत.",
@@ -3185,6 +3187,7 @@
     "videoDescription": "ComfyUI किंवा SD WebUI द्वारे AnimateDiff, Stable Video Diffusion वापरून व्हिडिओ तयार करा.",
     "musicDescription": "ComfyUI द्वारे Stable Audio Open किंवा MusicGen वापरून संगीत तयार करा.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "एम्बेडिंग",
       "image": "प्रतिमा",
       "imageToText": "प्रतिमा ते मजकूर",
@@ -3429,6 +3432,38 @@
     "compareEmptyDescription": "निकाल लेटन्सी, खर्च आणि URL ओव्हरलॅपसह शेजारी शेजारी दाखवले जातील"
   },
   "cliTools": {
+    "ompRoleDefault": "डीफॉल्ट",
+    "ompRoleDefaultDesc": "प्रत्येक ओएमपी चॅट आणि एजंट वळणासाठी मुख्य मॉडेल",
+    "ompRoleSmol": "जलद (smol)",
+    "ompRoleSmolDesc": "जलद कार्य: सोनिक सबएजंट, प्रीवॉक, कौशल्य वर्णन; फॉलबॅक करा",
+    "ompRoleSlow": "विचार करणे (हळू)",
+    "ompRoleSlowDesc": "सखोल तर्क मॉडेल (omp --slow / --model स्लो)",
+    "ompRolePlan": "आर्किटेक्ट (योजना)",
+    "ompRolePlanDesc": "नियोजन आणि आर्किटेक्चर (omp --plan / योजना मोड)",
+    "ompRoleVision": "दृष्टी",
+    "ompRoleVisionDesc": "जेव्हा सक्रिय मॉडेल केवळ मजकूर असते तेव्हा संलग्न प्रतिमांचे वर्णन करते",
+    "ompRoleTask": "उपकार्य (कार्य)",
+    "ompRoleTaskDesc": "टास्क टूलद्वारे तयार केलेले सामान्य-उद्देश सबएजंट",
+    "ompRoleAdvisor": "सल्लागार",
+    "ompRoleAdvisorDesc": "सल्लागार रनटाइम जो प्रत्येक वळणाचे पुनरावलोकन करतो आणि नोट्स इंजेक्ट करतो",
+    "ompRoleCommit": "वचनबद्ध",
+    "ompRoleCommitDesc": "ओएमपी कमिट मेसेज जनरेशन (स्मोलवर परत येते)",
+    "ompRoleTiny": "लहान",
+    "ompRoleTinyDesc": "सत्र शीर्षके आणि पार्श्वभूमी वर्गीकरण (कमिटमध्ये परत येते, नंतर smol)",
+    "ompRoleMemory": "स्मृती",
+    "ompRoleMemoryDesc": "बॅकग्राउंड मेमरी टास्क (ओएमपी मेमरी रोल)",
+    "ompUnset": "सेट नाही (ओएमपी फॉलबॅक)",
+    "ompOnDisk": "डिस्कवर",
+    "ompPending": "प्रलंबित",
+    "ompVerified": "डिस्कवर सत्यापित",
+    "ompApply": "Oh My Pi ला अर्ज करा",
+    "ompConfirmApply": "{count} भूमिका बदलून {path} मध्ये लिहा? टाइमस्टँप केलेला बॅकअप ठेवला आहे.",
+    "ompSavedVerified": "{path} मध्ये जतन केले आणि डिस्कवर सत्यापित केले ({count} भूमिका(ने) बदलली). नवीन ओएमपी सत्रे नवीन मॉडेल्स वापरतात.",
+    "ompSavedUnverified": "{path} मध्ये जतन केले, परंतु रीड-बॅक जुळत नाही — फाइल तपासा.",
+    "ompRolesWillUpdate": "{count} भूमिका(चे) अपडेट होतील",
+    "ompNoModels": "निवडण्यासाठी कोणतेही सक्रिय OmniRoute मॉडेल नाहीत. प्रथम प्रदाता कनेक्ट करा.",
+    "ompNotInstalled": "ओह माय पी कॉन्फिगरेशन {path} वर आढळले नाही.",
+    "ompSaveDescription": "सर्वमार्ग प्रदाता ~/ वर लिहितो.omp/agent/models.yml आणि ~/ मध्ये फक्त OmniRoute-मालकीची modelRoles मूल्ये.omp/agent/config.yml (टाईमस्टॅम्प केलेले बॅकअप ठेवलेले आहेत; अस्पर्श न करता येणारी फाइल कधीही ओव्हरराईट केली जात नाही). इतर प्रदात्यांकडे निर्देश करणाऱ्या भूमिका अस्पर्शित राहिल्या आहेत. प्रकल्पाचे स्वतःचे .omp/config.yml अजूनही त्या प्रकल्पाच्या आत ओव्हरराइड करते.",
     "title": "CLI साधने",
     "classifierCompatTitle": "ऑटो-परमिशन क्लासिफायर सुसंगतता",
     "classifierCompatDescription": "Claude Code च्या <code>--permission-mode auto</code> सुरक्षा क्लासिफायरला सिंथेटिक allow प्रतिसादासह शॉर्ट-सर्किट करा जेणेकरून फॉलबॅक रूट्स fail closed होणार नाहीत. डीफॉल्टनुसार बंद.",
@@ -3447,6 +3482,8 @@
     "ccOnboardingCopied": "कॉपी केलेले",
     "ccOnboardingKeyPlaceholder": "'<तुमचा OmniRoute API की>'",
     "ccOnboardingWindowNote": "Claude Code कोणत्याही ओळखत नसलेल्या मॉडेल आयडीसाठी 200K संदर्भ विंडो गृहीत धरतो. भिन्न वास्तविक विंडो असलेल्या मॉडेलसाठी, CLAUDE_CODE_AUTO_COMPACT_WINDOW त्याच्या खालीच जोडा जेणेकरून ऑटो-कम्पॅक्शन लवकर सुरू होणार नाही.",
+    "ccOnboardingWindowLabel": "ऑटो-कॉम्पॅक्ट विंडो (टोकन्स, पर्यायी)",
+    "ccOnboardingWindowInvalid": "0 वरील पूर्ण संख्या प्रविष्ट करा किंवा फील्ड रिकामे सोडा.",
     "failedSave": "सेव्ह करण्यात अयशस्वी",
     "profileSyncTitle": "CLI प्रोफाइल ऑटो-सिंक",
     "profileSyncDescription": "प्रदाता मॉडेल्स सिंक्रोनाइझ झाल्यानंतर, थेट कॅटलॉगमधून CLI टूल प्रोफाइल्स आपोआप पुन्हा तयार करा. डीफॉल्टनुसार बंद — केवळ प्रोफाइल फाइल्स लिहिल्या जातात; सक्रिय/डीफॉल्ट कॉन्फिगरेशन कधीही बदलले जात नाही.",
@@ -3651,6 +3688,7 @@
       "hermes": "जलद कामांसाठी हलका, टर्मिनल-नेटिव्ह AI सहाय्यक हवा असेल तेव्हा वापरा.",
       "hermes-agent": "जेव्हा तुम्हाला OmniRoute द्वारे रूट केलेल्या डीफॉल्ट, डेलिगेशन, व्हिजन आणि ऑक्झिलरी मॉडेल्ससह Hermes Agent (Nousresearch द्वारे) ची आवश्यकता असेल तेव्हा वापरा.",
       "whycodes": "जेव्हा तुम्हाला WhyCodes हा OmniRoute कडे निर्देशित बहुउद्देशीय ऑटोनॉमस CLI एजंट (TUI, नाव असलेले एजंट, मेमरी, swarm) म्हणून हवा असेल तेव्हा वापरा.",
+      "mistral-vibe": "जेव्हा तुम्हाला Mistral Vibe CLI (`vibe` / `vibe-acp`) OmniRoute च्या स्थानिक एंडपॉईंटमधून रूट करायचे असेल तेव्हा वापरा.",
       "custom": "कस्टम टूल अंमलबजावणी किंवा सर्वसाधारण OpenAI-सुसंगत कॉन्फिगरेशनसाठी वापरा."
     },
     "toolDescriptions": {
@@ -3693,9 +3731,18 @@
       "agent-deck": "Agent Deck मल्टी-एजंट ऑर्केस्ट्रेटर",
       "5dive": "5dive — स्वयं-होस्टेड कोडिंग एजंट्सचा ताफा; एक auth प्रोफाइल सर्वांना OmniRoute कडे निर्देशित करते",
       "whycodes": "OpenAI-सुसंगत base URL असलेला WhyCodes ऑटोनॉमस CLI एजंट",
+      "mistral-vibe": "Mistral Vibe CLI आणि vibe-acp कोडिंग एजंट — कस्टम प्रदाता ~/ द्वारे.vibe/config.toml",
       "zed": "Zed कोड एडिटर — OpenAI-सुसंगत प्रदात्याद्वारे अंगभूत एजंट"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: प्रदाता त्याच्या स्वत: च्या आदेशासह सेट करा",
+            "desc": "Cline CLI 3.x त्याच्या प्रदाताला data/settings/providers.json मध्ये ठेवते (डिफॉल्टनुसार ~/.cline अंतर्गत). स्टार्ट-अपमध्ये ते जुने globalState.json आणि secrets.json केवळ providers.json कडे नसलेल्या प्रदात्यांसाठी आयात करते, त्यामुळे वरील सेटिंग्ज ते वापरत असलेला प्रदाता बदलू शकत नाहीत. Cline च्या स्वतःच्या फाइलमध्ये प्रदाता सेट करण्यासाठी, ही कमांड एकदा चालवा. OMNIROUTE_API_KEY ला तुमच्या OmniRoute API की वर सेट करा आणि OmniRoute च्या मॉडेल आयडीने MODEL_ID बदला."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "हे वैशिष्ट्य वापरण्यासाठी Cursor Pro खाते आवश्यक आहे.",
@@ -3772,6 +3819,36 @@
           "1": "बेस URL तुमच्या OmniRoute एंडपॉइंटवर सेट करा."
         }
       },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "ओ माय पाई स्थापित करा",
+            "desc": "curl द्वारे स्थापित करा: curl -fsSL https://omp.sh/install | sh (किंवा बनद्वारे: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API की"
+          },
+          "3": {
+            "title": "OmniRoute कॉन्फिगर करा",
+            "desc": "चालवा: omniroute setup-omp — omniroute प्रदाता ~/ मध्ये लिहितो.omp/agent/models.yml आणि मॉडेल भूमिका ~/ मध्ये.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "मॉडेल निवडा"
+          },
+          "5": {
+            "title": "सेटअप सत्यापित करा",
+            "desc": "OmniRoute वरून Oh My Pi शोधलेल्या मॉडेल्सची यादी करा : omp मॉडेल्स omniroute"
+          },
+          "6": {
+            "title": "धावा"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi ~/ वरून सानुकूल OpenAI-सुसंगत प्रदाते वाचते.omp/agent/models.yml. OmniRoute स्वतःला स्वयं-शोधासह प्रदाता म्हणून जोडते — मॉडेल्स omp च्या /model मेनूमध्ये स्वयंचलितपणे दिसतात.",
+          "1": "कॉन्फिग मार्ग: ~/.omp/agent/models.yml (प्रदाते) आणि ~/.omp/agent/config.yml (मॉडेल भूमिका).",
+          "2": "omp चे /मॉडेल पिकर OmniRoute चे /v1/मॉडेल्स वन-टू-वन मिरर करतात (कॉम्बो आणि image/free-tier कॅटलॉग समाविष्ट). `omp models find PATTERN` सह संकुचित करा किंवा `omniroute setup-omp --role ROLE=MODEL_ID` सह पिन रोल करा."
+        }
+      },
       "kiro": {
         "steps": {
           "1": {
@@ -3791,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro साठी Amazon खाते आवश्यक आहे."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "क्रश स्थापित करा",
+            "desc": "brew install charmbracelet/tap/crush, किंवा npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API की",
+            "desc": "की OMNIROUTE_API_KEY म्हणून निर्यात करा. प्रदाता ब्लॉक त्याला $OMNIROUTE_API_KEY म्हणून संबोधतो, त्यामुळे की crush.json च्या बाहेर राहते."
+          },
+          "3": {
+            "title": "बेस URL",
+            "desc": "openai-compat प्रदाता हे URL /v1 सह वापरतो."
+          },
+          "4": {
+            "title": "प्रदाता लिहा",
+            "desc": "सर्वमार्गी सेटअप-क्रश चालवा. हे ~/ मध्ये omniroute नावाचा openai-compat प्रदाता जोडते.config/crush/crush.json आणि उर्वरित फाइल ठेवते. नंतर क्रश करणे सुरू करा आणि OmniRoute मॉडेल निवडा."
+          }
+        },
+        "notes": {
+          "0": "मानववंश (किंवा संदेश) प्रकारचा क्रश प्रदाता त्याच्या base_url मध्ये /v1/messages जोडतो, म्हणून त्याला /v1 शिवाय OmniRoute रूट URL द्या. बेस_url जे /v1 मध्ये समाप्त होते ते क्रश विनंती /v1/v1/messages करते, जे OmniRoute देखील देते. Openai-compat प्रदाता जो सेटअप-क्रश लिहितो तो ठेवतो /v1."
         }
       },
       "windsurf": {
@@ -3971,6 +4071,9 @@
     "useDefaultKey": "OmniRoute डिफॉल्ट कीचा वापर करा",
     "mainModelAria": "मुख्य मॉडेल",
     "manualConfigTitle": "Grok Build मॅन्युअल कॉन्फिग",
+    "mistralVibeInstallHint": "डायरेक्ट लागू करण्यासाठी या संगणकावर Mistral Vibe CLI (`vibe` / `vibe-acp`) आवश्यक आहे. मॅन्युअल कॉन्फिग उपलब्ध राहते.",
+    "mistralVibeManualConfigTitle": "Mistral Vibe मॅन्युअल कॉन्फिगरेशन",
+    "mistralVibeApiKeyMissing": "config.toml OmniRoute वर बिंदू करतो, परंतु {envPath} मध्ये OMNIROUTE_API_KEY नाही, त्यामुळे CLI प्रमाणीकृत करू शकत नाही. बॅकअपमध्ये फक्त config.toml असते, की कधीही नसते. की पुन्हा लिहिण्यासाठी लागू करा क्लिक करा.",
     "removeMapping": "मॅपिंग काढा"
   },
   "modelCatalog": {
@@ -5651,7 +5754,11 @@
       "cleanupSuccess": "{count} पॉईंट(्स) काढले गेले",
       "cleanupFailed": "साफसफाई अयशस्वी",
       "hostLabel": "होस्ट",
-      "collectionLabel": "संग्रह"
+      "collectionLabel": "संग्रह",
+      "searchTestRequired": "सक्षम करण्यापूर्वी एक यशस्वी शोध चाचणी चालवा. हे एम्बेडिंग मॉडेल आणि संकलन परिमाण प्रमाणित करते.",
+      "collectionCompatible": "संकलन <strong>{vectorSize}</strong>-dimension वेक्टरसह सुसंगत आहे. कॉन्फिगर केलेल्या मॉडेलने समान परिमाण तयार करणे आवश्यक आहे.",
+      "collectionVectorName": "वेक्टरचे नाव: {vectorName}.",
+      "collectionMissing": "संग्रह अद्याप अस्तित्वात नाही. हे प्रमाणित मॉडेल वापरून पहिल्या लेखनावर तयार केले जाईल."
     },
     "rerank": {
       "enableLabel": "Rerank सक्षम करा",
@@ -6577,6 +6684,8 @@
     "modelsNoLongerListed": "{count, plural, one {# मॉडेल आता प्रदात्याने सूचीबद्ध केलेले नाही} other {# मॉडेल आता प्रदात्याने सूचीबद्ध केलेली नाहीत}}",
     "noNewModelsToImport": "आयात करण्यासाठी कोणतीही नवीन मॉडेल नाहीत — सर्व मॉडेल आधीच रजिस्ट्रीमध्ये किंवा सानुकूल मॉडेलच्या यादीत आहेत",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "थेट कॅटलॉगमध्ये नाही",
+    "liveCatalogMissingHint": "प्रदात्याच्या लाइव्ह मॉडेल सूचीमध्ये यापुढे हे मॉडेल समाविष्ट नाही, त्यामुळे त्यावरील विनंत्या नाकारल्या जातात.",
     "discoveryDegradedStatus": "मॉडेल शोध अयशस्वी {time}",
     "skippingExistingModels": "अस्तित्वात असलेली {count} मॉडेल वगळत आहे",
     "autoSync": "स्वयं-समक्रमण",
@@ -6778,6 +6887,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "सानुकूल मॉडेल्स",
     "customModelsHint": "डीफॉल्ट सूचीमध्ये नसलेले मॉडेल ID जोडा. ते रूटिंगसाठी उपलब्ध होतील.",
+    "discoveredModel": "शोधले",
+    "discoveredModelHint": "प्रदात्याच्या मॉडेल सूचीमधून आयात केलेले, तुम्ही टाइप केलेले नाही",
     "normalizeToolCallIdLabel": "टूल कॉल IDs 9 वर्णांचे करा (उदा. Mistral)",
     "preserveDeveloperRoleLabel": "OpenAI Responses ची developer भूमिका कायम ठेवा (system शी मॅप करू नका)",
     "compatAdjustmentsTitle": "सुसंगतता",
@@ -6927,6 +7038,7 @@
     "check": "तपासा",
     "valid": "वैध",
     "invalid": "अवैध",
+    "localOnly": "फक्त स्थानिक",
     "creating": "तयार करत आहे...",
     "validationChecksAnthropicCompatible": "API कीची पडताळणी करून {provider} ची वैधता तपासली जाते.",
     "validationChecksOpenAiCompatible": "तुमच्या बेस URL वरील /models द्वारे {provider} ची वैधता तपासली जाते.",
@@ -6962,6 +7074,43 @@
     "exportClaudeAuthFile": "प्रमाणीकरण निर्यात करा",
     "importClaudeAuth": "आयात प्रमाणीकरण",
     "importAgyAuth": "आयात प्रमाणीकरण",
+    "importMistralVibeAuth": "आयात प्रमाणीकरण",
+    "mistralVibeSectionTitle": "Mistral Vibe वाहतूक आणि रनटाइम",
+    "mistralVibePlanBadge": "योजना: {planType}",
+    "mistralVibeTransportLabel": "वाहतूक मोड",
+    "mistralVibeTransportAcp": "ACP हार्नेस (vibe-acp — शिफारस केलेले)",
+    "mistralVibeTransportHttp": "थेट HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Mistral चे अधिकृत vibe-acp stdio हार्नेस चालवते त्यामुळे विनंत्या तुमच्या Vibe सदस्यत्वाच्या बजेटमध्ये मोजल्या जातात.",
+    "mistralVibeTransportHintHttp": "api.mistral.ai वर थेट /v1/chat/completions विनंत्या पाठवते (Vibe विशेषता सक्षम केल्याशिवाय api_budget विरुद्ध बिल).",
+    "mistralVibeAcpTextOnlyNotice": "इमेज इनपुट आणि टूल कॉलिंग फक्त डायरेक्ट HTTP वर कार्य करते. ACP हार्नेसला एक मजकूर प्रॉम्प्ट प्राप्त होतो, म्हणून OmniRoute विनंतीमधून प्रतिमा आणि साधने सोडते, लॉग केले जाते आणि कनेक्शन ACP वापरत असताना या प्रदात्यासाठी क्षमता सूचीबद्ध करत नाही.",
+    "mistralVibeRuntimeReady": "vibe-acp तयार ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp बायनरी PATH किंवा डीफॉल्ट इंस्टॉल पथांवर आढळले नाही. Mistral-vibe स्थापित करा किंवा सर्व्हरवर दुसऱ्या स्थानासाठी VIBE_ACP_BIN सेट करा.",
+    "mistralVibeAcpBinaryLabel": "ACP बायनरी ओव्हरराइड",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (स्वयं-डिटेक्टेड)",
+    "mistralVibeHomeLabel": "VIBE_HOME ओव्हरराइड",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "स्टॅम्प metadata.call_source = vibe_code (ऑप्ट-इन)",
+    "mistralVibeCallSourceHint": "फक्त HTTP मोडमध्ये लागू होते जेव्हा MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED चालू असते आणि whoami रिपोर्ट_type = चॅट दोन्ही.",
+    "mistralVibeCallSourceFlagOffNotice": "जागतिक वैशिष्ट्य ध्वज MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED सध्या या OmniRoute उदाहरणावर अक्षम आहे, त्यामुळे HTTP call_source टॅगिंग बंद राहील.",
+    "mistralVibeImportTitle": "Mistral Vibe Auth आयात करा",
+    "mistralVibeImportDescription": "तुमची Mistral Vibe CLI की <envPath>$VIBE_HOME/.env</envPath> वरून इंपोर्ट करा किंवा console.mistral.ai वरून Vibe API की पेस्ट करा.",
+    "mistralVibeTabAutoDetect": "1-स्थानिक CLI वर क्लिक करा",
+    "mistralVibeTabUpload": "अपलोड करा. env",
+    "mistralVibeTabPaste": "पेस्ट की / .env",
+    "mistralVibeLocalEnvFound": "{envPath} मध्ये MISTRAL_API_KEY सापडला.",
+    "mistralVibeLocalEnvMissing": "{envPath} वर कोणतेही MISTRAL_API_KEY आढळले नाही.",
+    "mistralVibeAutoImportButton": "स्थानिक CLI वरून आयात करा",
+    "mistralVibeAutoImportFailed": "Mistral Vibe क्रेडेन्शियल स्वयं-आयात करण्यात अयशस्वी",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe क्रेडेन्शियल स्थानिक CLI वरून आयात केले",
+    "mistralVibeUploadLabel": ".env फाइल अपलोड करा",
+    "mistralVibePasteLabel": "MISTRAL_API_KEY किंवा .env सामग्री पेस्ट करा",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... किंवा कच्ची की",
+    "mistralVibeInvalidInput": "वैध MISTRAL_API_KEY मूल्य शोधू शकलो नाही.",
+    "mistralVibeValidKeyDetected": "वैध Mistral Vibe की आढळली.",
+    "mistralVibeImportFailed": "Mistral Vibe की आयात करण्यात अयशस्वी",
+    "mistralVibeImportSuccess": "Mistral Vibe कनेक्शन यशस्वीरित्या आयात केले",
+    "mistralVibeSaving": "सेव्ह करत आहे...",
+    "mistralVibeSaveConnection": "कनेक्शन जतन करा",
     "agyImportTitle": "Antigravity कनेक्ट करा (Google Cloud Code)",
     "agyImportTabLocal": "1-स्थानिक CLI वर क्लिक करा",
     "agyImportTabSingle": "फाइल / पेस्ट टोकन",
@@ -7620,6 +7769,9 @@
       "ant-ling": "Ant Ling API कन्सोलवर (https://chat.ant-ling.com/open) नोंदणी करा आणि API की तयार करा, नंतर ती येथे पेस्ट करा. OmniRoute चॅट ट्रॅफिक https://api.ant-ling.com/v1/chat/completions कडे रूट करते; प्रदाता OpenAI-संगत आहे आणि एक Anthropic-संगत पृष्ठभाग देखील उघडतो.",
       "api-airforce": "https://panel.api.airforce वरून तुमची API की मिळवा — https://api.airforce/v1 वर OpenAI-सुसंगत एंडपॉइंट",
       "arcee-ai": "arcee.ai वर API की मिळवा",
+      "ashna": "https://app.ashna.ai वर एक API की तयार करा (खाते → API), नंतर येथे पेस्ट करा. OmniRoute मार्ग https://api.ashna.ai/v1/api/chat/completions; ला चॅट ट्रॅफिक यजमान देखील मानववंशीय संदेश आणि OpenAI प्रतिसाद बोलतात आणि थेट /मॉडेल्स कॅटलॉग (~ 88 ids) अपस्ट्रीममधून शोधला जातो.",
+      "gapgpt": "https://gapgpt.app वर एक API की खरेदी करा (पर्शियन स्टोअरफ्रंट; मिनिटांत की), नंतर ती येथे पेस्ट करा. OmniRoute मार्ग https://api.gapgpt.app/v1/chat/completions; ला चॅट ट्रॅफिक ~ 129-आयडी लाइव्ह कॅटलॉग अपस्ट्रीमवरून शोधला जातो. इराणी-होस्टेड रिले — इराणमधून वापरण्यायोग्य आहे जेथे थेट OpenAI/Anthropic प्रवेश अवरोधित आहे.",
+      "hooshyar": "इराणी-होस्ट केलेले OpenAI-सुसंगत गेटवे. सेवा ऑपरेटरद्वारे की जारी केल्या जातात (लेखनाच्या वेळी कोणतेही सार्वजनिक स्वयं-सेवा साइनअप दस्तऐवजीकरण केलेले नाही) आणि जारी केलेले टोकन कालबाह्य होतात, म्हणून जेव्हा कॉल 402 परत येतात तेव्हा नूतनीकरण करा. OmniRoute मार्ग 10-id लाइव्ह कॅटलॉग https://wqai.morvism.ir/v1/chat/completions; वर चॅट ट्रॅफिक अपस्ट्रीममधून शोधला जातो.",
       "azure-ai": "Foundry मॉडेल म्हणून डिप्लॉयमेंट नावांसह OpenAI v1 सरफेस वापरते. OmniRoute रूट रिसोर्स URLs ला v1 चॅट आणि /models एंडपॉइंट्सवर नॉर्मलाइज करते.",
       "azure-openai": "तुमची Azure OpenAI API की वापरा. बेस URL तुमचा रिसोर्स एंडपॉइंट असावा, उदाहरणार्थ https://my-resource.openai.azure.com.",
       "bai": "b.ai OpenAI-सुसंगत LLM गेटवेसाठी Bearer API की (TheB.AI पेक्षा वेगळी). https://docs.b.ai वर की तयार करा, नंतर OpenAI-सुसंगत बेस URL म्हणून https://api.b.ai/v1 वापरा.",
@@ -7807,6 +7959,7 @@
       "codex": "सध्याच्या OAuth फ्लोसह OpenAI Codex कनेक्ट करा.",
       "qwen": "सध्याच्या OAuth फ्लोसह Qwen Code कनेक्ट करा.",
       "github-models": "github.com/settings/tokens वर 'models: read' स्कोपसह GitHub PAT तयार करा",
+      "mistral-vibe": "ब्राउझर PKCE साइन-इन द्वारे Mistral Vibe CLI कनेक्ट करा, तुमचे स्थानिक ~/ आयात करा.vibe/.env की, किंवा Vibe API की पेस्ट करा.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} प्रदाता-नेटिव्ह मॉडेल आयडी स्वीकारते. /मॉडेलमधून आयात करा किंवा राउटिंगसाठी सानुकूल आयडी जोडा.",
@@ -8057,7 +8210,21 @@
     "customJsonFieldInvalidJson": "{name} फील्डमध्ये वैध JSON असणे आवश्यक आहे.",
     "customJsonTemplateInvalidJson": "विनंती साचा वैध JSON असणे आवश्यक आहे.",
     "customJsonConfigInvalid": "अवैध सानुकूल JSON संरचना: {detail}",
-    "customJsonFieldsModeUnavailable": "हा साचा डीफॉल्ट model आणि messages फील्ड पाठवत नाही; तो संपूर्ण JSON म्हणून संपादित करत रहा."
+    "customJsonFieldsModeUnavailable": "हा साचा डीफॉल्ट model आणि messages फील्ड पाठवत नाही; तो संपूर्ण JSON म्हणून संपादित करत रहा.",
+    "rosebudPanel": {
+      "title": "रोझबड सदस्यता",
+      "description": "प्रत्येक खाते एकदा अधिकृत करा. प्रतिमा, ध्वनी किंवा व्हिडिओ तयार करणे त्या खात्याचे विद्यमान रोझबड क्रेडिट्स खर्च करते.",
+      "connect": "रोझबड खाते कनेक्ट करा",
+      "approve": "Rosebud वर मंजूर करा",
+      "checkAccount": "अधिकृतता आणि क्रेडिट तपासा",
+      "reauthorize": "पुन्हा अधिकृत करा",
+      "refreshModels": "मॉडेल रिफ्रेश करा",
+      "defaultAccountName": "रोझबड खाते",
+      "balanceUnavailable": "अनुपलब्ध",
+      "accountStatus": "{status}: {account} — {balance} क्रेडिट्स",
+      "modelsDiscovered": "{count} मॉडेल शोधले. किमती रोझबड क्रेडिट्समध्ये आहेत.",
+      "requestFailed": "ही विनंती पूर्ण करण्यात अक्षम. Rosebud अधिकृतता OmniRoute सर्व्हरवर चालते आणि स्थानिक किंवा LAN प्रवेश आवश्यक आहे."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8578,6 +8745,7 @@
     "vercelRelayTokenHint": "टोकन केवळ डिप्लॉय दरम्यान वापरला जातो — कधीही स्टोअर केला जात नाही.",
     "denoRelayTokenRequired": "Deno Deploy टोकन आवश्यक आहे",
     "denoRelayOrgDomainRequired": "ऑर्गनायझेशन डोमेन आवश्यक आहे",
+    "denoRelaySuccess": "डेनो रिले तैनात",
     "denoRelayDeployFailed": "Deno Deploy अयशस्वी झाले",
     "denoRelayTokenHint": "console.deno.com → Organization → Settings → Organization Tokens मधील ऑर्गनायझेशन टोकन (प्रिफिक्स ddo_). डिप्लॉयसाठी एकदाच वापरले जाते आणि कधीही स्टोअर केले जात नाही.",
     "denoRelayOrgDomainHint": "तुमच्या Deno Deploy ऑर्गनायझेशनचे डीफॉल्ट डोमेन (उदा. acme.deno.net). रिले https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net येथे उपलब्ध असेल.",
@@ -9853,6 +10021,13 @@
         "CLIENT_API": "क्लायंट API",
         "PUBLIC": "सार्वजनिक"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "लूपबॅक-केवळ मार्ग. स्पॉन बाल प्रक्रिया; त्यांना नॉन-लोकल ट्रॅफिकमध्ये उघड करणे हा एक ज्ञात CVE क्लास आहे (GHSA-fhh6-4qxv-rpqj). काही नोंदी मॅनेज स्कोप (किल-स्विच गेटेड) द्वारे बायपास करण्यायोग्य आहेत.",
+        "ALWAYS_PROTECTED": "requireLogin= खोटे असतानाही, प्रमाणीकरण बिनशर्त आवश्यक आहे. विध्वंसक / अपरिवर्तनीय ऑपरेशन्स (शटडाउन, डेटाबेस सेटिंग्ज) कव्हर करते.",
+        "MANAGEMENT": "/api/* प्रशासक एंडपॉइंटसाठी डीफॉल्ट टियर. requireLogin= खोटे असल्याशिवाय प्रमाणीकरण आवश्यक आहे. PATCHes टचिंग सिक्युरिटी-इम्पॅक्टिंग की साठी currentPassword री-ऑथ आवश्यक आहे.",
+        "CLIENT_API": "क्लायंट-फेसिंग अनुमान APIs. बेअरर API की स्वीकारा; डॅशबोर्ड सत्रांद्वारे गेट केलेले नाही.",
+        "PUBLIC": "अप्रमाणित मार्ग: आरोग्य तपासणी, सार्वजनिक मालमत्ता, ऑनबोर्डिंग बूटस्ट्रॅप."
+      },
       "bypass": {
         "section": "मॅनेज-स्कोप बायपास",
         "kill_switch": {
@@ -10265,6 +10440,11 @@
     "semanticCacheDefaultUrl": "डीफॉल्ट URL",
     "semanticCacheModelDimensions": "{name} ({count, number} परिमाणे)",
     "semanticCacheDimensions": "परिमाणे: {count, number}",
+    "semanticCacheEmbeddingDimension": "एम्बेडिंग आयाम",
+    "semanticCacheEmbeddingDimensionHint": "तुमच्या एम्बेडिंग मॉडेलने वेक्टर आकार परत केला. ते तंतोतंत जुळले पाहिजे; कनेक्शन चाचणी वास्तविक आकाराचा अहवाल देते.",
+    "semanticCacheDimensionEnvHint": "OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION द्वारे अधिलिखित : रनटाइम {count, number} परिमाण वापरते. ते संपादित करण्यासाठी पर्यावरण व्हेरिएबल बदला.",
+    "semanticCacheDimensionDetected": "कनेक्शन चाचणीद्वारे आढळलेल्या {count, number} परिमाणे वापरणे.",
+    "semanticCacheDimensionMismatch": "एंडपॉइंटने {detected, number} परिमाण परत केले परंतु {configured, number} कॉन्फिगर केले आहे. कॉन्फिगर केलेले मूल्य ठेवले होते; रिकाम्या वेक्टर जुळण्या टाळण्यासाठी ते {detected, number} वर सेट करा.",
     "semanticCacheMaxTokens": "कमाल टोकन: {count, number}",
     "semanticCacheInputTypes": "इनपुट: {types}",
     "semanticCacheHideAdvanced": "प्रगत एंडपॉइंट ओव्हरराइड लपवा",
@@ -10855,6 +11035,8 @@
     "installing": "इन्स्टॉल होत आहे…",
     "autoStart": "ऑटो-स्टार्ट",
     "autoStartDescription": "OmniRoute सुरू झाल्यावर {name} स्वयंचलितपणे लाँच करा",
+    "autoRestartAdopted": "दत्तक प्रक्रिया स्वयं-रीस्टार्ट",
+    "autoRestartAdoptedDescription": "ही सेवा आधीपासून चालू असल्याचे आढळल्यास (नवीन सुरू करण्याऐवजी दत्तक घेतलेली), ती आपोआप नष्ट करा आणि रीस्टार्ट करा जेणेकरून लॉग कॅप्चर करता येतील. डीफॉल्टनुसार बंद.",
     "apiKey": "API की",
     "apiKeyDescription": "{name} सह प्रमाणीकरण करण्यासाठी OmniRoute द्वारे वापरली जाणारी की",
     "keyRotated": "की रोटेट केली — नवीन की लागू करण्यासाठी {name} पुन्हा सुरू केले",
@@ -12470,8 +12652,10 @@
     "privacyDataApiKeysDesc": "AI प्रदात्यांसोबत प्रमाणीकरणासाठी कूटबद्ध करून स्थानिक पातळीवर संचयित केले जाते",
     "privacyDataUsageLogsDesc": "विनंती संख्या, टोकन वापर, मॉडेलची नावे, टाइमस्टॅम्प आणि प्रतिसाद वेळा",
     "privacyDataApplicationSettingsDesc": "थीम प्राधान्ये, राउटिंग धोरण आणि कॉम्बो कॉन्फिगरेशन्स",
+    "privacyDataRadarStar": "<strong>रडार तारा अनलॉक</strong>, जर तुम्ही अनलॉक केले असेल तरच: तुमचे GitHub वापरकर्तानाव, पास आणि GitHub अधिकृतता, त्यामुळे OmniRoute तुम्हाला पुन्हा न विचारता पास संपण्याच्या सुमारे 7 दिवस आधी पासचे नूतनीकरण करू शकते. पास आणि अधिकृतता प्रदाता क्रेडेन्शियल्स प्रमाणेच कूटबद्ध केले जातात.",
     "privacySection3Title": "3. कोणतीही टेलिमेट्री नाही",
     "privacySection3Text": "OmniRoute टेलिमेट्री, विश्लेषण किंवा क्रॅश अहवाल गोळा करत नाही. आम्हाला किंवा कोणत्याही तृतीय पक्षाला कोणताही डेटा पाठवला जात नाही. तुमच्या वापराच्या पद्धती, API कॉल्स आणि कॉन्फिगरेशन्स पूर्णपणे खाजगी राहतात.",
+    "privacyRadarStarSent": "<strong>रडार स्टार अनलॉक (फक्त आपण अनलॉक करणे निवडल्यास).</strong> रडार थेट फीड पाठवण्यापूर्वी OmniRoute रेपॉजिटरीवर GitHub तारा मागू शकतो. तुम्ही अनलॉक करणे निवडल्यास, OmniRoute तुम्हाला github.com वर अधिकृत करण्यास सांगेल; ते कोणत्याही अतिरिक्त परवानग्यांची विनंती करत नाही ( OAuth स्कोप नाही), त्यामुळे अधिकृतता केवळ सार्वजनिक माहिती वाचण्यासाठी प्रवेश देते. तुमचा तारा तपासण्यासाठी OmniRoute एकदा radar.omniroute.online वर ते अधिकृतता पाठवते. आमचा सर्व्हर GitHub तुमच्या खात्यासाठी ID, तुमचे वापरकर्ता नाव आणि तुम्ही रेपॉजिटरी तारांकित केले आहे की नाही हे विचारण्यासाठी त्याचा वापर करतो आणि नंतर ते टाकून देतो: आमचे सॉफ्टवेअर ते संचयित किंवा लॉग करत नाही. तुम्ही तारांकित केले असल्यास, आमचा सर्व्हर एक स्वाक्षरी केलेला पास परत करतो ज्यामध्ये तुमचे GitHub खाते ID आणि वापरकर्तानाव, भांडार, आणि ते जारी केले गेले आणि कालबाह्य होईल. पास ३० दिवसांसाठी वैध आहे. आमचा सर्व्हर त्याची कोणतीही प्रत ठेवत नाही. तुमचे OmniRoute प्रत्येक रडार फीड विनंतीसह विनंती हेडरमध्ये पास पाठवते आणि आमचे सॉफ्टवेअर ते रेकॉर्ड करत नाही. आमचा होस्टिंग प्रदाता, Vercel, 1 दिवसापर्यंत मानक विनंती लॉग (विनंती पद्धत, मार्ग, क्वेरी पॅरामीटर्स, स्थिती कोड, वेळ, वापरकर्ता एजंट आणि प्रदेश) ठेवतो; अधिकृतता किंवा पास या लॉगचा भाग नाही. Vercel त्याच्या स्वत:च्या गोपनीयता धोरणांतर्गत सेवा वितरीत करण्यासाठी आणि संरक्षित करण्यासाठी तुमच्या IP पत्त्यावर प्रक्रिया देखील करू शकते. GitHub त्याच्या स्वतःच्या प्रायव्हसी स्टेटमेंट अंतर्गत अधिकृतता प्रक्रिया करते.",
     "privacySection4Title": "4. तृतीय-पक्ष AI प्रदाते",
     "privacySection4Text": "तुम्ही OmniRoute द्वारे API कॉल करता तेव्हा, तुमच्या विनंत्या तुम्ही कॉन्फिगर केलेल्या AI प्रदात्यांकडे (उदाहरणार्थ: OpenAI, Anthropic, Google) अग्रेषित केल्या जातात. हे प्रदाते तुमचा डेटा कसा हाताळतात हे त्यांच्या स्वतःच्या गोपनीयता धोरणांद्वारे नियंत्रित केले जाते. कृपया पुढील धोरणे पाहा:",
     "privacyOpenAiPolicy": "OpenAI गोपनीयता धोरण",
@@ -12484,6 +12668,7 @@
     "privacySection7Title": "7. तुमचे अधिकार",
     "privacySection7TextStart": "सर्व डेटा स्थानिक पातळीवर संचयित केला जात असल्यामुळे, त्यावर तुमचे पूर्ण नियंत्रण असते. तुम्ही कोणत्याही वेळी",
     "privacySection7TextEnd": "डिरेक्टरी काढून टाकून किंवा डॅशबोर्डमधील डेटाबेस बॅकअप आणि पुनर्संचयित करण्याची वैशिष्ट्ये वापरून तुमचा डेटा हटवू शकता.",
+    "privacyRadarStarForget": "रडार बंद करणे, किंवा <code>omniroute रडार स्टार --forget</code> चालवणे, तुमच्या मशीनमधून वापरकर्तानाव, पास आणि GitHub अधिकृतता हटवते. तसेच GitHub वरील अधिकृतता रद्द करण्यासाठी, ते ऍप्लिकेशन्स अंतर्गत तुमच्या GitHub सेटिंग्जमध्ये काढून टाका.",
     "termsSection1Title": "1. आढावा",
     "termsSection1Text": "OmniRoute हा स्थानिक-प्रथम AI API प्रॉक्सी राउटर आहे, जो पूर्णपणे तुमच्या मशीनवर चालतो. तो लोड बॅलन्सिंग, फेलओव्हर आणि वापराचा मागोवा घेण्यासह अनेक AI प्रदात्यांकडे विनंत्या रूट करतो.",
     "termsSection2Title": "2. वापरकर्त्याच्या जबाबदाऱ्या",
@@ -12876,6 +13061,7 @@
     "errorClearSavedProxy": "जतन केलेली प्रॉक्सी साफ करण्यात अयशस्वी",
     "errorSaveProxy": "प्रॉक्सी कॉन्फिगरेशन जतन करण्यात अयशस्वी",
     "errorClearProxy": "प्रॉक्सी कॉन्फिगरेशन साफ करण्यात अयशस्वी",
+    "errorRedactedCredentials": "जतन केलेले वापरकर्तानाव आणि पासवर्ड लपविला आहे. या प्रॉक्सीची चाचणी घेण्यासाठी किंवा सेव्ह करण्यासाठी त्यांना पुन्हा एंटर करा.",
     "errorSocks5Hidden": "SOCKS5 कॉन्फिगर केले आहे, परंतु NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false असल्यामुळे ते लपवले आहे."
   },
   "oauthModal": {
@@ -12986,7 +13172,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "टोकन रिफ्रेश करा",
     "antigravityRefreshTokenDescription": "Antigravity साठी तुमचे Google OAuth रिफ्रेश टोकन पेस्ट करा. OmniRoute सेव्ह करण्यापूर्वी ते प्रमाणित आणि एक्सचेंज करते.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "तुमची Mistral Vibe API की पेस्ट करा (console.mistral.ai → कोड → Vibe CLI वरून , किंवा ~/.vibe/.env मध्ये MISTRAL_API_KEY ). सेव्ह करण्यापूर्वी OmniRoute हे Mistral च्या whoami एंडपॉईंट विरुद्ध सत्यापित करते.",
+    "mistralVibeTokenPlaceholder": "MISTRAL_API_KEY पेस्ट करा..."
   },
   "cursorAuthModal": {
     "title": "Connect Cursor IDE",
@@ -13293,6 +13481,10 @@
     "thinking": "थिंकिंग",
     "effort": "प्रयत्न",
     "effortDefault": "डिफॉल्ट",
+    "persistentMode": "पर्सिस्टंट मोड (२४ तास)",
+    "persistentModeHint": "24h पर्यंत विस्तारित स्वायत्त तर्क; निश्चित प्रयत्न अक्षम करते आणि वापर वाढवते.",
+    "persistentModeStatus": "कायम: {status}",
+    "persistentModeCancel": "कार्य रद्द करा",
     "seedPlaceholder": "यादृच्छिक (रिकामे ठेवा)",
     "presetsLabel": "प्रीसेट्स",
     "loadPreset": "प्रीसेट लोड करा",
@@ -15891,6 +16083,10 @@
         "label": "Antigravity अकाउंट लीज",
         "description": "निवडलेले Antigravity अकाउंट ते निवडणाऱ्या विनंतीच्या स्ट्रीमिंग लाइफसायकलसाठी आरक्षित करा, जेणेकरून एकाच वेळी येणारा रीट्राय किंवा क्रेडेंशियल हँडऑफ इन-फ्लाइट स्ट्रीमसाठी आधीच कमिट केलेले अकाउंट पुन्हा निवडू शकणार नाही. हे आरक्षण (connection, callable upstream model) पुरते मर्यादित आहे, ज्यामुळे एक अकाउंट एकाच वेळी दोन वेगवेगळ्या मॉडेल्सना सेवा देऊ शकते. जेव्हा त्या मॉडेलसाठी प्रत्येक पात्र अकाउंट आधीच लीजवर दिलेले असते, तेव्हा व्यस्त अकाउंटवर भार टाकण्याऐवजी विनंती मर्यादित Retry-After सह स्ट्रक्चर्ड 503 POOL_BUSY रिटर्न करते. बाय डीफॉल्ट बंद: अकाउंट निवड पूर्वीप्रमाणेच राहते आणि कोणतेही आरक्षण केले जात नाही."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "अँटीग्रॅव्हिटी फॅमिली कोटा सल्लागार",
+        "description": "विनंती केलेल्या मॉडेलच्या कोट्यापर्यंत स्वयंचलित अँटीग्रॅव्हिटी खाते वगळणे मर्यादित करा. कौटुंबिक सत्र आणि साप्ताहिक बेरीज सल्लागार बनतात आणि अपस्ट्रीम 429 प्रतिसाद अजूनही कूलडाउन ट्रिगर करतात. डीफॉल्टनुसार बंद. अक्षम केल्यावर, संपलेली कुटुंब विंडो खाते वगळू शकते."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "कालबाह्य कॉम्बो स्टेप्स ऑटो-प्रून करा",
         "description": "अधिकृत लाइव्ह कॅटलॉगविरुद्ध यशस्वी मॉडेल सिंक झाल्यानंतर, कॅटलॉगमध्ये यापुढे सूचीबद्ध नसलेल्या मॉडेल्सना पिन केलेल्या कॉम्बो स्टेप्स काढून टाका, ज्यामध्ये काढलेल्या प्रत्येक स्टेपसाठी एक ऑडिट नोंद असेल. अयशस्वी, डिग्रेडेड किंवा केवळ विनामूल्य (free-only) सिंकवर हे कधीही प्रून करत नाही, आणि कॉम्बो कधीही रिकामा करत नाही. बाय डीफॉल्ट बंद: कालबाह्य स्टेप्स केवळ फ्लॅग केल्या जातात."
@@ -15963,6 +16159,10 @@
         "label": "ऑटो-कम्बो: कीलेस ट्रान्सपोर्ट गेट",
         "description": "सेवादत्तांना जे कीलेस (ओथ-रहित) असतात पण ज्यांचा ट्रान्सपोर्ट स्थानिक ब्राउझरचे (browserBacked) किंवा स्थानिक स्थापन केलेले CLI चे (isLocalCli) आवश्यकते असते, त्यांना auto/* उमेदवार पॉल बाहेर ठेवा, जेणेकरून थंड होणाऱ्या सदस्यामुळे per-target टाइमआउट (#17036) यापूर्वी auto विनंती खंडित होणार नाही. डिफॉल्टनुसार बंद: मॉडेलेडे टूल कॉलिंग असलेले प्रत्येक no-auth सेवादत्त पूर्वीसारखेच पॉलमध्ये राहतो. थेट '<alias>'/'<model>' कॉल्स दोन्ही प्रकारे काम करतात."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "यशानंतर अपस्ट्रीम-रीसेट लॉकआउट्स ठेवा",
+        "description": "यशस्वी चॅट प्रतिसादावर, घोषित झटपट होईपर्यंत ज्यांचे कूलडाउन एक सत्यापित अपस्ट्रीम रीसेट (पुन्हा प्रयत्न-नंतर, X-RateLimit-Reset किंवा RetryInfo) होते असे मॉडेल लॉकआउट ठेवा आणि अंतर्गत लाइव्ह-टेस्ट प्रोबला लॉकआउट किंवा कोटा निरोगी चिन्हांकित करू देऊ नका. डीफॉल्टनुसार बंद: प्रत्येक यश मॉडेल लॉकआउट साफ करते आणि कोटा निरोगी म्हणून चिन्हांकित करते, पूर्वीप्रमाणे."
+      },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "प्रतिसाद: अयशस्वी वळते की समाप्ती रद्द करण्याच्या कारणासह",
         "description": "प्रतिसाद प्रवाहाचा शेवट Response.failed (502 upstream_aborted) सह समाप्त करा जेव्हा अपस्ट्रीम वळण अर्धवट मजकूर (#22154) सह response.completed ऐवजी Gemini FINISH_REASON_UNSPECIFIED किंवा OTHER सारख्या निरस्त कारणासह समाप्त होते. ग्राहक त्या वळणांचा पुन्हा प्रयत्न करू शकतो. डीफॉल्टनुसार बंद: अशी वळणे अजूनही पूर्वीप्रमाणेच पूर्ण झाली आहेत."
@@ -15983,9 +16183,21 @@
         "label": "टर्मिनल रिझनिंग सारांश पुनर्प्राप्ती",
         "description": "स्ट्रीम तर्क सारांश जे प्रथम टर्मिनल प्रतिसादात दिसतात. OpenAI प्रतिसाद प्रवाहाच्या पूर्ण झालेल्या स्नॅपशॉटमध्ये, आणि क्लॉड-स्वरूपात क्लायंट ते टूल ब्लॉक्स बंद होईपर्यंत टूल कॉल उघडे असताना येणारे तर्क धारण करतात. डीफॉल्टनुसार बंद: फक्त प्रतिसाद.completed मध्ये पाहिलेले तर्क प्रवाहित केले जात नाहीत आणि क्लॉड क्लायंट जेव्हा ते येतात तेव्हा ते विचार करतात."
       },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "नॉन-स्ट्रीमिंग संदेशांवर मानववंशीय खाते शीर्षलेख",
+        "description": "स्ट्रीमिंग (फॉरवर्ड, ऑटो किंवा स्ट्रिप) सारख्याच प्रति-की धोरण अंतर्गत, अपस्ट्रीम मानववंश-दर-निर्धारण-* आणि नॉन-स्ट्रीमिंग /v1/मेसेज प्रतिसादांवर मानववंश-संस्था-आयडी शीर्षलेख देखील फॉरवर्ड करा. डीफॉल्टनुसार बंद: नॉन-स्ट्रीमिंग प्रतिसादांमध्ये पूर्वीसारखे कोणतेही अपस्ट्रीम अँथ्रोपिक खाते शीर्षलेख नाहीत."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API-की कोटा रीफ्रेश आणि Kimi थ्रेशोल्ड इनहेरिटन्स",
+        "description": "API-की कनेक्शनसाठी पार्श्वभूमीत कोटा रीफ्रेश करा ज्यांचे प्रदाता कोटा कॅशेमधून टाकण्याऐवजी, kimi-coding-apikey सारख्या कोट्याचा अहवाल देतात आणि kimi-coding-apikey ला किमी-कोडिंग प्रति-विंडो कोटा थ्रेशोल्ड वारसा मिळू द्या (त्याचे स्वतःचे थ्रेशोल्ड जिंकतात). डीफॉल्टनुसार बंद: फक्त OAuth कनेक्शन रिफ्रेश केले जातात आणि kimi-coding-apikey फक्त स्वतःचे थ्रेशोल्ड वापरते."
+      },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "कोडबडी CN: इनलाइन कारणशिली पुनरावलोकन",
         "description": "कोडबडी-CN विचार करणाऱ्या मॉडेल्ससाठी (ज्यांना कारणशिली पुनरावलोकन आवश्यक असलेले DeepSeek-V4 / Kimi-K2 परिवार), प्रत्येक पुनरावलोकन केलेले सहाय्यक reasoning_content सुरूवातीला दृश्य '<thought>' ब्लॉक म्हणून इनलाइन करा, जेणेकरून ते reasoning_content क्षेत्र टाळणाऱ्या गेटवेने टिकून राहील (#13632). डिफॉल्टनुसार बंद: कोडबडी-CN विनंती बदलशिवाय पाठवल्या जातात; reasoning_content क्षेत्र स्वतः नेहमी राखून ठेवले जाते."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM मानववंशीय वाहतूक: प्रॉम्प्ट-कॅशे मार्कर",
+        "description": "glm प्रदात्याच्या Z.ai अँथ्रोपिक एंडपॉईंटला पाठवलेल्या विनंत्यांना प्रॉम्प्ट-कॅशे मार्कर (cache_control ephemeral, 5m, no ttl फील्ड) जोडा: शेवटचा सिस्टम ब्लॉक, शेवटचे टूल, दुसरा-टू-लास्ट वापरकर्ता वळण आणि शेवटचे सहाय्यक वळण, जास्तीत जास्त चार. ZCode त्याच प्रकारचे मार्कर त्या एंडपॉइंटवर पाठवते. डीफॉल्टनुसार बंद: प्रत्येक मार्कर पूर्वीप्रमाणेच glm Anthropic विनंत्यांमधून काढला जातो. Z.ai वरील कॅशे हिट रेटची अद्याप पुष्टी झालेली नाही."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "प्रोव्हायडर सेफ्टी स्टॉप्स: टर्मिनल",
@@ -16018,8 +16230,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde प्रतिमा कॅटलॉग पार्श्वभूमी रीफ्रेश",
         "description": "कॅटलॉग बॅकग्राउंडमध्ये रिफ्रेश होत असताना शेवटच्या यशस्वी स्नॅपशॉटमधून AI Horde इमेज मॉडेलची यादी करा. प्रथम रीफ्रेश यशस्वी होईपर्यंत AI Horde प्रतिमा मॉडेल सूचीमधून अनुपस्थित आहेत. डीफॉल्टनुसार बंद."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "अँटीग्रॅविटी CLI: गो crypto/tls HTTP/1.1 ट्रान्सपोर्ट",
+        "description": "मार्ग Antigravity CLI आउटबाउंड विनंत्या पर्यायी Go HTTP/1.1 साइडकारद्वारे. साइडकार स्टार्टअपवर उपलब्ध असणे आवश्यक आहे. जेव्हा साइडकार अनुपलब्ध असते किंवा पुन्हा प्रयत्न करणे सुरक्षित असते तेव्हा मानक आणणे वापरले जाते. डीफॉल्टनुसार बंद."
       }
-    }
+    },
+    "envOnlyHint": "उपयोजन वातावरणातून वाचा. डॅशबोर्ड ते बदलू शकत नाही."
   },
   "combo": {
     "sort": {
@@ -17250,7 +17467,9 @@
     "headersAfter": "हेडर्स नंतर",
     "firstChunkAfter": "पहिला तुकडा नंतर",
     "servedBy": "द्वारे सेवा दिली",
-    "correlationId": "संबंधी ID"
+    "correlationId": "संबंधी ID",
+    "attemptNumber": "प्रयत्न",
+    "attemptIssue": "{issue, select, served {सर्व्ह केले} abandoned {सोडून दिले} other {—}}"
   },
   "requestTimeline": {
     "title": "अनुरोध कालावधी",

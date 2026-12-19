@@ -2435,6 +2435,8 @@
     "inputTokens": "Input-tokens",
     "outputTokens": "Output-tokens",
     "estCost": "Gesch. kosten",
+    "costSplit": "Gerapporteerde {reported} · geschatte {estimated}",
+    "costSplitUnverified": "Gerapporteerde {reported} · geschatte {estimated} · niet-geverifieerde {unknown}",
     "infraTitle": "Infrastructuur",
     "usedInPeriodTitle": "Gebruikt in deze periode",
     "usedInPeriodHint": "Accounts, providers, API sleutels en modellen die in de geselecteerde periode minimaal één aanvraag hebben afgehandeld. Verbindingen en sleutels zonder verkeer worden niet meegeteld.",
@@ -3185,6 +3187,7 @@
     "videoDescription": "Maak video's met AnimateDiff, Stable Video Diffusion via ComfyUI of SD WebUI.",
     "musicDescription": "Componeer muziek met Stable Audio Open of MusicGen via ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Inbedding",
       "image": "Afbeelding",
       "imageToText": "Afbeelding naar tekst",
@@ -3429,6 +3432,38 @@
     "compareEmptyDescription": "Resultaten worden naast elkaar weergegeven met latentie, kosten en URL-overlap"
   },
   "cliTools": {
+    "ompRoleDefault": "Standaard",
+    "ompRoleDefaultDesc": "Hoofdmodel voor elke omp-chat en agent-beurt",
+    "ompRoleSmol": "Snel (smol)",
+    "ompRoleSmolDesc": "Snel werken: de sonische subagent, prewalk, vaardigheidsbeschrijvingen; terugval plegen",
+    "ompRoleSlow": "Denken (langzaam)",
+    "ompRoleSlowDesc": "Diep redeneermodel (omp --slow / --model langzaam)",
+    "ompRolePlan": "Architect (plan)",
+    "ompRolePlanDesc": "Planning en architectuur (omp --plan / planmodus)",
+    "ompRoleVision": "Visie",
+    "ompRoleVisionDesc": "Beschrijft bijgevoegde afbeeldingen wanneer het actieve model alleen tekst bevat",
+    "ompRoleTask": "Subtaak (taak)",
+    "ompRoleTaskDesc": "Subagenten voor algemene doeleinden, voortgebracht door de taaktool",
+    "ompRoleAdvisor": "Adviseur",
+    "ompRoleAdvisorDesc": "Advisor-runtime die elke beurt beoordeelt en aantekeningen toevoegt",
+    "ompRoleCommit": "Verbinden",
+    "ompRoleCommitDesc": "omp commit bericht genereren (valt terug naar smol)",
+    "ompRoleTiny": "Klein",
+    "ompRoleTinyDesc": "Sessietitels en achtergrondclassificatie (valt terug op commit en vervolgens op smol)",
+    "ompRoleMemory": "Geheugen",
+    "ompRoleMemoryDesc": "Achtergrondgeheugentaken (omp-geheugenrol)",
+    "ompUnset": "Niet ingesteld (omp fallback)",
+    "ompOnDisk": "Op schijf",
+    "ompPending": "In behandeling",
+    "ompVerified": "Geverifieerd op schijf",
+    "ompApply": "Solliciteer op Oh My Pi",
+    "ompConfirmApply": "Schrijf {count} rolwijziging(en) naar {path}? Er wordt een back-up met tijdstempel bewaard.",
+    "ompSavedVerified": "Opgeslagen in {path} en geverifieerd op schijf ({count} rol(len) gewijzigd). Nieuwe omp-sessies gebruiken de nieuwe modellen.",
+    "ompSavedUnverified": "Opgeslagen in {path}, maar het teruglezen kwam niet overeen met — controleer het bestand.",
+    "ompRolesWillUpdate": "{count} rol(len) worden bijgewerkt",
+    "ompNoModels": "Er zijn geen actieve OmniRoute modellen om uit te kiezen. Sluit eerst een provider aan.",
+    "ompNotInstalled": "Oh My Pi-configuratie niet gevonden op {path}.",
+    "ompSaveDescription": "Schrijft de omniroute-provider naar ~/.omp/agent/models.yml en alleen de modelRoles -waarden van OmniRoute in ~/.omp/agent/config.yml (back-ups met tijdstempel worden bewaard; een niet-parseerbaar bestand wordt nooit overschreven). Rollen die naar andere aanbieders verwijzen, blijven onaangeroerd. De eigen .omp/config.yml van een project overschrijft deze binnen dat project nog steeds.",
     "title": "CLI-hulpmiddelen",
     "classifierCompatTitle": "Compatibiliteit met auto-permission-classifier",
     "classifierCompatDescription": "Omzeil de beveiligingsclassificatie van Claude Code voor <code>--permission-mode auto</code> met een synthetische allow-respons zodat fallback-routes niet fail-closed gaan. Standaard uitgeschakeld.",
@@ -3447,6 +3482,8 @@
     "ccOnboardingCopied": "Gekopieerd",
     "ccOnboardingKeyPlaceholder": "'<je OmniRoute API-sleutel>'",
     "ccOnboardingWindowNote": "Claude Code gaat uit van een contextvenster van 200K voor elk model-id dat het niet herkent. Voor een model met een ander echt venster, voeg CLAUDE_CODE_AUTO_COMPACT_WINDOW net eronder toe zodat automatische compactie niet te vroeg wordt geactiveerd.",
+    "ccOnboardingWindowLabel": "Automatisch compact venster (tokens, optioneel)",
+    "ccOnboardingWindowInvalid": "Voer een geheel getal boven de 0 in, of laat het veld leeg.",
     "failedSave": "Opslaan mislukt",
     "profileSyncTitle": "Automatische synchronisatie van CLI-profielen",
     "profileSyncDescription": "Nadat providermodellen zijn gesynchroniseerd, worden CLI-toolprofielen automatisch opnieuw gegenereerd vanuit de live catalogus. Standaard uitgeschakeld — alleen profielbestanden worden geschreven; de actieve/standaardconfiguratie wordt nooit gewijzigd.",
@@ -3651,6 +3688,7 @@
       "hermes": "Gebruik deze wanneer u een lichtgewicht terminal-native AI-assistent nodig heeft voor snelle taken.",
       "hermes-agent": "Gebruik dit wanneer u Hermes Agent (van Nousresearch) nodig hebt met standaard-, delegatie-, visie- en hulpmodellen gerouteerd via OmniRoute.",
       "whycodes": "Gebruik dit wanneer u WhyCodes wilt inzetten als veelzijdige autonome CLI-agent (TUI, benoemde agents, geheugen, swarm) die naar OmniRoute wijst.",
+      "mistral-vibe": "Gebruik dit wanneer u wilt dat Mistral Vibe CLI (`vibe` / `vibe-acp`) wordt gerouteerd via het lokale eindpunt van OmniRoute.",
       "custom": "Gebruik voor aangepaste toolimplementaties of generieke OpenAI-compatibele configuraties."
     },
     "toolDescriptions": {
@@ -3693,9 +3731,18 @@
       "agent-deck": "Agent Deck multi-agent-orchestrator",
       "5dive": "5dive — zelf gehoste vloot van codeeragents; één auth-profiel wijst ze allemaal naar OmniRoute",
       "whycodes": "WhyCodes autonome CLI-agent met OpenAI-compatibele basis-URL",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp coderingsagent — aangepaste provider via ~/.vibe/config.toml",
       "zed": "Zed-code-editor — ingebouwde agent via een OpenAI-compatibele provider"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: stel de provider in met zijn eigen commando",
+            "desc": "Cline CLI 3.x houdt zijn provider in data/settings/providers.json (standaard onder ~/.cline). Bij het opstarten importeert het de oudere globalState.json en secrets.json alleen voor providers die providers.json nog niet heeft, dus de bovenstaande instellingen veranderen mogelijk niet de provider die het gebruikt. Om de provider in het eigen bestand van Cline in te stellen, voert u deze opdracht één keer uit. Stel OMNIROUTE_API_KEY in op uw OmniRoute API sleutel en vervang MODEL_ID door een model-ID van OmniRoute."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Vereist Cursor Pro-account om deze functie te gebruiken.",
@@ -3772,6 +3819,36 @@
           "1": "Stel de basis-URL in op uw OmniRoute-eindpunt."
         }
       },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Installeer Oh My Pi",
+            "desc": "Installeren via curl: curl -fsSL https://omp.sh/install | sh (of via bun: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API sleutel"
+          },
+          "3": {
+            "title": "Configureer OmniRoute",
+            "desc": "Uitvoeren: omniroute setup-omp — schrijft de omniroute-provider naar ~/.omp/agent/models.yml en modelrollen in ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "Selecteer Model"
+          },
+          "5": {
+            "title": "Controleer de instellingen",
+            "desc": "Maak een lijst van de modellen die Oh My Pi heeft ontdekt van OmniRoute: omp-modellen omniroute"
+          },
+          "6": {
+            "title": "Loop"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi leest aangepaste OpenAI-compatibele providers van ~/.omp/agent/models.yml. OmniRoute voegt zichzelf toe als provider met automatische detectie. — -modellen verschijnen automatisch in het /model-menu van omp.",
+          "1": "Configuratiepaden: ~/.omp/agent/models.yml (aanbieders) en ~/.omp/agent/config.yml (modelrollen).",
+          "2": "omp's /model picker weerspiegelt OmniRoute's /v1/models één-op-één (inclusief combo's en image/free-tier catalogi). Beperk het met `omp models find PATTERN` of pin rollen met `omniroute setup-omp --role ROLE=MODEL_ID`."
+        }
+      },
       "kiro": {
         "steps": {
           "1": {
@@ -3791,6 +3868,29 @@
         },
         "notes": {
           "0": "Voor Kiro is een Amazon-account vereist."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Installeer Crush",
+            "desc": "brew install charmbracelet/tap/crush, of npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API sleutel",
+            "desc": "Exporteer de sleutel als OMNIROUTE_API_KEY. Het providerblok verwijst ernaar als $OMNIROUTE_API_KEY, dus de sleutel blijft buiten crush.json."
+          },
+          "3": {
+            "title": "Basis URL",
+            "desc": "De openai-compatibele provider gebruikt deze URL met /v1."
+          },
+          "4": {
+            "title": "Schrijf de aanbieder",
+            "desc": "Voer omniroute setup-crush uit. Het voegt een openai-compatibele provider met de naam omniroute toe aan ~/.config/crush/crush.json en bewaart de rest van het bestand. Start dan crush en kies een OmniRoute model."
+          }
+        },
+        "notes": {
+          "0": "Een Crush-provider van het type anthropic (of berichten) voegt /v1/messages toe aan zijn base_url, dus geef het de OmniRoute root URL zonder /v1. Een base_url die eindigt op /v1 maakt een Crush-verzoek /v1/v1/messages, wat OmniRoute ook doet. De openai-compatibele provider die setup-crush schrijft, behoudt /v1."
         }
       },
       "windsurf": {
@@ -3971,6 +4071,9 @@
     "useDefaultKey": "Gebruik de standaardkey van OmniRoute",
     "mainModelAria": "Hoofdmodel",
     "manualConfigTitle": "Handmatige configuratie voor Grok Build",
+    "mistralVibeInstallHint": "Direct Apply heeft de Mistral Vibe CLI (`vibe` / `vibe-acp`) op deze computer nodig. Handmatige configuratie blijft beschikbaar.",
+    "mistralVibeManualConfigTitle": "Mistral Vibe handmatige configuratie",
+    "mistralVibeApiKeyMissing": "config.toml wijst naar OmniRoute, maar {envPath} heeft geen OMNIROUTE_API_KEY, dus de CLI kan niet authenticeren. Een back-up bevat alleen config.toml, nooit de sleutel. Klik op Toepassen om de sleutel opnieuw te schrijven.",
     "removeMapping": "Toewijzing verwijderen"
   },
   "modelCatalog": {
@@ -5651,7 +5754,11 @@
       "cleanupSuccess": "{count} punt(en) verwijderd",
       "cleanupFailed": "Opschonen mislukt",
       "hostLabel": "Host",
-      "collectionLabel": "Collectie"
+      "collectionLabel": "Collectie",
+      "searchTestRequired": "Voer een succesvolle zoektest uit voordat u deze inschakelt. Het valideert het inbeddingsmodel en de collectiedimensie.",
+      "collectionCompatible": "Verzameling is compatibel met <strong>{vectorSize}</strong>-dimension vectoren. Het geconfigureerde model moet dezelfde afmeting produceren.",
+      "collectionVectorName": "Vectornaam: {vectorName}.",
+      "collectionMissing": "De collectie bestaat nog niet. Het wordt bij de eerste keer schrijven gemaakt met behulp van het gevalideerde model."
     },
     "rerank": {
       "enableLabel": "Rerank inschakelen",
@@ -6577,6 +6684,8 @@
     "modelsNoLongerListed": "{count, plural, one {# model wordt} other {# modellen worden}} niet langer door de provider vermeld",
     "noNewModelsToImport": "Geen nieuwe modellen om te importeren — alle modellen staan al in het register of de lijst met aangepaste modellen",
     "localCatalogFallbackStatus": "De modellijst van de provider is niet bereikbaar — de ingebouwde catalogus wordt getoond",
+    "liveCatalogMissing": "Niet in live catalogus",
+    "liveCatalogMissingHint": "De lijst met livemodellen van de aanbieder bevat dit model niet meer, dus verzoeken daartoe worden afgewezen.",
     "discoveryDegradedStatus": "Modeldetectie mislukt {time}",
     "skippingExistingModels": "{count} bestaande modellen overgeslagen",
     "autoSync": "Automatische synchronisatie",
@@ -6778,6 +6887,8 @@
     "openRouterModelPlaceholder": "antropisch/claude-3-opus",
     "customModels": "Aangepaste modellen",
     "customModelsHint": "Voeg model-ID's toe die niet in de standaardlijst staan. Deze zullen beschikbaar zijn voor routering.",
+    "discoveredModel": "Ontdekt",
+    "discoveredModelHint": "Geïmporteerd uit de modellenlijst van de aanbieder, niet door u getypt",
     "normalizeToolCallIdLabel": "Normaliseer toolaanroep-ID's naar 9 tekens (bijv. Mistral)",
     "preserveDeveloperRoleLabel": "Behoud de ontwikkelaarsrol van OpenAI Responses (niet toewijzen aan system)",
     "compatAdjustmentsTitle": "Compatibiliteit",
@@ -6927,6 +7038,7 @@
     "check": "Controleer",
     "valid": "Geldig",
     "invalid": "Ongeldig",
+    "localOnly": "Alleen lokaal",
     "creating": "Creëren...",
     "validationChecksAnthropicCompatible": "Validatiecontroles {provider} door de API-sleutel te verifiëren.",
     "validationChecksOpenAiCompatible": "Validatiecontroles {provider} via /models op uw basis-URL.",
@@ -6962,6 +7074,43 @@
     "exportClaudeAuthFile": "Autorisatie exporteren",
     "importClaudeAuth": "Autorisatie importeren",
     "importAgyAuth": "Autorisatie importeren",
+    "importMistralVibeAuth": "Autorisatie importeren",
+    "mistralVibeSectionTitle": "Mistral Vibe Transport & Runtime",
+    "mistralVibePlanBadge": "Plan: {planType}",
+    "mistralVibeTransportLabel": "Transportmodus",
+    "mistralVibeTransportAcp": "ACP harnas (vibe-acp — aanbevolen)",
+    "mistralVibeTransportHttp": "Directe HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Voert Mistral's officiële vibe-acp stdio-harnas uit, zodat verzoeken meetellen voor uw Vibe-abonnementsbudget.",
+    "mistralVibeTransportHintHttp": "Stuurt directe /v1/chat/completions-verzoeken naar api.mistral.ai (facturen op basis van api_budget, tenzij Vibe-attributie is ingeschakeld).",
+    "mistralVibeAcpTextOnlyNotice": "Beeldinvoer en tooloproep werken alleen via Direct HTTP. Het ACP harnas ontvangt één tekstprompt, dus OmniRoute laat afbeeldingen en tools buiten het verzoek, registreert dat dit het geval is en vermeldt geen van beide mogelijkheden voor deze provider terwijl een verbinding ACP gebruikt.",
+    "mistralVibeRuntimeReady": "vibe-acp klaar ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp binair bestand niet gedetecteerd op PATH of standaard installatiepaden. Installeer mistral-vibe, of stel VIBE_ACP_BIN in op de server voor een andere locatie.",
+    "mistralVibeAcpBinaryLabel": "ACP binaire overschrijving",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (automatisch gedetecteerd)",
+    "mistralVibeHomeLabel": "VIBE_HOME Overschrijven",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Stempel metadata.call_source = vibe_code (opt-in)",
+    "mistralVibeCallSourceHint": "Geldt alleen in HTTP modus wanneer zowel MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED is ingeschakeld en whoami plan_type = chat rapporteert.",
+    "mistralVibeCallSourceFlagOffNotice": "De globale functievlag MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED is momenteel uitgeschakeld op deze OmniRoute instantie, dus HTTP call_source-tagging blijft uitgeschakeld.",
+    "mistralVibeImportTitle": "Importeer Mistral Vibe Auth",
+    "mistralVibeImportDescription": "Importeer uw Mistral Vibe CLI sleutel uit <envPath>$VIBE_HOME/.env</envPath> of plak een Vibe API sleutel uit console.mistral.ai.",
+    "mistralVibeTabAutoDetect": "1-Klik op Lokale CLI",
+    "mistralVibeTabUpload": "Upload .env",
+    "mistralVibeTabPaste": "Plak sleutel / .env",
+    "mistralVibeLocalEnvFound": "MISTRAL_API_KEY gevonden in {envPath}.",
+    "mistralVibeLocalEnvMissing": "Geen MISTRAL_API_KEY gevonden bij {envPath}.",
+    "mistralVibeAutoImportButton": "Importeren uit lokale CLI",
+    "mistralVibeAutoImportFailed": "Kan Mistral Vibe-inloggegevens niet automatisch importeren",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe-inloggegevens geïmporteerd uit lokale CLI",
+    "mistralVibeUploadLabel": "Upload een .env-bestand",
+    "mistralVibePasteLabel": "Plak de MISTRAL_API_KEY of .env-inhoud",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... of onbewerkte sleutel",
+    "mistralVibeInvalidInput": "Kan geen geldige MISTRAL_API_KEY waarde vinden.",
+    "mistralVibeValidKeyDetected": "Geldige Mistral Vibe-sleutel gedetecteerd.",
+    "mistralVibeImportFailed": "Kan Mistral Vibe-sleutel niet importeren",
+    "mistralVibeImportSuccess": "Mistral Vibe-verbinding geïmporteerd",
+    "mistralVibeSaving": "Besparing…",
+    "mistralVibeSaveConnection": "Verbinding opslaan",
     "agyImportTitle": "Verbind Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1-Klik op Lokale CLI",
     "agyImportTabSingle": "Bestand/plakken-token",
@@ -7620,6 +7769,9 @@
       "ant-ling": "Registreer en maak een API-sleutel aan in de Ant Ling API-console (https://chat.ant-ling.com/open), en plak deze hier. OmniRoute routeert chatverkeer naar https://api.ant-ling.com/v1/chat/completions; de provider is OpenAI-compatibel en biedt ook een Anthropic-compatibel oppervlak.",
       "api-airforce": "Haal je API-sleutel op via https://panel.api.airforce — OpenAI-compatibel eindpunt op https://api.airforce/v1",
       "arcee-ai": "Verkrijg API-sleutel op arcee.ai",
+      "ashna": "Maak een API sleutel op https://app.ashna.ai (Account → API) en plak deze hier. OmniRoute stuurt chatverkeer naar https://api.ashna.ai/v1/api/chat/completions; de host spreekt ook antropische berichten en OpenAI -reacties, en de live /models-catalogus (~ 88 ids) wordt stroomopwaarts ontdekt.",
+      "gapgpt": "Koop een API sleutel bij https://gapgpt.app (Perzische winkel; sleutels in minuten) en plak deze hier. OmniRoute routeert chatverkeer naar https://api.gapgpt.app/v1/chat/completions; De ~ 129-id live-catalogus wordt stroomopwaarts ontdekt. Door Iran gehoste relay — bruikbaar vanuit Iran waar directe OpenAI/Anthropic toegang is geblokkeerd.",
+      "hooshyar": "Door Iran gehoste OpenAI-compatibele gateway. Sleutels worden uitgegeven door de serviceoperator (op het moment van schrijven is er geen openbare selfservice-aanmelding gedocumenteerd) en uitgegeven tokens verlopen, dus vernieuwen wanneer oproepen terugkeren 402. OmniRoute routeert chatverkeer naar https://wqai.morvism.ir/v1/chat/completions; de 10-id live-catalogus wordt stroomopwaarts ontdekt.",
       "azure-ai": "Foundry gebruikt de OpenAI v1-interface met implementatienamen als modellen. OmniRoute normaliseert root-resource-URL's naar de v1-chat- en /models-eindpunten.",
       "azure-openai": "Gebruik je Azure OpenAI API-sleutel. De basis-URL moet je resource-eindpunt zijn, bijvoorbeeld https://my-resource.openai.azure.com.",
       "bai": "Bearer API-sleutel voor de b.ai OpenAI-compatibele LLM-gateway (verschillend van TheB.AI). Maak een sleutel aan op https://docs.b.ai en gebruik vervolgens https://api.b.ai/v1 as de OpenAI-compatibele basis-URL.",
@@ -7807,6 +7959,7 @@
       "codex": "Verbind OpenAI Codex met de bestaande OAuth-flow.",
       "qwen": "Verbind Qwen Code met de bestaande OAuth-flow.",
       "github-models": "Maak een GitHub PAT aan met de scope 'models: read' op github.com/settings/tokens",
+      "mistral-vibe": "Verbind Mistral Vibe CLI via browser PKCE sign-in, importeer uw lokale ~/.vibe/.env sleutel of plak een Vibe API sleutel.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} accepteert provider-native model-ID's. Importeer uit /models of voeg aangepaste ID's toe voor routering.",
@@ -8057,7 +8210,21 @@
     "customJsonFieldInvalidJson": "Veld {name} moet geldige JSON bevatten.",
     "customJsonTemplateInvalidJson": "Het verzoeksjabloon moet geldige JSON zijn.",
     "customJsonConfigInvalid": "Ongeldige aangepaste JSON-configuratie: {detail}",
-    "customJsonFieldsModeUnavailable": "Dit sjabloon verstuurt de standaardvelden model en messages niet; bewerk het verder als volledige JSON."
+    "customJsonFieldsModeUnavailable": "Dit sjabloon verstuurt de standaardvelden model en messages niet; bewerk het verder als volledige JSON.",
+    "rosebudPanel": {
+      "title": "Rosebud-abonnement",
+      "description": "Autoriseer elk account één keer. Voor het maken van afbeeldingen, geluid of video worden de bestaande Rosebud-tegoeden van dat account uitgegeven.",
+      "connect": "Sluit Rosebud-account aan",
+      "approve": "Goedkeuren op Rosebud",
+      "checkAccount": "Controleer autorisatie en tegoeden",
+      "reauthorize": "Opnieuw autoriseren",
+      "refreshModels": "Modellen vernieuwen",
+      "defaultAccountName": "Rosebud-account",
+      "balanceUnavailable": "niet beschikbaar",
+      "accountStatus": "{status}: {account} — {balance} credits",
+      "modelsDiscovered": "{count} modellen ontdekt. Prijzen zijn in Rosebud-credits.",
+      "requestFailed": "Kan dit verzoek niet voltooien. Rosebud-autorisatie draait op de OmniRoute server en vereist lokale of LAN toegang."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8578,6 +8745,7 @@
     "vercelRelayTokenHint": "Token wordt alleen gebruikt tijdens de implementatie — nooit opgeslagen.",
     "denoRelayTokenRequired": "Deno Deploy-token is vereist",
     "denoRelayOrgDomainRequired": "Organisatiedomein is vereist",
+    "denoRelaySuccess": "Deno-relais ingezet",
     "denoRelayDeployFailed": "Deno Deploy mislukt",
     "denoRelayTokenHint": "Organisatietoken (voorvoegsel ddo_) van console.deno.com → Organization → Settings → Organization Tokens. Eenmalig gebruikt voor implementatie en nooit opgeslagen.",
     "denoRelayOrgDomainHint": "Het standaarddomein van uw Deno Deploy-organisatie (bijv. acme.deno.net). De relay is bereikbaar op https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net.",
@@ -9853,6 +10021,13 @@
         "CLIENT_API": "Client-API",
         "PUBLIC": "Openbaar"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "Loopback-only routes. Spawn kindprocessen; het blootstellen ervan aan niet-lokaal verkeer is een bekende CVE klasse (GHSA-fhh6-4qxv-rpqj). Sommige vermeldingen zijn opt-in omzeilbaar via de beheerscope (kill-switch gated).",
+        "ALWAYS_PROTECTED": "Auth onvoorwaardelijk vereist, zelfs als requireLogin= onwaar is. Omvat destructieve/onomkeerbare bewerkingen (afsluiten, database-instellingen).",
+        "MANAGEMENT": "Standaardlaag voor /api/* beheerderseindpunten. Verificatie vereist tenzij requireLogin= false is. Voor PATCHes -aanrakende sleutels die een impact hebben op de veiligheid is een herauthenticatie currentPassword vereist.",
+        "CLIENT_API": "Klantgerichte gevolgtrekking APIs. Accepteer Bearer API sleutels; niet afgesloten door dashboardsessies.",
+        "PUBLIC": "Niet-geverifieerde routes: gezondheidsonderzoeken, openbare activa, onboarding-bootstrap."
+      },
       "bypass": {
         "section": "Bypass voor manage-scope",
         "kill_switch": {
@@ -10265,6 +10440,11 @@
     "semanticCacheDefaultUrl": "Standaard-URL",
     "semanticCacheModelDimensions": "{name} ({count, number} dimensies)",
     "semanticCacheDimensions": "Dimensies: {count, number}",
+    "semanticCacheEmbeddingDimension": "Inbeddingsdimensie",
+    "semanticCacheEmbeddingDimensionHint": "Vectorgrootte geretourneerd door uw insluitingsmodel. Het moet exact overeenkomen; de verbindingstest rapporteert de werkelijke grootte.",
+    "semanticCacheDimensionEnvHint": "Overschreven door OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION: de runtime gebruikt {count, number} dimensies. Wijzig de omgevingsvariabele om deze te bewerken.",
+    "semanticCacheDimensionDetected": "Met behulp van de {count, number} afmetingen die zijn gedetecteerd door de verbindingstest.",
+    "semanticCacheDimensionMismatch": "Het eindpunt heeft {detected, number} dimensies geretourneerd, maar {configured, number} is geconfigureerd. De geconfigureerde waarde werd behouden; stel het in op {detected, number} om lege vectorovereenkomsten te voorkomen.",
     "semanticCacheMaxTokens": "Maximumaantal tokens: {count, number}",
     "semanticCacheInputTypes": "Invoer: {types}",
     "semanticCacheHideAdvanced": "Geavanceerde endpoint-overschrijvingen verbergen",
@@ -10855,6 +11035,8 @@
     "installing": "Installeren…",
     "autoStart": "Automatisch starten",
     "autoStartDescription": "Start {name} automatisch wanneer OmniRoute start",
+    "autoRestartAdopted": "Automatisch opnieuw opstarten aangenomen proces",
+    "autoRestartAdoptedDescription": "Als blijkt dat deze service al actief is (geadopteerd in plaats van opnieuw gestart), sluit u deze automatisch af en start u deze opnieuw op, zodat logboeken kunnen worden vastgelegd. Standaard uitgeschakeld.",
     "apiKey": "API-sleutel",
     "apiKeyDescription": "Sleutel die door OmniRoute wordt gebruikt om te authenticeren bij {name}",
     "keyRotated": "Sleutel geroteerd — {name} herstart om de nieuwe sleutel toe te passen",
@@ -12470,8 +12652,10 @@
     "privacyDataApiKeysDesc": "gecodeerd en lokaal opgeslagen voor authenticatie bij AI-providers",
     "privacyDataUsageLogsDesc": "aantal verzoeken, tokengebruik, modelnamen, tijdstempels en responstijden",
     "privacyDataApplicationSettingsDesc": "themavoorkeuren, routeringsstrategie en combo-configuraties",
+    "privacyDataRadarStar": "<strong>Radarster ontgrendelen</strong>, alleen als je het volgende hebt ontgrendeld: je GitHub gebruikersnaam, de pas en de GitHub -autorisatie, zodat OmniRoute de pas ongeveer 7 dagen voordat deze verloopt, kan verlengen zonder je dit opnieuw te vragen. De pas en de autorisatie worden op dezelfde manier gecodeerd als de inloggegevens van de provider.",
     "privacySection3Title": "3. Geen telemetrie",
     "privacySection3Text": "OmniRoute verzamelt geen telemetrie-, analyse- of crashrapporten. Er worden geen gegevens naar ons of een derde partij verzonden. Uw gebruikspatronen, API-aanroepen en configuraties blijven volledig privé.",
+    "privacyRadarStarSent": "<strong>Radarster ontgrendelen (alleen als je ervoor kiest om te ontgrendelen).</strong> Radar kan om een GitHub ster in de OmniRoute -repository vragen voordat deze de livefeeds verzendt. Als je ervoor kiest om te ontgrendelen, vraagt OmniRoute je om dit te autoriseren op github.com; het vraagt geen extra rechten (geen OAuth scopes), dus de autorisatie geeft alleen leestoegang tot openbare informatie. OmniRoute stuurt die autorisatie eenmalig naar radar.omniroute.online om je ster te controleren. Onze server gebruikt het om GitHub te vragen naar uw account ID, uw gebruikersnaam en of u de repository een ster hebt gegeven, en gooit het vervolgens weg: onze software slaat het niet op en logt het niet. Als u een ster heeft toegevoegd, retourneert onze server een ondertekende pas met uw GitHub -account ID en gebruikersnaam, de repository en de tijden waarop deze is uitgegeven en vervalt. Een pas is 30 dagen geldig. Onze server bewaart er geen kopie van. Uw OmniRoute verzendt de pas in een verzoekheader bij elk radarfeedverzoek, en onze software registreert deze niet. Onze hostingprovider, Vercel, houdt standaard verzoeklogboeken bij (verzoekmethode, pad, queryparameters, statuscode, tijd, user-agent en regio) gedurende maximaal 1 dag; noch de autorisatie, noch de pas maakt deel uit van deze logboeken. Vercel kan uw IP -adres ook verwerken om de dienst te leveren en te beschermen, onder haar eigen privacybeleid. GitHub verwerkt de autorisatie onder een eigen privacyverklaring.",
     "privacySection4Title": "4. Externe AI-aanbieders",
     "privacySection4Text": "Wanneer u API-aanroepen doet via OmniRoute, worden uw verzoeken doorgestuurd naar de AI-providers die u heeft geconfigureerd (bijvoorbeeld: OpenAI, Anthropic, Google). Deze providers hebben hun eigen privacybeleid waarin wordt bepaald hoe zij met uw gegevens omgaan. Controleer alstublieft:",
     "privacyOpenAiPolicy": "OpenAI-privacybeleid",
@@ -12484,6 +12668,7 @@
     "privacySection7Title": "7. Uw rechten",
     "privacySection7TextStart": "Omdat alle gegevens lokaal worden opgeslagen, heeft u volledige controle. U kunt uw gegevens op elk gewenst moment verwijderen door de",
     "privacySection7TextEnd": "map of met behulp van de databaseback-up- en -herstelfuncties in het dashboard.",
+    "privacyRadarStarForget": "Als u Radar uitschakelt of <code>omniroute radarster --forget</code> uitvoert, worden de gebruikersnaam, de pas en de GitHub -autorisatie van uw machine verwijderd. Om de autorisatie ook op GitHub in te trekken, verwijdert u deze in uw GitHub instellingen onder Toepassingen.",
     "termsSection1Title": "1. Overzicht",
     "termsSection1Text": "OmniRoute is een local-first AI API-proxyrouter die volledig op uw machine werkt. Het stuurt verzoeken door naar meerdere AI-providers met taakverdeling, failover en gebruiksregistratie.",
     "termsSection2Title": "2. Verantwoordelijkheden van gebruikers",
@@ -12876,6 +13061,7 @@
     "errorClearSavedProxy": "Kan de opgeslagen proxy niet wissen",
     "errorSaveProxy": "Kan de proxyconfiguratie niet opslaan",
     "errorClearProxy": "Kan de proxyconfiguratie niet wissen",
+    "errorRedactedCredentials": "De opgeslagen gebruikersnaam en wachtwoord zijn verborgen. Voer ze opnieuw in om deze proxy hier te testen of op te slaan.",
     "errorSocks5Hidden": "SOCKS5 is geconfigureerd maar verborgen omdat NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -12986,7 +13172,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Token vernieuwen",
     "antigravityRefreshTokenDescription": "Plak uw Google OAuth vernieuwingstoken voor Antigravity. OmniRoute valideert en wisselt het uit voordat het opslaat.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Plak uw Mistral Vibe API sleutel (van console.mistral.ai → -code → Vibe CLI of MISTRAL_API_KEY in ~/.vibe/.env). OmniRoute verifieert het aan de hand van het whoami-eindpunt van Mistral voordat het opslaat.",
+    "mistralVibeTokenPlaceholder": "Plak MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Sluit Cursor-IDE aan",
@@ -13293,6 +13481,10 @@
     "thinking": "Denken",
     "effort": "Inspanning",
     "effortDefault": "Standaard",
+    "persistentMode": "Persistente modus (24 uur)",
+    "persistentModeHint": "Uitgebreid autonoom redeneren tot 24 uur; schakelt vaste inspanning uit en verhoogt het gebruik.",
+    "persistentModeStatus": "Aanhoudend: {status}",
+    "persistentModeCancel": "Taak annuleren",
     "seedPlaceholder": "Willekeurig (leeg laten)",
     "presetsLabel": "Voorinstellingen",
     "loadPreset": "Voorinstelling laden",
@@ -15891,6 +16083,10 @@
         "label": "Antigravity-accountlease",
         "description": "Reserveer het geselecteerde Antigravity-account voor de streaming-levenscyclus van het verzoek dat het heeft gekozen, zodat een gelijktijdige retry of de overdracht van inloggegevens niet opnieuw een account kan kiezen dat al is toegewezen aan een actieve stream. De reservering is beperkt tot (connection, callable upstream model), waardoor één account nog steeds twee verschillende modellen tegelijkertijd kan bedienen. Wanneer elk in aanmerking komend account al is geleased voor dat model, retourneert het verzoek een gestructureerde 503 POOL_BUSY met een begrensde Retry-After in plaats van zich op te stapelen op een bezet account. Standaard uitgeschakeld: accountselectie blijft precies zoals voorheen en er wordt geen reservering gemaakt."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "Antigravity Family Quota-advies",
+        "description": "Beperk de automatische uitsluiting van Antigravity-accounts tot het quotum van het aangevraagde model. Familiesessies en wekelijkse totalen worden adviserend, en de 429 reacties stroomopwaarts veroorzaken nog steeds een afkoelperiode. Standaard uitgeschakeld. Indien uitgeschakeld, kan een uitgeput gezinsvenster het account uitsluiten."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Verouderde combo-stappen automatisch opschonen",
         "description": "Verwijder na een succesvolle modelsynchronisatie met een gezaghebbende live-catalogus combo-stappen die zijn vastgepind op modellen die niet meer in de catalogus voorkomen, met één audit-item per verwijderde stap. Schoont nooit op bij een mislukte, gedegradeerde of free-only synchronisatie en maakt een combo nooit leeg. Standaard uitgeschakeld: verouderde stappen worden alleen gemarkeerd."
@@ -15963,6 +16159,10 @@
         "label": "Auto-Combo: Keyless Transport Gate",
         "description": "Houd leveranciers met keyless (no-auth) transport die een lokale browser (browserBacked) of een lokaal geïnstalleerde CLI (isLocalCli) nodig houden buiten de auto/*-kandidaatpool, zodat een vastlopend lid een automatisch verzoek niet kan blokkeren tot de time-out per doel bereikt is (#17036). Standaard uitgeschakeld: elke no-auth-leverancier met geëmulatieerde tool calling blijft exact zoals voorheen in de pool. Directe ‘'<alias>'/'<model>'’-aanroepen werken in beide gevallen."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "Blijf upstream-reset vergrendelingen na succes",
+        "description": "Bij een succesvolle chatreactie bewaart u modelvergrendelingen waarvan de cooldown een geverifieerde upstream-reset was (Retry-After, X-RateLimit-Reset of RetryInfo) tot het aangegeven moment, en laat interne live-testsondes geen vergrendeling opheffen of de quota als gezond markeren. Standaard uitgeschakeld: elk succes heft de modelvergrendeling op en markeert de quota als gezond, zoals voorheen."
+      },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "Reacties: Mislukte beurten die eindigen met een reden voor het afbreken van de finish",
         "description": "Beëindig een Reactiestroom met response.failed (502 upstream_aborted) wanneer de stroomopwaartse beurt eindigt met een reden voor het afbreken van de finish, zoals Gemini FINISH_REASON_UNSPECIFIED of OTHER, in plaats van response.completed met gedeeltelijke tekst (#22154). Een cliënt mag deze beurten opnieuw proberen. Standaard uitgeschakeld: dergelijke beurten eindigen nog steeds als voltooid, zoals voorheen."
@@ -15983,9 +16183,21 @@
         "label": "Terminal Redeneren Samenvatting Herstel",
         "description": "Samenvattingen van stroomredeneringen die voor het eerst verschijnen in de terminalrespons. Een voltooide momentopname van een OpenAI Responses-stroom, en in Claude-formaat houden clients de redenering vast die binnenkomt terwijl tooloproepen open zijn totdat die toolblokken sluiten. Standaard uitgeschakeld: de redenering wordt alleen gezien als antwoord. voltooid wordt niet gestreamd, en Claude-cliënten krijgen nadenkende delta's zodra ze binnenkomen."
       },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "Antropische accountheaders op niet-streamingberichten",
+        "description": "Stuur ook de stroomopwaartse headers anthropic-ratelimit-* en anthropic-organization-id door voor niet-streaming /v1/messages-antwoorden, onder hetzelfde beleid per sleutel als streaming (forward, auto of strip). Standaard uitgeschakeld: niet-streamingreacties hebben geen upstream Anthropic-accountheaders, zoals voorheen."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API-sleutelquotumvernieuwing en Kimi -drempelovername",
+        "description": "Vernieuw de quota op de achtergrond voor API-sleutelverbindingen waarvan de provider quota rapporteert, zoals kimi-coding-apikey, in plaats van ze uit de quota-cache te verwijderen, en laat kimi-coding-apikey de kimi-coding quotumdrempels per venster overnemen (zijn eigen drempels winnen). Standaard uitgeschakeld: alleen OAuth verbindingen worden vernieuwd en kimi-coding-apikey gebruikt alleen zijn eigen drempels."
+      },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Inline Reasoning Replay",
         "description": "Voor codebuddy-cn-denkmodellen (de DeepSeek-V4 / Kimi-K2-families die reasoning replay nodig hebben), elke herhaalde assistant reasoning_content als een zichtbare ‘'<thought>'’-blok aan het begin van de berichtinhoud, zodat deze overleeft in een gateway die het reasoning_content-veld verwijdert (#13632). Standaard uitgeschakeld: codebuddy-cn-verzoeken worden ongewijzigd verzonden; het reasoning_content-veld zelf wordt altijd behouden."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Antropisch transport: prompt-cachemarkeringen",
+        "description": "Voeg prompt-cache-markeringen toe (cache_control kortstondig, 5m, geen ttl-veld) aan verzoeken die worden verzonden naar het Z.ai Anthropic-eindpunt van de glm-provider: het laatste systeemblok, het laatste hulpmiddel, de voorlaatste gebruikersbeurt en de laatste assistent-beurt, maximaal vier. ZCode stuurt hetzelfde soort markeringen naar dat eindpunt. Standaard uitgeschakeld: elke markering wordt verwijderd uit glm Anthropic-verzoeken, zoals voorheen. Het cachetrefferpercentage bij Z.ai is nog niet bevestigd."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Provider-veiligheidsstops: terminaal",
@@ -16018,8 +16230,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde Afbeeldingencatalogus Achtergrond vernieuwen",
         "description": "Maak een lijst van AI Horde-beeldmodellen van de laatste succesvolle momentopname terwijl de catalogus op de achtergrond wordt vernieuwd. AI Horde-afbeeldingsmodellen ontbreken in de lijst totdat de eerste vernieuwing slaagt. Standaard uitgeschakeld."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antizwaartekracht CLI: Ga crypto/tls HTTP/1.1 Transport",
+        "description": "Routeer uitgaande verzoeken van Antigravity CLI via de optionele Go HTTP/1.1 zijspan. Het zijspan moet bij het opstarten aanwezig zijn. Standaard ophalen wordt gebruikt wanneer het zijspan niet beschikbaar is of een nieuwe poging veilig is. Standaard uitgeschakeld."
       }
-    }
+    },
+    "envOnlyHint": "Lezen vanuit de implementatieomgeving. Het dashboard kan dit niet veranderen."
   },
   "combo": {
     "sort": {
@@ -17250,7 +17467,9 @@
     "headersAfter": "Headers na",
     "firstChunkAfter": "Eerste chunk na",
     "servedBy": "Gediend door",
-    "correlationId": "Correlatie-ID"
+    "correlationId": "Correlatie-ID",
+    "attemptNumber": "Poging",
+    "attemptIssue": "{issue, select, served {geserveerd} abandoned {verlaten} other {—}}"
   },
   "requestTimeline": {
     "title": "Verzoek Tijdlijn",

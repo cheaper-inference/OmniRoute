@@ -2435,6 +2435,8 @@
     "inputTokens": "Vhodni žetoni",
     "outputTokens": "Izhodni žetoni",
     "estCost": "Ocenjeni stroški",
+    "costSplit": "Prijavljen {reported} · ocenjen {estimated}",
+    "costSplitUnverified": "Prijavljen {reported} · ocenjen {estimated} · nepreverjen {unknown}",
     "infraTitle": "Infrastruktura",
     "usedInPeriodTitle": "Uporabljeno v tem obdobju",
     "usedInPeriodHint": "Računi, ponudniki, API ključi in modeli, ki so obravnavali vsaj eno zahtevo v izbranem obdobju. Priključki in ključi brez prometa se ne štejejo.",
@@ -3185,6 +3187,7 @@
     "videoDescription": "Ustvarjajte videoposnetke z AnimateDiff, Stable Video Diffusion prek ComfyUI ali SD WebUI.",
     "musicDescription": "Ustvarjajte glasbo z uporabo Stable Audio Open ali MusicGen prek ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Vdelava",
       "image": "Slika",
       "imageToText": "Slika v besedilo",
@@ -3429,6 +3432,38 @@
     "compareEmptyDescription": "Rezultati bodo prikazani drug ob drugem z zakasnitvijo, stroški in prekrivanjem URL-jev"
   },
   "cliTools": {
+    "ompRoleDefault": "Privzeto",
+    "ompRoleDefaultDesc": "Glavni model za vsak omp klepet in agent",
+    "ompRoleSmol": "Hitro (smol)",
+    "ompRoleSmolDesc": "Hitro delo: zvočni subagent, predhod, opisi spretnosti; izvrši nadomestni način",
+    "ompRoleSlow": "Razmišljanje (počasno)",
+    "ompRoleSlowDesc": "Model globokega razmišljanja (omp --slow / --model počasi)",
+    "ompRolePlan": "Arhitekt (načrt)",
+    "ompRolePlanDesc": "Načrtovanje in arhitektura (omp --plan / način načrtovanja)",
+    "ompRoleVision": "Vizija",
+    "ompRoleVisionDesc": "Opisuje priložene slike, ko je aktivni model samo besedilo",
+    "ompRoleTask": "Podnaloga (naloga)",
+    "ompRoleTaskDesc": "Subagenti za splošne namene, ki jih ustvari orodje za opravila",
+    "ompRoleAdvisor": "Svetovalec",
+    "ompRoleAdvisorDesc": "Runtime Advisor, ki pregleda vsak zavoj in vnese opombe",
+    "ompRoleCommit": "Zaveži se",
+    "ompRoleCommitDesc": "generiranje sporočila omp commit (nazaj na smol)",
+    "ompRoleTiny": "Majhen",
+    "ompRoleTinyDesc": "Naslovi sej in razvrstitev ozadja (vrne se k potrditvi, nato smol)",
+    "ompRoleMemory": "Spomin",
+    "ompRoleMemoryDesc": "Naloge pomnilnika v ozadju (vloga pomnilnika omp)",
+    "ompUnset": "Ni nastavljeno (nadomestni omp)",
+    "ompOnDisk": "Na disku",
+    "ompPending": "V teku",
+    "ompVerified": "Preverjeno na disku",
+    "ompApply": "Prijavite se na Oh My Pi",
+    "ompConfirmApply": "Zapisati spremembe vloge {count} v {path}? Hrani se varnostna kopija s časovnim žigom.",
+    "ompSavedVerified": "Shranjeno v {path} in preverjeno na disku (vloge {count} so spremenjene). Nove seje omp uporabljajo nove modele.",
+    "ompSavedUnverified": "Shranjeno v {path}, vendar se povratno branje ni ujemalo — preveri datoteko.",
+    "ompRolesWillUpdate": "vloge {count} bodo posodobljene",
+    "ompNoModels": "Na izbiro ni aktivnih modelov OmniRoute. Najprej povežite ponudnika.",
+    "ompNotInstalled": "Oh, moje konfiguracije Pi ni mogoče najti na {path}.",
+    "ompSaveDescription": "Zapiše ponudnika omniroute v ~/.omp/agent/models.yml in samo vrednosti modelRoles v lasti OmniRoute v ~/.omp/agent/config.yml (varnostne kopije s časovnim žigom se hranijo; datoteka, ki je ni mogoče razčleniti, ni nikoli prepisana). Vloge, ki kažejo na druge ponudnike, ostanejo nedotaknjene. Lastni .omp/config.yml projekta še vedno preglasi te v tem projektu.",
     "title": "Orodja CLI",
     "classifierCompatTitle": "Združljivost s klasifikatorjem samodejnih dovoljenj",
     "classifierCompatDescription": "Zaobidite varnostni klasifikator Claude Code za <code>--permission-mode auto</code> s sintetičnim dovolilnim odgovorom, da nadomestne poti ob napaki ne zavrnejo zahtev. Privzeto je izklopljeno.",
@@ -3447,6 +3482,8 @@
     "ccOnboardingCopied": "Kopirano",
     "ccOnboardingKeyPlaceholder": "'<vaš ključ API za OmniRoute>'",
     "ccOnboardingWindowNote": "Claude Code za vsak ID modela, ki ga ne prepozna, predpostavlja kontekstno okno 200K. Za model z drugačnim dejanskim oknom tik pod njim dodajte CLAUDE_CODE_AUTO_COMPACT_WINDOW, da se samodejno zgoščevanje ne sproži prezgodaj.",
+    "ccOnboardingWindowLabel": "Samodejno zgoščeno okno (žetoni, neobvezno)",
+    "ccOnboardingWindowInvalid": "Vnesite celo število nad 0 ali pustite polje prazno.",
     "failedSave": "Shranjevanje ni uspelo",
     "profileSyncTitle": "Samodejna sinhronizacija profilov CLI",
     "profileSyncDescription": "Po sinhronizaciji modelov ponudnikov samodejno znova ustvari profile orodij CLI iz aktualnega kataloga. Privzeto izklopljeno — zapišejo se samo datoteke profilov; aktivna/privzeta konfiguracija se nikoli ne spremeni.",
@@ -3651,6 +3688,7 @@
       "hermes": "Uporabite, ko potrebujete lahkega terminalskega pomočnika z umetno inteligenco za hitra opravila.",
       "hermes-agent": "Uporabite, ko potrebujete Hermes Agent (by Nousresearch) s privzetimi, delegacijskimi, vizualnimi in pomožnimi modeli, usmerjenimi prek OmniRoute.",
       "whycodes": "Uporabite, ko želite WhyCodes kot avtonomnega CLI agenta za splošno rabo (TUI, poimenovani agenti, pomnilnik, swarm), usmerjenega na OmniRoute.",
+      "mistral-vibe": "Uporabite, ko želite, da je Mistral Vibe CLI (`vibe` / `vibe-acp`) usmerjen prek lokalne končne točke OmniRoute.",
       "custom": "Uporabite za izvedbe orodij po meri ali splošne konfiguracije, združljive z OpenAI."
     },
     "toolDescriptions": {
@@ -3693,9 +3731,18 @@
       "agent-deck": "Agent Deck, orkestrator več agentov",
       "5dive": "5dive — samostojno gostovana flota programskih agentov; en profil za preverjanje pristnosti jih vse usmeri v OmniRoute",
       "whycodes": "WhyCodes, avtonomni CLI agent z osnovnim URL-jem, združljivim z OpenAI",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp agent za kodiranje — ponudnik po meri prek ~/.vibe/config.toml",
       "zed": "Urejevalnik kode Zed — vgrajeni agent prek ponudnika, združljivega z OpenAI"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: nastavite ponudnika z lastnim ukazom",
+            "desc": "Cline CLI 3.x ohranja svojega ponudnika v data/settings/providers.json (privzeto pod ~/.cline). Ob zagonu uvozi starejša globalState.json in secrets.json samo za ponudnike, ki jih providers.json še nima, zato zgornje nastavitve morda ne spremenijo ponudnika, ki ga uporablja. Če želite nastaviti ponudnika v lastni datoteki Cline, enkrat zaženite ta ukaz. Nastavite OMNIROUTE_API_KEY na vaš ključ OmniRoute API in zamenjajte MODEL_ID z ID-jem modela iz OmniRoute."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Za uporabo te funkcije potrebujete račun Cursor Pro.",
@@ -3772,6 +3819,36 @@
           "1": "Za osnovni URL nastavite svojo končno točko OmniRoute."
         }
       },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Namestite Oh My Pi",
+            "desc": "Namestite prek curl: curl -fsSL https://omp.sh/install | sh (ali prek bun: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "ključ API"
+          },
+          "3": {
+            "title": "Konfigurirajte OmniRoute",
+            "desc": "Zaženi: omniroute setup-omp — zapiše ponudnika omniroute v ~/.omp/agent/models.yml in modelirajte vloge v ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "Izberite Model"
+          },
+          "5": {
+            "title": "Preverite nastavitev",
+            "desc": "Seznam modelov, ki jih je Oh My Pi odkril z OmniRoute: omp modeli omniroute"
+          },
+          "6": {
+            "title": "Teči"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi bere prilagojene ponudnike, združljive z OpenAI, iz ~/.omp/agent/models.yml. OmniRoute se doda kot ponudnik s samodejnim odkrivanjem. Modeli — se samodejno prikažejo v meniju /model omp.",
+          "1": "Konfiguracijske poti: ~/.omp/agent/models.yml (ponudniki) in ~/.omp/agent/config.yml (modelske vloge).",
+          "2": "omp's /model picker zrcali OmniRoute's /v1/models one-to-one (combos in image/free-tier katalogi vključeni). Zožite ga z `omp models find PATTERN` ali pripnite vloge z `omniroute setup-omp --role ROLE=MODEL_ID`."
+        }
+      },
       "kiro": {
         "steps": {
           "1": {
@@ -3791,6 +3868,29 @@
         },
         "notes": {
           "0": "Za Kiro potrebujete račun Amazon."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Namestite Crush",
+            "desc": "brew namestite charmbracelet/tap/crush ali npm namestite -g @charmland/crush"
+          },
+          "2": {
+            "title": "ključ API",
+            "desc": "Izvozi ključ kot OMNIROUTE_API_KEY. Blok ponudnika ga imenuje $OMNIROUTE_API_KEY, tako da ključ ostane izven crush.json."
+          },
+          "3": {
+            "title": "Osnova URL",
+            "desc": "Ponudnik openai-compat uporablja ta URL z /v1."
+          },
+          "4": {
+            "title": "Pišite ponudniku",
+            "desc": "Zaženite omniroute setup-crush. ~/ doda openai-compat ponudnika z imenom omniroute.config/crush/crush.json in obdrži preostanek datoteke. Nato začnite simpatijo in izberite model OmniRoute."
+          }
+        },
+        "notes": {
+          "0": "Ponudnik Crush tipa anthropic (ali messages) doda /v1/messages svojemu base_url, zato mu dajte koren OmniRoute URL brez /v1. Base_url, ki se konča na /v1, naredi Crush zahtevo /v1/v1/messages, ki jo služi tudi OmniRoute. Ponudnik openai-compat, ki ga setup-crush piše, hrani /v1."
         }
       },
       "windsurf": {
@@ -3971,6 +4071,9 @@
     "useDefaultKey": "Uporabi privzeto ključ OmniRoute",
     "mainModelAria": "Glavni model",
     "manualConfigTitle": "Grok Build ročna konfiguracija",
+    "mistralVibeInstallHint": "Direct Apply potrebuje Mistral Vibe CLI (`vibe` / `vibe-acp`) v tem računalniku. Manual Config ostane na voljo.",
+    "mistralVibeManualConfigTitle": "ročna nastavitev Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml kaže na OmniRoute, vendar {envPath} nima OMNIROUTE_API_KEY, zato CLI ne more preveriti pristnosti. Varnostna kopija vsebuje samo config.toml, nikoli ključa. Kliknite Uporabi, da znova napišete ključ.",
     "removeMapping": "Odstrani preslikavo"
   },
   "modelCatalog": {
@@ -5651,7 +5754,11 @@
       "cleanupSuccess": "Odstranjene točke: {count}",
       "cleanupFailed": "Čiščenje ni uspelo",
       "hostLabel": "Gostitelj",
-      "collectionLabel": "Zbirka"
+      "collectionLabel": "Zbirka",
+      "searchTestRequired": "Preden omogočite, izvedite uspešen preizkus iskanja. Potrjuje model vdelave in dimenzijo zbirke.",
+      "collectionCompatible": "Zbirka je združljiva z vektorji <strong>{vectorSize}</strong>-dimension. Konfigurirani model mora imeti enake dimenzije.",
+      "collectionVectorName": "Ime vektorja: {vectorName}.",
+      "collectionMissing": "Zbirka še ne obstaja. Ustvarjen bo ob prvem pisanju z uporabo potrjenega modela."
     },
     "rerank": {
       "enableLabel": "Omogoči ponovno razvrščanje",
@@ -6577,6 +6684,8 @@
     "modelsNoLongerListed": "{count, plural, one {# model ni več naveden pri ponudniku} two {# modela nista več navedena pri ponudniku} few {# modeli niso več navedeni pri ponudniku} other {# modelov ni več navedenih pri ponudniku}}",
     "noNewModelsToImport": "Ni novih modelov za uvoz — vsi modeli so že v registru ali na seznamu modelov po meri",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "Ni v katalogu v živo",
+    "liveCatalogMissingHint": "Ponudnikov seznam modelov v živo ne vključuje več tega modela, zato so zahteve zanj zavrnjene.",
     "discoveryDegradedStatus": "Odkrivanje modela ni uspelo {time}",
     "skippingExistingModels": "Preskakovanje obstoječih modelov: {count}",
     "autoSync": "Samodejna sinhronizacija",
@@ -6778,6 +6887,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "Modeli po meri",
     "customModelsHint": "Dodajte ID-je modelov, ki niso na privzetem seznamu. Na voljo bodo za usmerjanje.",
+    "discoveredModel": "Odkrito",
+    "discoveredModelHint": "Uvoženo s ponudnikovega seznama modelov, ne vnesete vi",
     "normalizeToolCallIdLabel": "Normaliziraj ID-je klicev orodij na 9 znakov (npr. Mistral)",
     "preserveDeveloperRoleLabel": "Ohrani vlogo razvijalca za OpenAI Responses (ne preslikaj je v sistemsko vlogo)",
     "compatAdjustmentsTitle": "Združljivost",
@@ -6927,6 +7038,7 @@
     "check": "Preveri",
     "valid": "Veljavno",
     "invalid": "Neveljavno",
+    "localOnly": "Samo lokalno",
     "creating": "Ustvarjanje ...",
     "validationChecksAnthropicCompatible": "Veljavnost ponudnika {provider} se preveri s preverjanjem ključa API.",
     "validationChecksOpenAiCompatible": "Veljavnost ponudnika {provider} se preveri prek /models na vašem osnovnem URL-ju.",
@@ -6962,6 +7074,43 @@
     "exportClaudeAuthFile": "Izvozi podatke za avtentikacijo",
     "importClaudeAuth": "Uvozi podatke za avtentikacijo",
     "importAgyAuth": "Uvozi podatke za avtentikacijo",
+    "importMistralVibeAuth": "Uvoz avt",
+    "mistralVibeSectionTitle": "Mistral Vibe Transport & Runtime",
+    "mistralVibePlanBadge": "Načrt: {planType}",
+    "mistralVibeTransportLabel": "Način prevoza",
+    "mistralVibeTransportAcp": "pas ACP (priporočeno vibe-acp — )",
+    "mistralVibeTransportHttp": "Neposredna HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Izvaja uradni pas Mistral vibe-acp stdio, tako da se zahteve štejejo v vaš proračun za naročnino na Vibe.",
+    "mistralVibeTransportHintHttp": "Pošlje neposredne zahteve /v1/chat/completions na api.mistral.ai (zaračuna v api_budget, razen če je omogočeno dodeljevanje Vibe).",
+    "mistralVibeAcpTextOnlyNotice": "Vnos slike in klicanje orodja delujeta samo prek Direct HTTP. Snop ACP prejme en besedilni poziv, tako da OmniRoute izpusti slike in orodja iz zahteve, zabeleži, da jih je, in ne navede nobene zmožnosti za tega ponudnika, medtem ko povezava uporablja ACP.",
+    "mistralVibeRuntimeReady": "pripravljen za vibe-acp ({command})",
+    "mistralVibeRuntimeMissing": "Vibe-acp binary ni zaznan na PATH ali privzetih namestitvenih poteh. Namestite mistral-vibe ali nastavite VIBE_ACP_BIN na strežniku za drugo lokacijo.",
+    "mistralVibeAcpBinaryLabel": "ACP Binary Override",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (samodejno zaznano)",
+    "mistralVibeHomeLabel": "VIBE_HOME preglasitev",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Stamp metadata.call_source = vibe_code (opt-in)",
+    "mistralVibeCallSourceHint": "Velja le v načinu HTTP, ko je MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED vklopljen in whoami poroča plan_type = chat.",
+    "mistralVibeCallSourceFlagOffNotice": "Zastavica globalne funkcije MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED je trenutno onemogočena na tem primerku OmniRoute, zato bo označevanje HTTP call_source ostalo izklopljeno.",
+    "mistralVibeImportTitle": "Uvoz Mistral Vibe Auth",
+    "mistralVibeImportDescription": "Uvozite svoj ključ Mistral Vibe CLI iz <envPath>$VIBE_HOME/.env</envPath> ali prilepite ključ Vibe API iz console.mistral.ai.",
+    "mistralVibeTabAutoDetect": "1-Kliknite Lokalni CLI",
+    "mistralVibeTabUpload": "Naložite .env",
+    "mistralVibeTabPaste": "Prilepi ključ / .env",
+    "mistralVibeLocalEnvFound": "Najdeno MISTRAL_API_KEY v {envPath}.",
+    "mistralVibeLocalEnvMissing": "Pri {envPath} ni bilo mogoče najti nobenega MISTRAL_API_KEY.",
+    "mistralVibeAutoImportButton": "Uvoz iz lokalnega CLI",
+    "mistralVibeAutoImportFailed": "Samodejni uvoz poverilnic Mistral Vibe ni uspel",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe poverilnice, uvožene iz lokalnega CLI",
+    "mistralVibeUploadLabel": "Naloži datoteko .env",
+    "mistralVibePasteLabel": "Prilepite vsebino MISTRAL_API_KEY ali .env",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... ali surovi ključ",
+    "mistralVibeInvalidInput": "Ni bilo mogoče najti veljavne vrednosti MISTRAL_API_KEY.",
+    "mistralVibeValidKeyDetected": "Zaznan veljaven ključ Mistral Vibe.",
+    "mistralVibeImportFailed": "Uvoz ključa Mistral Vibe ni uspel",
+    "mistralVibeImportSuccess": "Povezava Mistral Vibe je bila uspešno uvožena",
+    "mistralVibeSaving": "Shranjevanje ...",
+    "mistralVibeSaveConnection": "Shrani povezavo",
     "agyImportTitle": "Poveži Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1-Kliknite Lokalni CLI",
     "agyImportTabSingle": "Datoteka/Prilepi žeton",
@@ -7620,6 +7769,9 @@
       "ant-ling": "Registrirajte se in ustvarite ključ API v konzoli Ant Ling API (https://chat.ant-ling.com/open), nato pa ga prilepite sem. OmniRoute usmerja promet klepeta na https://api.ant-ling.com/v1/chat/completions; ponudnik je združljiv z OpenAI in ponuja tudi vmesnik, združljiv z Anthropic.",
       "api-airforce": "Pridobite ključ API na https://panel.api.airforce — končna točka, združljiva z OpenAI, je na https://api.airforce/v1",
       "arcee-ai": "Pridobite ključ API na arcee.ai",
+      "ashna": "Ustvarite ključ API pri https://app.ashna.ai (Račun → API), nato pa ga prilepite sem. OmniRoute usmerja promet klepeta v https://api.ashna.ai/v1/api/chat/completions; gostitelj govori tudi antropska sporočila in odzive OpenAI, katalog /models v živo (~ 88 ids) pa je odkrit navzgor.",
+      "gapgpt": "Kupite ključ API pri https://gapgpt.app (perzijska prodajalna; ključi v nekaj minutah), nato pa ga prilepite sem. OmniRoute usmerja promet klepeta na https://api.gapgpt.app/v1/chat/completions; katalog ~ 129-id v živo je odkrit od zgoraj. Rele —, ki ga gosti Iran, je uporaben iz Irana, kjer je neposredni dostop OpenAI/Anthropic blokiran.",
+      "hooshyar": "Prehod, ki ga gosti Iran in je združljiv z OpenAI. Ključe izda operater storitve (v času pisanja ni bila dokumentirana javna samopostrežna prijava) in izdani žetoni potečejo, zato jih obnovite, ko se klici vrnejo na 402. OmniRoute usmerja promet klepetov na https://wqai.morvism.ir/v1/chat/completions; katalog v živo z 10 idi je odkrit od zgoraj.",
       "azure-ai": "Foundry uporablja vmesnik OpenAI v1, pri čemer so imena uvedb uporabljena kot modeli. OmniRoute normalizira korenske URL-je virov na končni točki v1 za klepet in /models.",
       "azure-openai": "Uporabite svoj ključ API za Azure OpenAI. Osnovni URL mora biti končna točka vašega vira, na primer https://my-resource.openai.azure.com.",
       "bai": "Ključ API Bearer za prehod LLM b.ai, združljiv z OpenAI (ki ni TheB.AI). Ustvarite ključ na https://docs.b.ai in nato kot osnovni URL, združljiv z OpenAI, uporabite https://api.b.ai/v1.",
@@ -7807,6 +7959,7 @@
       "codex": "Povežite OpenAI Codex z obstoječim postopkom OAuth.",
       "qwen": "Povežite Qwen Code z obstoječim postopkom OAuth.",
       "github-models": "Ustvarite GitHub PAT z obsegom »models: read« na github.com/settings/tokens",
+      "mistral-vibe": "Povežite Mistral Vibe CLI prek brskalnika PKCE prijava, uvozite svoj lokalni ~/. ključ vibe/.env ali prilepite ključ API Vibe.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} sprejema izvorne ID-je modelov ponudnika. Uvozite jih iz /models ali dodajte ID-je po meri za usmerjanje.",
@@ -8057,7 +8210,21 @@
     "customJsonFieldInvalidJson": "Polje {name} mora vsebovati veljaven JSON.",
     "customJsonTemplateInvalidJson": "Predloga zahteve mora biti veljaven JSON.",
     "customJsonConfigInvalid": "Neveljavna konfiguracija JSON po meri: {detail}",
-    "customJsonFieldsModeUnavailable": "Ta predloga ne pošilja privzetih polj model in messages; nadaljujte z urejanjem kot celoten JSON."
+    "customJsonFieldsModeUnavailable": "Ta predloga ne pošilja privzetih polj model in messages; nadaljujte z urejanjem kot celoten JSON.",
+    "rosebudPanel": {
+      "title": "Naročnina Rosebud",
+      "description": "Pooblastite vsak račun enkrat. Ustvarjanje slik, zvoka ali videa porabi obstoječe dobroimetje Rosebud tega računa.",
+      "connect": "Povežite račun Rosebud",
+      "approve": "Odobri na Rosebud",
+      "checkAccount": "Preverite avtorizacijo in kredite",
+      "reauthorize": "Ponovno pooblasti",
+      "refreshModels": "Osveži modele",
+      "defaultAccountName": "Račun Rosebud",
+      "balanceUnavailable": "nedosegljiv",
+      "accountStatus": "{status}: {account} — {balance} krediti",
+      "modelsDiscovered": "odkriti modeli {count}. Cene so v kreditih Rosebud.",
+      "requestFailed": "Te zahteve ni mogoče dokončati. Avtorizacija Rosebud se izvaja na strežniku OmniRoute in zahteva lokalni ali LAN dostop."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8578,6 +8745,7 @@
     "vercelRelayTokenHint": "Žeton se uporablja samo med uvedbo — nikoli se ne shrani.",
     "denoRelayTokenRequired": "Žeton Deno Deploy je obvezen",
     "denoRelayOrgDomainRequired": "Domena organizacije je obvezna",
+    "denoRelaySuccess": "Razporejen rele Deno",
     "denoRelayDeployFailed": "Uvedba v Deno Deploy ni uspela",
     "denoRelayTokenHint": "Žeton organizacije (s predpono ddo_) iz console.deno.com → Organization → Settings → Organization Tokens. Uporabi se enkrat za uvedbo in se nikoli ne shrani.",
     "denoRelayOrgDomainHint": "Privzeta domena vaše organizacije Deno Deploy (npr. acme.deno.net). Rele bo dosegljiv na naslovu https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net.",
@@ -9853,6 +10021,13 @@
         "CLIENT_API": "Odjemalski API",
         "PUBLIC": "Javno"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "Poti samo za povratno zanko. Ustvari podrejene procese; njihovo izpostavljanje nelokalnemu prometu je znan razred CVE (GHSA-fhh6-4qxv-rpqj). Nekatere vnose je mogoče zaobiti prek obsega upravljanja (stikalo kill-switch gated).",
+        "ALWAYS_PROTECTED": "Avtorizacija je potrebna brezpogojno, tudi če requireLogin= false. Zajema destruktivne/nepovratne operacije (zaustavitev, nastavitve baze podatkov).",
+        "MANAGEMENT": "Privzeta raven za /api/* skrbniške končne točke. Zahtevana je avtorizacija, razen če requireLogin= false. PATCHes ki se dotika ključev, ki vplivajo na varnost, zahteva ponovno potrditev currentPassword.",
+        "CLIENT_API": "Sklepanje z odjemalcem APIs. Sprejmi nosilne ključe API ; ni omejen s sejami nadzorne plošče.",
+        "PUBLIC": "Nepreverjene poti: zdravstvene sonde, javna sredstva, zagonski sistem za vkrcanje."
+      },
       "bypass": {
         "section": "Obhod z obsegom manage",
         "kill_switch": {
@@ -10265,6 +10440,11 @@
     "semanticCacheDefaultUrl": "Privzeti URL",
     "semanticCacheModelDimensions": "{name} ({count, number} dimenzij)",
     "semanticCacheDimensions": "Dimenzije: {count, number}",
+    "semanticCacheEmbeddingDimension": "Vdelana dimenzija",
+    "semanticCacheEmbeddingDimensionHint": "Velikost vektorja, ki jo vrne vaš model vdelave. Mora se natančno ujemati; test povezave poroča o realni velikosti.",
+    "semanticCacheDimensionEnvHint": "Preglasil OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION: izvajalno okolje uporablja dimenzije {count, number}. Spremenite spremenljivko okolja, da jo uredite.",
+    "semanticCacheDimensionDetected": "Uporaba dimenzij {count, number}, ki jih je zaznal preskus povezave.",
+    "semanticCacheDimensionMismatch": "Končna točka je vrnila dimenzije {detected, number}, vendar je {configured, number} konfiguriran. Konfigurirana vrednost je bila ohranjena; nastavite na {detected, number}, da se izognete ujemanju praznih vektorjev.",
     "semanticCacheMaxTokens": "Največ žetonov: {count, number}",
     "semanticCacheInputTypes": "Vhodni podatki: {types}",
     "semanticCacheHideAdvanced": "Skrij napredne preglasitve končnih točk",
@@ -10855,6 +11035,8 @@
     "installing": "Nameščanje …",
     "autoStart": "Samodejni zagon",
     "autoStartDescription": "Samodejno zaženi {name} ob zagonu OmniRoute",
+    "autoRestartAdopted": "Sprejet postopek samodejnega ponovnega zagona",
+    "autoRestartAdoptedDescription": "Če se ugotovi, da se ta storitev že izvaja (sprejeta namesto na novo zagnana), jo samodejno zaustavite in znova zaženite, da se lahko zajamejo dnevniki. Privzeto izklopljeno.",
     "apiKey": "Ključ API",
     "apiKeyDescription": "Ključ, ki ga OmniRoute uporablja za preverjanje pristnosti pri {name}",
     "keyRotated": "Ključ je bil zamenjan — {name} je bil znova zagnan za uporabo novega ključa",
@@ -12470,8 +12652,10 @@
     "privacyDataApiKeysDesc": "šifrirani in lokalno shranjeni za preverjanje pristnosti pri ponudnikih umetne inteligence",
     "privacyDataUsageLogsDesc": "število zahtev, poraba žetonov, imena modelov, časovni žigi in odzivni časi",
     "privacyDataApplicationSettingsDesc": "nastavitve teme, strategija usmerjanja in konfiguracije kombinacij",
+    "privacyDataRadarStar": "<strong>Odklepanje radarske zvezde</strong>, samo če ste odklenili: vaše uporabniško ime za GitHub, izkaznico in avtorizacijo GitHub, tako da lahko OmniRoute obnovi izkaznico približno 7 dni pred iztekom, ne da bi vas znova vprašal. Prepustnica in avtorizacija sta šifrirana na enak način kot poverilnice ponudnika.",
     "privacySection3Title": "3. Brez telemetrije",
     "privacySection3Text": "OmniRoute ne zbira telemetričnih ali analitičnih podatkov niti poročil o zrušitvah. Nobeni podatki se ne pošiljajo nam ali tretjim osebam. Vaši vzorci uporabe, klici API in konfiguracije ostanejo popolnoma zasebni.",
+    "privacyRadarStarSent": "<strong>Odklepanje radarske zvezde (samo če se odločite za odklepanje).</strong> Radar lahko zahteva zvezdico GitHub v skladišču OmniRoute preden pošlje vire v živo. Če se odločite za odklepanje, vas OmniRoute prosi, da ga avtorizirate na github.com; ne zahteva nobenih dodatnih dovoljenj (brez obsegov OAuth ), zato pooblastilo omogoča le dostop za branje javnih informacij. OmniRoute enkrat pošlje to avtorizacijo na radar.omniroute.online, da preveri vašo zvezdico. Naš strežnik ga uporablja, da vpraša GitHub za vaš račun ID, vaše uporabniško ime in ali ste označili repozitorij z zvezdico, nato pa ga zavrže: naša programska oprema ga ne shrani ali zabeleži. Če ste označili z zvezdico, naš strežnik vrne podpisano izkaznico, ki vsebuje vaš račun GitHub ID in uporabniško ime, repozitorij ter čas, ko je bila izdana in poteče. Izkaznica velja 30 dni. Naš strežnik ne hrani kopije tega. Vaš OmniRoute pošlje prepustnico v glavi zahteve z vsako zahtevo za radarski vir, naša programska oprema pa je ne zabeleži. Naš ponudnik gostovanja, Vercel, hrani standardne dnevnike zahtev (metoda zahteve, pot, parametri poizvedbe, statusna koda, čas, uporabniški agent in regija) do 1 dan; niti pooblastilo niti izkaznica nista del teh dnevnikov. Vercel lahko obdeluje tudi vaš naslov IP za zagotavljanje in zaščito storitve v skladu s svojim pravilnikom o zasebnosti. GitHub obdela pooblastilo v skladu s svojo izjavo o zasebnosti.",
     "privacySection4Title": "4. Zunanji ponudniki umetne inteligence",
     "privacySection4Text": "Ko prek OmniRoute izvajate klice API, so vaše zahteve posredovane ponudnikom umetne inteligence, ki ste jih konfigurirali (na primer OpenAI, Anthropic in Google). Ti ponudniki imajo lastne pravilnike o zasebnosti, ki določajo, kako ravnajo z vašimi podatki. Oglejte si:",
     "privacyOpenAiPolicy": "Pravilnik o zasebnosti OpenAI",
@@ -12484,6 +12668,7 @@
     "privacySection7Title": "7. Vaše pravice",
     "privacySection7TextStart": "Ker so vsi podatki shranjeni lokalno, imate popoln nadzor. Svoje podatke lahko kadar koli izbrišete tako, da odstranite imenik",
     "privacySection7TextEnd": "ali uporabite funkcije za varnostno kopiranje in obnovitev zbirke podatkov na nadzorni plošči.",
+    "privacyRadarStarForget": "Izklop Radarja ali zagon <code>omniroute radar zvezda --forget</code> izbriše uporabniško ime, izkaznico in avtorizacijo GitHub iz vašega računalnika. Če želite preklicati avtorizacijo tudi na GitHub, jo odstranite v nastavitvah GitHub v razdelku Aplikacije.",
     "termsSection1Title": "1. Pregled",
     "termsSection1Text": "OmniRoute je lokalno usmerjen posredniški usmerjevalnik zahtev API za umetno inteligenco, ki v celoti deluje v vašem računalniku. Zahteve usmerja k več ponudnikom umetne inteligence ter omogoča uravnoteženje obremenitve, preklop ob napaki in spremljanje uporabe.",
     "termsSection2Title": "2. Odgovornosti uporabnika",
@@ -12876,6 +13061,7 @@
     "errorClearSavedProxy": "Brisanje shranjenega posredniškega strežnika ni uspelo",
     "errorSaveProxy": "Shranjevanje konfiguracije posredniškega strežnika ni uspelo",
     "errorClearProxy": "Brisanje konfiguracije posredniškega strežnika ni uspelo",
+    "errorRedactedCredentials": "Shranjeno uporabniško ime in geslo sta skrita. Znova jih vnesite, da preizkusite ali shranite ta proxy tukaj.",
     "errorSocks5Hidden": "SOCKS5 je konfiguriran, vendar skrit, ker je NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -12986,7 +13172,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Osveži žeton",
     "antigravityRefreshTokenDescription": "Prilepite žeton za osvežitev OAuth Google za Antigravity. OmniRoute ga potrdi in zamenja pred shranjevanjem.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Prilepite svoj ključ Mistral Vibe API (iz console.mistral.ai kode → → Vibe CLI ali MISTRAL_API_KEY v ~/.vibe/.env). OmniRoute ga pred shranjevanjem preveri glede na končno točko whoami Mistral.",
+    "mistralVibeTokenPlaceholder": "Prilepi MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Poveži Cursor",
@@ -13293,6 +13481,10 @@
     "thinking": "Razmišljanje",
     "effort": "Napor",
     "effortDefault": "Privzeto",
+    "persistentMode": "Trajni način (24 ur)",
+    "persistentModeHint": "Podaljšano avtonomno sklepanje do 24 ur; onemogoči fiksni napor in poveča uporabo.",
+    "persistentModeStatus": "Vztrajno: {status}",
+    "persistentModeCancel": "Prekliči nalogo",
     "seedPlaceholder": "Naključno (pustite prazno)",
     "presetsLabel": "Prednastavitve",
     "loadPreset": "Naloži prednastavitev",
@@ -15891,6 +16083,10 @@
         "label": "Najem Antigravity računa",
         "description": "Zadrži izbrani Antigravity račun za pretokni življenjski cikel zahtevka, ki ga je izbral, da sovprijeten ponovni poskus ali prenos verodajnik ni lahko ponovno izbere računa, ki je že zavezan za voden pretok. Zadrževanje je omejeno na (povezava, klicni zgorajmodel), zato en račun še vedno lahko obenemo streže dva različna modela. Ko so vsi primerli računi že najeti za tisti model, zahtevek vrne strukturirano 503 POOL_BUSY s omejenim Retry-After namesto nalaganja na zaposlen račun. Privzeto izklopljeno: izbira računa ostane natančno takšna kot prej in nobeno zadrževanje se ne vzame."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "Svetovanje o antigravitacijski družinski kvoti",
+        "description": "Omejite samodejno izključitev računa Antigravity na kvoto zahtevanega modela. Družinska seja in tedenske skupne vrednosti postanejo svetovalni, odzivi 429 navzgor še vedno sprožijo ohlajanje. Privzeto izklopljeno. Ko je onemogočeno, lahko izčrpano družinsko okno izključi račun."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Samodejno odstranjevanje zastarelih combo korakov",
         "description": "Po uspešni sinhronizaciji modelov z avtoritativnim živim katalogom odstrani combo korake, ki so fiksni na modele, ki kataloga jih veče ne našteta, z eno vpisom v reviziji na odstranjen korak. Nikoli ne odstranjuje ob neuspešni, degradirani ali samo-brezplačni sinhronizaciji in nikoli ne prazni combo-ja. Privzeto izklopljeno: zastareli koraki so samo označeni."
@@ -15963,6 +16159,10 @@
         "label": "Samodejna kombinacija: Vrata za prenos brez ključa",
         "description": "Zadrži ponudnike brez ključa (brez avtorizacije), ki za prenos potrebujejo lokalni brskalnik (browserBacked) ali lokalno nameščeno ukazno vrstico (isLocalCli), ven iz kandidatne množice samodejnih zahtevkov auto/*, da suspendirani član ne more zapeči samodejne zahtevke do časovne omejitve po cilju (#17036). Privzeto izklopljeno: vsak ponudnik brez avtorizacije s simuliranim klicem orodij ostane v množici točno kot prej. Neposredni klici '<alias>'/'<model>' delujejo v obeh primerih."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "Po uspehu ohranite zaklepanje navzgor in ponastavite",
+        "description": "Ob uspešnem odgovoru v klepetu ohranite zaklepanja modela, katerih čas ohlajanja je bila potrjena ponastavitev navzgor (Retry-After, X-RateLimit-Reset ali RetryInfo) do deklariranega trenutka in pustite, da notranje preskusne sonde v živo počistijo brez zaklepanja ali označijo kvoto kot zdravo. Privzeto izklopljeno: vsak uspeh počisti zaklepanje modela in kvoto označi kot zdravo, kot prej."
+      },
       "RESPONSES_FAIL_ON_ABORT_FINISH": {
         "label": "Odzivi: neuspešni zavoji, ki se končajo z razlogom za prekinitev",
         "description": "Končajte tok odzivov z response.failed (502 upstream_aborted), ko se obrat navzgor konča z razlogom za prekinitev, kot je Gemini FINISH_REASON_UNSPECIFIED ali OTHER, namesto response.completed z delnim besedilom (#22154). Stranka lahko te zavoje poskusi znova. Privzeto izklopljeno: takšni zavoji se še vedno končajo kot zaključeni, kot prej."
@@ -15983,9 +16183,21 @@
         "label": "Terminal Reasoning Povzetek Obnovitev",
         "description": "Pretočni povzetki sklepanja, ki se najprej prikažejo v terminalskem odzivu. dokončanem posnetku toka odzivov OpenAI, na odjemalcih v formatu Claude pa hranijo sklepanje, ki prispe, medtem ko so klici orodij odprti, dokler se ti bloki orodij ne zaprejo. Privzeto izklopljeno: sklepanje, vidno samo v response.completed, se ne pretaka in odjemalci Claude ob prihodu dobijo delte razmišljanja."
       },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "Antropske glave računov v nepretočnih sporočilih",
+        "description": "Posredujte tudi glave anthropic-ratelimit-* in anthropic-organization-id na nepretočne odgovore /v1/messages v skladu z istim pravilnikom za vsak ključ kot pretakanje (posredovanje, samodejno ali strip). Privzeto izklopljeno: nepretočni odgovori ne vsebujejo glav računa Anthropic navzgor, kot prej."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API-Key Quota Refresh in Kimi Threshold Inheritation",
+        "description": "Osveži kvoto v ozadju za povezave ključa API, katerih ponudnik poroča o kvoti, kot je kimi-coding-apikey, namesto da bi jih izpustil iz predpomnilnika kvote, in pusti, da kimi-coding-apikey podeduje pragove kvote kimi-coding na okno (zmagajo lastni pragovi). Privzeto izklopljeno: osvežijo se samo povezave OAuth in kimi-coding-apikey uporablja samo lastne pragove."
+      },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Ponovno predvajanje vpada logiče",
         "description": "Za razmišljalne modele codebuddy-cn (družine DeepSeek-V4 / Kimi-K2, ki zahtevajo ponovno predvajanje logike), vsak ponovno predelan assistant reasoning_content vključi kot vidni blok '<thought>' na začetku vsebine sporočila, da preživi vrata, ki izločajo polje reasoning_content (#13632). Privzeto je izklopljeno: zahteve codebuddy-cn se pošiljajo nespremenjene; samo polje reasoning_content je vedno ohranjeno."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Antropični transport: Označevalci pozivnega predpomnilnika",
+        "description": "Dodajte oznake predpomnilnika pozivov (cache_control efemerno, 5m, brez polja ttl) zahtevam, poslanim na končno točko Z.ai Anthropic ponudnika glm: zadnji sistemski blok, zadnje orodje, predzadnji uporabniški obrat in zadnji pomočnik, največ štiri. ZCode pošlje isto vrsto markerjev na to končno točko. Privzeto izklopljeno: vsak marker je odstranjen iz zahtev glm Anthropic, kot prej. Stopnja zadetkov predpomnilnika pri Z.ai še ni potrjena."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Varnostni prekinitev ponudnika: Končna",
@@ -16018,8 +16230,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "Osvežitev ozadja kataloga slik AI Horde",
         "description": "Seznam modelov slike AI Horde iz zadnjega uspešnega posnetka, medtem ko se katalog osvežuje v ozadju. Modeli slike AI Horde so odsotni na seznamu, dokler prva osvežitev ne uspe. Privzeto izklopljeno."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antigravitacija CLI: Go crypto/tls HTTP/1.1 Transport",
+        "description": "Usmerite odhodne zahteve Antigravity CLI prek izbirne stranske prikolice Go HTTP/1.1. Bočna prikolica mora biti na voljo ob zagonu. Standardno pridobivanje se uporabi, ko stranska prikolica ni na voljo ali je ponovni poskus varen. Privzeto izklopljeno."
       }
-    }
+    },
+    "envOnlyHint": "Branje iz umestitvenega okolja. Nadzorna plošča tega ne more spremeniti."
   },
   "combo": {
     "sort": {
@@ -17250,7 +17467,9 @@
     "headersAfter": "Glave po",
     "firstChunkAfter": "Prvi del po",
     "servedBy": "Servira",
-    "correlationId": "ID korelacije"
+    "correlationId": "ID korelacije",
+    "attemptNumber": "Poskus",
+    "attemptIssue": "{issue, select, served {služil} abandoned {zapuščen} other {—}}"
   },
   "requestTimeline": {
     "title": "Časovnica zahteve",
