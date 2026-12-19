@@ -229,6 +229,7 @@ export async function deleteWholeDaysBefore(
   const oldest = db.prepare(`SELECT MIN(${column}) AS t FROM ${table} WHERE ${column} < ?`);
   const remove = db.prepare(`DELETE FROM ${table} WHERE ${column} < ?`);
   const record = purgeRecorder(table);
+  const invalidate = table === "usage_history" ? invalidateConnectionSpeedCache : () => {};
   let deleted = 0;
 
   while (true) {
@@ -246,7 +247,7 @@ export async function deleteWholeDaysBefore(
       : cutoffDate;
     const reached = nextDay < cutoffDate ? nextDay : cutoffDate;
     const batch = deleteAndRecord(db, remove, record, reached);
-    if (table === "usage_history" && batch > 0) invalidateConnectionSpeedCache();
+    invalidate();
     deleted += batch;
     if (progress) progress.deleted += batch;
     await yieldToEventLoop();
