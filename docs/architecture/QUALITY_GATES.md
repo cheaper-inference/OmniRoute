@@ -257,6 +257,18 @@ Runs for code changes in admitted PRs to `main` or `release/**`. Blocks merge on
 | `check:dashboard-typecheck`       | `tsc` scoped to `src/app/(dashboard)/**` (#7033) — `typecheck:core`'s curated 27-file allowlist does not include any dashboard TSX, and `next build` never type-checks it either (`next.config.mjs` sets `ignoreBuildErrors: true`), so orphaned-identifier regressions there (#6625/#6909) were invisible to CI. Diffs against a frozen per-file/per-TS-code count baseline (`config/quality/dashboard-typecheck-baseline.json`, same stale-enforcement pattern as `check:known-symbols`) — only NEW errors beyond the baselined count fail the gate; ratchet down with `--update` when a pre-existing error is fixed.                                                                                                                                                                                                                                                                            | Yes                                      |
 | `check:build-typecheck`           | Whole-app production type check over `tsconfig.build.json` (`src`, `open-sse`, `packages`, `bin`, `scripts`, `electron/**/*.d.ts`), the surface `typecheck:core`'s 27-file allowlist and the dashboard gate do not cover. Diffs against `config/quality/build-typecheck-baseline.json`; a new or raised per-(file, code) count fails, a lower count asks you to ratchet. `--update` refuses while the run contains a new or raised pair unless `--force-regressions` is passed, and refuses a newly silenced file unless `--force-nocheck` is passed, so widening the baseline to get green and granting a permanent silence are two separate deliberate acts. A bare `--force` is rejected. Also scans the build scope for `@ts-nocheck` against `config/quality/ts-nocheck-baseline.json`, because a file using it reports no diagnostics at all and would otherwise be invisible to every gate. | Yes                                      |
 
+#### Compiler selection
+
+The core, strict core and raw build scripts run TypeScript 7.1.2 through the
+`typescript-7` npm alias. The MITM packaging check uses the same CLI. The PR
+diagnostic comparison runs the candidate's compiler against both checkouts,
+even when the base predates the alias.
+
+The root `typescript` dependency stays on 6.x for tools that call the JavaScript
+compiler API, including the config reader in [ratchet.mjs](../../scripts/check/ratchet.mjs).
+Both packages expose a `tsc` executable. Use the project scripts to select the
+intended compiler.
+
 #### Two typecheck programs answer differently
 
 `typecheck:core` and `check:build-typecheck` compile different programs under different
@@ -423,21 +435,21 @@ measurement is missing.
 Runs for docs or code changes in admitted PRs to `main` or `release/**`. Blocks merge on failure.
 The `docs-gates` job in `quality.yml` also runs `check:docs-all` for those changes.
 
-| Script                         | Validates                                                                                                                                         | Blocking                   |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| `check:docs-all`               | Meta-gate that runs the 6 sub-gates below sequentially                                                                                            | Yes                        |
-| ↳ `check:docs-sync`            | CHANGELOG and OpenAPI version consistency, strict `llm.txt` mirrors when the PR edits the root, and full mirror checks in release mode            | Yes                        |
-| ↳ `check:docs-counts`          | Counts in prose (provider count, migration count, etc.). Two modes: `pr` on feature PRs, `release` elsewhere — see "Derived values" below         | Yes                        |
-| ↳ `check:env-doc-sync`         | Every env var in `.env.example` is documented in a docs table, and vice versa                                                                     | Yes                        |
-| ↳ `check:deprecated-versions`  | Flags versions explicitly attributed to OmniRoute (3.6.x and earlier). Ignores dates.                                                             | Only with `--strict`       |
-| ↳ `check:doc-links`            | Internal markdown links in docs resolve to real files (`[text]`/`(path)` form)                                                                    | Yes                        |
-| ↳ `check:fabricated-docs`      | Routes, env vars, CLI commands, hook names, and file paths cited in docs exist in the codebase. Hard gate via `--strict`; soft-fail without flag. | Yes (via `--strict` in CI) |
-| `check:cli-i18n`               | CLI `t()` keys exist in `bin/cli/locales/en.json` (both modes); pt-BR / zh-CN / zh-TW parity with `en.json` in release mode only                  | Yes                        |
-| `check:openapi-coverage`       | OpenAPI spec covers at least a ratcheted floor of real routes                                                                                     | Yes                        |
+| Script                         | Validates                                                                                                                                         | Blocking                     |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `check:docs-all`               | Meta-gate that runs the 6 sub-gates below sequentially                                                                                            | Yes                          |
+| ↳ `check:docs-sync`            | CHANGELOG and OpenAPI version consistency, strict `llm.txt` mirrors when the PR edits the root, and full mirror checks in release mode            | Yes                          |
+| ↳ `check:docs-counts`          | Counts in prose (provider count, migration count, etc.). Two modes: `pr` on feature PRs, `release` elsewhere — see "Derived values" below         | Yes                          |
+| ↳ `check:env-doc-sync`         | Every env var in `.env.example` is documented in a docs table, and vice versa                                                                     | Yes                          |
+| ↳ `check:deprecated-versions`  | Flags versions explicitly attributed to OmniRoute (3.6.x and earlier). Ignores dates.                                                             | Only with `--strict`         |
+| ↳ `check:doc-links`            | Internal markdown links in docs resolve to real files (`[text]`/`(path)` form)                                                                    | Yes                          |
+| ↳ `check:fabricated-docs`      | Routes, env vars, CLI commands, hook names, and file paths cited in docs exist in the codebase. Hard gate via `--strict`; soft-fail without flag. | Yes (via `--strict` in CI)   |
+| `check:cli-i18n`               | CLI `t()` keys exist in `bin/cli/locales/en.json` (both modes); pt-BR / zh-CN / zh-TW parity with `en.json` in release mode only                  | Yes                          |
+| `check:openapi-coverage`       | OpenAPI spec covers at least a ratcheted floor of real routes                                                                                     | Yes                          |
 | `check:openapi-security-tiers` | Security tier annotations in `openapi.yaml` are consistent with `routeGuard.ts` classifications                                                   | **Blocking (one direction)** |
-| `check:openapi-routes`         | Every path in `openapi.yaml` resolves to a real `route.ts` (anti-hallucination)                                                                   | Yes                        |
-| `check:docs-symbols`           | Every `/api/...` reference in `docs/**/*.md` resolves to a real `route.ts` (anti-hallucination)                                                   | Yes                        |
-| `i18n translation drift`       | `docs/i18n/**` mirrors vs `.i18n-state.json` — advisory on PRs (mirrors are refreshed by the translation wave), strict on push and nightly        | **Advisory** on PRs        |
+| `check:openapi-routes`         | Every path in `openapi.yaml` resolves to a real `route.ts` (anti-hallucination)                                                                   | Yes                          |
+| `check:docs-symbols`           | Every `/api/...` reference in `docs/**/*.md` resolves to a real `route.ts` (anti-hallucination)                                                   | Yes                          |
+| `i18n translation drift`       | `docs/i18n/**` mirrors vs `.i18n-state.json` — advisory on PRs (mirrors are refreshed by the translation wave), strict on push and nightly        | **Advisory** on PRs          |
 
 #### Translation mirrors are derived files (PR mode vs release mode)
 

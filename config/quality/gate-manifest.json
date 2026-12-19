@@ -765,17 +765,17 @@
     },
     {
       "name": "typecheck:core",
-      "command": "tsc --pretty false -p tsconfig.typecheck-core.json",
+      "command": "node node_modules/typescript-7/bin/tsc --pretty false -p tsconfig.typecheck-core.json",
       "disposition": "separately-invoked"
     },
     {
       "name": "typecheck:build",
-      "command": "tsc --pretty false -p tsconfig.build.json",
+      "command": "node node_modules/typescript-7/bin/tsc --pretty false -p tsconfig.build.json",
       "disposition": "separately-invoked"
     },
     {
       "name": "typecheck:noimplicit:core",
-      "command": "tsc --pretty false -p tsconfig.typecheck-noimplicit-core.json",
+      "command": "node node_modules/typescript-7/bin/tsc --pretty false -p tsconfig.typecheck-noimplicit-core.json",
       "disposition": "separately-invoked"
     },
     {

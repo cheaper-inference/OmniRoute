@@ -25,11 +25,15 @@ export async function buildMitmUtilities({ projectRoot, destination }) {
   // Keep semantic checking mandatory. Bundling separately resolves the application's
   // aliases and extensionless imports without pretending they are native NodeNext.
   try {
-    execFileSync(
-      process.execPath,
-      [require.resolve("typescript/bin/tsc"), "-p", "tsconfig.mitm.json"],
-      { cwd: projectRoot, stdio: "pipe" }
+    const typescript7Tsc = join(
+      dirname(require.resolve("typescript-7/package.json")),
+      "bin",
+      "tsc"
     );
+    execFileSync(process.execPath, [typescript7Tsc, "-p", "tsconfig.mitm.json"], {
+      cwd: projectRoot,
+      stdio: "pipe",
+    });
   } catch (error) {
     throw new Error(`MITM typecheck failed:\n${error.stdout ?? ""}\n${error.stderr ?? ""}`, {
       cause: error,
