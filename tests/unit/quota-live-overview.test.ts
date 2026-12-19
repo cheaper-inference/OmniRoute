@@ -299,5 +299,9 @@ test("bulk quota display skips historical rows between windows and keeps the new
     .join("\n");
   // A range seek jumps directly to the next distinct window instead of stepping over its entire history.
   assert.match(plan, /connection_id=\? AND window_key>\?/);
+  // The final latest-row lookup must also seek the connection/window pair, even when
+  // production ANALYZE statistics would otherwise favor the provider/time index.
+  assert.match(plan, /idx_quota_snapshots_conn_window_latest.*connection_id=\? AND window_key=\?/);
+  assert.doesNotMatch(plan, /idx_quota_snapshots_provider_time/);
   assert.doesNotMatch(plan, /USE TEMP B-TREE/);
 });
