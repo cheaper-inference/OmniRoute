@@ -12,6 +12,24 @@ const {
   resetStats,
 } = await import("../../open-sse/services/backgroundTaskDetector.ts");
 
+test("top-level system blocks supply a pattern only without a system or developer message", () => {
+  const request = {
+    system: [{ text: "GENERATE" }, null, { text: 42 }, { text: "A TITLE for this conversation" }],
+    messages: [{ role: "user", content: "Topic" }],
+  };
+  assert.equal(getBackgroundTaskReason(request), "system_prompt_pattern");
+
+  for (const content of ["Answer normally", [{ text: "Generate a title" }], ""]) {
+    assert.equal(
+      getBackgroundTaskReason({
+        ...request,
+        messages: [{ role: "developer", content }, ...request.messages],
+      }),
+      null
+    );
+  }
+});
+
 // ─── isBackgroundTask ───────────────────────────────────────────────────────
 
 test("isBackgroundTask: returns true for title generation pattern", () => {

@@ -129,6 +129,7 @@ interface BackgroundMessage {
 }
 
 interface BackgroundTaskBody {
+  system?: unknown;
   messages?: BackgroundMessage[];
   input?: BackgroundMessage[];
   max_tokens?: unknown;
@@ -153,6 +154,27 @@ function headerValue(headers: Record<string, string> | null, key: string): strin
   if (!headers) return "";
   const value = headers[key] ?? headers[key.toLowerCase()] ?? headers[key.toUpperCase()];
   return typeof value === "string" ? value.trim() : "";
+}
+
+function hasLowTokenLimit(body: BackgroundTaskBody): boolean {
+  const limit = toFiniteNumber(
+    body.max_tokens ?? body.max_completion_tokens ?? body.max_output_tokens
+  );
+  return limit !== null && limit > 0 && limit < 50;
+}
+
+function readSystemPrompt(messages: BackgroundMessage[], body: BackgroundTaskBody): string {
+  const message = messages.find(({ role }) => role === "system" || role === "developer");
+  // A message takes precedence even if its content is empty or non-text.
+  if (message) return typeof message.content === "string" ? message.content : "";
+
+  const system = body.system;
+  if (typeof system === "string") return system;
+  if (!Array.isArray(system)) return "";
+  return system
+    .map((part) => (typeof part?.text === "string" ? part.text : ""))
+    .filter(Boolean)
+    .join(" ");
 }
 
 /**
@@ -181,42 +203,15 @@ export function getBackgroundTaskReason(
   }
 
   // 2. Very low max tokens usually indicates utility/background tasks
-  const maxTokens = toFiniteNumber(
-    typedBody.max_tokens ?? typedBody.max_completion_tokens ?? typedBody.max_output_tokens
-  );
-  if (maxTokens !== null && maxTokens > 0 && maxTokens < 50) {
+  if (hasLowTokenLimit(typedBody)) {
     return "low_max_tokens";
   }
 
   // 3. Check system prompt for background task patterns
   const messages = toMessageArray(typedBody.messages ?? typedBody.input ?? []);
-  if (!Array.isArray(messages) || messages.length === 0) return null;
+  if (messages.length === 0) return null;
 
-  // Derive system content from messages array (OpenAI format) or top-level
-  // system field (Anthropic format).
-  const systemMsg = messages.find(
-    (message: BackgroundMessage) => message.role === "system" || message.role === "developer"
-  );
-  let systemContent = "";
-  if (systemMsg && typeof systemMsg.content === "string") {
-    systemContent = systemMsg.content.toLowerCase();
-  } else if (!systemMsg) {
-    // Anthropic top-level system field: string or array of text blocks
-    const raw = (typedBody as Record<string, unknown>).system;
-    if (typeof raw === "string") {
-      systemContent = raw.toLowerCase();
-    } else if (Array.isArray(raw)) {
-      systemContent = raw
-        .map((part) =>
-          part && typeof (part as { text?: unknown }).text === "string"
-            ? (part as { text: string }).text
-            : ""
-        )
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-    }
-  }
+  const systemContent = readSystemPrompt(messages, typedBody).toLowerCase();
   if (!systemContent) return null;
 
   // Check against detection patterns
