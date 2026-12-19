@@ -252,6 +252,9 @@ test("#3500 getDailyUsage — groups by date, ascending order", () => {
   assert.equal(march1!.promptTokens, 15, "promptTokens summed on march 1");
   assert.equal(march1!.completionTokens, 30, "completionTokens summed on march 1");
   assert.equal(march1!.totalTokens, 45, "totalTokens summed on march 1");
+  assert.deepEqual(
+    mod.dailyUsageFromCostRows(mod.getDailyCostRows(unifiedSource, unifiedParams)), rows
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -712,4 +715,14 @@ test("weekly chart reuses local daily groups and archived UTC dates", () => {
     { dayOfWeek: "6", days: 2, requests: 5, totalTokens: 75 },
   ]);
   assert.deepEqual(mod.weeklyPatternFromDailyUsage([]), []);
+});
+
+test("daily reuse sums finer groups and falls back for unsafe legacy counters", () => {
+  const a = { date: "2025-03-08", requests: 2, promptTokens: 20, completionTokens: 10, totalTokens: 30 };
+  const b = { ...a, requests: 1, promptTokens: 5, completionTokens: 0, totalTokens: 5 };
+  assert.deepEqual(mod.dailyUsageFromCostRows([a, b]), [
+    { date: a.date, requests: 3, promptTokens: 25, completionTokens: 10, totalTokens: 35 },
+  ]);
+  assert.equal(mod.dailyUsageFromCostRows([{ ...a, promptTokens: 0.5 }]), null);
+  assert.equal(mod.dailyUsageFromCostRows([{ ...a, totalTokens: Number.MAX_SAFE_INTEGER }, b]), null);
 });

@@ -18,6 +18,7 @@ import {
   buildPresetUnifiedSource,
   getUsageSummary,
   getDailyUsage,
+  dailyUsageFromCostRows,
   getDailyCostRows,
   getHeatmapRows,
   getProviderUsageRows,
@@ -225,10 +226,11 @@ async function computeAnalyticsResponse(
       unknown
     >;
 
-    const dailyRows = getDailyUsage(unifiedSource, unifiedParams, timeZone);
     // One grouped scan at day x provider x model x service tier feeds the daily cost, model,
     // provider cost and service-tier views below. Each used to run the same scan on its own.
     const dailyCostRows = getDailyCostRows(unifiedSource, unifiedParams, timeZone);
+    const dailyRows =
+      dailyUsageFromCostRows(dailyCostRows) ?? getDailyUsage(unifiedSource, unifiedParams, timeZone);
 
     const today = dateKeyInTimeZone(new Date(), timeZone);
     const heatmapStart = fromDisplayDateTime(`${shiftDateKey(today, -364)}T00:00:00.000`, timeZone);

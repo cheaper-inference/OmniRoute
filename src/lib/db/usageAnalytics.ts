@@ -175,6 +175,37 @@ export interface DailyCostRow extends CostTokenFields {
 }
 
 /**
+ * The cost breakdown is already grouped by date and a finer grain, and carries
+ * the same four additive counters as getDailyUsage. Only reuse exact, nonnegative
+ * safe-integer counters; unusual legacy values retain the standalone SQL path.
+ */
+export function dailyUsageFromCostRows(
+  rows: readonly Pick<DailyCostRow, keyof DailyUsageRow>[]
+): DailyUsageRow[] | null {
+  const byDate = new Map<string, DailyUsageRow>();
+  const counters = ["requests", "promptTokens", "completionTokens", "totalTokens"] as const;
+  for (const row of rows) {
+    // Invalid dates are discarded by the route's daily and weekly charts.
+    if (!row.date) continue;
+    const bucket = byDate.get(row.date) ?? {
+      date: row.date,
+      requests: 0,
+      promptTokens: 0,
+      completionTokens: 0,
+      totalTokens: 0,
+    };
+    for (const key of counters) {
+      const value = row[key];
+      const sum = bucket[key] + value;
+      if (!Number.isSafeInteger(value) || value < 0 || !Number.isSafeInteger(sum)) return null;
+      bucket[key] = sum;
+    }
+    byDate.set(row.date, bucket);
+  }
+  return [...byDate.values()].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+}
+
+/**
  * Per-day, per-provider, per-model, per-service-tier usage and token breakdown. The analytics
  * route derives its daily cost, model usage, provider cost and service-tier views from this one
  * grouped scan; they all share this grain.
