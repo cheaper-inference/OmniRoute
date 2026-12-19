@@ -290,3 +290,20 @@ describe("useProviderOrder server persistence (settings.quotaProviderOrder)", ()
     expect(patchBodies()).toEqual([["codex", "kimi-coding", "claude"]]);
   });
 });
+
+it("keeps the overview grip keyboard accessible and scoped to its labelled section", async () => {
+  const { SortableProviderRow } = await import(`${DIR}/ProviderRowSort`);
+  const { container } = render(
+    <SortableProviderRow id="claude" label="Claude Code" header="Header">
+      Details
+    </SortableProviderRow>
+  );
+  const section = container.querySelector<HTMLElement>('section[data-provider="claude"]');
+  expect(section?.getAttribute("aria-label")).toBe("Claude Code");
+  expect(section?.style.position).toBe("relative");
+  expect(section?.hasAttribute("data-dragging")).toBe(false);
+  const handle = section?.querySelector<HTMLButtonElement>("[data-drag-handle]");
+  expect(handle?.tabIndex).toBe(0);
+  expect(handle?.getAttribute("aria-label")).toBe("Drag to reorder providers");
+  expect(handle?.getAttribute("aria-roledescription")).toBe("sortable");
+});
