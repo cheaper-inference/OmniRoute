@@ -392,7 +392,7 @@ export async function POST(request) {
       source || "manual",
       apiFormat,
       supportedEndpoints,
-      targetFormat,
+      targetFormat ?? undefined,
       {
         ...(maxInputTokens != null ? { inputTokenLimit: maxInputTokens } : {}),
         ...(maxOutputTokens != null ? { outputTokenLimit: maxOutputTokens } : {}),
@@ -475,7 +475,7 @@ export async function PUT(request) {
     if ("modelName" in raw) updates.modelName = modelName;
     if ("apiFormat" in raw) updates.apiFormat = apiFormat;
     if ("supportedEndpoints" in raw) updates.supportedEndpoints = supportedEndpoints;
-    if ("targetFormat" in raw) updates.targetFormat = targetFormat;
+    if ("targetFormat" in raw) updates.targetFormat = targetFormat ?? null;
     if ("normalizeToolCallId" in raw) updates.normalizeToolCallId = normalizeToolCallId;
     if ("preserveOpenAIDeveloperRole" in raw)
       updates.preserveOpenAIDeveloperRole = preserveOpenAIDeveloperRole;
@@ -528,9 +528,19 @@ export async function PUT(request) {
     const requestSettings = { thinkingReplay, requestDefaults };
     const hasRequestSettings = Object.values(requestSettings).some((value) => value !== undefined);
 
+    // A targetFormat-only `null` PUT is the UI's "Default (auto)" reset. When the
+    // model has no customModels row yet (the override lives on the compat entry),
+    // treat it as an overlay-only edit instead of upserting a synthetic custom row.
+    const targetFormatClearOnly =
+      "targetFormat" in raw &&
+      targetFormat === null &&
+      Object.keys(raw).every((k) => ["provider", "modelId", "targetFormat"].includes(k));
+
     const model = await updateCustomModel(provider, storedModelId, updates, {
       createIfMissing:
-        !contextOnly && (maxOutputTokenOverride === undefined || Object.keys(updates).length > 0),
+        !contextOnly &&
+        !targetFormatClearOnly &&
+        (maxOutputTokenOverride === undefined || Object.keys(updates).length > 0),
     });
     clearLegacyVisionOverride(provider, modelId, updates);
 
