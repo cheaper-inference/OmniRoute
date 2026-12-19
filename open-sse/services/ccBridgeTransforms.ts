@@ -235,13 +235,12 @@ export function extractFirstUserMessageText(messages: Message[]): string {
   for (const msg of messages) {
     if (msg?.role !== "user") continue;
     if (typeof msg.content === "string") return msg.content;
-    if (Array.isArray(msg.content)) {
-      for (const block of msg.content) {
-        if (block?.type === "text" && typeof block.text === "string") {
-          return block.text;
-        }
-      }
-    }
+    if (!Array.isArray(msg.content)) continue;
+    const block = msg.content.find(
+      (part): part is MessageContentBlock & { text: string } =>
+        part?.type === "text" && typeof part.text === "string"
+    );
+    if (block) return block.text;
   }
   return "";
 }
