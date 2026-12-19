@@ -68,7 +68,7 @@ function invalidCacheRead(u: Record<string, unknown>): boolean {
 
 // The native DeepSeek field carries numbers only. Keep an invalid string
 // distinct from an omitted field when checking a neighboring zero.
-function deepSeekCacheHitCandidate(value: unknown): unknown {
+export function deepSeekCacheHitCandidate(value: unknown): unknown {
   return typeof value === "string" ? Number.NaN : value;
 }
 

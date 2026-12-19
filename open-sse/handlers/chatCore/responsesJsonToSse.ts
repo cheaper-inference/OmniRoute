@@ -98,7 +98,8 @@ function wrapClaudeMessageAsSse(
 
 export function wrapChatCompletionJsonAsResponsesSse(
   completion: Record<string, unknown>,
-  headers?: Record<string, string>
+  headers?: Record<string, string>,
+  toolSchemas?: ReadonlyMap<string, unknown> | null
 ): Response {
   if (isResponsesObject(completion)) {
     return new Response(synthesizeResponsesSseFromObject(completion), {
@@ -128,7 +129,9 @@ export function wrapChatCompletionJsonAsResponsesSse(
       controller.close();
     },
   });
-  const outputStream = inputStream.pipeThrough(createResponsesApiTransformStream());
+  const outputStream = inputStream.pipeThrough(
+    createResponsesApiTransformStream(null, undefined, { toolSchemas })
+  );
   return new Response(outputStream, {
     status: 200,
     headers: {
@@ -144,8 +147,9 @@ export function maybeWrapForcedNonStreamingResponsesJson(args: {
   clientRequestedResponsesStream: boolean;
   body: unknown;
   headers: Record<string, string>;
+  toolSchemas?: ReadonlyMap<string, unknown> | null;
 }): Response {
-  const { clientRequestedResponsesStream, body, headers } = args;
+  const { clientRequestedResponsesStream, body, headers, toolSchemas } = args;
   if (!clientRequestedResponsesStream || !body || typeof body !== "object" || Array.isArray(body)) {
     return buildNonStreamingJsonResponse(body, headers);
   }
@@ -153,5 +157,5 @@ export function maybeWrapForcedNonStreamingResponsesJson(args: {
   if (message.type === "message" && Array.isArray(message.content)) {
     return wrapClaudeMessageAsSse(message, headers);
   }
-  return wrapChatCompletionJsonAsResponsesSse(message, headers);
+  return wrapChatCompletionJsonAsResponsesSse(message, headers, toolSchemas);
 }

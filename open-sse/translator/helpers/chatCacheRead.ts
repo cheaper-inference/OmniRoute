@@ -1,4 +1,4 @@
-import { readCacheReadCounter } from "../../utils/usageEvidence.ts";
+import { deepSeekCacheHitCandidate, readCacheReadCounter } from "../../utils/usageEvidence.ts";
 
 function toRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -22,7 +22,8 @@ export function readChatCacheReadCounter(value: unknown): number | undefined {
       legacyCacheRead(toRecord(usage.prompt_tokens_details).cached_tokens),
       legacyCacheRead(usage.cached_tokens),
       toRecord(usage.input_tokens_details).cached_tokens,
-      usage.cache_read_input_tokens
+      usage.cache_read_input_tokens,
+      deepSeekCacheHitCandidate(usage.prompt_cache_hit_tokens)
     ) ?? undefined
   );
 }

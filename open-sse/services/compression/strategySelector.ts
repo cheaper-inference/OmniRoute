@@ -560,6 +560,13 @@ export async function applyCompressionAsync(
   return { ...result, body: projected.restore(result.body) };
 }
 
+/**
+ * Results a worker handed back uncompressed after a timeout or an out-of-memory exit (the
+ * catch below). The result memo must not store them: every later identical request would get
+ * the uncompressed body from the cache instead of a new compression attempt.
+ */
+const workerGiveUpResults = new WeakSet<CompressionResult>();
+
 async function runCompressionAsync(
   body: Record<string, unknown>,
   mode: CompressionMode,
@@ -582,47 +589,6 @@ async function runCompressionAsync(
     cachingContext?: CachingDetectionContext;
   }
 ): Promise<CompressionResult> {
-  const workerOptions = options
-    ? {
-        model: options.model,
-        supportsVision: options.supportsVision,
-        providerTransport: options.providerTransport,
-        provider: options.provider,
-        imageTransportFidelity: options.imageTransportFidelity,
-        sourceFormat: options.sourceFormat,
-        targetFormat: options.targetFormat,
-        compressionStage: options.compressionStage,
-        config: options.config,
-        ...(options.rtkStructuralRenderersEnabled === undefined
-          ? {}
-          : { rtkStructuralRenderersEnabled: options.rtkStructuralRenderersEnabled }),
-      }
-    : undefined;
-  const { isCompressionWorkerEligible } = await import("./compressionWorkerProtocol.ts");
-  if (isCompressionWorkerEligible(body, mode, workerOptions)) {
-    try {
-      const { runCompressionInWorker } = await import("./compressionWorkerPool.ts");
-      return await runCompressionInWorker(body, mode, workerOptions, options?.onEngineStep);
-    } catch (workerError) {
-      // #13145: a worker failure must NOT silently disable compression. Returning the
-      // uncompressed body here made every eligible request bypass the pipeline while the
-      // response header still announced the selected plan ("stacked"), and
-      // compression_analytics stayed empty because nothing ever reported a compressed
-      // result — the failure was invisible at every log level.
-      //
-      // How far to recover depends on WHY the worker failed. A thread error, an exit or an
-      // engine throw fails fast without doing the work, so the in-process path costs the
-      // same as the worker would have and restores compression. A dispatch timeout is the
-      // opposite: the worker already burned its full budget on this body, so re-running the
-      // same CPU-bound pipeline on the main event loop would stall every other in-flight
-      // request. Those keep the old degrade-to-uncompressed behaviour — but are now
-      // reported instead of swallowed, which was the actual defect.
-      const { shouldRetryCompressionInProcess } = await import("./workerFailureRecovery.ts");
-      if (!shouldRetryCompressionInProcess(workerError)) {
-        return { body, compressed: false, stats: null };
-      }
-    }
-  }
   if (
     options?.config?.memoizeCompressionResults === true &&
     // Only memoize for an explicit principal — a missing principalId would collapse
@@ -649,8 +615,52 @@ async function runCompressionAsync(
     });
     // Same contract as the sync path: store the internal clone; return the caller's own
     // object so later caller mutations cannot corrupt the cache (#11727 semantics).
-    memoStore(key, result);
+    if (!workerGiveUpResults.has(result)) memoStore(key, result);
     return result;
+  }
+  const workerOptions = options
+    ? {
+        model: options.model,
+        supportsVision: options.supportsVision,
+        providerTransport: options.providerTransport,
+        provider: options.provider,
+        imageTransportFidelity: options.imageTransportFidelity,
+        sourceFormat: options.sourceFormat,
+        targetFormat: options.targetFormat,
+        compressionStage: options.compressionStage,
+        config: options.config,
+        ...(options.rtkStructuralRenderersEnabled === undefined
+          ? {}
+          : { rtkStructuralRenderersEnabled: options.rtkStructuralRenderersEnabled }),
+        ...(options.cachingContext === undefined ? {} : { cachingContext: options.cachingContext }),
+      }
+    : undefined;
+  const { isCompressionWorkerEligible } = await import("./compressionWorkerProtocol.ts");
+  if (isCompressionWorkerEligible(body, mode, workerOptions)) {
+    try {
+      const { runCompressionInWorker } = await import("./compressionWorkerPool.ts");
+      return await runCompressionInWorker(body, mode, workerOptions, options?.onEngineStep);
+    } catch (workerError) {
+      // #13145: a worker failure must NOT silently disable compression. Returning the
+      // uncompressed body here made every eligible request bypass the pipeline while the
+      // response header still announced the selected plan ("stacked"), and
+      // compression_analytics stayed empty because nothing ever reported a compressed
+      // result — the failure was invisible at every log level.
+      //
+      // How far to recover depends on WHY the worker failed. A thread error, an exit or an
+      // engine throw fails fast without doing the work, so the in-process path costs the
+      // same as the worker would have and restores compression. A dispatch timeout is the
+      // opposite: the worker already burned its full budget on this body, so re-running the
+      // same CPU-bound pipeline on the main event loop would stall every other in-flight
+      // request. Those keep the old degrade-to-uncompressed behaviour — but are now
+      // reported instead of swallowed, which was the actual defect.
+      const { shouldRetryCompressionInProcess } = await import("./workerFailureRecovery.ts");
+      if (!shouldRetryCompressionInProcess(workerError)) {
+        const uncompressed: CompressionResult = { body, compressed: false, stats: null };
+        workerGiveUpResults.add(uncompressed);
+        return uncompressed;
+      }
+    }
   }
   // Single-mode omniglyph (async-only) — resolution lives in engines/omniglyphSingleMode.ts.
   if (mode === "omniglyph") return applyOmniglyphSingleMode(body, options);

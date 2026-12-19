@@ -31,6 +31,7 @@ import {
 import { DEFAULT_RESPONSES_PREVIOUS_RESPONSE_ID_MODE } from "@/shared/constants/responsesPreviousResponseId";
 import { decodeUserinfo } from "@/shared/utils/decodeUserinfo";
 import { type JsonRecord, toRecord } from "./settings/shared";
+import { SETTINGS_REVISION_KEY, readSettingsRevision } from "./settings/revision";
 import { resolveNoAuthSharedProviderProxy } from "./settings/noAuthProxyFallback";
 import { PROXY_BULK_IMPORT_LIMIT_DEFAULT } from "@/shared/constants/proxyBulkImport";
 import { createBankedResetAutoApplyDefaults } from "@/shared/constants/bankedResetAutoApply";
@@ -45,6 +46,10 @@ import { DEFAULT_NEW_CONNECTION_PROXY_ENABLED } from "@/shared/constants/newConn
 const ENCRYPTED_SETTING_KEYS: ReadonlySet<string> = new Set([
   "oidcClientSecret",
   "entraGraphClientSecret",
+  "qdrantApiKey",
+  "skillsmpApiKey",
+  "cliproxyapi_api_key",
+  "ngrokAuthToken",
 ]);
 
 type ProxyValue = JsonRecord | string | null;
@@ -130,8 +135,7 @@ function withFamilyDefault(value: ProxyValue): ProxyValue {
 
 // ──────────────── Settings ────────────────
 
-/** Internal key_value row — not exposed as a user-facing settings field. */
-export const SETTINGS_REVISION_KEY = "_settingsRevision";
+export { SETTINGS_REVISION_KEY };
 
 export class SettingsRevisionConflictError extends Error {
   readonly code = "SETTINGS_REVISION_CONFLICT" as const;
@@ -139,19 +143,6 @@ export class SettingsRevisionConflictError extends Error {
   constructor(public readonly currentRevision: number) {
     super("Settings revision mismatch");
     this.name = "SettingsRevisionConflictError";
-  }
-}
-
-function readSettingsRevision(db: ReturnType<typeof getDbInstance>): number {
-  const row = db
-    .prepare("SELECT value FROM key_value WHERE namespace = 'settings' AND key = ?")
-    .get(SETTINGS_REVISION_KEY) as { value?: string } | undefined;
-  if (!row?.value) return 0;
-  try {
-    const parsed = JSON.parse(row.value) as unknown;
-    return typeof parsed === "number" && Number.isInteger(parsed) && parsed >= 0 ? parsed : 0;
-  } catch {
-    return 0;
   }
 }
 
@@ -483,9 +474,25 @@ export async function updateSettings(
       const toStore = ENCRYPTED_SETTING_KEYS.has(key) ? encrypt(value as string) : value;
       insert.run(key, JSON.stringify(toStore));
     }
+    if (updates.semanticCacheEnabled !== undefined) {
+      db.prepare("INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)").run(
+        "databaseSettings",
+        "cache.semanticCacheEnabled",
+        JSON.stringify(Boolean(updates.semanticCacheEnabled))
+      );
+    }
     insert.run(SETTINGS_REVISION_KEY, JSON.stringify(currentRevision + 1));
   });
   tx();
+  if (updates.semanticCacheEnabled !== undefined) {
+    const { clearSemanticCacheFlagCache } = await import("./databaseSettings");
+    clearSemanticCacheFlagCache();
+    // Same as PUT /api/settings/cache-config: drop the in-memory manager so the next request
+    // rebuilds it from the freshly-persisted master flag instead of a stale disabled config.
+    const { resetSemanticCacheManager } =
+      await import("@omniroute/open-sse/services/cache/semanticCacheManager.ts");
+    resetSemanticCacheManager();
+  }
   // learnedRateLimits is runtime-only (no catalog reader): keep the /v1/models cache for it.
   const updateKeys = Object.keys(updates);
   const skipModelCatalog =

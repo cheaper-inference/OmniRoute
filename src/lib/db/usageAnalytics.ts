@@ -175,6 +175,37 @@ export interface DailyCostRow extends CostTokenFields {
 }
 
 /**
+ * The cost breakdown is already grouped by date and a finer grain, and carries
+ * the same four additive counters as getDailyUsage. Only reuse exact, nonnegative
+ * safe-integer counters; unusual legacy values retain the standalone SQL path.
+ */
+export function dailyUsageFromCostRows(
+  rows: readonly Pick<DailyCostRow, keyof DailyUsageRow>[]
+): DailyUsageRow[] | null {
+  const byDate = new Map<string, DailyUsageRow>();
+  const counters = ["requests", "promptTokens", "completionTokens", "totalTokens"] as const;
+  for (const row of rows) {
+    // Invalid dates are discarded by the route's daily and weekly charts.
+    if (!row.date) continue;
+    const bucket = byDate.get(row.date) ?? {
+      date: row.date,
+      requests: 0,
+      promptTokens: 0,
+      completionTokens: 0,
+      totalTokens: 0,
+    };
+    for (const key of counters) {
+      const value = row[key];
+      const sum = bucket[key] + value;
+      if (!Number.isSafeInteger(value) || value < 0 || !Number.isSafeInteger(sum)) return null;
+      bucket[key] = sum;
+    }
+    byDate.set(row.date, bucket);
+  }
+  return [...byDate.values()].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+}
+
+/**
  * Per-day, per-provider, per-model, per-service-tier usage and token breakdown. The analytics
  * route derives its daily cost, model usage, provider cost and service-tier views from this one
  * grouped scan; they all share this grain.
@@ -394,9 +425,10 @@ export function getAccountUsageRows(
   return db
     .prepare(
       `
-      WITH account_events AS (
+      WITH account_events AS MATERIALIZED (
         SELECT
-          usage_history.*,
+          id, account_key, account_label, account_label_priority, connection_id,
+          timestamp, tokens_input, tokens_output, latency_ms,
           COALESCE(NULLIF(usage_history.account_key, ''), 'connection:' || COALESCE(LOWER(usage_history.provider), 'unknown') || ':' || COALESCE(NULLIF(TRIM(usage_history.connection_id), ''), 'unknown')) as resolved_account_key
         FROM usage_history
         ${whereClause}
@@ -621,7 +653,36 @@ export interface WeeklyPatternRow {
 }
 
 /**
- * Day-of-week aggregates for the weekly activity pattern chart.
+ * Reuse the already grouped display dates for the weekly activity chart.
+ * UTC interpretation here is of a calendar date, not the original instant:
+ * getDailyUsage has already applied the display zone and retained rollup dates.
+ * Invalid/null dates were ignored by the weekly chart before this change.
+ */
+export function weeklyPatternFromDailyUsage(rows: readonly DailyUsageRow[]): WeeklyPatternRow[] | null {
+  const byDay = new Map<number, WeeklyPatternRow>();
+  for (const row of rows) {
+    if (!row.date) continue;
+    const day = new Date(`${row.date}T00:00:00.000Z`).getUTCDay();
+    if (!Number.isFinite(day)) continue;
+    const bucket = byDay.get(day) ?? {
+      dayOfWeek: String(day),
+      days: 0,
+      requests: 0,
+      totalTokens: 0,
+    };
+    bucket.days += 1;
+    bucket.requests += row.requests;
+    bucket.totalTokens += row.totalTokens;
+    if (!Number.isSafeInteger(bucket.requests) || !Number.isSafeInteger(bucket.totalTokens)) {
+      return null;
+    }
+    byDay.set(day, bucket);
+  }
+  return [...byDay.values()].sort((a, b) => Number(a.dayOfWeek) - Number(b.dayOfWeek));
+}
+
+/**
+ * Standalone day-of-week aggregates for callers without precomputed daily rows.
  */
 export function getWeeklyPatternRows(
   unifiedSource: string,
@@ -787,6 +848,30 @@ export interface ProviderDailyUsageRow {
   promptTokens: number;
   completionTokens: number;
   totalTokens: number;
+}
+
+/**
+ * A normal unfiltered report already has the provider/date grain in its cost
+ * rows. Keep the dedicated query for independent date filters and malformed
+ * legacy counters; never reinterpret an invalid date or provider.
+ */
+export function providerDailyUsageFromCostRows(
+  rows: readonly Pick<DailyCostRow, keyof ProviderDailyUsageRow>[]
+): ProviderDailyUsageRow[] | null {
+  const byProvider = new Map<string, DailyUsageRow[]>();
+  for (const row of rows) {
+    if (!row.date || typeof row.provider !== "string") return null;
+    const group = byProvider.get(row.provider) ?? [];
+    group.push(row);
+    byProvider.set(row.provider, group);
+  }
+  const result: ProviderDailyUsageRow[] = [];
+  for (const [provider, group] of byProvider) {
+    const daily = dailyUsageFromCostRows(group);
+    if (!daily) return null;
+    for (const row of daily) result.push({ ...row, provider });
+  }
+  return result.sort((a, b) => b.date.localeCompare(a.date) || b.requests - a.requests);
 }
 
 /**

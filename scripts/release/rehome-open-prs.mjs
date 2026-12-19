@@ -56,7 +56,8 @@
 // at `main`, they never target a release branch at all.
 
 import { execFileSync } from "node:child_process";
-import { pathToFileURL } from "node:url";
+
+import { realpathSync } from "node:fs";
 
 const REPO = "cheaper-inference/OmniRoute";
 
@@ -563,6 +564,6 @@ async function main(argv) {
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   process.exit(await main(process.argv.slice(2)));
 }
