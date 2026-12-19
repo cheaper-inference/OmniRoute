@@ -13,7 +13,7 @@ import Icon from "@/shared/components/Icon";
  * Cycle-safe: no import from ProviderDetailPageClient.
  */
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ActionBar, AutoGrid, Button } from "@/shared/components";
 import { matchesModelCatalogQuery } from "@/shared/utils/modelCatalogSearch";
 import { sortModelsFreeFirst } from "@/shared/utils/freeModels";
@@ -28,7 +28,7 @@ import { useStrictFreeBadge } from "./useStrictFreeBadge";
 import PassthroughModelsSection from "./PassthroughModelsSection";
 import CompatibleModelsSection from "./CompatibleModelsSection";
 import { useProviderContextOverrides } from "../hooks/useProviderContextOverrides";
-import { useModelVisionOverrides } from "../hooks/useModelVisionOverrides";
+import { parseVisionOverrides, useModelVisionOverrides } from "../hooks/useModelVisionOverrides";
 import type { ModelCompatSavePatch } from "../hooks/useModelVisibilityHandlers";
 
 export interface ProviderModelsSectionProps {
@@ -211,9 +211,19 @@ export default function ProviderModelsSection({
     useProviderContextOverrides(providerId, t, { enabled: isCatalogBranch });
   // #23363: same "Vision capable" control as compatible rows, under the same
   // canonical provider id the Custom Models form and the runtime lookup use.
+  // The checked state comes from modelMeta (same GET, refreshed after every
+  // model edit, including Custom Models), so the hook is only used to save.
   const visionOverrides = useModelVisionOverrides(providerId, t, fetchProviderModelMeta, {
-    enabled: isCatalogBranch,
+    enabled: false,
   });
+  const catalogVisionOverrides = useMemo(
+    () =>
+      parseVisionOverrides({
+        models: modelMeta.customModels,
+        modelCompatOverrides: modelMeta.modelCompatOverrides,
+      }),
+    [modelMeta.customModels, modelMeta.modelCompatOverrides]
+  );
   const canConfigureAutoFetchModels = connections.some(
     (connection) => connection.isActive !== false && typeof connection.id === "string"
   );
@@ -612,7 +622,7 @@ export default function ProviderModelsSection({
               contextWindowOverride={contextOverrides[model.id] ?? null}
               onSaveContextWindowOverride={saveContextWindowOverride}
               savingContextOverride={savingContextModelId === model.id}
-              visionOverride={visionOverrides.overrides[model.id]}
+              visionOverride={catalogVisionOverrides[model.id]}
               onSaveVisionOverride={visionOverrides.save}
               savingVisionOverride={visionOverrides.savingModelId !== null}
             />

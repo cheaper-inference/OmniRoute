@@ -3,7 +3,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNotificationStore } from "@/store/notificationStore";
 import { formatProviderModelsErrorResponse, providerText } from "../providerPageHelpers";
 
-function parseVisionOverrides(body: unknown): Record<string, boolean> {
+/**
+ * Manual vision overrides by model id from a GET /api/provider-models body.
+ *
+ * @param body - Response body (`models` and `modelCompatOverrides` rows).
+ * @returns `supportsVision` per model id; custom-model rows win over compat rows.
+ */
+export function parseVisionOverrides(body: unknown): Record<string, boolean> {
   const values: Record<string, boolean> = Object.create(null);
   if (!body || typeof body !== "object") return values;
   const data = body as Record<string, unknown>;
@@ -66,8 +72,8 @@ function saveErrorMessage(
  * @param provider - Provider key the overrides are stored under.
  * @param t - Provider page translator.
  * @param onModelsChanged - Called after a confirmed save so model metadata refreshes.
- * @param options - `enabled: false` skips the mount read, for a section that
- *   mounts the hook but does not render the editor (#23363).
+ * @param options - `enabled: false` skips the mount read, for a caller that
+ *   already has the provider's model metadata and only needs `save` (#23363).
  * @returns The overrides by model id, the model id being saved, and `save`.
  */
 export function useModelVisionOverrides(
