@@ -346,7 +346,10 @@ test("the live table differs from the hand-maintained table only in the recorded
     },
     kilocode: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "12"] },
   };
-  if (oldRows.size === 87) {
+  if (oldRows.size === 86 && oldRows.has("kilocode") && !oldRows.has("logfare")) {
+    // The latest derived table already includes #23022 and Logfare retirement.
+    assert.deepEqual(differences, { gemini });
+  } else if (oldRows.size === 87) {
     // The 2026-12-17 derived refresh wrote the generated table through the #23022 rows.
     // Logfare shut down the same day, so its row is the only difference until the next refresh.
     assert.deepEqual(differences, {
