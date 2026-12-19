@@ -116,3 +116,21 @@ test("a task failed by the TTL cleanup aborts the signal its running work holds"
     mock.timers.reset();
   }
 });
+
+test("a task failed by a read after its TTL aborts the signal its running work holds", () => {
+  // Only the clock moves: the 60 s cleanup never runs, so the read is what expires the task.
+  mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  try {
+    const tm = newManager(); // 5-minute TTL
+    const task = newWorkingTask(tm);
+    const signal = tm.getTaskSignal(task.id);
+    assert.equal(signal?.aborted, false);
+
+    mock.timers.tick(6 * 60_000);
+
+    assert.equal(tm.getTask(task.id)?.state, "failed");
+    assert.equal(signal?.aborted, true, "the expired task's upstream work is told to stop");
+  } finally {
+    mock.timers.reset();
+  }
+});
