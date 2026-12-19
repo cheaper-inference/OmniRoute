@@ -4600,6 +4600,29 @@
       "stream": "https://wqai.morvism.ir/v1/chat/completions"
     }
   },
+  "hopscotch": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.hopscotchlabs.ai/v1/chat/completions",
+      "stream": "https://api.hopscotchlabs.ai/v1/chat/completions"
+    }
+  },
   "hostinger": {
     "format": "openai",
     "headers": {

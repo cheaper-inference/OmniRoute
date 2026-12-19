@@ -800,6 +800,19 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiHint:
       "Create an API key at https://nodecode.ai/account/keys, then paste it as a Bearer token. OpenAI-compatible endpoint at https://api.nodecode.ai/v1 (model nodecode-cyber-v1).",
   },
+  hopscotch: {
+    id: "hopscotch",
+    serviceKinds: ["llm"],
+    alias: "hopscotch",
+    name: "Hopscotch",
+    icon: "router",
+    color: "#1F2937",
+    textIcon: "HS",
+    passthroughModels: true,
+    website: "https://hopscotchlabs.ai",
+    apiHint:
+      "Create an API key at https://platform.hopscotchlabs.ai/keys, then paste it as a Bearer token. OpenAI-compatible endpoint at https://api.hopscotchlabs.ai/v1. Model ids are provider/model, for example z-ai/glm-5.3.",
+  },
   "api-airforce": {
     id: "api-airforce",
     serviceKinds: ["llm"],
