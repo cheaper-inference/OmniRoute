@@ -192,6 +192,7 @@ import {
 import { incrementCcDiscoveryHitCount } from "@/lib/db/ccDiscoveryMetrics";
 import { isUnifiedChatSourceModelSelectable } from "./catalogModelPolicy";
 import { decideHidePaid } from "./catalogPaidFilter";
+import { findCatalogRegistryModel } from "./catalogRegistryLookup";
 import { isModelExposureAllowed } from "@/shared/utils/modelExposureList";
 import { resolveProviderNodePrefix } from "@/shared/utils/modelIdPrefix";
 import { stripStoredModelPrefix } from "@/lib/providerModels/modelIdNormalization";
@@ -521,20 +522,6 @@ function getQoderImageEligibility(
     id: connection.id,
     modelIds: modelIds.filter((modelId) => hasEligibleConnectionForModel([connection], modelId)),
   }));
-}
-
-function findCatalogRegistryModel<T extends { id?: string }>(
-  providerModels: readonly T[],
-  alias: string,
-  modelId: string
-): T | null {
-  const exact = providerModels.find((model) => model?.id === modelId);
-  if (exact) return exact;
-  if (alias === "cmd" && /:free$/i.test(modelId)) {
-    const baseFreeId = modelId.slice(0, -5);
-    return providerModels.find((model) => model?.id === baseFreeId) || null;
-  }
-  return null;
 }
 
 type CatalogWarmupOptions = { refreshAiHorde?: boolean };
