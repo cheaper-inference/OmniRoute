@@ -40,6 +40,139 @@
     "error": "โหลดบัญชีไม่ได้ เปิดตัวแก้ไขอีกครั้งเพื่อลองใหม่",
     "missing": "บัญชีไม่พร้อมใช้งาน ({id})"
   },
+  "budgetRules": {
+    "tabGroups": "กฎของกลุ่ม",
+    "tabPeople": "ประชากร",
+    "loading": "กำลังโหลด...",
+    "retry": "ลองอีกครั้ง",
+    "cancel": "ยกเลิก",
+    "save": "บันทึก",
+    "close": "ปิด",
+    "errorfailed": "มีบางอย่างผิดพลาด โปรดลองอีกครั้ง",
+    "errorunauthorized": "เซสชันของคุณหมดอายุแล้ว ลงชื่อเข้าใช้อีกครั้ง",
+    "errorforbidden": "คุณไม่ได้รับอนุญาตให้ทำเช่นนี้",
+    "errornotFound": "ไม่มีรายการนั้นแล้ว รีเฟรชหน้า",
+    "errorconflict": "มีกฎสำหรับกลุ่มและช่วงเวลานี้อยู่แล้ว",
+    "unit_daily": "วัน",
+    "unit_weekly": "สัปดาห์",
+    "unit_monthly": "เดือน",
+    "unit_total": "ทั้งหมด",
+    "resets_daily": "ทุกวัน",
+    "resets_weekly": "ทุกสัปดาห์",
+    "resets_monthly": "ทุกเดือน",
+    "resets_total": "ไม่เคย",
+    "periodOption_daily": "ทุกวัน",
+    "periodOption_weekly": "ทุกสัปดาห์",
+    "periodOption_monthly": "ทุกเดือน",
+    "periodOption_total": "รวมหนึ่งรายการ ไม่เคยรีเซ็ต",
+    "perUnit": "{amount} / {unit}",
+    "perTotal": "{amount} ทั้งหมด",
+    "groupsIntro": "งบประมาณกลุ่มจะให้เงินช่วยเหลือเท่ากันแก่สมาชิกทุกคน หรือหนึ่งกลุ่มที่ใช้ร่วมกันสำหรับทั้งกลุ่ม",
+    "addRule": "เพิ่มกฎ",
+    "editRule": "แก้ไขกฎ",
+    "deleteRule": "ลบ",
+    "edit": "แก้ไข",
+    "colGroup": "นำไปใช้กับ",
+    "colType": "พิมพ์",
+    "colAmount": "จำนวน",
+    "colResets": "รีเซ็ต",
+    "colMembers": "สมาชิก",
+    "colActions": "การดำเนินการ",
+    "kindPerMember": "แต่ละคน",
+    "kindPooled": "สระว่ายน้ำรวม",
+    "groupsEmpty": "ยังไม่มีกฎของกลุ่ม เพิ่มหนึ่งรายการเพื่อให้ทั้งกลุ่มมีงบประมาณ",
+    "groupsEmptyNoGroups": "ยังไม่มีกลุ่ม สร้างกลุ่มในหน้าคีย์ API ก่อน",
+    "formGroup": "กลุ่ม",
+    "formGroupPlaceholder": "เลือกกลุ่ม",
+    "formKind": "ประเภทงบประมาณ",
+    "formKindPerMember": "สมาชิกแต่ละคนสามารถใช้จ่าย…",
+    "formKindPooled": "รวมกลุ่ม (แชร์) …",
+    "formAmount": "จำนวนเงิน (USD)",
+    "formPeriod": "รีเซ็ต",
+    "formMembers": "{count, plural, one {สมาชิก # ในกลุ่มนี้} other {สมาชิก # ในกลุ่มนี้}}",
+    "formGroupNote": "กลุ่มยังควบคุมโมเดลที่สมาชิกของตนสามารถใช้ได้อีกด้วย การปิดกลุ่มจะเป็นการปิดงบประมาณด้วย",
+    "invalidGroup": "เลือกกลุ่ม",
+    "invalidAmount": "ป้อนจำนวนเงินที่สูงกว่าศูนย์",
+    "deleteTitle": "ลบกฎนี้ใช่ไหม",
+    "deleteBody": "ผู้คนใน {group} จะไม่ได้รับงบประมาณนี้อีกต่อไป",
+    "deleteConfirm": "ลบกฎ",
+    "inactiveOption": "{name} (ปิด)",
+    "inactiveGroup": "กลุ่มปิดอยู่ ดังนั้นงบประมาณนี้จึงปิดอยู่",
+    "peopleIntro": "ดูว่าแต่ละคนใช้จ่ายอะไรได้บ้าง กำหนดงบประมาณส่วนบุคคลเพื่อทดแทนงบประมาณของกลุ่ม",
+    "search": "ค้นหาผู้คน",
+    "filterLabel": "แสดง",
+    "filterAll": "ทุกคน",
+    "filterOverride": "มีงบประมาณส่วนตัว",
+    "filterExpiring": "สิ้นสุดเร็ว ๆ นี้",
+    "filterNear": "ใกล้ถึงขีดจำกัดแล้ว",
+    "filterBlocked": "ถูกบล็อก",
+    "colPerson": "บุคคล",
+    "colUsage": "ค่าใช้จ่าย",
+    "colBudget": "งบประมาณ",
+    "colStatus": "สถานะ",
+    "statusOk": "OK",
+    "statusNear": "ใกล้ถึงขีดจำกัดแล้ว",
+    "statusBlocked": "ถูกบล็อก",
+    "statusExempt": "ไม่มีขีดจำกัด",
+    "noBudget": "ไม่มีงบประมาณ",
+    "personal": "ส่วนตัว",
+    "selectPerson": "เลือก {name}",
+    "selectAll": "เลือกทุกคนในหน้านี้",
+    "setBudget": "กำหนดงบประมาณส่วนบุคคล",
+    "removeBudget": "ลบงบประมาณส่วนบุคคล",
+    "removeTitle": "ลบงบประมาณส่วนบุคคลใช่ไหม",
+    "removeBody": "{count, plural, one {คน # จะสูญเสียงบประมาณส่วนตัว} other {ชาว # จะสูญเสียงบประมาณส่วนตัว}} กฎของกลุ่มของพวกเขามีผลบังคับใช้อีกครั้ง",
+    "bulkSelected": "{count, plural, one {บุคคล # ถูกเลือก} other {คน # ถูกเลือก}}",
+    "bulkSet": "กำหนดงบประมาณ",
+    "bulkClear": "ล้างการเลือก",
+    "peopleEmpty": "ไม่มีคนตรงกัน.",
+    "peopleEmptyFilter": "ไม่มีใครตรงกับตัวกรองนี้ ลองทุกคน",
+    "peopleEmptyNone": "ยังไม่มีคีย์ API",
+    "prev": "ก่อนหน้า",
+    "next": "ต่อไป",
+    "pageOf": "หน้า {page} ของ {pages}",
+    "unnamed": "คีย์ที่ไม่มีชื่อ",
+    "personTitle": "งบประมาณส่วนบุคคล",
+    "personTitleBulk": "งบประมาณส่วนบุคคลสำหรับคน {count}",
+    "personFor": "สำหรับ {name}",
+    "modeSet": "ตั้งงบประมาณ",
+    "modeAdd": "เพิ่มไปยังงบประมาณปัจจุบัน",
+    "modeNone": "ไม่มีขีดจำกัด",
+    "modeBlock": "บล็อกการใช้จ่าย",
+    "modeNoneHint": "บุคคลนี้สามารถใช้จ่ายได้อย่างอิสระไม่ว่ากฎของกลุ่มจะพูดอะไรก็ตาม",
+    "modeBlockHint": "บุคคลนี้ไม่สามารถใช้สิ่งใดได้จนกว่าการบล็อกจะถูกลบออก",
+    "modeAddHint": "เพิ่มจำนวนเงินนี้เพิ่มเติมจากสิ่งที่พวกเขาสามารถใช้ได้ในขณะนี้",
+    "personMode": "งบประมาณ",
+    "thisPerson": "คนนี้.",
+    "personAmount": "จำนวนเงิน (USD)",
+    "personAmountAdd": "เพิ่ม (USD)",
+    "personPeriod": "รีเซ็ต",
+    "personEndsAt": "สิ้นสุดเมื่อ (ไม่บังคับ)",
+    "personEndsAtHint": "หลังจากวันที่นี้ งบประมาณกลุ่มจะมีผลอีกครั้ง",
+    "invalidEndsAt": "เลือกวันที่ในอนาคต",
+    "applied": "บันทึกไว้สำหรับ {count, plural, one {คน #} other {คน #}}.",
+    "skipped": "{count} ข้ามไป (ไม่พบรหัส)",
+    "removed": "งบประมาณส่วนบุคคลถูกลบออก",
+    "cardTitle": "สิ่งที่บุคคลนี้สามารถใช้จ่ายได้",
+    "cardEmpty": "ไม่มีงบประมาณใช้กับบุคคลนี้",
+    "cardLoadError": "ไม่สามารถโหลดงบประมาณของบุคคลนี้ได้",
+    "cardExempt": "{name} ไม่มีการจำกัดการใช้จ่าย",
+    "cardCanSpend": "{name} สามารถใช้จ่าย {amount} ได้",
+    "cardReplaces": "แทนที่ {label} {amount}",
+    "cardFrom": "จาก {label}",
+    "cardSpent": "ใช้เวลา {amount}",
+    "cardRemaining": "{amount} อีก",
+    "cardResets": "รีเซ็ต {date}",
+    "cardNeverResets": "ไม่เคยรีเซ็ต",
+    "cardPool": "พูลที่ใช้ร่วมกัน {label} : {remaining} ด้านซ้ายของ {amount}",
+    "cardPoolEmpty": "พูลที่ใช้ร่วมกัน {label} ถูกใช้หมดแล้ว",
+    "cardOthers": "มีข้อจำกัดอื่นๆ ด้วย: {list}",
+    "other_team_budget": "งบประมาณของทีม",
+    "other_key_usage_limit": "ขีดจำกัดการใช้งานบนคีย์",
+    "other_key_quota": "โควต้าสำคัญ",
+    "other_dollar_budget": "ขีดจำกัดหน้างบประมาณเดิม",
+    "personalLabel": "งบประมาณส่วนบุคคล"
+  },
   "teamCosts": {
     "title": "ต้นทุนทีม",
     "subtitle": "จัดการงบประมาณแบบยืดหยุ่นที่ใช้ร่วมกันและประมาณการต้นทุนจากแคตตาล็อก",
@@ -1387,6 +1520,7 @@
     "analyticsComboHealth": "สถานะของคอมโบ",
     "analyticsCompression": "การบีบอัด",
     "costsBudget": "งบประมาณ",
+    "costsBudgetRules": "กฎงบประมาณ",
     "costsFreeTiers": "งบประมาณระดับฟรี",
     "costsFreeTiersSubtitle": "โควตาโทเค็นฟรีรายเดือน",
     "freeProviderRankings": "การจัดอันดับผู้ให้บริการฟรี",
@@ -1474,6 +1608,7 @@
     "healthSubtitle": "การตรวจสอบสถานะระบบ",
     "costsPricingSubtitle": "กฎการกำหนดราคาต่อโมเดล",
     "costsBudgetSubtitle": "ขีดจำกัดงบประมาณ",
+    "costsBudgetRulesSubtitle": "การใช้จ่ายต่อคน",
     "costsQuotaShareSubtitle": "แชร์โควตาของผู้ให้บริการระหว่างคีย์",
     "auditLogSubtitle": "การตรวจสอบการอนุญาต",
     "auditMcpSubtitle": "การตรวจสอบเซิร์ฟเวอร์ MCP",
@@ -1882,6 +2017,7 @@
     "analyticsComboHealthDescription": "สถานะและประสิทธิภาพแบบเรียลไทม์ของการกำหนดค่าการกำหนดเส้นทางแบบคอมโบ",
     "analyticsCompressionDescription": "การวิเคราะห์การบีบอัดบริบทและจำนวนโทเค็นที่ประหยัดได้",
     "costsBudgetDescription": "ขีดจำกัดงบประมาณและการแจ้งเตือนค่าใช้จ่ายต่อคีย์ API และผู้ให้บริการ",
+    "costsBudgetRulesDescription": "กำหนดจำนวนเงินที่แต่ละคนจะใช้จ่ายได้ จากกฎของกลุ่มหรืองบประมาณส่วนบุคคล",
     "costsPricingDescription": "การกำหนดราคาที่กำหนดเองสำหรับการคำนวณต้นทุนโทเค็น",
     "logsProxyDescription": "บันทึกคำขอพร็อกซีต้นทางและการตรวจสอบทราฟฟิก",
     "logsConsoleDescription": "เอาต์พุตคอนโซลของแอปพลิเคชันและบันทึกการดีบัก",
@@ -2299,6 +2435,8 @@
     "inputTokens": "โทเค็นขาเข้า",
     "outputTokens": "โทเค็นขาออก",
     "estCost": "ค่าใช้จ่ายโดยประมาณ",
+    "costSplit": "รายงาน {reported} · {estimated} โดยประมาณ",
+    "costSplitUnverified": "รายงาน {reported} · {estimated} โดยประมาณ · {unknown} ที่ยังไม่ได้รับการยืนยัน",
     "infraTitle": "โครงสร้างพื้นฐาน",
     "usedInPeriodTitle": "ใช้ในช่วงนี้",
     "usedInPeriodHint": "บัญชี ผู้ให้บริการ คีย์ API และโมเดลที่จัดการคำขออย่างน้อยหนึ่งรายการในช่วงเวลาที่เลือก การเชื่อมต่อและคีย์ที่ไม่มีการรับส่งข้อมูลจะไม่นับรวม",
@@ -3049,6 +3187,7 @@
     "videoDescription": "สร้างวิดีโอด้วย AnimateDiff, Stable Video Diffusion ผ่าน ComfyUI หรือ SD WebUI",
     "musicDescription": "แต่งเพลงโดยใช้ Stable Audio Open หรือ MusicGen ผ่าน ComfyUI",
     "kinds": {
+      "llm": "LLM",
       "embedding": "การฝังข้อมูล",
       "image": "รูปภาพ",
       "imageToText": "รูปภาพเป็นข้อความ",
@@ -3293,6 +3432,38 @@
     "compareEmptyDescription": "ผลลัพธ์จะแสดงแบบเคียงข้างกันพร้อมกับเวลาแฝง ค่าใช้จ่าย และ URL ที่ซ้ำกัน"
   },
   "cliTools": {
+    "ompRoleDefault": "ค่าเริ่มต้น",
+    "ompRoleDefaultDesc": "โมเดลหลักสำหรับการแชท omp และการเทิร์นตัวแทนทุกครั้ง",
+    "ompRoleSmol": "เร็ว (สโมล)",
+    "ompRoleSmolDesc": "งานด่วน: โซนิคซับเอเจนต์, พรีวอล์ก, คำอธิบายทักษะ; กระทำทางเลือก",
+    "ompRoleSlow": "คิด (ช้า)",
+    "ompRoleSlowDesc": "โมเดลการให้เหตุผลเชิงลึก (omp --slow / --model ช้า)",
+    "ompRolePlan": "สถาปนิก (แผน)",
+    "ompRolePlanDesc": "การวางแผนและสถาปัตยกรรม (omp --plan / โหมดแผน)",
+    "ompRoleVision": "วิสัยทัศน์",
+    "ompRoleVisionDesc": "อธิบายรูปภาพที่แนบมาเมื่อโมเดลที่ใช้งานอยู่เป็นแบบข้อความเท่านั้น",
+    "ompRoleTask": "งานย่อย (งาน)",
+    "ompRoleTaskDesc": "ตัวแทนย่อยที่ใช้งานทั่วไปเกิดจากเครื่องมืองาน",
+    "ompRoleAdvisor": "ที่ปรึกษา",
+    "ompRoleAdvisorDesc": "รันไทม์ของที่ปรึกษาที่ตรวจสอบแต่ละเทิร์นและแทรกบันทึกย่อ",
+    "ompRoleCommit": "ให้สัญญา",
+    "ompRoleCommitDesc": "omp คอมมิตการสร้างข้อความ (ถอยกลับไปเป็น smol)",
+    "ompRoleTiny": "ขนาดเล็ก",
+    "ompRoleTinyDesc": "ชื่อเซสชันและการจัดหมวดหมู่เบื้องหลัง (ถอยกลับไปเพื่อคอมมิต จากนั้นจึง smol)",
+    "ompRoleMemory": "หน่วยความจำ",
+    "ompRoleMemoryDesc": "งานหน่วยความจำพื้นหลัง (บทบาทหน่วยความจำ omp)",
+    "ompUnset": "ไม่ได้ตั้งค่า (ทางเลือก omp)",
+    "ompOnDisk": "บนดิสก์",
+    "ompPending": "รอดำเนินการ",
+    "ompVerified": "ตรวจสอบแล้วบนดิสก์",
+    "ompApply": "นำไปใช้กับโอ้มายปี่",
+    "ompConfirmApply": "เขียนการเปลี่ยนแปลงบทบาท {count} เป็น {path} หรือไม่ การสำรองข้อมูลที่มีการประทับเวลาจะถูกเก็บไว้",
+    "ompSavedVerified": "บันทึกลงใน {path} และตรวจสอบแล้วบนดิสก์ (บทบาท {count} มีการเปลี่ยนแปลง) เซสชัน omp ใหม่ใช้โมเดลใหม่",
+    "ompSavedUnverified": "บันทึกไปที่ {path} แต่การอ่านกลับไม่ตรงกับ — ให้ตรวจสอบไฟล์",
+    "ompRolesWillUpdate": "บทบาท {count} จะอัปเดต",
+    "ompNoModels": "ไม่มีโมเดล OmniRoute ที่ใช้งานอยู่ให้เลือก เชื่อมต่อผู้ให้บริการก่อน",
+    "ompNotInstalled": "ไม่พบการกำหนดค่า Oh My Pi ที่ {path}",
+    "ompSaveDescription": "เขียนผู้ให้บริการ Omniroute ไปที่ ~/omp/agent/models.yml และเฉพาะค่า modelRoles ที่ OmniRoute เป็นเจ้าของใน ~/omp/agent/config.yml (การสำรองข้อมูลที่มีการประทับเวลาจะถูกเก็บไว้ ไฟล์ที่ไม่สามารถแยกวิเคราะห์ได้จะไม่ถูกเขียนทับ) บทบาทที่ชี้ไปที่ผู้ให้บริการรายอื่นจะไม่ถูกแตะต้อง .omp/config.yml ของโปรเจ็กต์เองยังคงแทนที่สิ่งเหล่านี้ภายในโปรเจ็กต์นั้น",
     "title": "เครื่องมือ CLI",
     "classifierCompatTitle": "ความเข้ากันได้ของตัวจำแนกสิทธิ์อัตโนมัติ",
     "classifierCompatDescription": "ข้ามขั้นตอนตัวจำแนกความปลอดภัย <code>--permission-mode auto</code> ของ Claude Code ด้วยการตอบกลับแบบอนุญาตจำลอง เพื่อไม่ให้เส้นทางสำรองล้มเหลวแบบปิดการทำงาน ปิดใช้งานเป็นค่าเริ่มต้น",
@@ -3311,6 +3482,8 @@
     "ccOnboardingCopied": "คัดลอกแล้ว",
     "ccOnboardingKeyPlaceholder": "'<your OmniRoute API key>'",
     "ccOnboardingWindowNote": "Claude Code สมมติว่ามีหน้าต่างบริบท 200K สำหรับรหัสโมเดลใด ๆ ที่มันไม่รู้จัก สำหรับโมเดลที่มีหน้าต่างจริงที่แตกต่างกัน ให้เพิ่ม CLAUDE_CODE_AUTO_COMPACT_WINDOW ลงไปใต้โมเดลนั้นเพื่อไม่ให้การบีบอัดอัตโนมัติทำงานเร็วเกินไป",
+    "ccOnboardingWindowLabel": "หน้าต่างกระชับอัตโนมัติ (โทเค็น ไม่จำเป็น)",
+    "ccOnboardingWindowInvalid": "ป้อนตัวเลขทั้งหมดที่อยู่เหนือ 0 หรือเว้นว่างไว้",
     "failedSave": "บันทึกไม่สำเร็จ",
     "profileSyncTitle": "การซิงค์โปรไฟล์ CLI อัตโนมัติ",
     "profileSyncDescription": "หลังจากซิงโครไนซ์โมเดลของผู้ให้บริการแล้ว จะสร้างโปรไฟล์เครื่องมือ CLI ใหม่โดยอัตโนมัติจากแค็ตตาล็อกจริง ปิดใช้งานเป็นค่าเริ่มต้น — จะเขียนเฉพาะไฟล์โปรไฟล์เท่านั้น การกำหนดค่าที่ใช้งานอยู่/ค่าเริ่มต้นจะไม่ถูกเปลี่ยนแปลง",
@@ -3515,6 +3688,7 @@
       "hermes": "ใช้เมื่อคุณต้องการผู้ช่วย AI แบบเนทิฟเทอร์มินัลน้ำหนักเบาสำหรับงานที่รวดเร็ว",
       "hermes-agent": "ใช้เมื่อคุณต้องการ Hermes Agent (โดย Nousresearch) ที่มีโมเดลเริ่มต้น, โมเดลการมอบหมายงาน, โมเดลการมองเห็น และโมเดลเสริมที่กำหนดเส้นทางผ่าน OmniRoute",
       "whycodes": "ใช้เมื่อคุณต้องการ WhyCodes เป็นเอเจนต์ CLI อัตโนมัติอเนกประสงค์ (TUI, เอเจนต์แบบตั้งชื่อ, หน่วยความจำ, swarm) ที่ชี้ไปยัง OmniRoute",
+      "mistral-vibe": "ใช้เมื่อคุณต้องการให้ Mistral Vibe CLI (`vibe` / `vibe-acp`) ส่งผ่านจุดปลายในเครื่องของ OmniRoute",
       "custom": "ใช้สำหรับการใช้เครื่องมือแบบกำหนดเองหรือการกำหนดค่าทั่วไปที่เข้ากันได้กับ OpenAI"
     },
     "toolDescriptions": {
@@ -3557,9 +3731,18 @@
       "agent-deck": "ตัวประสานงานหลายเอเจนต์ Agent Deck",
       "5dive": "5dive — ฟลีตเอเจนต์เขียนโค้ดที่โฮสต์เอง; โปรไฟล์ auth เดียวชี้ทั้งหมดไปที่ OmniRoute",
       "whycodes": "เอเจนต์ CLI อัตโนมัติ WhyCodes พร้อม base URL ที่เข้ากันได้กับ OpenAI",
+      "mistral-vibe": "Mistral Vibe CLI & ตัวแทนการเข้ารหัส vibe-acp ผู้ให้บริการที่กำหนดเอง — ผ่าน ~/vibe/config.toml",
       "zed": "โปรแกรมแก้ไขโค้ด Zed — เอเจนต์ในตัวผ่านผู้ให้บริการที่เข้ากันได้กับ OpenAI"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: ตั้งค่าผู้ให้บริการด้วยคำสั่งของตัวเอง",
+            "desc": "Cline CLI 3.x เก็บผู้ให้บริการไว้ใน data/settings/providers.json (ภายใต้ ~/.cline ตามค่าเริ่มต้น) เมื่อเริ่มต้นระบบ จะนำเข้า globalState.json และ secrets.json เก่าสำหรับผู้ให้บริการที่ providers.json ยังไม่มีเท่านั้น ดังนั้นการตั้งค่าข้างต้นอาจไม่เปลี่ยนผู้ให้บริการที่ใช้ หากต้องการตั้งค่าผู้ให้บริการในไฟล์ของ Cline ให้รันคำสั่งนี้หนึ่งครั้ง ตั้งค่า OMNIROUTE_API_KEY เป็นคีย์ OmniRoute API ของคุณและแทนที่ MODEL_ID ด้วยรหัสโมเดลจาก OmniRoute"
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "ต้องใช้บัญชี Cursor Pro เพื่อใช้คุณสมบัตินี้",
@@ -3636,6 +3819,36 @@
           "1": "ตั้งค่า URL พื้นฐานเป็นจุดสิ้นสุด OmniRoute ของคุณ"
         }
       },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "ติดตั้งโอ้มายพาย",
+            "desc": "ติดตั้งผ่าน curl: curl -fsSL https://omp.sh/install | sh (หรือผ่าน bun: bun ติดตั้ง -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "คีย์API"
+          },
+          "3": {
+            "title": "กำหนดค่า OmniRoute",
+            "desc": "เรียกใช้: omniroute setup-omp — เขียนผู้ให้บริการ omniroute ลงใน ~/omp/agent/models.yml และจำลองบทบาทเป็น ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "เลือกรุ่น"
+          },
+          "5": {
+            "title": "ตรวจสอบการตั้งค่า",
+            "desc": "แสดงรายการโมเดลที่ Oh My Pi ค้นพบจาก OmniRoute: omp models omniroute"
+          },
+          "6": {
+            "title": "วิ่ง"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi อ่านผู้ให้บริการที่เข้ากันได้กับ OpenAI แบบกำหนดเองจาก ~/omp/agent/models.yml. OmniRoute เพิ่มตัวเองเป็นผู้ให้บริการที่มีการค้นพบอัตโนมัติ โมเดล — จะปรากฏโดยอัตโนมัติในเมนู /model ของ omp",
+          "1": "เส้นทางการกำหนดค่า: ~/.omp/agent/models.yml (ผู้ให้บริการ) และ ~/.omp/agent/config.yml (บทบาทโมเดล)",
+          "2": "omp's /model picker มิเรอร์ OmniRoute's /v1/models แบบหนึ่งต่อหนึ่ง (รวมคอมโบและแคตตาล็อก image/free-tier ) จำกัดให้แคบลงด้วย `omp models find PATTERN` หรือปักหมุดบทบาทด้วย `omniroute setup-omp --role ROLE=MODEL_ID`"
+        }
+      },
       "kiro": {
         "steps": {
           "1": {
@@ -3655,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro ต้องการบัญชี Amazon"
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "ติดตั้งครัช",
+            "desc": "ชงติดตั้ง charmbracelet/tap/crush หรือ npm ติดตั้ง -g @charmland/crush"
+          },
+          "2": {
+            "title": "คีย์API",
+            "desc": "ส่งออกคีย์เป็น OMNIROUTE_API_KEY บล็อกของผู้ให้บริการอ้างถึงว่าเป็น $OMNIROUTE_API_KEY ดังนั้นคีย์จะอยู่นอก crush.json"
+          },
+          "3": {
+            "title": "ฐาน URL",
+            "desc": "ผู้ให้บริการที่รองรับ openai ใช้ URL นี้กับ /v1"
+          },
+          "4": {
+            "title": "เขียนผู้ให้บริการ",
+            "desc": "เรียกใช้การตั้งค่า omniroute-crush เพิ่มผู้ให้บริการที่รองรับ openai ชื่อ omniroute ให้กับ ~/config/crush/crush.json และเก็บไฟล์ที่เหลือไว้ จากนั้นเริ่มสนใจและเลือกโมเดล OmniRoute"
+          }
+        },
+        "notes": {
+          "0": "ผู้ให้บริการ Crush ประเภท anthropic (หรือข้อความ) จะต่อท้าย /v1/messages ต่อท้าย base_url ดังนั้นให้ระบุ OmniRoute root URL โดยไม่มี /v1 base_url ที่ลงท้ายด้วย /v1 ทำให้เกิดคำขอ Crush /v1/v1/messages ซึ่ง OmniRoute ก็ให้บริการเช่นกัน ผู้ให้บริการ openai-compat ที่ setup-crush เขียนจะเก็บ /v1"
         }
       },
       "windsurf": {
@@ -3835,6 +4071,8 @@
     "useDefaultKey": "ใช้คีย์เริ่มต้นของ OmniRoute",
     "mainModelAria": "โมเดลหลัก",
     "manualConfigTitle": "การกำหนดค่าเริ่มต้นใช้งาน Grok Build",
+    "mistralVibeInstallHint": "Direct Apply ต้องการ Mistral Vibe CLI (`vibe` / `vibe-acp`) บนคอมพิวเตอร์เครื่องนี้ การกำหนดค่าด้วยตนเองยังคงใช้งานได้",
+    "mistralVibeManualConfigTitle": "การกำหนดค่าด้วยตนเองของ Mistral Vibe",
     "removeMapping": "นำการแมปออก"
   },
   "modelCatalog": {
@@ -5515,7 +5753,11 @@
       "cleanupSuccess": "ลบ {count} พอยต์แล้ว",
       "cleanupFailed": "การล้างข้อมูลล้มเหลว",
       "hostLabel": "โฮสต์",
-      "collectionLabel": "การรวบรวม"
+      "collectionLabel": "การรวบรวม",
+      "searchTestRequired": "ดำเนินการทดสอบการค้นหาให้สำเร็จก่อนเปิดใช้งาน โดยจะตรวจสอบแบบจำลองการฝังและมิติการรวบรวม",
+      "collectionCompatible": "คอลเลกชันเข้ากันได้กับเวกเตอร์ <strong>{vectorSize}</strong>-dimension แบบจำลองที่ตั้งค่าคอนฟิกจะต้องสร้างมิติเดียวกัน",
+      "collectionVectorName": "ชื่อเวกเตอร์: {vectorName}.",
+      "collectionMissing": "คอลเลกชันยังไม่มีอยู่ มันจะถูกสร้างขึ้นในการเขียนครั้งแรกโดยใช้แบบจำลองที่ได้รับการตรวจสอบแล้ว"
     },
     "rerank": {
       "enableLabel": "เปิดใช้งาน Rerank",
@@ -6441,6 +6683,8 @@
     "modelsNoLongerListed": "{count, plural, one {# โมเดล} other {# โมเดล}} ไม่อยู่ในรายการของผู้ให้บริการอีกต่อไป",
     "noNewModelsToImport": "ไม่มีโมเดลใหม่ที่จะนำเข้า — โมเดลทั้งหมดมีอยู่แล้วในรีจิสทรีหรือรายการโมเดลที่กำหนดเอง",
     "localCatalogFallbackStatus": "ไม่สามารถเข้าถึงรายการโมเดลของผู้ให้บริการได้ — กำลังแสดงแค็ตตาล็อกที่มีมาในตัว",
+    "liveCatalogMissing": "ไม่ได้อยู่ในแคตตาล็อกสด",
+    "liveCatalogMissingHint": "รายการโมเดลสดของผู้ให้บริการไม่รวมโมเดลนี้อีกต่อไป ดังนั้นคำขอที่ส่งถึงโมเดลจึงถูกปฏิเสธ",
     "discoveryDegradedStatus": "การค้นพบโมเดลล้มเหลว {time}",
     "skippingExistingModels": "ข้าม {count} โมเดลที่มีอยู่",
     "autoSync": "ซิงค์อัตโนมัติ",
@@ -6642,6 +6886,8 @@
     "openRouterModelPlaceholder": "มานุษยวิทยา / Claude-3-opus",
     "customModels": "โมเดลที่กำหนดเอง",
     "customModelsHint": "เพิ่มรหัสรุ่นที่ไม่ได้อยู่ในรายการเริ่มต้น สิ่งเหล่านี้จะพร้อมใช้งานสำหรับการกำหนดเส้นทาง",
+    "discoveredModel": "ค้นพบ",
+    "discoveredModelHint": "นำเข้าจากรายการรุ่นของผู้ให้บริการ ไม่ใช่คุณพิมพ์",
     "normalizeToolCallIdLabel": "ปรับ ID การเรียกใช้เครื่องมือให้เป็น 9 อักขระ (เช่น Mistral)",
     "preserveDeveloperRoleLabel": "คงบทบาท developer ของ OpenAI Responses ไว้ (ไม่แมปเป็น system)",
     "compatAdjustmentsTitle": "ความเข้ากันได้",
@@ -6826,6 +7072,42 @@
     "exportClaudeAuthFile": "รับรองการส่งออก",
     "importClaudeAuth": "นำเข้าการรับรองความถูกต้อง",
     "importAgyAuth": "นำเข้าการรับรองความถูกต้อง",
+    "importMistralVibeAuth": "นำเข้าการรับรองความถูกต้อง",
+    "mistralVibeSectionTitle": "Mistral Vibe การขนส่งและรันไทม์",
+    "mistralVibePlanBadge": "แผน: {planType}",
+    "mistralVibeTransportLabel": "โหมดการขนส่ง",
+    "mistralVibeTransportAcp": "สายรัด ACP (แนะนำให้ใช้ vibe-acp — )",
+    "mistralVibeTransportHttp": "HTTP โดยตรง (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "ใช้งานชุดควบคุม vibe-acp stdio อย่างเป็นทางการของ Mistral ดังนั้นคำขอจะนับรวมกับงบประมาณการสมัคร Vibe ของคุณ",
+    "mistralVibeTransportHintHttp": "ส่งคำขอ /v1/chat/completions โดยตรงไปยัง api.mistral.ai (เรียกเก็บเงินกับ api_budget เว้นแต่จะเปิดใช้งานการระบุแหล่งที่มาของ Vibe)",
+    "mistralVibeRuntimeReady": "กลิ่นอาย-acp พร้อม ({command})",
+    "mistralVibeRuntimeMissing": "ตรวจไม่พบไบนารีของ vibe-acp บน PATH หรือเส้นทางการติดตั้งเริ่มต้น ติดตั้ง Mistral-vibe หรือตั้งค่า VIBE_ACP_BIN บนเซิร์ฟเวอร์สำหรับตำแหน่งอื่น",
+    "mistralVibeAcpBinaryLabel": "ACP แทนที่ไบนารี",
+    "mistralVibeAcpBinaryPlaceholder": "Vibe-ACP (ตรวจพบอัตโนมัติ)",
+    "mistralVibeHomeLabel": "VIBE_HOME แทนที่",
+    "mistralVibeHomePlaceholder": "~/.บรรยากาศ",
+    "mistralVibeCallSourceLabel": "ประทับตรา metadata.call_source = vibe_code (เลือกใช้)",
+    "mistralVibeCallSourceHint": "ใช้เฉพาะในโหมด HTTP เมื่อทั้งสอง MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED เปิดอยู่และ whoami รายงาน plan_type = chat",
+    "mistralVibeCallSourceFlagOffNotice": "ขณะนี้แฟล็กคุณลักษณะส่วนกลาง MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED ถูกปิดใช้งานบนอินสแตนซ์ OmniRoute นี้ ดังนั้นการแท็ก HTTP call_source จะยังคงปิดอยู่",
+    "mistralVibeImportTitle": "นำเข้า Mistral Vibe Auth",
+    "mistralVibeImportDescription": "นำเข้าคีย์ Mistral Vibe CLI จาก <envPath>$VIBE_HOME/.env</envPath> หรือวางคีย์ Vibe API จาก console.mistral.ai",
+    "mistralVibeTabAutoDetect": "1 คลิก CLI ในเครื่อง",
+    "mistralVibeTabUpload": "อัพโหลด .env",
+    "mistralVibeTabPaste": "วางคีย์ / .env",
+    "mistralVibeLocalEnvFound": "พบ MISTRAL_API_KEY ใน {envPath}",
+    "mistralVibeLocalEnvMissing": "ไม่พบ MISTRAL_API_KEY ที่ {envPath}",
+    "mistralVibeAutoImportButton": "นำเข้าจาก CLI ท้องถิ่น",
+    "mistralVibeAutoImportFailed": "นำเข้าข้อมูลรับรอง Mistral Vibe อัตโนมัติไม่สำเร็จ",
+    "mistralVibeAutoImportSuccess": "ข้อมูลประจำตัว Mistral Vibe นำเข้าจาก CLI ในเครื่อง",
+    "mistralVibeUploadLabel": "อัปโหลดไฟล์ .env",
+    "mistralVibePasteLabel": "วางเนื้อหา MISTRAL_API_KEY หรือ .env",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... หรือคีย์ดิบ",
+    "mistralVibeInvalidInput": "ไม่พบค่า MISTRAL_API_KEY ที่ถูกต้อง",
+    "mistralVibeValidKeyDetected": "ตรวจพบคีย์ Mistral Vibe ที่ถูกต้อง",
+    "mistralVibeImportFailed": "ไม่สามารถนำเข้าคีย์ Mistral Vibe",
+    "mistralVibeImportSuccess": "นำเข้าการเชื่อมต่อ Mistral Vibe สำเร็จแล้ว",
+    "mistralVibeSaving": "ประหยัด…",
+    "mistralVibeSaveConnection": "บันทึกการเชื่อมต่อ",
     "agyImportTitle": "เชื่อมต่อ Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1 คลิก CLI ในเครื่อง",
     "agyImportTabSingle": "ไฟล์ / วางโทเค็น",
@@ -7484,6 +7766,9 @@
       "ant-ling": "ลงทะเบียนและสร้าง API key ที่คอนโซล Ant Ling API (https://chat.ant-ling.com/open) จากนั้นวางที่นี่ OmniRoute จะจัดการการสนทนาไปยัง https://api.ant-ling.com/v1/chat/completions; ผู้ให้บริการเข้ากันได้กับ OpenAI และยังเปิดเผยพื้นผิวที่เข้ากันได้กับ Anthropic ด้วย",
       "api-airforce": "รับคีย์ API ของคุณจาก https://panel.api.airforce — เอนด์พอยต์ที่เข้ากันได้กับ OpenAI ที่ https://api.airforce/v1",
       "arcee-ai": "รับคีย์ API ได้ที่ arcee.ai",
+      "ashna": "สร้างคีย์ API ที่ https://app.ashna.ai (บัญชี → API) จากนั้นวางที่นี่ OmniRoute กำหนดเส้นทางการรับส่งข้อมูลการแชทไปยัง https://api.ashna.ai/v1/api/chat/completions; โฮสต์ยังพูดข้อความ Anthropic และการตอบกลับ OpenAI และแค็ตตาล็อกสด /models (~ 88 ids) ถูกค้นพบจากอัปสตรีม",
+      "gapgpt": "ซื้อคีย์ API ที่ https://gapgpt.app (หน้าร้านภาษาเปอร์เซีย คีย์ในไม่กี่นาที) จากนั้นวางที่นี่ OmniRoute กำหนดเส้นทางการรับส่งข้อมูลการแชทไปยัง https://api.gapgpt.app/v1/chat/completions; แคตตาล็อกสด ~ 129-id ถูกค้นพบจากอัปสตรีม — รีเลย์ที่โฮสต์โดยอิหร่านใช้งานได้จากอิหร่าน โดยที่การเข้าถึง OpenAI/Anthropic โดยตรงถูกบล็อก",
+      "hooshyar": "เกตเวย์ที่เข้ากันได้กับ OpenAI ที่โฮสต์โดยอิหร่าน ผู้ให้บริการออกคีย์ให้ (ไม่มีการบันทึกการลงทะเบียนบริการตนเองแบบสาธารณะในขณะที่เขียน) และโทเค็นที่ออกจะหมดอายุ ดังนั้นให้ต่ออายุเมื่อมีสายโทรกลับ 402 OmniRoute กำหนดเส้นทางการรับส่งข้อมูลการแชทไปยัง https://wqai.morvism.ir/v1/chat/completions; แค็ตตาล็อกสด 10-id จะถูกค้นพบจากอัปสตรีม",
       "azure-ai": "Foundry ใช้ส่วนติดต่อ OpenAI v1 โดยใช้ชื่อการปรับใช้เป็นโมเดล OmniRoute จะปรับ URL ทรัพยากรหลักให้เป็นมาตรฐานสำหรับเอนด์พอยต์ v1 chat และ /models",
       "azure-openai": "ใช้คีย์ API ของ Azure OpenAI URL พื้นฐานควรเป็นเอนด์พอยต์ทรัพยากรของคุณ ตัวอย่างเช่น https://my-resource.openai.azure.com",
       "bai": "คีย์ API แบบ Bearer สำหรับเกตเวย์ LLM ที่เข้ากันได้กับ OpenAI ของ b.ai (ต่างจาก TheB.AI) สร้างคีย์ที่ https://docs.b.ai จากนั้นใช้ https://api.b.ai/v1 เป็น URL พื้นฐานที่เข้ากันได้กับ OpenAI",
@@ -7671,6 +7956,7 @@
       "codex": "เชื่อมต่อ OpenAI Codex ด้วยโฟลว์ OAuth ที่มีอยู่",
       "qwen": "เชื่อมต่อ Qwen Code ด้วยโฟลว์ OAuth ที่มีอยู่",
       "github-models": "สร้าง GitHub PAT ที่มีขอบเขต 'models: read' ที่ github.com/settings/tokens",
+      "mistral-vibe": "เชื่อมต่อ Mistral Vibe CLI ผ่านการลงชื่อเข้าใช้เบราว์เซอร์ PKCE นำเข้า ~/. คีย์vibe/.env หรือวางคีย์ Vibe API",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} ยอมรับ ID โมเดลดั้งเดิมของผู้ให้บริการ นำเข้าจาก /models หรือเพิ่ม ID ที่กำหนดเองสำหรับการกำหนดเส้นทาง",
@@ -7921,7 +8207,21 @@
     "customJsonFieldInvalidJson": "ฟิลด์ {name} ต้องมี JSON ที่ถูกต้อง",
     "customJsonTemplateInvalidJson": "เทมเพลตคำขอต้องเป็น JSON ที่ถูกต้อง",
     "customJsonConfigInvalid": "การกำหนดค่า JSON แบบกำหนดเองไม่ถูกต้อง: {detail}",
-    "customJsonFieldsModeUnavailable": "เทมเพลตนี้ไม่ได้ส่งฟิลด์เริ่มต้น model และ messages โปรดแก้ไขต่อในรูปแบบ JSON ทั้งหมด"
+    "customJsonFieldsModeUnavailable": "เทมเพลตนี้ไม่ได้ส่งฟิลด์เริ่มต้น model และ messages โปรดแก้ไขต่อในรูปแบบ JSON ทั้งหมด",
+    "rosebudPanel": {
+      "title": "การสมัครสมาชิกโรสบัด",
+      "description": "อนุญาตแต่ละบัญชีหนึ่งครั้ง การสร้างภาพ เสียง หรือวิดีโอจะใช้เครดิต Rosebud ที่มีอยู่ของบัญชีนั้น",
+      "connect": "เชื่อมต่อบัญชี Rosebud",
+      "approve": "อนุมัติใน Rosebud",
+      "checkAccount": "ตรวจสอบการอนุญาตและเครดิต",
+      "reauthorize": "ให้สิทธิ์อีกครั้ง",
+      "refreshModels": "รีเฟรชโมเดล",
+      "defaultAccountName": "บัญชีโรสบัด",
+      "balanceUnavailable": "ไม่พร้อมใช้งาน",
+      "accountStatus": "{status}: {account} — {balance} เครดิต",
+      "modelsDiscovered": "ค้นพบโมเดล {count} ราคาอยู่ในเครดิต Rosebud",
+      "requestFailed": "ไม่สามารถดำเนินการตามคำขอนี้ได้ การอนุญาต Rosebud ทำงานบนเซิร์ฟเวอร์ OmniRoute และต้องมีการเข้าถึงภายในหรือ LAN"
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8442,6 +8742,7 @@
     "vercelRelayTokenHint": "โทเค็นจะถูกใช้ในระหว่างการปรับใช้เท่านั้น — ไม่มีการจัดเก็บ",
     "denoRelayTokenRequired": "จำเป็นต้องมีโทเค็น Deno Deploy",
     "denoRelayOrgDomainRequired": "จำเป็นต้องมีโดเมนขององค์กร",
+    "denoRelaySuccess": "ใช้งานรีเลย์ Deno แล้ว",
     "denoRelayDeployFailed": "Deno Deploy ล้มเหลว",
     "denoRelayTokenHint": "โทเค็นองค์กร (คำนำหน้า ddo_) จาก console.deno.com → Organization → Settings → Organization Tokens ใช้เพียงครั้งเดียวสำหรับการปรับใช้และจะไม่ถูกจัดเก็บ",
     "denoRelayOrgDomainHint": "โดเมนเริ่มต้นขององค์กร Deno Deploy ของคุณ (เช่น acme.deno.net) รีเลย์จะสามารถเข้าถึงได้ที่ https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net",
@@ -9717,6 +10018,13 @@
         "CLIENT_API": "API ไคลเอนต์",
         "PUBLIC": "สาธารณะ"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "เส้นทางแบบวนกลับเท่านั้น วางไข่กระบวนการเด็ก การเปิดเผยให้กับการรับส่งข้อมูลที่ไม่ใช่ในพื้นที่นั้นเป็นคลาส CVE ที่รู้จัก (GHSA-fhh6-4qxv-rpqj) รายการบางรายการสามารถข้ามผ่านขอบเขตการจัดการได้ (kill-switch gated)",
+        "ALWAYS_PROTECTED": "จำเป็นต้องมีการตรวจสอบสิทธิ์โดยไม่มีเงื่อนไข แม้ว่า requireLogin= false ก็ตาม ครอบคลุมการดำเนินการแบบทำลายล้าง / ไม่สามารถย้อนกลับได้ (การปิดระบบ การตั้งค่าฐานข้อมูล)",
+        "MANAGEMENT": "ระดับเริ่มต้นสำหรับตำแหน่งข้อมูลผู้ดูแลระบบ /api/* ต้องมีการตรวจสอบสิทธิ์ เว้นแต่ requireLogin= false คีย์ที่ส่งผลกระทบต่อความปลอดภัยแบบสัมผัส PATCHes จำเป็นต้องมีการตรวจสอบสิทธิ์ currentPassword อีกครั้ง",
+        "CLIENT_API": "การอนุมานที่ติดต่อกับลูกค้า APIs ยอมรับคีย์ Bearer API ; ไม่ถูกควบคุมโดยเซสชันแดชบอร์ด",
+        "PUBLIC": "เส้นทางที่ไม่ได้รับการรับรองความถูกต้อง: การตรวจสุขภาพ ทรัพย์สินสาธารณะ การเริ่มต้นใช้งาน"
+      },
       "bypass": {
         "section": "การบายพาสขอบเขตการจัดการ",
         "kill_switch": {
@@ -10129,6 +10437,11 @@
     "semanticCacheDefaultUrl": "URL เริ่มต้น",
     "semanticCacheModelDimensions": "{name} ({count, number} มิติ)",
     "semanticCacheDimensions": "จำนวนมิติ: {count, number}",
+    "semanticCacheEmbeddingDimension": "มิติการฝัง",
+    "semanticCacheEmbeddingDimensionHint": "ขนาดเวกเตอร์ที่ส่งคืนโดยโมเดลการฝังของคุณ มันจะต้องตรงกันทุกประการ การทดสอบการเชื่อมต่อจะรายงานขนาดจริง",
+    "semanticCacheDimensionEnvHint": "ลบล้างโดย OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION: รันไทม์ใช้มิติ {count, number} เปลี่ยนตัวแปรสภาพแวดล้อมเพื่อแก้ไข",
+    "semanticCacheDimensionDetected": "การใช้มิติ {count, number} ที่ตรวจพบโดยการทดสอบการเชื่อมต่อ",
+    "semanticCacheDimensionMismatch": "จุดสิ้นสุดส่งคืนมิติ {detected, number} แต่มีการกำหนด {configured, number} แล้ว ค่าที่กำหนดค่าไว้ถูกเก็บไว้ ตั้งเป็น {detected, number} เพื่อหลีกเลี่ยงการจับคู่เวกเตอร์ที่ว่างเปล่า",
     "semanticCacheMaxTokens": "จำนวนโทเค็นสูงสุด: {count, number}",
     "semanticCacheInputTypes": "ข้อมูลนำเข้า: {types}",
     "semanticCacheHideAdvanced": "ซ่อนการตั้งค่าปลายทางขั้นสูง",
@@ -10719,6 +11032,8 @@
     "installing": "กำลังติดตั้ง…",
     "autoStart": "เริ่มอัตโนมัติ",
     "autoStartDescription": "เปิดใช้งาน {name} โดยอัตโนมัติเมื่อ OmniRoute เริ่มทำงาน",
+    "autoRestartAdopted": "กระบวนการที่นำมาใช้รีสตาร์ทอัตโนมัติ",
+    "autoRestartAdoptedDescription": "หากพบว่าบริการนี้ทำงานอยู่แล้ว (นำมาใช้แทนการเริ่มต้นใหม่) ให้ปิดและรีสตาร์ทโดยอัตโนมัติเพื่อให้สามารถบันทึกบันทึกได้ ปิดโดยค่าเริ่มต้น",
     "apiKey": "คีย์ API",
     "apiKeyDescription": "คีย์ที่ OmniRoute ใช้เพื่อตรวจสอบสิทธิ์กับ {name}",
     "keyRotated": "ผลัดเปลี่ยนคีย์แล้ว — เริ่มต้น {name} ใหม่เพื่อใช้คีย์ใหม่",
@@ -11413,6 +11728,7 @@
     "editCutoffs": "แก้ไขจุดตัด",
     "forceRefresh": "รีเฟรชเลย",
     "resetCreditsLabel": "เครดิตรีเซ็ต",
+    "resetCreditsAwaitingRefresh": "รอการรีเฟรช",
     "redeemResetCredit": "แลกรับการรีเซ็ต",
     "manageResetCredits": "ดูเครดิต",
     "viewResetCredits": "ดูเครดิตรีเซ็ต",
@@ -12333,8 +12649,10 @@
     "privacyDataApiKeysDesc": "เข้ารหัสและจัดเก็บไว้ในเครื่องเพื่อตรวจสอบสิทธิ์กับผู้ให้บริการ AI",
     "privacyDataUsageLogsDesc": "จำนวนคำขอ การใช้โทเค็น ชื่อโมเดล การประทับเวลา และเวลาตอบสนอง",
     "privacyDataApplicationSettingsDesc": "การตั้งค่าธีม กลยุทธ์การกำหนดเส้นทาง และการกำหนดค่าคอมโบ",
+    "privacyDataRadarStar": "<strong>ปลดล็อคดาวเรดาร์</strong> เฉพาะในกรณีที่คุณปลดล็อค: ชื่อผู้ใช้ GitHub ของคุณ บัตรผ่าน และการอนุญาต GitHub ดังนั้น OmniRoute สามารถต่ออายุบัตรผ่านได้ประมาณ 7 วันก่อนหมดอายุโดยไม่ต้องถามคุณอีกครั้ง บัตรผ่านและการอนุญาตได้รับการเข้ารหัสในลักษณะเดียวกับข้อมูลประจำตัวของผู้ให้บริการ",
     "privacySection3Title": "3. ไม่มีการวัดและส่งข้อมูลทางไกล",
     "privacySection3Text": "OmniRoute ไม่รวบรวมการวัดและส่งข้อมูลทางไกล การวิเคราะห์ หรือรายงานข้อขัดข้อง ไม่มีการส่งข้อมูลถึงเราหรือบุคคลที่สาม รูปแบบการใช้งาน การเรียก API และการกำหนดค่าของคุณยังคงเป็นส่วนตัวโดยสมบูรณ์",
+    "privacyRadarStarSent": "<strong>ปลดล็อคดาวเรดาร์ (เฉพาะในกรณีที่คุณเลือกที่จะปลดล็อค)</strong> Radar อาจขอดาว GitHub บนที่เก็บ OmniRoute ก่อนที่จะส่งฟีดสด หากคุณเลือกที่จะปลดล็อค OmniRoute จะขอให้คุณอนุญาตบน github.com ไม่มีการร้องขอการอนุญาตเพิ่มเติม (ไม่มีขอบเขต OAuth ) ดังนั้นการอนุญาตจะให้สิทธิ์การเข้าถึงแบบอ่านข้อมูลสาธารณะเท่านั้น OmniRoute จะส่งการอนุญาตนั้นไปที่radar.omniroute.onlineหนึ่งครั้งเพื่อตรวจสอบดาวของคุณ เซิร์ฟเวอร์ของเราใช้เพื่อถาม GitHub สำหรับบัญชีของคุณ ID ชื่อผู้ใช้ของคุณ และคุณติดดาวพื้นที่เก็บข้อมูลหรือไม่ จากนั้นจะทิ้งไป: ซอฟต์แวร์ของเราจะไม่จัดเก็บหรือบันทึกข้อมูลดังกล่าว หากคุณติดดาว เซิร์ฟเวอร์ของเราจะส่งคืนบัตรผ่านที่ลงนามซึ่งประกอบด้วยบัญชี GitHub ID และชื่อผู้ใช้ พื้นที่เก็บข้อมูล และเวลาที่ออกและหมดอายุ บัตรผ่านมีอายุ 30 วัน เซิร์ฟเวอร์ของเราไม่เก็บสำเนาไว้ OmniRoute ของคุณส่งรหัสผ่านในส่วนหัวของคำขอพร้อมกับคำขอฟีด Radar แต่ละรายการ และซอฟต์แวร์ของเราจะไม่บันทึกข้อมูลดังกล่าว ผู้ให้บริการโฮสติ้งของเรา Vercel เก็บบันทึกคำขอมาตรฐาน (วิธีการร้องขอ เส้นทาง พารามิเตอร์การสืบค้น รหัสสถานะ เวลา ตัวแทนผู้ใช้ และภูมิภาค) สูงสุด 1 วัน ทั้งการอนุญาตและการส่งผ่านไม่ได้เป็นส่วนหนึ่งของบันทึกเหล่านั้น Vercel อาจประมวลผลที่อยู่ IP ของคุณเพื่อส่งมอบและปกป้องบริการภายใต้นโยบายความเป็นส่วนตัวของตนเอง GitHub ประมวลผลการอนุญาตภายใต้คำชี้แจงความเป็นส่วนตัวของตนเอง",
     "privacySection4Title": "4. ผู้ให้บริการ AI บุคคลที่สาม",
     "privacySection4Text": "เมื่อคุณทำการเรียก API ผ่าน OmniRoute คำขอของคุณจะถูกส่งต่อไปยังผู้ให้บริการ AI ที่คุณกำหนดค่าไว้ (เช่น OpenAI, Anthropic, Google) ผู้ให้บริการเหล่านี้มีนโยบายความเป็นส่วนตัวของตนเองที่ควบคุมวิธีจัดการข้อมูลของคุณ โปรดตรวจสอบ:",
     "privacyOpenAiPolicy": "นโยบายความเป็นส่วนตัวของ OpenAI",
@@ -12347,6 +12665,7 @@
     "privacySection7Title": "7. สิทธิ์ของคุณ",
     "privacySection7TextStart": "เนื่องจากข้อมูลทั้งหมดถูกจัดเก็บไว้ในเครื่อง คุณจึงสามารถควบคุมได้อย่างเต็มที่ คุณสามารถลบข้อมูลของคุณได้ตลอดเวลาโดยการลบ",
     "privacySection7TextEnd": "ไดเร็กทอรีหรือใช้คุณสมบัติการสำรองและกู้คืนฐานข้อมูลในแดชบอร์ด",
+    "privacyRadarStarForget": "การปิด Radar หรือเรียกใช้ <code>เรดาร์ดาวรอบทิศทาง --forget</code> จะลบชื่อผู้ใช้ บัตรผ่าน และการอนุญาต GitHub ออกจากเครื่องของคุณ หากต้องการเพิกถอนการอนุญาตบน GitHub ให้ลบออกในการตั้งค่า GitHub ของคุณภายใต้แอปพลิเคชัน",
     "termsSection1Title": "1. ภาพรวม",
     "termsSection1Text": "OmniRoute เป็นเราเตอร์พร็อกซี AI API ตัวแรกในเครื่องที่ทำงานบนเครื่องของคุณทั้งหมด โดยกำหนดเส้นทางคำขอไปยังผู้ให้บริการ AI หลายรายด้วยการปรับสมดุลโหลด การเฟลโอเวอร์ และการติดตามการใช้งาน",
     "termsSection2Title": "2. ความรับผิดชอบของผู้ใช้",
@@ -12739,6 +13058,7 @@
     "errorClearSavedProxy": "ไม่สามารถล้างพร็อกซีที่บันทึกไว้",
     "errorSaveProxy": "ไม่สามารถบันทึกการกำหนดค่าพร็อกซี",
     "errorClearProxy": "ล้างการกำหนดค่าพร็อกซีไม่สำเร็จ",
+    "errorRedactedCredentials": "ชื่อผู้ใช้และรหัสผ่านที่บันทึกไว้จะถูกซ่อนไว้ ป้อนอีกครั้งเพื่อทดสอบหรือบันทึกพร็อกซีนี้ที่นี่",
     "errorSocks5Hidden": "SOCKS5 ได้รับการกำหนดค่าแต่ถูกซ่อนไว้ เนื่องจาก NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false"
   },
   "oauthModal": {
@@ -12849,7 +13169,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "รีเฟรชโทเค็น",
     "antigravityRefreshTokenDescription": "วางโทเค็นการรีเฟรช OAuth Google ของคุณสำหรับ AntigravityOmniRoute ตรวจสอบและแลกเปลี่ยนก่อนบันทึก",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "วางคีย์ Mistral Vibe API ของคุณ (จาก console.mistral.ai → Code → Vibe CLI หรือ MISTRAL_API_KEY ใน ~/.vibe/.env) OmniRoute ตรวจสอบกับจุดสิ้นสุด whoami ของ Mistral ก่อนที่จะบันทึก",
+    "mistralVibeTokenPlaceholder": "วาง MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "เชื่อมต่อเคอร์เซอร์ IDE",
@@ -13156,6 +13478,10 @@
     "thinking": "การคิด",
     "effort": "ความพยายาม",
     "effortDefault": "ค่าเริ่มต้น",
+    "persistentMode": "โหมดถาวร (24 ชม.)",
+    "persistentModeHint": "ขยายการให้เหตุผลแบบอิสระสูงสุด 24 ชั่วโมง ปิดใช้งานความพยายามคงที่และเพิ่มการใช้งาน",
+    "persistentModeStatus": "ถาวร: {status}",
+    "persistentModeCancel": "ยกเลิกงาน",
     "seedPlaceholder": "สุ่ม (เว้นว่างไว้)",
     "presetsLabel": "ค่าที่ตั้งไว้ล่วงหน้า",
     "loadPreset": "โหลดค่าที่ตั้งไว้ล่วงหน้า",
@@ -15754,6 +16080,10 @@
         "label": "การจำแนกบัญชี Antigravity",
         "description": "สงวนบัญชี Antigravity ที่เลือกไว้สำหรับการสตรีมมิ่งของคำขอนั้น เพื่อให้การลองใหม่พร้อมกันหรือการส่งต่อข้อมูลประจำตัวไม่สามารถเลือกบัญชีที่ผูกกับสตรีมที่ดำเนินการอยู่แล้วได้ การสงวนนี้มีขอบเขตเป็น (การเชื่อมต่อ, โมเดลต้นทางที่เรียกได้) ทำให้บัญชีเดียวสามารถรองรับโมเดลที่แตกต่างกันสองตัวพร้อมกันได้ เมื่อทุกบัญชีที่มีคุณสมบัติถูกสงวนไว้สำหรับโมเดลนั้น คำขอจะคืนค่า 503 POOL_BUSY เป็นโครงสร้างพร้อม Retry-After ที่จำกัด แทนที่จะแย่งใช้บัญชีที่ไม่ว่างปิดไว้โดยค่าเริ่มต้น: การเลือกบัญชีจะเหมือนเดิม และไม่มีการสงวนสิทธิใด ๆ"
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "คำแนะนำโควต้าครอบครัวต้านแรงโน้มถ่วง",
+        "description": "จำกัดการยกเว้นบัญชี Antigravity อัตโนมัติตามโควต้าของโมเดลที่ร้องขอ เซสชั่นครอบครัวและยอดรวมรายสัปดาห์กลายเป็นคำแนะนำ และการตอบกลับขั้นต้น 429 รายการยังคงกระตุ้นให้คูลดาวน์เกิดขึ้น ปิดโดยค่าเริ่มต้น เมื่อปิดใช้งาน หน้าต่างครอบครัวที่หมดลงสามารถยกเว้นบัญชีได้"
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "ตัดตอน Combo เก่าอัตโนมัติ",
         "description": "หลังจากซิงค์โมเดลสำเร็จกับแคตาล็อกสดที่เป็นอำนาจ ให้ลบขั้นตอน combo ที่ตรึงไว้กับโมเดลที่แคตาล็อกไม่มีรายชื่ออีกต่อไป พร้อมบันทึกการตรวจสอบหนึ่งรายการต่อขั้นตอนที่ลบ ไม่ตัดขั้นตอนเมื่อซิงค์ล้มเหลว ระดับต่ำ หรือเฉพาะโมเดลฟรี และไม่ล้าง combo ให้ว่างเปล่า ปิดไว้โดยค่าเริ่มต้น: ขั้นตอนเก่าจะถูกติดธงเท่านั้น"
@@ -15790,6 +16120,10 @@
         "label": "การปรับปรุงกระจก Catalog",
         "description": "ปรับปรุงการค้นพบและกระจก functional-gateway สำหรับ claude/ บน /v1/models ปิดใช้งานโดยค่าเริ่มต้น: ขั้นตอนกระจกทั้งสองจะทำงานเหมือนเดิม ถ้าเปิด: การค้นพบกระจกสำหรับ claude/ จะครอบคลุมตัวเลือกความพยายามในการให้เหตุผลที่กำหนดรายการ (-low/-medium/-high/-xhigh) ข้าม id auto/* ในตัวที่เส้นทางคำขอไม่สามารถสร้างได้ และข้าม alias ที่ถูกรายการไว้แล้ว กระจก functional-gateway จะข้ามการรวมกันและ id ที่สร้างโดย OmniRoute (claude/, no-think/) รับเจ้าของจาก owned_by ห้ามใช้เจ้าของเป็น gateway ของตัวเอง ข้าม gateway ที่ถูกปิดใช้งานใน blockedProviders และโมเดลที่อยู่ภายนอก catalog ที่มีอยู่ของ gateway"
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 แฟลชบังคับการคิดแบบปรับตัว",
+        "description": "สำหรับคำขอ MiniMax-M3.1-Flash ให้บังคับใช้การคิดแบบปรับเปลี่ยนได้เท่านั้นของโมเดล: ปล่อย thinking.type \"disabled\" เพื่อให้ใช้ค่าเริ่มต้นแบบปรับได้ของโมเดล เขียนใหม่ \"enabled\" เป็น \"adaptive\" ละทิ้ง Budget_tokens และ max_tokens จากการคิด และเพิ่มเหตุผล_ความพยายามไม่มี ปิดหรือน้อยที่สุดไปต่ำ จากนั้นคำขอจะสร้างเหตุผลแม้ว่าไคลเอ็นต์จะไม่ขอก็ตาม ซึ่งจะเพิ่มโทเค็นเอาต์พุต เวลาแฝง และต้นทุน ปิดโดยค่าเริ่มต้น: คำขอไปถึง MiniMax ด้วยความคิดและเหตุผล_ความพยายามที่ลูกค้าส่งมา (ค่าพิเศษยังคงถูกบีบให้สูงสุดด้วยวิธีใดวิธีหนึ่ง)"
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "สุขภาพพร็อกซี: การปฏิเสธรีเซ็ตสายความล้มเหลว",
         "description": "ในการตรวจสอบสุขภาพพร็อกซี ให้การตรวจเป้าหมายที่ถูกระบุว่าปฏิเสธ (401/403/429: พร็อกซีส่งต่อแล้ว แต่ปลายทางปฏิเสธ IP ประสานงานนี้ออก) รีเซ็ตสายความล้มเหลวต่อเนื่องของพร็อกซี เหมือนกับการตรวจที่ให้บริการ ปิดใช้งานโดยค่าเริ่มต้น: การปฏิเสธจะเป็นกลางและไม่มีการเปลี่ยนแปลงสายความล้มเหลว (#10654) ค่า 5xx จะยังคงไม่แน่ใจไม่ว่าจะเปิดหรือปิด และการปฏิเสธจะไม่ลบ ปิดใช้งาน หรือเปิดใช้งานพร็อกซีใหม่"
@@ -15822,9 +16156,45 @@
         "label": "Auto-Combo: Keyless Transport Gate",
         "description": "กักกัน provider แบบ keyless (ไม่มี auth) ที่ transport ต้องใช้ browser บนเครื่อง (browserBacked) หรือ CLI ที่ติดตั้งบนเครื่อง (isLocalCli) ออกจาก candidate pool ของ auto/* เพื่อไม่ให้สมาชิกที่ค้างไว้ทำให้คำขอ auto ค้างจนถึง timeout ต่อเป้าหมาย (#17036) ปิดไว้ตามค่าเริ่มต้น: ทุก provider แบบ no-auth ที่มี emulated tool calling จะอยู่ใน pool เหมือนเดิม คำเรียก '<alias>'/'<model>' โดยตรงทำงานได้ไม่ว่าจะเปิดหรือปิด"
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "เก็บการล็อกการรีเซ็ตอัปสตรีมไว้หลังจากสำเร็จ",
+        "description": "ในการตอบกลับแชทที่ประสบความสำเร็จ ให้คงการล็อกโมเดลที่มีคูลดาวน์เป็นการรีเซ็ตอัปสตรีมที่ได้รับการยืนยัน (ลองใหม่ภายหลัง X-RateLimit-Reset หรือ RetryInfo) จนกว่าจะมีการประกาศทันที และปล่อยให้โพรบทดสอบสดภายในล้างว่าไม่มีการล็อกหรือทำเครื่องหมายโควต้าว่าดี ปิดโดยค่าเริ่มต้น: ทุกความสำเร็จจะล้างการล็อกโมเดลและทำเครื่องหมายโควต้าให้มีประสิทธิภาพเหมือนเมื่อก่อน"
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "คำตอบ: ความล้มเหลวทำให้จุดจบนั้นสิ้นสุดลงด้วยเหตุผลที่ล้มเลิก",
+        "description": "สิ้นสุดสตรีมการตอบกลับด้วย response.failed (502 upstream_aborted) เมื่อการเทิร์นอัปสตรีมจบลงด้วยเหตุผลที่ยกเลิกการเสร็จสิ้น เช่น Gemini FINISH_REASON_UNSPECIFIED หรือ OTHER แทนที่จะเป็น response.completed ด้วยข้อความบางส่วน (#22154) ลูกค้าอาจลองเลี้ยวเหล่านั้นอีกครั้ง ปิดตามค่าเริ่มต้น: การเลี้ยวดังกล่าวยังคงสิ้นสุดโดยเสร็จสมบูรณ์เหมือนเมื่อก่อน"
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex App Server การรีเซ็ตจะปล่อยคูลดาวน์",
+        "description": "ปล่อยให้การแลกเครดิตการรีเซ็ตเซิร์ฟเวอร์ Codex App ที่ได้รับการยืนยันล้างคูลดาวน์โควต้า Codex ในเครื่องของการเชื่อมต่อและการล็อคโมเดลตระกูลโควต้าก่อนกำหนด เมื่อการอ่านใหม่จาก daemon เดียวกันและบัญชีแจ้งว่าการใช้งานปกติได้รับอนุญาตอีกครั้ง ปิด: การแสดงการใช้งานและการแลกรางวัลยังคงทำงานอยู่ และคูลดาวน์จะหมดไปเอง"
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "การผูกเครื่องมือที่เข้มงวดของ Gemini Web",
+        "description": "ยอมรับการเรียกเครื่องมือ Gemini Web เป็นซองจดหมายเครื่องมือในบรรทัดของตัวเอง บล็อกโค้ดภายนอก การผูกเทิร์นปัจจุบัน การตั้งชื่อเครื่องมือที่ร้องขอ และอาร์กิวเมนต์ที่ส่งผ่าน JSON Schema ที่ประกาศของเครื่องมือ สิ่งอื่นใดจะถูกส่งกลับเป็นข้อความธรรมดา ปิด: ใช้ parser การเรียกเครื่องมือก่อนหน้านี้ การแก้ไขรหัสการโทรและข้อความมีผลใช้อย่างใดอย่างหนึ่ง"
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: ล้มเหลวในการตอบกลับก่อนเฟรมสุดท้าย",
+        "description": "ถือว่าการตอบกลับ SYNTX ที่สิ้นสุดก่อนเฟรม use_final หรือ [DONE] เป็นการอ่านอัปสตรีมที่ล้มเหลว: คำขอที่ไม่ใช่สตรีมตอบกลับ 502 และข้อผิดพลาดคำขอสตรีม ดังนั้นการเชื่อมต่อที่หลุดสามารถลองอีกครั้งหรือตกไปที่เป้าหมายคอมโบถัดไป (#22162) ปิดตามค่าเริ่มต้น: การตอบกลับแบบตัดจะถูกส่งกลับเป็นคำตอบที่เสร็จสิ้นเหมือนเมื่อก่อน"
+      },
+      "TERMINAL_REASONING_RECOVERY_ENABLED": {
+        "label": "การกู้คืนข้อมูลสรุปการใช้เหตุผลเทอร์มินัล",
+        "description": "สรุปการให้เหตุผลของสตรีมที่ปรากฏขึ้นครั้งแรกในการตอบกลับเทอร์มินัล สแนปช็อตที่เสร็จสมบูรณ์ของสตรีม OpenAI Responses และบนไคลเอ็นต์ในรูปแบบ Claude จะเก็บการให้เหตุผลที่มาถึงในขณะที่การเรียกใช้เครื่องมือเปิดอยู่จนกว่าบล็อกเครื่องมือเหล่านั้นจะปิดลง ปิดโดยค่าเริ่มต้น: การให้เหตุผลจะเห็นเฉพาะในการตอบสนองเท่านั้น การดำเนินการที่เสร็จสมบูรณ์จะไม่ได้รับการสตรีม และลูกค้าของ Claude จะคิดเดลต้าเมื่อพวกเขามาถึง"
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "ส่วนหัวของบัญชี Anthropic ในข้อความที่ไม่ได้สตรีม",
+        "description": "นอกจากนี้ ส่งต่อส่วนหัว upstream anthropic-ratelimit-* และ anthropic-organization-id บนการตอบกลับที่ไม่ใช่การสตรีม /v1/messages ภายใต้นโยบายต่อคีย์เดียวกันกับการสตรีม (การส่งต่อ อัตโนมัติ หรือแถบ) ปิดโดยค่าเริ่มต้น: การตอบกลับที่ไม่ใช่การสตรีมจะไม่มีส่วนหัวบัญชี Anthropic แบบอัปสตรีมเหมือนเมื่อก่อน"
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "การรีเฟรชโควต้าคีย์ API และการสืบทอดเกณฑ์ Kimi",
+        "description": "รีเฟรชโควต้าในพื้นหลังสำหรับการเชื่อมต่อคีย์ API ที่ผู้ให้บริการรายงานโควต้า เช่น kimi-coding-apikey แทนที่จะปล่อยออกจากแคชโควต้า และปล่อยให้ kimi-coding-apikey สืบทอดขีดจำกัดโควต้า kimi-coding ต่อหน้าต่าง (เกณฑ์ของตัวเองชนะ) ปิดโดยค่าเริ่มต้น: รีเฟรชเฉพาะการเชื่อมต่อ OAuth และ kimi-coding-apikey ใช้เฉพาะเกณฑ์ของตัวเองเท่านั้น"
+      },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: การแสดงเหตุผลแบบอินไลน์ซ้ำ",
         "description": "สำหรับโมเดลการคิดของ codebuddy-cn (ตระกูล DeepSeek-V4 / Kimi-K2 ซึ่งต้องการการแสดงผลเหตุผลซ้ำ) ให้แสดง reasoning_content ของผู้ช่วยที่ส่งซ้ำของแต่ละครั้งเป็นบล็อก '<thought>' ที่มองเห็นได้ในส่วนต้นของเนื้อหาข้อความ เพื่อให้การตั้งค่านี้รอดพ้นจากการดำเนินการของ gateway ที่ตัดช่อง reasoning_content ออกไป (#13632) ปิดไว้เป็นค่าเริ่มต้น: การทำงานของ codebuddy-cn จะถูกส่งโดยไม่มีการเปลี่ยนแปลง และจะเก็บรักษาช่อง reasoning_content เอาไว้เสมอ"
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Anthropic Transport: เครื่องหมายแคชพร้อมท์",
+        "description": "เพิ่มเครื่องหมายแคชพร้อมท์ (cache_control ชั่วคราว 5 นาที ไม่มีช่อง ttl) ไปยังคำขอที่ส่งไปยังจุดสิ้นสุด Z.ai Anthropic ของผู้ให้บริการ glm: บล็อกระบบสุดท้าย เครื่องมือสุดท้าย การเทิร์นของผู้ใช้คนที่สองถึงคนสุดท้าย และเทิร์นผู้ช่วยคนสุดท้าย สูงสุดสี่ครั้ง ZCode ส่งเครื่องหมายประเภทเดียวกันไปยังจุดสิ้นสุดนั้น ปิดโดยค่าเริ่มต้น: เครื่องหมายทุกอันจะถูกลบออกจากคำขอ glm Anthropic เหมือนเมื่อก่อน อัตราการเข้าถึงแคชที่ Z.ai ยังไม่ได้รับการยืนยัน"
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "การหยุดเพื่อความปลอดภัยของผู้ให้บริการ: จุดสิ้นสุด",
@@ -15857,8 +16227,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "รีเฟรชพื้นหลังแคตตาล็อกรูปภาพ AI Horde",
         "description": "แสดงรายการโมเดลรูปภาพ AI Horde จากสแน็ปช็อตที่สำเร็จครั้งล่าสุดในขณะที่แคตตาล็อกรีเฟรชในเบื้องหลัง โมเดลรูปภาพ AI Horde จะไม่อยู่ในรายการจนกว่าการรีเฟรชครั้งแรกจะสำเร็จ ปิดโดยค่าเริ่มต้น"
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "ต้านแรงโน้มถ่วง CLI: ไป crypto/tls HTTP/1.1 ขนส่ง",
+        "description": "กำหนดเส้นทางคำขอต้านแรงโน้มถ่วง CLI ขาออกผ่านตัวเลือก Go HTTP/1.1 sidecar รถเทียมข้างรถจักรยานยนต์จะต้องพร้อมใช้งานเมื่อสตาร์ทรถ การดึงข้อมูลแบบมาตรฐานจะใช้เมื่อรถเทียมข้างรถจักรยานยนต์ไม่พร้อมใช้งานหรือการลองใหม่อีกครั้งอย่างปลอดภัย ปิดโดยค่าเริ่มต้น"
       }
-    }
+    },
+    "envOnlyHint": "อ่านจากสภาพแวดล้อมการปรับใช้ แดชบอร์ดไม่สามารถเปลี่ยนแปลงได้"
   },
   "combo": {
     "sort": {
@@ -17089,7 +17464,9 @@
     "headersAfter": "ส่วนหัวหลัง",
     "firstChunkAfter": "ชิ้นแรกหลัง",
     "servedBy": "ให้บริการโดย",
-    "correlationId": "รหัสการเชื่อมโยง"
+    "correlationId": "รหัสการเชื่อมโยง",
+    "attemptNumber": "พยายาม",
+    "attemptIssue": "{issue, select, served {เสิร์ฟ} abandoned {ถูกทอดทิ้ง} other {—}}"
   },
   "requestTimeline": {
     "title": "ไทม์ไลน์คำขอ",

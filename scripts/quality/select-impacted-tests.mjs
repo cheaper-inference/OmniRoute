@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
+import { realpathSync } from "node:fs";
 import { defaultTestImpactMapPath, readTestImpactMap } from "./build-test-impact-map.mjs";
 import { loadTreeReaders, treeReaderTestsFor } from "./lib/treeReaderEdges.mjs";
 
@@ -91,7 +92,7 @@ function changedFiles() {
     .filter(Boolean);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   const treeReaders = loadTreeReaders(ROOT);
   const mapPath = defaultTestImpactMapPath(ROOT);
   let map;

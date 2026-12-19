@@ -361,6 +361,82 @@ function getValueAtPath(payload: unknown, pathValue: string) {
   return cursor;
 }
 
+// A rule param segment that is exactly `*` addresses every element of the array at that point,
+// e.g. `input.*.encrypted_content`. It is a wildcard only where the payload holds an array: on a
+// plain object it is still an ordinary key, so a field literally named `*` keeps working. `when`
+// conditions read one value and do not expand it.
+const ARRAY_WILDCARD_SEGMENT = "*";
+
+type PathBranch = { segments: string[]; cursor: unknown };
+
+/**
+ * The concrete paths a rule param addresses in `payload`, in index order. A path without a `*`
+ * segment is returned unchanged. A `*` that meets an array yields one path per element; when more
+ * segments follow, elements that are not objects or arrays are skipped, because nothing inside a
+ * scalar can be addressed. A `*` that meets a missing value or a scalar yields nothing, so a write
+ * through it never creates the array.
+ */
+function resolveRulePaths(payload: unknown, pathValue: string): string[] {
+  const segments = getPathSegments(pathValue);
+  if (!segments.includes(ARRAY_WILDCARD_SEGMENT)) return [pathValue];
+
+  let branches: PathBranch[] = [{ segments: [], cursor: payload }];
+  segments.forEach((segment, position) => {
+    const hasMoreSegments = position < segments.length - 1;
+    const next: PathBranch[] = [];
+    for (const branch of branches) {
+      const { cursor } = branch;
+      if (segment === ARRAY_WILDCARD_SEGMENT && Array.isArray(cursor)) {
+        cursor.forEach((element, index) => {
+          if (hasMoreSegments && (element === null || typeof element !== "object")) return;
+          next.push({ segments: [...branch.segments, String(index)], cursor: element });
+        });
+        continue;
+      }
+      if (segment === ARRAY_WILDCARD_SEGMENT && (cursor === null || typeof cursor !== "object")) {
+        continue;
+      }
+      next.push({
+        segments: [...branch.segments, segment],
+        cursor: getValueAtPath(cursor, segment),
+      });
+    }
+    branches = next;
+  });
+
+  // Segments come from splitting on "." and are already trimmed, so the join is exact.
+  return branches.map((branch) => branch.segments.join("."));
+}
+
+/** Writes `value` at every path the param addresses that is still missing. True if any written. */
+function setMissingValues(payload: JsonRecord, pathValue: string, value: unknown) {
+  let wrote = false;
+  for (const target of resolveRulePaths(payload, pathValue)) {
+    if (getValueAtPath(payload, target) !== undefined) continue;
+    if (setValueAtPath(payload, target, value)) wrote = true;
+  }
+  return wrote;
+}
+
+/** Writes `value` at every path the param addresses. True if any written. */
+function setValues(payload: JsonRecord, pathValue: string, value: unknown) {
+  let wrote = false;
+  for (const target of resolveRulePaths(payload, pathValue)) {
+    if (setValueAtPath(payload, target, value)) wrote = true;
+  }
+  return wrote;
+}
+
+/** Removes every path the param addresses. True if anything was removed. */
+function unsetValues(payload: JsonRecord, pathValue: string) {
+  let removed = false;
+  // Last first: removing an array element shifts the elements after it, never those before.
+  for (const target of resolveRulePaths(payload, pathValue).reverse()) {
+    if (unsetValueAtPath(payload, target)) removed = true;
+  }
+  return removed;
+}
+
 // The leaf segment names that carry the Gemini 3.x string thinking level
 // (both camelCase and snake_case spellings). We match ONLY the level, not the
 // `thinkingConfig` container: a rule that writes the whole container object, or
@@ -402,10 +478,10 @@ function dropDeprecatedThinkingBudget(payload: JsonRecord): void {
   }
 }
 
-function setValueAtPath(payload: JsonRecord, pathValue: string, value: unknown) {
-  if (hasUnsafePathSegment(pathValue)) return;
+function setValueAtPath(payload: JsonRecord, pathValue: string, value: unknown): boolean {
+  if (hasUnsafePathSegment(pathValue)) return false;
   const segments = getPathSegments(pathValue);
-  if (segments.length === 0) return;
+  if (segments.length === 0) return false;
 
   let cursor: unknown = payload;
   for (let index = 0; index < segments.length - 1; index++) {
@@ -415,7 +491,7 @@ function setValueAtPath(payload: JsonRecord, pathValue: string, value: unknown) 
 
     if (Array.isArray(cursor)) {
       const arrayIndex = Number(segment);
-      if (!Number.isInteger(arrayIndex)) return;
+      if (!Number.isInteger(arrayIndex)) return false;
       if (cursor[arrayIndex] == null || typeof cursor[arrayIndex] !== "object") {
         cursor[arrayIndex] = nextIsIndex ? [] : {};
       }
@@ -423,7 +499,7 @@ function setValueAtPath(payload: JsonRecord, pathValue: string, value: unknown) 
       continue;
     }
 
-    if (!cursor || typeof cursor !== "object") return;
+    if (!cursor || typeof cursor !== "object") return false;
 
     const recordCursor = cursor as JsonRecord;
     if (
@@ -441,13 +517,14 @@ function setValueAtPath(payload: JsonRecord, pathValue: string, value: unknown) 
   const lastSegment = segments.at(-1)!;
   if (Array.isArray(cursor)) {
     const arrayIndex = Number(lastSegment);
-    if (!Number.isInteger(arrayIndex)) return;
+    if (!Number.isInteger(arrayIndex)) return false;
     cursor[arrayIndex] = cloneValue(value);
-    return;
+    return true;
   }
 
-  if (!cursor || typeof cursor !== "object") return;
+  if (!cursor || typeof cursor !== "object") return false;
   (cursor as JsonRecord)[lastSegment] = cloneValue(value);
+  return true;
 }
 
 function unsetValueAtPath(payload: JsonRecord, pathValue: string) {
@@ -558,8 +635,7 @@ export function applyPayloadRules(
   for (const rule of rules.default) {
     if (!ruleApplies(rule, model, protocols, normalizedPayload)) continue;
     for (const [pathValue, rawValue] of Object.entries(rule.params)) {
-      if (getValueAtPath(normalizedPayload, pathValue) !== undefined) continue;
-      setValueAtPath(normalizedPayload, pathValue, rawValue);
+      if (!setMissingValues(normalizedPayload, pathValue, rawValue)) continue;
       applied.push({ type: "default", path: pathValue, value: cloneValue(rawValue) });
       // Gemini 3.x: a rule-injected thinking level supersedes the deprecated
       // numeric thinkingBudget (see isThinkingLevelWrite).
@@ -572,9 +648,8 @@ export function applyPayloadRules(
   for (const rule of rules.defaultRaw) {
     if (!ruleApplies(rule, model, protocols, normalizedPayload)) continue;
     for (const [pathValue, rawValue] of Object.entries(rule.params)) {
-      if (getValueAtPath(normalizedPayload, pathValue) !== undefined) continue;
       const parsedValue = parseDefaultRawValue(rawValue);
-      setValueAtPath(normalizedPayload, pathValue, parsedValue);
+      if (!setMissingValues(normalizedPayload, pathValue, parsedValue)) continue;
       applied.push({ type: "default-raw", path: pathValue, value: cloneValue(parsedValue) });
       if (isThinkingLevelWrite(pathValue, parsedValue)) {
         dropDeprecatedThinkingBudget(normalizedPayload);
@@ -585,7 +660,7 @@ export function applyPayloadRules(
   for (const rule of rules.override) {
     if (!ruleApplies(rule, model, protocols, normalizedPayload)) continue;
     for (const [pathValue, rawValue] of Object.entries(rule.params)) {
-      setValueAtPath(normalizedPayload, pathValue, rawValue);
+      if (!setValues(normalizedPayload, pathValue, rawValue)) continue;
       applied.push({ type: "override", path: pathValue, value: cloneValue(rawValue) });
       if (isThinkingLevelWrite(pathValue, rawValue)) {
         dropDeprecatedThinkingBudget(normalizedPayload);
@@ -596,7 +671,7 @@ export function applyPayloadRules(
   for (const rule of rules.filter) {
     if (!ruleApplies(rule, model, protocols, normalizedPayload)) continue;
     for (const pathValue of rule.params) {
-      if (!unsetValueAtPath(normalizedPayload, pathValue)) continue;
+      if (!unsetValues(normalizedPayload, pathValue)) continue;
       applied.push({ type: "filter", path: pathValue });
     }
   }

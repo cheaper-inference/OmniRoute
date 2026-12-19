@@ -40,6 +40,139 @@
     "error": "ਖਾਤੇ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੇ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰਨ ਲਈ ਐਡੀਟਰ ਮੁੜ ਖੋਲ੍ਹੋ।",
     "missing": "ਨਾ-ਉਪਲਬਧ ਖਾਤਾ ({id})"
   },
+  "budgetRules": {
+    "tabGroups": "ਸਮੂਹ ਨਿਯਮ",
+    "tabPeople": "ਲੋਕ",
+    "loading": "ਲੋਡ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ...",
+    "retry": "ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
+    "cancel": "ਰੱਦ ਕਰੋ",
+    "save": "ਸੇਵ ਕਰੋ",
+    "close": "ਬੰਦ ਕਰੋ",
+    "errorfailed": "ਕੁਝ ਗਲਤ ਹੋ ਗਿਆ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+    "errorunauthorized": "ਤੁਹਾਡੇ ਸੈਸ਼ਨ ਦੀ ਮਿਆਦ ਪੁੱਗ ਗਈ ਹੈ। ਦੁਬਾਰਾ ਸਾਈਨ ਇਨ ਕਰੋ।",
+    "errorforbidden": "ਤੁਹਾਨੂੰ ਅਜਿਹਾ ਕਰਨ ਦੀ ਇਜਾਜ਼ਤ ਨਹੀਂ ਹੈ।",
+    "errornotFound": "ਉਹ ਆਈਟਮ ਹੁਣ ਮੌਜੂਦ ਨਹੀਂ ਹੈ। ਪੰਨੇ ਨੂੰ ਤਾਜ਼ਾ ਕਰੋ।",
+    "errorconflict": "ਇਸ ਸਮੂਹ ਅਤੇ ਮਿਆਦ ਲਈ ਇੱਕ ਨਿਯਮ ਪਹਿਲਾਂ ਹੀ ਮੌਜੂਦ ਹੈ।",
+    "unit_daily": "ਦਿਨ",
+    "unit_weekly": "ਹਫ਼ਤਾ",
+    "unit_monthly": "ਮਹੀਨਾ",
+    "unit_total": "ਕੁੱਲ ਵਿੱਚ",
+    "resets_daily": "ਨਿੱਤ",
+    "resets_weekly": "ਹਰ ਹਫ਼ਤੇ",
+    "resets_monthly": "ਹਰ ਮਹੀਨੇ",
+    "resets_total": "ਕਦੇ ਨਹੀਂ",
+    "periodOption_daily": "ਨਿੱਤ",
+    "periodOption_weekly": "ਹਰ ਹਫ਼ਤੇ",
+    "periodOption_monthly": "ਹਰ ਮਹੀਨੇ",
+    "periodOption_total": "ਇੱਕ ਕੁੱਲ, ਕਦੇ ਰੀਸੈੱਟ ਨਹੀਂ ਹੁੰਦਾ",
+    "perUnit": "{amount} / {unit}",
+    "perTotal": "ਕੁੱਲ ਮਿਲਾ ਕੇ{amount}",
+    "groupsIntro": "ਇੱਕ ਸਮੂਹ ਬਜਟ ਹਰੇਕ ਮੈਂਬਰ ਨੂੰ ਇੱਕੋ ਜਿਹਾ ਭੱਤਾ ਦਿੰਦਾ ਹੈ, ਜਾਂ ਪੂਰੇ ਸਮੂਹ ਲਈ ਇੱਕ ਸਾਂਝਾ ਪੂਲ ਦਿੰਦਾ ਹੈ।",
+    "addRule": "ਨਿਯਮ ਸ਼ਾਮਲ ਕਰੋ",
+    "editRule": "ਨਿਯਮ ਦਾ ਸੰਪਾਦਨ ਕਰੋ",
+    "deleteRule": "ਮਿਟਾਓ",
+    "edit": "ਸੰਪਾਦਿਤ ਕਰੋ",
+    "colGroup": "'ਤੇ ਲਾਗੂ ਹੁੰਦਾ ਹੈ",
+    "colType": "ਟਾਈਪ ਕਰੋ",
+    "colAmount": "ਰਕਮ",
+    "colResets": "ਰੀਸੈੱਟ",
+    "colMembers": "ਮੈਂਬਰ",
+    "colActions": "ਕਾਰਵਾਈਆਂ",
+    "kindPerMember": "ਹਰੇਕ ਵਿਅਕਤੀ",
+    "kindPooled": "ਸਾਂਝਾ ਪੂਲ",
+    "groupsEmpty": "ਅਜੇ ਤੱਕ ਕੋਈ ਗਰੁੱਪ ਨਿਯਮ ਨਹੀਂ ਹਨ। ਪੂਰੇ ਸਮੂਹ ਨੂੰ ਬਜਟ ਦੇਣ ਲਈ ਇੱਕ ਜੋੜੋ।",
+    "groupsEmptyNoGroups": "ਹਾਲੇ ਕੋਈ ਗਰੁੱਪ ਨਹੀਂ ਹਨ। ਪਹਿਲਾਂ API ਕੁੰਜੀਆਂ ਪੰਨੇ 'ਤੇ ਇੱਕ ਸਮੂਹ ਬਣਾਓ।",
+    "formGroup": "ਸਮੂਹ",
+    "formGroupPlaceholder": "ਇੱਕ ਸਮੂਹ ਚੁਣੋ",
+    "formKind": "ਬਜਟ ਦੀ ਕਿਸਮ",
+    "formKindPerMember": "ਹਰੇਕ ਮੈਂਬਰ ਖਰਚ ਕਰ ਸਕਦਾ ਹੈ ...",
+    "formKindPooled": "ਸਮੂਹ ਕੁੱਲ (ਸਾਂਝਾ)…",
+    "formAmount": "ਰਕਮ (USD)",
+    "formPeriod": "ਰੀਸੈੱਟ",
+    "formMembers": "{count, plural, one {ਇਸ ਸਮੂਹ ਵਿੱਚ # ਮੈਂਬਰ} other {ਇਸ ਸਮੂਹ ਵਿੱਚ # ਮੈਂਬਰ}}",
+    "formGroupNote": "ਸਮੂਹ ਇਹ ਵੀ ਨਿਯੰਤਰਿਤ ਕਰਦੇ ਹਨ ਕਿ ਉਹਨਾਂ ਦੇ ਮੈਂਬਰ ਕਿਹੜੇ ਮਾਡਲਾਂ ਦੀ ਵਰਤੋਂ ਕਰ ਸਕਦੇ ਹਨ। ਕਿਸੇ ਸਮੂਹ ਨੂੰ ਬੰਦ ਕਰਨ ਨਾਲ ਉਸਦਾ ਬਜਟ ਵੀ ਬੰਦ ਹੋ ਜਾਂਦਾ ਹੈ।",
+    "invalidGroup": "ਇੱਕ ਸਮੂਹ ਚੁਣੋ।",
+    "invalidAmount": "ਜ਼ੀਰੋ ਤੋਂ ਉੱਪਰ ਦੀ ਰਕਮ ਦਾਖਲ ਕਰੋ।",
+    "deleteTitle": "ਕੀ ਇਸ ਨਿਯਮ ਨੂੰ ਮਿਟਾਉਣਾ ਹੈ?",
+    "deleteBody": "{group} ਦੇ ਲੋਕਾਂ ਨੂੰ ਹੁਣ ਇਹ ਬਜਟ ਨਹੀਂ ਮਿਲੇਗਾ।",
+    "deleteConfirm": "ਨਿਯਮ ਮਿਟਾਓ",
+    "inactiveOption": "{name} (ਬੰਦ)",
+    "inactiveGroup": "ਗਰੁੱਪ ਬੰਦ ਹੈ, ਇਸ ਲਈ ਇਹ ਬਜਟ ਬੰਦ ਹੈ",
+    "peopleIntro": "ਦੇਖੋ ਕਿ ਹਰ ਵਿਅਕਤੀ ਕੀ ਖਰਚ ਕਰ ਸਕਦਾ ਹੈ। ਉਹਨਾਂ ਦੇ ਸਮੂਹ ਦੇ ਬਜਟ ਨੂੰ ਬਦਲਣ ਲਈ ਇੱਕ ਨਿੱਜੀ ਬਜਟ ਸੈੱਟ ਕਰੋ।",
+    "search": "ਲੋਕਾਂ ਦੀ ਖੋਜ ਕਰੋ",
+    "filterLabel": "ਦਿਖਾਓ",
+    "filterAll": "ਹਰ ਕੋਈ",
+    "filterOverride": "ਦਾ ਨਿੱਜੀ ਬਜਟ ਹੈ",
+    "filterExpiring": "ਜਲਦੀ ਹੀ ਖਤਮ ਹੁੰਦਾ ਹੈ",
+    "filterNear": "ਸੀਮਾ ਦੇ ਨੇੜੇ",
+    "filterBlocked": "ਬਲੌਕ ਕੀਤਾ",
+    "colPerson": "ਵਿਅਕਤੀ",
+    "colUsage": "ਖਰਚ ਕੀਤਾ",
+    "colBudget": "ਬਜਟ",
+    "colStatus": "ਸਥਿਤੀ",
+    "statusOk": "OK",
+    "statusNear": "ਸੀਮਾ ਦੇ ਨੇੜੇ",
+    "statusBlocked": "ਬਲੌਕ ਕੀਤਾ",
+    "statusExempt": "ਕੋਈ ਸੀਮਾ ਨਹੀਂ",
+    "noBudget": "ਕੋਈ ਬਜਟ ਨਹੀਂ",
+    "personal": "ਨਿੱਜੀ",
+    "selectPerson": "{name} ਚੁਣੋ",
+    "selectAll": "ਇਸ ਪੰਨੇ 'ਤੇ ਹਰੇਕ ਨੂੰ ਚੁਣੋ",
+    "setBudget": "ਨਿੱਜੀ ਬਜਟ ਸੈੱਟ ਕਰੋ",
+    "removeBudget": "ਨਿੱਜੀ ਬਜਟ ਨੂੰ ਹਟਾਓ",
+    "removeTitle": "ਕੀ ਨਿੱਜੀ ਬਜਟ ਨੂੰ ਹਟਾਉਣਾ ਹੈ?",
+    "removeBody": "{count, plural, one {# ਵਿਅਕਤੀ ਆਪਣਾ ਨਿੱਜੀ ਬਜਟ ਗੁਆ ਦੇਵੇਗਾ} other {# ਲੋਕ ਆਪਣਾ ਨਿੱਜੀ ਬਜਟ ਗੁਆ ਦੇਣਗੇ}} ਉਹਨਾਂ ਦੇ ਗਰੁੱਪ ਦਾ ਨਿਯਮ ਫਿਰ ਲਾਗੂ ਹੁੰਦਾ ਹੈ।",
+    "bulkSelected": "{count, plural, one {# ਵਿਅਕਤੀ ਚੁਣਿਆ ਗਿਆ} other {# ਲੋਕ ਚੁਣੇ ਗਏ}}",
+    "bulkSet": "ਬਜਟ ਸੈੱਟ ਕਰੋ",
+    "bulkClear": "ਚੋਣ ਸਾਫ਼ ਕਰੋ",
+    "peopleEmpty": "ਕੋਈ ਲੋਕ ਮੇਲ ਨਹੀਂ ਖਾਂਦੇ।",
+    "peopleEmptyFilter": "ਕੋਈ ਵੀ ਇਸ ਫਿਲਟਰ ਨਾਲ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ। ਹਰ ਕਿਸੇ ਨੂੰ ਅਜ਼ਮਾਓ।",
+    "peopleEmptyNone": "ਅਜੇ ਤੱਕ ਕੋਈ API ਕੁੰਜੀਆਂ ਨਹੀਂ ਹਨ।",
+    "prev": "ਪਿਛਲਾ",
+    "next": "ਅਗਲਾ",
+    "pageOf": "{pages} ਦਾ ਪੰਨਾ {page}",
+    "unnamed": "ਬੇਨਾਮ ਕੁੰਜੀ",
+    "personTitle": "ਨਿੱਜੀ ਬਜਟ",
+    "personTitleBulk": "{count} ਲੋਕਾਂ ਲਈ ਨਿੱਜੀ ਬਜਟ",
+    "personFor": "{name} ਲਈ",
+    "modeSet": "ਇੱਕ ਬਜਟ ਸੈੱਟ ਕਰੋ",
+    "modeAdd": "ਮੌਜੂਦਾ ਬਜਟ ਵਿੱਚ ਸ਼ਾਮਲ ਕਰੋ",
+    "modeNone": "ਕੋਈ ਸੀਮਾ ਨਹੀਂ",
+    "modeBlock": "ਬਲਾਕ ਖਰਚ",
+    "modeNoneHint": "ਇਹ ਵਿਅਕਤੀ ਮੁਫਤ ਖਰਚ ਕਰ ਸਕਦਾ ਹੈ, ਜੋ ਵੀ ਉਹਨਾਂ ਦੇ ਸਮੂਹ ਦਾ ਨਿਯਮ ਕਹਿੰਦਾ ਹੈ।",
+    "modeBlockHint": "ਇਹ ਵਿਅਕਤੀ ਉਦੋਂ ਤੱਕ ਕੁਝ ਵੀ ਖਰਚ ਨਹੀਂ ਕਰ ਸਕਦਾ ਜਦੋਂ ਤੱਕ ਬਲਾਕ ਨੂੰ ਹਟਾਇਆ ਨਹੀਂ ਜਾਂਦਾ।",
+    "modeAddHint": "ਇਸ ਰਕਮ ਨੂੰ ਉਸ ਦੇ ਸਿਖਰ 'ਤੇ ਜੋੜਦਾ ਹੈ ਜੋ ਉਹ ਹੁਣ ਖਰਚ ਕਰ ਸਕਦੇ ਹਨ।",
+    "personMode": "ਬਜਟ",
+    "thisPerson": "ਇਹ ਵਿਅਕਤੀ",
+    "personAmount": "ਰਕਮ (USD)",
+    "personAmountAdd": "ਜੋੜੋ (USD)",
+    "personPeriod": "ਰੀਸੈੱਟ",
+    "personEndsAt": "ਇਸ 'ਤੇ ਸਮਾਪਤ ਹੁੰਦਾ ਹੈ (ਵਿਕਲਪਿਕ)",
+    "personEndsAtHint": "ਇਸ ਮਿਤੀ ਤੋਂ ਬਾਅਦ ਸਮੂਹ ਦਾ ਬਜਟ ਦੁਬਾਰਾ ਲਾਗੂ ਹੁੰਦਾ ਹੈ।",
+    "invalidEndsAt": "ਭਵਿੱਖ ਵਿੱਚ ਇੱਕ ਤਾਰੀਖ ਚੁਣੋ।",
+    "applied": "{count, plural, one {# ਵਿਅਕਤੀ} other {# ਲੋਕ}} ਲਈ ਸੁਰੱਖਿਅਤ ਕੀਤਾ ਗਿਆ।",
+    "skipped": "{count} ਛੱਡਿਆ (ਕੁੰਜੀ ਨਹੀਂ ਮਿਲੀ)।",
+    "removed": "ਨਿੱਜੀ ਬਜਟ ਹਟਾਇਆ ਗਿਆ।",
+    "cardTitle": "ਇਹ ਵਿਅਕਤੀ ਕੀ ਖਰਚ ਕਰ ਸਕਦਾ ਹੈ",
+    "cardEmpty": "ਇਸ ਵਿਅਕਤੀ 'ਤੇ ਕੋਈ ਬਜਟ ਲਾਗੂ ਨਹੀਂ ਹੁੰਦਾ।",
+    "cardLoadError": "ਇਸ ਵਿਅਕਤੀ ਦਾ ਬਜਟ ਲੋਡ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ।",
+    "cardExempt": "{name} ਦੀ ਕੋਈ ਖਰਚ ਸੀਮਾ ਨਹੀਂ ਹੈ।",
+    "cardCanSpend": "{name} {amount} ਖਰਚ ਕਰ ਸਕਦਾ ਹੈ",
+    "cardReplaces": "{label} {amount} ਨੂੰ ਬਦਲਦਾ ਹੈ",
+    "cardFrom": "{label} ਤੋਂ",
+    "cardSpent": "{amount} ਖਰਚ ਕੀਤਾ",
+    "cardRemaining": "{amount} ਛੱਡ ਦਿੱਤਾ",
+    "cardResets": "{date} ਨੂੰ ਰੀਸੈੱਟ ਕਰਦਾ ਹੈ",
+    "cardNeverResets": "ਕਦੇ ਵੀ ਰੀਸੈੱਟ ਨਹੀਂ ਹੁੰਦਾ",
+    "cardPool": "{label} ਸਾਂਝਾ ਪੂਲ: {amount} ਦਾ ਖੱਬੇ ਪਾਸੇ {remaining}",
+    "cardPoolEmpty": "{label} ਸਾਂਝਾ ਪੂਲ ਵਰਤਿਆ ਗਿਆ ਹੈ",
+    "cardOthers": "ਹੋਰ ਸੀਮਾਵਾਂ ਵੀ ਲਾਗੂ ਹੁੰਦੀਆਂ ਹਨ: {list}",
+    "other_team_budget": "ਟੀਮ ਦਾ ਬਜਟ",
+    "other_key_usage_limit": "ਕੁੰਜੀ 'ਤੇ ਵਰਤੋਂ ਸੀਮਾ",
+    "other_key_quota": "ਕੁੰਜੀ ਕੋਟਾ",
+    "other_dollar_budget": "ਪੁਰਾਣੇ ਬਜਟ ਪੰਨੇ ਦੀ ਸੀਮਾ",
+    "personalLabel": "ਨਿੱਜੀ ਬਜਟ"
+  },
   "teamCosts": {
     "title": "ਟੀਮ ਲਾਗਤਾਂ",
     "subtitle": "ਸਾਂਝੇ ਸਾਫਟ ਬਜਟ ਅਤੇ ਕੈਟਾਲਾਗ ਲਾਗਤ ਅਨੁਮਾਨਾਂ ਦਾ ਪ੍ਰਬੰਧ ਕਰੋ।",
@@ -1387,6 +1520,7 @@
     "analyticsComboHealth": "ਕੌਂਬੋ ਸਿਹਤ",
     "analyticsCompression": "ਸੰਕੁਚਨ",
     "costsBudget": "ਬਜਟ",
+    "costsBudgetRules": "ਬਜਟ ਨਿਯਮ",
     "costsFreeTiers": "ਮੁਫ਼ਤ-ਟੀਅਰ ਬਜਟ",
     "costsFreeTiersSubtitle": "ਮਹੀਨਾਵਾਰ ਮੁਫ਼ਤ ਟੋਕਨਾਂ ਦੇ ਕੋਟੇ",
     "freeProviderRankings": "ਮੁਫ਼ਤ ਪ੍ਰਦਾਤਾ ਦਰਜਾਬੰਦੀ",
@@ -1474,6 +1608,7 @@
     "healthSubtitle": "ਸਿਸਟਮ ਦੀ ਸਿਹਤ ਜਾਂਚ",
     "costsPricingSubtitle": "ਹਰੇਕ ਮਾਡਲ ਲਈ ਕੀਮਤ ਨਿਯਮ",
     "costsBudgetSubtitle": "ਬਜਟ ਸੀਮਾਵਾਂ",
+    "costsBudgetRulesSubtitle": "ਪ੍ਰਤੀ ਵਿਅਕਤੀ ਖਰਚ",
     "costsQuotaShareSubtitle": "ਕੁੰਜੀਆਂ ਵਿਚਕਾਰ ਪ੍ਰਦਾਤਾ ਕੋਟੇ ਸਾਂਝੇ ਕਰੋ",
     "auditLogSubtitle": "ਅਧਿਕਾਰਤਾ ਆਡਿਟ",
     "auditMcpSubtitle": "MCP ਸਰਵਰ ਆਡਿਟ",
@@ -1882,6 +2017,7 @@
     "analyticsComboHealthDescription": "ਕੌਂਬੋ ਰੂਟਿੰਗ ਕੌਂਫਿਗਰੇਸ਼ਨਾਂ ਦੀ ਰੀਅਲ-ਟਾਈਮ ਸਿਹਤ ਅਤੇ ਕਾਰਗੁਜ਼ਾਰੀ",
     "analyticsCompressionDescription": "ਸੰਦਰਭ ਸੰਕੁਚਨ ਵਿਸ਼ਲੇਸ਼ਣ ਅਤੇ ਟੋਕਨ ਬਚਤ",
     "costsBudgetDescription": "ਹਰੇਕ API ਕੁੰਜੀ ਅਤੇ ਪ੍ਰਦਾਤਾ ਲਈ ਬਜਟ ਸੀਮਾਵਾਂ ਅਤੇ ਖਰਚੇ ਸੰਬੰਧੀ ਚੇਤਾਵਨੀਆਂ",
+    "costsBudgetRulesDescription": "ਸੈੱਟ ਕਰੋ ਕਿ ਹਰੇਕ ਵਿਅਕਤੀ ਕਿੰਨਾ ਖਰਚ ਕਰ ਸਕਦਾ ਹੈ, ਸਮੂਹ ਨਿਯਮਾਂ ਜਾਂ ਨਿੱਜੀ ਬਜਟ ਤੋਂ",
     "costsPricingDescription": "ਟੋਕਨ ਲਾਗਤ ਗਣਨਾਵਾਂ ਲਈ ਕਸਟਮ ਕੀਮਤ ਕੌਂਫਿਗਰੇਸ਼ਨ",
     "logsProxyDescription": "ਅੱਪਸਟ੍ਰੀਮ ਪ੍ਰੌਕਸੀ ਬੇਨਤੀ ਲੌਗ ਅਤੇ ਟ੍ਰੈਫਿਕ ਨਿਰੀਖਣ",
     "logsConsoleDescription": "ਐਪਲੀਕੇਸ਼ਨ ਕੰਸੋਲ ਆਉਟਪੁੱਟ ਅਤੇ ਡੀਬੱਗ ਲੌਗ",
@@ -2299,6 +2435,8 @@
     "inputTokens": "ਇਨਪੁੱਟ ਟੋਕਨ",
     "outputTokens": "ਆਉਟਪੁੱਟ ਟੋਕਨ",
     "estCost": "ਅਨੁਮਾਨਿਤ ਲਾਗਤ",
+    "costSplit": "ਰਿਪੋਰਟ ਕੀਤੀ {reported} · ਅਨੁਮਾਨਿਤ {estimated}",
+    "costSplitUnverified": "ਰਿਪੋਰਟ ਕੀਤਾ {reported} · ਅਨੁਮਾਨਿਤ {estimated} · ਗੈਰ-ਪ੍ਰਮਾਣਿਤ {unknown}",
     "infraTitle": "ਬੁਨਿਆਦੀ ਢਾਂਚਾ",
     "usedInPeriodTitle": "ਇਸ ਮਿਆਦ ਵਿੱਚ ਵਰਤਿਆ ਗਿਆ ਹੈ",
     "usedInPeriodHint": "ਖਾਤੇ, ਪ੍ਰਦਾਤਾ, API ਕੁੰਜੀਆਂ ਅਤੇ ਮਾਡਲ ਜੋ ਚੁਣੀ ਗਈ ਮਿਆਦ ਵਿੱਚ ਘੱਟੋ-ਘੱਟ ਇੱਕ ਬੇਨਤੀ ਨੂੰ ਸੰਭਾਲਦੇ ਹਨ। ਟ੍ਰੈਫਿਕ ਤੋਂ ਬਿਨਾਂ ਕਨੈਕਸ਼ਨ ਅਤੇ ਕੁੰਜੀਆਂ ਗਿਣੀਆਂ ਨਹੀਂ ਜਾਂਦੀਆਂ ਹਨ।",
@@ -3049,6 +3187,7 @@
     "videoDescription": "ComfyUI ਜਾਂ SD WebUI ਰਾਹੀਂ AnimateDiff, Stable Video Diffusion ਨਾਲ ਵੀਡੀਓ ਬਣਾਓ।",
     "musicDescription": "ComfyUI ਰਾਹੀਂ Stable Audio Open ਜਾਂ MusicGen ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਸੰਗੀਤ ਰਚੋ।",
     "kinds": {
+      "llm": "LLM",
       "embedding": "ਐਂਬੈਡਿੰਗ",
       "image": "ਚਿੱਤਰ",
       "imageToText": "ਚਿੱਤਰ ਤੋਂ ਟੈਕਸਟ",
@@ -3293,6 +3432,38 @@
     "compareEmptyDescription": "ਨਤੀਜੇ ਲੇਟੈਂਸੀ, ਲਾਗਤ ਅਤੇ URL ਓਵਰਲੈਪ ਸਮੇਤ ਨਾਲ-ਨਾਲ ਦਿਖਾਏ ਜਾਣਗੇ"
   },
   "cliTools": {
+    "ompRoleDefault": "ਡਿਫਾਲਟ",
+    "ompRoleDefaultDesc": "ਹਰ ਓਮਪੀ ਚੈਟ ਅਤੇ ਏਜੰਟ ਮੋੜ ਲਈ ਮੁੱਖ ਮਾਡਲ",
+    "ompRoleSmol": "ਤੇਜ਼ (smol)",
+    "ompRoleSmolDesc": "ਤੇਜ਼ ਕੰਮ: ਸੋਨਿਕ ਸਬਜੈਂਟ, ਪ੍ਰੀਵਾਕ, ਹੁਨਰ ਵਰਣਨ; ਫਾੱਲਬੈਕ ਕਰਨ ਲਈ",
+    "ompRoleSlow": "ਸੋਚਣਾ (ਹੌਲੀ)",
+    "ompRoleSlowDesc": "ਡੂੰਘੇ ਤਰਕ ਦਾ ਮਾਡਲ (omp --slow / --model ਹੌਲੀ)",
+    "ompRolePlan": "ਆਰਕੀਟੈਕਟ (ਯੋਜਨਾ)",
+    "ompRolePlanDesc": "ਯੋਜਨਾ ਅਤੇ ਆਰਕੀਟੈਕਚਰ (omp --plan / ਯੋਜਨਾ ਮੋਡ)",
+    "ompRoleVision": "ਦ੍ਰਿਸ਼ਟੀ",
+    "ompRoleVisionDesc": "ਨੱਥੀ ਚਿੱਤਰਾਂ ਦਾ ਵਰਣਨ ਕਰਦਾ ਹੈ ਜਦੋਂ ਕਿਰਿਆਸ਼ੀਲ ਮਾਡਲ ਸਿਰਫ਼-ਪਾਠ ਹੁੰਦਾ ਹੈ",
+    "ompRoleTask": "ਉਪ-ਕਾਰਜ (ਕਾਰਜ)",
+    "ompRoleTaskDesc": "ਟਾਸਕ ਟੂਲ ਦੁਆਰਾ ਪੈਦਾ ਕੀਤੇ ਗਏ ਆਮ-ਉਦੇਸ਼ ਦੇ ਸਬ-ਏਜੈਂਟ",
+    "ompRoleAdvisor": "ਸਲਾਹਕਾਰ",
+    "ompRoleAdvisorDesc": "ਸਲਾਹਕਾਰ ਰਨਟਾਈਮ ਜੋ ਹਰ ਮੋੜ ਦੀ ਸਮੀਖਿਆ ਕਰਦਾ ਹੈ ਅਤੇ ਨੋਟਸ ਨੂੰ ਇੰਜੈਕਟ ਕਰਦਾ ਹੈ",
+    "ompRoleCommit": "ਵਚਨਬੱਧਤਾ",
+    "ompRoleCommitDesc": "ਓਐਮਪੀ ਪ੍ਰਤੀਬੱਧ ਸੁਨੇਹਾ ਜਨਰੇਸ਼ਨ (ਸਮੋਲ ਵਿੱਚ ਵਾਪਸ ਆਉਂਦਾ ਹੈ)",
+    "ompRoleTiny": "ਛੋਟਾ",
+    "ompRoleTinyDesc": "ਸੈਸ਼ਨ ਦੇ ਸਿਰਲੇਖ ਅਤੇ ਪਿਛੋਕੜ ਵਰਗੀਕਰਣ (ਕਮਿਟ ਕਰਨ ਲਈ ਵਾਪਸ ਆਉਂਦਾ ਹੈ, ਫਿਰ smol)",
+    "ompRoleMemory": "ਮੈਮੋਰੀ",
+    "ompRoleMemoryDesc": "ਬੈਕਗ੍ਰਾਉਂਡ ਮੈਮੋਰੀ ਟਾਸਕ (omp ਮੈਮੋਰੀ ਰੋਲ)",
+    "ompUnset": "ਸੈੱਟ ਨਹੀਂ (omp ਫਾਲਬੈਕ)",
+    "ompOnDisk": "ਡਿਸਕ 'ਤੇ",
+    "ompPending": "ਬਕਾਇਆ",
+    "ompVerified": "ਡਿਸਕ 'ਤੇ ਪ੍ਰਮਾਣਿਤ",
+    "ompApply": "Oh My Pi 'ਤੇ ਲਾਗੂ ਕਰੋ",
+    "ompConfirmApply": "{count} ਰੋਲ ਤਬਦੀਲੀ(s) ਨੂੰ {path} ਵਿੱਚ ਲਿਖੋ? ਇੱਕ ਟਾਈਮਸਟੈਂਪਡ ਬੈਕਅੱਪ ਰੱਖਿਆ ਗਿਆ ਹੈ।",
+    "ompSavedVerified": "{path} ਵਿੱਚ ਸੁਰੱਖਿਅਤ ਕੀਤਾ ਗਿਆ ਅਤੇ ਡਿਸਕ 'ਤੇ ਤਸਦੀਕ ਕੀਤਾ ਗਿਆ ({count} ਰੋਲ ਬਦਲਿਆ ਗਿਆ)। ਨਵੇਂ ਓਮਪ ਸੈਸ਼ਨ ਨਵੇਂ ਮਾਡਲਾਂ ਦੀ ਵਰਤੋਂ ਕਰਦੇ ਹਨ।",
+    "ompSavedUnverified": "{path} ਵਿੱਚ ਰੱਖਿਅਤ ਕੀਤਾ ਗਿਆ ਹੈ, ਪਰ ਰੀਡ-ਬੈਕ — ਨਾਲ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ ਹੈ।",
+    "ompRolesWillUpdate": "{count} ਰੋਲ ਅੱਪਡੇਟ ਕੀਤਾ ਜਾਵੇਗਾ",
+    "ompNoModels": "ਚੁਣਨ ਲਈ ਕੋਈ ਕਿਰਿਆਸ਼ੀਲ OmniRoute ਮਾਡਲ ਨਹੀਂ ਹਨ। ਪਹਿਲਾਂ ਕਿਸੇ ਪ੍ਰਦਾਤਾ ਨੂੰ ਕਨੈਕਟ ਕਰੋ।",
+    "ompNotInstalled": "Oh My Pi ਸੰਰਚਨਾ {path} ਤੇ ਨਹੀਂ ਮਿਲੀ।",
+    "ompSaveDescription": "ਓਮਨੀਰੂਟ ਪ੍ਰਦਾਤਾ ਨੂੰ ~/ ਨੂੰ ਲਿਖਦਾ ਹੈ।omp/agent/models.yml ਅਤੇ ~/ ਵਿੱਚ OmniRoute ਦੀ ਮਲਕੀਅਤ ਵਾਲੇ modelRoles ਮੁੱਲ।omp/agent/config.yml (ਟਾਈਮਸਟੈਂਪਡ ਬੈਕਅਪ ਰੱਖੇ ਜਾਂਦੇ ਹਨ; ਇੱਕ ਨਾ ਪਾਰਸ ਕਰਨ ਯੋਗ ਫਾਈਲ ਕਦੇ ਵੀ ਓਵਰਰਾਈਟ ਨਹੀਂ ਕੀਤੀ ਜਾਂਦੀ)। ਭੂਮਿਕਾਵਾਂ ਜੋ ਹੋਰ ਪ੍ਰਦਾਤਾਵਾਂ 'ਤੇ ਇਸ਼ਾਰਾ ਕਰਦੀਆਂ ਹਨ, ਅਛੂਤ ਰਹਿ ਜਾਂਦੀਆਂ ਹਨ। ਇੱਕ ਪ੍ਰੋਜੈਕਟ ਦਾ ਆਪਣਾ .omp/config.yml ਅਜੇ ਵੀ ਉਸ ਪ੍ਰੋਜੈਕਟ ਦੇ ਅੰਦਰ ਇਹਨਾਂ ਨੂੰ ਓਵਰਰਾਈਡ ਕਰਦਾ ਹੈ।",
     "title": "CLI ਟੂਲ",
     "classifierCompatTitle": "ਆਟੋ-ਅਨੁਮਤੀ ਵਰਗੀਕਰਤਾ ਅਨੁਕੂਲਤਾ",
     "classifierCompatDescription": "ਇੱਕ ਕ੍ਰਿਤ੍ਰਿਮ ਮਨਜ਼ੂਰੀ ਜਵਾਬ ਨਾਲ Claude Code ਦੇ <code>--permission-mode auto</code> ਸੁਰੱਖਿਆ ਵਰਗੀਕਰਤਾ ਨੂੰ ਸ਼ਾਰਟ-ਸਰਕਿਟ ਕਰੋ, ਤਾਂ ਜੋ ਫਾਲਬੈਕ ਰੂਟ ਫੇਲ-ਕਲੋਜ਼ਡ ਨਾ ਹੋਣ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ ਹੈ।",
@@ -3311,6 +3482,8 @@
     "ccOnboardingCopied": "ਕਾਪੀ ਹੋ ਗਈ",
     "ccOnboardingKeyPlaceholder": "'<ਤੁਹਾਡੀ OmniRoute API ਕੁੰਜੀ>'",
     "ccOnboardingWindowNote": "Claude Code ਕਿਸੇ ਵੀ ਅਣਪਛਾਤੀ ਮਾਡਲ id ਲਈ 200K ਕਾਂਟੈਕਸਟ ਵਿੰਡੋ ਮੰਨਦਾ ਹੈ। ਵੱਖਰੀ ਅਸਲ ਵਿੰਡੋ ਵਾਲੇ ਮਾਡਲ ਲਈ, ਉਸਦੇ ਬਿਲਕੁਲ ਹੇਠਾਂ CLAUDE_CODE_AUTO_COMPACT_WINDOW ਜੋੜੋ ਤਾਂ ਜੋ ਆਟੋ-ਕੰਪੈਕਸ਼ਨ ਬਹੁਤ ਜਲਦੀ ਚਾਲੂ ਨਾ ਹੋਵੇ।",
+    "ccOnboardingWindowLabel": "ਆਟੋ-ਸੰਕੁਚਿਤ ਵਿੰਡੋ (ਟੋਕਨ, ਵਿਕਲਪਿਕ)",
+    "ccOnboardingWindowInvalid": "0 ਤੋਂ ਉੱਪਰ ਪੂਰਾ ਸੰਖਿਆ ਦਰਜ ਕਰੋ, ਜਾਂ ਖੇਤਰ ਨੂੰ ਖਾਲੀ ਛੱਡੋ।",
     "failedSave": "ਸੁਰੱਖਿਅਤ ਕਰਨ ਵਿੱਚ ਅਸਫਲ",
     "profileSyncTitle": "CLI ਪ੍ਰੋਫ਼ਾਈਲ ਆਟੋ-ਸਿੰਕ",
     "profileSyncDescription": "ਪ੍ਰੋਵਾਈਡਰ ਮਾਡਲਾਂ ਦੇ ਸਿੰਕ ਹੋਣ ਤੋਂ ਬਾਅਦ, ਲਾਈਵ ਕੈਟਾਲਾਗ ਤੋਂ CLI ਟੂਲ ਪ੍ਰੋਫ਼ਾਈਲਾਂ ਨੂੰ ਆਪਣੇ-ਆਪ ਮੁੜ ਤਿਆਰ ਕਰੋ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ — ਸਿਰਫ਼ ਪ੍ਰੋਫ਼ਾਈਲ ਫ਼ਾਈਲਾਂ ਲਿਖੀਆਂ ਜਾਂਦੀਆਂ ਹਨ; ਸਰਗਰਮ/ਮੂਲ ਸੰਰਚਨਾ ਕਦੇ ਨਹੀਂ ਬਦਲੀ ਜਾਂਦੀ।",
@@ -3515,6 +3688,7 @@
       "hermes": "ਜਦੋਂ ਤੁਹਾਨੂੰ ਤੇਜ਼ ਕੰਮਾਂ ਲਈ ਹਲਕੇ, ਟਰਮੀਨਲ-ਮੂਲ AI ਸਹਾਇਕ ਦੀ ਲੋੜ ਹੋਵੇ, ਤਾਂ ਵਰਤੋ।",
       "hermes-agent": "ਜਦੋਂ ਤੁਹਾਨੂੰ OmniRoute ਰਾਹੀਂ ਰੂਟ ਕੀਤੇ ਡਿਫੌਲਟ, ਡੈਲੀਗੇਸ਼ਨ, ਵਿਜ਼ਨ ਅਤੇ ਸਹਾਇਕ ਮਾਡਲਾਂ ਸਮੇਤ Hermes Agent (by Nousresearch) ਦੀ ਲੋੜ ਹੋਵੇ, ਤਾਂ ਵਰਤੋ।",
       "whycodes": "ਜਦੋਂ ਤੁਸੀਂ WhyCodes ਨੂੰ OmniRoute ਵੱਲ ਨਿਰਦੇਸ਼ਿਤ ਬਹੁ-ਮੰਤਵੀ ਸਵੈਚਾਲਿਤ CLI ਏਜੰਟ (TUI, ਨਾਮ ਵਾਲੇ ਏਜੰਟ, ਮੈਮੋਰੀ, swarm) ਵਜੋਂ ਚਾਹੁੰਦੇ ਹੋ ਤਾਂ ਵਰਤੋ।",
+      "mistral-vibe": "ਵਰਤੋ ਜਦੋਂ ਤੁਸੀਂ Mistral Vibe CLI (`vibe` / `vibe-acp`) ਨੂੰ OmniRoute ਦੇ ਸਥਾਨਕ ਅੰਤਮ ਬਿੰਦੂ ਰਾਹੀਂ ਰੂਟ ਕਰਨਾ ਚਾਹੁੰਦੇ ਹੋ।",
       "custom": "ਕਸਟਮ ਟੂਲ ਲਾਗੂਕਰਨਾਂ ਜਾਂ ਆਮ OpenAI-ਅਨੁਕੂਲ ਸੰਰਚਨਾਵਾਂ ਲਈ ਵਰਤੋ।"
     },
     "toolDescriptions": {
@@ -3557,9 +3731,18 @@
       "agent-deck": "Agent Deck ਮਲਟੀ-ਏਜੰਟ ਆਰਕੈਸਟਰੇਟਰ",
       "5dive": "5dive — ਕੋਡਿੰਗ ਏਜੰਟਾਂ ਦਾ ਸਵੈ-ਹੋਸਟ ਕੀਤਾ ਫਲੀਟ; ਇੱਕ ਪ੍ਰਮਾਣੀਕਰਨ ਪ੍ਰੋਫ਼ਾਈਲ ਉਹਨਾਂ ਸਭ ਨੂੰ OmniRoute ਵੱਲ ਨਿਰਦੇਸ਼ਿਤ ਕਰਦਾ ਹੈ",
       "whycodes": "OpenAI-ਅਨੁਕੂਲ base URL ਵਾਲਾ WhyCodes ਸਵੈਚਾਲਿਤ CLI ਏਜੰਟ",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp ਕੋਡਿੰਗ ਏਜੰਟ — ਕਸਟਮ ਪ੍ਰਦਾਤਾ ਦੁਆਰਾ ~/.vibe/config.toml",
       "zed": "Zed ਕੋਡ ਐਡੀਟਰ — OpenAI-ਅਨੁਕੂਲ ਪ੍ਰਦਾਤਾ ਰਾਹੀਂ ਬਿਲਟ-ਇਨ ਏਜੰਟ"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: ਪ੍ਰਦਾਤਾ ਨੂੰ ਆਪਣੀ ਕਮਾਂਡ ਨਾਲ ਸੈੱਟ ਕਰੋ",
+            "desc": "Cline CLI 3.x ਆਪਣੇ ਪ੍ਰਦਾਤਾ ਨੂੰ data/settings/providers.json ਵਿੱਚ ਰੱਖਦਾ ਹੈ (ਮੂਲ ਰੂਪ ਵਿੱਚ ~/.cline ਦੇ ਅਧੀਨ)। ਸਟਾਰਟ-ਅੱਪ 'ਤੇ ਇਹ ਪੁਰਾਣੇ globalState.json ਅਤੇ secrets.json ਸਿਰਫ਼ ਉਹਨਾਂ ਪ੍ਰਦਾਤਾਵਾਂ ਲਈ ਆਯਾਤ ਕਰਦਾ ਹੈ ਜੋ providers.json ਕੋਲ ਅਜੇ ਨਹੀਂ ਹਨ, ਇਸ ਲਈ ਉਪਰੋਕਤ ਸੈਟਿੰਗਾਂ ਪ੍ਰਦਾਤਾ ਨੂੰ ਵਰਤਦਾ ਨਹੀਂ ਬਦਲ ਸਕਦਾ ਹੈ। ਪ੍ਰਦਾਤਾ ਨੂੰ Cline ਦੀ ਆਪਣੀ ਫਾਈਲ ਵਿੱਚ ਸੈੱਟ ਕਰਨ ਲਈ, ਇਸ ਕਮਾਂਡ ਨੂੰ ਇੱਕ ਵਾਰ ਚਲਾਓ। OMNIROUTE_API_KEY ਨੂੰ ਆਪਣੀ OmniRoute API ਕੁੰਜੀ 'ਤੇ ਸੈੱਟ ਕਰੋ ਅਤੇ OmniRoute ਤੋਂ ਮਾਡਲ id ਨਾਲ MODEL_ID ਬਦਲੋ।"
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "ਇਸ ਵਿਸ਼ੇਸ਼ਤਾ ਦੀ ਵਰਤੋਂ ਕਰਨ ਲਈ Cursor Pro ਖਾਤਾ ਲੋੜੀਂਦਾ ਹੈ।",
@@ -3636,6 +3819,36 @@
           "1": "ਬੇਸ URL ਨੂੰ ਆਪਣੇ OmniRoute ਐਂਡਪੌਇੰਟ 'ਤੇ ਸੈੱਟ ਕਰੋ।"
         }
       },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Oh My Pi ਇੰਸਟਾਲ ਕਰੋ",
+            "desc": "curl ਦੁਆਰਾ ਸਥਾਪਿਤ ਕਰੋ: curl -fsSL https://omp.sh/install | sh (ਜਾਂ ਬਨ ਦੁਆਰਾ: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API ਕੁੰਜੀ"
+          },
+          "3": {
+            "title": "OmniRoute ਨੂੰ ਕੌਂਫਿਗਰ ਕਰੋ",
+            "desc": "ਚਲਾਓ: omniroute ਸੈੱਟਅੱਪ-omp — omniroute ਪ੍ਰਦਾਤਾ ਨੂੰ ~/ ਵਿੱਚ ਲਿਖਦਾ ਹੈ। ~/ ਵਿੱਚ omp/agent/models.yml ਅਤੇ ਮਾਡਲ ਰੋਲ.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "ਮਾਡਲ ਚੁਣੋ"
+          },
+          "5": {
+            "title": "ਸੈੱਟਅੱਪ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ",
+            "desc": "OmniRoute: omp ਮਾਡਲ omniroute ਤੋਂ ਖੋਜੇ ਗਏ Oh My Pi ਮਾਡਲਾਂ ਦੀ ਸੂਚੀ ਬਣਾਓ"
+          },
+          "6": {
+            "title": "ਚਲਾਓ"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi ~/ ਤੋਂ ਕਸਟਮ ਓਪਨਏਆਈ-ਅਨੁਕੂਲ ਪ੍ਰਦਾਤਾਵਾਂ ਨੂੰ ਪੜ੍ਹਦਾ ਹੈ।omp/agent/models.yml. OmniRoute ਆਪਣੇ ਆਪ ਨੂੰ ਆਟੋ-ਡਿਸਕਵਰੀ ਦੇ ਨਾਲ ਇੱਕ ਪ੍ਰਦਾਤਾ ਵਜੋਂ ਜੋੜਦਾ ਹੈ — ਮਾਡਲ omp ਦੇ /model ਮੀਨੂ ਵਿੱਚ ਆਪਣੇ ਆਪ ਦਿਖਾਈ ਦਿੰਦੇ ਹਨ।",
+          "1": "ਸੰਰਚਨਾ ਮਾਰਗ: ~/.omp/agent/models.yml (ਪ੍ਰਦਾਤਾ) ਅਤੇ ~/.omp/agent/config.yml (ਮਾਡਲ ਰੋਲ)।",
+          "2": "omp's /model picker OmniRoute's /v1/models ਨੂੰ ਇੱਕ-ਤੋਂ-ਵਨ (ਕੰਬੋਜ਼ ਅਤੇ image/free-tier ਕੈਟਾਲਾਗ ਸ਼ਾਮਲ) ਨੂੰ ਮਿਰਰ ਕਰਦਾ ਹੈ। ਇਸ ਨੂੰ `omp models find PATTERN` ਨਾਲ ਛੋਟਾ ਕਰੋ ਜਾਂ `omniroute setup-omp --role ROLE=MODEL_ID` ਨਾਲ ਪਿੰਨ ਰੋਲ ਕਰੋ।"
+        }
+      },
       "kiro": {
         "steps": {
           "1": {
@@ -3655,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro ਲਈ Amazon ਖਾਤਾ ਲੋੜੀਂਦਾ ਹੈ।"
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Crush ਇੰਸਟਾਲ ਕਰੋ",
+            "desc": "brew install charmbracelet/tap/crush, ਜਾਂ npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API ਕੁੰਜੀ",
+            "desc": "ਕੁੰਜੀ ਨੂੰ OMNIROUTE_API_KEY ਵਜੋਂ ਨਿਰਯਾਤ ਕਰੋ। ਪ੍ਰਦਾਤਾ ਬਲਾਕ ਇਸ ਨੂੰ $OMNIROUTE_API_KEY ਵਜੋਂ ਦਰਸਾਉਂਦਾ ਹੈ, ਇਸਲਈ ਕੁੰਜੀ crush.json ਤੋਂ ਬਾਹਰ ਰਹਿੰਦੀ ਹੈ।"
+          },
+          "3": {
+            "title": "ਆਧਾਰ URL",
+            "desc": "Openai-compat ਪ੍ਰਦਾਤਾ ਇਸ URL /v1 ਨਾਲ ਵਰਤਦਾ ਹੈ।"
+          },
+          "4": {
+            "title": "ਪ੍ਰਦਾਤਾ ਨੂੰ ਲਿਖੋ",
+            "desc": "ਓਮਨੀਰੂਟ ਸੈੱਟਅੱਪ-ਕ੍ਰਸ਼ ਚਲਾਓ। ਇਹ ਇੱਕ ਓਪਨਾਈ-ਕੰਪੈਟ ਪ੍ਰਦਾਤਾ ਨੂੰ omniroute ਨਾਮਕ ~/ ਵਿੱਚ ਜੋੜਦਾ ਹੈ।config/crush/crush.json ਅਤੇ ਬਾਕੀ ਫਾਈਲ ਨੂੰ ਰੱਖਦਾ ਹੈ। ਫਿਰ ਕੁਚਲਣਾ ਸ਼ੁਰੂ ਕਰੋ ਅਤੇ ਇੱਕ OmniRoute ਮਾਡਲ ਚੁਣੋ।"
+          }
+        },
+        "notes": {
+          "0": "ਐਂਥ੍ਰੋਪਿਕ (ਜਾਂ ਸੁਨੇਹੇ) ਕਿਸਮ ਦਾ ਇੱਕ ਕ੍ਰਸ਼ ਪ੍ਰਦਾਤਾ /v1/messages ਨੂੰ ਇਸਦੇ base_url ਵਿੱਚ ਜੋੜਦਾ ਹੈ, ਇਸਲਈ ਇਸਨੂੰ /v1 ਤੋਂ ਬਿਨਾਂ OmniRoute ਰੂਟ URL ਦਿਓ। ਇੱਕ base_url ਜੋ /v1 ਵਿੱਚ ਖਤਮ ਹੁੰਦਾ ਹੈ, ਕ੍ਰਸ਼ ਬੇਨਤੀ /v1/v1/messages ਬਣਾਉਂਦਾ ਹੈ, ਜੋ ਕਿ OmniRoute ਵੀ ਕੰਮ ਕਰਦਾ ਹੈ। ਓਪਨਾਈ-ਕੰਪੈਟ ਪ੍ਰਦਾਤਾ ਜੋ ਸੈੱਟਅੱਪ-ਕ੍ਰਸ਼ ਲਿਖਦਾ ਹੈ keeps /v1."
         }
       },
       "windsurf": {
@@ -3835,6 +4071,8 @@
     "useDefaultKey": "OmniRoute ਡਿਫੌਲਟ ਕੀ ਦੀ ਵਰਤੋਂ ਕਰੋ",
     "mainModelAria": "ਮੁੱਖ ਮਾਡਲ",
     "manualConfigTitle": "Grok Build ਮੈਨੁਅਲ ਕਨਫਿਗ",
+    "mistralVibeInstallHint": "ਡਾਇਰੈਕਟ ਅਪਲਾਈ ਕਰਨ ਲਈ ਇਸ ਕੰਪਿਊਟਰ 'ਤੇ Mistral Vibe CLI (`vibe` / `vibe-acp`) ਦੀ ਲੋੜ ਹੈ। ਮੈਨੁਅਲ ਕੌਂਫਿਗ ਉਪਲਬਧ ਰਹਿੰਦਾ ਹੈ।",
+    "mistralVibeManualConfigTitle": "Mistral Vibe ਮੈਨੂਅਲ ਸੰਰਚਨਾ",
     "removeMapping": "ਮੈਪਿੰਗ ਹਟਾਓ"
   },
   "modelCatalog": {
@@ -5515,7 +5753,11 @@
       "cleanupSuccess": "{count} ਪੁਆਇੰਟ ਹਟਾਏ ਗਏ",
       "cleanupFailed": "ਸਫ਼ਾਈ ਅਸਫਲ ਰਹੀ",
       "hostLabel": "ਹੋਸਟ",
-      "collectionLabel": "ਕਲੈਕਸ਼ਨ"
+      "collectionLabel": "ਕਲੈਕਸ਼ਨ",
+      "searchTestRequired": "ਯੋਗ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਇੱਕ ਸਫਲ ਖੋਜ ਟੈਸਟ ਚਲਾਓ। ਇਹ ਏਮਬੈਡਿੰਗ ਮਾਡਲ ਅਤੇ ਸੰਗ੍ਰਹਿ ਮਾਪ ਨੂੰ ਪ੍ਰਮਾਣਿਤ ਕਰਦਾ ਹੈ।",
+      "collectionCompatible": "ਸੰਗ੍ਰਹਿ <strong>{vectorSize}</strong>-dimension ਵੈਕਟਰਾਂ ਦੇ ਅਨੁਕੂਲ ਹੈ। ਕੌਂਫਿਗਰ ਕੀਤੇ ਮਾਡਲ ਨੂੰ ਉਹੀ ਮਾਪ ਪੈਦਾ ਕਰਨਾ ਚਾਹੀਦਾ ਹੈ।",
+      "collectionVectorName": "ਵੈਕਟਰ ਦਾ ਨਾਮ: {vectorName}।",
+      "collectionMissing": "ਸੰਗ੍ਰਹਿ ਅਜੇ ਮੌਜੂਦ ਨਹੀਂ ਹੈ। ਇਹ ਪ੍ਰਮਾਣਿਤ ਮਾਡਲ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਪਹਿਲੀ ਲਿਖਤ 'ਤੇ ਬਣਾਇਆ ਜਾਵੇਗਾ।"
     },
     "rerank": {
       "enableLabel": "ਰੀਰੈਂਕ ਸਮਰੱਥ ਕਰੋ",
@@ -6441,6 +6683,8 @@
     "modelsNoLongerListed": "{count, plural, one {# ਮਾਡਲ} other {# ਮਾਡਲ}} ਹੁਣ ਪ੍ਰਦਾਤਾ ਵੱਲੋਂ ਸੂਚੀਬੱਧ ਨਹੀਂ",
     "noNewModelsToImport": "ਆਯਾਤ ਕਰਨ ਲਈ ਕੋਈ ਨਵਾਂ ਮਾਡਲ ਨਹੀਂ — ਸਾਰੇ ਮਾਡਲ ਪਹਿਲਾਂ ਹੀ ਰਜਿਸਟਰੀ ਜਾਂ ਕਸਟਮ ਮਾਡਲਾਂ ਦੀ ਸੂਚੀ ਵਿੱਚ ਹਨ",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "ਲਾਈਵ ਕੈਟਾਲਾਗ ਵਿੱਚ ਨਹੀਂ",
+    "liveCatalogMissingHint": "ਪ੍ਰਦਾਤਾ ਦੀ ਲਾਈਵ ਮਾਡਲ ਸੂਚੀ ਵਿੱਚ ਹੁਣ ਇਹ ਮਾਡਲ ਸ਼ਾਮਲ ਨਹੀਂ ਹੈ, ਇਸਲਈ ਇਸ ਦੀਆਂ ਬੇਨਤੀਆਂ ਨੂੰ ਅਸਵੀਕਾਰ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।",
     "discoveryDegradedStatus": "ਮਾਡਲ ਖੋਜ ਅਸਫਲ {time}",
     "skippingExistingModels": "ਮੌਜੂਦਾ {count} ਮਾਡਲਾਂ ਨੂੰ ਛੱਡਿਆ ਜਾ ਰਿਹਾ ਹੈ",
     "autoSync": "ਆਟੋ-ਸਿੰਕ",
@@ -6642,6 +6886,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "ਕਸਟਮ ਮਾਡਲ",
     "customModelsHint": "ਉਹ ਮਾਡਲ ID ਜੋੜੋ ਜੋ ਡਿਫੌਲਟ ਸੂਚੀ ਵਿੱਚ ਨਹੀਂ ਹਨ। ਇਹ ਰੂਟਿੰਗ ਲਈ ਉਪਲਬਧ ਹੋਣਗੇ।",
+    "discoveredModel": "ਖੋਜਿਆ",
+    "discoveredModelHint": "ਪ੍ਰਦਾਤਾ ਦੀ ਮਾਡਲ ਸੂਚੀ ਤੋਂ ਆਯਾਤ ਕੀਤਾ ਗਿਆ, ਤੁਹਾਡੇ ਦੁਆਰਾ ਟਾਈਪ ਨਹੀਂ ਕੀਤਾ ਗਿਆ",
     "normalizeToolCallIdLabel": "ਟੂਲ ਕਾਲ ID ਨੂੰ 9 ਅੱਖਰਾਂ ਵਿੱਚ ਮਿਆਰੀਕ੍ਰਿਤ ਕਰੋ (ਉਦਾਹਰਨ ਲਈ Mistral)",
     "preserveDeveloperRoleLabel": "OpenAI Responses ਦੀ ਡਿਵੈਲਪਰ ਭੂਮਿਕਾ ਕਾਇਮ ਰੱਖੋ (system ਨਾਲ ਮੈਪ ਨਾ ਕਰੋ)",
     "compatAdjustmentsTitle": "ਅਨੁਕੂਲਤਾ",
@@ -6826,6 +7072,42 @@
     "exportClaudeAuthFile": "ਪ੍ਰਮਾਣੀਕਰਨ ਨਿਰਯਾਤ ਕਰੋ",
     "importClaudeAuth": "ਪ੍ਰਮਾਣੀਕਰਨ ਆਯਾਤ ਕਰੋ",
     "importAgyAuth": "ਪ੍ਰਮਾਣੀਕਰਨ ਆਯਾਤ ਕਰੋ",
+    "importMistralVibeAuth": "ਪ੍ਰਮਾਣੀਕਰਨ ਆਯਾਤ ਕਰੋ",
+    "mistralVibeSectionTitle": "Mistral Vibe ਟ੍ਰਾਂਸਪੋਰਟ ਅਤੇ ਰਨਟਾਈਮ",
+    "mistralVibePlanBadge": "ਯੋਜਨਾ: {planType}",
+    "mistralVibeTransportLabel": "ਟ੍ਰਾਂਸਪੋਰਟ ਮੋਡ",
+    "mistralVibeTransportAcp": "ACP ਹਾਰਨੇਸ (vibe-acp — ਦੀ ਸਿਫ਼ਾਰਸ਼ ਕੀਤੀ ਗਈ)",
+    "mistralVibeTransportHttp": "ਡਾਇਰੈਕਟ HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Mistral ਦਾ ਅਧਿਕਾਰਤ Vibe-acp stdio ਹਾਰਨੈਸ ਚਲਾਉਂਦਾ ਹੈ ਤਾਂ ਜੋ ਬੇਨਤੀਆਂ ਨੂੰ ਤੁਹਾਡੇ Vibe ਗਾਹਕੀ ਦੇ ਬਜਟ ਵਿੱਚ ਗਿਣਿਆ ਜਾ ਸਕੇ।",
+    "mistralVibeTransportHintHttp": "api.mistral.ai ਨੂੰ ਸਿੱਧੇ /v1/chat/completions ਬੇਨਤੀਆਂ ਭੇਜਦਾ ਹੈ (api_budget ਦੇ ਵਿਰੁੱਧ ਬਿੱਲ ਜਦੋਂ ਤੱਕ Vibe ਵਿਸ਼ੇਸ਼ਤਾ ਯੋਗ ਨਹੀਂ ਹੁੰਦੀ ਹੈ)।",
+    "mistralVibeRuntimeReady": "Vibe-acp ਤਿਆਰ ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp ਬਾਈਨਰੀ PATH ਜਾਂ ਡਿਫੌਲਟ ਇੰਸਟਾਲ ਮਾਰਗਾਂ 'ਤੇ ਖੋਜੀ ਨਹੀਂ ਗਈ ਹੈ। ਮਿਸਟਰਲ-ਵਾਈਬ ਨੂੰ ਸਥਾਪਿਤ ਕਰੋ, ਜਾਂ ਕਿਸੇ ਹੋਰ ਸਥਾਨ ਲਈ ਸਰਵਰ 'ਤੇ VIBE_ACP_BIN ਸੈਟ ਕਰੋ।",
+    "mistralVibeAcpBinaryLabel": "ACP ਬਾਈਨਰੀ ਓਵਰਰਾਈਡ",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (ਸਵੈ-ਪਛਾਣਿਆ)",
+    "mistralVibeHomeLabel": "VIBE_HOME ਓਵਰਰਾਈਡ",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "ਸਟੈਂਪ metadata.call_source = vibe_code (ਔਪਟ-ਇਨ)",
+    "mistralVibeCallSourceHint": "ਸਿਰਫ਼ HTTP ਮੋਡ ਵਿੱਚ ਲਾਗੂ ਹੁੰਦਾ ਹੈ ਜਦੋਂ MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED ਚਾਲੂ ਹੁੰਦਾ ਹੈ ਅਤੇ whoami ਰਿਪੋਰਟ ਕਰਦਾ ਹੈ plan_type = ਚੈਟ।",
+    "mistralVibeCallSourceFlagOffNotice": "ਗਲੋਬਲ ਫੀਚਰ ਫਲੈਗ MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED ਇਸ ਸਮੇਂ ਇਸ OmniRoute ਉਦਾਹਰਨ 'ਤੇ ਅਸਮਰੱਥ ਹੈ, ਇਸਲਈ HTTP call_source ਟੈਗਿੰਗ ਬੰਦ ਰਹੇਗੀ।",
+    "mistralVibeImportTitle": "Mistral Vibe Auth ਨੂੰ ਆਯਾਤ ਕਰੋ",
+    "mistralVibeImportDescription": "ਆਪਣੀ Mistral Vibe CLI ਕੁੰਜੀ ਨੂੰ <envPath>$VIBE_HOME/.env</envPath> ਤੋਂ ਆਯਾਤ ਕਰੋ ਜਾਂ console.mistral.ai ਤੋਂ Vibe API ਕੁੰਜੀ ਪੇਸਟ ਕਰੋ।",
+    "mistralVibeTabAutoDetect": "1-ਲੋਕਲ CLI ਤੇ ਕਲਿੱਕ ਕਰੋ",
+    "mistralVibeTabUpload": "ਅੱਪਲੋਡ ਕਰੋ. env",
+    "mistralVibeTabPaste": "ਪੇਸਟ ਕੁੰਜੀ / .env",
+    "mistralVibeLocalEnvFound": "{envPath} ਵਿੱਚ MISTRAL_API_KEY ਮਿਲਿਆ।",
+    "mistralVibeLocalEnvMissing": "{envPath} ਤੇ ਕੋਈ MISTRAL_API_KEY ਨਹੀਂ ਮਿਲਿਆ।",
+    "mistralVibeAutoImportButton": "ਸਥਾਨਕ CLI ਤੋਂ ਆਯਾਤ ਕਰੋ",
+    "mistralVibeAutoImportFailed": "Mistral Vibe ਕ੍ਰੈਡੈਂਸ਼ੀਅਲਸ ਨੂੰ ਸਵੈ-ਆਯਾਤ ਕਰਨ ਵਿੱਚ ਅਸਫਲ",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe ਪ੍ਰਮਾਣ ਪੱਤਰ ਸਥਾਨਕ CLI ਤੋਂ ਆਯਾਤ ਕੀਤੇ ਗਏ",
+    "mistralVibeUploadLabel": ".env ਫ਼ਾਈਲ ਅੱਪਲੋਡ ਕਰੋ",
+    "mistralVibePasteLabel": "MISTRAL_API_KEY ਜਾਂ .env ਸਮੱਗਰੀ ਨੂੰ ਪੇਸਟ ਕਰੋ",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... ਜਾਂ ਕੱਚੀ ਕੁੰਜੀ",
+    "mistralVibeInvalidInput": "ਇੱਕ ਵੈਧ MISTRAL_API_KEY ਮੁੱਲ ਨਹੀਂ ਲੱਭ ਸਕਿਆ।",
+    "mistralVibeValidKeyDetected": "ਵੈਧ Mistral Vibe ਕੁੰਜੀ ਖੋਜੀ ਗਈ।",
+    "mistralVibeImportFailed": "Mistral Vibe ਕੁੰਜੀ ਨੂੰ ਆਯਾਤ ਕਰਨਾ ਅਸਫਲ ਰਿਹਾ",
+    "mistralVibeImportSuccess": "Mistral Vibe ਕਨੈਕਸ਼ਨ ਸਫਲਤਾਪੂਰਵਕ ਆਯਾਤ ਕੀਤਾ ਗਿਆ",
+    "mistralVibeSaving": "ਰੱਖਿਅਤ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ...",
+    "mistralVibeSaveConnection": "ਕਨੈਕਸ਼ਨ ਸੁਰੱਖਿਅਤ ਕਰੋ",
     "agyImportTitle": "Antigravity (Google Cloud Code) ਨਾਲ ਜੁੜੋ",
     "agyImportTabLocal": "1-ਲੋਕਲ CLI ਤੇ ਕਲਿੱਕ ਕਰੋ",
     "agyImportTabSingle": "ਫਾਈਲ / ਪੇਸਟ ਟੋਕਨ",
@@ -7484,6 +7766,9 @@
       "ant-ling": "Ant Ling API ਕੰਸੋਲ (https://chat.ant-ling.com/open) 'ਤੇ ਰਜਿਸਟਰ ਕਰੋ ਅਤੇ ਇੱਕ API key ਬਣਾਓ, ਫਿਰ ਇਸਨੂੰ ਇੱਥੇ ਪੇਸਟ ਕਰੋ। OmniRoute ਚੈਟ ਟ੍ਰੈਫ਼ਿਕ ਨੂੰ https://api.ant-ling.com/v1/chat/completions ਵੱਲ ਰੂਟ ਕਰਦਾ ਹੈ; ਪ੍ਰਦਾਤਾ OpenAI-ਅਨੁਕੂਲ ਹੈ ਅਤੇ Anthropic-ਅਨੁਕੂਲ ਇੰਟਰਫੇਸ ਵੀ ਉਪਲਬਧ ਕਰਦਾ ਹੈ।",
       "api-airforce": "ਆਪਣੀ API key https://panel.api.airforce ਤੋਂ ਪ੍ਰਾਪਤ ਕਰੋ — OpenAI-ਅਨੁਕੂਲ ਐਂਡਪੌਇੰਟ https://api.airforce/v1 'ਤੇ ਹੈ",
       "arcee-ai": "arcee.ai ਤੋਂ API key ਪ੍ਰਾਪਤ ਕਰੋ",
+      "ashna": "https://app.ashna.ai (Account → API) 'ਤੇ ਇੱਕ API ਕੁੰਜੀ ਬਣਾਓ, ਫਿਰ ਇਸਨੂੰ ਇੱਥੇ ਪੇਸਟ ਕਰੋ। OmniRoute ਰੂਟਸ ਚੈਟ ਟ੍ਰੈਫਿਕ ਨੂੰ https://api.ashna.ai/v1/api/chat/completions; ਲਈ ਹੋਸਟ ਵੀ ਬੋਲਦਾ ਹੈ ਐਂਥ੍ਰੋਪਿਕ ਸੁਨੇਹੇ ਅਤੇ OpenAI ਜਵਾਬ, ਅਤੇ ਲਾਈਵ/ਮਾਡਲ ਕੈਟਾਲਾਗ (~ 88 ids) ਅੱਪਸਟ੍ਰੀਮ ਤੋਂ ਖੋਜਿਆ ਜਾਂਦਾ ਹੈ।",
+      "gapgpt": "https://gapgpt.app (ਫ਼ਾਰਸੀ ਸਟੋਰਫਰੰਟ; ਮਿੰਟਾਂ ਵਿੱਚ ਕੁੰਜੀਆਂ) ਤੋਂ ਇੱਕ API ਕੁੰਜੀ ਖਰੀਦੋ, ਫਿਰ ਇਸਨੂੰ ਇੱਥੇ ਪੇਸਟ ਕਰੋ। OmniRoute ਰੂਟਸ ਚੈਟ ਟ੍ਰੈਫਿਕ ਨੂੰ https://api.gapgpt.app/v1/chat/completions; ਲਈ ~ 129-id ਲਾਈਵ ਕੈਟਾਲਾਗ ਅੱਪਸਟ੍ਰੀਮ ਤੋਂ ਖੋਜਿਆ ਗਿਆ ਹੈ। ਈਰਾਨੀ-ਹੋਸਟਡ ਰੀਲੇਅ — ਈਰਾਨ ਤੋਂ ਵਰਤੋਂ ਯੋਗ ਹੈ ਜਿੱਥੇ ਸਿੱਧੀ OpenAI/Anthropic ਪਹੁੰਚ ਬਲੌਕ ਕੀਤੀ ਗਈ ਹੈ।",
+      "hooshyar": "ਈਰਾਨੀ-ਹੋਸਟਡ ਓਪਨਏਆਈ-ਅਨੁਕੂਲ ਗੇਟਵੇ। ਕੁੰਜੀਆਂ ਸੇਵਾ ਆਪਰੇਟਰ ਦੁਆਰਾ ਜਾਰੀ ਕੀਤੀਆਂ ਜਾਂਦੀਆਂ ਹਨ (ਲਿਖਾਈ ਦੇ ਸਮੇਂ ਕੋਈ ਜਨਤਕ ਸਵੈ https://wqai.morvism.ir/v1/chat/completions; ਸੇਵਾ ਸਾਈਨਅਪ ਦਸਤਾਵੇਜ਼ ਨਹੀਂ) ਅਤੇ ਜਾਰੀ ਕੀਤੇ ਟੋਕਨਾਂ ਦੀ ਮਿਆਦ ਖਤਮ ਹੋ ਜਾਂਦੀ ਹੈ, ਇਸਲਈ ਜਦੋਂ ਕਾਲਾਂ 402 ਵਾਪਸ ਆਉਂਦੀਆਂ ਹਨ ਤਾਂ ਰੀਨਿਊ ਕਰੋ OmniRoute",
       "azure-ai": "Foundry ਮਾਡਲਾਂ ਵਜੋਂ ਡਿਪਲੌਇਮੈਂਟ ਨਾਮਾਂ ਦੇ ਨਾਲ OpenAI v1 ਇੰਟਰਫੇਸ ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ। OmniRoute ਰੂਟ ਰਿਸੋਰਸ URLs ਨੂੰ v1 ਚੈਟ ਅਤੇ /models ਐਂਡਪੌਇੰਟਾਂ ਲਈ ਸਧਾਰਨ ਬਣਾਉਂਦਾ ਹੈ।",
       "azure-openai": "ਆਪਣੀ Azure OpenAI API key ਵਰਤੋ। ਬੇਸ URL ਤੁਹਾਡਾ ਰਿਸੋਰਸ ਐਂਡਪੌਇੰਟ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ, ਉਦਾਹਰਨ ਲਈ https://my-resource.openai.azure.com।",
       "bai": "b.ai OpenAI-ਅਨੁਕੂਲ LLM ਗੇਟਵੇ ਲਈ Bearer API key (TheB.AI ਤੋਂ ਵੱਖਰਾ)। https://docs.b.ai 'ਤੇ ਇੱਕ key ਬਣਾਓ, ਫਿਰ OpenAI-ਅਨੁਕੂਲ ਬੇਸ URL ਵਜੋਂ https://api.b.ai/v1 ਵਰਤੋ।",
@@ -7671,6 +7956,7 @@
       "codex": "ਮੌਜੂਦਾ OAuth ਫ਼ਲੋ ਨਾਲ OpenAI Codex ਨੂੰ ਕਨੈਕਟ ਕਰੋ।",
       "qwen": "ਮੌਜੂਦਾ OAuth ਫ਼ਲੋ ਨਾਲ Qwen Code ਨੂੰ ਕਨੈਕਟ ਕਰੋ।",
       "github-models": "github.com/settings/tokens ਉੱਤੇ 'models: read' ਸਕੋਪ ਵਾਲਾ GitHub PAT ਬਣਾਓ",
+      "mistral-vibe": "Mistral Vibe CLI ਬ੍ਰਾਊਜ਼ਰ PKCE ਸਾਈਨ-ਇਨ ਰਾਹੀਂ ਕਨੈਕਟ ਕਰੋ, ਆਪਣੇ ਸਥਾਨਕ ~/ ਨੂੰ ਆਯਾਤ ਕਰੋ।vibe/.env ਕੁੰਜੀ, ਜਾਂ Vibe API ਕੁੰਜੀ ਨੂੰ ਪੇਸਟ ਕਰੋ।",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} ਪ੍ਰਦਾਤਾ-ਮੂਲ ਮਾਡਲ IDs ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ। /models ਤੋਂ ਇੰਪੋਰਟ ਕਰੋ ਜਾਂ ਰੂਟਿੰਗ ਲਈ ਕਸਟਮ IDs ਸ਼ਾਮਲ ਕਰੋ।",
@@ -7921,7 +8207,21 @@
     "customJsonFieldInvalidJson": "ਖੇਤਰ {name} ਵਿੱਚ ਵੈਧ JSON ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ।",
     "customJsonTemplateInvalidJson": "ਬੇਨਤੀ ਟੈਂਪਲੇਟ ਵੈਧ JSON ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ।",
     "customJsonConfigInvalid": "ਅਵੈਧ ਕਸਟਮ JSON ਸੰਰਚਨਾ: {detail}",
-    "customJsonFieldsModeUnavailable": "ਇਹ ਟੈਂਪਲੇਟ ਡਿਫੌਲਟ model ਅਤੇ messages ਖੇਤਰ ਨਹੀਂ ਭੇਜਦਾ; ਇਸਨੂੰ ਪੂਰੇ JSON ਵਜੋਂ ਸੰਪਾਦਿਤ ਕਰਦੇ ਰਹੋ।"
+    "customJsonFieldsModeUnavailable": "ਇਹ ਟੈਂਪਲੇਟ ਡਿਫੌਲਟ model ਅਤੇ messages ਖੇਤਰ ਨਹੀਂ ਭੇਜਦਾ; ਇਸਨੂੰ ਪੂਰੇ JSON ਵਜੋਂ ਸੰਪਾਦਿਤ ਕਰਦੇ ਰਹੋ।",
+    "rosebudPanel": {
+      "title": "ਰੋਜ਼ਬਡ ਗਾਹਕੀ",
+      "description": "ਹਰੇਕ ਖਾਤੇ ਨੂੰ ਇੱਕ ਵਾਰ ਅਧਿਕਾਰਤ ਕਰੋ। ਚਿੱਤਰ, ਆਵਾਜ਼ ਜਾਂ ਵੀਡੀਓ ਬਣਾਉਣਾ ਉਸ ਖਾਤੇ ਦੇ ਮੌਜੂਦਾ ਰੋਜ਼ਬਡ ਕ੍ਰੈਡਿਟ ਖਰਚ ਕਰਦਾ ਹੈ।",
+      "connect": "Rosebud ਖਾਤਾ ਕਨੈਕਟ ਕਰੋ",
+      "approve": "ਰੋਜ਼ਬਡ 'ਤੇ ਮਨਜ਼ੂਰੀ ਦਿਓ",
+      "checkAccount": "ਪ੍ਰਮਾਣਿਕਤਾ ਅਤੇ ਕ੍ਰੈਡਿਟ ਦੀ ਜਾਂਚ ਕਰੋ",
+      "reauthorize": "ਮੁੜ ਅਧਿਕਾਰਤ ਕਰੋ",
+      "refreshModels": "ਮਾਡਲਾਂ ਨੂੰ ਤਾਜ਼ਾ ਕਰੋ",
+      "defaultAccountName": "ਰੋਜ਼ਬਡ ਖਾਤਾ",
+      "balanceUnavailable": "ਅਣਉਪਲਬਧ",
+      "accountStatus": "{status}: {account} — {balance} ਕ੍ਰੈਡਿਟ",
+      "modelsDiscovered": "{count} ਮਾਡਲਾਂ ਦੀ ਖੋਜ ਕੀਤੀ ਗਈ। ਕੀਮਤਾਂ ਰੋਜ਼ਬਡ ਕ੍ਰੈਡਿਟ ਵਿੱਚ ਹਨ।",
+      "requestFailed": "ਇਸ ਬੇਨਤੀ ਨੂੰ ਪੂਰਾ ਕਰਨ ਵਿੱਚ ਅਸਮਰੱਥ। ਰੋਜ਼ਬਡ ਪ੍ਰਮਾਣੀਕਰਨ OmniRoute ਸਰਵਰ 'ਤੇ ਚੱਲਦਾ ਹੈ ਅਤੇ ਇਸ ਲਈ ਸਥਾਨਕ ਜਾਂ LAN ਪਹੁੰਚ ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ।"
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8442,6 +8742,7 @@
     "vercelRelayTokenHint": "ਟੋਕਨ ਸਿਰਫ਼ ਡਿਪਲੌਇਮੈਂਟ ਦੌਰਾਨ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ — ਕਦੇ ਵੀ ਸਟੋਰ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ।",
     "denoRelayTokenRequired": "Deno Deploy ਟੋਕਨ ਲੋੜੀਂਦਾ ਹੈ",
     "denoRelayOrgDomainRequired": "ਸੰਗਠਨ ਦਾ ਡੋਮੇਨ ਲੋੜੀਂਦਾ ਹੈ",
+    "denoRelaySuccess": "ਡੇਨੋ ਰੀਲੇਅ ਤੈਨਾਤ",
     "denoRelayDeployFailed": "Deno Deploy ਅਸਫਲ ਰਿਹਾ",
     "denoRelayTokenHint": "console.deno.com → Organization → Settings → Organization Tokens ਤੋਂ ਸੰਗਠਨ ਟੋਕਨ (prefix ddo_)। ਡਿਪਲੌਇਮੈਂਟ ਲਈ ਇੱਕ ਵਾਰ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ ਅਤੇ ਕਦੇ ਵੀ ਸਟੋਰ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ।",
     "denoRelayOrgDomainHint": "ਤੁਹਾਡੇ Deno Deploy ਸੰਗਠਨ ਦਾ ਡਿਫੌਲਟ ਡੋਮੇਨ (ਉਦਾਹਰਨ ਲਈ acme.deno.net)। ਰੀਲੇ https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net 'ਤੇ ਉਪਲਬਧ ਹੋਵੇਗਾ।",
@@ -9717,6 +10018,13 @@
         "CLIENT_API": "ਕਲਾਇੰਟ API",
         "PUBLIC": "ਜਨਤਕ"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "ਲੂਪਬੈਕ-ਸਿਰਫ਼ ਰਸਤੇ। ਸਪੋਨ ਬਾਲ ਪ੍ਰਕਿਰਿਆਵਾਂ; ਉਹਨਾਂ ਨੂੰ ਗੈਰ-ਸਥਾਨਕ ਟ੍ਰੈਫਿਕ ਦੇ ਸਾਹਮਣੇ ਲਿਆਉਣਾ ਇੱਕ ਜਾਣੀ ਜਾਂਦੀ CVE ਕਲਾਸ (GHSA-fhh6-4qxv-rpqj) ਹੈ। ਕੁਝ ਐਂਟਰੀਆਂ ਪ੍ਰਬੰਧਨ ਸਕੋਪ (ਕਿੱਲ-ਸਵਿੱਚ ਗੇਟਡ) ਦੁਆਰਾ ਬਾਈਪਾਸ ਕਰਨ ਯੋਗ ਹਨ।",
+        "ALWAYS_PROTECTED": "ਬਿਨਾਂ ਸ਼ਰਤ ਪ੍ਰਮਾਣੀਕਰਣ ਦੀ ਲੋੜ ਹੈ, ਭਾਵੇਂ requireLogin= ਗਲਤ ਹੋਵੇ। ਵਿਨਾਸ਼ਕਾਰੀ / ਨਾ ਬਦਲਣਯੋਗ ਓਪਰੇਸ਼ਨਾਂ (ਬੰਦ, ਡਾਟਾਬੇਸ ਸੈਟਿੰਗਾਂ) ਨੂੰ ਕਵਰ ਕਰਦਾ ਹੈ।",
+        "MANAGEMENT": "/api/* ਐਡਮਿਨ ਐਂਡਪੁਆਇੰਟ ਲਈ ਡਿਫੌਲਟ ਟੀਅਰ। requireLogin= ਝੂਠੇ ਹੋਣ ਤੱਕ ਪ੍ਰਮਾਣੀਕਰਨ ਦੀ ਲੋੜ ਹੈ। PATCHes ਛੂਹਣ ਵਾਲੀਆਂ ਸੁਰੱਖਿਆ-ਪ੍ਰਭਾਵਸ਼ਾਲੀ ਕੁੰਜੀਆਂ ਲਈ currentPassword ਮੁੜ-ਪ੍ਰਮਾਣ ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ।",
+        "CLIENT_API": "ਕਲਾਇੰਟ ਦਾ ਸਾਹਮਣਾ ਕਰਨ ਵਾਲਾ ਅਨੁਮਾਨ APIs। Bearer API ਕੁੰਜੀਆਂ ਨੂੰ ਸਵੀਕਾਰ ਕਰੋ; ਡੈਸ਼ਬੋਰਡ ਸੈਸ਼ਨਾਂ ਦੁਆਰਾ ਗੇਟ ਨਹੀਂ ਕੀਤਾ ਗਿਆ।",
+        "PUBLIC": "ਅਣ-ਪ੍ਰਮਾਣਿਤ ਰਸਤੇ: ਸਿਹਤ ਜਾਂਚ, ਜਨਤਕ ਸੰਪਤੀਆਂ, ਆਨਬੋਰਡਿੰਗ ਬੂਟਸਟਰੈਪ।"
+      },
       "bypass": {
         "section": "ਪ੍ਰਬੰਧਨ-ਸਕੋਪ ਬਾਈਪਾਸ",
         "kill_switch": {
@@ -10129,6 +10437,11 @@
     "semanticCacheDefaultUrl": "ਮੂਲ URL",
     "semanticCacheModelDimensions": "{name} ({count, number} ਆਯਾਮ)",
     "semanticCacheDimensions": "ਆਯਾਮ: {count, number}",
+    "semanticCacheEmbeddingDimension": "ਏਮਬੈਡਿੰਗ ਮਾਪ",
+    "semanticCacheEmbeddingDimensionHint": "ਤੁਹਾਡੇ ਏਮਬੈਡਿੰਗ ਮਾਡਲ ਦੁਆਰਾ ਵੈਕਟਰ ਦਾ ਆਕਾਰ ਵਾਪਸ ਕੀਤਾ ਗਿਆ। ਇਹ ਬਿਲਕੁਲ ਮੇਲ ਖਾਂਦਾ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ; ਕੁਨੈਕਸ਼ਨ ਟੈਸਟ ਅਸਲ ਆਕਾਰ ਦੀ ਰਿਪੋਰਟ ਕਰਦਾ ਹੈ.",
+    "semanticCacheDimensionEnvHint": "OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION ਦੁਆਰਾ ਓਵਰਰਾਈਡ ਕੀਤਾ ਗਿਆ: ਰਨਟਾਈਮ {count, number} ਮਾਪਾਂ ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ। ਇਸ ਨੂੰ ਸੰਪਾਦਿਤ ਕਰਨ ਲਈ ਵਾਤਾਵਰਣ ਵੇਰੀਏਬਲ ਨੂੰ ਬਦਲੋ।",
+    "semanticCacheDimensionDetected": "ਕਨੈਕਸ਼ਨ ਟੈਸਟ ਦੁਆਰਾ ਖੋਜੇ ਗਏ {count, number} ਮਾਪਾਂ ਦੀ ਵਰਤੋਂ ਕਰਨਾ।",
+    "semanticCacheDimensionMismatch": "ਅੰਤਮ ਬਿੰਦੂ ਨੇ {detected, number} ਮਾਪ ਵਾਪਸ ਕੀਤੇ ਪਰ {configured, number} ਕੌਂਫਿਗਰ ਕੀਤਾ ਗਿਆ ਹੈ। ਕੌਂਫਿਗਰ ਕੀਤਾ ਮੁੱਲ ਰੱਖਿਆ ਗਿਆ ਸੀ; ਖਾਲੀ ਵੈਕਟਰ ਮੈਚਾਂ ਤੋਂ ਬਚਣ ਲਈ ਇਸਨੂੰ {detected, number} 'ਤੇ ਸੈੱਟ ਕਰੋ।",
     "semanticCacheMaxTokens": "ਵੱਧ ਤੋਂ ਵੱਧ ਟੋਕਨ: {count, number}",
     "semanticCacheInputTypes": "ਇਨਪੁੱਟ: {types}",
     "semanticCacheHideAdvanced": "ਉੱਨਤ ਐਂਡਪੁਆਇੰਟ ਓਵਰਰਾਈਡ ਲੁਕਾਓ",
@@ -10719,6 +11032,8 @@
     "installing": "ਇੰਸਟਾਲ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ…",
     "autoStart": "ਆਪਣੇ-ਆਪ ਸ਼ੁਰੂ ਕਰੋ",
     "autoStartDescription": "OmniRoute ਦੇ ਸ਼ੁਰੂ ਹੋਣ 'ਤੇ {name} ਨੂੰ ਆਪਣੇ-ਆਪ ਚਲਾਓ",
+    "autoRestartAdopted": "ਅਪਣਾਈ ਗਈ ਪ੍ਰਕਿਰਿਆ ਨੂੰ ਆਟੋ-ਰੀਸਟਾਰਟ ਕਰੋ",
+    "autoRestartAdoptedDescription": "ਜੇਕਰ ਇਹ ਸੇਵਾ ਪਹਿਲਾਂ ਤੋਂ ਚੱਲ ਰਹੀ ਪਾਈ ਜਾਂਦੀ ਹੈ (ਤਾਜ਼ਾ ਸ਼ੁਰੂ ਕਰਨ ਦੀ ਬਜਾਏ ਅਪਣਾਇਆ ਗਿਆ ਹੈ), ਤਾਂ ਇਸਨੂੰ ਆਪਣੇ ਆਪ ਖਤਮ ਕਰੋ ਅਤੇ ਮੁੜ ਚਾਲੂ ਕਰੋ ਤਾਂ ਕਿ ਲੌਗ ਕੈਪਚਰ ਕੀਤੇ ਜਾ ਸਕਣ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ।",
     "apiKey": "API ਕੁੰਜੀ",
     "apiKeyDescription": "OmniRoute ਵੱਲੋਂ {name} ਨਾਲ ਪ੍ਰਮਾਣੀਕਰਨ ਲਈ ਵਰਤੀ ਜਾਂਦੀ ਕੁੰਜੀ",
     "keyRotated": "ਕੁੰਜੀ ਬਦਲੀ ਗਈ — ਨਵੀਂ ਕੁੰਜੀ ਲਾਗੂ ਕਰਨ ਲਈ {name} ਨੂੰ ਮੁੜ ਸ਼ੁਰੂ ਕੀਤਾ ਗਿਆ",
@@ -11413,6 +11728,7 @@
     "editCutoffs": "ਕਟਆਫ਼ ਸੰਪਾਦਿਤ ਕਰੋ",
     "forceRefresh": "ਹੁਣੇ ਰਿਫ੍ਰੈਸ਼ ਕਰੋ",
     "resetCreditsLabel": "ਕ੍ਰੈਡਿਟ ਰੀਸੈੱਟ ਕਰੋ",
+    "resetCreditsAwaitingRefresh": "ਰਿਫ੍ਰੈਸ਼ ਦੀ ਉਡੀਕ ਕਰ ਰਿਹਾ ਹੈ",
     "redeemResetCredit": "ਰੀਸੈੱਟ ਰੀਡੀਮ ਕਰੋ",
     "manageResetCredits": "ਕ੍ਰੈਡਿਟ ਵੇਖੋ",
     "viewResetCredits": "ਰੀਸੈੱਟ ਕ੍ਰੈਡਿਟ ਵੇਖੋ",
@@ -12333,8 +12649,10 @@
     "privacyDataApiKeysDesc": "AI ਪ੍ਰਦਾਤਾਵਾਂ ਨਾਲ ਪ੍ਰਮਾਣੀਕਰਨ ਲਈ ਇਨਕ੍ਰਿਪਟ ਕਰਕੇ ਸਥਾਨਕ ਤੌਰ 'ਤੇ ਸਟੋਰ ਕੀਤਾ ਜਾਂਦਾ ਹੈ",
     "privacyDataUsageLogsDesc": "ਬੇਨਤੀਆਂ ਦੀ ਗਿਣਤੀ, ਟੋਕਨ ਵਰਤੋਂ, ਮਾਡਲਾਂ ਦੇ ਨਾਮ, ਟਾਈਮਸਟੈਂਪ ਅਤੇ ਜਵਾਬ ਦੇ ਸਮੇਂ",
     "privacyDataApplicationSettingsDesc": "ਥੀਮ ਤਰਜੀਹਾਂ, ਰਾਊਟਿੰਗ ਰਣਨੀਤੀ ਅਤੇ ਕੌਂਬੋ ਸੰਰਚਨਾਵਾਂ",
+    "privacyDataRadarStar": "<strong>ਰਾਡਾਰ ਸਟਾਰ ਅਨਲੌਕ</strong>, ਤਾਂ ਹੀ ਜੇਕਰ ਤੁਸੀਂ ਅਨਲੌਕ ਕੀਤਾ ਹੈ: ਤੁਹਾਡਾ GitHub ਉਪਭੋਗਤਾ ਨਾਮ, ਪਾਸ, ਅਤੇ GitHub ਪ੍ਰਮਾਣਿਕਤਾ, ਇਸਲਈ OmniRoute ਤੁਹਾਨੂੰ ਦੁਬਾਰਾ ਪੁੱਛੇ ਬਿਨਾਂ ਇਸ ਦੀ ਮਿਆਦ ਖਤਮ ਹੋਣ ਤੋਂ ਲਗਭਗ 7 ਦਿਨ ਪਹਿਲਾਂ ਪਾਸ ਦਾ ਨਵੀਨੀਕਰਨ ਕਰ ਸਕਦਾ ਹੈ। ਪਾਸ ਅਤੇ ਅਧਿਕਾਰ ਪ੍ਰਦਾਤਾ ਪ੍ਰਮਾਣ ਪੱਤਰਾਂ ਵਾਂਗ ਹੀ ਐਨਕ੍ਰਿਪਟ ਕੀਤੇ ਗਏ ਹਨ।",
     "privacySection3Title": "3. ਕੋਈ ਟੈਲੀਮੈਟਰੀ ਨਹੀਂ",
     "privacySection3Text": "OmniRoute ਟੈਲੀਮੈਟਰੀ, ਵਿਸ਼ਲੇਸ਼ਣ ਜਾਂ ਕ੍ਰੈਸ਼ ਰਿਪੋਰਟਾਂ ਇਕੱਠੀਆਂ ਨਹੀਂ ਕਰਦਾ। ਸਾਨੂੰ ਜਾਂ ਕਿਸੇ ਤੀਜੀ ਧਿਰ ਨੂੰ ਕੋਈ ਡਾਟਾ ਨਹੀਂ ਭੇਜਿਆ ਜਾਂਦਾ। ਤੁਹਾਡੀ ਵਰਤੋਂ ਦੇ ਪੈਟਰਨ, API ਕਾਲਾਂ ਅਤੇ ਸੰਰਚਨਾਵਾਂ ਪੂਰੀ ਤਰ੍ਹਾਂ ਨਿੱਜੀ ਰਹਿੰਦੀਆਂ ਹਨ।",
+    "privacyRadarStarSent": "<strong>ਰਾਡਾਰ ਸਟਾਰ ਅਨਲੌਕ (ਸਿਰਫ਼ ਜੇਕਰ ਤੁਸੀਂ ਅਨਲੌਕ ਕਰਨਾ ਚੁਣਦੇ ਹੋ)।</strong> ਰਾਡਾਰ ਲਾਈਵ ਫੀਡ ਭੇਜਣ ਤੋਂ ਪਹਿਲਾਂ OmniRoute ਰਿਪੋਜ਼ਟਰੀ 'ਤੇ GitHub ਸਟਾਰ ਦੀ ਮੰਗ ਕਰ ਸਕਦਾ ਹੈ। ਜੇਕਰ ਤੁਸੀਂ ਅਨਲੌਕ ਕਰਨਾ ਚੁਣਦੇ ਹੋ, OmniRoute ਤੁਹਾਨੂੰ github.com 'ਤੇ ਇਸ ਨੂੰ ਅਧਿਕਾਰਤ ਕਰਨ ਲਈ ਕਹਿੰਦਾ ਹੈ; ਇਹ ਕਿਸੇ ਵਾਧੂ ਅਨੁਮਤੀਆਂ ਦੀ ਬੇਨਤੀ ਨਹੀਂ ਕਰਦਾ ਹੈ ( OAuth ਸਕੋਪ ਨਹੀਂ), ਇਸਲਈ ਅਧਿਕਾਰ ਸਿਰਫ ਜਨਤਕ ਜਾਣਕਾਰੀ ਨੂੰ ਪੜ੍ਹਨ ਦੀ ਪਹੁੰਚ ਦਿੰਦਾ ਹੈ। OmniRoute ਤੁਹਾਡੇ ਤਾਰੇ ਦੀ ਜਾਂਚ ਕਰਨ ਲਈ ਇੱਕ ਵਾਰ radar.omniroute.online ਨੂੰ ਉਸ ਅਧਿਕਾਰ ਨੂੰ ਭੇਜਦਾ ਹੈ। ਸਾਡਾ ਸਰਵਰ ਇਸਦੀ ਵਰਤੋਂ GitHub ਨੂੰ ਤੁਹਾਡੇ ਖਾਤੇ ID, ਤੁਹਾਡੇ ਉਪਭੋਗਤਾ ਨਾਮ ਅਤੇ ਕੀ ਤੁਸੀਂ ਰਿਪੋਜ਼ਟਰੀ ਨੂੰ ਸਟਾਰ ਕੀਤਾ ਹੈ, ਅਤੇ ਫਿਰ ਇਸਨੂੰ ਰੱਦ ਕਰ ਦਿੰਦਾ ਹੈ: ਸਾਡਾ ਸੌਫਟਵੇਅਰ ਇਸਨੂੰ ਸਟੋਰ ਜਾਂ ਲੌਗ ਨਹੀਂ ਕਰਦਾ ਹੈ। ਜੇਕਰ ਤੁਸੀਂ ਸਟਾਰ ਕੀਤਾ ਹੈ, ਤਾਂ ਸਾਡਾ ਸਰਵਰ ਇੱਕ ਹਸਤਾਖਰਿਤ ਪਾਸ ਵਾਪਸ ਕਰਦਾ ਹੈ ਜਿਸ ਵਿੱਚ ਤੁਹਾਡਾ GitHub ਖਾਤਾ ID ਅਤੇ ਉਪਭੋਗਤਾ ਨਾਮ, ਰਿਪੋਜ਼ਟਰੀ, ਅਤੇ ਇਹ ਜਾਰੀ ਕੀਤੇ ਗਏ ਅਤੇ ਮਿਆਦ ਪੁੱਗਣ ਦੇ ਸਮੇਂ ਸ਼ਾਮਲ ਹੁੰਦੇ ਹਨ। ਇੱਕ ਪਾਸ 30 ਦਿਨਾਂ ਲਈ ਵੈਧ ਹੁੰਦਾ ਹੈ। ਸਾਡਾ ਸਰਵਰ ਇਸਦੀ ਕੋਈ ਕਾਪੀ ਨਹੀਂ ਰੱਖਦਾ ਹੈ। ਤੁਹਾਡਾ OmniRoute ਹਰੇਕ ਰਾਡਾਰ ਫੀਡ ਬੇਨਤੀ ਦੇ ਨਾਲ ਇੱਕ ਬੇਨਤੀ ਸਿਰਲੇਖ ਵਿੱਚ ਪਾਸ ਭੇਜਦਾ ਹੈ, ਅਤੇ ਸਾਡਾ ਸੌਫਟਵੇਅਰ ਇਸਨੂੰ ਰਿਕਾਰਡ ਨਹੀਂ ਕਰਦਾ ਹੈ। ਸਾਡਾ ਹੋਸਟਿੰਗ ਪ੍ਰਦਾਤਾ, Vercel, 1 ਦਿਨ ਤੱਕ ਮਿਆਰੀ ਬੇਨਤੀ ਲੌਗ (ਬੇਨਤੀ ਵਿਧੀ, ਮਾਰਗ, ਪੁੱਛਗਿੱਛ ਪੈਰਾਮੀਟਰ, ਸਥਿਤੀ ਕੋਡ, ਸਮਾਂ, ਉਪਭੋਗਤਾ ਏਜੰਟ ਅਤੇ ਖੇਤਰ) ਰੱਖਦਾ ਹੈ; ਨਾ ਤਾਂ ਅਧਿਕਾਰ ਅਤੇ ਨਾ ਹੀ ਪਾਸ ਉਹਨਾਂ ਲੌਗਾਂ ਦਾ ਹਿੱਸਾ ਹੈ। Vercel ਤੁਹਾਡੀ ਆਪਣੀ ਗੋਪਨੀਯਤਾ ਨੀਤੀ ਦੇ ਤਹਿਤ, ਸੇਵਾ ਨੂੰ ਪ੍ਰਦਾਨ ਕਰਨ ਅਤੇ ਸੁਰੱਖਿਅਤ ਕਰਨ ਲਈ ਤੁਹਾਡੇ IP ਪਤੇ 'ਤੇ ਵੀ ਕਾਰਵਾਈ ਕਰ ਸਕਦਾ ਹੈ। GitHub ਆਪਣੇ ਖੁਦ ਦੇ ਗੋਪਨੀਯਤਾ ਕਥਨ ਦੇ ਤਹਿਤ ਅਧਿਕਾਰ ਦੀ ਪ੍ਰਕਿਰਿਆ ਕਰਦਾ ਹੈ।",
     "privacySection4Title": "4. ਤੀਜੀ-ਧਿਰ AI ਪ੍ਰਦਾਤਾ",
     "privacySection4Text": "ਜਦੋਂ ਤੁਸੀਂ OmniRoute ਰਾਹੀਂ API ਕਾਲਾਂ ਕਰਦੇ ਹੋ, ਤਾਂ ਤੁਹਾਡੀਆਂ ਬੇਨਤੀਆਂ ਤੁਹਾਡੇ ਵੱਲੋਂ ਸੰਰਚਿਤ ਕੀਤੇ AI ਪ੍ਰਦਾਤਾਵਾਂ (ਉਦਾਹਰਨ ਲਈ: OpenAI, Anthropic, Google) ਨੂੰ ਅੱਗੇ ਭੇਜੀਆਂ ਜਾਂਦੀਆਂ ਹਨ। ਇਨ੍ਹਾਂ ਪ੍ਰਦਾਤਾਵਾਂ ਦੀਆਂ ਆਪਣੀਆਂ ਪਰਦੇਦਾਰੀ ਨੀਤੀਆਂ ਹਨ, ਜੋ ਇਹ ਨਿਰਧਾਰਤ ਕਰਦੀਆਂ ਹਨ ਕਿ ਉਹ ਤੁਹਾਡੇ ਡਾਟੇ ਨੂੰ ਕਿਵੇਂ ਸੰਭਾਲਦੇ ਹਨ। ਕਿਰਪਾ ਕਰਕੇ ਇਨ੍ਹਾਂ ਦੀ ਸਮੀਖਿਆ ਕਰੋ:",
     "privacyOpenAiPolicy": "OpenAI ਪਰਦੇਦਾਰੀ ਨੀਤੀ",
@@ -12347,6 +12665,7 @@
     "privacySection7Title": "7. ਤੁਹਾਡੇ ਅਧਿਕਾਰ",
     "privacySection7TextStart": "ਕਿਉਂਕਿ ਸਾਰਾ ਡਾਟਾ ਸਥਾਨਕ ਤੌਰ 'ਤੇ ਸਟੋਰ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਇਸ ਲਈ ਤੁਹਾਡੇ ਕੋਲ ਪੂਰਾ ਨਿਯੰਤਰਣ ਹੈ। ਤੁਸੀਂ ਕਿਸੇ ਵੀ ਸਮੇਂ",
     "privacySection7TextEnd": "ਡਾਇਰੈਕਟਰੀ ਨੂੰ ਹਟਾ ਕੇ ਜਾਂ ਡੈਸ਼ਬੋਰਡ ਵਿੱਚ ਡਾਟਾਬੇਸ ਬੈਕਅੱਪ ਅਤੇ ਰੀਸਟੋਰ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਆਪਣਾ ਡਾਟਾ ਮਿਟਾ ਸਕਦੇ ਹੋ।",
+    "privacyRadarStarForget": "ਰਾਡਾਰ ਨੂੰ ਬੰਦ ਕਰਨਾ, ਜਾਂ <code>omniroute ਰਾਡਾਰ ਸਟਾਰ --forget</code> ਚਲਾਉਣਾ, ਤੁਹਾਡੀ ਮਸ਼ੀਨ ਤੋਂ ਉਪਭੋਗਤਾ ਨਾਮ, ਪਾਸ ਅਤੇ GitHub ਪ੍ਰਮਾਣੀਕਰਨ ਨੂੰ ਮਿਟਾ ਦਿੰਦਾ ਹੈ। GitHub 'ਤੇ ਅਧਿਕਾਰ ਨੂੰ ਵੀ ਰੱਦ ਕਰਨ ਲਈ, ਇਸਨੂੰ ਐਪਲੀਕੇਸ਼ਨਾਂ ਦੇ ਅਧੀਨ ਆਪਣੀ GitHub ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਹਟਾਓ।",
     "termsSection1Title": "1. ਸੰਖੇਪ ਜਾਣਕਾਰੀ",
     "termsSection1Text": "OmniRoute ਇੱਕ ਲੋਕਲ-ਫਰਸਟ AI API ਪ੍ਰੌਕਸੀ ਰਾਊਟਰ ਹੈ, ਜੋ ਪੂਰੀ ਤਰ੍ਹਾਂ ਤੁਹਾਡੀ ਮਸ਼ੀਨ ਉੱਤੇ ਕੰਮ ਕਰਦਾ ਹੈ। ਇਹ ਲੋਡ ਬੈਲੈਂਸਿੰਗ, ਫੇਲਓਵਰ ਅਤੇ ਵਰਤੋਂ ਟ੍ਰੈਕਿੰਗ ਨਾਲ ਬੇਨਤੀਆਂ ਨੂੰ ਕਈ AI ਪ੍ਰਦਾਤਾਵਾਂ ਵੱਲ ਰੂਟ ਕਰਦਾ ਹੈ।",
     "termsSection2Title": "2. ਵਰਤੋਂਕਾਰ ਦੀਆਂ ਜ਼ਿੰਮੇਵਾਰੀਆਂ",
@@ -12739,6 +13058,7 @@
     "errorClearSavedProxy": "ਸੁਰੱਖਿਅਤ ਕੀਤੀ ਪ੍ਰਾਕਸੀ ਨੂੰ ਸਾਫ਼ ਕਰਨ ਵਿੱਚ ਅਸਫਲ",
     "errorSaveProxy": "ਪ੍ਰਾਕਸੀ ਸੰਰਚਨਾ ਨੂੰ ਸੁਰੱਖਿਅਤ ਕਰਨ ਵਿੱਚ ਅਸਫਲ",
     "errorClearProxy": "ਪ੍ਰਾਕਸੀ ਸੰਰਚਨਾ ਨੂੰ ਸਾਫ਼ ਕਰਨ ਵਿੱਚ ਅਸਫਲ",
+    "errorRedactedCredentials": "ਸੁਰੱਖਿਅਤ ਕੀਤਾ ਉਪਭੋਗਤਾ ਨਾਮ ਅਤੇ ਪਾਸਵਰਡ ਲੁਕਿਆ ਹੋਇਆ ਹੈ। ਇੱਥੇ ਇਸ ਪ੍ਰੌਕਸੀ ਦੀ ਜਾਂਚ ਕਰਨ ਜਾਂ ਸੁਰੱਖਿਅਤ ਕਰਨ ਲਈ ਉਹਨਾਂ ਨੂੰ ਦੁਬਾਰਾ ਦਾਖਲ ਕਰੋ।",
     "errorSocks5Hidden": "SOCKS5 ਸੰਰਚਿਤ ਹੈ ਪਰ ਲੁਕਿਆ ਹੋਇਆ ਹੈ ਕਿਉਂਕਿ NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -12849,7 +13169,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "ਟੋਕਨ ਤਾਜ਼ਾ ਕਰੋ",
     "antigravityRefreshTokenDescription": "Antigravity ਲਈ ਆਪਣਾ Google OAuth ਰਿਫਰੈਸ਼ ਟੋਕਨ ਪੇਸਟ ਕਰੋ। OmniRoute ਸੁਰੱਖਿਅਤ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਇਸਨੂੰ ਪ੍ਰਮਾਣਿਤ ਅਤੇ ਐਕਸਚੇਂਜ ਕਰਦਾ ਹੈ।",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "ਆਪਣੀ Mistral Vibe API ਕੁੰਜੀ ਨੂੰ ਪੇਸਟ ਕਰੋ (console.mistral.ai → ਕੋਡ → Vibe CLI ਤੋਂ, ਜਾਂ ~/.vibe/.env ਵਿੱਚ MISTRAL_API_KEY )। OmniRoute ਇਸਨੂੰ ਸੇਵ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ Mistral ਦੇ whoami ਐਂਡਪੁਆਇੰਟ ਦੇ ਵਿਰੁੱਧ ਪ੍ਰਮਾਣਿਤ ਕਰਦਾ ਹੈ।",
+    "mistralVibeTokenPlaceholder": "ਪੇਸਟ MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Cursor ਨਾਲ ਕਨੈਕਟ ਕਰੋ",
@@ -13156,6 +13478,10 @@
     "thinking": "ਚਿੰਤਨ",
     "effort": "ਯਤਨ",
     "effortDefault": "ਪੂਰਵ-ਨਿਰਧਾਰਤ",
+    "persistentMode": "ਸਥਾਈ ਮੋਡ (24 ਘੰਟੇ)",
+    "persistentModeHint": "24h ਤੱਕ ਵਿਸਤ੍ਰਿਤ ਖੁਦਮੁਖਤਿਆਰੀ ਤਰਕ; ਸਥਿਰ ਕੋਸ਼ਿਸ਼ ਨੂੰ ਅਸਮਰੱਥ ਬਣਾਉਂਦਾ ਹੈ ਅਤੇ ਵਰਤੋਂ ਨੂੰ ਵਧਾਉਂਦਾ ਹੈ।",
+    "persistentModeStatus": "ਸਥਾਈ: {status}",
+    "persistentModeCancel": "ਕਾਰਜ ਰੱਦ ਕਰੋ",
     "seedPlaceholder": "ਬੇਤਰਤੀਬ (ਖਾਲੀ ਛੱਡੋ)",
     "presetsLabel": "ਪ੍ਰੀਸੈੱਟ",
     "loadPreset": "ਪ੍ਰੀਸੈੱਟ ਲੋਡ ਕਰੋ",
@@ -15754,6 +16080,10 @@
         "label": "Antigravity ਖਾਤਾ ਲੀਜ਼",
         "description": "ਚੁਣੇ ਗਏ Antigravity ਖਾਤੇ ਨੂੰ ਉਸ ਬੇਨਤੀ ਦੇ ਸਟ੍ਰੀਮਿੰਗ ਜੀਵਨ-ਚੱਕਰ ਲਈ ਰਾਖਵਾਂ ਕਰੋ ਜਿਸਨੇ ਇਸਨੂੰ ਚੁਣਿਆ ਹੈ, ਤਾਂ ਜੋ ਕੋਈ ਸਮਕਾਲੀ ਰੀਟ੍ਰਾਈ ਜਾਂ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਹੈਂਡਆਫ ਪਹਿਲਾਂ ਤੋਂ ਹੀ ਜਾਰੀ ਸਟ੍ਰੀਮ ਲਈ ਵਚਨਬੱਧ ਖਾਤੇ ਨੂੰ ਦੁਬਾਰਾ ਨਾ ਚੁਣ ਸਕੇ। ਰਿਜ਼ਰਵੇਸ਼ਨ ਦਾ ਦਾਇਰਾ (connection, callable upstream model) ਤੱਕ ਸੀਮਿਤ ਹੈ, ਇਸ ਲਈ ਇੱਕ ਖਾਤਾ ਅਜੇ ਵੀ ਇੱਕੋ ਸਮੇਂ ਦੋ ਵੱਖ-ਵੱਖ ਮਾਡਲਾਂ ਨੂੰ ਸੇਵਾ ਦੇ ਸਕਦਾ ਹੈ। ਜਦੋਂ ਉਸ ਮਾਡਲ ਲਈ ਹਰੇਕ ਯੋਗ ਖਾਤਾ ਪਹਿਲਾਂ ਹੀ ਲੀਜ਼ 'ਤੇ ਹੁੰਦਾ ਹੈ, ਤਾਂ ਬੇਨਤੀ ਕਿਸੇ ਵਿਅਸਤ ਖਾਤੇ 'ਤੇ ਭਾਰ ਪਾਉਣ ਦੀ ਬਜਾਏ ਇੱਕ ਸੀਮਤ Retry-After ਦੇ ਨਾਲ ਇੱਕ ਢਾਂਚਾਗਤ 503 POOL_BUSY ਵਾਪਸ ਕਰਦੀ ਹੈ। ਪੂਰਵ-ਨਿਰਧਾਰਿਤ ਤੌਰ 'ਤੇ ਬੰਦ: ਖਾਤੇ ਦੀ ਚੋਣ ਪਹਿਲਾਂ ਵਾਂਗ ਹੀ ਰਹਿੰਦੀ ਹੈ, ਅਤੇ ਕੋਈ ਰਿਜ਼ਰਵੇਸ਼ਨ ਨਹੀਂ ਕੀਤੀ ਜਾਂਦੀ।"
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "ਐਂਟੀਗਰੈਵਿਟੀ ਪਰਿਵਾਰਕ ਕੋਟਾ ਸਲਾਹਕਾਰ",
+        "description": "ਬੇਨਤੀ ਕੀਤੇ ਮਾਡਲ ਦੇ ਕੋਟੇ ਤੱਕ ਆਟੋਮੈਟਿਕ ਐਂਟੀਗਰੇਵਿਟੀ ਖਾਤਾ ਬੇਦਖਲੀ ਨੂੰ ਸੀਮਤ ਕਰੋ। ਪਰਿਵਾਰਕ ਸੈਸ਼ਨ ਅਤੇ ਹਫ਼ਤਾਵਾਰੀ ਕੁੱਲ ਸਲਾਹਕਾਰ ਬਣ ਜਾਂਦੇ ਹਨ, ਅਤੇ ਅੱਪਸਟ੍ਰੀਮ 429 ਜਵਾਬ ਅਜੇ ਵੀ ਠੰਢੇ ਹੋਣ ਨੂੰ ਟਰਿੱਗਰ ਕਰਦੇ ਹਨ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ। ਅਯੋਗ ਹੋਣ 'ਤੇ, ਇੱਕ ਥੱਕੀ ਹੋਈ ਪਰਿਵਾਰਕ ਵਿੰਡੋ ਖਾਤੇ ਨੂੰ ਬਾਹਰ ਕੱਢ ਸਕਦੀ ਹੈ।"
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "ਪੁਰਾਣੇ ਕੰਬੋ ਸਟੈੱਪਾਂ ਦੀ ਸਵੈ-ਛਾਂਟੀ",
         "description": "ਇੱਕ ਅਧਿਕਾਰਤ ਲਾਈਵ ਕੈਟਾਲਾਗ ਦੇ ਵਿਰੁੱਧ ਸਫਲ ਮਾਡਲ ਸਿੰਕ ਤੋਂ ਬਾਅਦ, ਉਹਨਾਂ ਮਾਡਲਾਂ ਨਾਲ ਪਿੰਨ ਕੀਤੇ ਕੰਬੋ ਸਟੈੱਪਾਂ ਨੂੰ ਹਟਾਓ ਜੋ ਕੈਟਾਲਾਗ ਵਿੱਚ ਹੁਣ ਸੂਚੀਬੱਧ ਨਹੀਂ ਹਨ, ਹਟਾਏ ਗਏ ਪ੍ਰਤੀ ਸਟੈੱਪ ਇੱਕ ਆਡਿਟ ਐਂਟਰੀ ਦੇ ਨਾਲ। ਅਸਫਲ, ਡੀਗ੍ਰੇਡ ਜਾਂ ਸਿਰਫ਼-ਮੁਫ਼ਤ ਸਿੰਕ 'ਤੇ ਕਦੇ ਵੀ ਛਾਂਟੀ ਨਹੀਂ ਕਰਦਾ, ਅਤੇ ਕਦੇ ਵੀ ਕੰਬੋ ਨੂੰ ਖਾਲੀ ਨਹੀਂ ਕਰਦਾ। ਪੂਰਵ-ਨਿਰਧਾਰਿਤ ਤੌਰ 'ਤੇ ਬੰਦ: ਪੁਰਾਣੇ ਸਟੈੱਪਾਂ ਨੂੰ ਸਿਰਫ਼ ਫਲੈਗ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।"
@@ -15790,6 +16120,10 @@
         "label": "ਕੈਟਾਲਾਗ ਮਿਰਰ ਸੁਧਾਰ",
         "description": "/v1/models 'ਤੇ claude/ ਖੋਜ ਅਤੇ functional-gateway ਮਿਰਰਾਂ ਨੂੰ ਸੁਧਾਰੋ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ: ਦੋਵੇਂ ਮਿਰਰ ਪਾਸ ਪਹਿਲਾਂ ਵਾਂਗ ਹੀ ਕੰਮ ਕਰਦੇ ਹਨ। ਚਾਲੂ: claude/ ਖੋਜ ਮਿਰਰ ਸੂਚੀਬੱਧ reasoning-effort ਰੂਪਾਂਤਰਾਂ (-low/-medium/-high/-xhigh) ਨੂੰ ਵੀ ਕਵਰ ਕਰਦੇ ਹਨ, ਅਜਿਹੀਆਂ ਬਿਲਟ-ਇਨ auto/* ids ਨੂੰ ਛੱਡ ਦਿੰਦੇ ਹਨ ਜਿਨ੍ਹਾਂ ਨੂੰ ਬੇਨਤੀ ਮਾਰਗ ਲਾਗੂ ਨਹੀਂ ਕਰ ਸਕਦਾ ਹੈ ਅਤੇ ਪਹਿਲਾਂ ਤੋਂ ਸੂਚੀਬੱਧ ਉਪਨਾਮ ਨੂੰ ਛੱਡ ਦਿੰਦੇ ਹਨ; functional-gateway ਮਿਰਰ ਕੰਬੋਜ਼ ਅਤੇ OmniRoute-ਸੰਸਲੇਸ਼ਿਤ ids (claude/, no-think/) ਨੂੰ ਛੱਡ ਦਿੰਦੇ ਹਨ, owned_by ਤੋਂ ਮਾਲਕ ਲੈਂਦੇ ਹਨ, ਮਾਲਕ ਨੂੰ ਕਦੇ ਵੀ ਇਸਦੇ ਆਪਣੇ ਗੇਟਵੇ ਵਜੋਂ ਨਹੀਂ ਵਰਤਦੇ, blockedProviders ਵਿੱਚ ਅਸਮਰੱਥ ਕੀਤੇ ਗੇਟਵੇਆਂ ਅਤੇ ਗੇਟਵੇ ਦੇ ਅਧਿਕਾਰਤ ਲਾਈਵ ਕੈਟਾਲਾਗ ਤੋਂ ਬਾਹਰਲੇ ਮਾਡਲਾਂ ਨੂੰ ਛੱਡ ਦਿੰਦੇ ਹਨ।"
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 ਫਲੈਸ਼ ਫੋਰਸਡ ਅਡੈਪਟਿਵ ਥਿੰਕਿੰਗ",
+        "description": "MiniMax-M3.1-ਫਲੈਸ਼ ਬੇਨਤੀਆਂ ਲਈ, ਮਾਡਲ ਦੀ ਅਨੁਕੂਲ-ਸਿਰਫ ਸੋਚ ਨੂੰ ਲਾਗੂ ਕਰੋ: ਸੋਚ ਨੂੰ ਛੱਡੋ। \"ਅਯੋਗ\" ਨੂੰ ਛੱਡੋ ਤਾਂ ਕਿ ਮਾਡਲ ਦਾ ਅਨੁਕੂਲਿਤ ਡਿਫੌਲਟ ਲਾਗੂ ਹੋਵੇ, \"ਯੋਗ\" ਨੂੰ \"ਅਡੈਪਟਿਵ\" ਵਿੱਚ ਦੁਬਾਰਾ ਲਿਖੋ, ਬਜਟ_ਟੋਕਨ ਅਤੇ ਅਧਿਕਤਮ_ਟੋਕਨਾਂ ਨੂੰ ਸੋਚਣ ਤੋਂ ਹਟਾਓ, ਅਤੇ ਤਰਕਸ਼ੀਲਤਾ ਜਾਂ ਘੱਟ ਤੋਂ ਘੱਟ ਕੋਸ਼ਿਸ਼ ਕਰੋ। ਬੇਨਤੀ ਫਿਰ ਤਰਕ ਪੈਦਾ ਕਰਦੀ ਹੈ ਭਾਵੇਂ ਕਲਾਇੰਟ ਨੇ ਕੁਝ ਨਹੀਂ ਮੰਗਿਆ, ਜੋ ਆਉਟਪੁੱਟ ਟੋਕਨ, ਲੇਟੈਂਸੀ ਅਤੇ ਲਾਗਤ ਜੋੜਦਾ ਹੈ। ਡਿਫੌਲਟ ਰੂਪ ਵਿੱਚ ਬੰਦ: ਬੇਨਤੀ ਕਲਾਇੰਟ ਦੁਆਰਾ ਭੇਜੀ ਗਈ ਸੋਚ ਅਤੇ ਤਰਕ_ਯਤਨ ਨਾਲ MiniMax ਤੱਕ ਪਹੁੰਚਦੀ ਹੈ (ਅਲਟਰਾ ਅਜੇ ਵੀ ਕਿਸੇ ਵੀ ਤਰੀਕੇ ਨਾਲ ਵੱਧ ਤੋਂ ਵੱਧ ਕਲੈਂਪ ਕੀਤਾ ਗਿਆ ਹੈ)।"
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "ਪ੍ਰੌਕਸੀ ਹੈਲਥ: ਅਸਵੀਕਾਰਤਾ ਅਸਫਲਤਾ ਸਿਲਸਿਲੇ ਨੂੰ ਰੀਸੈੱਟ ਕਰਦੀ ਹੈ",
         "description": "ਪ੍ਰੌਕਸੀ ਹੈਲਥ ਸਵੀਪ ਵਿੱਚ, ਟਾਰਗੇਟ ਦੁਆਰਾ ਅਸਵੀਕਾਰ ਕੀਤੀ ਗਈ ਜਾਂਚ (401/403/429: ਪ੍ਰੌਕਸੀ ਨੇ ਰਿਲੇਅ ਕੀਤਾ, ਮੰਜ਼ਿਲ ਨੇ ਇਸ egress IP ਨੂੰ ਅਸਵੀਕਾਰ ਕੀਤਾ) ਨੂੰ, ਇੱਕ ਪੂਰੀ ਹੋਈ ਜਾਂਚ ਵਾਂਗ, ਪ੍ਰੌਕਸੀ ਦੇ ਲਗਾਤਾਰ ਅਸਫਲਤਾ ਦੇ ਸਿਲਸਿਲੇ ਨੂੰ ਰੀਸੈੱਟ ਕਰਨ ਦਿਓ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ: ਅਸਵੀਕਾਰਤਾ ਨਿਰਪੱਖ ਰਹਿੰਦੀ ਹੈ ਅਤੇ ਸਿਲਸਿਲੇ ਨੂੰ ਬਰਕਰਾਰ ਰੱਖਦੀ ਹੈ (#10654)। 5xx ਕਿਸੇ ਵੀ ਤਰ੍ਹਾਂ ਅਨਿਰਣਾਇਕ ਰਹਿੰਦਾ ਹੈ, ਅਤੇ ਇੱਕ ਅਸਵੀਕਾਰਤਾ ਕਦੇ ਵੀ ਪ੍ਰੌਕਸੀ ਨੂੰ ਹਟਾਉਂਦੀ, ਅਸਮਰੱਥ ਜਾਂ ਮੁੜ-ਸਰਗਰਮ ਨਹੀਂ ਕਰਦੀ ਹੈ।"
@@ -15822,9 +16156,45 @@
         "label": "ਆਟੋ-ਕੰਬੋ: ਕੀਲੈੱਸ ਟ੍ਰਾਂਸਪੋਰਟ ਗੇਟ",
         "description": "ਸਥਾਨਕ ਬ੍ਰਾਊਜ਼ਰ (browserBacked) ਜਾਂ ਸਥਾਨਕ ਇੰਸਟਾਲ ਕੀਤੇ CLI (isLocalCli) ਦੀ ਲੋੜ ਵਾਲੇ ਕੀਲੈੱਸ (no-auth) ਪ੍ਰੋਵਾਈਡਰਾਂ ਨੂੰ auto/* ਕੈਂਡੀਡੇਟ ਪੂਲ ਤੋਂ ਬਾਹਰ ਰੱਖੋ, ਤਾਂ ਜੋ ਰੁਕਿਆ ਮੈਂਬਰ ਕਿਸੇ auto ਬੇਨਤੀ ਨੂੰ per-target timeout (#17036) ਤੱਕ ਰੁਕਣਾ ਨਾ ਪਾਵੇ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ: emulated tool calling ਵਾਲੇ ਹਰ no-auth ਪ੍ਰੋਵਾਈਡਰ ਪੂਲ ਵਿੱਚ ਪਿਤਰਾ ਵਾਂਗ ਸਹੀ ਤਰੀਕੇ ਨਾਲ ਰਹਿੰਦਾ ਹੈ। ਸਿੱਧੇ '<alias>'/'<model>' ਕਾਲ ਦੋਵੇਂ ਤਰੀਕਿਆਂ ਨਾਲ ਕੰਮ ਕਰਦੇ ਹਨ।"
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "ਸਫਲਤਾ ਤੋਂ ਬਾਅਦ ਅੱਪਸਟ੍ਰੀਮ-ਰੀਸੈਟ ਲਾਕਆਉਟਸ ਰੱਖੋ",
+        "description": "ਇੱਕ ਸਫਲ ਚੈਟ ਜਵਾਬ 'ਤੇ, ਘੋਸ਼ਿਤ ਤਤਕਾਲ ਤੱਕ ਮਾਡਲ ਲਾਕਆਉਟਸ ਨੂੰ ਰੱਖੋ ਜਿਨ੍ਹਾਂ ਦਾ ਕੂਲਡਾਉਨ ਇੱਕ ਪ੍ਰਮਾਣਿਤ ਅੱਪਸਟ੍ਰੀਮ ਰੀਸੈਟ ਸੀ (ਮੁੜ ਕੋਸ਼ਿਸ਼-ਬਾਅਦ, X-RateLimit-Reset ਜਾਂ RetryInfo) ਸੀ, ਅਤੇ ਅੰਦਰੂਨੀ ਲਾਈਵ-ਟੈਸਟ ਪੜਤਾਲਾਂ ਨੂੰ ਕੋਈ ਲਾਕਆਉਟ ਸਾਫ਼ ਨਹੀਂ ਹੋਣ ਦਿਓ ਅਤੇ ਨਾ ਹੀ ਕੋਟਾ ਸਿਹਤਮੰਦ ਹੋਣ ਦਿਓ। ਪੂਰਵ-ਨਿਰਧਾਰਤ ਤੌਰ 'ਤੇ ਬੰਦ: ਹਰ ਸਫਲਤਾ ਮਾਡਲ ਲਾਕਆਊਟ ਨੂੰ ਸਾਫ਼ ਕਰਦੀ ਹੈ ਅਤੇ ਕੋਟੇ ਨੂੰ ਪਹਿਲਾਂ ਵਾਂਗ, ਸਿਹਤਮੰਦ ਚਿੰਨ੍ਹਿਤ ਕਰਦੀ ਹੈ।"
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "ਜਵਾਬ: ਅਸਫਲ ਹੋ ਜਾਂਦਾ ਹੈ ਜੋ ਅਧੂਰਾ ਛੱਡਣ ਦੇ ਕਾਰਨ ਨਾਲ ਖਤਮ ਹੁੰਦਾ ਹੈ",
+        "description": "Responses.failed (502 upstream_aborted) ਦੇ ਨਾਲ ਇੱਕ ਜਵਾਬ ਸਟ੍ਰੀਮ ਨੂੰ ਸਮਾਪਤ ਕਰੋ ਜਦੋਂ ਅੱਪਸਟਰੀਮ ਮੋੜ ਅਧੂਰਾ ਪਾਠ (#22154) ਦੇ ਨਾਲ ਜਵਾਬ ਦੀ ਬਜਾਏ, Gemini FINISH_REASON_UNSPECIFIED ਜਾਂ OTHER ਵਰਗੇ ਅਯੋਗ ਸਮਾਪਤੀ ਕਾਰਨ ਨਾਲ ਖਤਮ ਹੁੰਦਾ ਹੈ। ਇੱਕ ਗਾਹਕ ਉਹਨਾਂ ਮੋੜਾਂ ਨੂੰ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰ ਸਕਦਾ ਹੈ। ਪੂਰਵ-ਨਿਰਧਾਰਤ ਤੌਰ 'ਤੇ ਬੰਦ: ਅਜਿਹੇ ਮੋੜ ਅਜੇ ਵੀ ਪਹਿਲਾਂ ਵਾਂਗ ਹੀ ਖਤਮ ਹੁੰਦੇ ਹਨ।"
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Codex ਐਪ ਸਰਵਰ ਰੀਸੈਟ ਕੂਲਡਾਊਨ ਰਿਲੀਜ਼ ਕਰਦਾ ਹੈ",
+        "description": "ਇੱਕ ਪੁਸ਼ਟੀ ਕੀਤੇ Codex ਐਪ ਸਰਵਰ ਰੀਸੈਟ-ਕ੍ਰੈਡਿਟ ਰੀਡੈਮਪਸ਼ਨ ਨੂੰ ਕਨੈਕਸ਼ਨ ਦੇ ਸਥਾਨਕ Codex ਕੋਟਾ ਕੂਲਡਾਉਨ ਅਤੇ ਇਸਦੇ ਕੋਟਾ-ਪਰਿਵਾਰਕ ਮਾਡਲ ਲਾਕ ਨੂੰ ਜਲਦੀ ਸਾਫ਼ ਕਰਨ ਦਿਓ, ਇੱਕ ਵਾਰ ਜਦੋਂ ਉਸੇ ਡੈਮਨ ਅਤੇ ਖਾਤੇ ਤੋਂ ਇੱਕ ਤਾਜ਼ਾ ਰੀਡਿੰਗ ਕਿਹਾ ਜਾਂਦਾ ਹੈ ਕਿ ਆਮ ਵਰਤੋਂ ਦੀ ਦੁਬਾਰਾ ਇਜਾਜ਼ਤ ਹੈ। ਬੰਦ: ਵਰਤੋਂ ਡਿਸਪਲੇਅ ਅਤੇ ਰੀਡੈਂਪਸ਼ਨ ਅਜੇ ਵੀ ਕੰਮ ਕਰਦੇ ਹਨ, ਅਤੇ ਕੂਲਡਡਾਊਨ ਆਪਣੇ ਆਪ ਖਤਮ ਹੋ ਜਾਂਦਾ ਹੈ।"
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini ਵੈੱਬ ਸਖਤ ਟੂਲ ਬਾਈਡਿੰਗ",
+        "description": "ਜੈਮਿਨੀ ਵੈੱਬ ਟੂਲ ਕਾਲ ਨੂੰ ਸਿਰਫ਼ ਆਪਣੀ ਲਾਈਨ 'ਤੇ ਇੱਕ ਟੂਲ ਲਿਫ਼ਾਫ਼ੇ ਦੇ ਤੌਰ 'ਤੇ ਸਵੀਕਾਰ ਕਰੋ, ਕੋਡ ਬਲਾਕਾਂ ਦੇ ਬਾਹਰ, ਮੌਜੂਦਾ ਵਾਰੀ ਦੀ ਬਾਈਡਿੰਗ ਨੂੰ ਲੈ ਕੇ, ਇੱਕ ਬੇਨਤੀ ਕੀਤੇ ਟੂਲ ਦਾ ਨਾਮ ਦੇਣਾ, ਅਤੇ ਟੂਲ ਦੀ ਘੋਸ਼ਿਤ JSON ਸਕੀਮਾ ਨੂੰ ਪਾਸ ਕਰਨ ਵਾਲੀਆਂ ਦਲੀਲਾਂ ਦੇ ਨਾਲ। ਹੋਰ ਕੁਝ ਵੀ ਸਾਦੇ ਪਾਠ ਦੇ ਰੂਪ ਵਿੱਚ ਵਾਪਸ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। ਬੰਦ: ਪਿਛਲਾ ਟੂਲ-ਕਾਲ ਪਾਰਸਰ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ। ਕਾਲ ਆਈਡੀ ਅਤੇ ਟੈਕਸਟ ਫਿਕਸ ਕਿਸੇ ਵੀ ਤਰੀਕੇ ਨਾਲ ਲਾਗੂ ਹੁੰਦੇ ਹਨ।"
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: ਅੰਤਮ ਫਰੇਮ ਤੋਂ ਪਹਿਲਾਂ ਕੱਟੇ ਗਏ ਫੇਲ ਜਵਾਬ",
+        "description": "ਇੱਕ SYNTX ਜਵਾਬ ਨੂੰ ਵਰਤੋ ਜੋ ਇਸਦੇ ਉਪਯੋਗ_ਫਾਈਨਲ ਜਾਂ [DONE] ਫ੍ਰੇਮ ਤੋਂ ਪਹਿਲਾਂ ਇੱਕ ਅਸਫਲ ਅੱਪਸਟ੍ਰੀਮ ਰੀਡ ਦੇ ਤੌਰ ਤੇ ਖਤਮ ਹੁੰਦਾ ਹੈ: ਇੱਕ ਗੈਰ-ਸਟ੍ਰੀਮ ਬੇਨਤੀ ਜਵਾਬ 502 ਅਤੇ ਇੱਕ ਸਟ੍ਰੀਮ ਬੇਨਤੀ ਗਲਤੀਆਂ, ਇਸਲਈ ਇੱਕ ਡ੍ਰੌਪ ਕੀਤੇ ਕੁਨੈਕਸ਼ਨ ਨੂੰ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ ਜਾਂ ਅਗਲੇ ਕੰਬੋ ਟੀਚੇ (#22162) 'ਤੇ ਆ ਸਕਦਾ ਹੈ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ: ਇੱਕ ਕੱਟ ਜਵਾਬ ਇੱਕ ਮੁਕੰਮਲ ਜਵਾਬ ਵਜੋਂ ਵਾਪਸ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਪਹਿਲਾਂ ਵਾਂਗ।"
+      },
+      "TERMINAL_REASONING_RECOVERY_ENABLED": {
+        "label": "ਟਰਮੀਨਲ ਰੀਜ਼ਨਿੰਗ ਸੰਖੇਪ ਰਿਕਵਰੀ",
+        "description": "ਸਟ੍ਰੀਮ ਤਰਕ ਦੇ ਸਾਰਾਂਸ਼ ਜੋ ਪਹਿਲਾਂ ਇੱਕ OpenAI ਜਵਾਬ ਸਟ੍ਰੀਮ ਦੇ ਟਰਮੀਨਲ ਜਵਾਬ. ਮੁਕੰਮਲ ਹੋਏ ਸਨੈਪਸ਼ਾਟ ਵਿੱਚ ਦਿਖਾਈ ਦਿੰਦੇ ਹਨ, ਅਤੇ ਕਲਾਉਡ-ਫਾਰਮੈਟ ਕਲਾਇੰਟਸ 'ਤੇ ਤਰਕ ਰੱਖਦੇ ਹਨ ਜੋ ਟੂਲ ਕਾਲਾਂ ਦੇ ਖੁੱਲ੍ਹਣ ਤੱਕ ਪਹੁੰਚਦੇ ਹਨ ਜਦੋਂ ਤੱਕ ਉਹ ਟੂਲ ਬਲਾਕ ਬੰਦ ਨਹੀਂ ਹੁੰਦੇ ਹਨ। ਪੂਰਵ-ਨਿਰਧਾਰਤ ਤੌਰ 'ਤੇ ਬੰਦ: ਸਿਰਫ਼ ਜਵਾਬ ਵਿੱਚ ਦੇਖਿਆ ਗਿਆ ਤਰਕ ਸਟ੍ਰੀਮ ਨਹੀਂ ਕੀਤਾ ਗਿਆ ਹੈ, ਅਤੇ ਕਲਾਉਡ ਕਲਾਇੰਟਸ ਦੇ ਪਹੁੰਚਣ 'ਤੇ ਡੈਲਟਾ ਸੋਚਦੇ ਹਨ।"
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "ਗੈਰ-ਸਟ੍ਰੀਮਿੰਗ ਸੁਨੇਹਿਆਂ 'ਤੇ ਐਂਥ੍ਰੋਪਿਕ ਖਾਤਾ ਸਿਰਲੇਖ",
+        "description": "ਸਟ੍ਰੀਮਿੰਗ (ਫਾਰਵਰਡ, ਆਟੋ ਜਾਂ ਸਟ੍ਰਿਪ) ਵਾਂਗ ਪ੍ਰਤੀ-ਕੁੰਜੀ ਨੀਤੀ ਦੇ ਤਹਿਤ, ਗੈਰ-ਸਟ੍ਰੀਮਿੰਗ /v1/ਸੁਨੇਹੇ ਜਵਾਬਾਂ 'ਤੇ ਅੱਪਸਟ੍ਰੀਮ ਐਂਥਰੋਪਿਕ-ਰੇਟਲਿਮਿਟ-* ਅਤੇ ਐਂਥਰੋਪਿਕ-ਸੰਗਠਨ-ਆਈਡੀ ਹੈਡਰ ਨੂੰ ਵੀ ਅੱਗੇ ਭੇਜੋ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ: ਗੈਰ-ਸਟ੍ਰੀਮਿੰਗ ਜਵਾਬਾਂ ਵਿੱਚ ਪਹਿਲਾਂ ਵਾਂਗ ਕੋਈ ਅੱਪਸਟ੍ਰੀਮ ਐਂਥਰੋਪਿਕ ਖਾਤਾ ਸਿਰਲੇਖ ਨਹੀਂ ਹੁੰਦਾ।"
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "API- ਕੁੰਜੀ ਕੋਟਾ ਰਿਫਰੈਸ਼ ਅਤੇ Kimi ਥ੍ਰੈਸ਼ਹੋਲਡ ਵਿਰਾਸਤ",
+        "description": "API-ਕੁੰਜੀ ਕਨੈਕਸ਼ਨਾਂ ਲਈ ਬੈਕਗ੍ਰਾਉਂਡ ਵਿੱਚ ਕੋਟਾ ਰਿਫ੍ਰੈਸ਼ ਕਰੋ ਜਿਸਦਾ ਪ੍ਰਦਾਤਾ ਕੋਟਾ ਦੀ ਰਿਪੋਰਟ ਕਰਦਾ ਹੈ, ਜਿਵੇਂ ਕਿ kimi-coding-apikey, ਉਹਨਾਂ ਨੂੰ ਕੋਟਾ ਕੈਸ਼ ਵਿੱਚੋਂ ਛੱਡਣ ਦੀ ਬਜਾਏ, ਅਤੇ kimi-coding-apikey ਨੂੰ kimi-ਕੋਡਿੰਗ ਪ੍ਰਤੀ-ਵਿੰਡੋ ਕੋਟਾ ਥ੍ਰੈਸ਼ਹੋਲਡ (ਇਸਦੀ ਆਪਣੀ ਥ੍ਰੈਸ਼ਹੋਲਡ ਜਿੱਤ) ਪ੍ਰਾਪਤ ਕਰਨ ਦਿਓ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ: ਸਿਰਫ਼ OAuth ਕਨੈਕਸ਼ਨਾਂ ਨੂੰ ਤਾਜ਼ਾ ਕੀਤਾ ਜਾਂਦਾ ਹੈ ਅਤੇ ਕਿਮੀ-ਕੋਡਿੰਗ-ਏਪੀਕੀ ਸਿਰਫ਼ ਆਪਣੇ ਥ੍ਰੈਸ਼ਹੋਲਡ ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ।"
+      },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: ਇਨਲਾਈਨ ਰੀਜਨਿੰਗ ਰੀਪਲੇ",
         "description": "codebuddy-cn thinking ਮਾਡਲਾਂ (DeepSeek-V4 / Kimi-K2 ਪਰਿਵਾਰ ਜਿਨ੍ਹਾਂ ਲਈ ਰੀਜਨਿੰਗ ਰੀਪਲੇ ਦੀ ਲੋੜ ਹੈ) ਲਈ, ਹਰ replayed assistant reasoning_content ਨੂੰ ਸੁਨੇਹੇ ਦੇ ਸਮੱਗਰੀ ਦੇ ਸਾਹਮਣੇ ਇੱਕ ਦਿਸਦੇ '<thought>' ਬਲਾਕ ਵਜੋਂ ਇਨਲਾਈਨ ਕਰੋ, ਤਾਂ ਜੋ ਇਹ ਉਸ ਗੇਟਵੇ ਦੀਆਂ ਤਿੰਜੀਆਂ ਵਿੱਚ ਬਚ ਜਾਵੇ ਜੋ reasoning_content ਖੇਤਰ ਨੂੰ ਡਰਾਪ ਕਰਦੀ ਹੈ (#13632)। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ: codebuddy-cn ਬੇਨਤੀਆਂ ਬਦਲੇ ਬਿਨਾ ਭੇਜੀਆਂ ਜਾਂਦੀਆਂ ਹਨ; reasoning_content ਖੇਤਰ ਆਪਣੇ ਆਪ ਹਮੇਸ਼ਾ ਰਾਖਵਾਂ ਰੱਖਿਆ ਜਾਂਦਾ ਹੈ।"
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM ਐਂਥਰੋਪਿਕ ਟ੍ਰਾਂਸਪੋਰਟ: ਪ੍ਰੋਂਪਟ-ਕੈਸ਼ ਮਾਰਕਰ",
+        "description": "glm ਪ੍ਰਦਾਤਾ ਦੇ Z.ai ਐਂਥਰੋਪਿਕ ਅੰਤਮ ਬਿੰਦੂ ਨੂੰ ਭੇਜੀਆਂ ਗਈਆਂ ਬੇਨਤੀਆਂ ਲਈ ਪ੍ਰੋਂਪਟ-ਕੈਸ਼ ਮਾਰਕਰ (cache_control ephemeral, 5m, no ttl ਫੀਲਡ) ਸ਼ਾਮਲ ਕਰੋ: ਆਖਰੀ ਸਿਸਟਮ ਬਲਾਕ, ਆਖਰੀ ਟੂਲ, ਦੂਜੇ-ਤੋਂ-ਆਖਰੀ ਉਪਭੋਗਤਾ ਵਾਰੀ ਅਤੇ ਆਖਰੀ ਸਹਾਇਕ ਵਾਰੀ, ਵੱਧ ਤੋਂ ਵੱਧ ਚਾਰ। ZCode ਉਸੇ ਤਰ੍ਹਾਂ ਦੇ ਮਾਰਕਰ ਉਸ ਅੰਤਮ ਬਿੰਦੂ ਨੂੰ ਭੇਜਦਾ ਹੈ। ਪੂਰਵ-ਨਿਰਧਾਰਤ ਤੌਰ 'ਤੇ ਬੰਦ: ਹਰ ਮਾਰਕਰ ਨੂੰ ਪਹਿਲਾਂ ਵਾਂਗ, glm ਐਂਥਰੋਪਿਕ ਬੇਨਤੀਆਂ ਤੋਂ ਹਟਾ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ। Z.ai 'ਤੇ ਕੈਸ਼ ਹਿੱਟ ਰੇਟ ਦੀ ਅਜੇ ਪੁਸ਼ਟੀ ਨਹੀਂ ਹੋਈ ਹੈ।"
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "ਪ੍ਰੋਵਾਈਡਰ ਸੁਰੱਖਿਆ ਸਟਾਪ: ਟਰਮੀਨਲ",
@@ -15857,8 +16227,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde ਚਿੱਤਰ ਕੈਟਾਲਾਗ ਬੈਕਗ੍ਰਾਉਂਡ ਰਿਫ੍ਰੈਸ਼",
         "description": "ਆਖਰੀ ਸਫਲ ਸਨੈਪਸ਼ਾਟ ਤੋਂ AI Horde ਚਿੱਤਰ ਮਾਡਲਾਂ ਦੀ ਸੂਚੀ ਬਣਾਓ ਜਦੋਂ ਕੈਟਾਲਾਗ ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ ਰਿਫ੍ਰੈਸ਼ ਹੁੰਦਾ ਹੈ। AI Horde ਚਿੱਤਰ ਮਾਡਲ ਸੂਚੀ ਵਿੱਚੋਂ ਗੈਰਹਾਜ਼ਰ ਹਨ ਜਦੋਂ ਤੱਕ ਪਹਿਲੀ ਰਿਫਰੈਸ਼ ਸਫਲ ਨਹੀਂ ਹੋ ਜਾਂਦੀ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ।"
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "ਐਂਟੀਗਰੈਵਿਟੀ CLI: ਗੋ crypto/tls HTTP/1.1 ਟ੍ਰਾਂਸਪੋਰਟ",
+        "description": "ਵਿਕਲਪਿਕ Go HTTP/1.1 ਸਾਈਡਕਾਰ ਦੁਆਰਾ ਐਂਟੀਗਰੇਵਿਟੀ CLI ਆਊਟਬਾਉਂਡ ਬੇਨਤੀਆਂ ਨੂੰ ਰੂਟ ਕਰੋ। ਸਾਈਡਕਾਰ ਸਟਾਰਟਅੱਪ 'ਤੇ ਉਪਲਬਧ ਹੋਣੀ ਚਾਹੀਦੀ ਹੈ। ਸਟੈਂਡਰਡ ਪ੍ਰਾਪਤੀ ਦੀ ਵਰਤੋਂ ਉਦੋਂ ਕੀਤੀ ਜਾਂਦੀ ਹੈ ਜਦੋਂ ਸਾਈਡਕਾਰ ਉਪਲਬਧ ਨਹੀਂ ਹੁੰਦੀ ਹੈ ਜਾਂ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰਨਾ ਸੁਰੱਖਿਅਤ ਹੁੰਦਾ ਹੈ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ।"
       }
-    }
+    },
+    "envOnlyHint": "ਤੈਨਾਤੀ ਵਾਤਾਵਰਨ ਤੋਂ ਪੜ੍ਹੋ। ਡੈਸ਼ਬੋਰਡ ਇਸਨੂੰ ਬਦਲ ਨਹੀਂ ਸਕਦਾ।"
   },
   "combo": {
     "sort": {
@@ -17089,7 +17464,9 @@
     "headersAfter": "ਹੈਡਰਜ਼ ਬਾਅਦ",
     "firstChunkAfter": "ਪਹਿਲਾ ਚੰਕ ਬਾਅਦ",
     "servedBy": "ਦੁਆਰਾ ਸੇਵਾ ਕੀਤੀ ਗਈ",
-    "correlationId": "ਸੰਬੰਧਿਤਤਾ ID"
+    "correlationId": "ਸੰਬੰਧਿਤਤਾ ID",
+    "attemptNumber": "ਕੋਸ਼ਿਸ਼",
+    "attemptIssue": "{issue, select, served {ਸੇਵਾ ਕੀਤੀ} abandoned {ਛੱਡ ਦਿੱਤਾ} other {—}}"
   },
   "requestTimeline": {
     "title": "ਬੇਨਤੀ ਸਮਾਂ-ਰੇਖਾ",

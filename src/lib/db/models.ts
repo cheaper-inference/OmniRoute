@@ -4,8 +4,10 @@
  * models/; this file re-exports their public APIs for backward compatibility.
  */
 
+import { canonicalKimiProvider } from "@omniroute/open-sse/config/kimiProvider.ts";
 import { isAntigravityClientOnlyModelId } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
 import { isRetiredGitHubCopilotModelId } from "@omniroute/open-sse/config/providers/registry/github/retiredModels.ts";
+import { resolveProviderModelAlias } from "@omniroute/open-sse/services/modelCanonicalization.ts";
 import {
   isCheaperInferenceBatchVariant,
   isUnverifiedCheaperInferenceBatchVariant,
@@ -30,6 +32,11 @@ import {
 } from "./models/syncedAvailableModelPersistence";
 import { finishModelCatalogWriteWithBackup } from "./models/modelCatalogWriteSignals";
 import {
+  SYNCED_AVAILABLE_MODELS_MALFORMED,
+  type SyncedAvailableModelsByConnection,
+} from "./models/syncedAvailableModelReads";
+
+import {
   readCompatList,
   writeCompatList,
   deepMergeCompatByProtocol,
@@ -39,6 +46,7 @@ import {
   removeModelCompatOverride,
   mergeModelCompatOverride,
   isOverrideHiddenForModality,
+  reconcileHiddenModalities,
   type CompatByProtocolMap,
   type ModelCompatProtocolKey,
   type ModelCompatOverride,
@@ -92,6 +100,18 @@ export {
   type SyncedAvailableModelVisionDatabase,
   type SyncedAvailableModelVisionReadOptions,
 } from "./models/syncedAvailableModelVision";
+
+export {
+  getRawSyncedAvailableModelsByConnection,
+  SYNCED_AVAILABLE_MODELS_MALFORMED,
+  type RawSyncedAvailableModelsByConnection,
+  type SyncedAvailableModelsByConnection,
+} from "./models/syncedAvailableModelReads";
+export {
+  getKimiAutoComboInputs,
+  getKimiAutoComboCandidates,
+  getNativeAutoComboCandidates,
+} from "./models/kimiAutoComboInputs";
 
 // ──────────────── Custom Models ────────────────
 
@@ -507,9 +527,14 @@ export async function getSyncedAvailableModels(
   for (const row of rows) {
     const { key, value } = getKeyValue(row);
     if (!key || value === null) continue;
-    const models = normalizeSyncedAvailableModels(JSON.parse(value), providerId);
-    for (const m of models) {
-      if (m.id) map.set(m.id, m);
+    try {
+      const models = normalizeSyncedAvailableModels(JSON.parse(value), providerId);
+      for (const m of models) {
+        if (m.id) map.set(m.id, m);
+      }
+    } catch (error) {
+      // Native namespace merges must not let one account erase healthy metadata.
+      if (canonicalKimiProvider(providerId) !== "kimi") throw error;
     }
   }
   return Array.from(map.values());
@@ -537,16 +562,6 @@ export function readSyncedOpencodeFamilyModelIds(): Set<string> {
   return ids;
 }
 
-export const SYNCED_AVAILABLE_MODELS_MALFORMED = Symbol("syncedAvailableModelsMalformed");
-export type SyncedAvailableModelsByConnection = Record<string, SyncedAvailableModel[]> & {
-  [SYNCED_AVAILABLE_MODELS_MALFORMED]?: true;
-};
-
-/**
- * Get synced available models for a provider grouped by connection id.
- * A non-enumerable symbol marks malformed persisted rows so strict callers can
- * fail closed without changing the existing Record-shaped API.
- */
 export async function getSyncedAvailableModelsByConnection(
   providerId: string
 ): Promise<SyncedAvailableModelsByConnection> {
@@ -646,7 +661,8 @@ export async function getActiveProvidersWithSyncedModel(modelId: string): Promis
        FROM provider_connections pc
        JOIN key_value kv
          ON kv.namespace = 'syncedAvailableModels'
-        AND kv.key = pc.provider || ':' || pc.id
+        AND (kv.key = pc.provider || ':' || pc.id
+          OR (pc.provider IN ('kimi','moonshot') AND kv.key IN ('kimi:' || pc.id,'moonshot:' || pc.id)))
        JOIN json_each(CASE WHEN json_valid(kv.value) THEN kv.value ELSE '[]' END) synced_model
        WHERE pc.is_active = 1
          AND COALESCE(
@@ -659,7 +675,7 @@ export async function getActiveProvidersWithSyncedModel(modelId: string): Promis
        FROM provider_connections pc
        JOIN key_value kv
          ON kv.namespace = 'customModels'
-        AND kv.key = pc.provider
+        AND (kv.key = pc.provider OR (pc.provider IN ('kimi','moonshot') AND kv.key IN ('kimi','moonshot')))
        JOIN json_each(CASE WHEN json_valid(kv.value) THEN kv.value ELSE '[]' END) custom_model
        WHERE pc.is_active = 1
          AND COALESCE(
@@ -1218,9 +1234,11 @@ export function getHiddenModelsByProvider(modality: string = "chat"): Map<string
 
   return new Map(
     [...visibilityByProvider].flatMap(([providerId, visibility]) => {
-      const hiddenModels = [...visibility].flatMap(([modelId, isHidden]) =>
-        isHidden ? [modelId] : []
-      );
+      const hiddenModels = [...visibility].flatMap(([modelId, isHidden]) => {
+        if (!isHidden) return [];
+        const canonicalId = resolveProviderModelAlias(providerId, modelId);
+        return canonicalId && canonicalId !== modelId ? [modelId, canonicalId] : [modelId];
+      });
       return hiddenModels.length > 0 ? [[providerId, new Set(hiddenModels)] as const] : [];
     })
   );
@@ -1260,6 +1278,9 @@ export function setModelIsHidden(
   if (hidden) {
     const prev = idx >= 0 ? list[idx] : { id: modelId };
     const next: ModelCompatOverride = { ...prev, id: modelId, isHidden: true };
+    // #22042: a stale `hiddenModalities[modality] = false` would keep the model
+    // visible to every reader, so a global hide drops the contradicting scopes.
+    reconcileHiddenModalities(next, true);
     if (idx >= 0) list[idx] = next;
     else list.push(next);
     writeCompatList(providerId, list);
@@ -1267,13 +1288,17 @@ export function setModelIsHidden(
   }
 
   if (idx < 0) return;
-  if (Object.keys(list[idx]).length <= 1) {
+  const entry = list[idx];
+  delete entry.isHidden;
+  // #22042 mirror: a scoped `true` left behind would keep a "show everywhere"
+  // no-op, so drop the scopes that contradict the global visible state.
+  reconcileHiddenModalities(entry, false);
+  if (Object.keys(entry).length <= 1) {
     // Only `id` left; drop the entry entirely.
     const filtered = list.filter((_, i) => i !== idx);
     writeCompatList(providerId, filtered);
     return;
   }
-  delete list[idx].isHidden;
   writeCompatList(providerId, list);
 }
 

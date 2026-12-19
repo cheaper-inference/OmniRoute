@@ -1,5 +1,6 @@
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
 import { PROVIDER_ID_TO_ALIAS, PROVIDER_MODELS } from "../config/providerModels.ts";
+import { getRegistryEntry } from "../config/providerRegistry.ts";
 import { GPT_6_2_MODEL_IDS, splitGpt62ReasoningSelector } from "../config/gpt62Models.ts";
 import { ALIAS_TO_PROVIDER_ID, resolveProviderAlias } from "./providerAlias.ts";
 import { resolveWildcardAlias } from "./wildcardRouter.ts";
@@ -60,10 +61,21 @@ const CROSS_PROXY_MODEL_ALIASES_LOWER = Object.fromEntries(
 
 // Reverse index: modelId -> providerIds that expose this model
 const MODEL_TO_PROVIDERS = new Map<string, string[]>();
+// modelId -> providerIds whose static catalog declares it `requiresProviderPrefix`. A bare id
+// never infers these providers, even when their synced live catalog lists the same id.
+const PREFIX_ONLY_MODEL_PROVIDERS = new Map<string, Set<string>>();
 for (const [aliasOrId, models] of Object.entries(PROVIDER_MODELS)) {
   const providerId = ALIAS_TO_PROVIDER_ID[aliasOrId] || aliasOrId;
   for (const modelEntry of models || []) {
-    if (modelEntry?.requiresProviderPrefix) continue;
+    if (modelEntry?.requiresProviderPrefix) {
+      for (const modelId of [modelEntry.id, ...(modelEntry.aliases || [])]) {
+        if (!modelId) continue;
+        const providers = PREFIX_ONLY_MODEL_PROVIDERS.get(modelId) || new Set<string>();
+        providers.add(providerId);
+        PREFIX_ONLY_MODEL_PROVIDERS.set(modelId, providers);
+      }
+      continue;
+    }
     // Registry aliases are routable ids too: a client pinned to a legacy id must
     // still infer the provider that declares it, even when the catalog dropped
     // the standalone row (e.g. opencode-zen's deepseek-v4-flash-free alias).
@@ -154,6 +166,12 @@ interface ProviderConnectionLike {
   is_active?: unknown;
 }
 
+export function isConnectionDefaultPlaceholder(
+  model: string | null | undefined
+): model is null | undefined | "" | "auto" {
+  return model == null || model === "" || model === "auto";
+}
+
 /**
  * #474 — Resolve a bare model name to the selected connection's `defaultModel`.
  *
@@ -188,7 +206,7 @@ export function resolveBareModelToConnectionDefault(
   if (typeof connectionDefaultModel !== "string" || connectionDefaultModel.length === 0) {
     return fallback;
   }
-  if (fallback === null || fallback === "" || fallback === "auto") {
+  if (isConnectionDefaultPlaceholder(fallback)) {
     return connectionDefaultModel;
   }
   if (fallback === connectionDefaultModel) return fallback;
@@ -283,8 +301,14 @@ function normalizeProviderScopedModelId(provider: string | null, modelId: string
   return normalizeCrossProxyModelId(modelId).modelId;
 }
 
-function getInferredProvidersForModel(modelId: string, dynamicProviders: string[] = []) {
-  return Array.from(new Set([...(MODEL_TO_PROVIDERS.get(modelId) || []), ...dynamicProviders]));
+function getInferredProvidersForModel(modelId: string, syncedProviders: string[] = []) {
+  const prefixOnly = PREFIX_ONLY_MODEL_PROVIDERS.get(modelId);
+  const dynamicProviders = prefixOnly
+    ? syncedProviders.filter((provider) => !prefixOnly.has(provider))
+    : syncedProviders;
+  return Array.from(
+    new Set([...(MODEL_TO_PROVIDERS.get(modelId) || []), ...dynamicProviders])
+  ).filter((provider) => !getRegistryEntry(provider)?.manualRoutingOnly);
 }
 
 /** Claude Code's hyphenated version (claude-opus-5-5) in the dotted form other catalogs use (claude-opus-5.5). */

@@ -140,3 +140,25 @@ test("single Codex hosted image uses its serving response; fanout omits quota", 
     globalThis.fetch = originalFetch;
   }
 });
+
+// The edit endpoint must add quota headers to the accounting response, not replace it.
+test("Codex quota headers preserve image edit accounting metadata and body", async () => {
+  const { editSuccessResponse } = await import("../../src/lib/images/editCost.ts");
+  const data = { data: [{ b64_json: "YWJj" }] };
+  const response = await editSuccessResponse(
+    { startTime: Date.now() },
+    "codex",
+    "gpt-5.6-sol",
+    data
+  );
+  attachCodexImageQuotaHeaders(
+    response.headers,
+    parseCodexImageQuotaSnapshot(quotaHeaders(), "gpt-5.6-sol"),
+    true
+  );
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("x-omniroute-cost-status"), "unknown");
+  assert.equal(response.headers.get("x-omniroute-response-cost"), null);
+  assert.equal(response.headers.get("x-omniroute-codex-5h-remaining"), "60");
+  assert.deepEqual(await response.json(), data);
+});

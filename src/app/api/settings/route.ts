@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { resolveAntigravityCreditsMode } from "@omniroute/open-sse/services/antigravityCredits.ts";
+import { stripTrailingSlashes } from "@omniroute/open-sse/utils/urlSanitize.ts";
 import {
   getSettings,
   getSettingsRevision,
@@ -45,6 +46,7 @@ import {
   DASHBOARD_SESSION_COOKIE,
   REVOKED_SESSIONS_SETTING,
   SESSIONS_VALID_AFTER_SETTING,
+  dashboardSessionMaxAgeSeconds,
   getDashboardJwtSecret,
   mintDashboardSessionToken,
   verifyDashboardSessionToken,
@@ -397,9 +399,7 @@ async function validateOidcInferencePatch(
   // every partial update that leaves inference auth enabled.
   if (pick("oidcInferenceEnabled") !== true) return null;
 
-  const issuer = String(pick("oidcInferenceIssuer") ?? "")
-    .trim()
-    .replace(/\/+$/, "");
+  const issuer = stripTrailingSlashes(String(pick("oidcInferenceIssuer") ?? "").trim());
   const audience = String(pick("oidcInferenceAudience") ?? "").trim();
   if (!issuer.startsWith("https://") || !audience) {
     return {
@@ -793,7 +793,9 @@ export async function PATCH(request: Request) {
           new URL(request.url).protocol === "https:",
         sameSite: "lax",
         path: "/",
-        maxAge: 60 * 60 * 24 * 30,
+        // Same lifetime as the minted JWT: 30 d unless
+        // DASHBOARD_SESSION_MAX_AGE_HOURS shortens the session.
+        maxAge: dashboardSessionMaxAgeSeconds(),
       });
     }
     return response;
