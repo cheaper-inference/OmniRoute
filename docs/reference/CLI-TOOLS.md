@@ -515,10 +515,12 @@ prohibit providing the service to third parties or reselling quota.
 
 If OmniRoute cannot save a rotated OMP Pass token, model discovery falls back
 to the cached or local catalog. Restore database access and retry model sync.
-With `STORAGE_ENCRYPTION_KEY` configured and a writable data directory, OmniRoute
-keeps the pending grant encrypted in `DATA_DIR/stencil-rotations` so recovery
-can survive a restart. Otherwise recovery is in memory only: retry before
-restarting or sign in again.
+Recovery after a restart requires a successful encrypted write to
+`DATA_DIR/stencil-rotations`, the same persistent data directory, and the
+same `STORAGE_ENCRYPTION_KEY`. A configured key and writable directory alone
+do not guarantee that the write succeeded. Cloud mode and failed or disabled
+encrypted storage keep the pending grant in memory only. If you cannot confirm
+the write, retry sync before restarting or you may need to sign in again.
 
 **Using OMP as a client:**
 

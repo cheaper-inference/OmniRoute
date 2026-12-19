@@ -620,6 +620,9 @@ async function checkAndRefreshTokenInner(provider: string, credentials: any, for
           newCredentials,
           passive.isPassiveCodex(provider)
         );
+      } else if (isStencilProvider(provider) && expiresAt > 0 && expiresAt <= Date.now()) {
+        // Proactive refresh may fail while a token is still valid, even if only briefly.
+        throw new Error("OMP Pass access token expired and could not be refreshed");
       }
     }
   }

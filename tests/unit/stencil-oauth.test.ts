@@ -29,6 +29,7 @@ const {
   updateProviderConnection,
 } = await import("../../src/lib/db/providers.ts");
 const { getDbInstance } = await import("../../src/lib/db/core.ts");
+const { stencilRecovery } = await import("../../src/lib/db/providers/stencilRecovery.ts");
 const { persistOAuthConnection } = await import("../../src/lib/oauth/connectionPersistence.ts");
 const { GET: discover } = await import("../../src/app/api/providers/[id]/models/route.ts");
 const { getExecutor } = await import("../../open-sse/executors/index.ts");
@@ -337,8 +338,57 @@ async function syncModels(id: string) {
   return response.json();
 }
 
+for (const expired of [true, false]) {
+  test(`Stencil refresh failure ${expired ? "blocks expired" : "preserves still-valid"} access`, async (t) => {
+    const id = await expiredStencilConnection(expired ? "expired-503" : "valid-503");
+    if (!expired) {
+      await updateProviderConnection(id, {
+        accessToken: "still-valid",
+        expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      });
+    }
+    const calls: Request[] = [];
+    t.mock.method(dns.promises, "lookup", async () => [{ address: "93.184.216.34", family: 4 }]);
+    t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+      calls.push(new Request(url, init));
+      if (String(url) === "https://auth.stencil.so/oauth/token") {
+        return Response.json({ error: "temporarily_unavailable" }, { status: 503 });
+      }
+      return Response.json({ data: [{ id: "openai/test", capabilities: ["streaming"] }] });
+    });
+    const result = await syncModels(id);
+    assert.equal(calls[0].url, "https://auth.stencil.so/oauth/token");
+    if (expired) {
+      assert.equal(calls.length, 1, "an expired token must not reach model discovery");
+      assert.equal(result.degraded, true);
+      assert.match(result.warning, /token refresh failed/i);
+    } else {
+      assert.equal(result.source, "api");
+      assert.equal(calls[1].headers.get("authorization"), "Bearer still-valid");
+    }
+  });
+}
+
 for (const authType of ["oauth", "apikey"]) {
   test(`Stencil ${authType} discovery uses the account proxy instead of the provider proxy`, async (t) => {
+    // Proxy Off concerns stored assignments, not an operator's environment.
+    for (const name of [
+      "HTTP_PROXY",
+      "http_proxy",
+      "HTTPS_PROXY",
+      "https_proxy",
+      "ALL_PROXY",
+      "all_proxy",
+      "NO_PROXY",
+      "no_proxy",
+    ]) {
+      const previous = process.env[name];
+      delete process.env[name];
+      t.after(() => {
+        if (previous === undefined) delete process.env[name];
+        else process.env[name] = previous;
+      });
+    }
     const row = await createProviderConnection({
       provider: "stencil",
       authType,
@@ -495,6 +545,11 @@ test("a fresh process recovers the encrypted replacement without contacting the 
   const contents = readFileSync(file, "utf8");
   assert.ok(contents.startsWith("enc:v1:"));
   assert.ok(!contents.includes(grant.refresh_token) && !contents.includes(grant.access_token));
+  // A recovery record written before the fingerprint helper migration must remain readable.
+  assert.equal(
+    stencilRecovery.load(id)?.version,
+    "04ae4b1871bafe65d8758b6fdfa28deda7b3bd34885fd48f1bdad6ec5e352156"
+  );
   if (process.platform !== "win32") assert.equal(statSync(file).mode & 0o077, 0);
 
   const check = `

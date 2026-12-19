@@ -12,6 +12,7 @@ import { getEffectiveUsageHistoryRetentionDays } from "@/lib/usage/usageHistoryR
 import { DATA_DIR, DB_BACKUPS_DIR, getDbInstance } from "./core";
 import { deleteAgentSessionMessagesBefore } from "./agentSessionMessages";
 import { removeStaleSnapshotTemps } from "./backupRetention";
+import { reconcileStencilRotations } from "./providers/stencilRecovery";
 import { getUserDatabaseSettings } from "./databaseSettings";
 import { maintainSqlitePlannerStats } from "./sqlitePlannerStats";
 import {
@@ -1289,6 +1290,11 @@ let _cleanupSchedulerTimer: ReturnType<typeof setInterval> | null = null;
  */
 export async function runScheduledCleanupPass(phase: "startup" | "periodic"): Promise<void> {
   const label = phase === "startup" ? "Startup" : "Periodic";
+  try {
+    reconcileStencilRotations();
+  } catch {
+    console.warn("[Cleanup] Stencil journal cleanup deferred until storage is available.");
+  }
   const result = await runAutoCleanup();
   if (result.totalDeleted > 0) {
     console.log(`[Cleanup] ${label} cleanup freed ${result.totalDeleted} rows.`);

@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { createHash } from "node:crypto";
+import { opaqueTokenFingerprint } from "../../utils/opaqueTokenFingerprint.ts";
 import { isStencilProvider } from "../../config/providers/registry/stencil/index.ts";
 import { getRegisteredConnectionStore } from "../../utils/registeredConnectionStore.ts";
 
@@ -17,9 +17,7 @@ export const stencilRotation = (stores[key] ??= new AsyncLocalStorage<Rotation>(
 
 function version(grant: Grant): string {
   // Bind the recovery record to the original pair without retaining the old secrets.
-  return createHash("sha256")
-    .update(JSON.stringify([grant.accessToken ?? "", grant.refreshToken]))
-    .digest("hex");
+  return opaqueTokenFingerprint(JSON.stringify([grant.accessToken ?? "", grant.refreshToken]));
 }
 
 /** Called under the connection mutex, before consulting the short-lived rotation map. */
