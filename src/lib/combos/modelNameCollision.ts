@@ -43,11 +43,6 @@ function getModelIdIndex(): Map<string, ComboModelCollision> {
   return index;
 }
 
-/** Test-only: force the memoized registry index to rebuild on next call. */
-export function __resetModelNameCollisionCacheForTest(): void {
-  cachedIndex = null;
-}
-
 /**
  * Returns the provider that registers `name` as a bare model id, or `null`
  * when `name` does not collide with any known real model id.
