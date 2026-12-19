@@ -33,6 +33,12 @@ export interface SchemaValueShapeOptions {
   coerceContainsCounts?: boolean;
   /** Drop the `uniqueItems` keyword that the Codex validator rejects. Default: false. */
   stripUniqueItems?: boolean;
+  /**
+   * Give a node with `prefixItems` and no `items` the most informative element schema as `items`.
+   * Only for a caller whose target strips `prefixItems` afterwards (the Gemini cleaner); the Codex
+   * path never removes it. Default: false.
+   */
+  derivePrefixItems?: boolean;
 }
 
 type ShapeOptions = Required<SchemaValueShapeOptions>;
@@ -207,7 +213,26 @@ function coerceSchemaNode(node: JsonRecord, options: ShapeOptions): JsonRecord {
     if (coerced === DROP) delete next[key];
     else next[key] = coerced;
   }
-  return next ?? node;
+  const result = next ?? node;
+  // `prefixItems` (2020-12 tuples) is positional like a tuple `items`; Gemini cannot express it,
+  // so for that caller a node without `items` takes the most informative element schema as
+  // `items` and keeps its element type. The Gemini cleaner strips the keyword afterwards. Pick
+  // from the already-coerced entries (coercing them again through `items` doubled the work per
+  // level), and drop the element's own `prefixItems` from the copy: its derived `items` already
+  // carries the element type, and keeping both would double the tree at every nested tuple level.
+  if (
+    options.derivePrefixItems &&
+    result.items === undefined &&
+    Array.isArray(result.prefixItems)
+  ) {
+    const variants = result.prefixItems.filter(isPlainObject);
+    if (variants.length > 0) {
+      const element = { ...selectMostInformative(variants) };
+      delete element.prefixItems;
+      return { ...result, items: element };
+    }
+  }
+  return result;
 }
 
 /**
@@ -224,5 +249,6 @@ export function coerceSchemaValueShapes(
     keepUnknownTypeNames: options.keepUnknownTypeNames ?? false,
     coerceContainsCounts: options.coerceContainsCounts ?? false,
     stripUniqueItems: options.stripUniqueItems ?? false,
+    derivePrefixItems: options.derivePrefixItems ?? false,
   });
 }

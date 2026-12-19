@@ -785,8 +785,11 @@ function convertEnumValuesToStrings(obj: unknown): void {
 
   const record = obj as JsonRecord;
   if (record.enum && Array.isArray(record.enum)) {
-    // Gemini only supports enum for string types, not integer
-    if (record.type === "integer" || record.type === "number") {
+    // Gemini only supports enum for string types, not integer. A type array is flattened later
+    // to its first non-null type (pickUnionType), so decide on that type here.
+    const typeNames = Array.isArray(record.type) ? record.type : [record.type];
+    const enumType = typeNames.find((t) => t !== "null");
+    if (enumType === "integer" || enumType === "number") {
       // Keep the enum's range as the tightest constraint Gemini accepts on numbers.
       const numbers = record.enum.filter((v): v is number => typeof v === "number");
       if (numbers.length > 0 && record.minimum === undefined && record.maximum === undefined) {
@@ -798,7 +801,11 @@ function convertEnumValuesToStrings(obj: unknown): void {
       // Gemini rejects an empty string inside `enum` ("enum[N]: cannot be empty"). Some MCP servers
       // declare optional choices as ["a", "b", ""]; drop the empty value, and the whole enum when
       // that was its only value, instead of failing every request that carries the tool.
-      const values = record.enum.map((v: unknown) => String(v)).filter((v) => v !== "");
+      // A JSON null in the enum marks a nullable value, not the string "null".
+      const values = record.enum
+        .filter((v: unknown) => v !== null)
+        .map((v: unknown) => String(v))
+        .filter((v) => v !== "");
       if (values.length > 0) {
         record.enum = values;
       } else {
@@ -1063,6 +1070,20 @@ function preserveNullable(obj: unknown): void {
   }
 }
 
+/**
+ * Response schemas only: a JSON null inside `enum` (`["a", null]`) is the same "nothing is a
+ * legal answer" signal as a null union branch. Record it as `nullable: true` before
+ * convertEnumValuesToStrings drops the null.
+ */
+function markNullableEnums(obj: unknown): void {
+  if (!obj || typeof obj !== "object") return;
+  const record = obj as JsonRecord;
+  if (Array.isArray(record.enum) && record.enum.includes(null)) record.nullable = true;
+  for (const value of Object.values(record)) {
+    if (value && typeof value === "object") markNullableEnums(value);
+  }
+}
+
 /** Property Phase 6 adds to an empty object schema (stripped again by geminiPlaceholderArgs.ts). */
 export const GEMINI_PLACEHOLDER_KEY = "reason";
 export const GEMINI_PLACEHOLDER_SCHEMA = Object.freeze({
@@ -1098,6 +1119,7 @@ export function cleanJSONSchemaForAntigravity(
   cleaned = coerceSchemaValueShapes(cleaned, {
     allowBooleanSchemas: false,
     keepUnknownTypeNames: true,
+    derivePrefixItems: true,
   });
 
   // Phase 0: #12269 malformed skill/tool schemas (boolean required, bare maps).
@@ -1107,6 +1129,7 @@ export function cleanJSONSchemaForAntigravity(
   // first — flattenAnyOfOneOf would otherwise keep only the first literal.
   mergeLiteralUnions(cleaned, { nullable: options.preserveNullable === true, location });
   convertConstToEnum(cleaned);
+  if (options.preserveNullable) markNullableEnums(cleaned);
   convertEnumValuesToStrings(cleaned);
 
   // Phase 1b: response schemas only — record nullability while the union
