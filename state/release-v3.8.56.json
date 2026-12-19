@@ -3,13 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b527",
+    "batchId": "b528",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b527-b41512b1896c",
-    "candidateSha": "b41512b1896cc0206004f58d871fc2d595ec9504",
-    "baseSha": "d8c1304104e23ba1b1c100adcae8820d9fd15f8c",
-    "treeSha": "bc216b2205f9540d07e4e4d315b93d967ce4a78f",
+    "candidateRef": "omni-queue/release-v3.8.56/b528-d38ce269ef7c",
+    "candidateSha": "d38ce269ef7c27256d5fc6d6c4ab789b37da1ca6",
+    "baseSha": "b41512b1896cc0206004f58d871fc2d595ec9504",
+    "treeSha": "f340ad532adb43b9c3c17d5a5b104286cb7c18e6",
     "prs": [
+      {
+        "n": 20877,
+        "head": "80a56aa08c9c27574d9628220d81780411847f69",
+        "title": "fix(resilience): evict cached proxy dispatchers on repeated proxy transport failures",
+        "author": "Ardem2025",
+        "labeledAt": "2026-12-19T16:23:30Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-19T16:28:04.961Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "d8c1304104e23ba1b1c100adcae8820d9fd15f8c",
+    "chainPrs": [
       {
         "n": 23029,
         "head": "6c6fad9b647cb503f0a185f8580164605687a029",
@@ -52,14 +66,16 @@
         "author": "Bl0ck154",
         "labeledAt": "2026-12-19T16:05:12Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-19T16:20:45.372Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "b41512b1896cc0206004f58d871fc2d595ec9504",
+      "ref": "omni-queue/release-v3.8.56/b527-b41512b1896c",
+      "status": "green",
+      "startedAt": "2026-12-19T16:20:45.372Z",
+      "signatures": []
+    },
     {
       "baseSha": "d8c1304104e23ba1b1c100adcae8820d9fd15f8c",
       "ref": "omni-queue/release-v3.8.56/b526-d8c1304104e2",
@@ -122,13 +138,6 @@
       "status": "green",
       "startedAt": "2026-12-18T16:59:08.842Z",
       "signatures": []
-    },
-    {
-      "baseSha": "e3b3e98e7a98a41252c642029ec51001a63b21c4",
-      "ref": "omni-queue/release-v3.8.56/b513-e3b3e98e7a98",
-      "status": "green",
-      "startedAt": "2026-12-18T16:59:03.658Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -137,44 +146,13 @@
   "counters": {
     "batchSeq": 528,
     "ciRuns": 408,
-    "landedPrs": 951,
-    "landedBatches": 361,
+    "landedPrs": 957,
+    "landedBatches": 362,
     "redBatches": 46,
     "bisections": 11,
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T22:42:31.572Z",
-      "type": "batch-started",
-      "batchId": "b476",
-      "prs": [
-        20168
-      ],
-      "sha": "b5785f0735b64b4a867b2fb75108c38d52a4a5a3",
-      "detail": "1 PR(s) on 97ce499d9416; window 8; stacked on b475, compared with d0944d7f5914",
-      "labeledAt": {
-        "20168": "2026-12-17T22:41:39Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50175319204"
-    },
-    {
-      "at": "2026-12-17T23:05:06.875Z",
-      "type": "checks-green",
-      "batchId": "b475",
-      "prs": [
-        21926,
-        18677,
-        22826,
-        22164,
-        21266,
-        20613
-      ],
-      "sha": "97ce499d9416a316a41fd00a829c2f9fc9ce0c82",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50179391006"
-    },
     {
       "at": "2026-12-17T23:05:44.473Z",
       "type": "land-blessed",
@@ -3318,9 +3296,40 @@
       ],
       "sha": "b41512b1896cc0206004f58d871fc2d595ec9504",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50512960640"
+    },
+    {
+      "at": "2026-12-19T16:46:54.666Z",
+      "type": "land-blessed",
+      "batchId": "b527",
+      "prs": [
+        23029,
+        23368,
+        22820,
+        22514,
+        23371,
+        23375
+      ],
+      "sha": "b41512b1896cc0206004f58d871fc2d595ec9504",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50512960640"
+    },
+    {
+      "at": "2026-12-19T16:46:58.853Z",
+      "type": "landed",
+      "batchId": "b527",
+      "prs": [
+        23029,
+        23368,
+        22820,
+        22514,
+        23371,
+        23375
+      ],
+      "sha": "b41512b1896cc0206004f58d871fc2d595ec9504",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50512960640"
     }
   ],
-  "updatedAt": "2026-12-19T16:46:52.455Z",
+  "updatedAt": "2026-12-19T16:47:25.359Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3331,74 +3340,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-19T16:27:28.911Z",
-  "stack": [
-    {
-      "batchId": "b528",
-      "candidateRef": "omni-queue/release-v3.8.56/b528-d38ce269ef7c",
-      "candidateSha": "d38ce269ef7c27256d5fc6d6c4ab789b37da1ca6",
-      "baseSha": "b41512b1896cc0206004f58d871fc2d595ec9504",
-      "compareSha": "d8c1304104e23ba1b1c100adcae8820d9fd15f8c",
-      "treeSha": "f340ad532adb43b9c3c17d5a5b104286cb7c18e6",
-      "prs": [
-        {
-          "n": 20877,
-          "head": "80a56aa08c9c27574d9628220d81780411847f69",
-          "title": "fix(resilience): evict cached proxy dispatchers on repeated proxy transport failures",
-          "author": "Ardem2025",
-          "labeledAt": "2026-12-19T16:23:30Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 23029,
-          "head": "6c6fad9b647cb503f0a185f8580164605687a029",
-          "title": "refactor: extract the shared parked connection status vocabulary",
-          "author": "HouMinXi",
-          "labeledAt": "2026-12-19T15:32:10Z"
-        },
-        {
-          "n": 23368,
-          "head": "a7649492fb5dac468b902882b0414072f18327db",
-          "title": "perf(analytics): derive cached input aggregates from one indexed history scan",
-          "author": "Bl0ck154",
-          "labeledAt": "2026-12-19T15:32:15Z"
-        },
-        {
-          "n": 22820,
-          "head": "3de291fb1b34eebd235d7459897e6b20bf004d6e",
-          "title": "fix(sse): route Aliyun account-state 403s to the connection-level path (#22817)",
-          "author": "tadatrolai",
-          "labeledAt": "2026-12-19T15:35:42Z"
-        },
-        {
-          "n": 22514,
-          "head": "efa278d24d476445f1cf66f212e6195e0a11baf1",
-          "title": "fix(sse): keep a client's Connection: close on streamed replies",
-          "author": "AyhamJo7",
-          "labeledAt": "2026-12-19T15:35:47Z"
-        },
-        {
-          "n": 23371,
-          "head": "22df29c5e0758f9464a1837dcf86f1944592be6b",
-          "title": "perf(dashboard): reuse per-account speed summaries across quota polls",
-          "author": "Bl0ck154",
-          "labeledAt": "2026-12-19T15:40:54Z"
-        },
-        {
-          "n": 23375,
-          "head": "265be6def69362a01af36b03ec1d0d60c3547a18",
-          "title": "fix(rate-limit): retain connection overrides on queue settings refresh",
-          "author": "Bl0ck154",
-          "labeledAt": "2026-12-19T16:05:12Z"
-        }
-      ],
-      "startedAt": "2026-12-19T16:28:04.961Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-19T16:46:52.455Z"
-  }
+  "lastFullReadAt": "2026-12-19T16:47:20.612Z"
 }
