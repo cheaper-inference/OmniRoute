@@ -2,6 +2,7 @@ import { z } from "zod";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { INFERBASE_AUTO_MODEL } from "@omniroute/open-sse/config/providers/registry/inferbase/index.ts";
 import { buildJamaiBaseProjectHeaders } from "@omniroute/open-sse/config/providers/registry/jamaibase/index.ts";
+import { isNodeHelixChatModelId } from "@omniroute/open-sse/config/providers/registry/nodehelix/index.ts";
 import { asRecord } from "./discovery/helpers";
 import {
   parseCheaperInferenceModels,
@@ -43,6 +44,13 @@ export function deriveConfigFromRegistryModelsUrl(
       parseResponse = (data) =>
         parseRegistryModelsResponse(data).filter(
           (model) => inferbaseAutoModel.safeParse(model).success
+        );
+    }
+    // NodeHelix /api/v1/models returns image and video rows alongside LLM models.
+    if (entry.id === "nodehelix") {
+      parseResponse = (data) =>
+        parseRegistryModelsResponse(data).filter((model) =>
+          isNodeHelixChatModelId(asRecord(model).id)
         );
     }
     return {

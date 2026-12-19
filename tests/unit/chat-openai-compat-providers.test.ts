@@ -60,6 +60,7 @@ const CHAT_OPENAI_COMPAT_PROVIDER_IDS = [
   "ashna",
   "gapgpt",
   "hooshyar",
+  "nodehelix",
 ];
 
 test("chat-openai-compat providers are registered across provider metadata, registry and local catalog", () => {
