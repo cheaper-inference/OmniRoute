@@ -1,6 +1,7 @@
 import { ainetcafeGateway } from "./ainetcafe";
 import { evrenGateway } from "./evren";
 import { cheapaimodelGateway } from "./cheapaimodel";
+import { jzstokenGateway } from "./jzstoken";
 import { APIKEY_PROVIDERS_OBSCURIFY } from "./obscurify";
 import { onomeoGateway } from "./onomeo";
 import { unificallyGateway } from "./unifically";
@@ -9,6 +10,7 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
   ...ainetcafeGateway,
   ...evrenGateway,
   ...cheapaimodelGateway,
+  ...jzstokenGateway,
   ...APIKEY_PROVIDERS_OBSCURIFY,
   ...onomeoGateway,
   ...unificallyGateway,

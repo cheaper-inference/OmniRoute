@@ -1900,6 +1900,19 @@
       "sourceUrl": "https://docs.flex.ai/inference-api/quickstart",
       "checkedAt": "2026-12-09",
       "checkedExcerpt": "Pick a text model from the catalog. The examples below use Llama-3.3-70B-Instruct-FP8, and call the US endpoint, https://api.flex.ai/v1."
+    },
+    {
+      "providerId": "jzstoken",
+      "addedOn": "2026-12-16",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://jzstoken.com/tutorials/api-endpoints",
+      "checkedAt": "2026-12-16",
+      "checkedExcerpt": "curl https://jzstoken.com/api/v1/models -H \"Authorization: Bearer YOUR_API_KEY\"",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://jzstoken.com/terms",
+        "checkedAt": "2026-12-16"
+      }
     }
   ],
   "contributorPending": [
@@ -12049,6 +12062,47 @@
           "source": "listing-api",
           "sourceUrl": "https://api.flex.ai/v1/models",
           "checkedAt": "2026-12-09"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "jzstoken": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://jzstoken.com/terms",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://jzstoken.com/tutorials/api-endpoints",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://jzstoken.com/api/v1/models",
+          "checkedAt": "2026-12-16"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://jzstoken.com/tutorials/api-endpoints",
+          "checkedAt": "2026-12-16"
         }
       ],
       "historicalGaps": []
