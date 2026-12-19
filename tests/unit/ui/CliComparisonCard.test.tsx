@@ -105,13 +105,16 @@ describe("CliComparisonCard", () => {
   });
 
   it.each([
-    ["code", "/dashboard/cli-agents", "/dashboard/acp-agents"],
-    ["agent", "/dashboard/cli-code", "/dashboard/acp-agents"],
-    ["acp", "/dashboard/cli-code", "/dashboard/cli-agents"],
-  ] as const)("links from %s to the other two pages", (current, first, second) => {
+    ["code", "/dashboard/cli-code", "/dashboard/cli-agents", "/dashboard/acp-agents"],
+    ["agent", "/dashboard/cli-agents", "/dashboard/cli-code", "/dashboard/acp-agents"],
+    ["acp", "/dashboard/acp-agents", "/dashboard/cli-code", "/dashboard/cli-agents"],
+  ] as const)("links from %s to the other two pages", (current, selfHref, first, second) => {
     const links = renderCard(current).querySelectorAll("a");
     const hrefs = Array.from(links, (link) => link.getAttribute("href"));
-    expect(hrefs.sort()).toEqual([first, second].sort());
+    expect(hrefs).toHaveLength(2);
+    expect(hrefs).toContain(first);
+    expect(hrefs).toContain(second);
+    expect(hrefs).not.toContain(selfHref);
   });
 
   it("current column has primary styling class", () => {
