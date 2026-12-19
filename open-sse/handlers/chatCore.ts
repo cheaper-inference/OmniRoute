@@ -4032,6 +4032,7 @@ async function handleChatCoreInner({
       connectionId,
       contextEditingEnabled,
       copilotCompatibleReasoning,
+      correlationId,
       createErrorResult,
       credentials,
       currentModel,
