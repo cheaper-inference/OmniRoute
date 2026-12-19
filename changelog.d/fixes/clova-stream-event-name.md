@@ -1,1 +1,0 @@
-- **fix(sse):** CLOVA Studio streams now reach the client with their text, finish reason and usage. The gateway drops `event:` lines in translate mode, and CLOVA v3 names each frame only there, so every `token` and `result` frame was discarded and the client got "Provider returned empty content". The event name now travels with its payload to the CLOVA translator.
