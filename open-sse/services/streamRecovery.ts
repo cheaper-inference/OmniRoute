@@ -251,7 +251,6 @@ function hasGeminiTerminalEvent(text: string): boolean {
   });
 }
 
-
 /**
  * Heuristic check for a terminal SSE marker in the buffered opening window. Used to
  * distinguish a clean short stream from a graceful-but-truncated one (server closed
@@ -913,19 +912,26 @@ export function createRecoverableStream(
     );
   };
 
+  // #21283: on the chat format, reasoning alone does not block the re-send. It is not a
+  // side effect, and finishContinuation() stitches only the answer text of the re-send.
+  // The Responses format keeps counting rendered reasoning as content (#16377).
+  const reasoningBlocksResend = (): boolean =>
+    emittedReasoningText.length > 0 && !(emittedParsedOpenAi && !emittedParsedResponses);
+
   // A cut after engagement that rendered nothing usable is safe to re-send: no side
-  // effect was shown (no text, no reasoning, no tool call) and the continuation body
-  // on an empty prefill replays the turns unchanged (see makeContinuationBody). Kept
-  // disjoint from canContinue(): this covers exactly the empty-prefix case it refuses.
-  // Never on a nominal end (cut=false would replay a finished turn), and only once
-  // (continuations===0) so a silent resend cannot burn the whole budget on repeats.
+  // effect was shown (no text, no tool call, and no reasoning outside the chat format)
+  // and the continuation body on an empty prefill replays the turns unchanged (see
+  // makeContinuationBody). Kept disjoint from canContinue(): this covers exactly the
+  // empty-prefix case it refuses. Never on a nominal end (cut=false would replay a
+  // finished turn), and only once (continuations===0) so a silent resend cannot burn
+  // the whole budget on repeats.
   const canResendUnrendered = (cut: boolean): boolean =>
     cut &&
     continuations === 0 &&
     continueEnabled &&
     (emittedParsedOpenAi || emittedParsedResponses) &&
     emittedText.length === 0 &&
-    emittedReasoningText.length === 0 &&
+    !reasoningBlocksResend() &&
     !emittedSawToolCall &&
     !emittedToolCallFinish &&
     !emittedTerminal &&
