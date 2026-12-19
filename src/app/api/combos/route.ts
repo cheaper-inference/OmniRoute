@@ -29,6 +29,35 @@ import { getHiddenChatModels } from "@/lib/hiddenChatModels";
 import { withEnvApiKeyCatalogConnections } from "@/lib/providers/envApiKey";
 import { isComboModelVisible } from "@omniroute/open-sse/services/combo/comboVisibility.ts";
 import { normalizeBlockedProviderSet } from "@/shared/utils/noAuthProviders";
+import { getCachedProviderNodes } from "@/lib/db/readCache";
+import {
+  isProviderNodePrefixReserved,
+  selectCompatibleNodeForPrefix,
+  type CompatibleNodeLike,
+} from "@/lib/providerNodePrefixes";
+import { resolveProviderNodePrefix } from "@/shared/utils/modelIdPrefix";
+
+// Compatible-node prefix → node id, built as /v1/models builds it
+// (src/app/api/v1/models/catalog.ts): each non-reserved node prefix maps to the
+// node that wins it, so a seat like "mygw/gpt-4o-mini" finds the connections
+// stored under its node id.
+function buildProviderNodeIdByPrefix(
+  providerNodes: Array<Record<string, unknown> | null>
+): Record<string, string> {
+  const nodes = providerNodes.filter(Boolean) as CompatibleNodeLike[];
+  const providerNodeIdByPrefix: Record<string, string> = {};
+  const prefixes = new Set(
+    providerNodes
+      .map((node) => resolveProviderNodePrefix(node))
+      .filter((prefix): prefix is string => Boolean(prefix))
+  );
+  for (const prefix of prefixes) {
+    if (isProviderNodePrefixReserved(prefix)) continue;
+    const winner = selectCompatibleNodeForPrefix(nodes, prefix);
+    if (winner?.id) providerNodeIdByPrefix[prefix] = winner.id;
+  }
+  return providerNodeIdByPrefix;
+}
 
 // GET /api/combos - Get all combos
 export async function GET(request: Request) {
@@ -60,12 +89,18 @@ export async function GET(request: Request) {
     // connections mirror the catalog: active DB rows plus the env API-key
     // stubs of withEnvApiKeyCatalogConnections, so a provider configured only
     // through OPENAI_API_KEY and friends is not reported as "no route".
-    const [hidden, activeConnections, dashboardConnections, settings] = await Promise.all([
-      getHiddenChatModels(),
-      getProviderConnections({ isActive: true }),
-      getProviderConnections(),
-      getSettings(),
-    ]);
+    const [hidden, activeConnections, dashboardConnections, settings, providerNodes] =
+      await Promise.all([
+        getHiddenChatModels(),
+        getProviderConnections({ isActive: true }),
+        getProviderConnections(),
+        getSettings(),
+        // Same fallback as /v1/models: without nodes, no seat maps to a node.
+        getCachedProviderNodes().catch((error) => {
+          console.log("Could not fetch provider nodes:", error);
+          return [];
+        }),
+      ]);
     const routableConnections = withEnvApiKeyCatalogConnections(
       activeConnections.flatMap((connection) =>
         typeof connection.id === "string"
@@ -87,6 +122,7 @@ export async function GET(request: Request) {
         !isComboModelVisible(target.modelStr ?? "", target.providerId || target.provider, hidden),
       connections: routableConnections,
       blockedProviders: normalizeBlockedProviderSet(settings.blockedProviders),
+      providerNodeIdByPrefix: buildProviderNodeIdByPrefix(providerNodes),
     };
     const resolution = createComboContextResolution();
     const combos = hiddenCombos.map((combo, index) => ({

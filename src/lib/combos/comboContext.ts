@@ -35,6 +35,96 @@ function minKnownNumber(values: Array<number | undefined>): number | undefined {
   return known.length > 0 ? Math.min(...known) : undefined;
 }
 
+/**
+ * The catalog's own target resolution (`getComboTargetModelId` in
+ * `src/app/api/v1/models/catalog.ts`): a compatible-node prefix resolves to the
+ * node id, so the node's connections are found when routability is checked.
+ */
+function resolveComboContextTarget(
+  aliasMaps: AliasMaps,
+  target: Parameters<typeof getComboTargetModelId>[1],
+  providerNodeIdByPrefix: Record<string, string> = {}
+): { providerId: string; modelId: string } | null {
+  const resolved = getComboTargetModelId(aliasMaps, target, providerNodeIdByPrefix);
+  if (!resolved) return null;
+  const nodeId = providerNodeIdByPrefix[resolved.providerId];
+  return nodeId ? { ...resolved, providerId: nodeId } : resolved;
+}
+
+/**
+ * Source check and window for one resolved seat. Only models that exist in at
+ * least one known data source (provider registry, static spec, synced
+ * capability) count, matching the catalog's filter that excludes unregistered
+ * models from combo calculations. Returns null for an unsourced model; the
+ * window is remembered in `resolution` when it is known.
+ */
+function resolveSourcedTargetWindow(
+  resolvedTarget: { providerId: string; modelId: string },
+  resolution: ComboContextResolution | undefined
+): { providerId: string; contextLength: number | undefined } | null {
+  const canonicalMeta = getCanonicalModelMetadata({
+    provider: resolvedTarget.providerId,
+    model: resolvedTarget.modelId,
+  });
+  if (!canonicalMeta) return null;
+
+  const source = canonicalMeta.metadata?.source;
+  if (!source?.providerRegistry && !source?.staticSpec && !source?.syncedCapability) {
+    return null;
+  }
+
+  const providerId = canonicalMeta.provider || resolvedTarget.providerId;
+  const modelId = canonicalMeta.model || resolvedTarget.modelId;
+
+  const cacheKey = `${providerId}\0${modelId}`;
+  const targetCtx =
+    resolution?.resolvedWindows.get(cacheKey) ??
+    getSourcedTokenLimit(providerId, modelId, canonicalMeta.limits.contextWindow);
+
+  if (isPositiveFiniteNumber(targetCtx)) {
+    resolution?.resolvedWindows.set(cacheKey, targetCtx);
+  }
+  return { providerId, contextLength: targetCtx };
+}
+
+/**
+ * Routability, mirroring the catalog's `routable` flag. Only checked when
+ * connections are supplied: a hidden-only exclusion must not turn every other
+ * seat into "no connection". A no-auth provider has no DB row and is routable
+ * unless `blockedProviders` disables it; every other provider needs one of its
+ * own active connections (matched by id or alias) to be reachable.
+ */
+function isComboTargetRoutable(
+  target: ComboCatalogTarget,
+  ids: { providerId: string; resolvedProviderId: string },
+  aliasMaps: AliasMaps,
+  exclusions: ComboContextExclusions | undefined
+): boolean {
+  const connections = exclusions?.connections;
+  if (connections === undefined) return true;
+
+  const { providerId, resolvedProviderId } = ids;
+  const providerAlias = aliasMaps.providerIdToAlias[providerId] || PROVIDER_ID_TO_ALIAS[providerId];
+  const providerKeys = new Set(
+    [providerId, providerAlias, resolvedProviderId].filter((key): key is string => Boolean(key))
+  );
+  const providerConnections = connections.filter(
+    (connection) =>
+      providerKeys.has(connection.provider ?? "") ||
+      providerKeys.has(
+        aliasMaps.providerIdToAlias[connection.provider ?? ""] ?? connection.provider ?? ""
+      )
+  );
+  return isNoAuthProviderKey(providerId, providerAlias, resolvedProviderId)
+    ? !isNoAuthProviderBlocked(
+        exclusions?.blockedProviders,
+        providerId,
+        providerAlias,
+        resolvedProviderId
+      )
+    : hasRoutableComboConnection(target, providerConnections);
+}
+
 /* ─── public API ────────────────────────────────────────────── */
 
 /**
@@ -65,6 +155,12 @@ export type ComboContextExclusions = {
   connections?: ReadonlyArray<{ id?: string; provider?: string }>;
   /** `blockedProviders` setting: a blocked no-auth provider has no route either. */
   blockedProviders?: ReadonlyArray<string> | ReadonlySet<string>;
+  /**
+   * Compatible-node prefix → node id, built the way `/v1/models` builds it. A
+   * seat written with a node's prefix (`mygw/gpt-4o-mini`) routes through that
+   * node, whose connections are stored under the node id.
+   */
+  providerNodeIdByPrefix?: Record<string, string>;
 };
 
 export function createComboContextResolution(
@@ -126,10 +222,7 @@ export function computeComboContextLength(
   //    the `routable` flag `selectComboLimitPool` filters on.
   const metadata: ComboTargetCatalogMetadata[] = [];
   const aliasMaps = resolution ? resolution.getAliasMaps() : buildAliasMaps();
-  // Routability is only checked when connections are supplied; a hidden-only
-  // exclusion must not turn every other seat into "no connection".
-  const connections = exclusions?.connections;
-  const blockedProviders = exclusions?.blockedProviders;
+  const providerNodeIdByPrefix = exclusions?.providerNodeIdByPrefix;
 
   for (const target of targets) {
     // 3a. A hidden member never counts (catalog: getVisibleComboTargets).
@@ -143,63 +236,28 @@ export function computeComboContextLength(
     //     "provider/model" MODEL_SPECS alias, silently excluding the other
     //     ~1,650 registry-only models from the min() calc below. Reusing the
     //     catalog's own getComboTargetModelId() (catalogProviderMaps.ts) keeps
-    //     this resolution in lockstep with getComboTargetCatalogMetadata().
-    const resolvedTarget = getComboTargetModelId(aliasMaps, target);
+    //     this resolution in lockstep with getComboTargetCatalogMetadata(),
+    //     including its compatible-node step: a node-prefixed seat takes the
+    //     node id as provider, so 3d finds the node's connections.
+    const resolvedTarget = resolveComboContextTarget(aliasMaps, target, providerNodeIdByPrefix);
     if (!resolvedTarget) continue;
 
-    // 3c. Source check — only count models that exist in at least one
-    //     known data source (provider registry, static spec, synced capability).
-    //     This matches the catalog's filter that excludes unregistered models
-    //     from combo calculations.
-    const canonicalMeta = getCanonicalModelMetadata({
-      provider: resolvedTarget.providerId,
-      model: resolvedTarget.modelId,
-    });
-    if (!canonicalMeta) continue;
+    // 3c. Only models known to a data source count (see resolveSourcedTargetWindow).
+    const sourced = resolveSourcedTargetWindow(resolvedTarget, resolution);
+    if (!sourced) continue;
 
-    const source = canonicalMeta.metadata?.source;
-    if (!source?.providerRegistry && !source?.staticSpec && !source?.syncedCapability) {
-      continue;
-    }
-
-    const providerId = canonicalMeta.provider || resolvedTarget.providerId;
-    const modelId = canonicalMeta.model || resolvedTarget.modelId;
-
-    const cacheKey = `${providerId}\0${modelId}`;
-    const targetCtx =
-      resolution?.resolvedWindows.get(cacheKey) ??
-      getSourcedTokenLimit(providerId, modelId, canonicalMeta.limits.contextWindow);
-
-    if (isPositiveFiniteNumber(targetCtx)) {
-      resolution?.resolvedWindows.set(cacheKey, targetCtx);
-    }
-
-    // 3d. Routability, mirroring the catalog's `routable` flag: a no-auth
-    //     provider has no DB row and is routable unless `blockedProviders`
-    //     disables it; every other provider needs one of its own active
-    //     connections (matched by id or alias) to be reachable.
-    let routable = true;
-    if (connections !== undefined) {
-      const providerAlias = aliasMaps.providerIdToAlias[providerId] || PROVIDER_ID_TO_ALIAS[providerId];
-      const providerKeys = new Set(
-        [providerId, providerAlias, resolvedTarget.providerId].filter((key): key is string =>
-          Boolean(key)
-        )
-      );
-      const providerConnections = connections.filter(
-        (connection) =>
-          providerKeys.has(connection.provider ?? "") ||
-          providerKeys.has(
-            aliasMaps.providerIdToAlias[connection.provider ?? ""] ?? connection.provider ?? ""
-          )
-      );
-      routable = isNoAuthProviderKey(providerId, providerAlias, resolvedTarget.providerId)
-        ? !isNoAuthProviderBlocked(blockedProviders, providerId, providerAlias, resolvedTarget.providerId)
-        : hasRoutableComboConnection(target as ComboCatalogTarget, providerConnections);
-    }
+    // 3d. Routability, mirroring the catalog's `routable` flag (see isComboTargetRoutable).
+    const routable = isComboTargetRoutable(
+      target as ComboCatalogTarget,
+      { providerId: sourced.providerId, resolvedProviderId: resolvedTarget.providerId },
+      aliasMaps,
+      exclusions
+    );
 
     metadata.push({
-      ...(isPositiveFiniteNumber(targetCtx) ? { contextLength: targetCtx } : {}),
+      ...(isPositiveFiniteNumber(sourced.contextLength)
+        ? { contextLength: sourced.contextLength }
+        : {}),
       capabilities: {},
       routable,
     });
