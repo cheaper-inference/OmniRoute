@@ -287,21 +287,26 @@ export function checkTokenLimits(
  * @param requestStartedAt epoch-ms the request started. When given, a cold-window
  *        seed only counts usage_history rows written before it, so the request's
  *        own row is not counted on top of `tokens`.
+ * @param usageWrite the request's usage-row write (`saveRequestUsage`). The tokens are
+ *        counted after it settles, and not at all when it resolves true: the dedup
+ *        guard skipped the row because the same request was already stored and counted.
  */
 export function recordTokenUsage(
   apiKeyId: string,
   provider: string,
   model: string,
   tokens: number,
-  requestStartedAt?: number
+  requestStartedAt?: number,
+  usageWrite?: PromiseLike<boolean | void>
 ): void {
   if (!apiKeyId) return;
   const delta = Number.isFinite(tokens) && tokens > 0 ? Math.floor(tokens) : 0;
   if (delta <= 0) return;
 
   // Schedule off the hot path; never await, never block the stream.
-  Promise.resolve()
-    .then(() => {
+  Promise.resolve(usageWrite)
+    .then((skippedDuplicate) => {
+      if (skippedDuplicate === true) return;
       const now = Date.now();
       const limits = getTokenLimitsForRequest(apiKeyId, provider || "", model || "");
       if (!limits || limits.length === 0) return;

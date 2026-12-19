@@ -998,9 +998,16 @@ function resolveUsageAttribution(entry: UsageEntry) {
   };
 }
 
-/** Save request usage entry to SQLite. */
-export async function saveRequestUsage(entry: UsageEntry, options: SaveRequestUsageOptions = {}) {
-  if (!shouldPersistToDisk) return;
+/**
+ * Save request usage entry to SQLite. Resolves true only when the dedup guard skipped the
+ * row because the same request is already stored; a write deferred by a lock, a failed
+ * write and disabled persistence resolve false.
+ */
+export async function saveRequestUsage(
+  entry: UsageEntry,
+  options: SaveRequestUsageOptions = {}
+): Promise<boolean> {
+  if (!shouldPersistToDisk) return false;
 
   // Freeze the timestamp on the first attempt so the deferred retry replays
   // the same value and the dedup guard keys both attempts identically.
@@ -1028,13 +1035,14 @@ export async function saveRequestUsage(entry: UsageEntry, options: SaveRequestUs
       const sessionTurn = agentSession ? await loggableSessionTurn(frozenEntry) : null;
       writeOptions = { ...options, agentSession, sessionTurn };
     }
-    attemptWrite(frozenEntry, writeOptions);
+    return !attemptWrite(frozenEntry, writeOptions);
   } catch (error) {
     if (!isWriteLockError(error)) {
       console.error("Failed to save usage stats:", error);
-      return;
+      return false;
     }
     scheduleWriteRetry(frozenEntry, writeOptions);
+    return false;
   }
 }
 

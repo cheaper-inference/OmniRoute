@@ -99,8 +99,11 @@ type SessionTurn = Parameters<typeof saveSessionTurn>[2];
  *
  * `deduplicate: false` is the image-attempt opt-out: two real upstream calls
  * can share every natural-key field, including the millisecond timestamp.
+ *
+ * Returns whether a row was inserted: false when the dedup guard found the same
+ * request already stored.
  */
-export function attemptWrite(entry: UsageEntry, options: UsageWriteOptions = {}): void {
+export function attemptWrite(entry: UsageEntry, options: UsageWriteOptions = {}): boolean {
   const db = getDbInstance();
   const prepared = prepareEntry(db, entry, options);
   let inserted = false;
@@ -122,6 +125,7 @@ export function attemptWrite(entry: UsageEntry, options: UsageWriteOptions = {})
     emitUsageRecorded(entry.provider, entry.connectionId);
     recordPersistedUsageMetrics(entry, prepared.serviceTier);
   }
+  return inserted;
 }
 
 type PreparedEntry = {

@@ -46,9 +46,12 @@ function logUsageTrace(
   console.log(`${COLORS.green}${msg}${COLORS.reset}`);
 }
 
-function persistUsageRow(usage: object, ctx: RecordNonStreamingUsageStatsContext): void {
+function persistUsageRow(
+  usage: object,
+  ctx: RecordNonStreamingUsageStatsContext
+): Promise<boolean> {
   const { provider, connectionId, model, startTime, apiKeyInfo, effectiveServiceTier } = ctx;
-  saveRequestUsage({
+  return saveRequestUsage({
     provider: provider || "unknown",
     model: model || "unknown",
     tokens: usage,
@@ -71,6 +74,7 @@ function persistUsageRow(usage: object, ctx: RecordNonStreamingUsageStatsContext
     sessionTurn: ctx.sessionTurn ?? null,
   }).catch((err) => {
     console.error("Failed to save usage stats:", err.message);
+    return false;
   });
 }
 
@@ -81,7 +85,8 @@ export function recordNonStreamingKeyUsage(
     provider,
     model,
     startTime,
-  }: Pick<RecordNonStreamingUsageStatsContext, "apiKeyInfo" | "provider" | "model" | "startTime">
+  }: Pick<RecordNonStreamingUsageStatsContext, "apiKeyInfo" | "provider" | "model" | "startTime">,
+  usageWrite?: Promise<boolean>
 ): void {
   if (!apiKeyInfo?.id) return;
   try {
@@ -96,7 +101,8 @@ export function recordNonStreamingKeyUsage(
         provider || "unknown",
         model || "unknown",
         billable,
-        startTime
+        startTime,
+        usageWrite
       );
   } catch {
     // never block the response on counter recording
@@ -113,6 +119,6 @@ export function recordNonStreamingUsageStats(
   }
 
   if (ctx.traceEnabled) logUsageTrace(usage, ctx.provider, ctx.connectionId);
-  persistUsageRow(usage, ctx);
-  recordNonStreamingKeyUsage(usage, ctx);
+  const usageWrite = persistUsageRow(usage, ctx);
+  recordNonStreamingKeyUsage(usage, ctx, usageWrite);
 }

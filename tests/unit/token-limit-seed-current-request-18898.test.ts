@@ -73,7 +73,9 @@ test("#18898 first non-streaming request of a cold window is counted once", asyn
   assert.equal(counter.seedWindowUsageFromHistory(limit), 100, "usage_history holds the request");
   assert.equal(tokenLimits.getWindowUsage(limit, Date.now()), 100);
 
-  // A second request keeps accumulating once per request.
+  // A second request keeps accumulating once per request. It starts one millisecond later:
+  // with the same timestamp and tokens it would be the same request to the usage dedup guard.
+  mock.timers.tick(1);
   recordNonStreamingUsageStats(usage, {
     traceEnabled: false,
     provider: "openai",
