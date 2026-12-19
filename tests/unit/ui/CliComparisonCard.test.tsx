@@ -34,7 +34,7 @@ vi.mock("next-intl", () => ({
 
 // ── Import after mocks ────────────────────────────────────────────────────────
 
-const { default: CliComparisonCard } = await import("@/shared/components/cli/CliComparisonCard");
+const { CliComparisonCard } = await import("@/shared/components/cli");
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -104,12 +104,14 @@ describe("CliComparisonCard", () => {
     expect(verLinks).toHaveLength(2);
   });
 
-  it("for currentType=code, Ver → links point to agent and acp hrefs", () => {
-    const container = renderCard("code");
-    const links = container.querySelectorAll("a");
-    const hrefs = Array.from(links).map((a) => a.getAttribute("href"));
-    expect(hrefs).toContain("/dashboard/cli-agents");
-    expect(hrefs).toContain("/dashboard/acp-agents");
+  it.each([
+    ["code", "/dashboard/cli-agents", "/dashboard/acp-agents"],
+    ["agent", "/dashboard/cli-code", "/dashboard/acp-agents"],
+    ["acp", "/dashboard/cli-code", "/dashboard/cli-agents"],
+  ] as const)("links from %s to the other two pages", (current, first, second) => {
+    const links = renderCard(current).querySelectorAll("a");
+    const hrefs = Array.from(links, (link) => link.getAttribute("href"));
+    expect(hrefs.sort()).toEqual([first, second].sort());
   });
 
   it("current column has primary styling class", () => {
