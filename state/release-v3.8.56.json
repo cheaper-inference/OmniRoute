@@ -111,8 +111,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 540,
-    "ciRuns": 420,
+    "batchSeq": 541,
+    "ciRuns": 421,
     "landedPrs": 984,
     "landedBatches": 374,
     "redBatches": 47,
@@ -120,16 +120,6 @@
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-18T02:00:55.250Z",
-      "type": "landed",
-      "batchId": "b487",
-      "prs": [
-        20109
-      ],
-      "sha": "40cdcfd6e9fe8ca1ea98fcdf9dba609c348abbbf",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50205764385"
-    },
     {
       "at": "2026-12-18T02:01:37.396Z",
       "type": "batch-started",
@@ -3139,9 +3129,25 @@
       "sha": "330ff6f9207983a3db62dc0c25a9dcf52c7b67cb",
       "detail": "re-running the failed jobs of b540 once (Gate / CI, Unit Tests (15/16)) before dequeuing #20308",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50546430381"
+    },
+    {
+      "at": "2026-12-19T22:28:16.810Z",
+      "type": "batch-started",
+      "batchId": "b541",
+      "prs": [
+        22484
+      ],
+      "sha": "e4dd77c36261b7f8f985a1369577f813cc8e6b46",
+      "detail": "1 PR(s) on 330ff6f92079; window 9; stacked on b540, compared with a3e510290dae",
+      "labeledAt": {
+        "22484": "2026-12-19T22:19:31Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50547800383"
     }
   ],
-  "updatedAt": "2026-12-19T22:19:23.597Z",
+  "updatedAt": "2026-12-19T22:28:18.408Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3152,5 +3158,35 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-19T22:19:19.912Z"
+  "lastFullReadAt": "2026-12-19T22:27:36.612Z",
+  "stack": [
+    {
+      "batchId": "b541",
+      "candidateRef": "omni-queue/release-v3.8.56/b541-e4dd77c36261",
+      "candidateSha": "e4dd77c36261b7f8f985a1369577f813cc8e6b46",
+      "baseSha": "330ff6f9207983a3db62dc0c25a9dcf52c7b67cb",
+      "compareSha": "a3e510290daeb1a85182e521adbefe8fc278dc8a",
+      "treeSha": "8fabe5ae2f315b60a134c977ac244176d42fa86c",
+      "prs": [
+        {
+          "n": 22484,
+          "head": "593a29f36ff86a4953527df546376971d531916a",
+          "title": "fix(pii): prevent email regex ReDoS and add @ fast-path in sanitizePII",
+          "author": "Ardem2025",
+          "labeledAt": "2026-12-19T22:19:31Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 20308,
+          "head": "153497b85de5722060c2e37e9c6352ddf00f2f9a",
+          "title": "fix(routing): retain discovered Claude versions across refresh failures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-19T21:45:25Z"
+        }
+      ],
+      "startedAt": "2026-12-19T22:28:11.874Z",
+      "status": "testing"
+    }
+  ]
 }
