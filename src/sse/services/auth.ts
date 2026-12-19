@@ -271,6 +271,7 @@ import { getNoAuthHydrationProviderIds } from "./noAuthProviderSiblings";
 import { loadOptionalNoAuthApiKeyCredentials } from "./noAuthOptionalApiKey";
 import { getResource404Bypass } from "./requestResourceHealth";
 import { isVertexConnectionWidePermissionDenied } from "./vertexErrorClassifier";
+import { isAliyunAccountStatePermissionDenied } from "./aliyunAccountStateClassifier";
 import { isVertexSharedCapacity429 } from "@omniroute/open-sse/services/vertexSharedCapacity.ts";
 import { maybeAutoDisableBannedAccount } from "./autoDisableBannedAccount";
 import {
@@ -307,6 +308,7 @@ import {
 } from "./credentialSelectionDiagnostics.ts";
 
 import { pickPreferredConnection } from "./connectionPreference";
+import { orderConnectionsForSelection } from "./connectionSelectionOrder.ts";
 
 type JsonRecord = Record<string, unknown>;
 interface RecoverableConnectionState {
@@ -2307,15 +2309,11 @@ export async function getProviderCredentials(
         : null;
     }
 
-    const allOrderedConnections = [...leasePolicy.connections].sort((a, b) => {
-      if (a.authType !== "oauth" || b.authType !== "oauth") return 0;
-      const priorityDelta = (a.priority || 999) - (b.priority || 999);
-      if (priorityDelta !== 0) return priorityDelta;
-      return (
-        getOAuthSessionAvailability(b.id, options.sessionKey) -
-        getOAuthSessionAvailability(a.id, options.sessionKey)
-      );
-    });
+    const allOrderedConnections = orderConnectionsForSelection(
+      leasePolicy.connections,
+      providersToSearch,
+      options.sessionKey
+    );
 
     const providerStrategyOverrides = (settings.providerStrategies || {}) as Record<
       string,
@@ -4076,7 +4074,11 @@ export async function markAccountUnavailable(
       model &&
       !terminalStatus &&
       !isSharedWalletCredits402(provider, status, errorText) &&
-      !(provider === "vertex" && isVertexConnectionWidePermissionDenied(errorText))
+      !(provider === "vertex" && isVertexConnectionWidePermissionDenied(errorText)) &&
+      // #22817: an Aliyun-family account-state 403 (real-name verification,
+      // unbound Alibaba Cloud account) fails every model on the connection the
+      // same way — connection-level path below, never a per-model lockout.
+      !isAliyunAccountStatePermissionDenied(provider, errorText)
     ) {
       const lockoutReason = status === 402 ? "credits" : "forbidden";
       const lockout = recordModelLockoutFailure(

@@ -18,7 +18,7 @@ import {
   removeConnectionHealth,
   removeConnectionIndex,
 } from "@omniroute/open-sse/services/apiKeyRotator.ts";
-import { invalidateDbCache } from "../readCache";
+import { invalidateDbCache, invalidateConnectionSpeedCache } from "../readCache";
 import { invalidateReasoningRoutingRuleCache } from "../reasoningRoutingRules";
 import { bumpProxyConfigGeneration } from "../settings";
 import { deleteSyncedAvailableModelsForProvider } from "../models/syncedAvailableModelPersistence";
@@ -98,6 +98,7 @@ function _purgeProviderLimitsCacheForConnections(ids: string[]) {
   if (ids.length === 0) return;
   for (const id of ids) {
     try {
+      invalidateConnectionSpeedCache(id);
       deleteProviderLimitsCache(id);
     } catch (error) {
       console.error("Failed to purge provider limits cache for deleted connection:", error);
