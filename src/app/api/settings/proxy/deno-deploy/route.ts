@@ -110,7 +110,8 @@ Deno.serve(async (request) => {
     "proxy-authenticate", "proxy-authorization", "transfer-encoding", "te", "trailer", "upgrade",
     "x-relay-target", "x-relay-path", "x-relay-auth",
   ].forEach(h => headers.delete(h));
-  const init = { method: request.method, headers };
+  // manual: OmniRoute checks each hop; a followed 307/308 would re-send the body anywhere.
+  const init = { method: request.method, headers, redirect: "manual" };
   if (request.method !== "GET" && request.method !== "HEAD") {
     init.body = request.body;
     init.duplex = "half";

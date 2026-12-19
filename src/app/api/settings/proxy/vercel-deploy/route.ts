@@ -90,6 +90,7 @@ async function handler(req) {
     "proxy-authenticate", "proxy-authorization", "transfer-encoding", "te", "trailer", "upgrade",
     "x-relay-target", "x-relay-path", "x-relay-auth",
   ].forEach(h => headers.delete(h));
+  // manual: OmniRoute checks each hop; a followed 307/308 would re-send the body anywhere.
   const upstream = await fetch(resolved.url, {
     dispatcher: upstreamAgent,
     signal: req.signal,
@@ -97,6 +98,7 @@ async function handler(req) {
     headers,
     body: req.method !== "GET" && req.method !== "HEAD" ? req.body : undefined,
     duplex: "half",
+    redirect: "manual",
   });
   const responseHeaders = new Headers(upstream.headers);
   for (const name of ["connection", "keep-alive", "transfer-encoding"]) responseHeaders.delete(name);
