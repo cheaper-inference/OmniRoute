@@ -313,6 +313,19 @@ function firstTextFromOpenAI(obj: unknown): string {
   return "";
 }
 
+function sseFrameText(json: Record<string, unknown> | null): string {
+  if (!json) return "";
+  const choices = json.choices;
+  if (Array.isArray(choices)) {
+    const content = choices[0]?.delta?.content || choices[0]?.message?.content;
+    if (content) return String(content);
+  }
+  const delta = json.delta as Record<string, unknown> | undefined;
+  if (typeof delta?.text === "string") return delta.text;
+  if (typeof delta?.content === "string") return delta.content;
+  return typeof json.content === "string" ? json.content : "";
+}
+
 /**
  * Concatenate assistant text out of an SSE byte stream.
  *
@@ -329,29 +342,7 @@ function concatSseText(sse: string): string {
     const payload = line.slice(5).trim();
     if (!payload || payload === "[DONE]") continue;
     try {
-      const json = JSON.parse(payload);
-      const choices = json?.choices as Array<Record<string, unknown>> | undefined;
-      if (Array.isArray(choices) && choices.length > 0) {
-        const delta = choices[0]?.delta as Record<string, unknown> | undefined;
-        if (delta?.content) {
-          out.push(String(delta.content));
-          continue;
-        }
-        const message = choices[0]?.message as Record<string, unknown> | undefined;
-        if (message?.content) {
-          out.push(String(message.content));
-          continue;
-        }
-      }
-      // Anthropic Messages streaming delta shapes.
-      const delta = json?.delta as Record<string, unknown> | undefined;
-      if (delta && typeof delta.text === "string") {
-        out.push(String(delta.text));
-      } else if (delta && typeof delta.content === "string") {
-        out.push(String(delta.content));
-      } else if (typeof json?.content === "string") {
-        out.push(String(json.content));
-      }
+      out.push(sseFrameText(JSON.parse(payload)));
     } catch {
       /* ignore non-JSON lines */
     }
