@@ -164,6 +164,7 @@ export const WEB_SESSION_CREDENTIAL_REQUIREMENTS = {
     placeholder: 'Paste userToken from Local Storage (raw value or {"value":"…"} JSON)',
     acceptsFullCookieHeader: false,
     storageKeys: ["token", "userToken"],
+    hintKey: "deepseekWebCredentialHint",
     hintFallback:
       'Copy the "userToken" value from chat.deepseek.com Local Storage (raw value or the {"value":"…"} JSON). Do not copy a Cookie header.',
     guideSteps: [

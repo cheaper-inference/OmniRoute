@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { getWebSessionCredentialRequirement } from "@/shared/providers/webSessionCredentials";
+import { getWebSessionCredentialHint } from "@/app/(dashboard)/dashboard/providers/[id]/providerCredentialText";
 import WebSessionCredentialGuide, {
   type WebSessionCredentialGuideProps,
 } from "@/app/(dashboard)/dashboard/providers/[id]/components/WebSessionCredentialGuide";
@@ -76,5 +77,9 @@ describe("WebSessionCredentialGuide cookie acquisition paths", () => {
     expect(text).not.toContain("Fast path");
     expect(text).not.toContain("Manual path");
     expect(requirement?.placeholder).not.toMatch(/^userToken=/);
+
+    const hint = getWebSessionCredentialHint(t, requirement!, "DeepSeek Web", false);
+    expect(hint).toContain("Local Storage");
+    expect(hint).not.toContain("HAR");
   });
 });
