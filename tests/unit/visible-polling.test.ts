@@ -1,7 +1,11 @@
 import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
 
-import { isTabVisible, startVisiblePolling } from "../../src/shared/utils/visiblePolling.ts";
+import {
+  isPollingTimeout,
+  isTabVisible,
+  startVisiblePolling,
+} from "../../src/shared/utils/visiblePolling.ts";
 import {
   getNormalizedLocaleMessages,
   normalizeComplianceEventTypes,
@@ -134,6 +138,7 @@ test("a stalled read is aborted at the deadline and the next visible poll runs",
     t.mock.timers.tick(10_000);
     await flush();
     assert.equal(signals[0].aborted, true, "the stalled read must be cancelled at the deadline");
+    assert.equal(isPollingTimeout(signals[0]), true, "a deadline abort is reported as a timeout");
 
     doc.fire();
     await flush();
@@ -174,6 +179,7 @@ test("stop aborts the read in flight", async () => {
   assert.equal(signals[0].aborted, false);
   stop();
   assert.equal(signals[0].aborted, true, "cleanup must cancel the pending read");
+  assert.equal(isPollingTimeout(signals[0]), false, "stopping is not a timeout");
 });
 
 test("a hidden tab stays suspended after a stalled read is cancelled", async (t) => {

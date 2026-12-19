@@ -12,7 +12,7 @@ import { CardSkeleton } from "./Loading";
 import AnimatedNumber from "./AnimatedNumber";
 import { fmtCompact as fmt, fmtFull, fmtCost } from "@/shared/utils/formatting";
 import { readFetchErrorMessage } from "@/shared/utils/fetchError";
-import { startVisiblePolling } from "@/shared/utils/visiblePolling";
+import { isPollingTimeout, startVisiblePolling } from "@/shared/utils/visiblePolling";
 import {
   StatCard,
   CompactStatGrid,
@@ -153,13 +153,13 @@ export default function UsageAnalytics() {
       try {
         await fetchAnalytics(signal);
       } catch (err) {
-        // Keep the last report visible if an automatic refresh fails.
-        if (initial && !signal.aborted) {
+        // Keep the last report visible if an automatic refresh fails. A first read that runs out
+        // of time shows the timeout; the next successful poll replaces it.
+        if (initial && (!signal.aborted || isPollingTimeout(signal))) {
           setError(err instanceof Error ? err.message : tCommon("error"));
         }
       } finally {
-        // An aborted first read leaves `initial` set so the next read settles the spinner.
-        if (initial && !signal.aborted) {
+        if (initial && (!signal.aborted || isPollingTimeout(signal))) {
           setLoading(false);
           initial = false;
         }

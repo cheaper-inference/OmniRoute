@@ -121,3 +121,35 @@ it("keeps the last total visible during a failed refresh and updates after recov
   await advanceClock(30_000);
   expect(totalTokensCard().getByLabelText("160")).toBeTruthy();
 });
+
+it("shows a first read that runs out of time and recovers on the next poll", async () => {
+  const stalled = (_url: RequestInfo | URL, init?: RequestInit) =>
+    new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+    });
+  const retry = Promise.withResolvers<Response>();
+  const fetchAnalytics = vi
+    .fn<typeof fetch>()
+    .mockImplementationOnce(stalled)
+    .mockReturnValueOnce(retry.promise);
+  vi.stubGlobal("fetch", fetchAnalytics);
+
+  render(<UsageAnalytics />);
+  await advanceClock(0);
+  await advanceClock(60_000);
+  expect(fetchAnalytics).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText(/Error Short/)).toBeNull();
+
+  await advanceClock(30_000);
+  expect(fetchAnalytics.mock.calls[0][1]?.signal?.aborted).toBe(true);
+  // The skeleton gives way to the error card instead of waiting on the retry.
+  expect(screen.getByText(/Error Short/)).toBeTruthy();
+
+  await advanceClock(30_000);
+  expect(fetchAnalytics).toHaveBeenCalledTimes(2);
+  await act(async () => {
+    retry.resolve(analyticsResponse(100));
+  });
+  expect(totalTokensCard().getByLabelText("110")).toBeTruthy();
+  expect(screen.queryByText(/Error Short/)).toBeNull();
+});

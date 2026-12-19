@@ -9,12 +9,25 @@ const CACHE_READ_TIMEOUT_MS = 15000;
 const POLL_TIMEOUT_INTERVALS = CACHE_READ_TIMEOUT_MS / CACHE_POLL_INTERVAL_MS;
 
 /**
+ * True when a poll's signal was aborted by the polling deadline rather than by stopping the poller.
+ *
+ * @param signal - The signal passed to a `startVisiblePolling` callback.
+ * @returns Whether the read ran out of time.
+ */
+export function isPollingTimeout(signal: AbortSignal): boolean {
+  return (
+    signal.aborted && (signal.reason as { name?: unknown } | undefined)?.name === "TimeoutError"
+  );
+}
+
+/**
  * Poll on an interval, skipping ticks while the tab is hidden, and catch up as soon as the tab
  * returns so a badge is never stale for up to a full interval. Ticks never overlap, and each one
  * is bounded: its signal is aborted when polling stops or after three intervals (the same ratio
- * as the cached-read bound below). A slow read still makes the poller skip ticks, but a read that
- * never settles no longer blocks every later one. Pass the signal to `fetch` and skip state
- * updates once it is aborted.
+ * as the cached-read bound). A slow read still makes the poller skip ticks, but a read that
+ * never settles no longer blocks every later one. A deadline abort carries a `TimeoutError`
+ * reason (see `isPollingTimeout`). Pass the signal to `fetch` and skip state updates once it is
+ * aborted.
  *
  * @param poll - The refresh to run; receives an AbortSignal for this tick.
  * @param intervalMs - Interval between ticks while the tab is visible.
@@ -38,7 +51,7 @@ export function startVisiblePolling(
     const controller = new AbortController();
     pending = controller;
     deadline = setTimeout(() => {
-      controller.abort();
+      controller.abort(new DOMException("The background read timed out.", "TimeoutError"));
       release(controller);
     }, timeoutMs);
     try {

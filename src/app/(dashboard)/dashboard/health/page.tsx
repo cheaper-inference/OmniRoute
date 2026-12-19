@@ -145,18 +145,25 @@ function HealthSnapshot() {
   );
 
   // Fetch cache, signature cache, and degradation stats.
+  // Each result is published as soon as it arrives, so one slow read never hides the others.
   const fetchExtras = useCallback(async (signal?: AbortSignal) => {
-    const results = await Promise.allSettled([
-      fetch("/api/cache/stats", { signal }).then((r) => r.json()),
-      fetch("/api/rate-limits", { signal }).then((r) => r.json()),
-      fetch("/api/health/degradation", { signal }).then((r) => r.json()),
+    await Promise.allSettled([
+      fetch("/api/cache/stats", { signal })
+        .then((r) => r.json())
+        .then((value) => {
+          if (!signal?.aborted) setCache(value);
+        }),
+      fetch("/api/rate-limits", { signal })
+        .then((r) => r.json())
+        .then((value) => {
+          if (!signal?.aborted && value.cacheStats) setSignatureCache(value.cacheStats);
+        }),
+      fetch("/api/health/degradation", { signal })
+        .then((r) => r.json())
+        .then((value) => {
+          if (!signal?.aborted) setDegradation(value);
+        }),
     ]);
-    if (signal?.aborted) return;
-    if (results[0].status === "fulfilled") setCache(results[0].value);
-    if (results[1].status === "fulfilled" && results[1].value.cacheStats) {
-      setSignatureCache(results[1].value.cacheStats);
-    }
-    if (results[2].status === "fulfilled") setDegradation(results[2].value);
   }, []);
 
   useEffect(() => {

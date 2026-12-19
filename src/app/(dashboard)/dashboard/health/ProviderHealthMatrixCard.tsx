@@ -308,7 +308,8 @@ export default function ProviderHealthMatrixCard() {
         if (signal?.aborted) return;
         setError(fetchError instanceof Error ? fetchError.message : "Failed to load matrix");
       } finally {
-        setLoading(false);
+        // An aborted read established nothing; the next completed read clears loading.
+        if (!signal?.aborted) setLoading(false);
       }
     },
     [onlyIssues, providerFilter, range]
