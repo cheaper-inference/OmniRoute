@@ -162,6 +162,17 @@ describe("bounded request feature extraction", () => {
     assert.equal(overriddenOff.streaming, false);
   });
 
+  it("counts empty and malformed declarations differently across shared tool aliases", () => {
+    const tools = [
+      { functionDeclarations: [] },
+      { functionDeclarations: "invalid" },
+      { functionDeclarations: [{ name: "a" }, { name: "b" }] },
+      null,
+    ];
+    const features = extractAdmissionCostFeatures({ tools, request: { functions: tools } });
+    assert.equal(features.toolCount, 4);
+  });
+
   it("bounds tool scans and never touches entries beyond the budget (conservative count)", () => {
     // Huge leading string makes estimateSizeFast byte-exit before walking tools,
     // so only countTools can touch the tools proxy — proving its scan bound alone.
