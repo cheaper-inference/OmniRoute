@@ -1,5 +1,6 @@
+import { FORMATS } from "../../translator/formats.ts";
+import { findHumanUserText, getOutputStylePromptMessages } from "./messageContent.ts";
 import { DEFAULT_CAVEMAN_OUTPUT_MODE_CONFIG, type CavemanOutputModeConfig } from "./types.ts";
-import { extractTextContent } from "./messageContent.ts";
 
 interface ChatMessage {
   role: string;
@@ -10,6 +11,7 @@ interface ChatMessage {
 interface ChatRequestBody {
   messages?: ChatMessage[];
   instructions?: string;
+  input?: unknown;
   [key: string]: unknown;
 }
 
@@ -17,6 +19,25 @@ export interface CavemanOutputModeResult {
   body: ChatRequestBody;
   applied: boolean;
   skippedReason?: string;
+}
+
+export interface OutputStyleCacheOptions {
+  preserveCachePrefix?: boolean;
+  sourceFormat?: string;
+  /**
+   * cavemanOutputMode.cacheStableDecision (off by default): on a cacheable request, the first
+   * human prompt decides the Auto-Clarity bypass and the style language for the whole
+   * conversation. Off, the latest human prompt decides on every turn.
+   */
+  cacheStableDecision?: boolean;
+}
+
+/** Whether the first human prompt, not the latest, decides bypass and language. */
+export function usesFirstPromptDecision({
+  preserveCachePrefix,
+  cacheStableDecision,
+}: OutputStyleCacheOptions = {}): boolean {
+  return preserveCachePrefix === true && cacheStableDecision === true;
 }
 
 /**
@@ -93,13 +114,15 @@ export const CAVEMAN_INSTRUCTION_BY_LANGUAGE = {
 
 const CAVEMAN_OUTPUT_MARKER = "[OmniRoute Caveman Output Mode]";
 
-export function shouldBypassCavemanOutputMode(messages: ChatMessage[]): string | null {
-  const text = messages
-    .slice(-3)
-    .map((message) => extractTextContent(message.content).toLowerCase())
-    .join("\n");
-
-  if (!text.trim()) return null;
+export function shouldBypassCavemanOutputMode(
+  messages: readonly unknown[],
+  cacheOptions: OutputStyleCacheOptions = {}
+): string | null {
+  // With cacheStableDecision on, keep the first prompt's decision across cacheable turns. The
+  // injected instruction still carries its shared safety boundaries when a later turn needs
+  // normal prose.
+  const text = findHumanUserText(messages, usesFirstPromptDecision(cacheOptions)).toLowerCase();
+  if (!text) return null;
   if (
     /\b(security|vulnerability|exploit|credential leak|secret leak|malware|phishing)\b/.test(text)
   ) {
@@ -139,7 +162,8 @@ export function buildCavemanOutputInstruction(
 export function applyCavemanOutputMode(
   body: ChatRequestBody,
   options?: Partial<CavemanOutputModeConfig>,
-  language = "en"
+  language = "en",
+  cacheOptions?: OutputStyleCacheOptions
 ): CavemanOutputModeResult {
   const config: CavemanOutputModeConfig = {
     ...DEFAULT_CAVEMAN_OUTPUT_MODE_CONFIG,
@@ -147,49 +171,57 @@ export function applyCavemanOutputMode(
   };
   if (!config.enabled) return { body, applied: false, skippedReason: "disabled" };
 
-  const messages = Array.isArray(body.messages) ? body.messages : null;
-  if (!messages || messages.length === 0) {
-    const instruction = buildCavemanOutputInstruction(config, language);
-    if (typeof body.instructions === "string") {
-      if (body.instructions.includes(CAVEMAN_OUTPUT_MARKER)) {
-        return { body, applied: false, skippedReason: "already_applied" };
-      }
-      return {
-        body: {
-          ...body,
-          instructions: `${body.instructions.trim()}\n\n${instruction}`,
-        },
-        applied: true,
-      };
+  return applyOutputStyleInstruction(
+    body,
+    buildCavemanOutputInstruction(config, language),
+    CAVEMAN_OUTPUT_MARKER,
+    {
+      ...cacheOptions,
+      autoClarity: config.autoClarity,
+      cacheStableDecision: config.cacheStableDecision === true || cacheOptions?.cacheStableDecision,
     }
-    if (typeof body.input === "string" || Array.isArray(body.input)) {
-      return { body: { ...body, instructions: instruction }, applied: true };
-    }
-    return { body, applied: false, skippedReason: "no_messages" };
-  }
+  );
+}
 
-  // Check idempotency before bypass so the marker in an already-injected system
-  // message doesn't trigger a false-positive bypass (e.g. SHARED_BOUNDARIES keywords).
-  const alreadyApplied =
-    systemFieldIncludesMarker(body.system, CAVEMAN_OUTPUT_MARKER) ||
-    messages.some(
-      (message) =>
-        message.role === "system" &&
-        typeof message.content === "string" &&
-        message.content.includes(CAVEMAN_OUTPUT_MARKER)
-    );
+export function applyOutputStyleInstruction(
+  body: ChatRequestBody,
+  instruction: string,
+  marker: string,
+  options: OutputStyleCacheOptions & { autoClarity?: boolean } = {}
+): CavemanOutputModeResult {
+  const messages = Array.isArray(body.messages) && body.messages.length > 0 ? body.messages : null;
+  const alreadyApplied = messages
+    ? systemFieldIncludesMarker(body.system, marker) ||
+      messages.some(
+        (message) =>
+          message?.role === "system" &&
+          typeof message.content === "string" &&
+          message.content.includes(marker)
+      )
+    : typeof body.instructions === "string" && body.instructions.includes(marker);
   if (alreadyApplied) return { body, applied: false, skippedReason: "already_applied" };
 
-  if (config.autoClarity !== false) {
-    const bypass = shouldBypassCavemanOutputMode(messages);
+  if (options.autoClarity !== false) {
+    const bypass = shouldBypassCavemanOutputMode(getOutputStylePromptMessages(body), options);
     if (bypass) return { body, applied: false, skippedReason: bypass };
   }
 
-  const instruction = buildCavemanOutputInstruction(config, language);
-  return {
-    body: { ...body, ...placeSystemInstruction(messages, body.system, instruction) },
-    applied: true,
-  };
+  if (messages) {
+    return {
+      body: { ...body, ...placeSystemInstruction(messages, body.system, instruction, options) },
+      applied: true,
+    };
+  }
+  if (typeof body.instructions === "string") {
+    return {
+      body: { ...body, instructions: `${body.instructions.trim()}\n\n${instruction}` },
+      applied: true,
+    };
+  }
+  if (typeof body.input === "string" || Array.isArray(body.input)) {
+    return { body: { ...body, instructions: instruction }, applied: true };
+  }
+  return { body, applied: false, skippedReason: "no_messages" };
 }
 
 /**
@@ -204,8 +236,7 @@ interface InjectableMessage {
 }
 
 /**
- * Decide where an injected system instruction lands on a chat body without
- * ever creating a new `system` message at messages[0].
+ * Decide where an injected system instruction lands on a chat body.
  *
  * Anthropic-shaped bodies carry the initial system prompt in the top-level
  * `system` field (string or content-block array) and the claude passthrough
@@ -216,8 +247,11 @@ interface InjectableMessage {
  * 1. Leading string-content system message: merge in place (legacy behavior).
  * 2. Top-level `system` string/array: merge there (Anthropic contract).
  * 3. Any later string-content system message: merge in place.
- * 4. Append a trailing system message (valid at any position for
- *    OpenAI-shaped bodies; hoisted by the claude system-role extraction).
+ * 4. For cacheable Claude input or an empty message list, use top-level `system`.
+ * 5. For cacheable OpenAI Chat input, add a leading system message so it
+ *    stays in the same position as the conversation grows.
+ * 6. Append a trailing system message on other chat bodies. Claude's
+ *    system-role extraction hoists it into the top-level system field.
  *
  * Returns a partial body patch (`messages` and/or `system`) to spread over
  * the original body.
@@ -225,7 +259,8 @@ interface InjectableMessage {
 export function placeSystemInstruction<M extends InjectableMessage>(
   messages: M[],
   system: unknown,
-  instruction: string
+  instruction: string,
+  { preserveCachePrefix, sourceFormat }: OutputStyleCacheOptions = {}
 ): { messages?: Array<M | { role: string; content: string }>; system?: unknown } {
   const first = messages[0];
   if (first?.role === "system" && typeof first.content === "string") {
@@ -252,12 +287,17 @@ export function placeSystemInstruction<M extends InjectableMessage>(
     };
     return { messages: nextMessages };
   }
-  if (messages.length === 0) {
-    // #12584: an empty array has no non-zero index to append at; route through
-    // `system` instead of creating messages[0].
+  const cachedSourceFormat = preserveCachePrefix ? sourceFormat : undefined;
+  if (messages.length === 0 || cachedSourceFormat === FORMATS.CLAUDE) {
+    // #12584: Claude's initial prompt belongs in `system`. A trailing style
+    // would move as the conversation grows on routes that preserve system turns.
     return { system: instruction };
   }
-  return { messages: [...messages, { role: "system", content: instruction }] };
+  const injected = { role: "system", content: instruction };
+  if (cachedSourceFormat === FORMATS.OPENAI) {
+    return { messages: [injected, ...messages] };
+  }
+  return { messages: [...messages, injected] };
 }
 
 /**

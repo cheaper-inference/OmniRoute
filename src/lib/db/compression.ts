@@ -135,6 +135,10 @@ function normalizeCavemanOutputModeConfig(
   fallback: CavemanOutputModeConfig = DEFAULT_CAVEMAN_OUTPUT_MODE_CONFIG
 ): CavemanOutputModeConfig {
   const record = toRecord(value);
+  const cacheStableDecision =
+    typeof record.cacheStableDecision === "boolean"
+      ? record.cacheStableDecision
+      : fallback.cacheStableDecision;
   return {
     enabled: typeof record.enabled === "boolean" ? record.enabled : fallback.enabled,
     intensity:
@@ -143,6 +147,7 @@ function normalizeCavemanOutputModeConfig(
         : fallback.intensity,
     autoClarity:
       typeof record.autoClarity === "boolean" ? record.autoClarity : fallback.autoClarity,
+    ...(typeof cacheStableDecision === "boolean" ? { cacheStableDecision } : {}),
   };
 }
 
