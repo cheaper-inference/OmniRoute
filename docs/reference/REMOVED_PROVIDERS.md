@@ -1,7 +1,7 @@
 ---
 title: "Removed Providers"
-version: 3.8.51
-lastUpdated: 2026-10-10
+version: 3.8.56
+lastUpdated: 2026-12-18
 ---
 
 # Providers removed at their operator's request
@@ -42,6 +42,12 @@ the request, and that permission must be linked from the entry.
    any identifier or domain below shows up again in the provider catalogs, the executor map or
    the provider registry sources. Add the new identifiers to that test in the same PR that
    adds a row here.
+6. **Pointing to a removed service's own official client or site is not a reintroduction.** A
+   note may tell users that a removed service offers something inside its own official client,
+   for example an informational Radar offers card, if it says that OmniRoute does not route it
+   and links only to the operator's official site. The note must not carry the provider id, the
+   alias or an API domain from the register below, stays out of every token count and total,
+   and must not describe a way to reach the service through OmniRoute.
 
 ## Register
 
