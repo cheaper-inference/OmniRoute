@@ -109,6 +109,7 @@ export const updateTaskRoutingSchema = z
     patternOverrides: taskPatternOverridesSchema.optional(),
     targetModels: z.array(z.string().trim().min(1).max(200)).max(100).optional(),
     excludedModels: z.array(z.string().trim().min(1).max(200)).max(100).optional(),
+    detectionAnchor: z.enum(["latest-user", "first-user"]).optional(),
   })
   .strict()
   .superRefine((value, ctx) => {
@@ -118,7 +119,8 @@ export const updateTaskRoutingSchema = z
       value.detectionEnabled === undefined &&
       value.patternOverrides === undefined &&
       value.targetModels === undefined &&
-      value.excludedModels === undefined
+      value.excludedModels === undefined &&
+      value.detectionAnchor === undefined
     ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
