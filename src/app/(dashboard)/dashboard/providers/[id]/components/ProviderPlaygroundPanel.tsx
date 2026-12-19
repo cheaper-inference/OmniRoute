@@ -20,6 +20,7 @@ import { VideoExampleCard } from "@/app/(dashboard)/dashboard/media-providers/co
 import { MusicExampleCard } from "@/app/(dashboard)/dashboard/media-providers/components/MusicExampleCard";
 import type { ServiceKind } from "@/shared/constants/providers";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
+import { getProviderServiceKinds } from "@/lib/providers/serviceKindIndex";
 import { providerText } from "../providerPageHelpers";
 import type { JSX } from "react";
 
@@ -61,13 +62,16 @@ export function renderKindPanel(kind: ServiceKind, providerId: string): JSX.Elem
 
 export default function ProviderPlaygroundPanel({ providerId }: { providerId: string }) {
   const t = useTranslations("providers");
-  // Resolve serviceKinds from AI_PROVIDERS.
-  // For providers without explicit serviceKinds (most LLM providers), we infer
-  // "llm" as the default.
+  // Resolve serviceKinds the same way the media-providers pages and the
+  // provider filter do: declared kinds unioned with the registry-derived media
+  // kinds. Media-only providers (fal-ai, stability-ai, elevenlabs, ...) declare
+  // `serviceKinds: []`, so reading only the declared list made them fall back
+  // to the LLM chat card, which then sent the media key to a chat endpoint.
+  // Providers with no kinds at all (most LLM providers) still default to "llm".
   const providerEntry = AI_PROVIDERS[providerId as keyof typeof AI_PROVIDERS] as
     (Record<string, unknown> & { serviceKinds?: string[] }) | undefined;
 
-  const rawKinds: string[] = providerEntry?.serviceKinds ?? [];
+  const rawKinds = getProviderServiceKinds(providerId, providerEntry?.serviceKinds);
 
   const ALL_VALID_KINDS = [
     "llm",
