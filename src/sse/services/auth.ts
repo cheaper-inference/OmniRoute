@@ -4018,7 +4018,7 @@ export async function markAccountUnavailable(
     // the model — the connection keeps serving the free models of the account.
     const cloudflarePaidModelMatch =
       provider && resolveProviderId(provider) === "cloudflare-ai" && status === 403 && model
-        ? getProviderErrorRuleMatch(provider, status, {}, errorText)
+        ? getProviderErrorRuleMatch(provider, status, {}, options.upstreamErrorBody ?? errorText)
         : null;
     if (cloudflarePaidModelMatch?.scope === "model") {
       const lockout = recordModelLockoutFailure(

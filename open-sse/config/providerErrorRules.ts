@@ -291,6 +291,38 @@ function buildMinimaxRules(): ProviderErrorRule[] {
   ];
 }
 
+/** Cloudflare error code for a model gated to the Workers Paid plan. */
+const CLOUDFLARE_PAID_PLAN_MODEL_CODE = 5035;
+const CLOUDFLARE_ENVELOPE_MAX_DEPTH = 4;
+
+function parseEnvelopeText(text: string): unknown {
+  const start = text.indexOf("{");
+  if (start < 0) return null;
+  try {
+    return JSON.parse(text.slice(start));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Error codes in a Cloudflare envelope: `errors[].code`, also when the envelope is nested
+ * under `error` or arrives as text (optionally after a prefix such as "[403]: ").
+ */
+function cloudflareErrorCodes(body: unknown, depth = 0): number[] {
+  if (body == null || depth > CLOUDFLARE_ENVELOPE_MAX_DEPTH) return [];
+  if (typeof body === "string") return cloudflareErrorCodes(parseEnvelopeText(body), depth + 1);
+  if (Array.isArray(body)) return body.flatMap((item) => cloudflareErrorCodes(item, depth + 1));
+  if (typeof body !== "object") return [];
+  const record = body as Record<string, unknown>;
+  const code = Number(record.code);
+  return [
+    ...(Number.isFinite(code) ? [code] : []),
+    ...cloudflareErrorCodes(record.errors, depth + 1),
+    ...cloudflareErrorCodes(record.error, depth + 1),
+  ];
+}
+
 // ─── Cloudflare Workers AI ─────────────────────────────────────────────────────
 // Free tier = 10,000 Neurons/day, shared across the WHOLE account
 // (docs/reference/FREE_TIERS.md; official: developers.cloudflare.com/
@@ -324,8 +356,9 @@ function buildCloudflareAiRules(): ProviderErrorRule[] {
       id: "cloudflare-ai-model-requires-paid-plan",
       match: ({ status, body }) => {
         if (status !== 403) return null;
-        const text = JSON.stringify(body ?? "").toLowerCase();
-        if (!text.includes("not available on the workers free plan")) return null;
+        // Matched by the code, not the English message, so a reworded or wrapped envelope
+        // still locks only the model.
+        if (!cloudflareErrorCodes(body).includes(CLOUDFLARE_PAID_PLAN_MODEL_CODE)) return null;
         return { reason: "auth_error", scope: "model", cooldownMs: 6 * 60 * 60 * 1000 };
       },
     },
