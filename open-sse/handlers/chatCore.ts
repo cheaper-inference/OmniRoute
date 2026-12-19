@@ -79,6 +79,7 @@ import { collectPreConversionClientToolNames } from "./chatCore/clientToolNames.
 export { clearCombosCache, clearUpstreamProxyConfigCache } from "./chatCore/comboContextCache.ts";
 import { resolveAccountSemaphoreKey } from "./chatCore/executorHelpers.ts";
 import {
+  isResponsesShapedBody,
   shouldUseNativeCodexPassthrough,
   shouldUseNativeXaiResponsesPassthrough,
   shouldUseNativeOpenAICompatibleResponsesPassthrough,
@@ -1049,11 +1050,12 @@ async function handleChatCoreInner({
   const dotHooshModel = provider === "dothoosh"
     ? await getRegisteredDotHooshModelResolver()?.(effectiveModel, connectionId || credentials?.connectionId || null)
     : undefined;
-  const { alias, targetFormat } = resolveChatCoreTargetFormat({
+  const { alias, targetFormat, automaticOpenAIResponses } = resolveChatCoreTargetFormat({
     provider,
     resolvedModel,
     apiFormat,
     sourceFormat,
+    isResponsesRequest: isResponsesEndpoint && isResponsesShapedBody(body),
     customModelTargetFormat,
     supportedFormats: dotHooshModel?.supportedFormats,
     providerSpecificData: credentials?.providerSpecificData,
@@ -3176,6 +3178,7 @@ async function handleChatCoreInner({
   const toolDisclosure = resolveToolDisclosureConfig(settings);
   const cachePrincipalId = apiKeyInfo?.id ? String(apiKeyInfo.id) : null;
   const executeProviderRequestDeps = {
+    automaticOpenAIResponses,
     trustedComboLiveTest,
     cachePrincipalId,
     agentGoalPolicy,
@@ -4151,6 +4154,7 @@ async function handleChatCoreInner({
   }
 
   const streamingTailOutcome = await runStreamingTail({
+    automaticOpenAIResponses,
     agentContext,
     upstreamHttpSelection,
     geminiPromptCacheMode,

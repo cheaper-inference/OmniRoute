@@ -12,6 +12,8 @@ const { runEmptyTurnRetryLoop } =
   await import("../../open-sse/handlers/chatCore/emptyTurnRetryLoop.ts");
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
 const core = await import("../../src/lib/db/core.ts");
+const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
+const { getProviderCredentials } = await import("../../src/sse/services/auth.ts");
 
 test.after(() => {
   core.resetDbInstance();
@@ -85,6 +87,47 @@ test("the retry runs on the next connection's credentials only", async () => {
   assert.equal(result.adopted, true);
   assert.equal(seen.length, 1);
   assert.deepEqual(seen[0], { connectionId: "conn-B", apiKey: "key-B" });
+});
+
+test("native Responses empty-turn retry cannot send the body to a Chat-only connection", async () => {
+  const seen: Array<Record<string, unknown>> = [];
+  const provider = {
+    provider: "openai",
+    authType: "apikey",
+    isActive: true,
+    testStatus: "active",
+  };
+  const initial = await createProviderConnection({ ...provider, name: "public", apiKey: "first" });
+  const replacement = await createProviderConnection({
+    ...provider,
+    name: "custom",
+    apiKey: "second",
+    providerSpecificData: { baseUrl: "https://chat.invalid/v1" },
+  });
+  const current = { connectionId: initial.id };
+  const retry = deps(current, {}, seen);
+  retry.automaticOpenAIResponses = true;
+  retry.targetFormat = FORMATS.OPENAI_RESPONSES;
+  retry.clientResponseFormat = FORMATS.OPENAI_RESPONSES;
+  retry.translatedBody = { input: "hello", stream: true };
+  retry.providerResponse = new Response(
+    new ReadableStream({
+      start(controller) {
+        controller.error(new Error("stream dropped before output"));
+      },
+    }),
+    { headers: { "content-type": "text/event-stream" } }
+  );
+  const select = test.mock.fn(getProviderCredentials);
+  retry.getProviderCredentials = select;
+  const result = await runEmptyTurnRetryLoop(retry);
+  assert.equal(select.mock.callCount(), 1);
+  const selected = await select.mock.calls[0].result;
+  assert.equal(selected?.connectionId, replacement.id);
+  assert.equal(selected?.providerSpecificData?.baseUrl, "https://chat.invalid/v1");
+  assert.deepEqual(seen, []);
+  assert.equal(result.adopted, false);
+  assert.equal(current.connectionId, initial.id);
 });
 
 test("a rejected retry restores the original credentials in full", async () => {
