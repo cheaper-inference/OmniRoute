@@ -34,7 +34,6 @@ export function useProviderDailyUsage(
     if (useSharedRows) return;
     const controller = new AbortController();
     const { signal } = controller;
-    setResult(null);
     const fetchRows = async () => {
       try {
         const res = await fetch(`/api/usage/requests-by-provider-date?${query}`, { signal });
