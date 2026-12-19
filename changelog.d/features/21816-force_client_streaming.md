@@ -1,0 +1,1 @@
+- **feat(chat):** optional `OMNIROUTE_FORCE_CLIENT_STREAMING` (default off) answers an explicit `stream: false` on `/v1/chat/completions` with SSE, for clients that accept it, so they see first bytes immediately instead of waiting for the whole generation ([#21816](https://github.com/cheaper-inference/OmniRoute/pull/21816)).
