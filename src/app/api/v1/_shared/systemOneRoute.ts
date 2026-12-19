@@ -129,6 +129,7 @@ async function resolveEnabledTarget(
           `a bare jev-* alias, "openrouter/<vendor>/<model>" for OpenRouter-hosted decisions models, ` +
           `"subq/subq-snap-preview" for SubQ Decisions, ` +
           `"liquid/<model>" for Liquid AI (d1, d1.2, ...), ` +
+          `"lunaroute/<model>" for LunaRoute, ` +
           `"cloudflare-ai/<jev|clef|clef-flash>" for Cloudflare Workers AI ` +
           `(needs the SYSTEMONE_CLOUDFLARE_BACKEND_ENABLED feature flag), ` +
           `or "ollama-local/<model>" for a local Ollama ` +

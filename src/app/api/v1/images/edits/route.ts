@@ -7,6 +7,7 @@ import {
   handleOpenRouterImageEdit,
   handleSyntxImageGeneration,
 } from "@omniroute/open-sse/handlers/imageGeneration.ts";
+import { handleLunaRouteImageEdit } from "@omniroute/open-sse/handlers/imageGeneration/providers/lunaroute.ts";
 import {
   falImageEditBody,
   falImageEditMaxReferences,
@@ -149,7 +150,7 @@ function editAccounting(
   return { ...base, endpoint: "/v1/images/edits", provider, model, credentials, comboStrategy };
 }
 
-async function syntxEditPreflight(
+async function imageEditPreflight(
   provider: string,
   allowedConnections: string[] | null,
   resolvedModel: string
@@ -209,7 +210,7 @@ async function handleSyntxEditRequest(params: {
     accounting,
   } = params;
 
-  const preflight = await syntxEditPreflight(parsed.provider, allowedConnections, resolvedModel);
+  const preflight = await imageEditPreflight(parsed.provider, allowedConnections, resolvedModel);
   if (preflight instanceof Response) return preflight;
   const credentials = preflight.credentials;
 
@@ -324,7 +325,11 @@ function isSupportedBuiltinEditFormat(
   parsed: ReturnType<typeof parseImageModel>,
   providerConfig: NonNullable<ReturnType<typeof getImageProvider>>
 ): boolean {
-  if (DIRECT_EDIT_FORMATS.has(providerConfig.format) || providerConfig.id === "openrouter") {
+  if (
+    DIRECT_EDIT_FORMATS.has(providerConfig.format) ||
+    providerConfig.id === "openrouter" ||
+    providerConfig.id === "lunaroute"
+  ) {
     return true;
   }
   if (isGeminiImageEditTarget(parsed, providerConfig)) {
@@ -340,7 +345,7 @@ function isSupportedBuiltinEditFormat(
  * Decide whether a prefix-resolved combo target can service an image edit, and
  * return the credential key to resolve it with. Mirrors postHandler's provider
  * branches: codex-responses, fal-ai edit models, adobe-firefly, syntx, leonardo,
- * Antigravity/gemini-image, built-in OpenAI and OpenRouter, and custom
+ * Antigravity/gemini-image, built-in OpenAI, OpenRouter, LunaRoute, and custom
  * OpenAI-compatible nodes are edit-capable.
  */
 function classifyImageEditTarget(
@@ -516,6 +521,19 @@ async function dispatchImageEditTarget(
       },
       credentials: credentials as never,
       log,
+      signal: request.signal,
+    })) as ImageComboDispatchResult;
+  }
+
+  if (providerConfig?.id === "lunaroute") {
+    return (await handleLunaRouteImageEdit({
+      model: parsed.model,
+      prompt,
+      images,
+      credentials: credentials as { apiKey?: string; accessToken?: string },
+      size,
+      responseFormat,
+      options: ctx.options,
       signal: request.signal,
     })) as ImageComboDispatchResult;
   }
@@ -1219,7 +1237,7 @@ async function postHandler(request: Request, _context?: unknown) {
 
   // #18671: Leonardo uploads the reference as an init image and runs image-to-image.
   if (providerConfig?.format === "leonardo-image") {
-    const preflight = await syntxEditPreflight(parsed.provider, allowedConnections, resolvedModel);
+    const preflight = await imageEditPreflight(parsed.provider, allowedConnections, resolvedModel);
     if (preflight instanceof Response) return preflight;
     const result = await runImageRequestWithAccounting(
       editAccounting(accounting, parsed.provider, parsed.model, preflight.credentials),
@@ -1300,6 +1318,37 @@ async function postHandler(request: Request, _context?: unknown) {
     if (result.success) {
       await clearRecoveredProviderState(credentials);
       return editSuccessResponse(accounting, parsed.provider, parsed.model, result.data);
+    }
+    return jsonResponse(
+      toJsonErrorPayload(result.error, "Image edit provider error"),
+      result.status
+    );
+  }
+
+  // LunaRoute edits are stateful: upload the source bytes first, then send the
+  // resulting image ids to its JSON /v1/images/edits endpoint.
+  if (providerConfig?.id === "lunaroute") {
+    const preflight = await imageEditPreflight(parsed.provider, allowedConnections, resolvedModel);
+    if (preflight instanceof Response) return preflight;
+    const { credentials } = preflight;
+
+    const result = await runImageRequestWithAccounting(
+      editAccounting(accounting, parsed.provider, parsed.model, credentials),
+      () =>
+        handleLunaRouteImageEdit({
+          model: parsed.model,
+          prompt,
+          images,
+          credentials: credentials as { apiKey?: string; accessToken?: string },
+          size,
+          responseFormat,
+          options: input.options,
+          signal: request.signal,
+        })
+    );
+    if (result.success === true) {
+      await clearRecoveredProviderState(credentials);
+      return jsonResponse(result.data);
     }
     return jsonResponse(
       toJsonErrorPayload(result.error, "Image edit provider error"),

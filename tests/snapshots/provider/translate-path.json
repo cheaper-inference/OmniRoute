@@ -5769,6 +5769,29 @@
       "stream": "https://composite.lucidity.sh/v1/chat/completions"
     }
   },
+  "lunaroute": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://gw.lunaroute.com/v1/chat/completions",
+      "stream": "https://gw.lunaroute.com/v1/chat/completions"
+    }
+  },
   "lunomi": {
     "format": "openai",
     "headers": {

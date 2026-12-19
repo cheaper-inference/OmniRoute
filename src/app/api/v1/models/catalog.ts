@@ -9,6 +9,7 @@ import { getSettings } from "@/lib/db/settings";
 import { getUserDatabaseSettings } from "@/lib/db/databaseSettings";
 import { createLazyConnectionView } from "@/lib/db/providers/lazyConnectionView";
 import { extractAliasBackedModels } from "./aliasBackedModels";
+import { upsertDecisionCatalogModel } from "./catalogDecisionModels";
 import {
   buildSyncedModelIdsByCanonicalProvider,
   shouldSuppressStaticModelForExclusiveListing,
@@ -35,6 +36,7 @@ import {
   SUBQ_SYSTEMONE_PROVIDER_ID,
 } from "@omniroute/open-sse/config/providers/registry/subq/index.ts";
 import {
+  getAllSystemOneModels,
   TYPESAFE_SYSTEMONE_MODELS,
   TYPESAFE_SYSTEMONE_PROVIDER_ID,
 } from "@omniroute/open-sse/config/systemOneRegistry.ts";
@@ -2069,6 +2071,17 @@ async function prepareCatalogBuild(
       ...model,
     })),
   ];
+  for (const decisionModel of getAllSystemOneModels()) {
+    await maybeYieldCatalogBuild();
+    const { provider } = decisionModel;
+    const model = getSpecialtyModelRelativeId(decisionModel.id, provider);
+    if (!isProviderActive(provider) || !providerSupportsModel(provider, model)) continue;
+    if (isModelHiddenBulk(provider, model, null, "decisions")) continue;
+    if (shouldHidePaid(provider, model) || shouldHideByExposure(provider, model)) continue;
+
+    upsertDecisionCatalogModel(models, decisionModel, model, timestamp);
+  }
+
   for (const { provider, id: model, name } of nativeDecisionsModels) {
     if (!isProviderActive(provider) || !providerSupportsModel(provider, model)) continue;
     if (isModelHiddenBulk(provider, model, null, "decisions")) continue;
