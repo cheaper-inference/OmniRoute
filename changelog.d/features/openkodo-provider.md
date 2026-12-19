@@ -1,0 +1,1 @@
+- **feat(providers):** add OpenKodo (`openkodo`) as an OpenAI-compatible API-key provider with live model discovery (`/v1/models`), a documented usage fetcher for the plan allowance plus 5-hour and 7-day windows (`/api/plugin/usage`, micro-credit units kept raw), and reserved-prefix registration.
