@@ -18,7 +18,7 @@
         "labeledAt": "2026-12-19T21:45:25Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-19T21:52:06.878Z",
     "attempts": 0,
     "bisect": null,
@@ -33,7 +33,8 @@
         "Gate / CI",
         "Unit Tests (15/16)"
       ]
-    }
+    },
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -120,22 +121,6 @@
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-18T02:01:37.396Z",
-      "type": "batch-started",
-      "batchId": "b489",
-      "prs": [
-        22847
-      ],
-      "sha": "43d43045ddd0bcdee9c885937fd63524c10a4819",
-      "detail": "1 PR(s) on a2a550985ed8; window 8; stacked on b488, compared with bb8a9244b14b",
-      "labeledAt": {
-        "22847": "2026-12-18T01:55:38Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50205764385"
-    },
     {
       "at": "2026-12-18T02:18:03.123Z",
       "type": "checks-green",
@@ -3145,9 +3130,25 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50547800383"
+    },
+    {
+      "at": "2026-12-19T22:31:56.424Z",
+      "type": "checks-green",
+      "batchId": "b540",
+      "prs": [
+        20308
+      ],
+      "sha": "330ff6f9207983a3db62dc0c25a9dcf52c7b67cb",
+      "detail": "green after re-running Gate / CI, Unit Tests (15/16) (flaky)",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Gate / CI",
+        "Unit Tests"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50548245578"
     }
   ],
-  "updatedAt": "2026-12-19T22:28:18.408Z",
+  "updatedAt": "2026-12-19T22:32:09.722Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3188,5 +3189,9 @@
       "startedAt": "2026-12-19T22:28:11.874Z",
       "status": "testing"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-19T22:32:09.722Z"
+  }
 }
