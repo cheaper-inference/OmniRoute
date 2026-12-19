@@ -10,7 +10,11 @@ import React, { act } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
-import { useDisplayBaseUrl } from "@/shared/hooks/useDisplayBaseUrl";
+import {
+  DEFAULT_DISPLAY_BASE_URL,
+  isPublicDisplayBaseUrl,
+  useDisplayBaseUrl,
+} from "@/shared/hooks";
 
 (
   globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -28,6 +32,10 @@ afterEach(() => {
 });
 
 describe("useDisplayBaseUrl hydration", () => {
+  it("classifies the default dashboard URL as local", () => {
+    expect(isPublicDisplayBaseUrl(DEFAULT_DISPLAY_BASE_URL)).toBe(false);
+  });
+
   it("renders the same pre-mount URL on the server (PORT set) and the client (PORT absent)", async () => {
     process.env.PORT = "20191"; // server process: custom port
     const html = renderToString(<CurlExample />);
