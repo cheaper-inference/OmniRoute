@@ -149,6 +149,38 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+async function readIntermediateOutput(
+  res: Response,
+  label: string,
+  log: ComboLogger
+): Promise<string | Response> {
+  // An intermediate step must succeed with usable text — otherwise fail the whole
+  // pipeline (never silently swallow; the client gets a clear, sanitized error).
+  if (!res.ok) {
+    log.warn("PIPELINE", `Step ${label} failed`, {
+      status: res.status,
+    });
+    const status = res.status >= 400 && res.status <= 599 ? res.status : 502;
+    return errorResponse(status, `Pipeline step ${label} failed`);
+  }
+  let text: string;
+  try {
+    // Intermediate responses are internal-only. Parse the original stream
+    // directly: cloning tees the body and leaves the other branch unread,
+    // retaining a queued copy of long model output.
+    const json = await res.json();
+    text = extractPanelText(json);
+  } catch {
+    log.warn("PIPELINE", `Step ${label} returned an unparseable body`);
+    return errorResponse(502, `Pipeline step ${label} returned an unparseable body`);
+  }
+  if (!text.trim()) {
+    log.warn("PIPELINE", `Step ${label} returned empty output`);
+    return errorResponse(502, `Pipeline step ${label} returned empty output`);
+  }
+  return text;
+}
+
 /**
  * Handle a pipeline combo: run the steps in order, threading each step's output
  * into the next step's input, and return only the final step's response.
@@ -222,32 +254,9 @@ export async function handlePipelineChat({
       res = await handleSingleModel(stepBody, stepModel, stepTarget);
     }
 
-    // An intermediate step must succeed with usable text — otherwise fail the whole
-    // pipeline (never silently swallow; the client gets a clear, sanitized error).
-    if (!res.ok) {
-      log.warn("PIPELINE", `Step ${i + 1} (${stepModel}) failed`, {
-        status: res.status,
-      });
-      const status = res.status >= 400 && res.status <= 599 ? res.status : 502;
-      return errorResponse(status, `Pipeline step ${i + 1} (${stepModel}) failed`);
-    }
-    try {
-      // Intermediate responses are internal-only. Parse the original stream
-      // directly: cloning tees the body and leaves the other branch unread,
-      // retaining a queued copy of long model output.
-      const json = await res.json();
-      prevOutput = extractPanelText(json);
-    } catch {
-      log.warn("PIPELINE", `Step ${i + 1} (${stepModel}) returned an unparseable body`);
-      return errorResponse(
-        502,
-        `Pipeline step ${i + 1} (${stepModel}) returned an unparseable body`
-      );
-    }
-    if (!prevOutput.trim()) {
-      log.warn("PIPELINE", `Step ${i + 1} (${stepModel}) returned empty output`);
-      return errorResponse(502, `Pipeline step ${i + 1} (${stepModel}) returned empty output`);
-    }
+    const output = await readIntermediateOutput(res, `${i + 1} (${stepModel})`, log);
+    if (typeof output !== "string") return output;
+    prevOutput = output;
     log.info(
       "PIPELINE",
       `Step ${i + 1} ${stepModel} ok (${prevOutput.length} chars, ${Date.now() - t0}ms)`
