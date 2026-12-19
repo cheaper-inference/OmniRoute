@@ -3,45 +3,69 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b526",
+    "batchId": "b527",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b526-d8c1304104e2",
-    "candidateSha": "d8c1304104e23ba1b1c100adcae8820d9fd15f8c",
-    "baseSha": "40d789b25db13e7e75cbb3a5671ccf0b8ddeeb4f",
-    "treeSha": "990f166c8907312466d6f675961a6029096b0573",
+    "candidateRef": "omni-queue/release-v3.8.56/b527-b41512b1896c",
+    "candidateSha": "b41512b1896cc0206004f58d871fc2d595ec9504",
+    "baseSha": "d8c1304104e23ba1b1c100adcae8820d9fd15f8c",
+    "treeSha": "bc216b2205f9540d07e4e4d315b93d967ce4a78f",
     "prs": [
       {
-        "n": 23366,
-        "head": "b56eb62eb07ebc09529831d2a7d68fdd7b984fbc",
-        "title": "fix(quota): pin latest display snapshot lookup to connection/window index",
+        "n": 23029,
+        "head": "6c6fad9b647cb503f0a185f8580164605687a029",
+        "title": "refactor: extract the shared parked connection status vocabulary",
+        "author": "HouMinXi",
+        "labeledAt": "2026-12-19T15:32:10Z"
+      },
+      {
+        "n": 23368,
+        "head": "a7649492fb5dac468b902882b0414072f18327db",
+        "title": "perf(analytics): derive cached input aggregates from one indexed history scan",
         "author": "Bl0ck154",
-        "labeledAt": "2026-12-19T15:24:47Z"
+        "labeledAt": "2026-12-19T15:32:15Z"
+      },
+      {
+        "n": 22820,
+        "head": "3de291fb1b34eebd235d7459897e6b20bf004d6e",
+        "title": "fix(sse): route Aliyun account-state 403s to the connection-level path (#22817)",
+        "author": "tadatrolai",
+        "labeledAt": "2026-12-19T15:35:42Z"
+      },
+      {
+        "n": 22514,
+        "head": "efa278d24d476445f1cf66f212e6195e0a11baf1",
+        "title": "fix(sse): keep a client's Connection: close on streamed replies",
+        "author": "AyhamJo7",
+        "labeledAt": "2026-12-19T15:35:47Z"
+      },
+      {
+        "n": 23371,
+        "head": "22df29c5e0758f9464a1837dcf86f1944592be6b",
+        "title": "perf(dashboard): reuse per-account speed summaries across quota polls",
+        "author": "Bl0ck154",
+        "labeledAt": "2026-12-19T15:40:54Z"
+      },
+      {
+        "n": 23375,
+        "head": "265be6def69362a01af36b03ec1d0d60c3547a18",
+        "title": "fix(rate-limit): retain connection overrides on queue settings refresh",
+        "author": "Bl0ck154",
+        "labeledAt": "2026-12-19T16:05:12Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-19T15:54:28.681Z",
+    "stage": "testing",
+    "startedAt": "2026-12-19T16:20:45.372Z",
     "attempts": 0,
-    "bisect": {
-      "rootBatchId": "b524",
-      "segments": [
-        [
-          {
-            "n": 23366,
-            "head": "b56eb62eb07ebc09529831d2a7d68fdd7b984fbc",
-            "title": "fix(quota): pin latest display snapshot lookup to connection/window index",
-            "author": "Bl0ck154",
-            "labeledAt": "2026-12-19T15:24:47Z"
-          }
-        ]
-      ],
-      "culprits": [],
-      "landed": [],
-      "steps": 0,
-      "hang": false
-    },
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "d8c1304104e23ba1b1c100adcae8820d9fd15f8c",
+      "ref": "omni-queue/release-v3.8.56/b526-d8c1304104e2",
+      "status": "green",
+      "startedAt": "2026-12-19T15:54:28.681Z",
+      "signatures": []
+    },
     {
       "baseSha": "40d789b25db13e7e75cbb3a5671ccf0b8ddeeb4f",
       "ref": "omni-queue/release-v3.8.56/b523-40d789b25db1",
@@ -104,76 +128,21 @@
       "status": "green",
       "startedAt": "2026-12-18T16:59:03.658Z",
       "signatures": []
-    },
-    {
-      "baseSha": "d32b3bcd3032502fa63b802a5654491f7652c670",
-      "ref": "omni-queue/release-v3.8.56/b512-r1-d32b3bcd3032",
-      "status": "green",
-      "startedAt": "2026-12-18T12:06:17.471Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 526,
-    "ciRuns": 406,
-    "landedPrs": 950,
-    "landedBatches": 360,
+    "batchSeq": 527,
+    "ciRuns": 407,
+    "landedPrs": 951,
+    "landedBatches": 361,
     "redBatches": 46,
     "bisections": 11,
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T22:33:34.858Z",
-      "type": "landed",
-      "batchId": "b473",
-      "prs": [
-        19751,
-        21302
-      ],
-      "sha": "23d1fb78a9421e9c7cd2241e224835c7cccc8d45",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50173876325"
-    },
-    {
-      "at": "2026-12-17T22:39:29.737Z",
-      "type": "batch-started",
-      "batchId": "b475",
-      "prs": [
-        21926,
-        18677,
-        22826,
-        22164,
-        21266,
-        20613
-      ],
-      "sha": "97ce499d9416a316a41fd00a829c2f9fc9ce0c82",
-      "detail": "6 PR(s) on 21e22a1b6981; window 8; stacked on b474, compared with d0944d7f5914",
-      "labeledAt": {
-        "18677": "2026-12-17T22:37:05Z",
-        "20613": "2026-12-17T22:37:37Z",
-        "21266": "2026-12-17T22:37:28Z",
-        "21926": "2026-12-17T22:37:00Z",
-        "22164": "2026-12-17T22:37:23Z",
-        "22826": "2026-12-17T22:37:17Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50174752541"
-    },
-    {
-      "at": "2026-12-17T22:41:10.670Z",
-      "type": "checks-green",
-      "batchId": "b474",
-      "prs": [
-        21555,
-        22752
-      ],
-      "sha": "21e22a1b6981555e0f57abb30bf8b0736cdc917a",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50175319204"
-    },
     {
       "at": "2026-12-17T22:41:38.035Z",
       "type": "land-blessed",
@@ -3293,9 +3262,56 @@
       ],
       "sha": "d8c1304104e23ba1b1c100adcae8820d9fd15f8c",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50510229965"
+    },
+    {
+      "at": "2026-12-19T16:20:12.702Z",
+      "type": "land-blessed",
+      "batchId": "b526",
+      "prs": [
+        23366
+      ],
+      "sha": "d8c1304104e23ba1b1c100adcae8820d9fd15f8c",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50510229965"
+    },
+    {
+      "at": "2026-12-19T16:20:15.381Z",
+      "type": "landed",
+      "batchId": "b526",
+      "prs": [
+        23366
+      ],
+      "sha": "d8c1304104e23ba1b1c100adcae8820d9fd15f8c",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50510229965"
+    },
+    {
+      "at": "2026-12-19T16:20:48.381Z",
+      "type": "batch-started",
+      "batchId": "b527",
+      "prs": [
+        23029,
+        23368,
+        22820,
+        22514,
+        23371,
+        23375
+      ],
+      "sha": "b41512b1896cc0206004f58d871fc2d595ec9504",
+      "detail": "6 PR(s) on d8c1304104e2; window 8",
+      "labeledAt": {
+        "22514": "2026-12-19T15:35:47Z",
+        "22820": "2026-12-19T15:35:42Z",
+        "23029": "2026-12-19T15:32:10Z",
+        "23368": "2026-12-19T15:32:15Z",
+        "23371": "2026-12-19T15:40:54Z",
+        "23375": "2026-12-19T16:05:12Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50510229965"
     }
   ],
-  "updatedAt": "2026-12-19T16:20:10.598Z",
+  "updatedAt": "2026-12-19T16:20:49.747Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3305,10 +3321,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-19T15:37:47.771Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-19T16:20:10.597Z"
   }
 }
