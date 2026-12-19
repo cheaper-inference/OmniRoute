@@ -58,9 +58,7 @@ test("Bearer tokens in headers are masked", () => {
     },
   });
   const har = toHar([req]);
-  const authHeader = har.log.entries[0].request.headers.find(
-    (h) => h.name === "authorization"
-  );
+  const authHeader = har.log.entries[0].request.headers.find((h) => h.name === "authorization");
   assert.ok(authHeader);
   // Either Bearer regex (authorization:\sBearer prefix) or sk-/long-token regex must mask the value
   assert.ok(!authHeader.value.includes("supersecretvalueabc1234567890XYZ"));
@@ -69,12 +67,23 @@ test("Bearer tokens in headers are masked", () => {
 
 test("sk- keys in bodies are masked", () => {
   const req = makeReq({
-    requestBody: '{"key":"sk-abcdef1234567890ABCDEF"}',
+    requestBody: '{"note":"sk-abcdef1234567890ABCDEF"}',
   });
   const har = toHar([req]);
   const body = har.log.entries[0].request.postData?.text ?? "";
   assert.ok(!body.includes("sk-abcdef1234567890ABCDEF"));
   assert.match(body, /sk-abc/);
+});
+
+test("the value of a credential-named body field is masked whole", () => {
+  const value = "sk-" + "abcdef1234567890ABCDEF";
+  const req = makeReq({
+    requestBody: JSON.stringify({ key: value }),
+  });
+  const har = toHar([req]);
+  const body = har.log.entries[0].request.postData?.text ?? "";
+  assert.ok(!body.includes(value));
+  assert.match(body, /\[REDACTED\]/);
 });
 
 test("preserves _source custom property", () => {

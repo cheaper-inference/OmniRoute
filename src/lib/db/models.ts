@@ -7,6 +7,7 @@
 import { canonicalKimiProvider } from "@omniroute/open-sse/config/kimiProvider.ts";
 import { isAntigravityClientOnlyModelId } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
 import { isRetiredGitHubCopilotModelId } from "@omniroute/open-sse/config/providers/registry/github/retiredModels.ts";
+import { resolveProviderModelAlias } from "@omniroute/open-sse/services/modelCanonicalization.ts";
 import {
   isCheaperInferenceBatchVariant,
   isUnverifiedCheaperInferenceBatchVariant,
@@ -890,8 +891,18 @@ export async function updateCustomModel(
     // Endpoint-only edits are virtual overlays, not manually declared chat
     // models. Do not persist guessed name/apiFormat fields: doing so would
     // overwrite the real synced metadata when catalog rows are merged.
-    if (Object.keys(updates).length === 1 && "supportedEndpoints" in updates) {
+    const singleField = Object.keys(updates).length === 1;
+    if (singleField && "supportedEndpoints" in updates) {
       models.push({ id: modelId, source: "endpoint-override" });
+    } else if (singleField && "supportsVision" in updates) {
+      // #23363: a "Vision capable" toggle is the same kind of overlay. A guessed
+      // apiFormat or ["chat"] endpoint list would replace the discovered protocol
+      // and endpoint tags of the model it only marks as vision-capable.
+      // Clearing (`null`) with no row has nothing to clear here: return null so
+      // the route's compat-only path clears the legacy override instead of
+      // leaving an empty manual row behind.
+      if (updates.supportsVision === null) return null;
+      models.push({ id: modelId, name: modelId, source: "manual" });
     } else {
       models.push({
         id: modelId,
@@ -1233,9 +1244,11 @@ export function getHiddenModelsByProvider(modality: string = "chat"): Map<string
 
   return new Map(
     [...visibilityByProvider].flatMap(([providerId, visibility]) => {
-      const hiddenModels = [...visibility].flatMap(([modelId, isHidden]) =>
-        isHidden ? [modelId] : []
-      );
+      const hiddenModels = [...visibility].flatMap(([modelId, isHidden]) => {
+        if (!isHidden) return [];
+        const canonicalId = resolveProviderModelAlias(providerId, modelId);
+        return canonicalId && canonicalId !== modelId ? [modelId, canonicalId] : [modelId];
+      });
       return hiddenModels.length > 0 ? [[providerId, new Set(hiddenModels)] as const] : [];
     })
   );

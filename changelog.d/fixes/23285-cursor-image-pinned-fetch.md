@@ -1,0 +1,1 @@
+- **fix(cursor):** connect remote image fetches for Cursor and zai-web to the addresses checked for each hop, as the shared remote media fetch does, and keep proxied requests on the global fetch ([#23285](https://github.com/cheaper-inference/OmniRoute/pull/23285))

@@ -418,10 +418,10 @@ function applyInferredTargetFormat(
 
 /**
  * #14393: some live/synced catalogs expose an upstream model id that itself
- * contains a "/" (e.g. logfare's "logfare/auto"). parseModel() unconditionally
+ * contains a "/" (e.g. "helixmind/auto"). parseModel() unconditionally
  * splits the client-addressed model string on the FIRST "/", so a request
- * literally addressed as "logfare/auto" is split into provider "logfare" +
- * model "auto", which never matches the real synced row id "logfare/auto".
+ * literally addressed as "helixmind/auto" is split into provider "helixmind" +
+ * model "auto", which never matches the real synced row id "helixmind/auto".
  *
  * Try the primary (already-split) synced-catalog match first. When it misses
  * and the caller supplied the pre-split original address, retry the SAME

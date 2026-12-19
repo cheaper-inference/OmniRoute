@@ -208,8 +208,9 @@ test("OpenAI -> Gemini helper inlines local refs and preserves only additionalPr
 });
 
 test("OpenAI -> Gemini request maps messages, merged system instructions, tools and response schema", () => {
+  // Gemini 3 model: pre-Gemini-3 models get no JSON mode next to function tools.
   const result = openaiToGeminiRequest(
-    "gemini-2.5-pro",
+    "gemini-3-pro-preview",
     {
       messages: [
         { role: "system", content: "Rule A" },

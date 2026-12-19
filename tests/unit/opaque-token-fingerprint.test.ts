@@ -105,6 +105,8 @@ const MIGRATED_FILES = [
   "open-sse/services/rosebud/imageBinding.ts",
   "open-sse/services/kiroModels.ts",
   "open-sse/services/sessionManager.ts",
+  // Reasoning replay: the conversation cache key fingerprints the API key scope and transcript.
+  "open-sse/services/reasoningCache.ts",
 ];
 
 test("migrated call sites import the helper instead of hashing inline", () => {
