@@ -312,8 +312,6 @@ export function createObsidianClient(apiKey: string, baseUrl?: string) {
   return client;
 }
 
-export type ObsidianClient = ReturnType<typeof createObsidianClient>;
-
 const DEFAULT_SYNC_SERVER_URL = "http://127.0.0.1:27781";
 const SYNC_TOKEN_KEY = "omniroute_sync_token";
 
@@ -420,5 +418,3 @@ export function createSyncServerClient(syncToken: string, baseUrl?: string) {
     },
   };
 }
-
-export type SyncServerClient = ReturnType<typeof createSyncServerClient>;
