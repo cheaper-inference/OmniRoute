@@ -36,12 +36,22 @@ function cookiePairsFromJson(raw: string): string[] | null {
 /**
  * #22589: `name=value` pairs pasted without `;` (separated by commas, spaces or newlines) are
  * joined into a Cookie header. Cookie values cannot contain those characters (RFC 6265
- * cookie-octet), so the split is unambiguous. Input that already uses `;` is returned unchanged.
+ * cookie-octet), so the split is unambiguous. Input that already uses `;` is returned unchanged
+ * unless it was line-wrapped.
  */
 function joinLoosePairs(pasted: string): string {
-  if (pasted.includes(";")) return pasted;
+  if (!pasted.includes(";")) {
+    return pasted
+      .split(/[\s,]+/)
+      .filter((part) => part.length > 0)
+      .join("; ");
+  }
+  // CR/LF never belong in a Cookie header, so a `;` header that was line-wrapped is re-joined.
+  // Split on `;` and line breaks only, so spaces and commas inside values stay intact.
+  if (!/[\r\n]/.test(pasted)) return pasted;
   return pasted
-    .split(/[\s,]+/)
+    .split(/[;\r\n]+/)
+    .map((part) => part.trim())
     .filter((part) => part.length > 0)
     .join("; ");
 }

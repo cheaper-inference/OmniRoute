@@ -116,6 +116,8 @@ test("pairs separated by commas, spaces or newlines become a cookie header", () 
     "__Secure-1PSID=FAKE-1 __Secure-1PSIDTS=FAKE-2",
     "__Secure-1PSID=FAKE-1\n__Secure-1PSIDTS=FAKE-2\n",
     "__Secure-1PSID=FAKE-1,\r\n  __Secure-1PSIDTS=FAKE-2",
+    "__Secure-1PSID=FAKE-1;\n__Secure-1PSIDTS=FAKE-2",
+    "__Secure-1PSID=FAKE-1;\r\n__Secure-1PSIDTS=FAKE-2",
   ]) {
     assert.equal(normalizeGeminiCookieInput(raw), header, JSON.stringify(raw));
     assert.equal(normalizeGeminiValidationCookie(raw), header, JSON.stringify(raw));
