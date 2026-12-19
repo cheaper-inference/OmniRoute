@@ -43,6 +43,7 @@ import {
   readStreamError,
   resolveChatTabRequestPath,
 } from "./chatTabEndpointRequest";
+import ReportAiContentLink from "../ReportAiContentLink";
 
 interface Message {
   role: "system" | "user" | "assistant";
@@ -603,6 +604,9 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
         {error && <Notice variant="critical">{error}</Notice>}
 
         <div ref={messagesEndRef} />
+      </div>
+      <div className="flex shrink-0 justify-end px-4">
+        <ReportAiContentLink />
       </div>
 
       {/* Input area */}

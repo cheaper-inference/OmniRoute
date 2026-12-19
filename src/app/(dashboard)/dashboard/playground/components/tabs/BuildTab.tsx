@@ -12,6 +12,7 @@ import { useTranslations } from "next-intl";
 import { useToolsBuilder } from "../../hooks/useToolsBuilder";
 import { useStructuredOutput } from "../../hooks/useStructuredOutput";
 import MarkdownMessage from "../MarkdownMessage";
+import ReportAiContentLink from "../ReportAiContentLink";
 import BuildWizard from "./build/BuildWizard";
 import type { ConfigState } from "../StudioConfigPane";
 
@@ -302,6 +303,9 @@ export default function BuildTab({ configState }: BuildTabProps) {
           {validationResult.valid ? "Valid JSON schema response" : validationResult.error}
         </Notice>
       )}
+      <div className="flex justify-end">
+        <ReportAiContentLink />
+      </div>
     </div>
   );
 

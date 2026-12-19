@@ -4,6 +4,8 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import * as projectLinks from "@/shared/constants/projectLinks";
+
 // next-intl: no local mock — falls through to the real-EN-text default mock in
 // tests/_setup/vitestUiPolyfills.ts. Most assertions below already check real English
 // copy ("Add tool", "JSON mode", "JSON schema for parameters"); the section-header
@@ -119,6 +121,16 @@ afterEach(() => {
 });
 
 describe("BuildTab", () => {
+  it("offers the AI content reporting link on the result step", () => {
+    const el = renderBuildTab();
+    goToStep3(el);
+    const link = Array.from(el.querySelectorAll("a")).find(
+      (anchor) => anchor.textContent?.trim() === "Report AI content"
+    );
+    expect(link).toBeDefined();
+    expect(link?.getAttribute("href")).toBe(projectLinks.OMNIROUTE_AI_CONTENT_REPORT_URL);
+  });
+
   it("renders Run button", () => {
     const el = renderBuildTab();
     goToStep3(el);

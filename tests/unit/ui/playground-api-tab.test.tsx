@@ -4,6 +4,8 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import * as projectLinks from "@/shared/constants/projectLinks";
+
 // ── Mocks ─────────────────────────────────────────────────────────────────────
 
 vi.mock("next-intl", () => ({
@@ -170,6 +172,21 @@ describe("ApiTab", () => {
     const el = renderApiTab();
     await waitFor(() => el.children.length > 0);
     expect(el.children.length).toBeGreaterThan(0);
+  });
+
+  it("offers the AI content reporting link in the response panel", async () => {
+    let el!: HTMLDivElement;
+    await act(async () => {
+      el = renderApiTab();
+    });
+    const response = Array.from(el.querySelectorAll("[data-testid='card']")).find(
+      (card) => card.querySelector("h3")?.textContent === "response"
+    );
+    const link = Array.from(response?.querySelectorAll("a") ?? []).find(
+      (anchor) => anchor.textContent?.trim() === "reportAiContent"
+    );
+    expect(link).toBeDefined();
+    expect(link?.getAttribute("href")).toBe(projectLinks.OMNIROUTE_AI_CONTENT_REPORT_URL);
   });
 
   it("renders Monaco editor for request body", async () => {
