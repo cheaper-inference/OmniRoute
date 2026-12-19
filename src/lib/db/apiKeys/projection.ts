@@ -78,6 +78,8 @@ interface ApiKeyView extends Record<string, unknown> {
 
 export function projectApiKey(row: Record<string, unknown>): ApiKeyView {
   const camelRow = rowToCamel(row) as ApiKeyView;
+  delete camelRow.banReason;
+  delete camelRow.bannedAt;
   // SSO users authenticate with their identity provider. System keys belong to server code.
   // Both keep their stored secret out of generic key projections.
   const systemKey = camelRow.source === SYSTEM_API_KEY_SOURCE;

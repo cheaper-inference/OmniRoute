@@ -1,3 +1,4 @@
+import { parseApiKeyBanReason } from "@/shared/constants/apiKeyBanReasons";
 /**
  * db/apiKeys.js — API key management.
  */
@@ -1037,6 +1038,8 @@ export async function updateApiKeyPermissions(
     throttleDelayMs?: number | null;
     rateLimits?: string | null;
     isBanned?: number;
+    banTime?: string;
+    banReason?: string | null;
     maxSessions?: number;
     expiresAt?: string | null;
     scopes?: string;
@@ -1152,6 +1155,18 @@ export async function updateApiKeyPermissions(
   if (normalized.isBanned !== undefined) {
     updates.push("is_banned = @isBanned");
     params.isBanned = normalized.isBanned ? 1 : 0;
+    params.banTime = new Date().toISOString();
+    updates.push(
+      "banned_at = CASE WHEN @isBanned = 0 THEN NULL WHEN is_banned = 1 THEN banned_at ELSE @banTime END"
+    );
+    params.banReason = parseApiKeyBanReason(normalized.banReason);
+    updates.push(
+      `ban_reason = CASE
+        WHEN @isBanned = 0 THEN NULL
+        WHEN @banReason IS NOT NULL THEN @banReason
+        WHEN is_banned = 1 THEN ban_reason
+        ELSE NULL END`
+    );
   }
 
   if (normalized.expiresAt !== undefined) {
