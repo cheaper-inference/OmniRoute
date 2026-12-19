@@ -89,95 +89,127 @@ function truncate(
     result = parts.map((part) => part.text).join("\n");
     droppedLines = parts.reduce((sum, part) => sum + part.droppedLines, 0);
   } else {
-    const head = lines.slice(0, preserveHead);
-    const tail = preserveTail > 0 ? lines.slice(-preserveTail) : [];
-    const selected = [...head];
-    const priorityLines = lines.filter((line) =>
-      priorityPatterns.some((pattern) => pattern.test(line))
-    );
-    for (const line of priorityLines) {
-      if (!selected.includes(line)) selected.push(line);
-    }
-    const tailStart = lines.length - tail.length;
-    tail.forEach((line, offset) => {
-      const originalIndex = tailStart + offset;
-      if (originalIndex >= preserveHead && !selected.includes(line)) selected.push(line);
-    });
-
-    droppedLines = Math.max(0, sourceLineCount - selected.length);
-    result = [
-      ...selected.slice(0, head.length),
-      `[rtk:truncated ${droppedLines} lines]`,
-      ...selected.slice(head.length),
-    ].join("\n");
+    ({ result, droppedLines } = selectLines(lines, preserveHead, preserveTail, priorityPatterns));
   }
-
   if (maxChars > 0 && result.length > maxChars) {
-    const marker = "\n[rtk:truncated by chars]\n";
-    const budget = Math.max(0, maxChars - marker.length);
-    if (budget === 0) {
-      result = marker.slice(0, maxChars);
-      return { text: result, truncated: true, droppedLines };
-    }
-    // Enforcing the char budget with a blind slice would cut the very priority lines this
-    // function just selected: they come from the middle of the list, outside both slices, so
-    // on long-line output the char limit (not the line limit) binds and the diagnostics
-    // disappear. Reserve budget for them first instead.
-    //
-    // Patterns are ranked by selectivity (fewest matching lines first) and a pattern matching
-    // more than half the remaining lines is ignored: e.g. shell-grep's summaryPatterns
-    // `^[^:\n]+(?::\d+)?:` matches every grep line, so treating it as "priority" would fill
-    // the budget with the first lines and still cut the markers further down.
-    const lines = result.split(/\r?\n/);
-    const ranked: Array<{ pattern: RegExp; hits: number }> = [];
-    for (const pattern of priorityPatterns) {
-      let hits = 0;
-      for (const line of lines) if (pattern.test(line)) hits += 1;
-      if (hits > 0 && hits * 2 <= lines.length) ranked.push({ pattern, hits });
-    }
-    ranked.sort((a, b) => a.hits - b.hits);
-
-    const forcedCap = Math.floor(budget / 2);
-    const seen = new Set<string>();
-    const forced: string[] = [];
-    let forcedLength = 0;
-    for (const entry of ranked) {
-      for (const line of lines) {
-        if (seen.has(line)) continue;
-        if (!entry.pattern.test(line)) continue;
-        const cost = line.length + 1;
-        if (cost > forcedCap - forcedLength) continue;
-        seen.add(line);
-        forced.push(line);
-        forcedLength += cost;
-      }
-    }
-
-    const rest = Math.max(0, budget - forcedLength);
-    const headChars = Math.ceil(rest * 0.55);
-    const tailChars = Math.max(0, rest - headChars);
-    const headRaw = rest > 0 ? result.slice(0, headChars) : "";
-    // Cut on line boundaries: a blind slice leaves a half line (a partial anchor or a partial
-    // grep hit) that still reads like a real result to the agent.
-    const headBreak = headRaw.lastIndexOf("\n");
-    const headText = headBreak === -1 ? headRaw : headRaw.slice(0, headBreak + 1);
-    const tailRaw = tailChars > 0 ? result.slice(-tailChars) : "";
-    const tailBreak = tailRaw.indexOf("\n");
-    const tailText = tailChars > 0 && tailBreak !== -1 ? tailRaw.slice(tailBreak + 1) : tailRaw;
-    // Drop forced lines already present in a slice so nothing is duplicated.
-    const forcedText = forced
-      .filter((line) => !headText.includes(line) && !tailText.includes(line))
-      .join("\n");
-    result = `${headText}${marker}${forcedText ? `${forcedText}\n` : ""}${tailText}`;
-    if (result.length > maxChars) result = result.slice(0, maxChars);
-    // Report what the caller actually lost, markers excluded.
-    const kept = result.split(/\r?\n/).filter((line) => !line.startsWith("[rtk:")).length;
-    droppedLines = Math.max(0, sourceLineCount - kept);
-    // The line-pass marker above was rendered BEFORE this pass ran, so it still states the
-    // pre-char count — `[rtk:truncated 0 lines]` next to a text that lost five. Rewrite it with
-    // the recount, so the number in the text always matches what is missing.
-    result = result.replace(/\[rtk:truncated \d+ lines\]/, `[rtk:truncated ${droppedLines} lines]`);
+    return truncateByChars(result, maxChars, priorityPatterns, sourceLineCount, droppedLines);
   }
+  return { text: result, truncated: true, droppedLines };
+}
+
+function selectLines(
+  lines: string[],
+  preserveHead: number,
+  preserveTail: number,
+  priorityPatterns: RegExp[]
+) {
+  const head = lines.slice(0, preserveHead);
+  const tail = preserveTail > 0 ? lines.slice(-preserveTail) : [];
+  const selected = [...head];
+  const priorityLines = lines.filter((line) =>
+    priorityPatterns.some((pattern) => pattern.test(line))
+  );
+  for (const line of priorityLines) {
+    if (!selected.includes(line)) selected.push(line);
+  }
+  const tailStart = lines.length - tail.length;
+  tail.forEach((line, offset) => {
+    const originalIndex = tailStart + offset;
+    if (originalIndex >= preserveHead && !selected.includes(line)) selected.push(line);
+  });
+
+  const droppedLines = Math.max(0, lines.length - selected.length);
+  const result = [
+    ...selected.slice(0, head.length),
+    `[rtk:truncated ${droppedLines} lines]`,
+    ...selected.slice(head.length),
+  ].join("\n");
+
+  return { result, droppedLines };
+}
+
+function rankPatterns(lines: string[], priorityPatterns: RegExp[]) {
+  const ranked: Array<{ pattern: RegExp; hits: number }> = [];
+  for (const pattern of priorityPatterns) {
+    let hits = 0;
+    for (const line of lines) if (pattern.test(line)) hits += 1;
+    if (hits > 0 && hits * 2 <= lines.length) ranked.push({ pattern, hits });
+  }
+  ranked.sort((a, b) => a.hits - b.hits);
+
+  return ranked;
+}
+
+function reservePriorityLines(lines: string[], priorityPatterns: RegExp[], budget: number) {
+  const ranked = rankPatterns(lines, priorityPatterns);
+  const forcedCap = Math.floor(budget / 2);
+  const seen = new Set<string>();
+  const forced: string[] = [];
+  let forcedLength = 0;
+  for (const entry of ranked) {
+    for (const line of lines) {
+      if (seen.has(line)) continue;
+      if (!entry.pattern.test(line)) continue;
+      const cost = line.length + 1;
+      if (cost > forcedCap - forcedLength) continue;
+      seen.add(line);
+      forced.push(line);
+      forcedLength += cost;
+    }
+  }
+
+  return { forced, forcedLength };
+}
+
+function truncateByChars(
+  result: string,
+  maxChars: number,
+  priorityPatterns: RegExp[],
+  sourceLineCount: number,
+  droppedLines: number
+) {
+  const marker = "\n[rtk:truncated by chars]\n";
+  const budget = Math.max(0, maxChars - marker.length);
+  if (budget === 0) {
+    result = marker.slice(0, maxChars);
+    return { text: result, truncated: true, droppedLines };
+  }
+  // Enforcing the char budget with a blind slice would cut the very priority lines this
+  // function just selected: they come from the middle of the list, outside both slices, so
+  // on long-line output the char limit (not the line limit) binds and the diagnostics
+  // disappear. Reserve budget for them first instead.
+  //
+  // Patterns are ranked by selectivity (fewest matching lines first) and a pattern matching
+  // more than half the remaining lines is ignored: e.g. shell-grep's summaryPatterns
+  // `^[^:\n]+(?::\d+)?:` matches every grep line, so treating it as "priority" would fill
+  // the budget with the first lines and still cut the markers further down.
+  const lines = result.split(/\r?\n/);
+
+  const { forced, forcedLength } = reservePriorityLines(lines, priorityPatterns, budget);
+  const rest = Math.max(0, budget - forcedLength);
+  const headChars = Math.ceil(rest * 0.55);
+  const tailChars = Math.max(0, rest - headChars);
+  const headRaw = rest > 0 ? result.slice(0, headChars) : "";
+  // Cut on line boundaries: a blind slice leaves a half line (a partial anchor or a partial
+  // grep hit) that still reads like a real result to the agent.
+  const headBreak = headRaw.lastIndexOf("\n");
+  const headText = headBreak === -1 ? headRaw : headRaw.slice(0, headBreak + 1);
+  const tailRaw = tailChars > 0 ? result.slice(-tailChars) : "";
+  const tailBreak = tailRaw.indexOf("\n");
+  const tailText = tailChars > 0 && tailBreak !== -1 ? tailRaw.slice(tailBreak + 1) : tailRaw;
+  // Drop forced lines already present in a slice so nothing is duplicated.
+  const forcedText = forced
+    .filter((line) => !headText.includes(line) && !tailText.includes(line))
+    .join("\n");
+  result = `${headText}${marker}${forcedText ? `${forcedText}\n` : ""}${tailText}`;
+  if (result.length > maxChars) result = result.slice(0, maxChars);
+  // Report what the caller actually lost, markers excluded.
+  const kept = result.split(/\r?\n/).filter((line) => !line.startsWith("[rtk:")).length;
+  droppedLines = Math.max(0, sourceLineCount - kept);
+  // The line-pass marker above was rendered BEFORE this pass ran, so it still states the
+  // pre-char count — `[rtk:truncated 0 lines]` next to a text that lost five. Rewrite it with
+  // the recount, so the number in the text always matches what is missing.
+  result = result.replace(/\[rtk:truncated \d+ lines\]/, `[rtk:truncated ${droppedLines} lines]`);
 
   return { text: result, truncated: true, droppedLines };
 }
