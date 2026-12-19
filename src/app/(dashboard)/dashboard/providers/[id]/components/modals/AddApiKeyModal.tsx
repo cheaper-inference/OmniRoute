@@ -20,6 +20,7 @@ import {
   Notice,
 } from "@/shared/components";
 import { CHATGPT_WEB_CODEX_CONNECTOR_NAME } from "@/shared/constants/chatgptWebCodex";
+import { isStencilProvider } from "@omniroute/open-sse/config/providers/registry/stencil/index.ts";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { useNotificationStore } from "@/store/notificationStore";
 import {
@@ -129,6 +130,7 @@ export default function AddApiKeyModal({
   const defaultBaseUrl = getProviderBaseUrlDefault(provider);
   const isVertex = provider === "vertex" || provider === "vertex-partner";
   const isJamaiBase = provider === "jamaibase";
+  const isStencil = isStencilProvider(provider);
   const { defaultRegion, showsRegion } = ProviderRegion.getProviderRegionConfig(provider);
   const isModal = provider === "modal";
   const isGlm = isGlmProvider(provider);
@@ -834,7 +836,7 @@ export default function AddApiKeyModal({
                       }}
                       className="flex-1"
                       placeholder={apiCredentialPlaceholder}
-                      hint={apiCredentialHint}
+                      hint={isStencil ? t("stencilApiKeyHint") : apiCredentialHint}
                       autoComplete="off"
                       spellCheck={false}
                       autoCapitalize="off"
@@ -1159,13 +1161,15 @@ export default function AddApiKeyModal({
               </div>
             )}
             {byteplusEndpointModeField}
-            <Input
-              label={t("validationModelIdLabel")}
-              placeholder={t("validationModelIdPlaceholder")}
-              value={formData.validationModelId}
-              onChange={(e) => setFormData({ ...formData, validationModelId: e.target.value })}
-              hint={t("validationModelIdHint")}
-            />
+            {!isStencil && (
+              <Input
+                label={t("validationModelIdLabel")}
+                placeholder={t("validationModelIdPlaceholder")}
+                value={formData.validationModelId}
+                onChange={(e) => setFormData({ ...formData, validationModelId: e.target.value })}
+                hint={t("validationModelIdHint")}
+              />
+            )}
             <NumberInput
               label={t("priorityLabel")}
               min={1}

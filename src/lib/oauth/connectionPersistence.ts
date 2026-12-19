@@ -112,6 +112,20 @@ export function findExistingOAuthConnectionMatch(
     }
     return existing.find((row) => row.authType === "oauth" && sameM365Account(row, tokenData));
   }
+  if (provider === "stencil") {
+    // The issuer's subject, not an editable email, identifies a Stencil account.
+    const subject = tokenData.providerSpecificData?.accountId;
+    if (typeof subject !== "string" || !subject)
+      throw new Error("Missing Stencil account identity");
+    const match = existing.find(
+      (row) =>
+        row.authType === "oauth" &&
+        (!connectionId || row.id === connectionId) &&
+        row.providerSpecificData?.accountId === subject
+    );
+    if (connectionId && !match) throw new Error("OMP Pass sign-in belongs to a different account");
+    return match;
+  }
   if (provider === "qwenwork-enterprise") {
     return existing.find(
       (row) =>
@@ -271,7 +285,7 @@ export async function persistOAuthConnection(
   // top-level email. Some providers (e.g. GitHub Copilot) keep identity under
   // providerSpecificData, so gating dedup on tokenData.email alone created a
   // duplicate connection on every refresh (#8059).
-  if (connectionId || tokenData.email || provider === "copilot-m365-web") {
+  if (connectionId || tokenData.email || provider === "copilot-m365-web" || provider === "stencil") {
     const existing = await getProviderConnections({ provider });
     const match = findExistingOAuthConnectionMatch(existing, provider, tokenData, connectionId);
     const matchId = typeof match?.id === "string" ? match.id : null;
@@ -281,6 +295,7 @@ export async function persistOAuthConnection(
         {
           ...buildOAuthTokenUpdate(tokenData, expiresAt, match),
           ...m365ConnectionUpdate(provider, match, tokenData),
+          ...(provider === "stencil" ? { name: match.name ?? tokenData.name } : {}),
           ...(degradedProject ? antigravityPersistStatus(degradedProject) : {}),
           isActive: true,
         },
@@ -289,6 +304,8 @@ export async function persistOAuthConnection(
     }
   }
   if (!connection) {
+    // A targeted reconnect is update-only, even if deletion won after the account lookup.
+    if (provider === "stencil" && connectionId) throw new Error("OMP Pass connection not found");
     connection = await createProviderConnection(
       buildOAuthConnectionCreatePayload(provider, tokenData, expiresAt, degradedProject)
     );

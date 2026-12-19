@@ -47,6 +47,8 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "mistral",
   "mistral-vibe",
   "clinepass",
+  "stencil",
+  "omp-pass",
   "nanogpt",
   "nan",
   // Apmix (apmix.ai) — monthly weighted-token allowance + self-set daily/weekly caps

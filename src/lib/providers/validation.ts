@@ -4,6 +4,7 @@ import { getEmbeddingProvider } from "@omniroute/open-sse/config/embeddingRegist
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { buildJamaiBaseProjectHeaders } from "@omniroute/open-sse/config/providers/registry/jamaibase/index.ts";
 import { MARTLLM_API_BASE_URL } from "@omniroute/open-sse/config/providers/registry/martllm/index.ts";
+import { stencilProvider } from "@omniroute/open-sse/config/providers/registry/stencil/index.ts";
 import { resolveAnthropicMessagesUrl } from "@omniroute/open-sse/config/anthropicMessagesUrl.ts";
 import {
   GITLAWB_CHAT_URL,
@@ -412,6 +413,16 @@ async function dispatchProviderValidation({
     megabrain: validateMegabrainProvider,
     cloudgpu: validateCloudgpuProvider,
     martllm: validateMartllmProvider,
+    // Cloud's catalog requires a key. Never fall through to a quota-consuming chat probe.
+    stencil: async ({ apiKey }: { apiKey: string }) => {
+      const response = await validationRead(stencilProvider.modelsUrl, {
+        method: "GET",
+        headers: { ...stencilProvider.extraHeaders, Authorization: `Bearer ${apiKey}` },
+      });
+      if (response.ok) return { valid: true, error: null };
+      if (response.status === 401) return { valid: false, error: "Invalid API key" };
+      return { valid: false, error: `OMP Pass validation failed: ${response.status}` };
+    },
     deepgram: validateDeepgramProvider,
     assemblyai: validateAssemblyAIProvider,
     "rev-ai": validateRevAiProvider,

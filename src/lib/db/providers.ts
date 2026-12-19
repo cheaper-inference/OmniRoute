@@ -34,6 +34,12 @@ import {
 import { mergeConnectionProviderSpecificData } from "./providers/providerSpecificDataMerge";
 import { registerConnectionStore } from "@omniroute/open-sse/utils/registeredConnectionStore.ts";
 import {
+  stencilGrantVersion,
+  stencilRotation,
+} from "@omniroute/open-sse/services/tokenRefresh/stencilRotation.ts";
+import { stencilRecovery } from "./providers/stencilRecovery";
+import { isStencilProvider } from "@omniroute/open-sse/config/providers/registry/stencil/index.ts";
+import {
   notifyCoolingOptOutEnabled,
   registerCoolingOptOutResolver,
 } from "@omniroute/open-sse/services/coolingOptOut.ts";
@@ -537,6 +543,17 @@ export async function createProviderConnection(data: JsonRecord) {
 
   if (data.authType === "oauth" && data.provider === "chatgpt") {
     existing = findChatGptConnectionByRegistration(providerSpecificData);
+  } else if (data.authType === "oauth" && data.provider === "stencil") {
+    // Keep the same subject boundary on insert as on re-login, even for shared emails.
+    const subject = toStringOrNull(providerSpecificData.accountId);
+    if (subject) {
+      existing =
+        (db
+          .prepare(
+            "SELECT * FROM provider_connections WHERE provider = ? AND auth_type = 'oauth' AND json_extract(provider_specific_data, '$.accountId') = ? LIMIT 1"
+          )
+          .get(data.provider, subject) as JsonRecord | undefined) ?? null;
+    }
   } else if (data.authType === "oauth" && data.provider === "copilot-m365-web") {
     const candidates = db
       .prepare("SELECT * FROM provider_connections WHERE provider = ? AND auth_type = 'oauth'")
@@ -1235,6 +1252,20 @@ export async function updateProviderConnection(
 
     const existingCamel = toRecord(rowToCamel(existing));
     opts?.validateProbeState?.(existingCamel);
+    // Reconnect can commit while the issuer processes a refresh. Compare the
+    // presented pair here, under the write lock, rather than before the await.
+    const expected = stencilRotation.getStore();
+    if (expected?.connectionId === id && (data.accessToken || data.refreshToken)) {
+      const current = decryptConnectionFields({ ...existingCamel });
+      if (
+        !isStencilProvider(current.provider) ||
+        current.authType !== "oauth" ||
+        current.refreshToken !== expected.refreshToken ||
+        (current.accessToken ?? "") !== (expected.accessToken ?? "")
+      ) {
+        return null;
+      }
+    }
     const updateData = applyApiKeyMerge(data, existingCamel, opts?.mergeApiKey);
     const merged = buildMergedConnectionUpdate(updateData, existingCamel, opts);
     const existingRecord = toRecord(existing);
@@ -1266,6 +1297,22 @@ export async function updateProviderConnection(
   })();
   if (!applied) return null;
   const { existing, existingCamel, merged, committedFence } = applied;
+  if (opts?.relogin && isStencilProvider(existingCamel.provider)) {
+    // Use the pre-update transaction snapshot, not a reread: another process
+    // may already be rotating the newly committed sign-in.
+    const prior = decryptConnectionFields({ ...existingCamel });
+    if (
+      typeof prior.refreshToken === "string" &&
+      prior.refreshToken &&
+      (prior.refreshToken !== merged.refreshToken || prior.accessToken !== merged.accessToken)
+    ) {
+      const version = stencilGrantVersion({
+        accessToken: toStringOrNull(prior.accessToken),
+        refreshToken: prior.refreshToken,
+      });
+      stencilRecovery.clear(id, version);
+    }
+  }
   syncCoolingOptOutTransition(id, applied.wasOptedOut, applied.isOptedOut);
   if (committedFence) opts?.onCodexFenceCommitted?.(committedFence);
   notifyOnExpiredTransition(existingCamel, merged, data, opts?.authFailure);
@@ -1329,6 +1376,7 @@ registerConnectionStore({
   getProviderConnectionById,
   mergeConnectionProviderSpecificData,
   codexFences,
+  stencilRecovery,
 });
 
 export {

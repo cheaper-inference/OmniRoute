@@ -5,6 +5,7 @@ import { stripTrailingSlashes } from "@omniroute/open-sse/utils/urlSanitize.ts";
 import { isTransientRefreshError } from "@omniroute/open-sse/services/tokenRefresh/transientError.ts";
 import { registerCredentialRefresher } from "@omniroute/open-sse/utils/registeredCredentialRefresher.ts";
 import { registerCodexRefreshPersistence } from "@omniroute/open-sse/services/codexAccount/refreshPersistence.ts";
+import { isStencilProvider } from "@omniroute/open-sse/config/providers/registry/stencil/index.ts";
 import { getProviderConnectionById, updateProviderConnection } from "@/lib/db/providers";
 import { codexCredentialBindingMismatch } from "@omniroute/open-sse/services/usage/codexCredentialBinding.ts";
 import {
@@ -93,6 +94,8 @@ export async function resolveProxyForCredentials(provider: string, credentials?:
         )
       );
     }
+    // Connection-level Proxy Off must not fall back to a broader provider proxy.
+    if (isStencilProvider(provider) && "directBy" in resolved && resolved.directBy) return null;
   }
 
   return resolveProxyForProvider(provider);
@@ -587,6 +590,18 @@ async function checkAndRefreshTokenInner(provider: string, credentials: any, for
       }
 
       if (newCredentials && newCredentials.accessToken) {
+        // A waiter shares the leader's promise, not its own persist callback.
+        if (connectionId && isStencilProvider(provider)) {
+          const saved = await getProviderConnectionById(connectionId);
+          if (
+            saved?.provider !== provider ||
+            saved.authType !== "oauth" ||
+            saved.accessToken !== newCredentials.accessToken ||
+            saved.refreshToken !== newCredentials.refreshToken
+          ) {
+            throw new Error("OMP Pass rotation does not match the stored grant");
+          }
+        }
         const adoptedFence = adoptProactiveRefresh(
           provider,
           resultFence,
@@ -605,6 +620,9 @@ async function checkAndRefreshTokenInner(provider: string, credentials: any, for
           newCredentials,
           passive.isPassiveCodex(provider)
         );
+      } else if (isStencilProvider(provider) && expiresAt > 0 && expiresAt <= Date.now()) {
+        // Proactive refresh may fail while a token is still valid, even if only briefly.
+        throw new Error("OMP Pass access token expired and could not be refreshed");
       }
     }
   }

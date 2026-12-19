@@ -32,6 +32,8 @@ export const PROVIDER_LABEL: Record<string, string> = {
   llmgateway: "LLM Gateway",
   lyceum: "Lyceum",
   clinepass: "ClinePass",
+  stencil: "OMP Pass (Stencil Cloud)",
+  "omp-pass": "OMP Pass (Stencil Cloud)",
   "inf-code": "InfCode",
   "mistral-vibe": "Mistral Vibe CLI",
 };
@@ -75,6 +77,7 @@ export const PROVIDER_ORDER: Record<string, number> = {
   clinepass: 20,
   "inf-code": 21,
   "mistral-vibe": 22,
+  stencil: 23,
 };
 
 export const TIER_FILTERS = [
@@ -93,6 +96,7 @@ export const TIER_FILTERS = [
 /** Fold family API-key alias ids into their canonical dashboard quota group. */
 const QUOTA_PROVIDER_GROUP_ALIASES: Readonly<Record<string, string>> = {
   "kimi-coding-apikey": "kimi-coding",
+  "omp-pass": "stencil",
 };
 
 export function canonicalQuotaProviderGroup(provider: string): string {

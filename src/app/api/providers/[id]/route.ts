@@ -7,6 +7,7 @@ import {
 import { getCachedProviderConnectionById } from "@/lib/db/readCache";
 import { updateProviderConnection } from "@/lib/db/providers";
 import { getDisabledMediaKinds } from "@/shared/constants/serviceKinds";
+import { isStencilProvider } from "@omniroute/open-sse/config/providers/registry/stencil/index.ts";
 import { clearRequestRejectedStreak } from "@omniroute/open-sse/services/requestRejectedStreak.ts";
 import { deleteProviderConnection } from "@/lib/db/providers/deletion";
 import { isCloudEnabled } from "@/lib/db/settings";
@@ -245,6 +246,10 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
           { status: 400 }
         );
       }
+    }
+    if (incomingPsd && existing.authType === "oauth" && isStencilProvider(existing.provider)) {
+      // Only Stencil userinfo can bind a subject to this row for reauthorization.
+      delete incomingPsd.accountId;
     }
     if (existing.provider === "copilot-m365-web" && incomingPsd) {
       // Blank/missing input must not overwrite a legacy nested fallback during the merge.

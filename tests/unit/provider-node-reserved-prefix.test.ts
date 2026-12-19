@@ -22,6 +22,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { REGISTRY } from "../../open-sse/config/providerRegistry.ts";
+import { RETIRED_MICROSOFT_DESIGNER_WEB_PROVIDER_IDS } from "../../src/shared/constants/designerWebRetirement.ts";
+import { RETIRED_COMMON_CHATGPT_WEB_PROVIDER_IDS } from "../../src/shared/constants/chatgptWebRetirement.ts";
+import { RUNTIME_RETIRED_PROVIDER_IDS } from "../../src/shared/constants/providerRetirement.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-reserved-prefix-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -299,7 +303,20 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // RUNTIME_RETIRED_PROVIDER_IDS keeps that one prefix reserved (598 → 599) so
   // stale pins fail closed instead of falling back to a combo or a custom node.
   // Mistral Vibe (#21601) registers id "mistral-vibe" and alias "mvibe" (+2: 599 → 601).
-  assert.equal(RESERVED_PREFIX_COUNT, 601);
+  // Check the actual namespace, not a release-specific count: dropping an alias
+  // and adding an unrelated prefix in the same release must not cancel out.
+  const expected = new Set([
+    "moonshot",
+    ...Object.keys(REGISTRY),
+    ...Object.values(REGISTRY).flatMap(({ alias }) => (alias ? [alias] : [])),
+    ...RETIRED_MICROSOFT_DESIGNER_WEB_PROVIDER_IDS,
+    ...RETIRED_COMMON_CHATGPT_WEB_PROVIDER_IDS,
+    ...RUNTIME_RETIRED_PROVIDER_IDS,
+  ]);
+  assert.deepEqual(RESERVED_PROVIDER_PREFIXES, expected);
+  assert.equal(RESERVED_PREFIX_COUNT, expected.size);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("stencil"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("omp-pass"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mistral-vibe"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mvibe"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("rosebud"), true);

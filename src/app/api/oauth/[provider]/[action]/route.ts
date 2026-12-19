@@ -53,6 +53,7 @@ import { GITLAB_DUO_OAUTH_SETUP_MESSAGE } from "@/shared/constants/gitlabDuoSetu
 import { keychainImportOnlyGuard } from "./keychainImportOnly";
 import { buildRemoteOAuthHint } from "./remoteOAuthHint";
 import { authorizeM365, exchangeM365 } from "./m365Auth";
+import { authorizeStencil, exchangeStencil } from "./stencilAuth";
 
 // Persist one callback server per provider across Next.js HMR reloads.
 if (!globalThis.__pkceCallbackStates) {
@@ -195,6 +196,7 @@ export async function GET(
 
     if (action === "authorize") {
       if (provider === "copilot-m365-web") return authorizeM365(searchParams);
+      if (provider === "stencil") return authorizeStencil(searchParams);
       const requestedRedirectUri =
         searchParams.get("redirect_uri") || "http://localhost:8080/callback";
       const redirectUri = resolveBrowserOAuthRedirectUri(provider, requestedRedirectUri);
@@ -495,9 +497,10 @@ export async function POST(
     }
 
     let body: any = rawBody;
-    // This provider requires the exact full redirect URL and its server-issued
-    // transaction. Do not normalize it through the generic raw-code exchange.
+    // These sign-ins bind the callback to a server-issued transaction. Validate
+    // the original payload before the generic exchange schema normalizes it.
     if (provider === "copilot-m365-web" && action === "exchange") return exchangeM365(rawBody);
+    if (provider === "stencil" && action === "exchange") return exchangeStencil(rawBody);
     if (action === "exchange") {
       const validation = validateBody(oauthExchangeSchema, rawBody);
       if (isValidationFailure(validation)) {

@@ -104,6 +104,18 @@ export async function ensureDbReadyForBoot(
       throw normalizedRetryErr;
     }
   }
+
+  // No cleanup scheduler runs in this mode. Only reconcile credential journals,
+  // after the real database has opened; never run retention work or start timers.
+  if (!ensureDbInitializedFn && isBackgroundServicesDisabled() && !isNextBuildPhase()) {
+    try {
+      // Like the database driver above, load this only during Node boot.
+      const { reconcileStencilRotations } = await import("@/lib/db/providers/stencilRecovery");
+      reconcileStencilRotations();
+    } catch {
+      console.warn("[STARTUP] Stencil journal cleanup deferred until storage is available.");
+    }
+  }
 }
 
 export { isBackgroundServicesDisabled };

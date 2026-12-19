@@ -1,6 +1,8 @@
 // @ts-nocheck
 import { PROVIDERS } from "../config/constants.ts";
 import { getRegistryEntry } from "../config/providerRegistry.ts";
+import { ANTHROPIC_VERSION_HEADER } from "../config/anthropicHeaders.ts";
+import { stencilProvider, stencilRoute } from "../config/providers/registry/stencil/index.ts";
 import { resolveAlternateFormat } from "../config/providers/alternateFormats.ts";
 import {
   buildClaudeCodeCompatibleHeaders,
@@ -299,6 +301,7 @@ export function getProviderConfig(provider, providerSpecificData = null) {
       baseUrl: ANTHROPIC_COMPATIBLE_DEFAULTS.baseUrl,
     };
   }
+  if (provider === stencilProvider.alias) return PROVIDERS.stencil;
   return PROVIDERS[provider] || PROVIDERS.openai;
 }
 
@@ -486,6 +489,14 @@ export function buildProviderHeaders(provider, credentials, stream = true, body 
     headers["Authorization"] = `Bearer ${credentials.apiKey || credentials.accessToken}`;
   }
 
+  if (
+    entry?.id === "stencil" &&
+    typeof body?.model === "string" &&
+    stencilRoute(body.model).format === "claude"
+  ) {
+    headers["anthropic-version"] = ANTHROPIC_VERSION_HEADER;
+  }
+
   // Stream accept header
   if (stream) {
     headers["Accept"] = "text/event-stream";
@@ -498,7 +509,7 @@ export function buildProviderHeaders(provider, credentials, stream = true, body 
 }
 
 // Get target format for provider
-export function getTargetFormat(provider, providerSpecificData: unknown = null) {
+export function getTargetFormat(provider, providerSpecificData: unknown = null, model?: unknown) {
   if (isOpenAICompatible(provider)) {
     // Callers pass connection.providerSpecificData, which is untyped JSON from the DB.
     const settings =
@@ -515,6 +526,7 @@ export function getTargetFormat(provider, providerSpecificData: unknown = null) 
   // Registry-driven format lookup
   const entry = getRegistryEntry(provider);
   if (entry) {
+    if (entry.id === "stencil" && typeof model === "string") return stencilRoute(model).format;
     // Per-connection override (providerSpecificData.targetFormat), only valid
     // when it matches an alternate declared by the provider.
     const alternate = resolveAlternateFormat(entry, providerSpecificData);

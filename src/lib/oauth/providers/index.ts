@@ -32,6 +32,7 @@ import { xaiOauth } from "./xai-oauth";
 import { openference } from "./openference";
 import { infCode } from "./inf-code";
 import { renderhour } from "./renderhour";
+import { stencil } from "./stencil";
 import { codebuddyCn } from "./codebuddy-cn";
 import { freebuff } from "./freebuff";
 import { codebuddyIntl } from "./codebuddy-intl";
@@ -76,6 +77,7 @@ export const PROVIDERS = {
   openference,
   "inf-code": infCode,
   renderhour,
+  stencil,
   "codebuddy-cn": codebuddyCn,
   freebuff,
   "codebuddy-intl": codebuddyIntl,

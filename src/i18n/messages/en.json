@@ -7557,6 +7557,7 @@
     "sessionCookieLabel": "Session Cookie Label",
     "showEmail": "Show Email",
     "snowflakeBaseUrlHint": "Snowflake Base Url Hint",
+    "stencilApiKeyHint": "Paste your personal Stencil API key (sk-omp-…). Use OMP Pass internally only. Do not share or resell your quota.",
     "supportedEndpointAudio": "Audio",
     "supportedEndpointChat": "Chat",
     "supportedEndpointEmbeddings": "Embeddings",

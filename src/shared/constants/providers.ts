@@ -71,6 +71,7 @@ const DUAL_AUTH_PROVIDER_IDS = new Set([
   "kilocode",
   "renderhour",
   "megabrain",
+  "stencil",
   "freebuff",
 ]);
 
@@ -280,6 +281,7 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "iteracompute",
   "modapi",
   "trustedrouter",
+  "stencil",
 ]);
 
 export const ENTERPRISE_CLOUD_PROVIDER_IDS = new Set([

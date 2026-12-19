@@ -605,6 +605,11 @@
       "configSource": "replicate",
       "provider": "replicate"
     },
+    "stencil": {
+      "className": "StencilExecutor",
+      "configSource": "stencil",
+      "provider": "stencil"
+    },
     "stx": {
       "className": "SyntxExecutor",
       "configSource": "<custom-config>",
@@ -766,6 +771,6 @@
       "provider": "zai-web"
     }
   },
-  "keyCount": 153,
+  "keyCount": 154,
   "sharedInstances": []
 }

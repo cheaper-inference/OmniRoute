@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
 import Icon from "./Icon";
 import {
   acceptsRelayedCallback,
@@ -33,6 +33,11 @@ import OAuthWaitingStep from "@/shared/components/oauthModal/OAuthWaitingStep";
 import CopilotPolicyStep from "@/shared/components/oauthModal/CopilotPolicyStep";
 import { getPasteTokenCopyKeys } from "@/shared/components/oauthModal/pasteTokenCopy";
 import { isCodexPersonalAccessToken } from "@omniroute/open-sse/services/codexAccountHeaders.ts";
+import { STENCIL_REDIRECT_URI } from "@omniroute/open-sse/config/stencilOAuth.ts";
+import {
+  isStencilAuthorizationCode,
+  parseStencilCallback,
+} from "@/lib/oauth/utils/stencilCallback";
 import { parseGrokCliPasteToken } from "@/lib/oauth/utils/grokCliAuthJson";
 import { buildGoogleLoopbackHint } from "@/lib/oauth/utils/googleLoopbackHint";
 import { errorMessageFromBody } from "@/shared/utils/fetchError";
@@ -103,7 +108,7 @@ const PASTE_FIRST_PROVIDERS = new Set([...IMPORT_TOKEN_ONLY_PROVIDERS, "devin-de
 // Manual-only providers open without an opener: the /callback page then keeps the URL on
 // screen for the operator to copy instead of relaying it and closing (#20576).
 function openManualAuthTab(provider: string, authUrl: string): void {
-  if (MANUAL_CALLBACK_ONLY_PROVIDERS.has(provider)) {
+  if (provider === "stencil" || MANUAL_CALLBACK_ONLY_PROVIDERS.has(provider)) {
     window.open(authUrl, "oauth_auth", "noopener");
   } else {
     window.open(authUrl, "oauth_auth");
@@ -288,8 +293,14 @@ function LegacyOAuthModal({
   }, []);
 
   const { isLocalhost, isTrueLocalhost, placeholderUrl, loopbackLocation } = runtimeLocation;
+  const isStencil = provider === "stencil";
+  // The callback page can relay between HTTP localhost and 127.0.0.1 on the same port.
+  const stencilManual =
+    isStencil &&
+    (!isTrueLocalhost || loopbackLocation.protocol !== "http:" || !loopbackLocation.port);
   const callbackProcessedRef = useRef(false);
   const flowStartedRef = useRef(false);
+  const browserFlowRunRef = useRef(0);
 
   const invalidateDeviceFlow = useCallback(() => {
     deviceFlowRunRef.current += 1;
@@ -303,6 +314,7 @@ function LegacyOAuthModal({
   const exchangeTokens = useCallback(
     async (code, state) => {
       if (!authData) return;
+      const runId = browserFlowRunRef.current;
       try {
         if (!authData.redirectUri || !authData.codeVerifier) {
           throw new Error(t("errorSessionIncomplete"));
@@ -323,6 +335,7 @@ function LegacyOAuthModal({
         });
 
         const data = (await parseResponseBody(res)) as Record<string, unknown>;
+        if (runId !== browserFlowRunRef.current) return;
         if (!res.ok) {
           const errorObject =
             typeof data.error === "object" && data.error !== null
@@ -346,6 +359,7 @@ function LegacyOAuthModal({
         setStep("success");
         onSuccess?.();
       } catch (err) {
+        if (runId !== browserFlowRunRef.current) return;
         // Provide actionable guidance for redirect_uri_mismatch on Google OAuth providers
         if (
           err.message?.toLowerCase().includes("redirect_uri_mismatch") &&
@@ -482,6 +496,12 @@ function LegacyOAuthModal({
       enterpriseDomain?: string;
     }) => {
       if (!provider) return;
+      const runId = ++browserFlowRunRef.current;
+      if (isStencil) {
+        setAuthData(null);
+        setCallbackUrl("");
+        popupRef.current = null;
+      }
       try {
         setError(null);
 
@@ -537,6 +557,7 @@ function LegacyOAuthModal({
           }
           const res = await fetch(deviceCodeUrl.toString());
           const data = (await parseResponseBody(res)) as Record<string, unknown>;
+          if (runId !== browserFlowRunRef.current) return;
           if (!res.ok) {
             const errMsg = getErrorMessage(data, res.status, t("errorRequestFailed"));
             throw new Error(errMsg);
@@ -577,7 +598,7 @@ function LegacyOAuthModal({
           return;
         }
 
-        let forceManual = false;
+        let forceManual = stencilManual;
 
         // Claude Code and Cline OAuth flows can finish on provider-hosted pages that
         // show an auth code instead of redirecting back to OmniRoute.
@@ -605,6 +626,7 @@ function LegacyOAuthModal({
             try {
               const serverRes = await fetch(`/api/oauth/${provider}/start-callback-server`);
               const serverData = (await parseResponseBody(serverRes)) as Record<string, unknown>;
+              if (runId !== browserFlowRunRef.current) return;
               if (!serverRes.ok)
                 throw new Error(
                   getErrorMessage(serverData, serverRes.status, t("errorCallbackServerFailed"))
@@ -626,6 +648,7 @@ function LegacyOAuthModal({
               const maxAttempts = 150;
               for (let i = 0; i < maxAttempts; i++) {
                 await new Promise((r) => setTimeout(r, 2000));
+                if (runId !== browserFlowRunRef.current) return;
 
                 const pollRes = await fetch(`/api/oauth/${provider}/poll-callback`, {
                   method: "POST",
@@ -633,6 +656,7 @@ function LegacyOAuthModal({
                   body: JSON.stringify({ connectionId: reauthConnection?.id }),
                 });
                 const pollData = (await parseResponseBody(pollRes)) as Record<string, unknown>;
+                if (runId !== browserFlowRunRef.current) return;
 
                 if (pollData.success) {
                   setStep("success");
@@ -654,6 +678,7 @@ function LegacyOAuthModal({
               setPolling(false);
               throw new Error(t("errorAuthorizationTimeout"));
             } catch (pkceErr) {
+              if (runId !== browserFlowRunRef.current) return;
               console.warn(
                 `${provider} callback server failed, falling back to manual flow`,
                 pkceErr
@@ -700,6 +725,10 @@ function LegacyOAuthModal({
           // Even in remote deployments we use loopback — user copies the callback URL manually.
           const port = window.location.port || "20128";
           redirectUri = `http://127.0.0.1:${port}/callback`;
+        } else if (isStencil) {
+          redirectUri = stencilManual
+            ? STENCIL_REDIRECT_URI
+            : `http://127.0.0.1:${loopbackLocation.port}/callback`;
         } else if (LOOPBACK_REDIRECT_PROVIDERS.has(provider)) {
           // Same origin as the dashboard on localhost, so the /callback relay reaches it.
           const host = isTrueLocalhost ? window.location.hostname : "localhost";
@@ -720,10 +749,11 @@ function LegacyOAuthModal({
           redirectUri = `http://localhost:${port}/callback`;
         }
 
-        const res = await fetch(
-          `/api/oauth/${provider}/authorize?redirect_uri=${encodeURIComponent(redirectUri)}`
-        );
+        const query = new URLSearchParams({ redirect_uri: redirectUri });
+        if (isStencil && reauthConnection?.id) query.set("connectionId", reauthConnection.id);
+        const res = await fetch(`/api/oauth/${provider}/authorize?${query}`);
         const data = (await parseResponseBody(res)) as Record<string, unknown>;
+        if (runId !== browserFlowRunRef.current) return;
         if (!res.ok) {
           const errMsg = getErrorMessage(data, res.status, t("errorAuthorizationFailed"));
           throw new Error(errMsg);
@@ -733,6 +763,17 @@ function LegacyOAuthModal({
           throw new Error(errorMessageFromBody(data, t("errorBrowserUnavailable")));
         }
 
+        if (isStencil) {
+          if (
+            data.redirectUri !== redirectUri ||
+            typeof data.state !== "string" ||
+            !data.state ||
+            typeof data.codeVerifier !== "string" ||
+            !data.codeVerifier
+          )
+            throw new Error(t("errorSessionIncomplete"));
+          callbackProcessedRef.current = false;
+        }
         setAuthData({ ...data, redirectUri: data.redirectUri || redirectUri });
 
         // For non-true-localhost (LAN IPs, remote) or manual fallback: use manual input mode (user pastes callback URL)
@@ -750,6 +791,7 @@ function LegacyOAuthModal({
           }
         }
       } catch (err) {
+        if (runId !== browserFlowRunRef.current) return;
         setError(err.message);
         setStep(provider === "qwenwork-enterprise" ? "qwenwork-domain" : "error");
       }
@@ -758,6 +800,8 @@ function LegacyOAuthModal({
       provider,
       isLocalhost,
       isTrueLocalhost,
+      isStencil,
+      stencilManual,
       loopbackLocation,
       startPolling,
       onSuccess,
@@ -828,7 +872,8 @@ function LegacyOAuthModal({
   // moved from the old effect into this render-time adjustment (react.dev
   // "You Might Not Need an Effect"); the flow itself starts in the effect below.
   const [prevStartKey, setPrevStartKey] = useState<string | null>(null);
-  const startKey = isOpen && provider ? String(provider) : null;
+  const target = isStencil ? `stencil:${reauthConnection?.id ?? ""}` : provider;
+  const startKey = isOpen && target ? String(target) : null;
   if (startKey !== prevStartKey) {
     setPrevStartKey(startKey);
     if (startKey) {
@@ -847,6 +892,17 @@ function LegacyOAuthModal({
       setStep(provider === "gitlab-duo" ? "gitlab-duo-setup" : "waiting");
     }
   }
+
+  // The modal can stay mounted across accounts. Retire the old browser flow
+  // at commit, before a late authorization or exchange can update the next one.
+  useLayoutEffect(() => {
+    if (!startKey) return;
+    return () => {
+      browserFlowRunRef.current += 1;
+      flowStartedRef.current = false;
+      popupRef.current = null;
+    };
+  }, [startKey]);
 
   useEffect(() => {
     if (!isOpen || !provider || flowStartedRef.current) return;
@@ -869,13 +925,25 @@ function LegacyOAuthModal({
     // A provider with no per-attempt binding (no state, no attempt key) never completes from a
     // relayed callback: the operator pastes the callback URL instead (#20576, #15688).
     if (!authData || !acceptsRelayedCallback(provider)) return;
-    callbackProcessedRef.current = false; // Reset when authData changes
+    if (isStencil && (!isOpen || stencilManual)) return;
+    if (!isStencil) callbackProcessedRef.current = false; // Stencil resets when issuing a new attempt.
 
     // Handler for callback data - only process once
     const handleCallback = async (data) => {
       if (callbackProcessedRef.current) return; // Already processed
 
-      const { code, state, error: callbackError, errorDescription } = data;
+      const { code, state, error: callbackError, errorDescription } = data ?? {};
+      if (isStencil) {
+        // A callback for a different tab must not cancel this attempt.
+        if (state !== authData.state) return;
+        if (callbackError || errorDescription) {
+          callbackProcessedRef.current = true;
+          setError(t("errorAuthorizationFailed"));
+          setStep("error");
+          return;
+        }
+        if (!isStencilAuthorizationCode(code)) return;
+      }
 
       if (!isCallbackStateAcceptable(authData?.state, state)) {
         callbackProcessedRef.current = true;
@@ -912,6 +980,7 @@ function LegacyOAuthModal({
         // Ignore malformed origins.
       }
 
+      if (isStencil && event.origin !== new URL(authData.redirectUri).origin) return;
       const payload = event.data?.data;
       const hasMatchingState = !!authData?.state && payload?.state === authData.state;
       const isGoogleLoopbackRelay =
@@ -972,13 +1041,13 @@ function LegacyOAuthModal({
       window.removeEventListener("storage", handleStorage);
       if (channel) channel.close();
     };
-  }, [authData, exchangeTokens, provider, t]);
+  }, [authData, exchangeTokens, isOpen, isStencil, provider, stencilManual, t]);
 
   // Fix #344: Detect when OAuth popup is closed without completing authorization
   // Some providers (like Qoder) redirect to their own chat UI instead of sending a callback,
   // leaving the modal stuck at "Waiting for Authorization" forever.
   useEffect(() => {
-    if (step !== "waiting" || isDeviceCode || !popupRef.current) return;
+    if (!isOpen || step !== "waiting" || isDeviceCode || !popupRef.current) return;
 
     let closed = false;
     const popupClosedInterval = setInterval(() => {
@@ -1016,12 +1085,25 @@ function LegacyOAuthModal({
       clearInterval(popupClosedInterval);
       clearTimeout(safetyTimeout);
     };
-  }, [step, isDeviceCode]);
+  }, [step, isDeviceCode, isOpen, authData]);
 
   // Handle manual URL input
   const handleManualSubmit = async () => {
     try {
       setError(null);
+      if (isStencil) {
+        if (!authData) throw new Error(t("errorSessionNotInitialized"));
+        if (callbackProcessedRef.current) return;
+        const callback = parseStencilCallback(callbackUrl, authData.redirectUri, authData.state);
+        if (!callback) {
+          setError(t("errorAuthorizationFailed"));
+          return;
+        }
+        callbackProcessedRef.current = true;
+        setCallbackUrl("");
+        await exchangeTokens(callback.code, callback.state);
+        return;
+      }
       if (isCredentialBlob(callbackUrl)) {
         await submitCredentialBlob(provider, callbackUrl, reauthConnection, setStep, onSuccess);
         return;
@@ -1116,11 +1198,13 @@ function LegacyOAuthModal({
   };
 
   const handleClose = useCallback(() => {
+    browserFlowRunRef.current += 1;
     invalidateDeviceFlow();
     onClose();
   }, [invalidateDeviceFlow, onClose]);
 
   const handlePasteMode = useCallback(() => {
+    browserFlowRunRef.current += 1;
     invalidateDeviceFlow();
     setError(null);
     setShowPasteToken(true);
@@ -1299,11 +1383,16 @@ function LegacyOAuthModal({
             )}
 
             {/* Manual Input Step */}
+            {isStencil && step === "input" && error && (
+              <p role="alert" className="text-sm text-error">
+                {error}
+              </p>
+            )}
             {step === "input" && !isDeviceCode && (
               <OAuthManualInputPanel
                 provider={provider}
                 isGoogleOAuth={GOOGLE_OAUTH_PROVIDERS.has(provider)}
-                isTrueLocalhost={isTrueLocalhost}
+                isTrueLocalhost={isTrueLocalhost && !stencilManual}
                 googleHint={
                   GOOGLE_OAUTH_PROVIDERS.has(provider)
                     ? buildGoogleLoopbackHint(provider, loopbackLocation)
@@ -1311,8 +1400,14 @@ function LegacyOAuthModal({
                 }
                 authUrl={typeof authData?.authUrl === "string" ? authData.authUrl : ""}
                 callbackUrl={callbackUrl}
-                placeholderUrl={placeholderUrl}
-                canSubmit={Boolean(callbackUrl && (authData || isCredentialBlob(callbackUrl)))}
+                placeholderUrl={
+                  isStencil && authData
+                    ? `${authData.redirectUri}?code=...&state=...`
+                    : placeholderUrl
+                }
+                canSubmit={Boolean(
+                  callbackUrl && (authData || (!isStencil && isCredentialBlob(callbackUrl)))
+                )}
                 onCallbackUrlChange={setCallbackUrl}
                 onSubmit={handleManualSubmit}
                 onClose={handleClose}

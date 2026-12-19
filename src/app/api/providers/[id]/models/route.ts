@@ -33,7 +33,7 @@ import { mergeModelsWithCustomPrecedence } from "@/lib/providers/modelMetadataPr
 import { addModelsSuffix } from "@/lib/providers/validation/urlHelpers";
 import { getCachedProviderConnectionById } from "@/lib/db/readCache";
 import { resolveProxyForProvider } from "@/lib/db/proxies";
-import { resolveProxyForConnection } from "@/lib/db/settings";
+import { resolveAssignedConnectionProxy, resolveProxyForConnection } from "@/lib/db/settings";
 import {
   SAFE_OUTBOUND_FETCH_PRESETS,
   SafeOutboundFetchError,
@@ -55,6 +55,8 @@ import {
 import { getStaticQoderModels } from "@omniroute/open-sse/services/qoderCli.ts";
 import { getCodexDiscoveryMode } from "@/shared/services/codexDiscoveryPolicy";
 import { deriveConfigFromRegistryModelsUrl } from "./discoveryConfig";
+import { isStencilProvider } from "@omniroute/open-sse/config/providers/registry/stencil/index.ts";
+import { checkAndRefreshToken } from "@/sse/services/tokenRefresh";
 import {
   buildDotHooshConnectionModelsResponse,
   buildDotHooshPublicModelsResponse,
@@ -304,8 +306,9 @@ export async function GET(
     const isDotHoosh = provider === "dothoosh";
     if (provider === "chatgpt") return buildChatGptModelsResponse(connection, excludeHidden);
 
-    // Resolve proxy for this provider (provider-level → global → direct)
-    const proxy = await resolveProxyForProvider(provider);
+    // Stencil resolves account egress only for live discovery, after the cache checks.
+    const isStencil = isStencilProvider(provider);
+    const proxy = isStencil ? null : await resolveProxyForProvider(provider);
 
     // #6247 — user-added custom models live in key_value namespace
     // `customModels`. Merge them with explicit custom metadata taking precedence
@@ -2600,8 +2603,29 @@ export async function GET(
     const cachedOrDisabledResponse = maybeReturnCachedDiscovery() || maybeReturnAutoFetchDisabled();
     if (cachedOrDisabledResponse) return cachedOrDisabledResponse;
 
-    // Get auth token
-    const token = accessToken || apiKey;
+    // Refresh only for a live request. The inference refresh path serializes and
+    // persists rotated credentials under the same connection lock.
+    let token = accessToken || apiKey;
+    if (isStencil && connection.authType === "oauth") {
+      try {
+        const refreshed = await checkAndRefreshToken(provider, {
+          connectionId,
+          accessToken,
+          refreshToken: connection.refreshToken,
+          expiresAt: connection.expiresAt ?? connection.tokenExpiresAt,
+        });
+        token = refreshed.accessToken;
+      } catch (error) {
+        // Never proceed with the old token after a connection proxy refusal.
+        const fallback = buildDiscoveryFallbackResponse({
+          cacheWarning: "OAuth token refresh failed — using cached catalog",
+          localWarning: "OAuth token refresh failed — using local catalog",
+          failure: toDiscoveryFailure(error),
+        });
+        if (fallback) return fallback;
+        throw error;
+      }
+    }
     if (!token) {
       const fallback = buildDiscoveryFallbackResponse({
         cacheWarning: "No token configured — using cached catalog",
@@ -2734,7 +2758,7 @@ export async function GET(
         response = await safeOutboundFetch(pageUrl, {
           ...SAFE_OUTBOUND_FETCH_PRESETS.modelsPagination,
           guard: getProviderOutboundGuard(),
-          proxyConfig: proxy,
+          proxyConfig: isStencil ? await resolveAssignedConnectionProxy(connectionId) : proxy,
           // Ollama Cloud /v1/models returns 301 redirects (#1381)
           ...(provider === "ollama-cloud" ? { allowRedirect: true } : {}),
           ...fetchOptions,

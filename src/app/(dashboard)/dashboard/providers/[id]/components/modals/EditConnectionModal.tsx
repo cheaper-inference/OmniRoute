@@ -18,6 +18,7 @@ import {
   Notice,
 } from "@/shared/components";
 import { CHATGPT_WEB_CODEX_CONNECTOR_NAME } from "@/shared/constants/chatgptWebCodex";
+import { isStencilProvider } from "@omniroute/open-sse/config/providers/registry/stencil/index.ts";
 import {
   isOpenAICompatibleProvider,
   isAnthropicCompatibleProvider,
@@ -1581,13 +1582,15 @@ export default function EditConnectionModal({
                 }}
               />
             )}
-            <Input
-              label={t("validationModelIdLabel")}
-              placeholder={t("validationModelIdPlaceholder")}
-              value={formData.validationModelId}
-              onChange={(e) => setFormData({ ...formData, validationModelId: e.target.value })}
-              hint={t("validationModelIdHint")}
-            />
+            {!isStencilProvider(provider) && (
+              <Input
+                label={t("validationModelIdLabel")}
+                placeholder={t("validationModelIdPlaceholder")}
+                value={formData.validationModelId}
+                onChange={(e) => setFormData({ ...formData, validationModelId: e.target.value })}
+                hint={t("validationModelIdHint")}
+              />
+            )}
           </>
         )}
         {/* #6147 — opt-in "Advanced → override base URL" for eligible built-ins */}

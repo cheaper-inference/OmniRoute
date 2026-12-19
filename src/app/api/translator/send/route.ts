@@ -44,7 +44,7 @@ export async function POST(request) {
     const { provider, body, sourceFormat: declaredSourceFormat } = validation.data;
 
     const sourceFormat = declaredSourceFormat ?? detectFormat(body);
-    let targetFormat = getTargetFormat(provider);
+    let targetFormat = getTargetFormat(provider, null, body.model);
 
     // Get provider credentials from database
     const connections = await getProviderConnections({ provider });
@@ -85,7 +85,7 @@ export async function POST(request) {
       projectId: connection.projectId,
       providerSpecificData: connection.providerSpecificData,
     };
-    targetFormat = getTargetFormat(provider, connection.providerSpecificData);
+    targetFormat = getTargetFormat(provider, connection.providerSpecificData, body.model);
 
     // Build URL and headers using provider service
     const url = buildProviderUrl(provider, body.model || "test-model", true, {

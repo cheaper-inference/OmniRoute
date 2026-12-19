@@ -26,6 +26,8 @@ test("isFlatRateProvider: dedicated subscription / coding-plan providers are fla
     "claude",
     "cc",
     "opencode-go",
+    "stencil",
+    "omp-pass",
   ]) {
     assert.equal(isFlatRateProvider(id), true, `${id} should be flat-rate`);
   }

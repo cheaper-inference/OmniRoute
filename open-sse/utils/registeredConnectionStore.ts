@@ -6,8 +6,21 @@ import type { CodexFenceStore } from "../services/codexAccount/fenceTypes.ts";
 
 const CONNECTION_STORE_KEY = Symbol.for("omniroute.providerConnectionStore");
 
+export type PendingStencilRotation = {
+  connectionId: string;
+  version: string;
+  accessToken: string;
+  refreshToken: string;
+  expiresAt: string;
+};
+
 export type RegisteredConnectionStore = {
   codexFences?: CodexFenceStore;
+  stencilRecovery?: {
+    save(grant: PendingStencilRotation): void;
+    load(id: string): PendingStencilRotation | undefined;
+    clear(id: string, version?: string): void;
+  };
   getProviderConnectionById: (id: string) => Promise<unknown>;
   mergeConnectionProviderSpecificData: (
     id: string,

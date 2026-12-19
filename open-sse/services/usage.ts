@@ -67,6 +67,7 @@ import { getGitHubUsage, formatGitHubQuotaSnapshot, inferGitHubPlanName } from "
 import { getCrofUsage } from "./usage/crof.ts";
 import { getMistralUsage, readMistralVibeBilling } from "./usage/mistral.ts";
 import { getClinepassUsage } from "./usage/clinepass.ts";
+import { getStencilUsage } from "./usage/stencil.ts";
 import { getNanoGptUsage } from "./usage/nanogpt.ts";
 import { getNanUsage } from "./usage/nan.ts";
 import { getApmixUsage } from "./usage/apmix.ts";
@@ -261,6 +262,13 @@ export async function getUsageForProvider(
     case "clinepass":
       // Dual-auth: OAuth WorkOS token in `accessToken`, or a BYOK key in `apiKey`.
       return await getClinepassUsage(accessToken, apiKey);
+    case "stencil":
+    case "omp-pass":
+      if (connection.authType === "oauth") return getStencilUsage(accessToken);
+      if (connection.authType === "apikey" || connection.authType === "api_key") {
+        return getStencilUsage(apiKey);
+      }
+      return getStencilUsage(apiKey || accessToken);
     case "bailian-coding-plan":
       return await getBailianCodingPlanUsage(id || "", apiKey || "", providerSpecificData);
     case "qwen-cloud-token-plan":

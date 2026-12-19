@@ -222,21 +222,29 @@ const EMBEDDED_DEFAULTS = {
   // InfCode (Token Infinity) — public OAuth client id (PKCE browser flow, no
   // secret). Verified from the official Tokfinity.infcode VSIX extension.
   infcode_id: [6, 3, 8, 10, 29, 11, 16],
+  // Stencil Cloud's native public PKCE client; no client secret.
+  stencil_id: [0, 0, 30],
 } as const;
 
 export type EmbeddedDefaultKey = keyof typeof EMBEDDED_DEFAULTS;
 
 /**
  * Resolve a public credential with `process.env` override priority:
- *   1. `process.env[envName]` if set and non-empty (raw or masked, both work)
+ *   1. `process.env[envName]` if set and non-empty
  *   2. embedded default for `key`
+ *
+ * Use raw mode for opaque IDs that can look like masked base64. In this mode
+ * only an explicit `masked:` prefix opts into decoding.
  */
-export function resolvePublicCred(key: EmbeddedDefaultKey, envName?: string): string {
-  if (envName) {
-    const fromEnv = process.env[envName];
-    if (fromEnv && fromEnv.trim()) return decodePublicCred(fromEnv.trim());
-  }
-  return decodePublicCredBytes(EMBEDDED_DEFAULTS[key]);
+export function resolvePublicCred(
+  key: EmbeddedDefaultKey,
+  envName?: string,
+  mode: "auto" | "raw" = "auto"
+): string {
+  const value = envName && process.env[envName]?.trim();
+  if (!value) return decodePublicCredBytes(EMBEDDED_DEFAULTS[key]);
+  if (mode === "auto") return decodePublicCred(value);
+  return value.startsWith("masked:") ? decodePublicCred(value.slice("masked:".length)) : value;
 }
 
 /**
