@@ -7,6 +7,7 @@ import {
   validateSharedPersistentInvariants,
   CODEX_APP_SERVER_MIN_PERSISTENT_VERSION,
 } from "./codex/persistentMode.ts";
+import { neutraliseHarmonyTokensInBody } from "../utils/harmonyTokens.ts";
 import { isResponsesTerminalLine, RESPONSES_TERMINAL_EVENT_TYPES } from "./opencodeMuseSpark.ts";
 import { newestChromeProfile } from "../utils/browserProfiles.ts";
 import { getApiKeyCodexServiceTier } from "../../src/lib/providers/codexApiKeyServiceMode";
@@ -1321,6 +1322,10 @@ export class CodexExecutor extends BaseExecutor {
     const requestSessionId = this.getClientRequestSessionId(credentials, clientHeaders, body);
     if (requestSessionId) {
       headers["session_id"] = requestSessionId;
+      // The ChatGPT backend routes its prompt cache on the dashed `session-id` (codex-rs
+      // codex-api headers.rs); without convergence only the underscore spelling went out.
+      // Same value, never the workspace id. Native and converged identity below still win.
+      headers["session-id"] = requestSessionId;
     }
     applyCodexOriginalIdentityHeaders(headers, originalIdentityHeaders);
     applyCodexClientIdentityHeaders(headers, clientIdentity);
@@ -1546,8 +1551,9 @@ export class CodexExecutor extends BaseExecutor {
 
     // Store: regular Codex Responses rejects store=true with
     // "Store must be set to false", while /responses/compact rejects the
-    // store field entirely. Default regular requests to false unless the
-    // provider explicitly opts in (e.g. API-key accounts that support persistence).
+    // store field entirely. Native Codex OAuth accounts always get
+    // store=false; the opt-in is only meaningful for API-key Codex accounts
+    // that support persistence.
     // Ref: sub2api openai_codex_transform.go line 75-80
     const explicitStoreSetting =
       credentials?.providerSpecificData &&
@@ -1555,12 +1561,16 @@ export class CodexExecutor extends BaseExecutor {
       !Array.isArray(credentials.providerSpecificData)
         ? credentials.providerSpecificData.openaiStoreEnabled
         : undefined;
+    const oauthCodexCredentials = Boolean(credentials?.accessToken);
+    const canUseStoreOptIn = Boolean(credentials?.apiKey) && !oauthCodexCredentials;
     if (isCompactRequest) {
       delete body.store;
-    } else if (explicitStoreSetting === true) {
+    } else if (explicitStoreSetting === true && canUseStoreOptIn) {
       body.store = true;
     } else {
-      // backend rejects store=true ("Store must be set to false"), so default to false.
+      // The native Codex backend rejects store=true ("Store must be set to
+      // false"); an OAuth connection can carry a persisted opt-in from an
+      // imported or previously-edited profile, so ignore it here.
       body.store = false;
     }
 
@@ -1645,6 +1655,7 @@ export class CodexExecutor extends BaseExecutor {
 
     const imageFiltered = replaceUnsupportedImages(body, "codex");
     if (imageFiltered !== body) body.input = imageFiltered.input;
+    neutraliseHarmonyTokensInBody(body);
 
     if (nativeCodexPassthrough) {
       return body;

@@ -48,6 +48,7 @@ import {
 } from "../services/openrouterFreeWindow.ts";
 import { gateOutboundRequest } from "../services/wafRateLimit.ts";
 import { readErrorBodyText } from "../utils/error.ts";
+import { redactUrlQuerySecrets } from "../utils/errorSanitization.ts";
 import {
   createClientAbortError,
   isClientAbortError,
@@ -85,6 +86,7 @@ import {
 } from "../services/tokenRefresh.ts";
 import type { ProviderRequestDefaults } from "../services/providerRequestDefaults.ts";
 import { signRequestBody } from "../services/claudeCodeCCH.ts";
+import { repairUnpairedSurrogates } from "../utils/repairUnpairedSurrogates.ts";
 import { normalizeCacheControlTtl } from "../services/claudeCodeConstraints.ts";
 import {
   appendAnthropicBetaHeader,
@@ -973,6 +975,9 @@ export class BaseExecutor {
         activeCredentials
       );
       const url = this.buildUrlForBody(model, body, stream, urlIndex, requestCredentials);
+      // Log lines and diagnostics print this one: a credential in the query (a Vertex Express
+      // ?key=, a signed URL) is redacted, while the request itself still goes to `url`.
+      const logUrl = redactUrlQuerySecrets(url);
       const headers = this.buildHeaders(
         requestCredentials,
         stream,
@@ -1107,7 +1112,7 @@ export class BaseExecutor {
           if (timeoutController) {
             timeoutId = setTimeout(() => {
               const timeoutError = new Error(
-                `Fetch timeout after ${fetchStartTimeoutMs}ms on ${requestUrl}`
+                `Fetch timeout after ${fetchStartTimeoutMs}ms on ${redactUrlQuerySecrets(requestUrl)}`
               );
               timeoutError.name = "TimeoutError";
               timeoutController.abort(timeoutError);
@@ -1555,7 +1560,7 @@ export class BaseExecutor {
             // Some providers (Mistral #3396, official Claude OAuth) reject a
             // trailing text-only assistant turn with 400. Strip here so combo
             // failover does not burn the next account on the same body.
-            tb.messages = stripTrailingAssistantForProvider(stripped, this.provider);
+            tb.messages = stripTrailingAssistantForProvider(stripped, this.provider, model);
             // Anthropic reads an assistant-last turn as a prefill and 400s on trailing whitespace.
             // Select by the outbound format: generic anthropic-compatible-* relays send it too.
             if (
@@ -1628,6 +1633,14 @@ export class BaseExecutor {
         if (sanitizeAnthropicApiKeyIdentity) stripClaudeCodeSystemIdentity(transformedBody);
         stripInternalBodyFields(transformedBody);
         const azureTokenLimitAttempt = azureTokenLimit?.prepare(url, transformedBody);
+
+        // JSON.stringify writes a lone surrogate as `\ud800`. Anthropic serde_json
+        // answers 400 "unexpected end of hex escape" and the turn stops. Repair in
+        // place so the fingerprint path, the plain stringify, and a retry of this
+        // same object all send U+FFFD. A paired emoji stays.
+        if (this.provider === "claude" || usesClaudeCodeProtocol) {
+          repairUnpairedSurrogates(transformedBody);
+        }
 
         const shouldFingerprint =
           isCliCompatEnabled(fingerprintProvider) ||
@@ -1731,7 +1744,7 @@ export class BaseExecutor {
 
         // WAF burst guard for agentrouter.org's content filter — see wafRateLimit.ts.
         if (this.provider === "agentrouter") {
-          await gateOutboundRequest(`agentrouter:${url}`);
+          await gateOutboundRequest(`agentrouter:${logUrl}`);
         }
 
         let response = await fetchWithStartTimeout(url, fetchOptions);
@@ -1768,7 +1781,7 @@ export class BaseExecutor {
             }
             log?.debug?.(
               "CONTEXT_EDITING",
-              `Upstream 400 rejected context_management on ${url} — retrying without it`
+              `Upstream 400 rejected context_management on ${logUrl} — retrying without it`
             );
             response = await fetchWithStartTimeout(url, { ...fetchOptions, body: retryBody });
           }
@@ -1804,7 +1817,7 @@ export class BaseExecutor {
               }
               log?.info?.(
                 "THINKING_BUDGET",
-                `Upstream 400 rejected thinking_budget on ${url} — clamped to ${upstreamMax} and retrying (learned for ${this.provider}/${model})`
+                `Upstream 400 rejected thinking_budget on ${logUrl} — clamped to ${upstreamMax} and retrying (learned for ${this.provider}/${model})`
               );
               response = await fetchWithStartTimeout(url, { ...fetchOptions, body: retryBody });
             }
@@ -1965,8 +1978,10 @@ export class BaseExecutor {
             );
             log?.debug?.(
               "WAF_RETRY",
-              `400 content-blocked intra-retry ${wafAttempt}/${BaseExecutor.WAF_RETRY_CONFIG.maxAttempts} on ${url} — waiting ${wafBackoff}ms`
+              `400 content-blocked intra-retry ${wafAttempt}/${BaseExecutor.WAF_RETRY_CONFIG.maxAttempts} on ${logUrl} — waiting ${wafBackoff}ms`
             );
+            // Release the discarded body in parallel with the backoff, as the 429 retry does.
+            void response.body?.cancel().catch(() => undefined);
             await waitForRetry(wafBackoff, signal);
             urlIndex--; // re-run this urlIndex on the next loop iteration
             continue;
@@ -1996,7 +2011,7 @@ export class BaseExecutor {
               : BaseExecutor.jitterRetryDelayMs(BaseExecutor.RETRY_CONFIG.delayMs);
           log?.debug?.(
             "RETRY",
-            `429 intra-retry ${attempt}/${BaseExecutor.RETRY_CONFIG.maxAttempts} on ${url} — waiting ${waitMs}ms${hintMs !== null ? " (upstream hint)" : ""}`
+            `429 intra-retry ${attempt}/${BaseExecutor.RETRY_CONFIG.maxAttempts} on ${logUrl} — waiting ${waitMs}ms${hintMs !== null ? " (upstream hint)" : ""}`
           );
           // Cancelling the discarded body can take time, so start cleanup in parallel with backoff.
           void response.body?.cancel().catch(() => undefined);
@@ -2007,11 +2022,11 @@ export class BaseExecutor {
 
         // T07: Handle 401 authentication errors — log and continue to fallback
         if (response.status === 401 && credentials.connectionId && credentials.apiKey) {
-          log?.warn?.("AUTH", `401 on ${url} - API key may be invalid`);
+          log?.warn?.("AUTH", `401 on ${logUrl} - API key may be invalid`);
         }
 
         if (!skipUpstreamRetry && this.shouldRetry(response.status, urlIndex)) {
-          log?.debug?.("RETRY", `${response.status} on ${url}, trying fallback ${urlIndex + 1}`);
+          log?.debug?.("RETRY", `${response.status} on ${logUrl}, trying fallback ${urlIndex + 1}`);
           lastStatus = response.status;
           continue;
         }
@@ -2056,11 +2071,11 @@ export class BaseExecutor {
         }
         const err = error instanceof Error ? error : new Error(String(error));
         if (err.name === "TimeoutError") {
-          log?.warn?.("TIMEOUT", `Fetch timeout after ${fetchStartTimeoutMs}ms on ${url}`);
+          log?.warn?.("TIMEOUT", `Fetch timeout after ${fetchStartTimeoutMs}ms on ${logUrl}`);
         }
         lastError = err;
         if (!skipUpstreamRetry && urlIndex + 1 < fallbackCount) {
-          log?.debug?.("RETRY", `Error on ${url}, trying fallback ${urlIndex + 1}`);
+          log?.debug?.("RETRY", `Error on ${logUrl}, trying fallback ${urlIndex + 1}`);
           continue;
         }
         throw err;

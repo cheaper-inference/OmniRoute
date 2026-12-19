@@ -2,10 +2,12 @@
  * Usage archival must not materialize the whole expired backlog at once.
  *
  * rollupUsageHistoryBeforeDate reads every token-shape group before the cutoff
- * with one all() call, prices each group, and only then reduces to daily rows.
- * With a big backlog (a long outage, or a retention cut) that is one huge array
- * and one huge Promise.all. cleanupUsageHistory now archives and deletes one
- * UTC day per pass, so no group query returns more than one day of groups.
+ * with one all() call, so a big backlog (a long outage, or a retention cut) in
+ * one pass is one huge array. cleanupUsageHistory archives and deletes one UTC
+ * day per pass, through archiveAndDeleteUsageHistoryBefore, so no group query
+ * returns more than one day of groups. The rollup prices each day's groups in
+ * bounded chunks (see usage-rollup-chunked-pricing.test.ts); one day's groups
+ * are still read in a single pass.
  */
 
 import test from "node:test";

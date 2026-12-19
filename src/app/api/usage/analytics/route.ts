@@ -18,6 +18,7 @@ import {
   buildPresetUnifiedSource,
   getUsageSummary,
   getDailyUsage,
+  dailyUsageFromCostRows,
   getDailyCostRows,
   getHeatmapRows,
   getProviderUsageRows,
@@ -26,7 +27,9 @@ import {
   getApiKeyUsageRows,
   getApiKeyTotalsRows,
   getApiKeyMetadataRows,
+  weeklyPatternFromDailyUsage,
   getWeeklyPatternRows,
+  providerDailyUsageFromCostRows,
   getPresetCostModelRows,
 } from "@/lib/db/usageAnalytics";
 import { getFallbackStats, getErrorTypeBreakdown } from "@/lib/db/callLogStats";
@@ -39,6 +42,7 @@ import {
   computeUsageRowCost,
   computeUsageRowStandardCost,
   computeUsageSavingsTokens,
+  splitUsageRowCost,
   type PricingResolutionContext,
 } from "@/lib/usage/analyticsPricing";
 import { getCachedInputAnalytics } from "@/lib/db/cachedInputAnalytics";
@@ -224,10 +228,11 @@ async function computeAnalyticsResponse(
       unknown
     >;
 
-    const dailyRows = getDailyUsage(unifiedSource, unifiedParams, timeZone);
     // One grouped scan at day x provider x model x service tier feeds the daily cost, model,
     // provider cost and service-tier views below. Each used to run the same scan on its own.
     const dailyCostRows = getDailyCostRows(unifiedSource, unifiedParams, timeZone);
+    const dailyRows =
+      dailyUsageFromCostRows(dailyCostRows) ?? getDailyUsage(unifiedSource, unifiedParams, timeZone);
 
     const today = dateKeyInTimeZone(new Date(), timeZone);
     const heatmapStart = fromDisplayDateTime(`${shiftDateKey(today, -364)}T00:00:00.000`, timeZone);
@@ -285,7 +290,9 @@ async function computeAnalyticsResponse(
       apiKeyMetadata.set(groupKey, existing);
     }
 
-    const weeklyRows = getWeeklyPatternRows(unifiedSource, unifiedParams, timeZone);
+    const weeklyRows =
+      weeklyPatternFromDailyUsage(dailyRows) ??
+      getWeeklyPatternRows(unifiedSource, unifiedParams, timeZone);
 
     const fallbackRow = getFallbackStats(whereClause, params) as unknown as Record<string, unknown>;
     const errorBreakdown = getErrorTypeBreakdown(whereClause, params);
@@ -324,6 +331,9 @@ async function computeAnalyticsResponse(
           : 0,
       avgLatencyMs: Math.round(Number(summaryRow?.avgLatencyMs || 0)),
       totalCost: 0,
+      costReported: 0,
+      costEstimated: 0,
+      costUnknown: 0,
       firstRequest: summaryRow?.firstRequest || "",
       lastRequest: summaryRow?.lastRequest || "",
       fallbackCount: Number(fallbackRow?.fallbacks || 0),
@@ -362,12 +372,17 @@ async function computeAnalyticsResponse(
     const allModels = new Set<string>();
 
     const dailyCostByDate = new Map<string, number>();
+    let costReportedTotal = 0;
+    let costEstimatedTotal = 0;
+    let costUnknownTotal = 0;
     for (const row of dailyCostRows) {
       const date = toStringValue(row.date);
       if (!date) continue;
 
-      // Calculate costs
-      const cost = computeUsageRowCost(
+      // Calculate costs, keeping the provider-reported, catalog-priced and
+      // unknown-provenance (archived rollup) parts apart so the summary can say
+      // how much of the figure is a bill.
+      const split = splitUsageRowCost(
         row,
         pricingByProvider,
         PROVIDER_ID_TO_ALIAS,
@@ -376,7 +391,10 @@ async function computeAnalyticsResponse(
         !includeFlatRateEstimates,
         pricingContext
       );
-      dailyCostByDate.set(date, (dailyCostByDate.get(date) || 0) + cost);
+      costReportedTotal += split.reported;
+      costEstimatedTotal += split.estimated;
+      costUnknownTotal += split.unknown;
+      dailyCostByDate.set(date, (dailyCostByDate.get(date) || 0) + split.total);
 
       // Group tokens by model for the day
       const model = normalizeModelName(row.model as string);
@@ -480,6 +498,9 @@ async function computeAnalyticsResponse(
 
     const totalCost = Array.from(dailyCostByDate.values()).reduce((sum, cost) => sum + cost, 0);
     summary.totalCost = roundCost(totalCost);
+    summary.costReported = roundCost(costReportedTotal);
+    summary.costEstimated = roundCost(costEstimatedTotal);
+    summary.costUnknown = roundCost(costUnknownTotal);
 
     const providerCostByProvider = new Map<string, number>();
     for (const row of providerCostRows) {
@@ -675,6 +696,10 @@ async function computeAnalyticsResponse(
       range,
       hasUtcRollups: timeZone !== "UTC" && dailyCostRows.some((row) => row.isAggregated === 1),
       includesFlatRateEstimates: includeFlatRateEstimates,
+      ...(searchParams.get("includeProviderDailyUsage") === "true" &&
+      !apiKeyWhere && !startDate && !endDate
+        ? { providerDailyUsage: providerDailyUsageFromCostRows(dailyCostRows) ?? undefined }
+        : {}),
     } as any;
 
     if (presetsParam) {

@@ -6,10 +6,12 @@ import {
   createStableGeminiCallIdFactory,
 } from "../helpers/geminiToolCallIds.ts";
 import { geminiFunctionParameters } from "../helpers/geminiFunctionParameters.ts";
+import { geminiTurnRole } from "./gemini-to-openai.ts";
 import { SCHEMA_SIZE_LIMIT_FIELDS } from "../helpers/schemaCoercion.ts";
 import { coerceContainsCount as coerceNonNegativeIntegerString } from "../helpers/schemaValueShapes.ts";
 import { fixToolPairs } from "../../services/contextManager.ts";
 import { normalizeEffort } from "@/shared/reasoning/effortStandardization";
+import { effortFromGeminiThinkingBudget } from "../helpers/geminiThinkingEffort.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -65,16 +67,8 @@ export function antigravityToOpenAIRequest(model, body, stream) {
 
     // Thinking config → reasoning_effort (skipped when an explicit override is present).
     if (effortOverride === undefined && config.thinkingConfig) {
-      const budget = config.thinkingConfig.thinkingBudget || 0;
-      if (budget > 0) {
-        if (budget <= 2048) {
-          result.reasoning_effort = "low";
-        } else if (budget <= 16384) {
-          result.reasoning_effort = "medium";
-        } else {
-          result.reasoning_effort = "high";
-        }
-      }
+      const effort = effortFromGeminiThinkingBudget(config.thinkingConfig.thinkingBudget || 0);
+      if (effort) result.reasoning_effort = effort;
     }
   }
 
@@ -303,8 +297,7 @@ function preserveRequired(obj: unknown): void {
 // Convert Antigravity content to OpenAI message
 // Handles: text, thought, thoughtSignature, functionCall, functionResponse, inlineData
 function convertContent(content, toolCallIds) {
-  const role =
-    content.role === "model" ? "assistant" : content.role === "user" ? "user" : content.role;
+  const role = geminiTurnRole(content);
 
   if (!content.parts || !Array.isArray(content.parts)) {
     return null;
@@ -376,7 +369,8 @@ function convertContent(content, toolCallIds) {
   // nothing is dropped (previously only the tool messages survived).
   if (toolResults.length > 0) {
     if (toolCalls.length > 0 || textParts.length > 0 || reasoningContent) {
-      const assistantMsg: JsonRecord = { role: "assistant" };
+      // A user turn can carry a tool result plus a follow-up: keep that follow-up a user message.
+      const assistantMsg: JsonRecord = { role: role === "user" ? "user" : "assistant" };
       if (textParts.length > 0) {
         assistantMsg.content =
           textParts.length === 1 && textParts[0].type === "text" ? textParts[0].text : textParts;
@@ -384,7 +378,7 @@ function convertContent(content, toolCallIds) {
       if (reasoningContent) {
         assistantMsg.reasoning_content = reasoningContent;
       }
-      if (toolCalls.length > 0) {
+      if (toolCalls.length > 0 && assistantMsg.role === "assistant") {
         assistantMsg.tool_calls = toolCalls;
       }
       return [...toolResults, assistantMsg];
