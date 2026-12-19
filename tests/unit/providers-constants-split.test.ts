@@ -105,7 +105,8 @@ const P = await import("../../src/shared/constants/providers.ts");
 // The prov3 train adds ModAPI (#22970), WaveSpeedAI (#20994), TrustedRouter (#21364),
 // AIGROW (#20851), Dagon Inference (#21602), FlexAI (#22595) and bf16.ai (#22523) (389 → 396).
 // Logfare shut down 2026-12-17 and is removed entirely (396 → 395).
-const APIKEY_PROVIDER_COUNT = 395;
+// fastrun adds its own apikey/fastrun.ts (395 → 396).
+const APIKEY_PROVIDER_COUNT = 396;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -145,6 +146,7 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
     ["empiriolabs", "APIKEY_PROVIDERS_EMPIRIOLABS"],
     ["trustedrouter", "APIKEY_PROVIDERS_TRUSTEDROUTER"],
     ["flexai", "APIKEY_PROVIDERS_FLEXAI"],
+    ["fastrun", "APIKEY_PROVIDERS_FASTRUN"],
     ["frontier-labs", "APIKEY_PROVIDERS_FRONTIER"],
     ["inference-hosts", "APIKEY_PROVIDERS_INFERENCE"],
     ["enterprise-cloud", "APIKEY_PROVIDERS_ENTERPRISE"],
