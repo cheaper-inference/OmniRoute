@@ -4,28 +4,24 @@
 
 ---
 
-> **Vir resnice:** `open-sse/utils/publicCreds.ts`
-> **Testi:** `tests/unit/publicCreds.test.ts`
-> **Zadnja posodobitev:** 2026-08-07 — v3.8.50
-> **Ciljna skupina:** Inženirji, ki integrirajo ponudnike, katerih javni CLI-ji vključujejo javne OAuth client_id / client_secret / ključe Firebase Web API.
-> **Stanje:** **OBVEZNO** za vso novo kodo, ki vgrajuje identifikatorje zunanjih ponudnikov.
+> **Vir resnice:** `open-sse/utils/publicCreds.ts`** Testi:** `tests/unit/publicCreds.test.ts`** Občinstvo:** Inženirji integrirajo ponudnike, ki pošiljajo javne ključe API OAuth client_id / client_secret / Firebase Web v svoj javni CLIs.** status:****MANDATORY** za vso novo kodo, ki vdela identifikatorje navzgor.
 
 ## Zakaj to obstaja
 
-- [OAuth 2.0 za izvorne aplikacije (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret za nameščene aplikacije so javni; dejansko varnost zagotavlja PKCE.
-- [Ključi Firebase API](https://firebase.google.com/docs/projects/api-keys) — Identifikatorji spletnih odjemalcev so po zasnovi javni.
+- [OAuth 2.0 za izvorne aplikacije (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret za nameščene aplikacije sta javna; PKCE zagotavlja dejansko varnost.
+- [Firebase ključi API](https://firebase.google.com/docs/projects/api-keys) — Identifikatorji spletnega odjemalca so po zasnovi javni.
 
-OmniRoute mora vgraditi te vrednosti, da uporabniki, ki ne konfigurirajo datoteke `.env`, še vedno dobijo delujoč potek OAuth brez dodatne konfiguracije. Brez vgrajene nadomestne vrednosti ponudnika Gemini / Antigravity prenehata delovati za vse uporabnike, ki sledijo postopku »samo kloniraj in zaženi«.
+OmniRoute mora vdelati te vrednosti, tako da uporabniki, ki ne konfigurirajo `.env` še vedno prejmejo delujoč tok OAuth. Brez vdelane nadomestne možnosti ponudniki Gemini / Antigravity prenehajo delovati za vse uporabnike, ki sledijo poti »samo kloniraj in zaženi«.
 
-Vendar pa dobesedne vrednosti, kot so `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com`, zaznajo **GitHub Secret Scanning**, **Semgrep** in podobni pregledovalniki vzorcev. Vsaka izdaja povzroči nepregleden tok lažno pozitivnih opozoril, zaščita pri potiskanju blokira veljavne spremembe, skrbniki pa prenehajo zaupati toku opozoril.
+Vendar se dobesedne vrednosti, kot so `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` ujemajo z** skrivno skeniranje GitHub** ,** Semgrep** , in podobni čitalniki vzorcev. Vsaka izdaja postane hrupni tok lažnih pozitivnih rezultatov, potisna zaščita blokira zakonite potrditve in operaterji prenehajo zaupati viru opozoril.
 
-Pomožna funkcionalnost `open-sse/utils/publicCreds.ts` hkrati rešuje obe omejitvi:
+Pomočnik `open-sse/utils/publicCreds.ts` reši obe omejitvi hkrati:
 
-- Vgradi javni identifikator kot **zaporedje bajtov, maskirano z XOR** (v izvorni kodi ni vzorca, ki bi ga pregledovalnik lahko zaznal).
-- Med izvajanjem ga dekodira prek `decodePublicCred` / `resolvePublicCred`.
-- Zazna neobdelane vrednosti, ki že sledijo znanim predponam (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`), in jih posreduje nespremenjene, zato obstoječe `.env` uporabnikov z neobdelanimi vrednostmi še naprej delujejo **brez kakršne koli migracije**.
+- Vdela javni identifikator kot a** XOR-maskirano zaporedje bajtov** (v izvoru ni vzorca optičnega bralnika).
+- Dekodira med izvajanjem prek `decodePublicCred` / `resolvePublicCred`.
+- Zazna neobdelane vrednosti, ki že sledijo dobro znanim predponam (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) in jih posreduje nespremenjene, tako da uporabniki z neobdelanimi vrednostmi v svojem obstoječem `.env` še naprej delajo z** ničelna migracija** .
 
-To je **prikrivanje, ne šifriranje.** Vsakdo, ki prebere izvorno kodo, lahko obnovi vrednost — kar je sprejemljivo, saj je vrednost po zasnovi javna. Edini cilj je preprečiti ujemanje z regularnimi izrazi pregledovalnikov.
+To je** zakrivanje, ne šifriranje.** Vsak, ki bere vir, lahko obnovi vrednost — kar je v redu, ker je vrednost po zasnovi javna. Edini cilj je preprečiti ujemanje regularnih izrazov optičnega bralnika.
 
 ## Obvezni vzorec
 

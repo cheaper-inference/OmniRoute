@@ -4,14 +4,9 @@
 
 ---
 
-> **အခြေအနေ:** လက်ခံပြီး · **ဆက်စပ်အကြောင်းအရာ:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **သတ်မှတ်ချက်:** `domain/routing/routerBackends.ts`
-> (အမျိုးအစားသတ်မှတ်ထားသော registry — code ကို [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868) နှင့်အတူ ထည့်သွင်းမည်)
+> **အခြေအနေ-** လက်ခံသည် ·** အကြောင်းအရာ-** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** စာချုပ်-** `domain/routing/routerBackends.ts` (ရိုက်ထည့်ထားသော registry — ကုဒ်သည် [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ဖြင့် ရောက်သွားသည်)
 
-ဤ ADR သည် `ts` (native), `bifrost`, `cliproxy`, `9router` နှင့်
-VibeProxy-compatible engine များ အချင်းချင်း မည်သို့ဆက်နွှယ်သည်ကို အတိအကျ သတ်မှတ်ပေးထားသဖြင့် contributor များသည် ဗိသုကာအရ သီးခြားဖြစ်သော အရာနှစ်ခုကို
-ရောထွေးမယူတော့ပါ။ ၎င်းသည် router-backend-registry လုပ်ငန်းမှ စတင်မိတ်ဆက်ခဲ့သော အမျိုးအစားသတ်မှတ်ထားသည့်
-registry ကို ထို model အတွက် တစ်ခုတည်းသော အမှန်တရားရင်းမြစ်အဖြစ် မှတ်တမ်းတင်ထားသည်။
+ဤ ADR `ts` (ဇာတိ), `bifrost`, `cliproxy`, `9router`, နှင့် VibeProxy-သဟဇာတသုံးနိုင်သောအင်ဂျင်များ တစ်ခုနှင့်တစ်ခု ဆက်စပ်နေပုံကို အမှတ်အသားပြုထားသောကြောင့် ပံ့ပိုးကူညီသူများသည် ဗိသုကာလက်ရာကွဲပြားသည့် အရာနှစ်ခုကို ပေါင်းစပ်နေခြင်းကို ရပ်လိုက်ပါ။ ၎င်းသည် router-backend-registry မှ မိတ်ဆက်ထားသော ရိုက်ထည့်ထားသော registry ကို ထိုမော်ဒယ်အတွက် အမှန်တရား၏ တစ်ခုတည်းသောအရင်းအမြစ်အဖြစ် မှတ်တမ်းတင်ထားသည်။
 
 ## အဓိကကွာခြားချက် — တစ်ခုနှင့်တစ်ခု အမှီအခိုကင်းသော ဝင်ရိုးနှစ်ခု
 
@@ -34,31 +29,21 @@ connection** ဖြစ်ပြီး အစားထိုး relay dispatch
 backend မဟုတ်ပါ။ `bifrost` မှာမူ ပြောင်းပြန်ဖြစ်ပြီး — (ယခင်က)
 `external` အဖြစ်သာ ရရှိနိုင်သော relay dispatch backend တစ်ခုဖြစ်သည်။
 
-## Registry — တစ်ခုတည်းသော အမှန်တရားရင်းမြစ်
+## မှတ်ပုံတင်ခြင်း — အမှန်တရား၏တစ်ခုတည်းသောအရင်းအမြစ်
 
-`domain/routing/routerBackends.ts` သတ်မှတ်ချက် (code ကို
-[#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868) နှင့်အတူ ထည့်သွင်းမည်) သည် engine တစ်ခုစီကို ၎င်း၏
-lifecycle, capability များ, service identity, default port, health config နှင့်
-telemetry support တို့နှင့်အတူ တစ်ကြိမ်စီ ကြေညာသတ်မှတ်သည်။ Consumer များသည် sidecar တစ်ခုချင်းစီအတွက်
-သီးခြား case များ ရေးသားမည့်အစား `getRouterBackend(id)`,
-`listRouterBackends()` နှင့် `listRouterBackendsByCapability(cap)` မှတစ်ဆင့် engine များကို ရှာဖွေသည်။
+`domain/routing/routerBackends.ts` စာချုပ် (code lands with [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) သည် ၎င်း၏ဘဝစက်ဝန်း၊ စွမ်းဆောင်ရည်များ၊ ဝန်ဆောင်မှုအထောက်အထား၊ ပုံသေပို့တ်၊ ကျန်းမာရေးပြင်ဆင်မှုနှင့် တယ်လီမီတာပံ့ပိုးမှုတို့ဖြင့် အင်ဂျင်တိုင်းကို တစ်ကြိမ်ကြေငြာသည်။ စားသုံးသူများသည် ဘေးတွဲကားတစ်ခုစီတွင် အထူးအကာစွပ်အစား `getRouterBackend(id)`၊ `listRouterBackends()` နှင့် `listRouterBackendsByCapability(cap)` မှတစ်ဆင့် အင်ဂျင်များကို ကြည့်ရှုကြသည်။
 
-| Backend     | Lifecycle    | Service (ဝင်ရိုး A) | Relay backend (ဝင်ရိုး B) | Health        | Default port |
-| ----------- | ------------ | ------------------- | ------------------------- | ------------- | ------------ |
-| `ts`        | `in-process` | —                   | `ts` (native)             | —             | —            |
-| `bifrost`   | `external`¹  | —¹                  | `bifrost` / `auto`        | `/health`     | —            |
-| `cliproxy`  | `supervised` | `cliproxy`          | — (provider)              | `/v1/models`  | 8317         |
-| `9router`   | `supervised` | `9router`           | — (provider)              | `/api/health` | 20130        |
-| `vibeproxy` | `external`   | —                   | — (provider adapter)      | `/v1/models`  | —            |
+| နောက်ခံလူ   | ဘဝဖြစ်စဥ်    | ဝန်ဆောင်မှု (ဝင်ရိုး A) | Relay backend (ဝင်ရိုး B)  | ကျန်းမာရေး    | ပုံသေ ဆိပ်ကမ်း |
+| ----------- | ------------ | ----------------------- | -------------------------- | ------------- | -------------- |
+| `ts`        | `in-process` | —                       | `ts` (ဇာတိ)                | —             | —              |
+| `bifrost`   | `external`¹  | —¹                      | `bifrost` / `auto`         | `/health`     | —              |
+| `cliproxy`  | `supervised` | `cliproxy`              | — (ပံ့ပိုးသူ)              | `/v1/models`  | 8317           |
+| `9router`   | `supervised` | `9router`               | — (ပံ့ပိုးသူ)              | `/api/health` | 20130          |
+| `vibeproxy` | `external`   | —                       | — (ဝန်ဆောင်မှုပေးသူ ဒက်တာ) | `/v1/models`  | —              |
 
-¹ Bifrost ကို `/api/services/bifrost/` မှ install/start လုပ်နိုင်သော
-`supervised` embedded service အဖြစ် အဆင့်မြှင့်တင်မှုကို
-[#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817) တွင် ခြေရာခံထားသည်။ ၎င်းကို merge မလုပ်ရသေးသရွေ့
-Bifrost ကို `external` အဖြစ်သာ ရရှိနိုင်သည် (`BIFROST_BASE_URL` မှတစ်ဆင့်သာ ချိတ်ဆက်အသုံးပြုနိုင်သည်)။
+¹ Bifrost ၏ ပရိုမိုးရှင်းကို `supervised` မြှုပ်သွင်းထားသော ဝန်ဆောင်မှု (installable/startable မှ `/api/services/bifrost/`) ကို [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) တွင် ခြေရာခံထားသည်။ ပေါင်းစည်းသည်အထိ Bifrost သည် `external` -only ( `BIFROST_BASE_URL` မှတဆင့်သာရောက်ရှိနိုင်သည်)။
 
-`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`,
-`oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) သည် caller များအား id တစ်ခုချင်းစီအလိုက် branch များကို hard-code လုပ်မည့်အစား
-engine တစ်ခု အမှန်တကယ် လုပ်ဆောင်နိုင်သည့်အရာများအလိုက် filter လုပ်နိုင်စေသည်။
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) သည် ခေါ်ဆိုသူများအား hard-coding per-id အကိုင်းအခက်များထက် အမှန်တကယ်လုပ်ဆောင်နိုင်သည်များကို စစ်ထုတ်နိုင်စေပါသည်။
 
 ## Axis A — ထည့်သွင်းထားသော ဝန်ဆောင်မှုများ (ကြီးကြပ်ထားသည့် process ဘက်ခြမ်း)
 
@@ -104,27 +89,18 @@ Error body အားလုံးကို `createErrorResponse()` ဖြင့�
 လုပ်သောကြောင့်ဖြစ်သည် (အခိုင်အမာ စည်းမျဉ်း 15 နှင့် 17)။ Public tunnel မှတစ်ဆင့် ၎င်းတို့ကို ခေါ်ဆိုပါက
 ရည်ရွယ်ထားသည့်အတိုင်း `403` ဖြစ်မည်။
 
-## Axis B — relay routing backend (dispatch ဘက်ခြမ်း)
+## Axis B — relay လမ်းကြောင်းပြခြင်း နောက်ကွယ်တွင် ( dispatch side )
 
-Relay proxy path `/api/v1/relay/chat/completions` ကသာ dispatch
-backend တစ်ခုကို ရွေးချယ်သည်။ အဓိက `/api/v1/chat/completions` မျက်နှာပြင်သည်
-`routingBackend.ts` ကို လုံးဝ အသုံးမပြုပါ။
+relay proxy လမ်းကြောင်း `/api/v1/relay/chat/completions` သာလျှင် dispatch backend ကိုရွေးချယ်သည်။ ပင်မ `/api/v1/chat/completions` မျက်နှာပြင်သည် `routingBackend.ts` ဘယ်သောအခါမှ မတိုင်ပင်ပါ။
 
-- **ရွေးချယ်မှု** (`resolveRelayRoutingBackend`): တစ်ခုတည်းသော global env toggle —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}။
-  မသတ်မှတ်ထားပါက Bifrost ကို configure လုပ်ထားပြီး enable လုပ်ထားလျှင် `auto`၊ မဟုတ်ပါက `ts` ဖြစ်သည်။
-- **အပြုအမူ:**
-  - `bifrost` (အတင်းသတ်မှတ်): Bifrost မအောင်မြင်ပါက → hard `502` ဖြစ်ပြီး fallback မရှိပါ။
-  - `auto`: Bifrost ကို စမ်းသပ်ပြီး မအောင်မြင်ပါက သို့မဟုတ် cooldown ဖြစ်နေပါက native သို့ အသံတိတ် fallback လုပ်သည်။
-  - `ts` / fallback ပြီးနောက်: native `open-sse` translator/executor pipeline။
-- **Cooldown:** `bifrostCooldown.ts` ရှိ `baseUrl` တစ်ခုချင်းစီအလိုက် failure cooldown။
+- **ရွေးချယ်မှု** (`resolveRelayRoutingBackend`) : ကမ္ဘာလုံးဆိုင်ရာ env တစ်ခုတည်းမှ — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`} မသတ်မှတ်ထားပါက၊ Bifrost ကို စီစဉ်သတ်မှတ်ထားသည့်အခါ+ ကိုဖွင့်ထားလျှင် `auto` ၊ အခြား `ts`။
+- **အပြုအမူ-**
+  - `bifrost` (အတင်းအကြပ်) - Bifrost ရှုံးနိ → hard `502`၊ နောက်ပြန်ဆုတ်ခြင်းမရှိပါ။
+  - `auto`: Bifrost စမ်းပါ၊ failure/cooldown တွင် ဇာတိသို့ တိတ်တဆိတ် ဖြတ်သန်းပါ။
+  - `ts` / post-fallback: ဇာတိ `open-sse` translator/executor ပိုက်လိုင်း။
+- **စိတ်လျော့သည်:** `bifrostCooldown.ts` တွင် per-`baseUrl` ကျရှုံးမှု cooldown ။
 
-လက်ရှိ relay အဆင့်ရှိ ရွေးချယ်မှုသည် **အားလုံး သို့မဟုတ် ဘာမျှမဟုတ်** ပုံစံဖြစ်သည် —
-`release/v3.8.43` တွင် provider တစ်ခုချင်း သို့မဟုတ် request တစ်ခုချင်းအလိုက် engine ပြောင်းလဲခြင်း မရှိသေးပါ။
-Request တစ်ခုချင်းအလိုက် gate ကို sidecar-manifest လုပ်ငန်းက ထည့်သွင်းနေသည်
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) manifest +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`)။
-၎င်းကြောင့် `auto` သည် manifest အရ အကျုံးဝင်သော provider များကိုသာ Bifrost မှတစ်ဆင့် route လုပ်နိုင်မည်။
+ရွေးချယ်မှုဖြစ်ပါသည်။** ဒီနေ့ relay အဆင့်မှာ အားလုံး-ဒါမှမဟုတ် ဘာမှမရှိဘူး။** — တွင် `release/v3.8.43` တွင် per-provider သို့မဟုတ် per-request engine swap မရှိပါ။ တစ်ခုချင်းတောင်းဆိုချက်ဂိတ်ကို ဘေးတွဲ-မန်နီးဖက်စ်အလုပ် ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`) က Bifrost မှတစ်ဆင့် ထင်ရှားသောအရည်အချင်းပြည့်မီသောဝန်ဆောင်မှုပေးသူများကိုသာ `auto` လမ်းကြောင်းသို့ လမ်းကြောင်းပေးစေပါသည်။
 
 ## Dashboard ပေါင်းစည်းမှု
 

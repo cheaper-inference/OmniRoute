@@ -11,9 +11,11 @@
  *
  * Reading (1) as (2) is not academic: probing the endpoints on 2026-07-20 showed
  * blackbox, friendliai, iflytek and sparkdesk answering 401, and
- * muse-spark-web 403, with no credential — yet all are `freeType: "keyless"`.
+ * muse-spark-web 403, with no credential — yet all were `freeType: "keyless"` then.
  * A UI section built on (1) would invite users to call providers that reject
  * them. So anything user-facing about API keys must come from here.
+ * On 2026-12-04, iflytek and sparkdesk moved from `keyless` to
+ * `recurring-uncapped` because Spark Lite requires APIPassword.
  *
  * The answer is derived from the two registries that describe real behaviour —
  * `NOAUTH_PROVIDERS` (does the connect form ask for a key?) and `RegistryEntry`
@@ -79,13 +81,7 @@ export function listNoCredentialProviders(): string[] {
  * new mistake still trips the gate.
  */
 export const NOT_TOKEN_QUANTIFIABLE_BUT_CREDENTIALED: readonly string[] = [
-  "agy", // OAuth sign-in; nothing to paste, but still an account
-  "blackbox", // probed 2026-07-20 -> 401 "No api key passed in"
-  "friendliai", // probed -> 401 "no authorization info provided"
-  "iflytek", // probed -> 401 Unauthorized
-  "liquid", // probed -> 404: endpoint moved; config needs a separate audit
   "muse-spark-web", // probed -> 403; authHeader is a session cookie, not a key
-  "sparkdesk", // probed -> 401 Unauthorized
 ];
 
 export interface KeylessConsistencyReport {

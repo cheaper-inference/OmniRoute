@@ -53,17 +53,17 @@ export function parseProxyFamily(value: unknown): ProxyFamily {
 
 ---
 
-## Por Que Motivo Existe
+## Por que razão existe
 
-Introduzida no PR [#3777](https://github.com/diegosouzapw/OmniRoute/pull/3777). Os problemas que motivaram esta funcionalidade:
+Introduzido em PR [#3777](https://github.com/cheaper-inference/OmniRoute/pull/3777). Os problemas motivadores:
 
-| Problema                                          | O que a diretiva corrige                                                                                                                                                                                                                                                                                                                                                                    |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Saída exclusiva por IPv6 com fuga para IPv4**   | Quando um anfitrião proxy tem registos A e AAAA (ou o sistema operativo dá preferência ao IPv4), o Happy Eyeballs pode estabelecer a ligação de saída através de IPv4, mesmo quando pretende um caminho exclusivo por IPv6. Fixar `ipv6` elimina essa fuga.                                                                                                                                 |
-| **Revogação por anomalia de saída partilhada**    | Os fornecedores com rotação (codex/openai) revogam tokens quando muitas contas utilizam o **mesmo** IP para saída com um volume elevado. Controlar a família de saída ajuda a manter as contas em caminhos de saída distintos e previsíveis (consulte [`src/lib/proxyEgress.ts`](../../src/lib/proxyEgress.ts) para obter os diagnósticos de IP de saída associados a esta funcionalidade). |
-| **Saída determinística para conformidade/testes** | Quando é necessário garantir que o tráfego sai através de uma família específica, `auto` não é suficiente.                                                                                                                                                                                                                                                                                  |
+| Problema                                         | O que a directiva corrige                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **IPv6-only com fuga para IPv4**                 | Quando um host proxy possui registos A e AAAA (ou o OS prefere IPv4), o Happy Eyeballs pode marcar através do IPv4 mesmo quando se pretende um caminho IPv6-only. Fixar `ipv6` remove essa fuga.                                                                                                                                                                                 |
+| **Revogação de anomalia de saída partilhada**    | Os fornecedores rotativos (codex/openai) revogam os tokens quando muitas contas saem através do** mesmo** IP em volume alto. Controlar a família de saída faz parte da manutenção das contas em caminhos de saída distintos e previsíveis (consulte [`src/lib/proxyEgress.ts`](../../src/lib/proxyEgress.ts) para obter os diagnósticos de IP de saída que correspondem a isto). |
+| **Saída determinística para compliance/testing** | Quando é necessário garantir saídas de tráfego sobre uma família específica, `auto` não é suficiente.                                                                                                                                                                                                                                                                            |
 
-A diretiva é intencionalmente definida **por proxy**, e não globalmente — proxies diferentes no seu conjunto podem ter políticas diferentes.
+A directiva é intencionalmente** por proxy** , não global — proxies diferentes na sua pool podem ter políticas diferentes.
 
 ---
 

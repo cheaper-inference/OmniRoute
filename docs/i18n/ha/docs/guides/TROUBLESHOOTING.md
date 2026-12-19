@@ -96,52 +96,47 @@ Gargadin yana fitowa ne daga tsofaffin iyakokin peer-dependency a cikin fakitin 
 
 ---
 
-## Gargadin Toshe npm install-scripts (shigarwa ta global)
+## npm-rubutun da aka toshe Gargadi (shigar duniya)
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-Lokacin gudanar da `npm install -g omniroute`, sababbin nau'ikan npm (v11+ da v12+) suna toshe rubutun lifecycle na package ta tsohuwa kuma suna nuna gargadin install-scripts:
-
-```
-npm warn install-scripts 7 packages had install scripts blocked because they are not covered by allowScripts:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### Za a iya yin watsi da wannan gargadin?
-
-**A wani ɓangare, amma ba a ba da shawarar gudanarwa ba tare da scripts ba.** OmniRoute yana da hanyoyin madadin da ke aiki ba tare da katsewa ba: idan ba za a iya loda native bindings na `better-sqlite3` daga standalone bundle ba, manhajar za ta koma amfani da wasu drivers kamar `node:sqlite` ko `sql.js` (duba [Warware SQLite Runtime](../ops/SQLITE_RUNTIME.md)). Har yanzu server zai fara aiki, amma gudanarwa a kan hanyoyin madadin WASM kamar `sql.js` tana kashe yanayin SQLite WAL (Write-Ahead Logging) kuma tana ƙara yawan amfani da memory da nauyin disk-sync.
-
-### Waɗanne scripts ne ainihin ake buƙata?
-
-Ba duk scripts da aka toshe ba ne suke da muhimmanci don gudanar da OmniRoute:
-
-- **Masu muhimmanci (`omniroute`, `better-sqlite3`):** OmniRoute yana aiki daga Next.js standalone application bundle (`dist/`). Yayin shigarwa, npm yana sauke ko compile native SQLite driver da ya dace da host a cikin babban `node_modules/better-sqlite3/`. Sannan script ɗin `postinstall` na OmniRoute (`scripts/build/postinstall.mjs`) yana tabbatarwa tare da kwafe waɗannan binaries da suka dace da host zuwa `dist/node_modules/` domin standalone server ya iya samun damar amfani da su. Idan an toshe postinstall script na `omniroute`, za a tsallake wannan matakin kwafewa.
-- **Na zaɓi/transitive (`keytar`, `@parcel/watcher`, `@swc/core`, `protobufjs`, `esbuild`):** Waɗannan mataimakan build ne, kayan aikin watcher, ko utilities na system keychain. Ba su izini yana hana gargadin build, amma ba a buƙatar su don ainihin aikin routing.
-- **Wanda aka cire (`onnxruntime-node`):** Wannan optional dependency ne don local AI embeddings kuma **ba** a buƙatarsa domin OmniRoute ya yi aiki. Postinstall script ɗinsa yana sauke kusan 300MB na kadarorin CUDA daga NuGet; kada a saka shi cikin allow-list sai dai idan kana da niyyar amfani da local ONNX acceleration a kan hardware mai goyon bayansa.
-
-### Gyaran da aka ba da shawara
-
-Don ba da izinin install scripts da ake buƙata yayin global install da kuma kawar da gargadin, yi amfani da `--allow-scripts` don OmniRoute da native dependencies nasa:
+Sabbin nau'ikan npm na iya yin gargaɗi game da katange ƙugiya masu dogaro. Shigar tare da zaɓuɓɓukan dandali da aka kunna kuma an toshe ƙugiya masu hawan rayuwa.
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-A madadin haka, don saita wannan na dindindin ga duk global installations a kan user account ɗinka:
+`better-sqlite3.serverReady` a cikin fitarwar bincike yana ba da rahoton ko uwar garken zai iya loda `better-sqlite3` daga shigarwar npm, buɗe `:memory:`, kuma ya cika tambaya. Kunshin da aka buga yana warware dogaro daga `node_modules` na mabukaci. Daurin wreq ɗin da ya dace ya zo azaman dandamali na zaɓi.
+
+### Tabbatattun takaddun shaida a cikin maɓalli na tsarin
+
+Idan kun riga kun yi amfani da maɓalli don takaddun shaidar CLI, shirya abin ɗaurin `keytar@7.9.0` da aka shigar kafin amfani da waɗannan mahallin:
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### Tabbatar da shigarwarka
-
-Bayan shigarwa, gudanar da built-in diagnostic tool don tabbatar da cewa native bindings da runtime environment suna cikin ƙoshin lafiya:
+Wannan aikin dacewa a bayyane na iya samo riga-kafin keytar daga GitHub a wajen binciken ingancin fakitin npm. Idan babu wanda aka riga aka gina, ƙugiya na maɓalli na iya amfani da sarƙar kayan aiki na gida. A kan npm 12, maimakon haka zaku iya shiga cikin sigar da aka sake dubawa yayin shigarwa na duniya.
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### ONNX CPU runtime na zaɓi
+
+Kunshin ONNX ya ƙunshi binaries na CPU. A kan tsofaffin abubuwan npm tare da kunna hawan keke, ƙugiya Linux x64 ONNX na iya ƙoƙarin zazzage CUDA daga NuGet. npm na iya sauke waccan sarkar dogaro na zaɓi idan ƙugiya ta gaza. Sake shigar da `--ignore-scripts --include=optional` don amfani da fakitin lokacin gudu CPU. Idan kuna buƙatar gwadawa tare da abubuwan gado na rayuwa masu aiki, saita canjin yanayi `ONNXRUNTIME_NODE_INSTALL=skip` kafin gudanar da npm.
+
+ONNX Runtime 1.30.0 yana da ɗaurin CPU don Linux glibc da Windows akan x64 da arm64, da macOS akan hannu64. Intel macOS, Linux musl, da Android/Termux suna waje da saitin binary CPU. matsawa LLMLingua baya buɗewa idan babu lokacin aikin sa na zaɓi. Babban uwar garken da wreq na iya aiki da kansa.
+
+### Daga abin dubawa
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+Binciken yana toshe ƙugiya ta hanyar tsohuwa. `setup:dev` tana shirya kayan aikin dev da aka duba, yana tabbatar da abin dogaro na asali, yana daidaita `.env` daga `.env.example`, kuma yana shigar da ƙugiya na Git.
 
 ---
 
@@ -178,165 +173,107 @@ Sake kunna OmniRoute bayan shigarwar, sannan a sake gwada buƙatar Gemini Web. I
 
 ---
 
-## Sakamakon Ƙarya na Antivirus
+## Maganganun Ƙarya na Antivirus
 
 <a name="antivirus-false-positives"></a>
 
-### Avast/AVG na keɓe `README.md` da `MD:HttpRequest-inf[Susp]`
+### Avast/AVG keɓewa `README.md` tare da `MD:HttpRequest-inf[Susp]`
 
-**Wannan sakamakon ƙarya ne. Babu abin da ya kamu, kuma ba a buƙatar ɗaukar wani mataki.**
+**Wannan gaskiya ce ta karya. Babu wani abu da ya kamu da cutar, kuma ba a buƙatar wani mataki.**
 
-Avast da AVG suna gudanar da wata hanyar hasashe da ke yi wa fayilolin rubutu na yau da kullum/Markdown masu ɗauke da hanyoyin haɗi da yawa masu kama da buƙatun HTTP alama. Ana haɗa `README.md` na OmniRoute a cikin kunshin npm (an jera shi a `package.json` → `files`), don haka yana sauka a `node_modules/omniroute/README.md` yayin shigarwa ta duniya — kuma yana ɗauke da misalai kusan 15 na `http://localhost:20128/...` (wuraren ƙarshen MCP na HTTP/SSE, URL ɗin A2A na `.well-known`, da gutsattsarin `curl`). Yawan waɗannan hanyoyin haɗi ya isa ya kunna wannan hanyar hasashe.
+Avast da AVG suna gudanar da aikin heuristic wanda ke zana fayilolin plain-text/Markdown masu ƙunshe da hanyoyin haɗin HTTP da yawa. OmniRoute's `README.md` jiragen ruwa a cikin kunshin npm (an jera shi a `package.json` → `files`), don haka yana sauka a `node_modules/omniroute/README.md` akan tsarin shigar — na duniya kuma yana ɗauke da misalai ~ 15 `http://localhost:20128/...` (madaidaicin MCP HTTP/SSE, A2A `.well-known` URL, da snippets `curl` ). Wannan haɗin haɗin gwiwa ya isa ya ɓata heuristic.
 
-Idan wannan ya fara ne kwanan nan kawai: nau'in fayil ɗin bai canza ba. README ya faɗaɗa teburin wuraren ƙarshensa (an ƙara MCP HTTP + SSE + A2A) da ƙarin misalan `curl`, wanda ya sa ya wuce iyakar da aka saita.
+Idan wannan ya fara kwanan nan: fayil ɗin bai canza ba. README ta girma tebirin ƙarshen ƙarshenta (an ƙara MCP HTTP + SSE + A2A ) da ƙarin misalai `curl`, waɗanda suka tura shi zuwa bakin kofa.
 
-Fayil ɗin takardu ne marasa aiki kuma ba shi da wani abun da za a iya aiwatarwa. Za ka iya dawo da shi daga keɓewa cikin aminci.
-
-**Abin da za a yi:**
-
-1. **Dakatar da sanarwar** — cire kundin shigarwar daga binciken antivirus ɗinka
-   (Avast: Settings → Exceptions), ta ƙara hanyar `node_modules` ta duniya da/ko kundin
-   bayanan OmniRoute (`~/.omniroute/`).
-2. **Kai rahoton sakamakon ƙaryar** — <https://www.avast.com/false-positive-file-form.php>,
-   tare da haɗa `README.md` da aka keɓe. Wannan ne gyaran da zai taimaki kowa, domin hanyar
-   hasashen mai samarwar ce take wuce gona da iri kan fayil ɗin rubutu.
-
-**Dalilin da ya sa ba ma “gyara” wannan daga ɓangarenmu:** duk misalan `http://localhost`
-ne, kuma localhost ba zai iya zama `https` ba sai da wahalar takardar shaida da aka sanya wa
-hannu da kai. Gurɓata takardun don kauce wa hanyar hasashen mai samarwa guda ɗaya zai cutar
-da kowane mai karatu domin kawai a gamsar da kuskuren na'urar bincike.
-
-### Kaspersky na yi wa manhajar Desktop alama da `PDM:Trojan.Win32.Generic`
-
-**Wannan sakamakon ƙarya ne daga hanyar hasashen ɗabi'a. Babu abin da ya kamu.** Farkon
-`PDM:` na Kaspersky yana nufin hukuncin ya fito ne daga Proactive Defense Module (System Watcher),
-wanda ke tantance abin da mai shigarwar _yake yi_ maimakon kwatanta shi da sanannun manhajojin
-ɓarna. Idan ya kunna, Kaspersky yana “mayar da” dukkan shigarwar baya — yana share fayilolin
-da ya riga ya rubuta — don haka manhajar takan lalace ko ta ɓace.
-
-Fayilolin da yake yi wa alama ɓangarori ne na yau da kullum na dogarorin buɗaɗɗen tushe da
-aka ayyana kuma aka haɗa da manhajar desktop, misali:
-
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` da
-  `workerProcessEntry.js` — [Playwright](https://playwright.dev), ma'ajiyar sarrafa
-  burauza ta atomatik da ake amfani da ita wajen shiga ga mai samarwa daga cikin manhaja da
-  tattaunawar da burauza ke tallafawa.
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — native binding na `wreq-js` da aka tsayar da nau'insa, wanda ake amfani da shi don HTTP
-  mai kwaikwayon sawun burauza a kan masu samarwa masu amfani da cookies na yanar gizo
-  (`<arch>` shi ne `x64` ko `arm64`).
-
-**Dalilin da ya sa yake kunna:** mai shigarwar Windows **har yanzu ba a sanya masa sa hannun
-lamba ba**, don haka mai shigarwar NSIS mara sa hannu ba shi da wata ƙima ta amincewa kuma
-hanyoyin hasashen ɗabi'a suna aiki da tsaurin kai kololuwa. Idan aka haɗa wannan da native DLL
-da ɗaruruwan fayilolin `.js` da ake rubutawa a ƙarƙashin
-`%LOCALAPPDATA%\Programs\OmniRoute` (ciki har da kundin kunshe-kunshen da ke da hash a
-ƙarshensu daga ginin standalone na Next.js), wannan ya isa ya kunna hanyar hasashen. Ana
-shirin sanya hannu kan lambar; har sai an yi hakan, sabbin fitowa za su iya maimaita wannan.
+Fayil ɗin takaddun shaida ne tare da sifili abun ciki wanda za'a iya aiwatarwa. Kuna iya dawo da shi lafiya daga keɓe.
 
 **Abin da za a yi:**
 
-1. **Da farko ka tabbatar da ingancin abin da ka sauke** (wannan yana kawar da yiwuwar an
-   yi wa fayil ɗin kutse). Kowane fitowa yana wallafa `latest.yml`, wanda filin `sha512`
-   ɗinsa (base64) ya ƙunshi ma'aunin mai shigarwar `OmniRoute.Setup.<version>.exe`.
-   A cikin PowerShell, daga kundin da ke ɗauke da mai shigarwar:
+1. **Dakatar da sanarwar** — keɓe directory ɗin shigarwa a cikin riga-kafi (Avast: Settings → Exceptions), ƙara hanyar `node_modules` ɗinku ta duniya and/or OmniRoute data dir (`~/.omniroute/`).
+2. **Bayar da rahoton tabbataccen ƙarya** — <https://www.avast.com/false-positive-file-form.php>, haɗe da keɓewar `README.md`. Wannan shine gyaran da ke taimakawa kowa da kowa, tun da girman kai na mai siyarwa ne ga fayil ɗin rubutu.
+
+**Me yasa ba ma "gyara" wannan a gefenmu:** Misalan duk `http://localhost` ne, kuma localhost ba zai iya zama `https` ba tare da sa hannun takardar shedar sa hannu ba. Sarrafa takaddun don kawar da heuristic mai siyarwa ɗaya zai cutar da kowane mai karatu don gamsar da bugu na na'urar daukar hotan takardu.
+
+### Kaspersky yana tuta app ɗin Desktop azaman `PDM:Trojan.Win32.Generic`
+
+**Wannan tabbataccen ƙarya ne daga ma'aikacin ɗabi'a. Babu wani abu da ya kamu da cutar.** Kaspersky's `PDM:` prefix yana nufin hukuncin ya fito ne daga Module na tsaro na Proactive (System Watcher), wanda ke yin hukunci akan abin da mai sakawa _yi_ maimakon daidaita shi da sanannen malware. Lokacin da ya kunna, Kaspersky ya "juya baya" duk shigarwar — yana goge fayilolin da ya riga ya rubuta — don haka app ɗin ya ƙare ya karye ko ya ɓace.
+
+Fayilolin da yake yi wa tutocin hannun jari ne na ayyanannu, tushen tushen tushen tushen da aka haɗe tare da ƙa'idar tebur, misali:
+
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` da `workerProcessEntry.js` — [Playwright](https://playwright.dev), ɗakin karatu na sarrafa kansa da aka yi amfani da shi don shigar da mai bada in-app da kuma taɗi mai goyan bayan burauza.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — ɗaurin ɗan asalin `wreq-js` ɗin da aka yi amfani da shi don HTTP mai buguwar yatsa akan masu samar da kuki na yanar gizo (`<arch>` shine `x64` ko `arm64`).
+
+**Me ya sa yake yin wuta:** mai sakawa Windows shine** har yanzu ba a sanya hannu a lamba ba** , don haka mai sakawa NSIS mara sa hannu ba shi da suna kuma ba shi da ƙima da ƙima yana gudana a iyakar zalunci. Haɗe tare da haɗe-haɗe na ɗan asalin DLL da ɗaruruwan fayilolin `.js` da aka rubuta a ƙarƙashin `%LOCALAPPDATA%\Programs\OmniRoute` (gami da kundayen adireshi na fakitin hash-saffixed daga ginin Next.js kadai), wannan ya isa ya gamu da cikas. An shirya rattaba hannu kan lamba; har sai ya sauka, sabbin sakewa na iya maimaita wannan.
+
+**Abin da za a yi:**
+
+1. **Tabbatar da zazzagewar ku tukuna** (yana hana fayil ɗin da aka lalata). Kowane sakin yana buga `latest.yml`, wanda filin `sha512` (base64) ya ƙunshi mai saka `OmniRoute.Setup.<version>.exe`. A cikin PowerShell, daga babban fayil ɗin da ke ɗauke da mai sakawa:
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   Dole ne sakamakon ya yi daidai da `latest.yml` → `sha512`. Idan bai yi daidai ba, share
-   fayil ɗin sannan ka sake sauke shi kawai daga [shafin fitowar GitHub](https://github.com/diegosouzapw/OmniRoute/releases).
-2. **Dawo da su + cire su daga bincike** — dawo da abubuwan da aka mayar baya daga keɓewa,
-   sannan ka ƙara cirewa daga bincike ga `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky →
-   Settings → Threats and Exclusions), sannan ka sake shigarwa.
-3. **Kai rahoton sakamakon ƙaryar** — <https://opentip.kaspersky.com/>. Rahotannin FP da
-   masu amfani suka aika suna hanzarta saka manhajar cikin jerin abubuwan da aka amince da su.
+   Abin fitarwa dole ne ya dace da `latest.yml` → `sha512`. Idan ba haka ba, share fayil ɗin kuma sake zazzagewa kawai daga [shafin sakin GitHub](https://github.com/cheaper-inference/OmniRoute/releases).
+2. **Mayar da cire +** — yana dawo da abubuwan da aka birkice daga keɓe kuma ƙara keɓancewa don `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Saituna → Barazana da Cire), sannan sake sakawa.
+3. **Bayar da rahoton tabbataccen ƙarya** — <https://opentip.kaspersky.com/>. Rahoton FP da mai amfani ya ƙaddamar yana haɓaka lissafin izini da gaske.
 
 ---
 
-## Daidaituwar Node.js
+## Node.js Daidaituwa
 
 <a name="nodejs-compatibility"></a>
 
-### Shafin shiga yana rushewa ko yana nuna kuskuren "Module self-registration"
+### Shafin shiga ya yi karo ko yana nuna kuskuren "Module self-registration".
 
-**Dalili:** Kana amfani da sigar Node.js da ba ta cikin mafi ƙarancin amintaccen yanayin aiki da OmniRoute ya amince da shi. Abin da ya fi faruwa shi ne amfani da tsohuwar sigar gyaran Node 22 ko 24 wadda ba ta kai mafi ƙarancin matakin tsaro da OmniRoute ke buƙata ba.
+**Dalili:** Kuna gudanar da sigar Node.js a waje da amintaccen bene na lokacin gudu na OmniRoute. Mafi yawan shari'ar da aka fi sani shine gudanar da tsofaffin Node 22 ko 24 matakin faci wanda ya faɗi ƙasa da facin benen tsaro OmniRoute yana buƙata.
 
 **Alamomi:**
 
-- Shafin shiga yana nuna farin allo ko kuskuren sabar
-- Console yana nuna `Error: Module did not self-register` ko makamantan kurakuran haɗin native
-- Shafin shiga yana nuna **tutar gargaɗi mai launin lemu** tare da sigar Node ɗinka idan yanayin aikin ba ya cikin ƙa'idar tsaro da ake tallafawa
+- Shafin shiga yana nuna fanko allo ko kuskuren uwar garken
+- Console yana nuna `Error: Module did not self-register` ko kurakurai na ɗaure makamancinsu
+- Shafin shiga yana nuna wani** tutar gargadi orange** tare da nau'in Node ɗin ku idan lokacin aiki yana wajen ingantacciyar ingantacciyar manufa
 
 **Gyara:**
 
-1. Shigar da sigar Node.js LTS da ake tallafawa (shawara: Node.js 24.x):
+1. Sanya sakin Node.js LTS mai goyan bayan (an shawarta: Node.js 24.x):
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. Tabbatar da sigarka: `node --version` ya kamata ya nuna `v24.0.0` ko mafi sabuwa a jerin 24.x LTS
+2. Tabbatar da sigar ku: `node --version` yakamata ya nuna `v24.0.0` ko sabo akan layin 24.x LTS
 3. Sake shigar da OmniRoute: `npm install -g omniroute`
-4. Sake farawa: `omniroute`
+4. Sake kunnawa: `omniroute`
 
-> **Amintattun sigogin da ake tallafawa:** `>=22.22.2 <23` ko `>=24.0.0 <27`. Ana tallafa wa Node.js 24.x LTS (Krypton) da Node.js 26 gaba ɗaya.
+> **Amintattun sigogin tallafi:** `>=22.22.2 <23` or `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) da Node.js 26 suna da cikakken tallafi.
 
-### npm v11+: Ba a shigar da `better-sqlite3` ba (Ba a iya samun module)
+### npm v11 +: `better-sqlite3` ba a shigar (Ba za a iya samun module)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**Dalili:** npm v11 (wanda ke zuwa tare da Node.js 24+) yana toshe rubutun shigarwa na abubuwan dogaro na zaɓi
-ta tsohuwa. Saboda an jera `better-sqlite3` a cikin `optionalDependencies`
-kuma yana buƙatar haɗawa ta native (`node-gyp rebuild`), npm yana tsallake shi ba tare da sanarwa ba.
+Kunshin na zaɓi na iya ɓacewa idan an cire abubuwan dogaro na zaɓi. Gina mai amfani yana zuwa a cikin fakitin `better-sqlite3` don dandamali mai tallafi da gine-gine.
 
-**Alamomi:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- Sabar tana rushewa yayin farawa tare da `Cannot find module 'better-sqlite3'`
-- `ls node_modules/better-sqlite3` yana nuna "Babu irin wannan fayil ko kundin adireshi"
-- `npm ls better-sqlite3` yana nuna `(ba komai)`
+Idan an shigar da kunshin da ake sa ran kuma tambayar asalinsa ta gaza, dakatar da uwar garken kuma gudanar da `omniroute runtime repair`. Wannan yana gudanar da ginin tushen da aka bita a cikin kunshin SQLite da aka shigar kuma yana bincika sakamakon daurin. Gina tushen yana buƙatar rubuta damar zuwa wannan fakitin, kayan aiki na C ++, da masu kai Node.js. A kan Termux, shigar da kayan aikin gida (`pkg install python clang make`) kafin neman gyara.
 
-**Gyara:**
+OmniRoute na iya komawa ga sauran direbobin SQLite da ake da su. Dubi [ƙudurin lokacin gudu na SQLite](../ops/SQLITE_RUNTIME.md) don odar koma baya.
 
-1. Amince da rubutun shigarwa sannan ka sake shigarwa:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. Ko shigar da wanda aka riga aka gina da hannu:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. Tabbatar cewa yana aiki: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS: `dlopen` / "slice is not valid mach-o file"
+### macOS: `dlopen` / "yanki baya aiki mach-o fayil"
 
 <a name="macos-native-module-rebuild"></a>
 
-**Dalili:** Bayan `npm install -g omniroute` na gaba ɗaya, mai aiwatarwar native na `better-sqlite3` da ke cikin kunshin na iya kasancewa an haɗa shi ne don wata architecture ko Node.js ABI dabam da wanda ke aiki a na'urar. Wannan ya zama ruwan dare a macOS (duka Apple Silicon da Intel) idan mai aiwatarwar da aka riga aka gina bai dace da yanayin aikinka ba.
-
-**Alamomi:**
-
-- Sabar tana kasa farawa nan take tare da kuskuren `dlopen`
-- Kuskuren yana ɗauke da `slice is not valid mach-o file`
-- Cikakken misali:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**Gyara — sake ginawa don yanayin na'urarka (ba a buƙatar komawa tsohuwar sigar Node.js):**
+Daure daga tsarin gine-ginen CPU daban na iya kasawa tare da `slice is not valid mach-o file`. Yi amfani da gine-ginen Node.js iri ɗaya don shigarwa da hidima. A kan Apple Silicon, duba `process.arch` kafin a sake shigarwa.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **Lura:** Wannan yana sake haɗa native binding da sigar Node.js da CPU architecture na na'urarka, yana warware rashin dacewar binary. Jerin yanayin aikin da ake tallafawa a hukumance shi ne **`>=22.22.2 <23` ko `>=24.0.0 <27`** (`SUPPORTED_NODE_RANGE` a cikin `src/shared/utils/nodeRuntimeSupport.ts`, wanda aka daidaita da filin `engines` na `package.json`). Ana tallafa wa Node.js 24.x LTS (Krypton) da Node.js 26 gaba ɗaya tare da `better-sqlite3` v12.x.
+Idan fakitin SQLite da ake sa ran yana nan kuma ɗaurin har yanzu ya gaza yin tambayarsa, shigar da Xcode Command Line Tools kuma gudanar da `omniroute runtime repair`.
 
 ---
 
@@ -460,7 +397,7 @@ duba [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md).
 2. **Gyara na dindindin:** Yi bind zuwa IPv4 kai tsaye ta amfani da `-p 127.0.0.1:20128:20128` a cikin umarnin `docker run` naka:
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
-     -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+     -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
    Wannan yana tilasta bind na IPv4 kuma yana hana fallasa proxy a kan dukkan interfaces na host.
 
@@ -843,19 +780,19 @@ bayanai game da `OMNIROUTE_READY_TIMEOUT_MS`.
 
 Matrix na bincike don matsawa CCR (`ccr`) da kayan aikin `session-dedup`. Don cikakken bayanin mai aiki (alamomi, abubuwan da ake buƙata, madaidaicin kowane kayan aiki, fakitin maidowa) duba [Injin Matsi → Prerequisites / jagorar mai aiki](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
-| Alama                                                                                                      | Mai yiwuwa dalili                                                                                                                                            | Tabbatar                                                                                                                | Gyara                                                                                                                                                                                                                                                                                          |
-| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **MCP 403** — `403 LOCAL_ONLY`                                                                             | Madaidaicin madaidaicin hanyar hanya, ba kwaro na sufuri ba. Babu `Bearer`, ko maɓalli ba tare da `mcp:connect`/`manage`/`admin`, ya isa hanyar `/api/mcp/`. | Buƙatar ta ɗauki taken no/invalid `Authorization`.                                                                      | Aika maɓalli `Bearer` inganci. Maɓalli mai nisa na iya riƙe `mcp:connect` (yana ba da izini ga `/api/mcp/` na gida-kawai) da takamaiman iyakar read/write da yake buƙata.                                                                                                                      |
-| **toshe ba a samu ba** — `omniroute_ccr_retrieve` ya ƙi zanta                                              | Hash ba darajar hex 24 ba ne ko kuma an kwafe shi ba daidai ba, ko katangar ta riga ta ƙare/kore.                                                            | Kwatanta hash akan ƙimar hex 24 a cikin alamar `[CCR retrieve hash=…]` ; duba `omniroute_ccr_stats` don yanayin kantin. | Kwafi hash 24 hex verbatim daga alamar. Idan tubalan ya tafi da gaske, ya wuce TTL ɗinsa ko kuma bai taɓa isa wurin adanawa mai ɗorewa ba (toshe sama da 512 KB, da kowane toshe akan lokacin aikin gajimare, zama ƙwaƙwalwar ajiya-kawai kuma kar ku tsira daga sake farawa).                 |
-| **CCR ba-op** — toshe ba a matsawa (rubutu ya dawo baya canzawa)                                           | Toshe ƙasa da bakin kofa, ko injin CCR / yanayin ba ya aiki.                                                                                                 | Bincika matsi mai aiki `strategy`/`enabled` da girman toshe vs bakin kofa.                                              | Kunna CCR (ko yanayin da aka tara wanda ke tafiyar da shi) kuma tabbatar da toshe ya isa ya cancanci adanawa. A no-op ba kuskure ba — "babu abin da za a damfara."                                                                                                                             |
-| **alamar dedup** — `[dedup:ref sha=…]` yana bayyana a cikin fitarwa                                        | **Kallon baya na niyya** , ba asara ko kuskure ba. `session-dedup` riga an aika da rubutun da aka goge a farkon juyi na wannan zama.                         | Tabbatar da wannan rubutu ya bayyana a baya a cikin zaman.                                                              | Kada ku yi kome — kada ku kira kayan aiki kuma kada ku yi ƙoƙarin sake gina shi. Farkon abin da ya faru shine kwafin canonical; juzu'i na yanzu ba a sake rubutawa ba, ana cire shi akan juzu'i na gaba.                                                                                       |
-| **Yanayin Code** — `omniroute_ccr_*` kayan aikin ba sa cikin koyarwar `tools[]` / CCR ba allura (OpenCode) | Yanayin lambar OpenCode (tsoho) yana tallata kayan aikin asali kawai zuwa ƙirar, yana ɓoye kayan aikin MCP daga `tools[]`.                                   | Duba shigarwar uwar garken OpenCode MCP don `codemode`.                                                                 | Saita `codemode: false` akan shigarwar uwar garken (a** abokin ciniki** saitin) don haka ana tallata kayan aikin MCP. Umarnin dawo da yarjejeniya na CCR ya tsaya a kashe: uwar garken mai suna `omniroute` yana fallasa `omniroute_omniroute_ccr_retrieve`, kuma `_` ba mai raba daidai bane. |
+| Alama                                                                                                      | Mai yiwuwa dalili                                                                                                                                            | Tabbatar                                                                                                                | Gyara                                                                                                                                                                                                                                                                                                                        |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **MCP 403** — `403 LOCAL_ONLY`                                                                             | Madaidaicin madaidaicin hanyar hanya, ba kwaro na sufuri ba. Babu `Bearer`, ko maɓalli ba tare da `mcp:connect`/`manage`/`admin`, ya isa hanyar `/api/mcp/`. | Buƙatar ta ɗauki taken no/invalid `Authorization`.                                                                      | Aika maɓalli `Bearer` inganci. Maɓalli mai nisa na iya riƙe `mcp:connect` (yana ba da izini ga `/api/mcp/` na gida-kawai) da takamaiman iyakar read/write da yake buƙata.                                                                                                                                                    |
+| **toshe ba a samu ba** — `omniroute_ccr_retrieve` ya ƙi zanta                                              | Hash ba darajar hex 24 ba ne ko kuma an kwafe shi ba daidai ba, ko katangar ta riga ta ƙare/kore.                                                            | Kwatanta hash akan ƙimar hex 24 a cikin alamar `[CCR retrieve hash=…]` ; duba `omniroute_ccr_stats` don yanayin kantin. | Kwafi hash 24 hex verbatim daga alamar. Idan tubalan ya tafi da gaske, ya wuce TTL ɗinsa ko kuma bai taɓa isa wurin adanawa mai ɗorewa ba (toshe sama da 512 KB, da kowane toshe akan lokacin aikin gajimare, zama ƙwaƙwalwar ajiya-kawai kuma kar ku tsira daga sake farawa).                                               |
+| **CCR ba-op** — toshe ba a matsawa (rubutu ya dawo baya canzawa)                                           | Toshe ƙasa da bakin kofa, ko injin CCR / yanayin ba ya aiki.                                                                                                 | Bincika matsi mai aiki `strategy`/`enabled` da girman toshe vs bakin kofa.                                              | Kunna CCR (ko yanayin da aka tara wanda ke tafiyar da shi) kuma tabbatar da toshe ya isa ya cancanci adanawa. A no-op ba kuskure ba — "babu abin da za a damfara."                                                                                                                                                           |
+| **alamar dedup** — `[dedup:ref sha=…]` yana bayyana a cikin fitarwa                                        | **Kallon baya na niyya** , ba asara ko kuskure ba. `session-dedup` riga an aika da rubutun da aka goge a farkon juyi na wannan zama.                         | Tabbatar da wannan rubutu ya bayyana a baya a cikin zaman.                                                              | Kada ku yi kome — kada ku kira kayan aiki kuma kada ku yi ƙoƙarin sake gina shi. Farkon abin da ya faru shine kwafin canonical; juzu'i na yanzu ba a sake rubutawa ba, ana cire shi akan juzu'i na gaba.                                                                                                                     |
+| **Yanayin Code** — `omniroute_ccr_*` kayan aikin ba sa cikin koyarwar `tools[]` / CCR ba allura (OpenCode) | Yanayin lambar OpenCode (tsoho) yana tallata kayan aikin asali kawai zuwa ƙirar, yana ɓoye kayan aikin MCP daga `tools[]`.                                   | Duba shigarwar uwar garken OpenCode MCP don `codemode`.                                                                 | Saita `codemode: false` akan shigarwar uwar garken (a** abokin ciniki** saitin) don haka ana tallata kayan aikin MCP. Sabar mai suna `omniroute` tana fallasa `omniroute_omniroute_ccr_retrieve`; `_` mai raba madaidaici ne, don haka ana allurar umarnin CCR a ƙarƙashin wannan sunan da zarar buƙata ta ɗauki alamar CCR. |
 
 Ƙarin alamomi:
 
 | Alama                                                                                                            | Mai yiwuwa dalili                                                                                                                                                                                     | Gyara                                                                                                                                                                                                 |
 | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Insufficient MCP scopes for <tool>. Missing: <scope>.`                                                          | Sakamakon kuskuren kayan aikin MCP (`isError: true`), ba HTTP 403 ba. Maɓallin mai kira ya rasa iyakar da ake bukata.                                                                                 | Ƙara iyaka daga teburin kowane kayan aiki (duba jagorar mai aiki). Misali `omniroute_ccr_retrieve` na bukatar `read:compression`.                                                                     |
+| `Insufficient MCP scopes for <tool>. Missing: <scope>.`                                                          | Sakamakon kuskuren kayan aikin MCP (`isError: true`), ba HTTP 403 ba. Maɓallin mai kira ya rasa iyakar da ake bukata.                                                                                 | Ƙara iyaka daga teburin kowane kayan aiki (duba jagorar mai aiki). Misali `omniroute_ccr_retrieve` tana bukatar `read:compression`.                                                                   |
 | `Unknown Mcp-Session-Id`                                                                                         | Streamable-HTTP zaman ya fita kuma aka girbe (`OMNIROUTE_MCP_SESSION_IDLE_MS`); uwar garken ya amsa HTTP 404.                                                                                         | Sake haɗawa ko sake kunna zaman — yi** ba** juya maɓalli, canza iyaka, ko sake suna kayan aiki. Ba 401/403. ba ne                                                                                     |
 | `JSON Parse error` / `Unterminated string` a cikin sakamakon kayan aiki                                          | Rubutun kayan aikin MCP da aka yanke a kusa da `mcpAccessibility.maxTextChars` (tsoho `50000`) tsakiyar JSON.                                                                                         | Yi amfani da `mode` mai shafi maimakon cikakkiya: `mode:"grep"`, `mode:"lines"`, `mode:"head"`, `mode:"tail"`, ko `mode:"stats"`. Dokokin babban yatsan hannu: `chars > 40000` → yi amfani da `mode`. |
 | `Failed to open SSE stream`                                                                                      | Abokin ciniki ya buga gadon `/api/mcp/sse` singleton yayin da sufurin yake `streamable`.                                                                                                              | Nuna abokin ciniki a `/api/mcp/stream` (madaidaicin ƙarshen rafi) maimakon `/api/mcp/sse`.                                                                                                            |
@@ -863,10 +800,10 @@ Matrix na bincike don matsawa CCR (`ccr`) da kayan aikin `session-dedup`. Don ci
 
 ---
 
-## Har Yanzu Ba Ka Iya Ci Gaba Ba?
+## Har yanzu Manne?
 
-- **Matsalolin GitHub**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **Tsarin Gine-gine**: Duba [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) don bayanan ciki
-- **Manunin API**: Duba [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) don dukkan endpoints
-- **Dashboard na Lafiyar Tsarin**: Duba **Dashboard → Health** don matsayin tsarin na ainihin lokaci
-- **Mai Fassara**: Yi amfani da **Dashboard → Translator** don gano matsalolin tsari
+- **GitHub Matsaloli** ku: [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **Gine-gine** : Duba [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) don cikakkun bayanai na ciki
+- **API Reference** : Duba [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) don duk wuraren ƙarshe
+- **Dashboard Lafiya** : Duba** Dashboard → Lafiya** don yanayin tsarin lokaci na ainihi
+- **Mai fassara** : Amfani** Dashboard → Translator** don warware matsalolin tsarin

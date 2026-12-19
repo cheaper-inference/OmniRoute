@@ -19,42 +19,42 @@ OmniRoute **sammanför** konfigurerade anslutningar i en enda slutpunkt. Du mås
 
 ---
 
-## Representativa leverantörer med kostnadsfri åtkomst
+## Representativa leverantörer av fri tillgång
 
-### Återkommande, nyckelfri eller obegränsad åtkomst
+### Återkommande, nyckellös eller obegränsad åtkomst
 
-Dessa leverantörer erbjuder en återkommande, nyckelfri eller obegränsad väg till kostnadsfri åtkomst i den granskade katalogen. ”Obegränsad” innebär att det inte finns något publicerat tokentak; begränsningar för anropsfrekvens, samtidighet, konto, region och policy kan fortfarande gälla:
+Dessa leverantörer har en återkommande, nyckelfri eller obegränsad sökväg för fri tillgång i den granskade katalogen. "Uncapped" betyder ingen publicerad token cap; gränser för hastighet, samtidighet, konto, regional och policy kan fortfarande gälla:
 
-| Leverantör        | Modeller                                                                                        | Kvot                                                                                                                                             | Så ansluter du                                                                                               |
-| ----------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 och andra                                           | Den granskade katalogen uppskattar en delad månadspott på 25K token                                                                              | OAuth-/kontoflöde; användarvillkoren är märkta `avoid` i katalogen                                           |
-| **Pollinations**  | Aktuell uppsättning nyckelfria modeller; vissa tidigare modeller har utgått eller kräver nyckel | Nyckelfritt; inget publicerat tokentak                                                                                                           | Inga leverantörsautentiseringsuppgifter för de nyckelfria modellerna                                         |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 med flera                           | Kostnadsfri API-nyckel (inga frekvensbegränsningar, inget kort); **varje begäran loggas** för forskning (avregistrera dig på logfare.ai/consent) | Omedelbar nyckel på logfare.ai/register; användarvillkor/integritet på logfare.ai/tos och logfare.ai/privacy |
-| **Cloudflare AI** | Workers AI-katalogen                                                                            | Den granskade potten uppskattas till ~30M token/månad utifrån publicerade användningsenheter                                                     | Cloudflare-konto och API-autentiseringsuppgifter                                                             |
-| **Gemini**        | Gemini Flash-familjen                                                                           | Varierande frekvensbegränsningar per projekt/modell; inget fast månatligt tokenbidrag ingår i huvuduppgiften                                     | API-nyckel för Google AI Studio; kontrollera projektets aktiva begränsningar                                 |
-| **Groq**          | Llama-, GPT-OSS- och Qwen-modeller                                                              | Den granskade potten uppskattas till ~15M token/månad                                                                                            | Groq API-nyckel; frekvensbegränsningar gäller                                                                |
+| Leverantör        | Modeller                                                                                  | Kvot                                                                                                                        | Hur man ansluter                                                                              |
+| ----------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 och andra                                     | Reviderad katalog uppskattar en delad månatlig pool på 25 000 token                                                         | OAuth/account flöde; ToS flaggade `avoid` i katalogen                                         |
+| **Pollinering**   | Aktuell nyckelfri modelluppsättning; vissa tidigare modeller har utgått eller nyckelkrävs | Nyckellös; ingen publicerad token cap                                                                                       | Inga leverantörsuppgifter för de nyckellösa modellerna                                        |
+| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3, och mer                      | Gratis API nyckel (inga räntegränser, inget kort);** varje begäran loggas** för forskning (välj bort på logfare.ai/consent) | Instant nyckel vid logfare.ai/register; ToS/privacy vid logfare.ai/tos och logfare.ai/privacy |
+| **Cloudflare AI** | Arbetare AI katalog                                                                       | Reviderad pool uppskattar ~ 23M tokens/month från publicerade användningsenheter (katalog granskad 2026-11-23)              | Cloudflare konto och API -uppgifter                                                           |
+| **Gemini**        | Gemini Flash-familjen                                                                     | Variabla project/model hastighetsgränser; inget fast månatligt symboliskt bidrag ingår i rubriken                           | Google AI Studio API nyckel; kontrollera projektets aktiva gränser                            |
+| **Groq**          | modellerna Llama, GPT-OSS och Qwen                                                        | Reviderad pool uppskattar ~ 24M tokens/month (4 per modell caps, katalog granskad 2026-11-23)                               | Groq API nyckel; taxegränser gäller                                                           |
 
 ### Registreringsbidrag och leverantörsspecifika krediter
 
-Dessa leverantörer erbjuder registreringsbidrag eller kampanjkrediter enligt sina behörighetsregler. Enligt verifieringen 2026-10-08 kräver [Cerebras prissättning](https://www.cerebras.ai/pricing) en betalningsmetod för en engångskredit på $5 som upphör att gälla efter 30 dagar; det är inte en återkommande tokenkvot. [Geminis frekvensbegränsningar](https://ai.google.dev/gemini-api/docs/rate-limits) varierar beroende på projekt, modell och nivå, så de omvandlas inte till ett garanterat månatligt tokenbidrag.
+Dessa leverantörer erbjuder registreringsbidrag eller kampanjkrediter, med förbehåll för deras behörighetsregler. Som verifierats 2026-10-08 kräver [Cerebras prissättning](https://www.cerebras.ai/pricing) en betalningsmetod för en engångskredit på 5 USD som upphör efter 30 dagar; det är inte en återkommande tokenkvot. [Prisgränserna Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) varierar beroende på projekt, modell och nivå, så de omvandlas inte till ett garanterat månatligt tokenbidrag.
 
-| Leverantör    | Kostnadsfria krediter                                                 | Modeller                    | Så får du tillgång                                               |
-| ------------- | --------------------------------------------------------------------- | --------------------------- | ---------------------------------------------------------------- |
-| **Cerebras**  | Engångskredit på $5 i kampanj; upphör att gälla efter 30 dagar        | Aktuell inferenskatalog     | Konto och giltig betalningsmetod                                 |
-| **DeepSeek**  | 5M kostnadsfria token                                                 | DeepSeek V4                 | Registrera dig på platform.deepseek.com                          |
-| **LongCat**   | Engångsbidrag på 10M token                                            | LongCat 2.0                 | API-nyckel + KYC; användningsbaserad betalning efter bidraget    |
-| **Vertex AI** | Registreringskredit på $300, motsvarande ~300M token i budgetmodellen | Gemini- och partnermodeller | Google Cloud-konto; regler för fakturering och behörighet gäller |
+| Leverantör    | Gratis krediter                                                           | Modeller                    | Hur man får                                                  |
+| ------------- | ------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------ |
+| **Cerebras**  | Engångskredit på 5 USD; upphör efter 30 dagar                             | Aktuell slutledningskatalog | Konto och giltig betalningsmetod                             |
+| **DeepSeek**  | 5 miljoner gratis tokens                                                  | DeepSeek V4                 | Registrera dig på platform.deepseek.com                      |
+| **LongCat**   | 10M-token engångsbidrag                                                   | LongCat 2.0                 | API nyckel + KYC; pay-as-you-go efter bidraget               |
+| **Vertex AI** | $300 registreringskredit representerat som ~ 300M tokens i budgetmodellen | Gemini och partnermodeller  | Google Cloud-konto; fakturering och behörighetsregler gäller |
 
-### Annan begränsad åtkomst
+### Annan begränsad tillgång
 
-Dessa leverantörer har **kostnadsfria nivåer** med specifika begränsningar:
+Dessa leverantörer har** gratis nivåer** med specifika gränser:
 
-| Leverantör                 | Kostnadsfri gräns                                                                              | Modeller                             | Passar bäst för |
-| -------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------ | --------------- |
-| **GitHub Models**          | Den granskade delade potten uppskattas till ~18M token/månad                                   | Bred modellutvärdering               |
-| **Hugging Face**           | Liten återkommande månadspott                                                                  | Experiment och modellvariation       |
-| **OpenRouter free models** | Delad, begäransbegränsad pott; en valfri engångspåfyllning ökar den återkommande tilldelningen | Bred reservkatalog                   |
-| **AI Horde**               | Nyckelfri communitykapacitet; tillgängligheten varierar                                        | Opportunistisk distribuerad inferens |
+| Leverantör                     | Gratis gräns                                                                                  | Modeller                                | Bäst för |
+| ------------------------------ | --------------------------------------------------------------------------------------------- | --------------------------------------- | -------- |
+| **GitHub modeller**            | Reviderad delad pool uppskattar ~ 18M tokens/month                                            | Bred modellutvärdering                  |
+| **Kramar ansikte**             | Liten återkommande månadspool                                                                 | Experiment och modellvariation          |
+| **OpenRouter gratis modeller** | Delad pool med begränsad begäran; valfri engångspåfyllning ökar den återkommande ersättningen | Bred reservkatalog                      |
+| **AI Horde**                   | Nyckellös gemenskapskapacitet; tillgängligheten varierar                                      | Opportunistisk distribuerad slutledning |
 
 ---
 
@@ -82,34 +82,31 @@ Använd sedan `model: "auto"`, så kommer OmniRoute att:
 
 ---
 
-## Så ansluter du kostnadsfria leverantörer
+## Hur man ansluter gratisleverantörer
 
-### Steg 1: Öppna kontrollpanelen
+### Steg 1: Öppna instrumentpanelen
 
 Gå till `http://localhost:20128` i din webbläsare.
 
-### Steg 2: Gå till Leverantörer
+### Steg 2: Gå till leverantörer
 
-Klicka på **Leverantörer** i sidofältet.
+Klick** Leverantörer** i sidofältet.
 
 ### Steg 3: Klicka på Lägg till leverantör
 
-Klicka på knappen **+ Lägg till leverantör**.
+Klicka på**+ Lägg till leverantör** knapp.
 
-### Steg 4: Välj en kostnadsfri leverantör
+### Steg 4: Välj en gratisleverantör
 
-Bläddra i katalogen och granska varje leverantörs aktuella metadata för `hasFree`, autentisering, kvot, integritet
-och användarvillkor. Leverantörskortet och
-[Referens för kostnadsfria nivåer](../reference/FREE_TIERS.md) skiljer mellan återkommande potter,
-obegränsad/nyckelfri åtkomst, registreringskrediter, utgångna poster och källor med högre risk.
+Bläddra i katalogen och inspektera varje leverantörs aktuella `hasFree`, auth, quota, privacy och ToS metadata. Leverantörskortet och [Free Tiers Reference](../reference/FREE_TIERS.md) särskiljer återkommande pooler, uncapped/keyless åtkomst, registreringskrediter, avbrutna poster och källor med högre risk.
 
 ### Steg 5: Klicka på Anslut
 
-För en `NOAUTH`-leverantör begär OmniRoute inga autentiseringsuppgifter för den externa tjänsten. Detta garanterar inte att den externa tjänsten accepterar tredjepartsklienter eller har tillgänglig kapacitet. Leverantörer som använder OAuth och API-nycklar måste anslutas via deras dokumenterade kontoflöde. Din klient använder fortfarande OmniRoute API-nyckeln som visas under **Kontrollpanel → Slutpunkter** när routerautentisering är aktiverad.
+För en `NOAUTH` leverantör begär inte OmniRoute en uppströmsreferens. Detta garanterar inte att upstream accepterar tredjepartskunder eller har tillgänglig kapacitet. OAuth och API-nyckelleverantörer måste vara anslutna via sitt dokumenterade kontoflöde. Din klient använder fortfarande en OmniRoute API -nyckel skapad i** Instrumentpanel → API tangenter** (visas endast en gång vid skapandet) när routerautentisering är aktiverad.
 
 ### Steg 6: Upprepa
 
-Anslut flera leverantörer vars villkor och integritetsmodell passar ditt användningsfall.
+Anslut flera leverantörer vars villkor och sekretessmodell passar ditt användningsfall.
 
 ---
 
@@ -156,18 +153,16 @@ leverantörs kvot- eller åtkomstpolicy.
 
 ---
 
-## Beräkning för kostnadsfria nivåer
+## Gratis Tier Math
 
-Den aktiva katalogen, där delade pooler har deduplicerats, rapporterar för närvarande:
+Den levande, pooldeduplicerade katalogen rapporterar för närvarande:
 
-| Mått                                     | Nuvarande granskade värde | Tolkning                                                                |
-| ---------------------------------------- | ------------------------: | ----------------------------------------------------------------------- |
-| Återkommande kvantifierad kvot           |   **~1.62B tokens/månad** | Delade pooler räknas en gång; leverantörer utan tak ingår inte i summan |
-| Första månaden med registreringskrediter |         **~2.22B tokens** | Återkommande total plus engångskrediter och återkommande krediter       |
+| Metrisk                                |          Aktuellt reviderat värde | Tolkning                                                                  |
+| -------------------------------------- | --------------------------------: | ------------------------------------------------------------------------- |
+| Återkommande kvantifierat bidrag       |    **~ 111M gratis tokens/month** | Delade pooler räknas en gång; utesluter leverantörer utan tak från summan |
+| Första månaden med registreringsbidrag | **~ 111M under din första månad** | Återkommande totalt plus engångs- och återkommande poäng                  |
 
-Detta är uppskattningar för hela katalogen, fördelade över separata berättigade konton, inte en kvot som tillhandahålls av OmniRoute eller en prognos för en ny installation. Din användbara kapacitet beror på vilka leverantörer du ansluter och deras aktuella villkor. Värdena beräknas från `open-sse/config/freeModelCatalog.ts`; se
-[Referens för kostnadsfria nivåer](../reference/FREE_TIERS.md) för deduplicering av pooler, flaggor för användarvillkor,
-avslutade poster och metodiken för registreringskrediter.
+Dessa är katalogomfattande uppskattningar över separata kvalificerade konton, inte en ersättning från OmniRoute eller en förutsägelse för en ny installation. Din användbara kapacitet beror på de leverantörer du ansluter och deras nuvarande förhållanden. Värdena beräknas från `open-sse/config/freeModelCatalog.ts`; se [Free Tiers Reference](../reference/FREE_TIERS.md) för pooldeduplicering, ToS flaggor, avbrutna poster och registrerings-kreditmetodik.
 
 ---
 

@@ -4,11 +4,9 @@
 
 ---
 
-> **ប្រភពសេចក្ដីពិត:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **បានធ្វើបច្ចុប្បន្នភាពចុងក្រោយ:** 2026-09-02 — v3.8.51
-> **អ្នកអានគោលដៅ:** វិស្វករដែលថែទាំការរួមបញ្ចូលបែបលាក់ស្នាមដែលជាក់លាក់តាមអ្នកផ្ដល់សេវា។
+> **ប្រភពនៃការពិត៖** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** ទស្សនិកជន៖** វិស្វកររក្សាការរួមបញ្ចូលបំបាំងកាយជាក់លាក់របស់អ្នកផ្តល់សេវា។
 
-OmniRoute រួមបញ្ចូលជាមួយអ្នកផ្ដល់សេវាដែលប្រព័ន្ធគែមរបស់ពួកគេធ្វើការកំណត់ស្នាមសម្គាល់លើកម្មវិធីអតិថិជនមិនផ្លូវការយ៉ាងសកម្ម (TLS JA3/JA4, លំដាប់បឋមកថា, រចនាសម្ព័ន្ធ JSON body, integrity tokens)។ ទំព័រនេះពិពណ៌នាអំពីផ្ទៃបច្ចេកទេសលាក់ស្នាមដែល OmniRoute ផ្ដល់ឱ្យ និងទីតាំងអនុវត្តរបស់វា។
+OmniRoute រួមបញ្ចូលជាមួយអ្នកផ្តល់សេវាដែលមានគែមយ៉ាងសកម្ម អតិថិជនមិនមែនផ្លូវការ (TLS JA3/JA4, លំដាប់បឋមកថា , រូបរាងរាងកាយ JSON, និមិត្តសញ្ញាសុចរិតភាព) ។ ទំព័រនេះកត់ត្រាផ្ទៃបំបាំងកាយ OmniRoute លាតត្រដាង និងកន្លែងដែលពួកវាត្រូវបានអនុវត្ត។
 
 ## សេចក្ដីជូនដំណឹងផ្នែកច្បាប់ និងក្រមសីលធម៌
 
@@ -74,103 +72,128 @@ web-cookie ឯកទេសទាំងប្រាំខាងក្រោម។
 
 ---
 
-## កញ្ចប់បំបាំងខ្លួន Claude Code
+## Claude Code Stealth Bundle
 
-នៅពេលបើក `cliCompatMode` OmniRoute កែទម្រង់សំណើ Claude ដែលផ្ញើចេញ ដើម្បីឱ្យពួកវាមិនអាចបែងចែកបានពីចរាចរណ៍ `claude-cli`។ ម៉ូឌុលចំនួនបីសហការគ្នា៖
+នៅពេលដែល `cliCompatMode` បើក OmniRoute ផ្លាស់ប្តូរសំណើ Claude ចេញ ដូច្នេះពួកវាមិនអាចបែងចែកពីចរាចរណ៍ `claude-cli` បានទេ។ ម៉ូឌុលបីសហការគ្នា៖
 
 ### `claudeCodeFingerprint.ts`
 
-គណនា fingerprint `cc_version` ប្រវែង 3 តួអក្សរ ដែលបានបង្កប់ក្នុង billing header៖
+គណនាស្នាមម្រាមដៃ 3-char `cc_version` ដែលបានបង្កប់នៅក្នុងបឋមកថាវិក្កយបត្រ៖
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (កំណត់ថេរក្នុងកូដ; ត្រូវគ្នានឹង client ផ្លូវការ)
-- ទិន្នន័យបញ្ចូល៖ តួអក្សរនៅ index 4, 7, 20 នៃអត្ថបទសារដំបូងរបស់អ្នកប្រើ + version string
-- លទ្ធផល៖ hex prefix ប្រវែង 3 តួអក្សរ
+- `FINGERPRINT_SALT = "59cf53e54c78"` (កូដរឹង ផ្គូផ្គងអតិថិជនផ្លូវការ)
+- ធាតុបញ្ចូល៖ តួអក្សរនៅលិបិក្រម 4, 7, 20 នៃសាររបស់អ្នកប្រើដំបូង ខ្សែអក្សរកំណែ +
+- លទ្ធផល៖ បុព្វបទ 3-char hex
 
-### `claudeCodeCCH.ts` (Client Content Hash)
+### `claudeCodeCCH.ts` (Hash មាតិកាអតិថិជន)
 
-ការត្រួតពិនិត្យភាពត្រឹមត្រូវនៅផ្នែក server ដែល Claude Code CLI ផ្លូវការគណនាតាមរយៈ Bun/Zig។ OmniRoute អនុវត្តវាឡើងវិញដោយប្រើ `xxhash-wasm`៖
+ភាពត្រឹមត្រូវខាងម៉ាស៊ីនមេ ពិនិត្យមើលកូដ Claude ផ្លូវការ CLI computes តាមរយៈ Bun/Zig. OmniRoute reimplements with `xxhash-wasm`:
 
-1. បម្លែង body ទៅជាទម្រង់សៀរៀល ដោយប្រើ placeholder `cch=00000;`
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. hex ជាអក្សរតូចប្រវែង 5 តួអក្សរ ដែលបំពេញសូន្យពីខាងមុខ
-4. ជំនួស `cch=00000;` ដោយ token ដែលបានគណនា
+1. តម្រៀបរាងកាយដោយប្រើកន្លែងដាក់ `cch=00000;`
+2. បង្កើតទិដ្ឋភាព hash ជាមួយនឹងការជំនួសអត្ថបទធម្មតាពីរនៅក្នុងលំដាប់នេះ (`hashView()`):
+   - រាល់ការប្រកួតរបស់ `/"model":"[^"]*"/g` ក្លាយជា `"model":""` — ការប្រកួតឈប់នៅ `"` ដំបូង ដូច្នេះតម្លៃដែលមានសម្រង់គេចចេញ (`"model":"a\"b"`) ត្រូវបានទទេរហូតដល់សម្រង់នោះ ដូចដែលអតិថិជនធ្វើ
+   - រាល់ការផ្គូផ្គង `/"max_tokens":\d+,|,?"max_tokens":\d+/g` ត្រូវបានដកចេញ — ត្រឹមតែតម្លៃលេខ នៅជម្រៅណាមួយ។
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. Zero-padded 5-char អក្សរតូច hex
+5. ជំនួស `cch=00000;` ដោយប្រើនិមិត្តសញ្ញាដែលបានគណនា
 
 ថេរ៖
 
-- Seed៖ `0x6e52736ac806831e`
-- Pattern៖ `/\bcch=([0-9a-f]{5});/`
+- គ្រាប់ពូជ៖ `0x4d659218e32a3268` (ផ្គូផ្គងការចាប់យករង្វិលជុំនៃ Claude លេខកូដ 2.1.252 និង 2.1.322)
+- លំនាំ៖ `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-បញ្ចូល Unicode **zero-width joiner** (`U+200D`) បន្ទាប់ពីតួអក្សរដំបូងនៃឈ្មោះ client ដែល "រសើប" ដើម្បីឱ្យ filter ខាង upstream មិនអាចស្វែងរកពួកវាដោយ grep បាន។ បញ្ជីពាក្យលំនាំដើម៖
+បញ្ចូលយូនីកូដ** ឧបករណ៍ភ្ជាប់ទទឹងសូន្យ** (`U+200D`) បន្ទាប់ពីតួអក្សរទីមួយនៃឈ្មោះអតិថិជន "រសើប" ដូច្នេះតម្រងចរន្តមិនអាច grep ពួកវាបានទេ។ បញ្ជីពាក្យលំនាំដើម៖
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-អនុវត្តចំពោះ៖ block `system`, `messages[].content` ទាំងអស់ និង `tools[].description` / `tools[].function.description`។ Operator អាចកំណត់ជំនួសបានតាមរយៈ `setSensitiveWords()`។
+អនុវត្តចំពោះ៖ ប្លុក `system`, `messages[].content` ទាំងអស់ និង `tools[].description` / `tools[].function.description`។ ប្រតិបត្តិករអាចបដិសេធបានតាមរយៈ `setSensitiveWords()`។
 
-### `claudeCodeCompatible.ts` — provider `anthropic-compatible-cc-*`
+### អ្នកផ្តល់សេវា`claudeCodeCompatible.ts` — `anthropic-compatible-cc-*`
 
-សម្រាប់ relay Anthropic របស់ភាគីទីបី ដែលទទួលយកតែចរាចរណ៍ "Claude Code ពិតប្រាកដ"៖
+សម្រាប់ការបញ្ជូនត Anthropic ភាគីទីបីដែលទទួលយកតែចរាចរណ៍ "កូដ Claude ពិតប្រាកដ"៖
 
 - `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
 - `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
 - `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
-- តាមលំនាំដើម `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
-- ជម្រើសបិទបើក "Enable redact-thinking beta" សម្រាប់ connection នីមួយៗ នឹងបន្ថែម `redact-thinking-2026-02-12` នៅពេល upstream ដែល CC Compatible ត្រូវការជាក់លាក់នូវ thinking stream ដែលបានលាក់ព័ត៌មាន
-- ជម្រើសបិទបើក "Enable summarized thinking display" សម្រាប់ connection នីមួយៗ រក្សាទុក `providerSpecificData.requestDefaults.summarizeThinking` និងបន្ថែម `display: "summarized"` ទៅក្នុងសំណើ thinking របស់ CC Compatible ដែលមិនទាន់បានកំណត់ display mode
+- `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` តាមលំនាំដើម
+- បិទ/បើក "បើកដំណើរការ redact-thinking beta" ក្នុងមួយការតភ្ជាប់បន្ថែម `redact-thinking-2026-02-12` នៅពេលដែល CC Compatible upstream ជាពិសេសទាមទារស្ទ្រីមការគិតឡើងវិញ
+- បិទ/បើក "ការបង្ហាញការគិតសង្ខេប" ក្នុងមួយការតភ្ជាប់រក្សាទុក `providerSpecificData.requestDefaults.summarizeThinking` និងបន្ថែម `display: "summarized"` ទៅ CC សំណើការគិតដែលត្រូវគ្នាដែលមិនបានកំណត់របៀបបង្ហាញ
 - `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (គ្រួសារ Opus/Sonnet 4.x)
-- path លំនាំដើម៖ `/v1/messages?beta=true`
+- ផ្លូវលំនាំដើម៖ `/v1/messages?beta=true`
 
-ម៉ូឌុលពាក់ព័ន្ធក្នុងកញ្ចប់ដូចគ្នា៖
+ម៉ូឌុលបងស្រីនៅក្នុងបាច់ដូចគ្នា៖
 
-- `claudeCodeConstraints.ts` — ច្បាប់ temperature + cache-control
-- `claudeCodeToolRemapper.ts` — ការផ្គូផ្គងឈ្មោះ tool ឡើងវិញ
-- `claudeCodeExtraRemap.ts` — ការធ្វើ normalization បន្ថែមលើ payload
+- `claudeCodeConstraints.ts` — សីតុណ្ហភាព + ក្បួនគ្រប់គ្រងឃ្លាំងសម្ងាត់
+- ការគូសផែនទីឈ្មោះឧបករណ៍`claudeCodeToolRemapper.ts` —
+- `claudeCodeExtraRemap.ts` — ការធ្វើឱ្យធម្មតានៃបន្ទុកបន្ថែម
 
 ---
 
-## ការបំបាំងខ្លួន Antigravity
+## Antigravity បំបាំងកាយ
 
-សំណើ Antigravity រក្សាអត្ថបទរបស់អ្នកហៅឱ្យដូចដើមគ្រប់ byte។ OmniRoute មិនបញ្ចូលតួអក្សរ zero-width ទៅក្នុង prompt ឬប្តូរឈ្មោះ/បញ្ចូល tool ដើម្បីក្លែងធ្វើជា IDE client ឡើយ។
+Antigravity ស្នើសុំរក្សាអត្ថបទអ្នកហៅចូលដោយបៃសម្រាប់បៃ។ OmniRoute មិនបញ្ចូលតួអក្សរទទឹងសូន្យទៅក្នុងប្រអប់បញ្ចូល ឬឧបករណ៍ rename/inject ដើម្បីយកតម្រាប់តាមអតិថិជន IDE ទេ។
 
 ### `antigravityHeaderScrub.ts`
 
-ដកសញ្ញាសម្គាល់ Stainless SDK (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) ចេញមុនពេលបញ្ជូនបន្ត។
+ស្លាកសញ្ញាសម្គាល់ SDK អ៊ីណុក (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) មុនពេលបញ្ជូនបន្ត។
 
-### ⚠️ ហានិភ័យ៖ `ANTIGRAVITY_CREDITS=always` (ចំណុចងាយបណ្តាលឱ្យគណនីត្រូវបានហាមឃាត់)
+### ⚠️ ហានិភ័យ៖ `ANTIGRAVITY_CREDITS=always` (ចំណុចក្តៅបិទគណនី)
 
-`ANTIGRAVITY_CREDITS=always` (ប្រើប្រាស់ដោយ `open-sse/executors/antigravity.ts`) បញ្ជូន **រាល់** សំណើតាមរយៈ Antigravity AI Credit Overages (Google credits បង់ប្រាក់) ជំនួសឱ្យការអនុញ្ញាតឱ្យ quota កម្រិតឥតគិតថ្លៃរបស់ Google គ្រប់គ្រងការប្រើប្រាស់។ វាត្រូវបានចងក្រងឯកសារថាជាមុខងារមួយ ប៉ុន្តែវាគឺជា **របាយការណ៍អំពីការរំលោភ ToS ដែលកើតឡើងញឹកញាប់បំផុតតែមួយគត់ដែលយើងបានឃើញ** — គណនី Google Ultra ជាច្រើនត្រូវបានហាមឃាត់ដោយមាន `403 / "service disabled for ToS violation" / insufficient_quota` បន្ទាប់ពីដំណើរការរយៈពេលពីរបីម៉ោងជាមួយ `=always`។
+`ANTIGRAVITY_CREDITS=always` (ប្រើប្រាស់ដោយ `open-sse/executors/antigravity.ts`) ផ្លូវ** រាល់** ស្នើសុំតាមរយៈ Antigravity AI Credit Overages (ឥណទាន Google ដែលបានបង់) ជំនួសឱ្យការអនុញ្ញាតឱ្យ Google's free-tier gate gate things. នេះត្រូវបានគេចងក្រងជាលក្ខណៈពិសេស ប៉ុន្តែវាជា** របាយការណ៍ការបំពាន ToS ទូទៅបំផុតតែមួយគត់ដែលយើងឃើញ** — គណនី Google Ultra ច្រើនត្រូវបានហាមឃាត់ជាមួយ `403 / "service disabled for ToS violation" / insufficient_quota` បន្ទាប់ពីដំណើរការពីរបីម៉ោងជាមួយ `=always`។
 
-ការអនុវត្តវិធានការរបស់ upstream ស្ថិតនៅ **ខាង Google** មិនមែនជាអ្វីដែល OmniRoute អាចទប់ស្កាត់បានទេ។ ឈ្មោះ env var និងឯកសារដែលមានស្រាប់ ធ្វើឱ្យវាមើលទៅដូចជាជម្រើសដែលមានសុវត្ថិភាពសម្រាប់បើក ប៉ុន្តែវាមិនមានសុវត្ថិភាពទេ។
+ការអនុវត្តតាមចរន្តទឹកត្រូវបានបើក** ចំហៀងរបស់Google** មិនមែនជាអ្វីដែល OmniRoute អាចរារាំងបានទេ។ ឈ្មោះ env var និងឯកសារដែលមានស្រាប់ធ្វើឱ្យវាស្តាប់ទៅដូចជាប៊ូតុងសុវត្ថិភាពដើម្បីត្រឡប់។ វាមិនមែនទេ។
 
-**មូលហេតុដែលវាបង្កឱ្យប្រព័ន្ធស្វែងរកការបំពានចាប់អារម្មណ៍ខ្លាំងជាងការប្រើប្រាស់តែកម្រិតឥតគិតថ្លៃ៖**
+**ហេតុអ្វីបានជាវាទាក់ទាញការរកឃើញការរំលោភបំពានខ្លាំងជាងការប្រើប្រាស់តែកម្រិតឥតគិតថ្លៃ៖**
 
-- ការចំណាយដោយស្វ័យប្រវត្តិជាបន្តបន្ទាប់លើគណនី Google តែមួយ ត្រូវបានសម្គាល់ខុសពីការប្រើប្រាស់កម្រិតឥតគិតថ្លៃដែលឈានដល់ quota រួចឈប់។
-- Credit overage មិនមានពិដានអត្រាទេ ដូច្នេះ client ដែលបានកំណត់រចនាសម្ព័ន្ធខុស អាចចំណាយអស់រាប់រយ USD ក្នុងរយៈពេលប៉ុន្មាននាទី ហើយមើលទៅដូចជាការលក់ API key បន្ត ឬចរាចរណ៍ bot។
-- អ្នកប្រើ OmniRoute ជាច្រើនដែលប្រើ overage credits ស្របពេលគ្នាពី external IP តែមួយ ធ្វើឱ្យសញ្ញាសង្ស័យកាន់តែខ្លាំង។
+- ការចំណាយដោយស្វ័យប្រវត្តិប្រកបដោយនិរន្តរភាពលើទង់គណនី Google តែមួយខុសពីការចុចកម្រិតឥតគិតថ្លៃ-កូតា-និងឈប់។
+- ការលើសឥណទានមិនមានកម្រិតអត្រាការប្រាក់ទេ ដូច្នេះអតិថិជនដែលបានកំណត់រចនាសម្ព័ន្ធមិនត្រឹមត្រូវអាចឆេះបានជាច្រើនរយ USD ក្នុងរយៈពេលប៉ុន្មាននាទី ហើយមើលទៅដូចជាការលក់បន្ត API-key ឬចរាចររូបយន្ត។
+- អ្នកប្រើប្រាស់ OmniRoute ជាច្រើនដែលចុចក្រេឌីតហួសកម្រិតស្របគ្នាពី IP ខាងក្រៅដូចគ្នាផ្សំសញ្ញា។
 
-**វិធីសាស្ត្រដែលបានណែនាំ៖**
+**ឥរិយាបថដែលបានណែនាំ៖**
 
-1. រក្សាលំនាំដើម `ANTIGRAVITY_CREDITS=off` លុះត្រាតែ operator ទទួលយកជាក់លាក់នូវហានិភ័យនៃ paid-credit និងការអនុវត្តវិធានការលើគណនី។ `retry` ផ្ញើសំណើធម្មតាជាមុន ហើយបញ្ចូល credits មិនលើសពីមួយដង បន្ទាប់ពី quota 429 ដែលមានលក្ខណៈសម្បត្តិគ្រប់គ្រាន់។ `always` បញ្ចូល credits នៅលើសំណើដំបូង។
-2. **ចែកចាយបន្ទុកទៅ provider ផ្សេងៗតាមរយៈ Auto-Combo** (`model: "auto"` ឬ `kr/glm/etc`-combo) ជំនួសឱ្យការប្រើប្រាស់គណនី Antigravity តែមួយរហូតដល់កម្រិតអតិបរមា។
-3. **កំណត់ដែនកំណត់ RPM សម្រាប់ connection នីមួយៗ** នៅក្នុងទំព័រកែសម្រួលរបស់ Antigravity provider (Dashboard → Providers → Antigravity → connection → rate limit)។ 30–60 RPM គឺជាដែនកំណត់ខាងលើដែលអាចការពារបានសម្រាប់ការប្រើប្រាស់ជាបន្តបន្ទាប់។
-4. **ប្រើបណ្តាញ upstream ដែលមានស្ថិរភាព និងគ្រប់គ្រងដោយ operator** ហើយជៀសវាងការចែករំលែកគណនីតែមួយរវាងអ្នកប្រើ ឬ workload ដែលមិនពាក់ព័ន្ធគ្នា។
-5. **ប្រសិនបើត្រូវបានហាមឃាត់**៖ ដាក់ពាក្យបណ្តឹងតវ៉ាតាម `support.google.com` → "Restore Workspace/Account access" ដោយភ្ជាប់ response body `quota_exceeded` / `service disabled` ពិតប្រាកដដែល Google បានផ្ញើ។ ការស្ដារឡើងវិញមិនត្រូវបានធានាទេ។
+1. រក្សា `ANTIGRAVITY_CREDITS=off` លំនាំដើម លុះត្រាតែប្រតិបត្តិករទទួលយកយ៉ាងច្បាស់នូវឥណទានដែលបានបង់ និងហានិភ័យនៃការអនុវត្តគណនី។ `retry` ផ្ញើសំណើធម្មតាជាមុនសិន ហើយចាក់បញ្ចូលក្រេឌីតច្រើនដងបន្ទាប់ពីកូតាដែលមានសិទ្ធិ 429; `always` បញ្ចូលឥណទានលើសំណើដំបូង។
+2. **ចែកចាយបន្ទុកលើអ្នកផ្តល់សេវាតាមរយៈ Auto-Combo** (`model: "auto"` ឬ `kr/glm/etc` -combo) ជំនួសឱ្យការបំពេញគណនី Antigravity តែមួយ។
+3. **កំណត់ដែនកំណត់ RPM ក្នុងមួយការតភ្ជាប់** នៅក្នុងទំព័រកែសម្រួលរបស់អ្នកផ្តល់សេវា Antigravity (ផ្ទាំងគ្រប់គ្រង → អ្នកផ្តល់សេវា → Antigravity → ដែនកំណត់អត្រាអត្រា → ) ។ 30-60 RPM គឺជាព្រំដែនខាងលើដែលអាចការពារបានសម្រាប់ការប្រើប្រាស់ប្រកបដោយនិរន្តរភាព។
+4. **ប្រើបណ្តាញចរន្តដែលគ្រប់គ្រងដោយប្រតិបត្តិករដែលមានស្ថេរភាព** និងជៀសវាងការចែករំលែកគណនីមួយនៅទូទាំងអ្នកប្រើប្រាស់ដែលមិនពាក់ព័ន្ធ ឬបន្ទុកការងារ។
+5. **ប្រសិនបើហាមឃាត់** : ប្តឹងឧទ្ធរណ៍តាមរយៈ `support.google.com` → "ស្តារការចូលប្រើ Workspace/Account " ជាមួយនឹងរាងកាយឆ្លើយតប `quota_exceeded` / `service disabled` ពិតប្រាកដ Google បានផ្ញើ។ ការស្ដារឡើងវិញមិនត្រូវបានធានាទេ។
 
-ឯកសារយោងអំពី environment រៀបរាប់ពីផលប៉ះពាល់លើគណនី និងការចំណាយនៃ credits mode នីមួយៗ។
+បរិស្ថានឯកសារយោងគណនី និងការចំណាយនៃទម្រង់ឥណទាននីមួយៗ។
 
-ចំណុចពាក់ព័ន្ធ៖
+#### មិនតែប៉ុណ្ណោះ `=always`: Antigravity OAuth routing ជាទូទៅ
+
+ការផ្អាកមិនត្រូវបានកំណត់ចំពោះឥណទានលើស។ របាយការណ៍ក្នុងខែវិច្ឆិកា ឆ្នាំ 2026 (#19223, #19266) ពិពណ៌នាអំពីគណនី Google ជាច្រើនដែលត្រូវបានផ្អាក ខណៈពេលដែលកំពុងដំណើរការតាមរយៈអ្នកផ្តល់សេវា `antigravity` និង `agy` (Antigravity CLI) ជាមួយនឹង៖
+
+```
+403: This service has been disabled in this account for violation of Terms of Service.
+Please submit an appeal to continue using this product.
+```
+
+អ្នកផ្តល់សេវាទាំងពីរផ្ទៀងផ្ទាត់ជាមួយនឹងវគ្គ OAuth ផលិតផល Antigravity ដែលជាករណីដែលការជូនដំណឹងអំពីហានិភ័យរបស់ផ្ទាំងគ្រប់គ្រង ("អ្នកផ្តល់សេវានេះប្រើផលិតផលផ្លូវការរបស់អ្នក session/OAuth ដែលមិនត្រូវបានអនុញ្ញាតសម្រាប់ការប្រើប្រាស់ proxy/router ") ព្រមានអំពីមុនពេលការតភ្ជាប់ត្រូវបានបន្ថែម។ គ្មានការណែនាំណាមួយខាងលើធ្វើឱ្យការប្រើប្រាស់នោះត្រូវបានអនុញ្ញាតទេ។ ពួកគេគ្រាន់តែកាត់បន្ថយចំនួនចរាចរណ៍ដែលគណនីមួយផ្ទុក។
+
+**ចំណុចប្រទាក់ API ដែលត្រូវបានអនុញ្ញាតសម្រាប់ម៉ូដែល Gemini ។** Google ផ្តល់នូវការចូលដំណើរការតាមកម្មវិធីទៅ Gemini តាមរយៈ APIs របស់វា ដែល OmniRoute គាំទ្រជាអ្នកផ្តល់ API-key ធម្មតា៖
+
+| លេខសម្គាល់អ្នកផ្តល់សេវា | ឈ្មោះផ្ទាំងគ្រប់គ្រង       | លិខិតសម្គាល់                                                            |
+| ----------------------- | -------------------------- | ----------------------------------------------------------------------- |
+| `gemini`                | Gemini (Google AI Studio ) | Gemini API key ពី Google AI Studio (មានកម្រិតឥតគិតថ្លៃ)                 |
+| `vertex`                | Vertex AI                  | គណនីសេវាកម្ម JSON, OAuth access token ឬ Vertex Express API key (Gemini) |
+
+អ្នកផ្តល់សេវាទាំងនេះប្រើបញ្ហា Google អត្តសញ្ញាណសម្រាប់ការចូលប្រើ API មិនដូចវគ្គផលិតផល Antigravity ទេ។ ពួកគេមិនធ្វើឱ្យរាល់ការប្រើប្រាស់អនុលោមភាព ឬដកចេញនូវហានិភ័យនៃការអនុវត្តនោះទេ៖ នីមួយៗត្រូវបានគ្រប់គ្រងដោយលក្ខខណ្ឌផ្ទាល់ខ្លួន ដែលប្រតិបត្តិករត្រូវពិនិត្យមើលការដាក់ពង្រាយរបស់ពួកគេ។ ឧទាហរណ៍ [លក្ខខណ្ឌនៃសេវាកម្មបន្ថែម Gemini API](https://ai.google.dev/gemini-api/terms) អនុញ្ញាតតែសេវាកម្មបង់ប្រាក់នៅពេលដែលអតិថិជន API ត្រូវបានដាក់ឱ្យប្រើប្រាស់សម្រាប់អ្នកប្រើប្រាស់នៅក្នុងតំបន់សេដ្ឋកិច្ចអ៊ឺរ៉ុប ស្វីស ឬចក្រភពអង់គ្លេស ហើយខ្លឹមសារដែលបានផ្ញើទៅកាន់សេវាកម្មដែលមិនបង់ប្រាក់អាចនឹងត្រូវបានប្រើប្រាស់ដើម្បីកែលម្អផលិតផលរបស់ Google។ Vertex AI ស្ថិតនៅក្រោមលក្ខខណ្ឌ Google Cloud ជំនួសវិញ ( [លក្ខខណ្ឌជាក់លាក់នៃសេវាកម្ម](https://cloud.google.com/terms/service-terms) ) ។ តម្លៃ និងកូតាអនុវត្តតាមលក្ខខណ្ឌ API ទាំងនោះជាជាងការជាវ Antigravity ។
+
+ប្រតិបត្តិករដែលចង់ជៀសវាងការផ្អាក Antigravity ដែលបានពិពណ៌នាខាងលើគួរតែបញ្ជូនចរាចរ Gemini តាមរយៈអ្នកផ្តល់សេវាមួយក្នុងចំណោមអ្នកផ្តល់សេវាទាំងនេះជំនួសឱ្យ `antigravity` / `agy` បន្ទាប់ពីពិនិត្យមើលថាការប្រើប្រាស់របស់ពួកគេសមនឹងលក្ខខណ្ឌរបស់អ្នកផ្តល់សេវា។
+
+ចំណុចប៉ះ៖
 
 - `open-sse/executors/antigravity.ts` — អាន `process.env.ANTIGRAVITY_CREDITS`
-- `src/lib/oauth/providers/antigravity.ts` — ការតភ្ជាប់ credential
-- របាយការណ៍ហេតុការណ៍ដើម៖ ការពិភាក្សា [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+- `src/lib/oauth/providers/antigravity.ts` — បរិក្ខារទទួលស្គាល់
+- របាយការណ៍ដើមហេតុ៖ ការពិភាក្សា [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
 
 ---
 

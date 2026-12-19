@@ -47,53 +47,63 @@ Beide Anbieter nutzen dasselbe **Google-Backend** — identischer OAuth-Client, 
 
 ---
 
-## 2. Google One AI Pro: Kontingentsystem
+## 2. Google One AI Pro: Quotensystem
 
-> Offizielle Kontingentdetails finden Sie unter [Antigravity-Dokumentation: Tarife](https://antigravity.google/docs/plans) und die neuesten Preisaktualisierungen unter [Änderungen an den Antigravity-Tarifen](https://antigravity.google/blog/changes-to-antigravity-plans).
+> Offizielle Kontingentdetails finden Sie in [Antigravity Dokumenten: Pläne](https://antigravity.google/docs/plans) und die neuesten Preisaktualisierungen [finden Sie unter Änderungen an Antigravity -Plänen](https://antigravity.google/blog/changes-to-antigravity-plans).
 
-Google Antigravity verwendet ein **zweistufiges Kontingent**, das auf „Erledigter Arbeit“ (Rechenaufwand) und nicht auf der Anzahl der Nachrichten basiert.
+Google Antigravity verwendet a** Dual-Layer-Kontingent** basierend auf „Erledigte Arbeit“ (Rechengewicht), nicht auf der Anzahl der Nachrichten.
 
-### Die zwei Ebenen
+### Google One AI Credits
 
-| Ebene                 | Beschreibung                               | Aktualisierungszyklus                                                                                 |
-| --------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| **5-Stunden-Sprint**  | Sofort verfügbares Kontingent für „Arbeit“ | Wird 5 Stunden nach der ersten Anfrage einer Sitzung zurückgesetzt                                    |
-| **7-Tage-Basislimit** | Wöchentliches hartes Limit                 | Setzt bei Erreichen die 5-Stunden-Aktualisierung außer Kraft; Sperre bis zum nächsten 7-Tage-Zeitraum |
+In** Dashboard → Einstellungen → Routing → Antigravity Google One AI Credits** , wählen Sie aus, wann OmniRoute Credits für Antigravity und Antigravity CLI verwendet:
 
-**So wird „Erledigte Arbeit“ berechnet**: Aufgaben mit intensiver Agentennutzung (z. B. „Überarbeite dieses gesamte Repository“) verbrauchen das Kontingent wesentlich schneller als einfache Aufgaben (z. B. „Korrigiere diese Funktion“). Es gibt kein Echtzeit-Dashboard, das den Verbrauch anzeigt.
+- **Deaktiviert (Standard)** (`off`): Google nicht verwenden. Ein AI Credits.
+- **Versuchen Sie es erneut, wenn das Kontingent erschöpft ist** (`retry`): Versuchen Sie es zuerst mit dem normalen Kontingent und versuchen Sie es dann erneut mit Credits, nachdem ein berechtigtes Kontingent erschöpft ist HTTP 429.
+- **Immer (Credits zuerst)** (`always`): Credits bei der ersten Anfrage anfordern. Dabei kann es zum sofortigen Verbrauch bezahlter Guthaben kommen, auch bei Bonitätsprüfungen. Lesen Sie die Bedingungen von Google und das Risiko einer Kontovollstreckung, bevor Sie die Nutzung von Guthaben aktivieren.
 
-### Tarifstufen
+Eine gespeicherte Wahl, einschließlich** Deaktiviert** , gilt ohne Neustart und überschreibt `ANTIGRAVITY_CREDITS`. Bevor Sie eine Auswahl speichern, zeigt das Dashboard den effektiven Wert an, der von dieser Umgebungsvariablen geerbt wurde, oder** Deaktiviert** wenn die Variable fehlt oder ungültig ist.
 
-| Tarif        | Preis         | Kontingent                                             | Wöchentliches Limit                                               |
-| ------------ | ------------- | ------------------------------------------------------ | ----------------------------------------------------------------- |
-| Kostenlos    | $0            | Sinnvolles Kontingent, wöchentliche Aktualisierung     | Ja                                                                |
-| AI Pro       | $19.99/Monat  | Hohes Kontingent, rollierende 5-Stunden-Aktualisierung | Ja (setzt bei Erreichen die 5-Stunden-Aktualisierung außer Kraft) |
-| AI Ultra 5x  | $99.99/Monat  | 5-faches Pro-Kontingent                                | Kein wöchentliches Limit                                          |
-| AI Ultra 20x | $199.99/Monat | 20-faches Pro-Kontingent                               | Kein wöchentliches Limit                                          |
+### Die zwei Schichten
 
-### Gemini- und Nicht-Gemini-Modelle
+| Schicht               | Was es ist                             | Aktualisierungszyklus                                                                          |
+| --------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| **5-Stunden-Sprint**  | Sofortiger Pool an „erledigter Arbeit“ | Wird 5 Stunden nach der ersten Anfrage in einer Sitzung zurückgesetzt                          |
+| **7-Tage-Basislinie** | Wöchentliches Hardcap                  | Überschreibt bei Treffer die 5-Stunden-Aktualisierung; sperrt bis zum nächsten 7-Tage-Zeitraum |
 
-- **Gemini-Modelle** (Flash + Pro): Nutzen gemeinsam ein einziges Ratenlimit, das entsprechend der API-Preisgestaltung verbraucht wird. Wenn Flash achtmal günstiger als Pro ist, erhalten Sie achtmal mehr Flash-Tokens.
-- **Nicht-Gemini-Modelle** (Claude, GPT-OSS): Verfügen über **separate** Ratenlimits. Sie können weiterhin verfügbar sein, selbst wenn Gemini gesperrt ist.
+**Wie „Erledigte Arbeit“ berechnet wird** : Agentenintensive Aufgaben (z. B. „Das gesamte Repository umgestalten“) erschöpfen das Kontingent viel schneller als einfache Aufgaben (z. B. „Diese Funktion reparieren“). Es gibt kein Echtzeit-Dashboard, das den Verbrauch anzeigt.
 
-### AI-Guthaben (Mehrverbrauch)
+### Planebenen
 
-> Informationen zur Funktionsweise von Guthaben finden Sie unter [Google One AI-Guthaben](https://support.google.com/googleone/answer/14534406).
+| Planen       | Preis      | Quote                                                   | Wöchentliches Limit                                 |
+| ------------ | ---------- | ------------------------------------------------------- | --------------------------------------------------- |
+| Frei         | $0         | Aussagekräftiges Kontingent, wöchentlich aktualisiert   | Ja                                                  |
+| AI Pro       | $19.99/mo  | Hohes Kontingent, fortlaufende 5-Stunden-Aktualisierung | Ja (überschreibt 5 Stunden, wenn es getroffen wird) |
+| AI Ultra 5x  | $99.99/mo  | 5x Pro-Kontingent                                       | Kein wöchentliches Limit                            |
+| AI Ultra 20x | $199.99/mo | 20x Pro-Kontingent                                      | Kein wöchentliches Limit                            |
 
-Wenn das Basiskontingent aufgebraucht ist:
+### Gemini vs. Nicht-Zwillings-Modelle
 
-- **Nie**: Auf die Aktualisierung des Kontingents warten; zeigt „Basiskontingent des Modells erreicht“ an
-- **Immer**: AI-Guthaben automatisch verwenden; wechselt nach der Aktualisierung wieder zum Basiskontingent zurück
+- **Gemini Modelle** (Flash + Pro): Teilen Sie ein einzelnes Tariflimit, das durch API Preise gesenkt wird. Wenn Flash 8x günstiger ist als Pro, erhalten Sie 8x mehr Flash-Tokens.
+- **Nicht-Zwillinge-Modelle** (Claude, GPT-OSS): Habe** separate** Tarifgrenzen. Kann auch dann verfügbar bleiben, wenn Gemini gesperrt ist.
 
-Guthaben wird separat erworben und gemäß den standardmäßigen API-Preisen abgezogen.
+### AI Credits (Überschreitung)
+
+> Informationen zur Funktionsweise von Credits finden Sie unter [Google One AI Credits](https://support.google.com/googleone/answer/14534406).
+
+Wenn das Basiskontingent erschöpft ist:
+
+- **Niemals** : Warten Sie, bis das Kontingent aktualisiert wird. zeigt „Grundmodellkontingent erreicht“ an
+- **Stets** : AI -Credits automatisch verwenden; wechselt bei der Aktualisierung wieder zur Grundlinie
+
+Credits werden separat erworben und zum Standard- API -Preis abgezogen.
 
 ### Wichtige Details
 
-- Das Kontingent wird **auf Kontoebene gemeinsam genutzt** — dasselbe Google-Konto in der Antigravity IDE, der CLI und OmniRoute nutzt ein gemeinsames Kontingent
-- Jedes Google-Konto verfügt über ein eigenes unabhängiges Kontingent — mehrere Konten = mehrere Kontingente
-- AI Pro-Nutzer haben von **7-tägigen Sperren** anstelle von Zurücksetzungen nach 5 Stunden berichtet, wenn das wöchentliche Basislimit erreicht wurde (Google hat bestätigt, dass dies bei hoher Nachfrage beabsichtigt ist)
+- Quote ist** auf Kontoebene freigegeben** — dasselbe Google Konto in Antigravity IDE, CLI und OmniRoute teilen sich einen Kontingentpool
+- Jedes Google Konto verfügt über ein eigenes unabhängiges Kontingent — mehrere Konten = mehrere Kontingentpools
+- AI Pro-Benutzer haben berichtet** 7-tägige Sperrfrist** Anstelle von 5-Stunden-Resets, wenn die wöchentliche Basislinie erreicht ist (Google bestätigte, dass dies beabsichtigt ist, um eine hohe Nachfrage zu ermöglichen)
 
-**Wenn das Kontingent Ihres Kontos aufgebraucht ist**: OmniRoute versucht es automatisch mit dem nächsten verfügbaren Konto in der Kombinationsroute erneut. Es ist kein manueller Eingriff erforderlich.
+**Wenn Ihr Konto erschöpft ist** : OmniRoute versucht es automatisch mit dem nächsten verfügbaren Konto in der Kombinationsroute erneut. Kein manueller Eingriff erforderlich.
 
 ---
 
@@ -261,16 +271,12 @@ Funktioniert das Konto nicht?
 
 ---
 
-## Kurzübersicht
+## Kurzreferenz
 
-| Aufgabe                    | Befehl / URL                                                                                    |
-| -------------------------- | ----------------------------------------------------------------------------------------------- |
-| Kontoregion ändern         | [Formular zur Länderzuordnung von Google](https://policies.google.com/country-association-form) |
-| Anmeldung über die agy CLI | `agy login`                                                                                     |
-| projectId in DB prüfen     | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                        |
-| Protokolle prüfen          | `podman logs omniroute 2>&1 \| grep projectId`                                                  |
-| Token aktualisieren        | Dashboard → Anbieter → agy → Auf das Aktualisierungssymbol klicken                              |
-
----
-
-_Zuletzt aktualisiert: 2026-07-31. Basierend auf OmniRoute v3.8.50._
+| Aufgabe                        | Befehl / URL                                                                               |
+| ------------------------------ | ------------------------------------------------------------------------------------------ |
+| Kontoregion ändern             | [Google -Landesvereinigungsformular](https://policies.google.com/country-association-form) |
+| agy CLI login                  | `agy login`                                                                                |
+| Überprüfen Sie projectId in DB | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                   |
+| Überprüfen Sie die Protokolle  | `podman logs omniroute 2>&1 \| grep projectId`                                             |
+| Aktualisierungstoken           | Dashboard → Providers → agy → Klicken Sie auf das Aktualisierungssymbol                    |

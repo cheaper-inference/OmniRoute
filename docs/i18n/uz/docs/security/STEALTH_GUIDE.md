@@ -4,11 +4,9 @@
 
 ---
 
-> **Haqiqat manbasi:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **Oxirgi yangilanish:** 2026-09-02 — v3.8.51
-> **Auditoriya:** Provayderga xos yashirin integratsiyalarni qoʻllab-quvvatlovchi muhandislar.
+> **Haqiqat manbai:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** Tomoshabinlar:** Provayderga xos maxfiy integratsiyani ta'minlovchi muhandislar.
 
-OmniRoute rasmiy boʻlmagan mijozlarning raqamli izlarini faol ravishda aniqlaydigan provayderlar bilan integratsiyalashadi (TLS JA3/JA4, sarlavhalar tartibi, JSON tanasi shakli, yaxlitlik tokenlari). Ushbu sahifada OmniRoute taqdim etadigan yashirinlik mexanizmlari va ularning qayerda amalga oshirilgani hujjatlashtiriladi.
+OmniRoute chekkalari norasmiy mijozlar (TLS JA3/JA4, sarlavhalar tartibi, JSON tana shakli, yaxlitlik tokenlari) faol ravishda barmoq izini oladigan provayderlar bilan birlashadi. Ushbu sahifada yashirin yuzalar OmniRoute fosh etiladigan va ular qayerda amalga oshirilganligi hujjatlashtirilgan.
 
 ## Huquqiy va axloqiy eslatma
 
@@ -66,103 +64,128 @@ Profillar mahkamlangan paket tomonidan qo‘llab-quvvatlanadi, biroq haqiqiy WAF
 
 ---
 
-## Claude Code yashirinlik toʻplami
+## Claude Code Stealth Bundle
 
-`cliCompatMode` yoqilganida, OmniRoute chiquvchi Claude soʻrovlarini `claude-cli` trafigidan ajratib boʻlmaydigan tarzda qayta shakllantiradi. Uchta modul birgalikda ishlaydi:
+`cliCompatMode` yoqilgan bo'lsa, OmniRoute chiquvchi Claude so'rovlarini o'zgartiradi, shuning uchun ularni `claude-cli` trafigidan ajratib bo'lmaydi. Uch modul hamkorlik qiladi:
 
 ### `claudeCodeFingerprint.ts`
 
-Billing sarlavhasiga joylashtiriladigan 3 belgili `cc_version` raqamli izini hisoblaydi:
+To‘lov sarlavhasiga o‘rnatilgan 3 ta belgili `cc_version` barmoq izini hisoblaydi:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (kodga qatʼiy yozilgan; rasmiy mijozga mos keladi)
-- Kirish maʼlumotlari: birinchi foydalanuvchi xabari matnining 4, 7 va 20-indekslaridagi belgilar + versiya satri
-- Chiqish: 3 belgili o‘n oltilik prefiks
+- `FINGERPRINT_SALT = "59cf53e54c78"` (qattiq kodlangan; rasmiy mijozga mos keladi)
+- Kirishlar: birinchi foydalanuvchi xabari matni + versiyasi satrining 4, 7, 20 indeksidagi belgilar
+- Chiqish: 3-belgili hex prefiksi
 
-### `claudeCodeCCH.ts` (Mijoz kontenti xeshi)
+### `claudeCodeCCH.ts` (mijoz kontenti xeshi)
 
-Rasmiy Claude Code CLI Bun/Zig orqali hisoblaydigan server tomonidagi yaxlitlik tekshiruvi. OmniRoute uni `xxhash-wasm` yordamida qayta amalga oshiradi:
+Server tomonining yaxlitligini tekshirish `xxhash-wasm` bilan Bun/Zig. OmniRoute reimplements orqali rasmiy Claude Code CLI hisoblaydi:
 
-1. Asosiy qismni `cch=00000;` toʻldiruvchisi bilan serializatsiya qilish
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. Nol bilan toʻldirilgan, kichik harflardagi 5 belgili o‘n oltilik qiymat
-4. `cch=00000;` ni hisoblangan token bilan almashtirish
+1. `cch=00000;` toʻldiruvchisi bilan korpusni seriyali qiling
+2. Xesh ko'rinishini ikkita oddiy matnni almashtirish bilan quyidagi tartibda yarating (`hashView()`):
+   - `/"model":"[^"]*"/g` ning har bir mosligi `"model":""` — aylanadi, moslik birinchi `"` to'xtaydi, shuning uchun qo'shtirnoq qo'shtirnoqli qiymat (`"model":"a\"b"`) mijozga o'xshab, faqat shu qo'shtirnoqgacha bo'shatiladi.
+   - `/"max_tokens":\d+,|,?"max_tokens":\d+/g` ning har bir mosligi — faqat raqamli qiymatlar, istalgan chuqurlikda olib tashlanadi
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. Nol toʻldirilgan 5 belgili kichik olti burchakli
+5. `cch=00000;` hisoblangan token bilan almashtiring
 
 Konstantalar:
 
-- Boshlangʻich qiymat: `0x6e52736ac806831e`
-- Andoza: `/\bcch=([0-9a-f]{5});/`
+- Seed: `0x4d659218e32a3268` ( Claude kodi 2.1.252 va 2.1.322 ning qaytadan olingan suratlariga mos keladi)
+- Naqsh: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-Yuqori oqim filtrlari ularni grep orqali topa olmasligi uchun “sezgir” mijoz nomlarining birinchi belgisidan keyin Unicode **nol kenglikdagi birlashtiruvchi** (`U+200D`) belgisini kiritadi. Standart soʻzlar roʻyxati:
+Unicode kiritadi** nol kenglikdagi birlashtiruvchi** (`U+200D`) "sezgir" mijoz nomlarining birinchi belgisidan keyin yuqori oqim filtrlari ularni grep qila olmaydi. Birlamchi soʻzlar roʻyxati:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-Quyidagilarga qoʻllanadi: `system` bloklari, barcha `messages[].content` hamda `tools[].description` / `tools[].function.description`. Operator `setSensitiveWords()` orqali buni oʻzgartirishi mumkin.
+Qo'llaniladigan: `system` bloklari, barcha `messages[].content`, va `tools[].description` / `tools[].function.description`. `setSensitiveWords()` orqali operator tomonidan bekor qilinadi.
 
 ### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` provayderlari
 
-Faqat “haqiqiy Claude Code” trafigini qabul qiladigan uchinchi tomon Anthropic reley serverlari uchun:
+Faqat "haqiqiy Claude Code" trafigini qabul qiladigan uchinchi tomon Anthropic relelari uchun:
 
 - `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
 - `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
 - `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
-- Standart holatda `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
-- Har bir ulanish uchun “Enable redact-thinking beta” tugmasi, CC Compatible yuqori oqimi aynan tahrirlangan fikrlash oqimlarini talab qilganida, `redact-thinking-2026-02-12` ni qoʻshadi
-- Har bir ulanish uchun “Enable summarized thinking display” tugmasi `providerSpecificData.requestDefaults.summarizeThinking` qiymatini saqlaydi va koʻrsatish rejimi avvaldan belgilanmagan CC Compatible fikrlash soʻrovlariga `display: "summarized"` ni qoʻshadi
+- sukut bo'yicha `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
+- Har bir ulanish uchun “Oʻzgartirish-fikrlash beta-versiyasini yoqish” tugmasi CC Mos keladigan yuqori oqim maxsus tahrirlangan fikrlash oqimlarini talab qilganda `redact-thinking-2026-02-12` qoʻshadi.
+- Har bir ulanish uchun “Umumiy fikrlash displeyini yoqish” tugmasi `providerSpecificData.requestDefaults.summarizeThinking` saqlaydi va `display: "summarized"` ga CC ni ko‘rsatish rejimi o‘rnatilmagan mos fikrlash so‘rovlariga qo‘shadi.
 - `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.x oilasi)
 - Standart yoʻl: `/v1/messages?beta=true`
 
-Shu toʻplamdagi yordamchi modullar:
+Xuddi shu to'plamdagi qardosh modullar:
 
-- `claudeCodeConstraints.ts` — harorat + keshni boshqarish qoidalari
-- `claudeCodeToolRemapper.ts` — vosita nomlarini qayta moslashtirish
-- `claudeCodeExtraRemap.ts` — qoʻshimcha foydali yukni meʼyorlashtirish
+- `claudeCodeConstraints.ts` — harorati + kesh-nazorat qoidalari
+- `claudeCodeToolRemapper.ts` — asbob nomini qayta ko'rib chiqish
+- `claudeCodeExtraRemap.ts` — qo'shimcha yukni normallashtirish
 
 ---
 
-## Antigravity yashirinligi
+## Antigravity Stealth
 
-Antigravity soʻrovlari chaqiruvchi matnini baytma-bayt saqlaydi. OmniRoute IDE mijoziga taqlid qilish uchun promptlarga nol kenglikdagi belgilarni kiritmaydi yoki vositalarni qayta nomlamaydi/kiritmaydi.
+Antigravity so'rovlari qo'ng'iroq qiluvchining matnini bayt-bayt saqlaydi. OmniRoute IDE mijoziga taqlid qilish uchun takliflar yoki rename/inject vositalariga nol kenglikdagi belgilarni kiritmaydi.
 
 ### `antigravityHeaderScrub.ts`
 
-Yoʻnaltirishdan oldin Stainless SDK belgilarini (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) olib tashlaydi.
+Chiziqlar Zanglamaydigan SDK markerlari (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) yuborishdan oldin.
 
-### ⚠️ Xavf: `ANTIGRAVITY_CREDITS=always` (hisob bloklanishi uchun eng xavfli nuqta)
+### ⚠️ Xavf: `ANTIGRAVITY_CREDITS=always` (hisobni taqiqlash nuqtasi)
 
-`ANTIGRAVITY_CREDITS=always` (`open-sse/executors/antigravity.ts` tomonidan ishlatiladi) Google’ning bepul tarif kvotasi soʻrovlarni cheklashiga yoʻl qoʻyish oʻrniga **har bir** soʻrovni Antigravity AI Credit Overages (Google’ning pulli kreditlari) orqali yoʻnaltiradi. Bu imkoniyat sifatida hujjatlashtirilgan, ammo u **biz koʻradigan Xizmat koʻrsatish shartlari buzilishi haqidagi xabarlarning eng keng tarqalgan yagona sababidir** — bir nechta Google Ultra hisobi `=always` bilan bir necha soat ishlaganidan soʻng `403 / "service disabled for ToS violation" / insufficient_quota` xatosi bilan bloklangan.
+`ANTIGRAVITY_CREDITS=always` ( `open-sse/executors/antigravity.ts` tomonidan iste'mol qilingan) marshrutlari** har** Google ning bepul darajali kvotasiga ruxsat berish o'rniga, Antigravity AI Kreditdan oshib ketish (to'langan Google kreditlari) orqali so'rang. Bu xususiyat sifatida hujjatlashtirilgan, lekin shunday** Biz ko'rib turgan eng keng tarqalgan ToS qoidalarini buzish hisoboti** — bir nechta Google Ultra hisoblari `=always` bilan bir necha soat ishlagandan so'ng `403 / "service disabled for ToS violation" / insufficient_quota` bilan taqiqlangan.
 
-Yuqori oqimdagi nazorat **Google tomonida** amalga oshiriladi va OmniRoute buning oldini ola olmaydi. Muhit oʻzgaruvchisining nomi va mavjud hujjatlar uni yoqish xavfsizdek koʻrsatadi; aslida esa bunday emas.
+Yuqori oqimni qo'llash yoqilgan**Google tomoni** , OmniRoute hech narsa oldini olmaydi. env var nomi va mavjud hujjatlar uni burish uchun xavfsiz tugma kabi ko'rsatadi; unday emas.
 
-**Nega bu faqat bepul tarifdan foydalanishga qaraganda suiisteʼmolni aniqlash tizimlarini faolroq ishga tushiradi:**
+**Nima uchun bu suiiste'molni aniqlashni faqat bepul foydalanishdan ko'ra tajovuzkorroq qiladi:**
 
-- Bitta Google hisobidan davomli avtomatlashtirilgan xarajat bepul tarifning kvotaga yetib, toʻxtab qolishidan boshqacha belgilanishiga sabab boʻladi.
-- Ortiqcha kreditlar uchun tezlik chegarasi yoʻq, shu sababli notoʻgʻri sozlangan mijoz bir necha daqiqada bir necha yuz USD sarflashi va API kalitlarini qayta sotish yoki bot trafigiga oʻxshab koʻrinishi mumkin.
-- Bir xil tashqi IP manzildan parallel ravishda ortiqcha kreditlardan foydalanayotgan bir nechta OmniRoute foydalanuvchisi signalni kuchaytiradi.
+- Bitta Google hisobiga doimiy avtomatlashtirilgan xarajatlar bepul darajali hits-kvota-va-stoplardan farq qiladi.
+- Kreditni oshirib yuborishda stavkaning yuqori chegarasi yo'q, shuning uchun noto'g'ri sozlangan mijoz bir necha daqiqada bir necha yuz USD yoqib yuborishi va API kalitlarini qayta sotish yoki bot trafigiga o'xshab ko'rinishi mumkin.
+- Bir xil tashqi IP dan bir nechta OmniRoute foydalanuvchilari haddan tashqari kreditlarga parallel ravishda urib, signalni birlashtiradi.
 
-**Tavsiya etiladigan yondashuv:**
+**Tavsiya etilgan holat:**
 
-1. Operator pulli kreditlar va hisobga nisbatan choralar koʻrilishi xavfini aniq qabul qilmasa, standart `ANTIGRAVITY_CREDITS=off` holatini saqlang. `retry` avval odatiy soʻrovni yuboradi va mos keluvchi kvota 429 xatosidan keyin kreditlarni koʻpi bilan bir marta kiritadi; `always` esa kreditlarni birinchi soʻrovdayoq kiritadi.
-2. Bitta Antigravity hisobini haddan tashqari yuklash oʻrniga **Auto-Combo orqali yukni provayderlar boʻylab taqsimlang** (`model: "auto"` yoki `kr/glm/etc`-combo).
-3. Antigravity provayderining tahrirlash sahifasida **har bir ulanish uchun RPM chegaralarini belgilang** (Dashboard → Providers → Antigravity → ulanish → tezlik chegarasi). Uzoq muddatli foydalanish uchun 30–60 RPM asosli yuqori chegara hisoblanadi.
-4. **Barqaror, operator nazoratidagi yuqori oqim tarmogʻidan foydalaning** va bitta hisobni bir-biriga aloqasiz foydalanuvchilar yoki ish yuklari oʻrtasida ulashishdan saqlaning.
-5. **Agar bloklansa**: Google yuborgan aniq `quota_exceeded` / `service disabled` javob tanasi bilan `support.google.com` → “Restore Workspace/Account access” orqali apellyatsiya yuboring. Hisobning tiklanishi kafolatlanmaydi.
+1. Operator to'langan kredit va hisobni amalga oshirish xavfini aniq qabul qilmasa, standart `ANTIGRAVITY_CREDITS=off` saqlang. `retry` birinchi navbatda oddiy so'rovni yuboradi va 429 mos kvotadan so'ng kreditlarni ko'pi bilan bir marta kiritadi; `always` birinchi so'rov bo'yicha kreditlarni kiritadi.
+2. **Auto-Combo orqali yukni provayderlar bo'ylab tarqating** (`model: "auto"` yoki `kr/glm/etc` -combo) bitta Antigravity hisobini to'ldirish o'rniga.
+3. **Har bir ulanish uchun RPM chegaralarini o'rnating** Antigravity provayderining tahrirlash sahifasida (Dashboard → Provayderlar → Antigravity → ulanish → tezligi chegarasi). 30-60 RPM - barqaror foydalanish uchun himoyalangan yuqori chegara.
+4. **Barqaror, operator tomonidan boshqariladigan yuqori oqim tarmog'idan foydalaning** va bir-biriga bog'liq bo'lmagan foydalanuvchilar yoki ish yuklari orasida bitta hisobni almashishdan saqlaning.
+5. **Agar taqiqlangan bo'lsa** : `support.google.com` → orqali murojaat qilish " Workspace/Account kirishni tiklash" aniq `quota_exceeded` / `service disabled` javob tanasi Google yuborilgan. Qayta tiklash kafolatlanmaydi.
 
-Muhit maʼlumotnomasida har bir kredit rejimining hisob va xarajatga taʼsiri hujjatlashtirilgan.
+Atrof-muhit ma'lumotnomasi har bir kredit rejimining hisob va sarf-xarajat oqibatlarini hujjatlashtiradi.
+
+#### Faqat `=always` emas: umuman olganda Antigravity OAuth marshrutlash
+
+To'xtatib turish faqat kreditni oshirib yuborish bilan cheklanmaydi. 2026-yil noyabr oyidagi hisobotlarda (#19223, #19266) `antigravity` va `agy` (Antigravity CLI) provayderlari orqali marshrutlashda to‘xtatib qo‘yilgan bir nechta Google hisoblari tasvirlangan:
+
+```
+403: This service has been disabled in this account for violation of Terms of Service.
+Please submit an appeal to continue using this product.
+```
+
+Ikkala provayder ham Antigravity mahsuloti OAuth seansi bilan autentifikatsiya qiladi, bunda boshqaruv panelidagi xavf haqida ogohlantirish ("Ushbu provayder proxy/router foydalanish uchun ruxsat berilmagan rasmiy mahsulotingiz session/OAuth foydalanadi") ulanish qo'shilishidan oldin ogohlantiradi. Yuqoridagi tavsiyalarning hech biri foydalanishga ruxsat bermaydi; ular faqat bitta hisob qancha trafikni kamaytiradi.
+
+**Gemini modellari uchun vakolatli API interfeyslari.** Google o'zining APIs orqali Gemini ga dasturiy kirishni taklif qiladi, bu OmniRoute oddiy API-kalit provayderlari sifatida qo'llab-quvvatlaydi:
+
+| Provayder identifikatori | Boshqaruv paneli nomi     | Hisob ma'lumotlari                                                              |
+| ------------------------ | ------------------------- | ------------------------------------------------------------------------------- |
+| `gemini`                 | Gemini (Google AI Studio) | Google AI Studio'dan Gemini API kaliti (bepul daraja mavjud)                    |
+| `vertex`                 | Vertex AI                 | Xizmat hisobi JSON, OAuth kirish tokeni yoki Vertex Express API kaliti (Gemini) |
+
+Bu provayderlar Antigravity mahsulot seansidan farqli o'laroq, API kirish uchun hisob ma'lumotlari Google masalalaridan foydalanadi. Ular har qanday foydalanishni talablarga moslashtirmaydi yoki qo'llash xavfini yo'qotmaydi: ularning har biri o'z shartlari bilan boshqariladi, operator ularning joylashishini tekshirishi kerak. Masalan, [Gemini API Qo‘shimcha xizmat ko‘rsatish shartlari](https://ai.google.dev/gemini-api/terms) API mijozlari Yevropa Iqtisodiy hududi, Shveytsariya yoki Buyuk Britaniyadagi foydalanuvchilar uchun mavjud bo‘lganda va To‘lovsiz xizmatlarga yuborilgan kontentdan Google mahsulotlarini yaxshilash uchun foydalanish mumkin bo‘lsa, faqat Pulli xizmatlarga ruxsat beradi. Vertex AI oʻrniga Google Cloud shartlariga toʻgʻri keladi ( [Xizmatga xos shartlar](https://cloud.google.com/terms/service-terms) ). Narxlar va kvotalar Antigravity obunasidan ko'ra o'sha API shartlariga amal qiladi.
+
+Yuqorida tavsiflangan Antigravity suspenziyalaridan qochishni istagan operatorlar, ulardan foydalanish provayder shartlariga mos kelishini tekshirgandan so'ng, `antigravity` / `agy` o'rniga ushbu provayderlardan biri orqali Gemini trafigini yo'naltirishlari kerak.
 
 Tegishli nuqtalar:
 
-- `open-sse/executors/antigravity.ts` — `process.env.ANTIGRAVITY_CREDITS` ni oʻqiydi
-- `src/lib/oauth/providers/antigravity.ts` — hisob maʼlumotlarini ulash
-- Dastlabki hodisa hisoboti: Muhokama [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+- `open-sse/executors/antigravity.ts` — `process.env.ANTIGRAVITY_CREDITS` ni o‘qiydi
+- `src/lib/oauth/providers/antigravity.ts` — santexnika
+- Voqea haqida asl hisobot: [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183) muhokamasi
 
 ---
 
