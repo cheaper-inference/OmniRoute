@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 
 const { resolveProviderServiceKinds } = await import("../../open-sse/config/mediaServiceKinds.ts");
 const { AI_PROVIDERS } = await import("../../src/shared/constants/providers.ts");
+const { VIDEO_PROVIDERS } = await import("../../open-sse/config/videoRegistry.ts");
 const { resolvePlaygroundKinds } =
   await import("../../src/app/(dashboard)/dashboard/providers/[id]/components/playgroundKinds.ts");
 
@@ -33,6 +34,28 @@ test("a provider that declares llm keeps the chat card first and gains its media
   const kinds = resolvePlaygroundKinds("openai");
   assert.equal(kinds[0], "llm", `openai keeps the chat card first; got ${kinds.join(",")}`);
   assert.ok(kinds.includes("image"), `openai should get the image card; got ${kinds.join(",")}`);
+});
+
+test("together keeps the chat card first and gets no video card while its video is unsupported", () => {
+  const kinds = resolvePlaygroundKinds("together");
+  assert.equal(kinds[0], "llm", `together keeps the chat card first; got ${kinds.join(",")}`);
+  assert.ok(
+    !kinds.includes("video"),
+    `together must not get the video card; got ${kinds.join(",")}`
+  );
+});
+
+test("no provider whose video the registry flags unsupported gets a video card (#10285)", () => {
+  const flagged = Object.entries(VIDEO_PROVIDERS as Record<string, { unsupported?: boolean }>)
+    .filter(([, config]) => config.unsupported === true)
+    .map(([id]) => id);
+  assert.ok(flagged.length > 0, "the registry still flags some video providers");
+  const advertised = flagged.filter((id) => resolvePlaygroundKinds(id).includes("video"));
+  assert.deepEqual(
+    advertised,
+    [],
+    `video card offered for unsupported providers: ${advertised.join(",")}`
+  );
 });
 
 test("a provider with no kinds at all still gets the chat card", () => {

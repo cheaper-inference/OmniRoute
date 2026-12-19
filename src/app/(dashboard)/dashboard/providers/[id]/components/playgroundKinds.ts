@@ -1,6 +1,7 @@
 import type { ServiceKind } from "@/shared/constants/providers";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
 import { getProviderServiceKinds } from "@/lib/providers/serviceKindIndex";
+import { getVideoProvider } from "@omniroute/open-sse/config/videoRegistry.ts";
 
 const ALL_VALID_KINDS: readonly string[] = [
   "llm",
@@ -22,7 +23,9 @@ const ALL_VALID_KINDS: readonly string[] = [
  * elevenlabs, ...) declare `serviceKinds: []`, so reading only the declared list made
  * them fall back to the LLM chat card, which then sent the media key to a chat
  * endpoint. Providers with no kinds at all (most LLM providers) still default to
- * "llm". `imageToText` has no playground yet.
+ * "llm". `imageToText` has no playground yet. A video provider the registry flags
+ * `unsupported` (#10285: together, pollinations, nanogpt, ...) must not be advertised,
+ * so it gets no video card: that card would only reach a 400 or a 404.
  */
 export function resolvePlaygroundKinds(providerId: string): ServiceKind[] {
   const providerEntry = AI_PROVIDERS[providerId as keyof typeof AI_PROVIDERS] as
@@ -32,5 +35,6 @@ export function resolvePlaygroundKinds(providerId: string): ServiceKind[] {
     rawKinds.length > 0
       ? rawKinds.filter((k): k is ServiceKind => ALL_VALID_KINDS.includes(k))
       : ["llm"];
-  return kinds.filter((k) => k !== "imageToText");
+  const videoUnsupported = getVideoProvider(providerId)?.unsupported === true;
+  return kinds.filter((k) => k !== "imageToText" && !(k === "video" && videoUnsupported));
 }
