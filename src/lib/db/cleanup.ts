@@ -10,6 +10,7 @@ import { isBackgroundServicesDisabled } from "@/lib/env/backgroundServices";
 import { getEffectiveUsageHistoryRetentionDays } from "@/lib/usage/usageHistoryRetention";
 
 import { DATA_DIR, DB_BACKUPS_DIR, getDbInstance } from "./core";
+import { invalidateConnectionSpeedCache } from "./readCache";
 import { deleteAgentSessionMessagesBefore } from "./agentSessionMessages";
 import { removeStaleBackupTemps, removeStaleSnapshotTemps } from "./backupRetention";
 import { getUserDatabaseSettings } from "./databaseSettings";
@@ -1169,6 +1170,7 @@ export async function resetUsageHistory(period: string): Promise<ResetUsageHisto
     });
 
     runReset();
+    invalidateConnectionSpeedCache();
   } catch (err: unknown) {
     // SQLite rolled back every target; do not report attempted deletions or touch their files.
     for (const target of RESET_TARGETS) (result[target.resultKey] as number) = 0;
