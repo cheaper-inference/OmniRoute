@@ -342,8 +342,18 @@ test("extractUsageFromResponse prefers top-level usageMetadata over the envelope
     prompt_tokens: 1,
     completion_tokens: 2,
     cache_evidence: "unreported",
-    reasoning_tokens: 0,
   });
+});
+
+test("Gemini usage carries the reasoning counter only when the provider reports it", () => {
+  const base = { promptTokenCount: 10, candidatesTokenCount: 5, totalTokenCount: 15 };
+  const read = (usageMetadata: Record<string, number>) => [
+    extractUsageFromResponse({ usageMetadata }, "gemini")?.reasoning_tokens,
+    extractUsage({ usageMetadata })?.reasoning_tokens,
+  ];
+  assert.deepEqual(read(base), [undefined, undefined]);
+  assert.deepEqual(read({ ...base, thoughtsTokenCount: 0 }), [0, 0]);
+  assert.deepEqual(read({ ...base, thoughtsTokenCount: 3 }), [3, 3]);
 });
 
 test("extractUsageFromResponse marks invalid Gemini cache counts", () => {

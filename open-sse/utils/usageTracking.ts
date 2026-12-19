@@ -1079,7 +1079,8 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
             : cachedTokens > 0
               ? "hit"
               : "miss",
-        reasoning_tokens: thoughts,
+        // Gemini omits the counter when it has none to report: keep it unreported, not zero.
+        ...(usageMeta.thoughtsTokenCount == null ? {} : { reasoning_tokens: thoughts }),
       })
     );
   }
