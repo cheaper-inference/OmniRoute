@@ -91,13 +91,14 @@ export const SEARCH_VALIDATOR_CONFIGS: Record<
   string,
   (apiKey: string, providerSpecificData?: any) => { url: string; init: RequestInit }
 > = {
+  // Omit the query so this credential probe does not submit a billable search.
   "deepseek-search": (apiKey) => ({
     url: DEEPSEEK_SEARCH_URL,
     init: {
       method: "POST",
       redirect: "error",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({ query: "DeepSeek", count: 1 }),
+      body: JSON.stringify({ count: 1 }),
     },
   }),
   // This endpoint checks the connection's key without running a billable tool.

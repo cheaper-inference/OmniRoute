@@ -4,7 +4,10 @@ import { buildErrorBody } from "../utils/error.ts";
 import type { WebFetchCredentials, WebFetchFormat, WebFetchResult } from "../handlers/webFetch.ts";
 
 export const DEEPSEEK_FETCH_MAX_CHARACTERS = 100_000;
-const responseSchema = z.object({ title: z.string(), content: z.string().trim().min(1) });
+const responseSchema = z.object({
+  title: z.string().optional(),
+  content: z.string().trim().min(1),
+});
 interface DeepSeekFetchOptions {
   url: string;
   format: WebFetchFormat;
@@ -13,6 +16,36 @@ interface DeepSeekFetchOptions {
 }
 function fail(status: number, message: string): WebFetchResult {
   return { success: false, status, error: buildErrorBody(status, message).error.message };
+}
+
+async function normalizeFetchResponse(
+  response: Response,
+  url: string,
+  includeMetadata: boolean
+): Promise<WebFetchResult> {
+  // Fixed errors cannot echo the upstream body, which may contain credentials or page content.
+  if (!response.ok) return fail(response.status, `DeepSeek Fetch returned HTTP ${response.status}`);
+  const parsed = responseSchema.safeParse(await response.json());
+  if (!parsed.success) return fail(502, "DeepSeek Fetch returned no usable Markdown content");
+  const { content, title } = parsed.data;
+  const truncated = content.length > DEEPSEEK_FETCH_MAX_CHARACTERS;
+  return {
+    success: true,
+    data: {
+      provider: "deepseek-search",
+      url,
+      content: content.slice(0, DEEPSEEK_FETCH_MAX_CHARACTERS),
+      links: [],
+      metadata: includeMetadata
+        ? {
+            title: title || null,
+            description: null,
+            ...(truncated ? { truncated: true } : {}),
+          }
+        : null,
+      screenshot_url: null,
+    },
+  };
 }
 
 export async function deepseekFetch(opts: DeepSeekFetchOptions): Promise<WebFetchResult> {
@@ -37,29 +70,7 @@ export async function deepseekFetch(opts: DeepSeekFetchOptions): Promise<WebFetc
       body: JSON.stringify({ url: url.data }),
       signal: controller.signal,
     });
-    // Fixed errors cannot echo the upstream body, which may contain credentials or page content.
-    if (!response.ok)
-      return fail(response.status, `DeepSeek Fetch returned HTTP ${response.status}`);
-    const parsed = responseSchema.safeParse(await response.json());
-    if (!parsed.success) return fail(502, "DeepSeek Fetch returned no usable Markdown content");
-    const truncated = parsed.data.content.length > DEEPSEEK_FETCH_MAX_CHARACTERS;
-    return {
-      success: true,
-      data: {
-        provider: "deepseek-search",
-        url: url.data,
-        content: parsed.data.content.slice(0, DEEPSEEK_FETCH_MAX_CHARACTERS),
-        links: [],
-        metadata: opts.includeMetadata
-          ? {
-              title: parsed.data.title || null,
-              description: null,
-              ...(truncated ? { truncated: true } : {}),
-            }
-          : null,
-        screenshot_url: null,
-      },
-    };
+    return await normalizeFetchResponse(response, url.data, opts.includeMetadata);
   } catch (error: unknown) {
     return error instanceof Error && ["AbortError", "TimeoutError"].includes(error.name)
       ? fail(504, "DeepSeek Fetch timed out")

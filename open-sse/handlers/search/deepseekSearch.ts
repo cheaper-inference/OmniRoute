@@ -154,6 +154,7 @@ type MakeResult = (
     text_format?: string;
     published_at?: string;
     favicon_url?: string;
+    source_type?: string;
     provider_raw?: Record<string, unknown>;
   },
   index: number,
@@ -171,8 +172,9 @@ export function normalizeDeepSeekSearchResponse(data: unknown, makeResult: MakeR
         title: item.title,
         url: item.url,
         snippet: item.snippet || item.summary,
-        full_text: item.content,
+        full_text: item.content?.trim() ? item.content : item.summary,
         text_format: "text",
+        source_type: item.site_name ?? undefined,
         published_at: item.date ?? undefined,
         favicon_url: item.site_icon ?? undefined,
         score: item.rerank_score === undefined ? undefined : item.rerank_score / 3,

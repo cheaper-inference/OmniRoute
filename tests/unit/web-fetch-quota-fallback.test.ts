@@ -235,6 +235,58 @@ test("explicit rate-limited provider request returns 429 without falling back", 
   }
 });
 
+test("explicit DeepSeek Fetch reuses the chat key when no fetch key is configured", async (t) => {
+  await seedConnection("deepseek", { apiKey: "deepseek-chat-key" });
+  const upstream = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ content: "DeepSeek content" })
+  );
+
+  const response = await postWebFetch({ provider: "deepseek-search" });
+  assert.equal(response.status, 200);
+  assert.equal((await readJson(response)).provider, "deepseek-search");
+  assert.equal(upstream.mock.callCount(), 1);
+  const [url, init] = upstream.mock.calls[0].arguments as [string, RequestInit];
+  assert.equal(url, "https://api.deepseek.com/v1/tools/fetch");
+  assert.equal(new Headers(init.headers).get("Authorization"), "Bearer deepseek-chat-key");
+});
+
+test("explicit DeepSeek Fetch accepts the opt-in environment key without a stored connection", async (t) => {
+  const env = {
+    OMNIROUTE_PROVIDER_ENV_KEYS: "true",
+    DEEPSEEK_API_KEY: "deepseek-env-test-key",
+  };
+  for (const [key, value] of Object.entries(env)) {
+    const previous = process.env[key];
+    t.after(() => {
+      if (previous === undefined) delete process.env[key];
+      else process.env[key] = previous;
+    });
+    process.env[key] = value;
+  }
+  const upstream = t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    assert.equal(url, "https://api.deepseek.com/v1/tools/fetch");
+    assert.equal(new Headers(init.headers).get("Authorization"), "Bearer deepseek-env-test-key");
+    return Response.json({ content: "DeepSeek content" });
+  });
+
+  const response = await postWebFetch({ provider: "deepseek-search" });
+  assert.equal(response.status, 200);
+  assert.equal(upstream.mock.callCount(), 1);
+});
+
+test("explicit DeepSeek Fetch preserves dedicated-key rate limits instead of using the chat key", async (t) => {
+  await seedConnection("deepseek-search", { rateLimitedUntil: FUTURE_ISO });
+  await seedConnection("deepseek", { apiKey: "deepseek-chat-key" });
+  const upstream = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ content: "should not be fetched" })
+  );
+
+  const response = await postWebFetch({ provider: "deepseek-search" });
+  assert.equal(response.status, 429);
+  assert.ok(response.headers.get("Retry-After"));
+  assert.equal(upstream.mock.callCount(), 0);
+});
+
 // ── (e) whole pool exhausted at request time → single 429 with retry-after ─
 
 test("auto-select returns a single 429 with retry-after when the whole pool is exhausted", async () => {
