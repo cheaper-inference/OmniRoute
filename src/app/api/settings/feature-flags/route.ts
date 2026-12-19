@@ -87,7 +87,8 @@ export async function GET(request: NextRequest) {
     );
     const autoEnableEnvOverride = getAutoEnableEnvOverride();
     const autoEnableConfigured =
-      typeof settingsRecord?.resilienceSettings?.requestQueue?.autoEnableApiKeyProviders === "boolean";
+      typeof settingsRecord?.resilienceSettings?.requestQueue?.autoEnableApiKeyProviders ===
+      "boolean";
 
     const flags = resolved.map(({ key, effectiveValue, source, definition, ...provenance }) => {
       // Flags whose gate resolves with env-wins-over-db precedence (the
@@ -177,6 +178,26 @@ function rejectInvalidEnumValue(
 }
 
 /**
+ * Env-only flags are read with process.env by their consumers, so a stored
+ * override would be reported by this API and ignored by the runtime (#20778).
+ */
+function rejectEnvOnlyFlagWrite(
+  definition: FeatureFlagDefinition,
+  key: string
+): NextResponse | null {
+  if (!definition.envOnly) return null;
+  return NextResponse.json(
+    {
+      error: sanitizeErrorMessage(
+        `${key} is an environment-only feature flag; set it in the process environment ` +
+          `and restart. The dashboard cannot override it.`
+      ),
+    },
+    { status: 400 }
+  );
+}
+
+/**
  * Emits a [SECURITY] warning and response field when REQUIRE_API_KEY is turned off
  * via database override or downgraded from an active state.
  */
@@ -235,19 +256,8 @@ export async function PUT(request: NextRequest) {
   const authError = await authorizeProtectedFeatureFlagWrite(request, [key]);
   if (authError) return authError;
 
-  // Env-only flags are read with process.env by their consumers, so a stored
-  // override would be reported by this API and ignored by the runtime (#20778).
-  if (definition.envOnly) {
-    return NextResponse.json(
-      {
-        error: sanitizeErrorMessage(
-          `${key} is an environment-only feature flag; set it in the process environment ` +
-            `and restart. The dashboard cannot override it.`
-        ),
-      },
-      { status: 400 }
-    );
-  }
+  const envOnlyError = rejectEnvOnlyFlagWrite(definition, key);
+  if (envOnlyError) return envOnlyError;
 
   const enumError = rejectInvalidEnumValue(definition, key, value);
   if (enumError) return enumError;
