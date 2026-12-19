@@ -12,41 +12,48 @@ import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
 import { readFetchErrorMessage } from "@/shared/utils/fetchError";
 import type { ProviderDailyUsageRow } from "./RequestCountTable";
 
-export function useProviderDailyUsage(range: string, dateFilter: string) {
+export function useProviderDailyUsage(
+  range: string,
+  dateFilter: string,
+  sharedRows?: ProviderDailyUsageRow[]
+) {
   const tCommon = useTranslations("common");
   const timeZone = useDisplayTimeZone();
-  const [rows, setRows] = useState<ProviderDailyUsageRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const useSharedRows = sharedRows !== undefined && !dateFilter;
+  const params = new URLSearchParams({ timeZone });
+  if (dateFilter) params.set("date", dateFilter);
+  else params.set("range", range);
+  const query = params.toString();
+  const [result, setResult] = useState<{
+    query: string;
+    rows: ProviderDailyUsageRow[];
+    error: string | null;
+  } | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
+    if (useSharedRows) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    setResult(null);
     const fetchRows = async () => {
-      setLoading(true);
       try {
-        const params = new URLSearchParams({ timeZone });
-        if (dateFilter) {
-          params.set("date", dateFilter);
-        } else {
-          params.set("range", range);
-        }
-        const res = await fetch(`/api/usage/requests-by-provider-date?${params.toString()}`);
+        const res = await fetch(`/api/usage/requests-by-provider-date?${query}`, { signal });
         if (!res.ok) throw new Error(await readFetchErrorMessage(res, tCommon("error")));
         const data = await res.json();
-        if (cancelled) return;
-        setRows(Array.isArray(data.rows) ? data.rows : []);
-        setError(null);
+        if (!signal.aborted) {
+          setResult({ query, rows: Array.isArray(data.rows) ? data.rows : [], error: null });
+        }
       } catch (err) {
-        if (!cancelled) setError((err as Error).message);
-      } finally {
-        if (!cancelled) setLoading(false);
+        if (!signal.aborted) {
+          setResult({ query, rows: [], error: (err as Error).message });
+        }
       }
     };
-    fetchRows();
-    return () => {
-      cancelled = true;
-    };
-  }, [range, dateFilter, tCommon, timeZone]);
+    void fetchRows();
+    return () => controller.abort();
+  }, [query, tCommon, useSharedRows]);
 
-  return { rows, loading, error };
+  if (useSharedRows) return { rows: sharedRows ?? [], loading: false, error: null };
+  const current = result?.query === query ? result : null;
+  return { rows: current?.rows ?? [], loading: !current, error: current?.error ?? null };
 }

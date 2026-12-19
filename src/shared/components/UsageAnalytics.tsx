@@ -107,6 +107,9 @@ export default function UsageAnalytics() {
     // This page labels the value as an estimate, so opt into token-price
     // equivalents for flat-rate subscriptions without changing API defaults.
     params.set("includeFlatRateEstimates", "true");
+    if (range !== "custom" && selectedApiKeys.length === 0) {
+      params.set("includeProviderDailyUsage", "true");
+    }
     if (range === "custom" && customStart && customEnd) {
       params.set("startDate", customStart);
       params.set("endDate", customEnd);
@@ -570,7 +573,11 @@ export default function UsageAnalytics() {
       <ProviderTable byProvider={analytics?.byProvider} displayMode={tokenDisplayMode} />
 
       {/* Request Count by Provider & Date — #4009 (some providers bill per-request) */}
-      <RequestCountByProviderDateTable range={range} displayMode={tokenDisplayMode} />
+      <RequestCountByProviderDateTable
+        range={range}
+        displayMode={tokenDisplayMode}
+        sharedRows={Array.isArray(analytics?.providerDailyUsage) ? analytics.providerDailyUsage : undefined}
+      />
 
       {/* API Key Table */}
       <ApiKeyTable byApiKey={analytics?.byApiKey} displayMode={tokenDisplayMode} />

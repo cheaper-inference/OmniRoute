@@ -427,15 +427,8 @@ export function getAccountUsageRows(
       `
       WITH account_events AS MATERIALIZED (
         SELECT
-          usage_history.id,
-          usage_history.account_key,
-          usage_history.account_label,
-          usage_history.account_label_priority,
-          usage_history.connection_id,
-          usage_history.timestamp,
-          usage_history.tokens_input,
-          usage_history.tokens_output,
-          usage_history.latency_ms,
+          id, account_key, account_label, account_label_priority, connection_id,
+          timestamp, tokens_input, tokens_output, latency_ms,
           COALESCE(NULLIF(usage_history.account_key, ''), 'connection:' || COALESCE(LOWER(usage_history.provider), 'unknown') || ':' || COALESCE(NULLIF(TRIM(usage_history.connection_id), ''), 'unknown')) as resolved_account_key
         FROM usage_history
         ${whereClause}
@@ -665,7 +658,7 @@ export interface WeeklyPatternRow {
  * getDailyUsage has already applied the display zone and retained rollup dates.
  * Invalid/null dates were ignored by the weekly chart before this change.
  */
-export function weeklyPatternFromDailyUsage(rows: readonly DailyUsageRow[]): WeeklyPatternRow[] {
+export function weeklyPatternFromDailyUsage(rows: readonly DailyUsageRow[]): WeeklyPatternRow[] | null {
   const byDay = new Map<number, WeeklyPatternRow>();
   for (const row of rows) {
     if (!row.date) continue;
@@ -680,6 +673,9 @@ export function weeklyPatternFromDailyUsage(rows: readonly DailyUsageRow[]): Wee
     bucket.days += 1;
     bucket.requests += row.requests;
     bucket.totalTokens += row.totalTokens;
+    if (!Number.isSafeInteger(bucket.requests) || !Number.isSafeInteger(bucket.totalTokens)) {
+      return null;
+    }
     byDay.set(day, bucket);
   }
   return [...byDay.values()].sort((a, b) => Number(a.dayOfWeek) - Number(b.dayOfWeek));
@@ -852,6 +848,30 @@ export interface ProviderDailyUsageRow {
   promptTokens: number;
   completionTokens: number;
   totalTokens: number;
+}
+
+/**
+ * A normal unfiltered report already has the provider/date grain in its cost
+ * rows. Keep the dedicated query for independent date filters and malformed
+ * legacy counters; never reinterpret an invalid date or provider.
+ */
+export function providerDailyUsageFromCostRows(
+  rows: readonly Pick<DailyCostRow, keyof ProviderDailyUsageRow>[]
+): ProviderDailyUsageRow[] | null {
+  const byProvider = new Map<string, DailyUsageRow[]>();
+  for (const row of rows) {
+    if (!row.date || typeof row.provider !== "string") return null;
+    const group = byProvider.get(row.provider) ?? [];
+    group.push(row);
+    byProvider.set(row.provider, group);
+  }
+  const result: ProviderDailyUsageRow[] = [];
+  for (const [provider, group] of byProvider) {
+    const daily = dailyUsageFromCostRows(group);
+    if (!daily) return null;
+    for (const row of daily) result.push({ ...row, provider });
+  }
+  return result.sort((a, b) => b.date.localeCompare(a.date) || b.requests - a.requests);
 }
 
 /**
