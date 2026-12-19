@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 529,
-    "ciRuns": 409,
+    "batchSeq": 530,
+    "ciRuns": 410,
     "landedPrs": 958,
     "landedBatches": 363,
     "redBatches": 46,
@@ -108,36 +108,6 @@
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T23:07:19.191Z",
-      "type": "batch-started",
-      "batchId": "b477",
-      "prs": [
-        22518,
-        21340,
-        20530,
-        23197,
-        23221,
-        22857,
-        22866,
-        22953
-      ],
-      "sha": "9286e6615951f39f7a26598d197c479a5ee2b7e5",
-      "detail": "8 PR(s) on b5785f0735b6; window 8; stacked on b476, compared with d0944d7f5914",
-      "labeledAt": {
-        "20530": "2026-12-17T22:41:54Z",
-        "21340": "2026-12-17T22:41:50Z",
-        "22518": "2026-12-17T22:41:44Z",
-        "22857": "2026-12-17T22:42:17Z",
-        "22866": "2026-12-17T22:42:23Z",
-        "22953": "2026-12-17T22:42:28Z",
-        "23197": "2026-12-17T22:42:00Z",
-        "23221": "2026-12-17T22:42:05Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50179641888"
-    },
     {
       "at": "2026-12-17T23:28:11.474Z",
       "type": "checks-green",
@@ -3265,9 +3235,27 @@
       "kind": "root",
       "window": 8,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50518770308"
+    },
+    {
+      "at": "2026-12-19T17:52:05.472Z",
+      "type": "batch-started",
+      "batchId": "b530",
+      "prs": [
+        20537,
+        21413
+      ],
+      "sha": "bc44ce827dbfbd669e5e3509f76814792d976706",
+      "detail": "2 PR(s) on ece17ddfefcd; window 8; stacked on b529, compared with d38ce269ef7c",
+      "labeledAt": {
+        "20537": "2026-12-19T17:50:36Z",
+        "21413": "2026-12-19T17:50:47Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50519702828"
     }
   ],
-  "updatedAt": "2026-12-19T17:42:43.321Z",
+  "updatedAt": "2026-12-19T17:52:07.142Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3277,5 +3265,43 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-19T17:51:24.709Z",
+  "stack": [
+    {
+      "batchId": "b530",
+      "candidateRef": "omni-queue/release-v3.8.56/b530-bc44ce827dbf",
+      "candidateSha": "bc44ce827dbfbd669e5e3509f76814792d976706",
+      "baseSha": "ece17ddfefcd9eb8a676e0ccd7d6d2414be3b161",
+      "compareSha": "d38ce269ef7c27256d5fc6d6c4ab789b37da1ca6",
+      "treeSha": "159da25882fe7658a589a26ea4e2b6b8ddbe5c16",
+      "prs": [
+        {
+          "n": 20537,
+          "head": "1a5915754cd2f6a0225864b3a2bfd658ed9fc96e",
+          "title": "fix(sse): keep the requested provider id first for OAuth alias pools",
+          "author": "kambleakash0",
+          "labeledAt": "2026-12-19T17:50:36Z"
+        },
+        {
+          "n": 21413,
+          "head": "ff34924b969b52e57c65a8570867c14b91bdcc6e",
+          "title": "fix(docs): refresh relative .md links on existing wiki pages",
+          "author": "MannXo",
+          "labeledAt": "2026-12-19T17:50:47Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 20840,
+          "head": "5a3d3c44d54e2d2c7e059f78ed24f9b048fd56d5",
+          "title": "fix(sse): accept browser-sized response headers in the shared dispatcher",
+          "author": "PGSCOM",
+          "labeledAt": "2026-12-19T17:41:29Z"
+        }
+      ],
+      "startedAt": "2026-12-19T17:52:00.953Z",
+      "status": "testing"
+    }
+  ]
 }
