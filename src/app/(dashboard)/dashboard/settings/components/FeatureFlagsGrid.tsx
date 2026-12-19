@@ -181,47 +181,15 @@ export default function FeatureFlagsGrid() {
       );
   }, [flags, debouncedSearch, category, t]);
 
-  const handleToggle = useCallback(
-    async (key: string, newValue: string) => {
+  const saveFlag = useCallback(
+    async (key: string, value?: string) => {
       setSavingKeys((prev) => new Set(prev).add(key));
       try {
         const res = await fetch("/api/settings/feature-flags", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ key, value: newValue }),
-        });
-        if (!res.ok) {
-          setError(t("updateFailedHttp", { status: res.status }));
-          return;
-        }
-        const result = (await res.json()) as FlagUpdateResult;
-        // Refresh both controls and summary from the runtime projection, not enum defaults.
-        if (UNPRICED_POLICY_KEYS.has(key)) await loadFlags();
-        else applyFlagResult(key, result);
-        if (result.requiresRestart) {
-          setPendingRestartKeys((prev) => new Set(prev).add(key));
-        }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : t("updateFailed"));
-      } finally {
-        setSavingKeys((prev) => {
-          const next = new Set(prev);
-          next.delete(key);
-          return next;
-        });
-      }
-    },
-    [applyFlagResult, loadFlags, t]
-  );
-
-  const handleReset = useCallback(
-    async (key: string) => {
-      setSavingKeys((prev) => new Set(prev).add(key));
-      try {
-        const res = await fetch("/api/settings/feature-flags", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ key }), // no value = remove override
+          // Reset omits value so the server removes the override.
+          body: JSON.stringify({ key, value }),
         });
         if (!res.ok) {
           setError(t("updateFailedHttp", { status: res.status }));
@@ -471,8 +439,8 @@ export default function FeatureFlagsGrid() {
                       ? t(`definitions.${flag.key}.description`)
                       : flag.description,
                   }}
-                  onToggle={handleToggle}
-                  onReset={handleReset}
+                  onToggle={saveFlag}
+                  onReset={saveFlag}
                   saving={savingKeys.has(flag.key)}
                   descriptionMode={descriptionMode}
                 />
