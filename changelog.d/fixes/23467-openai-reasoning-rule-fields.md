@@ -1,0 +1,1 @@
+Reasoning routing applies effort using the request protocol before translation, preventing Anthropic output_config and Responses effort fields from being injected into custom OpenAI Chat upstream requests (#23467).

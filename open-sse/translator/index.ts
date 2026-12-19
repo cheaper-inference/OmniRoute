@@ -506,8 +506,18 @@ export function translateRequest(
     (targetFormat === FORMATS.ANTIGRAVITY && sourceFormat !== FORMATS.CLAUDE);
   result = applyThinkingBudget(result, null, readsNativeGeminiLevel ? normalizedModel : undefined);
   // Explicit reasoning-routing policies are final. The marker is internal and is
-  // consumed here before any provider translation can see it.
-  result = applyReasoningRuleDirective(result);
+  // consumed here before any provider translation can see it. Use the source
+  // protocol's effort carrier so translators can map it without cross-format fields.
+  result = applyReasoningRuleDirective(
+    result,
+    sourceFormat === FORMATS.OPENAI
+      ? "openai"
+      : sourceFormat === FORMATS.OPENAI_RESPONSES
+        ? "openai-responses"
+        : sourceFormat === FORMATS.CLAUDE
+          ? "claude"
+          : undefined
+  );
 
   // Normalize thinking config: remove if lastMessage is not user
   normalizeThinkingConfig(result);

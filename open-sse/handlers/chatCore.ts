@@ -1469,7 +1469,9 @@ async function handleChatCoreInner({
           ? "openai-responses"
           : sourceFormat === FORMATS.CLAUDE
             ? "claude"
-            : undefined
+            : sourceFormat === FORMATS.OPENAI
+              ? "openai"
+              : undefined
       ) as Record<string, unknown>),
       _omnirouteReasoningRule: reasoningRuleDirective,
     };
