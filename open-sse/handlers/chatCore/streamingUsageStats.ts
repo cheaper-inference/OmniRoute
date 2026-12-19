@@ -47,9 +47,12 @@ function streamingUsageAgentFields(ctx: RecordStreamingUsageStatsContext) {
   return { agentContext: ctx.agentContext ?? null, sessionTurn: ctx.sessionTurn ?? null };
 }
 
-function persistStreamingUsageRow(usage: object, ctx: RecordStreamingUsageStatsContext): void {
+function persistStreamingUsageRow(
+  usage: object,
+  ctx: RecordStreamingUsageStatsContext
+): Promise<boolean> {
   const { provider, model, streamStatus, startTime, ttft, streamErrorCode } = ctx;
-  saveRequestUsage({
+  return saveRequestUsage({
     provider: provider || "unknown",
     model: model || "unknown",
     tokens: usage,
@@ -69,12 +72,14 @@ function persistStreamingUsageRow(usage: object, ctx: RecordStreamingUsageStatsC
     ...streamingUsageAgentFields(ctx),
   }).catch((err) => {
     console.error("Failed to save usage stats:", err.message);
+    return false;
   });
 }
 
 function recordStreamingBillableTokens(
   usage: object | null,
-  ctx: RecordStreamingUsageStatsContext
+  ctx: RecordStreamingUsageStatsContext,
+  usageWrite?: Promise<boolean>
 ): void {
   if (!ctx.apiKeyInfo?.id) return;
   try {
@@ -91,7 +96,8 @@ function recordStreamingBillableTokens(
         ctx.provider || "unknown",
         ctx.model || "unknown",
         billable,
-        ctx.startTime
+        ctx.startTime,
+        usageWrite
       );
   } catch {
     // never block the stream on counter recording
@@ -105,12 +111,14 @@ export function recordStreamingUsageStats(
   const isObject = (v: unknown): v is object => !!v && typeof v === "object";
   // The failure finalizer already writes the 499/5xx usage row from partialUsage,
   // so only a real `usage` persists a row here; the counters take either.
-  if (isObject(usage)) persistStreamingUsageRow(usage, ctx);
+  let usageWrite: Promise<boolean> | undefined;
+  if (isObject(usage)) usageWrite = persistStreamingUsageRow(usage, ctx);
   else if (ctx.streamStatus === 200) recordMissingUsageMetrics(ctx, ctx.apiKeyInfo);
   // A combo reads each target's stream and fails over from a rejected one, and that attempt
   // ends here too. With no usage and no output it may be one: the target that answers counts
   // the client's request, so counting this attempt as well would use up the key's rpm early.
   if (ctx.isCombo && !isObject(usage) && !ctx.emittedOutput) return;
   const counted = isObject(usage) ? usage : isObject(ctx.partialUsage) ? ctx.partialUsage : null;
-  recordStreamingBillableTokens(counted, ctx);
+  // Only a row written here gates the model counter; partial usage has no row of its own here.
+  recordStreamingBillableTokens(counted, ctx, usageWrite);
 }
