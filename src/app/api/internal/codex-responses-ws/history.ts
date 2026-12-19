@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getApiKeyMetadata } from "@/lib/db/apiKeys";
 import { extractWsTokenFromRequest } from "@/lib/ws/handshake";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import { protectLoggedCredentialBody } from "@/lib/guardrails/credentialProtectionScope";
 
 const CODEX_RESPONSES_WS_URL = "wss://chatgpt.com/backend-api/codex/responses";
 type JsonRecord = Record<string, unknown>;
@@ -68,8 +69,14 @@ function getRequestPath(body: JsonRecord): string {
   }
 }
 
-function getServiceTier(requestBody: JsonRecord): string | null {
+export function getServiceTier(requestBody: JsonRecord | null): string | null {
+  if (!requestBody) return null;
   return toStringOrNull(requestBody.service_tier) || toStringOrNull(requestBody.serviceTier);
+}
+
+/** Model read off a request body that a failed scan may have omitted. Null reads as no model. */
+export function modelFromRequestBody(requestBody: JsonRecord | null): string | null {
+  return toStringOrNull(requestBody?.model);
 }
 
 function getAuthRequest(body: JsonRecord): Request {
@@ -90,7 +97,7 @@ async function getApiKeyMetadataFromBody(body: JsonRecord) {
 
 type ResponsesWsHistoryContext = {
   metadata: ApiKeyMetadata | null;
-  requestBody: JsonRecord;
+  requestBody: JsonRecord | null;
   terminalMessage: JsonRecord | null;
   responseBody: JsonRecord | null;
   usage: JsonRecord;
@@ -139,11 +146,31 @@ function resolveOutcome(
   return { status, success, errorCode, errorMessage };
 }
 
+/**
+ * Scan the three bodies this history row persists. The WebSocket path has no request scope, so
+ * the scan runs here. A scan that fails returns null: the row is kept and that body is omitted.
+ */
+export async function scanPersistedBodies(
+  body: JsonRecord,
+  scan: typeof protectLoggedCredentialBody = protectLoggedCredentialBody
+): Promise<{
+  requestBody: JsonRecord | null;
+  terminalMessage: JsonRecord | null;
+  responseBody: JsonRecord | null;
+}> {
+  return {
+    requestBody: (await scan(getResponseCreateBody(body))) as JsonRecord | null,
+    terminalMessage: (await scan(getTerminalMessage(body))) as JsonRecord | null,
+    responseBody: (await scan(getTerminalResponseBody(body))) as JsonRecord | null,
+  };
+}
+
 async function buildHistoryContext(body: JsonRecord): Promise<ResponsesWsHistoryContext> {
   const metadata = await getApiKeyMetadataFromBody(body);
-  const requestBody = getResponseCreateBody(body);
-  const terminalMessage = getTerminalMessage(body);
-  const responseBody = getTerminalResponseBody(body);
+  const scanned = await scanPersistedBodies(body);
+  const requestBody = scanned.requestBody;
+  const terminalMessage = scanned.terminalMessage;
+  const responseBody = scanned.responseBody;
   const usage = isRecord(responseBody?.usage) ? responseBody.usage : {};
   const outcome = resolveOutcome(body, getErrorRecord(body, responseBody));
   const timestamp = getTimestamp(body.startedAt);
@@ -159,9 +186,9 @@ async function buildHistoryContext(body: JsonRecord): Promise<ResponsesWsHistory
   const model =
     toStringOrNull(body.model) ||
     toStringOrNull(responseBody?.model) ||
-    toStringOrNull(requestBody.model) ||
+    modelFromRequestBody(requestBody) ||
     "-";
-  const requestedModel = toStringOrNull(body.requestedModel) || toStringOrNull(requestBody.model);
+  const requestedModel = toStringOrNull(body.requestedModel) || modelFromRequestBody(requestBody);
   const connectionId = toStringOrNull(body.connectionId);
   const path = getRequestPath(body);
   return {
