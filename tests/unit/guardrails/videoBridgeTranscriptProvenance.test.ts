@@ -9,6 +9,8 @@ import {
   type VideoCaptionFrame,
 } from "../../../src/lib/guardrails/videoBridgeHelpers";
 
+import type { VideoTranscriptSource } from "../../../src/lib/guardrails/videoBridgeTranscriptContract";
+
 async function jpegFrame(color: string, timestampSeconds: number): Promise<VideoCaptionFrame> {
   const bytes = await sharp({
     create: { background: color, channels: 3, height: 24, width: 32 },
@@ -520,4 +522,14 @@ test("an invalid audioTranscript degrades to a partial fusion and keeps the visu
     partial: true,
     failures: { audio: "FAILED" },
   });
+});
+
+test("the server adapter determines transcript provenance", () => {
+  const trustedSource: VideoTranscriptSource = "embedded";
+  const cues = normalizeVideoTranscript(
+    { cues: [{ text: "hello", start: 1, end: 2, source: "client" }] },
+    10,
+    { trustedSource }
+  );
+  assert.equal(cues[0]?.source, trustedSource);
 });
