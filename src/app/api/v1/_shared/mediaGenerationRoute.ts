@@ -28,6 +28,7 @@ type MediaGenerationFailure = Extract<MediaGenerationResult, { success: false }>
 export type MediaGenerationResultLike = {
   success: boolean;
   data?: unknown;
+  costUsd?: number;
   error?: unknown;
   status?: number;
 };
@@ -120,7 +121,7 @@ export async function successfulMediaGenerationResponse({
   apiKeyId,
   musicAccounting,
 }: {
-  result: { data: unknown };
+  result: { data: unknown; costUsd?: number };
   billingMode: "audio" | "video";
   provider: string;
   model: string;
@@ -145,9 +146,11 @@ export async function successfulMediaGenerationResponse({
         usage: musicAccounting.usage,
       })
     : null;
+  const receipt =
+    billingMode === "video" && provider === "pixelrouter" ? result.costUsd : undefined;
   const costUsd = bill
     ? bill.costUsd
-    : await calculateModalCost(billingMode, provider, model, { seconds });
+    : (receipt ?? (await calculateModalCost(billingMode, provider, model, { seconds })));
   const requestId = generateRequestId();
   if (bill) {
     await recordMediaRequest(

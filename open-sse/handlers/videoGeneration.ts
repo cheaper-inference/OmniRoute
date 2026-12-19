@@ -17,6 +17,7 @@ import { handleLeonardoVideoGeneration } from "./videoGeneration/leonardoHandler
 import { handleRenderhourVideoGeneration } from "./videoGeneration/renderhourHandler.ts";
 import { handleDashscopeVideoGeneration } from "./videoGeneration/dashscopeHandler.ts";
 import { handleMinimaxVideoGeneration } from "./videoGeneration/minimaxHandler.ts";
+import { generatePixelRouter } from "./mediaGeneration/pixelrouter.ts";
 import { handleNovitaVideoGeneration } from "./videoGeneration/novitaHandler.ts";
 import { handleXaiVideoGeneration } from "./videoGeneration/xaiGrokImagineHandler.ts";
 import { handleSegmindVideoGeneration } from "./videoGeneration/providers/segmind.ts";
@@ -196,6 +197,7 @@ export async function recordVideoJobCall({
       status: String(status),
       success: result.success,
       latencyMs: durationMs,
+      ...(result.costUsd !== undefined && { tokens: { cost_usd: result.costUsd } }),
       ...(error ? { errorCode: error.slice(0, 200) } : {}),
     }),
   ]);
@@ -333,6 +335,17 @@ async function handleVideoGeneration({
       signal,
       ...resolveVideoJobPollingOverrides(body),
     });
+  }
+  if (providerConfig.format === "pixelrouter-video") {
+    const startTime = Date.now();
+    const result = await generatePixelRouter({ type: "video", model, body, credentials, signal });
+    await recordVideoJobCall({ provider, model, result, durationMs: Date.now() - startTime });
+    if ("error" in result) return result;
+    return {
+      success: true,
+      costUsd: result.costUsd,
+      data: { created: Math.floor(Date.now() / 1000), data: [{ url: result.url, format: "mp4" }] },
+    };
   }
   if (providerConfig.format === "openai-video") {
     return handleOpenAIVideoGeneration({ model, provider, providerConfig, body, credentials, log });

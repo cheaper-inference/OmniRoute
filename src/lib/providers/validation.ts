@@ -424,6 +424,8 @@ async function dispatchProviderValidation({
       validateImageProviderApiKey({ provider: "stability-ai", apiKey, providerSpecificData }),
     "black-forest-labs": ({ apiKey, providerSpecificData }: any) =>
       validateImageProviderApiKey({ provider: "black-forest-labs", apiKey, providerSpecificData }),
+    pixelrouter: ({ apiKey }: { apiKey: string }) =>
+      validateImageProviderApiKey({ provider: "pixelrouter", apiKey }),
     wavespeed: ({ apiKey, providerSpecificData }: any) =>
       validateImageProviderApiKey({ provider: "wavespeed", apiKey, providerSpecificData }),
     recraft: ({ apiKey, providerSpecificData }: any) =>

@@ -1,4 +1,10 @@
+import { z } from "zod";
+
 import { getImageProvider } from "@omniroute/open-sse/config/imageRegistry";
+import {
+  NonStreamingResponseTooLargeError,
+  readResponseTextWithinCap,
+} from "@omniroute/open-sse/utils/responseBodyCap.ts";
 
 import { getProviderOutboundGuard } from "@/shared/network/outboundUrlGuardPolicy";
 import { isSecurityBlockError } from "@/lib/providers/validation/transport";
@@ -30,6 +36,10 @@ const IMAGE_PROVIDER_VALIDATION_ENDPOINTS: Record<
   // Account balance: a free authenticated read (401 for an invalid key).
   wavespeed: {
     path: "/api/v3/balance",
+  },
+  // /models is public. The free balance read requires an authenticated key in either mode.
+  pixelrouter: {
+    path: "/balance",
   },
   recraft: {
     path: "/v1/users/me",
@@ -127,6 +137,82 @@ async function validationRead(url: string, init: RequestInit) {
   });
 }
 
+const pixelRouterBalance = z.object({
+  sandbox: z.boolean(),
+  available_usd: z.number().finite(),
+  frozen: z.boolean(),
+});
+
+async function validPixelRouterBalance(response: Response, signal: AbortSignal, sandbox: boolean) {
+  try {
+    const text = await readResponseTextWithinCap(response, 256 * 1024, signal);
+    const balance = pixelRouterBalance.safeParse(JSON.parse(text));
+    return balance.success && balance.data.sandbox === sandbox;
+  } catch (error) {
+    if (error instanceof SyntaxError || error instanceof NonStreamingResponseTooLargeError)
+      return false;
+    throw error;
+  }
+}
+
+function startValidationDeadline(deadline: AbortController, url: string) {
+  // The transport timeout ends at headers. Keep the same budget through the last body byte.
+  const timeoutMs = SAFE_OUTBOUND_FETCH_PRESETS.validationRead.timeoutMs ?? 8000;
+  return setTimeout(() => {
+    deadline.abort(
+      new SafeOutboundFetchError("Pixel Router validation timed out", {
+        code: "TIMEOUT",
+        url,
+        method: "GET",
+        attempts: 1,
+        timeoutMs,
+        isRetryable: true,
+      })
+    );
+  }, timeoutMs);
+}
+async function validationResult(
+  response: Response,
+  deadline: AbortController | null,
+  apiKey: string
+) {
+  if (response.ok) {
+    if (
+      deadline &&
+      !(await validPixelRouterBalance(response, deadline.signal, apiKey.startsWith("pr_test_")))
+    ) {
+      return { valid: false, error: "Invalid Pixel Router balance", method: "image-provider" };
+    }
+    return { valid: true, error: null, method: "image-provider" };
+  }
+
+  if (response.status === 401 || response.status === 403) {
+    return { valid: false, error: "Invalid API key", method: "image-provider" };
+  }
+
+  if (response.status === 429) {
+    return {
+      valid: false,
+      error: "Validation rate limited (429)",
+      method: "image-provider",
+    };
+  }
+
+  if (response.status >= 500) {
+    return {
+      valid: false,
+      error: `Provider unavailable (${response.status})`,
+      method: "image-provider",
+    };
+  }
+
+  return {
+    valid: false,
+    error: `Validation failed: ${response.status}`,
+    method: "image-provider",
+  };
+}
+
 export async function validateImageProviderApiKey({
   provider,
   apiKey,
@@ -141,46 +227,44 @@ export async function validateImageProviderApiKey({
     return { valid: false, error: "Provider validation not supported", unsupported: true };
   }
 
+  const pixelRouter = imageProvider.id === "pixelrouter";
+  if (
+    pixelRouter &&
+    (typeof apiKey !== "string" || !/^pr_(?:test_[0-9a-f]{48}|live_[0-9a-f]{64})$/.test(apiKey))
+  ) {
+    return { valid: false, error: "Invalid API key", method: "image-provider" };
+  }
+
+  return requestValidation(imageProvider, validationConfig, apiKey, providerSpecificData);
+}
+
+async function requestValidation(
+  imageProvider: NonNullable<ReturnType<typeof getImageProvider>>,
+  validationConfig: (typeof IMAGE_PROVIDER_VALIDATION_ENDPOINTS)[string],
+  apiKey: string,
+  providerSpecificData: Record<string, any>
+) {
+  const pixelRouter = imageProvider.id === "pixelrouter";
+  const deadline = pixelRouter ? new AbortController() : null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const baseUrl = normalizeBaseUrl(
-      providerSpecificData?.baseUrl || validationConfig.baseUrl || imageProvider.baseUrl
+      (!pixelRouter && providerSpecificData?.baseUrl) ||
+        validationConfig.baseUrl ||
+        imageProvider.baseUrl
     );
     const url = `${baseUrl}${validationConfig.path}`;
+    if (deadline) timer = startValidationDeadline(deadline, url);
     const response = await validationRead(url, {
       method: validationConfig.method || "GET",
       headers: buildImageProviderValidationHeaders(imageProvider, apiKey, providerSpecificData),
+      ...(deadline && { signal: deadline.signal }),
     });
 
-    if (response.ok) {
-      return { valid: true, error: null, method: "image-provider" };
-    }
-
-    if (response.status === 401 || response.status === 403) {
-      return { valid: false, error: "Invalid API key", method: "image-provider" };
-    }
-
-    if (response.status === 429) {
-      return {
-        valid: false,
-        error: "Validation rate limited (429)",
-        method: "image-provider",
-      };
-    }
-
-    if (response.status >= 500) {
-      return {
-        valid: false,
-        error: `Provider unavailable (${response.status})`,
-        method: "image-provider",
-      };
-    }
-
-    return {
-      valid: false,
-      error: `Validation failed: ${response.status}`,
-      method: "image-provider",
-    };
-  } catch (error: any) {
-    return toValidationErrorResult(error);
+    return await validationResult(response, deadline, apiKey);
+  } catch (error) {
+    return toValidationErrorResult(deadline?.signal.aborted ? deadline.signal.reason : error);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
   }
 }

@@ -223,7 +223,7 @@ async function postHandler(request, context) {
 
   await clearRecoveredProviderState(credentials);
   return successfulMediaGenerationResponse({
-    result: { data: result.data },
+    result: { data: result.data, costUsd: result.costUsd },
     billingMode: "video",
     provider,
     model: body.model,
