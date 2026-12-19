@@ -3296,7 +3296,7 @@
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50507554058"
     }
   ],
-  "updatedAt": "2026-12-19T15:54:40.676Z",
+  "updatedAt": "2026-12-19T16:00:19.659Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3307,14 +3307,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-19T15:37:47.771Z",
-  "abandoned": [
-    {
-      "batchId": "b525",
-      "candidateRef": "omni-queue/release-v3.8.56/b525-920f5cbefdc5",
-      "candidateSha": "920f5cbefdc56d1e7087e46a5afaca22c1a6bf40",
-      "at": "2026-12-19T15:54:32.216Z",
-      "why": "the link below is now b526 (d8c1304104e2)"
-    }
-  ]
+  "lastFullReadAt": "2026-12-19T15:37:47.771Z"
 }
