@@ -177,7 +177,7 @@ import { isOpencodeFreeTierSkipped } from "@omniroute/open-sse/services/opencode
 import { isLocalProvider } from "@omniroute/open-sse/config/providerRegistry.ts";
 import {
   hasAccountQueue,
-  resolveQueuedAccountCap,
+  configuredQueuedAccountCap,
 } from "@omniroute/open-sse/services/accountQueuePolicy.ts";
 import {
   adaptiveConnectionKey,
@@ -261,6 +261,7 @@ import {
   planSessionAffinityConnection,
   syncSessionAffinityRuntimeFields,
   startsNewSessionsOnLru,
+  compareLruConnections,
 } from "./sessionAffinityPin";
 import {
   EXPLICIT_INACTIVE_PROBE_INTERVAL_MS,
@@ -1161,17 +1162,15 @@ function skipFullAccounts(
   providerDefault: number | null | undefined
 ): ProviderConnectionView[] {
   const open = connections.filter((connection) => {
-    const cap = hasAccountQueue(provider)
-      ? resolveQueuedAccountCap(provider, connection.id, connection.maxConcurrent, providerDefault)
-      : resolveConnectionConcurrencyCap(
-          resolveAccountSemaphoreMaxConcurrency(
-            buildConnectionConcurrencyFields(connection),
-            isRateLimitEnabled(connection.id),
-            provider
-          ),
-          providerDefault,
-          adaptiveConnectionKey(provider, connection.id)
-        );
+    const fields = buildConnectionConcurrencyFields(connection);
+    if (hasAccountQueue(provider)) {
+      fields.maxConcurrent = configuredQueuedAccountCap(provider, fields.maxConcurrent, providerDefault);
+    }
+    const cap = resolveConnectionConcurrencyCap(
+      resolveAccountSemaphoreMaxConcurrency(fields, isRateLimitEnabled(connection.id), provider),
+      providerDefault,
+      adaptiveConnectionKey(provider, connection.id)
+    );
     return !isAccountSemaphoreFull(provider, connection.id, cap);
   });
   return open.length > 0 ? open : connections;
@@ -2371,12 +2370,11 @@ export async function getProviderCredentials(
         ?.defaultConnectionConcurrency;
     // A session without a live pin starts where this strategy routes unpinned requests
     // (fill-first: the first eligible account by priority); spreading strategies keep LRU.
-    const pickNewSessionPin = startsNewSessionsOnLru(strategy)
-      ? undefined
-      : (pool: ProviderConnectionView[]) => {
-          const open = skipFullAccounts(provider, pool, providerDefaultConcurrency);
-          return strategy === "cost-optimized" ? pickLowestPriority(open) : open[0];
-        };
+    const pickNewSessionPin = (pool: ProviderConnectionView[]) => {
+      const open = skipFullAccounts(provider, pool, providerDefaultConcurrency);
+      if (startsNewSessionsOnLru(strategy)) return [...open].sort(compareLruConnections)[0];
+      return strategy === "cost-optimized" ? pickLowestPriority(open) : open[0];
+    };
     // Redis lease planning can use a pin evicted after prefetch (accepted synchronous window).
     // After claim, rejected CAS keeps the claimed account; it never overwrites the shared winner.
     const affinityPlan =

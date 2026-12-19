@@ -132,6 +132,34 @@ test("rate-limit override: selection uses the same enabled cap as execution", as
   }
 });
 
+test("queued provider selection respects an enabled concurrency override", async () => {
+  const full = await seed("queued-override-full", 1, 4, "kimi-coding");
+  const open = await seed("queued-override-open", 2, 4, "kimi-coding");
+  await providersDb.updateProviderConnection(full, { rateLimitOverrides: { maxConcurrent: 1 } });
+  protection.enabledConnections.add(full);
+  const releases = await Promise.all(fillAccount(full, 1, "kimi-coding"));
+  try {
+    assert.equal((await auth.getProviderCredentials("kimi-coding")).connectionId, open);
+  } finally {
+    releases.forEach((release) => release());
+  }
+});
+
+test("round-robin: a new session pin starts on an account with capacity", async () => {
+  await settingsDb.updateSettings({ fallbackStrategy: "round-robin", sessionAffinityTtlMs: 60_000 });
+  const full = await seed("lru-pin-full", 1, 1);
+  const open = await seed("lru-pin-open", 2, 4);
+  const releases = await Promise.all(fillAccount(full, 1));
+  try {
+    const selected = await auth.getProviderCredentials("openai", null, null, "gpt-4o", {
+      sessionKey: "lru-pin-session",
+    });
+    assert.equal(selected.connectionId, open);
+  } finally {
+    releases.forEach((release) => release());
+  }
+});
+
 test("when every account is at its cap the normal pick is kept", async () => {
   const first = await seed("full-first", 1, 1);
   const second = await seed("full-second", 2, 1);
