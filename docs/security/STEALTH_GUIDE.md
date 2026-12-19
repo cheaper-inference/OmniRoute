@@ -218,6 +218,49 @@ Touch points:
 - `src/lib/oauth/providers/antigravity.ts` — credential plumbing
 - Original incident report: Discussion [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
 
+### Optional Go TLS sidecar for the `cli` profile
+
+The `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` feature flag (default `false`) sends the outbound
+HTTP requests of the `cli` client profile of the `antigravity` and `agy` providers through a
+small Go helper, so the TLS handshake and the HTTP/1.1 framing come from Go's standard library,
+as they do for the Antigravity CLI itself. Other client profiles and other providers never use
+it. It shipped in #21477 as an opt-in transport (support review: #22565), and it does not change
+the account-risk notes above.
+
+**Supported environments**
+
+- The helper is a separate binary built from `open-sse/native/antigravity-go-tls/` with Go 1.22
+  or newer, for the build host's platform when that is Linux, macOS or Windows on x64 or arm64.
+  `npm run build` builds it when `go` is on the PATH and copies it into the standalone bundle;
+  without Go, the build logs `Antigravity Go TLS sidecar skipped` and goes on. In a source
+  checkout, `npm run build:native:antigravity-go-tls` builds it in place.
+- At startup, OmniRoute looks for `open-sse/native/antigravity-go-tls/build/antigravity-go-tls`
+  (`antigravity-go-tls.exe` on Windows) under the app root: the project root set in
+  `next.config.mjs`, or the directory of `server.js` in the standalone build.
+- Images built from the repository `Dockerfile` do not contain the helper, because the build
+  stage has no Go toolchain. There the flag has no effect.
+
+**Known limitations**
+
+- The helper starts only when the server boots, so turning the flag on needs a restart.
+- If the binary is missing, does not report ready within 5 seconds, or exits later, requests use
+  the standard `fetch` path. OmniRoute does not restart the helper until the server restarts.
+- A request also uses the standard `fetch` path when it goes through a relay proxy or a proxy
+  whose scheme is not `http`, `https`, `socks5` or `socks5h`, when its body is a stream or
+  `FormData`, or when it needs a custom dispatcher or DNS pinning.
+- If the helper fails before the request leaves it, the request is retried with the standard
+  `fetch` path, unless the outbound guard blocked the destination. If it fails after the request
+  may have been sent, only `GET`, `HEAD` and `OPTIONS` requests are retried; any other
+  request, such as a chat `POST`, fails instead of being sent twice.
+- The helper listens only on `127.0.0.1`, on a port the OS assigns, and accepts only requests
+  that carry the token OmniRoute passes to it at startup.
+
+Touch points:
+
+- `open-sse/utils/antigravityGoFetch.ts` — which requests use the helper, and the fallback rules
+- `open-sse/utils/antigravityGoTlsStartup.ts` — binary lookup and startup
+- `scripts/build/build-antigravity-go-tls.mjs` — the optional build
+
 ---
 
 ## CLI Fingerprint Registry — `open-sse/config/cliFingerprints.ts`
