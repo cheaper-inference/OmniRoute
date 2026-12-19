@@ -425,9 +425,17 @@ export function getAccountUsageRows(
   return db
     .prepare(
       `
-      WITH account_events AS (
+      WITH account_events AS MATERIALIZED (
         SELECT
-          usage_history.*,
+          usage_history.id,
+          usage_history.account_key,
+          usage_history.account_label,
+          usage_history.account_label_priority,
+          usage_history.connection_id,
+          usage_history.timestamp,
+          usage_history.tokens_input,
+          usage_history.tokens_output,
+          usage_history.latency_ms,
           COALESCE(NULLIF(usage_history.account_key, ''), 'connection:' || COALESCE(LOWER(usage_history.provider), 'unknown') || ':' || COALESCE(NULLIF(TRIM(usage_history.connection_id), ''), 'unknown')) as resolved_account_key
         FROM usage_history
         ${whereClause}
