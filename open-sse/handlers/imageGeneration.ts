@@ -2870,8 +2870,16 @@ async function handleCodexImageGeneration({
     log.info("IMAGE", `${provider}/${model} (codex-responses) | prompt: ${promptSummary}`);
   }
 
-  const fetchOneImage = async () => {
+  type HostedImageOutcome =
+    | { ok: false; error: Parameters<typeof saveImageErrorResult>[0] }
+    | {
+        ok: true;
+        items: ReturnType<typeof extractImageGenerationCalls>;
+        toolUsage: ReturnType<typeof extractImageGenToolUsage>;
+      };
+  const fetchOneImage = async (): Promise<HostedImageOutcome> => {
     let response: Response;
+    let rawSSE: string;
     try {
       response = await fetch(providerConfig.baseUrl, {
         method: "POST",
@@ -2879,6 +2887,7 @@ async function handleCodexImageGeneration({
         body: JSON.stringify(upstreamBody),
         signal,
       });
+      rawSSE = await response.text();
     } catch (err) {
       const message = sanitizeErrorMessage(err);
       if (log) log.error("IMAGE", `${provider} fetch error: ${message}`);
@@ -2890,6 +2899,7 @@ async function handleCodexImageGeneration({
           status: 502,
           startTime,
           error: `Image provider error: ${message}`,
+          submissionState: "ambiguous",
           requestBody: requestBodyForLog,
           path: logPath,
         },
@@ -2897,7 +2907,7 @@ async function handleCodexImageGeneration({
     }
 
     if (!response.ok) {
-      const errorText = await response.text();
+      const errorText = rawSSE;
       const safeError = sanitizeImageProviderError(errorText);
       const safeErrorLog =
         typeof safeError === "string" ? safeError : JSON.stringify(safeError ?? {});
@@ -2914,11 +2924,11 @@ async function handleCodexImageGeneration({
           requestBody: requestBodyForLog,
           path: logPath,
           ...(retryable ? { retryable: true } : {}),
+          ...(response.status >= 500 ? { submissionState: "ambiguous" as const } : {}),
         },
       };
     }
 
-    const rawSSE = await response.text();
     const items = extractImageGenerationCalls(rawSSE);
     const toolUsage = extractImageGenToolUsage(rawSSE);
     if (items.length === 0) {
@@ -2931,6 +2941,7 @@ async function handleCodexImageGeneration({
           startTime,
           error:
             "Codex completed without producing an image_generation_call — the model may have declined the tool",
+          submissionState: "ambiguous",
           requestBody: requestBodyForLog,
           path: logPath,
         },
@@ -2944,11 +2955,14 @@ async function handleCodexImageGeneration({
     Array.from({ length: requestedCount }, () => fetchOneImage())
   );
 
+  const failure = selectHostedImageBatchFailure(imageResults);
+  if (failure) return saveImageErrorResult(failure);
+
   const collected: Array<{ b64_json: string; revised_prompt?: string }> = [];
   const usageTotals = { input_tokens: 0, output_tokens: 0 };
   let sawToolUsage = false;
   for (const imageResult of imageResults) {
-    if (!imageResult.ok) return saveImageErrorResult(imageResult.error);
+    if (!imageResult.ok) continue;
     if (imageResult.toolUsage) {
       sawToolUsage = true;
       usageTotals.input_tokens += Number(imageResult.toolUsage.input_tokens) || 0;
@@ -2990,9 +3004,34 @@ async function handleCodexImageGeneration({
   });
 }
 
+type HostedImageFailure = Parameters<typeof saveImageErrorResult>[0];
+
+/** A paid fan-out can rotate accounts only when every child was rejected. */
+function selectHostedImageBatchFailure(
+  results: ReadonlyArray<{ ok: true } | { ok: false; error: HostedImageFailure }>
+): HostedImageFailure | undefined {
+  const failures = results.filter((result) => result.ok === false);
+  if (failures.length === 0) return undefined;
+  const ambiguous =
+    failures.length !== results.length ||
+    failures.some((result) => result.error.submissionState === "ambiguous");
+  const failure =
+    failures.find((result) => result.error.submissionState === "ambiguous") ||
+    failures.find((result) => result.error.status !== 401 && !result.error.retryable) ||
+    failures[0];
+  return ambiguous
+    ? { ...failure.error, retryable: false, submissionState: "ambiguous" }
+    : failure.error;
+}
+
 type CodexImageEditResult =
   | { success: true; data: { created: number; data: Array<Record<string, unknown>> } }
-  | { success: false; status: number; error: unknown };
+  | {
+      success: false;
+      status: number;
+      error: unknown;
+      submissionState?: "ambiguous" | "definitive-failure";
+    };
 
 /**
  * Run a stateless Codex reference-image edit through the native Responses hosted tool.
@@ -3029,7 +3068,11 @@ export async function handleCodexImageEdit({
     model,
     provider,
     providerConfig,
-    body: { ...body, ...controls, n: 1 },
+    body: {
+      ...body,
+      ...controls,
+      n: isCodexImagesApiModel(model) ? resolveRequestedImageCount(body.n) : 1,
+    },
     credentials,
     log,
     referenceImages,

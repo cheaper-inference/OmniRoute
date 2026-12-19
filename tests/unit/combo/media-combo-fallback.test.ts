@@ -109,6 +109,36 @@ test("image combo advances a target-local auth failure to a distinct provider", 
   assert.equal(result.fallbackCount, 1);
 });
 
+test("image combo never replays an ambiguous paid image submission", async () => {
+  const dispatched: string[] = [];
+  const result = await runImageComboTargets(
+    [
+      { modelStr: "codex/gpt-image-2", connectionId: "codex-a" },
+      { modelStr: "fal-ai/model-b", connectionId: "fal-b" },
+    ],
+    {
+      resolveProvider: (target) => ({
+        provider: target.modelStr.split("/")[0],
+        model: target.modelStr.slice(target.modelStr.indexOf("/") + 1),
+      }),
+      resolveCredentials: async (_provider, target) => ({ connectionId: target.connectionId }),
+      isRateLimited: () => false,
+      dispatch: async ({ provider }) => {
+        dispatched.push(provider);
+        return {
+          success: false,
+          status: 401,
+          error: "interrupted image batch",
+          submissionState: "ambiguous",
+        };
+      },
+    }
+  );
+
+  assert.equal(result.outcome, "terminal");
+  assert.deepEqual(dispatched, ["codex"]);
+});
+
 test("image combo keeps a target-local auth failure terminal without a distinct account", async () => {
   let dispatchCount = 0;
   const result = await runImageComboTargets(
