@@ -6802,6 +6802,29 @@
       "stream": "https://api.nodecode.ai/v1/chat/completions"
     }
   },
+  "nodehelix": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://nodehelix.io/api/v1/chat/completions",
+      "stream": "https://nodehelix.io/api/v1/chat/completions"
+    }
+  },
   "notion-web": {
     "format": "openai",
     "headers": {
