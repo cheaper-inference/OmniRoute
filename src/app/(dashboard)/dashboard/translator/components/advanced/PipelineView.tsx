@@ -3,13 +3,13 @@
 import Icon from "@/shared/components/Icon";
 
 import { useState, useEffect, useCallback } from "react";
-import { useTranslations } from "next-intl";
 import { Card, Badge } from "@/shared/components";
 import Collapsible from "@/shared/components/Collapsible";
 // Direct module import: tests stub the barrel (Card/Badge) only.
 import StepButton from "@/shared/components/Button";
 import { FORMAT_META } from "../../exampleTemplates";
 import type { AdvancedAccordionProps, FormatId } from "../../types";
+import { useTranslatorLabels } from "../useTranslatorLabels";
 
 export interface PipelineStep {
   id: string;
@@ -117,7 +117,7 @@ export default function PipelineView({
   defaultOpen = false,
   pipelineSteps,
 }: PipelineViewProps) {
-  const t = useTranslations("translator");
+  const { t, tr } = useTranslatorLabels();
 
   /** D7 lazy-render guard: true only after the first open (or when forceOpen/defaultOpen). */
   const [hasOpened, setHasOpened] = useState(Boolean(defaultOpen) || Boolean(forceOpen));
@@ -159,16 +159,6 @@ export default function PipelineView({
       name: t(step.translationKey as Parameters<typeof t>[0]),
       description: t(`${step.translationKey}Desc` as Parameters<typeof t>[0]),
     }));
-
-  const tr = (key: string, fallback: string): string => {
-    try {
-      const v = t(key as Parameters<typeof t>[0]);
-      if (v === key || v === `translator.${key}`) return fallback;
-      return v as string;
-    } catch {
-      return fallback;
-    }
-  };
 
   return (
     <Collapsible
