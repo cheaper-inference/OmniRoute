@@ -139,7 +139,11 @@ import { createSSEOutputSink } from "./sseOutputSink.ts";
 import { normalizeArrayContentChunk } from "./arrayContentDelta.ts";
 import { createDeepSeekDsmlNormalizer } from "./deepseekDsmlStream.ts";
 import { drainTranslateFlushTail } from "./translateFlushTail.ts";
-import { isTerminalStreamPayload, markUpstreamDone } from "./streamTerminalHelpers.ts";
+import {
+  isTerminalStreamPayload,
+  markUpstreamDone,
+  TERMINAL_STREAM_EVENT_TYPES,
+} from "./streamTerminalHelpers.ts";
 import { restoreResponsesToolNames } from "../translator/helpers/responsesToolNameRestore.ts";
 import { withBuyerCostMicro, type StreamCompletePayload } from "./streamCompletePayload.ts";
 import { readBuyerCostMicro, registerStreamBuyerCost } from "./buyerCostMicro.ts";
@@ -1363,6 +1367,32 @@ export function createSSEStream(options: StreamOptions = {}) {
     passthroughEventPrefix.clear();
   };
 
+  /** A held textual-call header longer than this is prose, not a call: release it, never slide it. */
+  const MAX_HELD_TEXTUAL_CALL_CHARS = 64 * 1024;
+
+  // Send a held, unfinished textual-call header as plain text. Called before the terminal
+  // frame so the client never gets content after finish_reason / response.completed.
+  const releaseHeldTextualCallContent = (controller: TransformStreamDefaultController) => {
+    const held = passthroughBufferedTextualToolCallContent;
+    if (!held) return;
+    passthroughBufferedTextualToolCallContent = "";
+    // Same frame as the flush path: strict Responses clients correlate the delta by part identity.
+    const frame = clientExpectsResponsesStream
+      ? {
+          type: "response.output_text.delta",
+          item_id: passthroughResponsesId ? `msg_${passthroughResponsesId}_0` : "msg_0",
+          output_index: 0,
+          content_index: 0,
+          ...passthroughBufferedTextPart,
+          delta: held,
+        }
+      : buildSyntheticChatChunk(passthroughResponsesId, model, { content: held });
+    const output = `data: ${JSON.stringify(frame)}\n\n`;
+    reqLogger?.appendConvertedChunk?.(output);
+    forward(controller, encoder.encode(output));
+    passthroughAccumulatedContent = appendBoundedText(passthroughAccumulatedContent, held);
+  };
+
   const applyTextualToolCallStreamingGuard = (parsed: Record<string, unknown>) => {
     const choice = Array.isArray((parsed as JsonRecord).choices)
       ? (((parsed as JsonRecord).choices as unknown[])[0] as JsonRecord | undefined)
@@ -1398,12 +1428,19 @@ export function createSSEStream(options: StreamOptions = {}) {
           textualToolCallConverted = true;
           passthroughBufferedTextualToolCallContent = "";
         } else if (parsedCandidate?.kind === "partial") {
-          passthroughBufferedTextualToolCallContent = appendBoundedText(
-            passthroughBufferedTextualToolCallContent,
-            incomingContent
-          );
           textualToolCallConverted = true;
-          delta.content = "";
+          if (bufferedCandidate.length > MAX_HELD_TEXTUAL_CALL_CHARS) {
+            // Too long to be a call: send every held character instead of sliding the head out.
+            delta.content = bufferedCandidate;
+            passthroughAccumulatedContent = appendBoundedText(
+              passthroughAccumulatedContent,
+              bufferedCandidate
+            );
+            passthroughBufferedTextualToolCallContent = "";
+          } else {
+            passthroughBufferedTextualToolCallContent = bufferedCandidate;
+            delta.content = "";
+          }
         } else {
           if (passthroughBufferedTextualToolCallContent) {
             delta.content = passthroughBufferedTextualToolCallContent + incomingContent;
@@ -2077,6 +2114,11 @@ export function createSSEStream(options: StreamOptions = {}) {
                   }
 
                   const commentaryGapClosed = passthroughCommentary.closeGap(parsed as JsonRecord);
+
+                  if (TERMINAL_STREAM_EVENT_TYPES.has(parsed.type as string)) {
+                    releaseHeldTextualCallContent(controller);
+                  }
+
                   const responsesIdsNormalized = normalizeResponsesSseIds(parsed as JsonRecord);
                   const parsedResponse =
                     parsed.response &&
@@ -2143,13 +2185,20 @@ export function createSSEStream(options: StreamOptions = {}) {
                         parsed.delta = "";
                         if (collectedToolCall) continue;
                       } else if (parsedCandidate?.kind === "partial") {
-                        if (!passthroughBufferedTextualToolCallContent)
-                          passthroughBufferedTextPart = pickResponsesTextPart(parsed);
-                        passthroughBufferedTextualToolCallContent = appendBoundedText(
-                          passthroughBufferedTextualToolCallContent,
-                          incomingDelta
-                        );
-                        parsed.delta = "";
+                        if (bufferedCandidate.length > MAX_HELD_TEXTUAL_CALL_CHARS) {
+                          // Too long to be a call: send every held character instead of sliding.
+                          parsed.delta = bufferedCandidate;
+                          passthroughAccumulatedContent = appendBoundedText(
+                            passthroughAccumulatedContent,
+                            bufferedCandidate
+                          );
+                          passthroughBufferedTextualToolCallContent = "";
+                        } else {
+                          if (!passthroughBufferedTextualToolCallContent)
+                            passthroughBufferedTextPart = pickResponsesTextPart(parsed);
+                          passthroughBufferedTextualToolCallContent = bufferedCandidate;
+                          parsed.delta = "";
+                        }
                         output = `data: ${JSON.stringify(parsed)}\n\n`;
                         injectedUsage = true;
                       } else {
@@ -2780,6 +2829,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                         markToolFinish(sessionId);
                       } catch {} // best-effort bookkeeping write — a miss just skips latency correlation
                     }
+                    releaseHeldTextualCallContent(controller);
                   }
                   if (adoptedFinishes.dropFrame) continue;
                   if (adoptedFinishes.changed) {

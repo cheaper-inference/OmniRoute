@@ -16,7 +16,7 @@ function asRecord(value: unknown): JsonRecord {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
 }
 
-const TERMINAL_STREAM_EVENT_TYPES = new Set([
+export const TERMINAL_STREAM_EVENT_TYPES = new Set([
   "message_stop",
   "response.completed",
   "response.incomplete",
