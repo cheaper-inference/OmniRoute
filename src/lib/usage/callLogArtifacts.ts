@@ -137,11 +137,6 @@ export type CallLogArtifactWriteResult = {
   sha256: string;
 };
 
-export type PurgeCallLogArtifactDirectoryResult = {
-  deletedArtifacts: number;
-  errors: number;
-};
-
 /**
  * Absolute path of `relativePath` under `baseDir`, or null when it would leave `baseDir`.
  * `artifact_relpath` is read from SQLite, which an operator can restore from a file, so
@@ -524,27 +519,4 @@ export function listCallLogArtifactFiles(baseDir: string | null = getCallLogsDir
       }
     })
     .sort((a, b) => b.mtimeMs - a.mtimeMs);
-}
-
-export function purgeCallLogArtifactDirectory(
-  baseDir: string | null = getCallLogsDir()
-): PurgeCallLogArtifactDirectoryResult {
-  const result = { deletedArtifacts: 0, errors: 0 };
-  if (!baseDir || !fs.existsSync(baseDir)) return result;
-
-  try {
-    result.deletedArtifacts = listCallLogArtifactFiles(baseDir).length;
-  } catch {
-    result.deletedArtifacts = 0;
-  }
-
-  try {
-    fs.rmSync(baseDir, { recursive: true, force: true });
-  } catch (error) {
-    console.error("[callLogArtifacts] Failed to purge call log artifacts:", error);
-    result.deletedArtifacts = 0;
-    result.errors++;
-  }
-
-  return result;
 }
