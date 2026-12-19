@@ -45,7 +45,20 @@
         "author": "Bl0ck154",
         "labeledAt": "2026-12-19T14:49:20Z"
       }
-    ]
+    ],
+    "rerun": {
+      "ref": "omni-queue/release-v3.8.56/b524-11c9d093e27c",
+      "requestedAt": "2026-12-19T15:50:17.862Z",
+      "afterMs": 1797695391000,
+      "runIds": [
+        50504757760
+      ],
+      "jobs": [
+        "Gate / CI",
+        "Bun SQLite Compatibility (ubuntu-latest)",
+        "Bun SQLite Compatibility (windows-latest)"
+      ]
+    }
   },
   "baseChecks": [
     {
@@ -127,39 +140,11 @@
     "ciRuns": 405,
     "landedPrs": 950,
     "landedBatches": 360,
-    "redBatches": 45,
+    "redBatches": 46,
     "bisections": 10,
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T22:08:44.529Z",
-      "type": "batch-started",
-      "batchId": "b473",
-      "prs": [
-        19751,
-        21302
-      ],
-      "sha": "23d1fb78a9421e9c7cd2241e224835c7cccc8d45",
-      "detail": "2 PR(s) on ffe470f7d812; window 8; stacked on b472, compared with d0944d7f5914",
-      "labeledAt": {
-        "19751": "2026-12-17T21:55:14Z",
-        "21302": "2026-12-17T22:07:51Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50169175542"
-    },
-    {
-      "at": "2026-12-17T22:15:59.080Z",
-      "type": "checks-green",
-      "batchId": "b472",
-      "prs": [
-        21858
-      ],
-      "sha": "ffe470f7d8126193083fc8e0fc35e25c01d584ee",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50170817688"
-    },
     {
       "at": "2026-12-17T22:16:19.835Z",
       "type": "land-blessed",
@@ -3256,9 +3241,48 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50505877810"
+    },
+    {
+      "at": "2026-12-19T15:50:17.863Z",
+      "type": "checks-red",
+      "batchId": "b524",
+      "prs": [
+        22904,
+        23366
+      ],
+      "sha": "11c9d093e27c72e3c43c91635e01168a22e77b34",
+      "detail": "Gate / CI, Bun SQLite Compatibility (ubuntu-latest), Bun SQLite Compatibility (windows-latest)",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Bun SQLite Compatibility (ubuntu-latest)",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Bun SQLite Compatibility (windows-latest)",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "requested",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50507168244"
+    },
+    {
+      "at": "2026-12-19T15:50:17.863Z",
+      "type": "flaky-rerun",
+      "batchId": "b524",
+      "prs": [
+        22904,
+        23366
+      ],
+      "sha": "11c9d093e27c72e3c43c91635e01168a22e77b34",
+      "detail": "re-running the failed jobs of b524 once (Gate / CI, Bun SQLite Compatibility (ubuntu-latest), Bun SQLite Compatibility (windows-latest)) before bisecting",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50507168244"
     }
   ],
-  "updatedAt": "2026-12-19T15:41:49.816Z",
+  "updatedAt": "2026-12-19T15:50:29.310Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
