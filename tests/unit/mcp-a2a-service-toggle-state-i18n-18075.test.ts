@@ -14,17 +14,26 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 const read = (p: string) =>
   fs.readFileSync(path.join(ROOT, "src/app/(dashboard)/dashboard", p), "utf8");
 
-for (const page of ["mcp/page.tsx", "a2a/page.tsx"]) {
-  test(`${page}: the switch is named by translated labels, with no ON/OFF text beside it`, () => {
-    const src = read(page);
+for (const service of ["mcp", "a2a"]) {
+  test(`${service} uses its own translations for the shared service switch`, () => {
+    const src = read(`${service}/page.tsx`);
+    assert.match(src, /<ServiceToggle\b/);
+    assert.ok(src.includes(`namespace="${service}Dashboard"`));
     assert.doesNotMatch(src, /["'](ON|OFF)["']/, "no hard-coded ON/OFF literal");
     assert.doesNotMatch(src, /tCommon\("(on|off)"\)/, "no state text next to the switch");
-    assert.match(
-      src,
-      /aria-label=\{enabled \? t\("disableLabel", \{ label \}\) : t\("enableLabel"/
-    );
   });
 }
+
+test("the shared switch uses the translated action as its accessible name without state text", () => {
+  const src = read("endpoint/components/ServiceToggle.tsx");
+  assert.doesNotMatch(src, /["'](ON|OFF)["']|tCommon\("(on|off)"\)/);
+  assert.match(src, /const t = useTranslations\(namespace\)/);
+  assert.match(
+    src,
+    /const action = enabled \? t\("disableLabel", \{ label \}\) : t\("enableLabel", \{ label \}\)/
+  );
+  assert.match(src, /aria-label=\{action\}/);
+});
 
 test("common.on / common.off exist in the English catalog", () => {
   const en = JSON.parse(fs.readFileSync(path.join(ROOT, "src/i18n/messages/en.json"), "utf8"));
