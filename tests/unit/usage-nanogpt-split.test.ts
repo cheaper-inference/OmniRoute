@@ -71,3 +71,28 @@ test("getNanoGptUsage returns Invalid API key message on 401", async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+test("weekly tokens replace undated daily values and zero remaining is retained", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      active: true,
+      dailyInputTokens: { used: 1, remaining: 9 },
+      weeklyInputTokens: { used: 30, remaining: 0, percentUsed: 1 },
+      dailyImages: { used: 1 },
+    })
+  );
+  const result = await N.getNanoGptUsage("k");
+  assert.deepEqual(Object.keys(result.quotas ?? {}), ["Weekly Tokens"]);
+  const weekly = result.quotas?.["Weekly Tokens"];
+  assert.equal(weekly?.total, 30);
+  assert.equal(weekly?.remaining, 0);
+  assert.equal(weekly?.remainingPercentage, 0);
+});
+
+test("an active subscription without remaining values keeps the no-limits message", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => Response.json({ active: true }));
+  assert.deepEqual(await N.getNanoGptUsage("k"), {
+    plan: "PRO",
+    message: "NanoGPT connected, but no active limits found.",
+  });
+});
