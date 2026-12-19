@@ -173,6 +173,17 @@ function endpointReadAt(usage: ClaudeUsageResult, cached: CachedClaudeUsage | un
   return usage.quotas ? (cached?.fetchedAt ?? 0) : 0;
 }
 
+/** The windows of `body` that a header reported after `since` (an endpoint read time). */
+function observedAfter(
+  observed: ObservedClaudeUsage,
+  body: Record<string, unknown>,
+  since: number
+): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(body).filter(([field]) => observed.windowObservedAt[field] > since)
+  );
+}
+
 /** Keep endpoint-only windows while that read is recent. */
 function recentEndpointRead(
   cached: CachedClaudeUsage | undefined,
@@ -211,6 +222,11 @@ function preferNewerObservedUsage(key: string, usage: ClaudeUsageResult): Claude
   }
 
   const recentRead = recentEndpointRead(cached, observed.observedAt);
+  // A plan window the latest full read left out comes back only from a header seen after it.
+  const headerQuotas =
+    cached && recentRead
+      ? normalizeClaudeUsageQuotas(observedAfter(observed, observedBody, cached.fetchedAt)).quotas
+      : normalized.quotas;
   const newer = normalizeClaudeUsageQuotas(newerBody);
   const modelQuotas = {
     ...normalized.modelQuotas,
@@ -219,7 +235,7 @@ function preferNewerObservedUsage(key: string, usage: ClaudeUsageResult): Claude
   };
   const fresh: ClaudeUsageResult = {
     ...usage,
-    quotas: { ...normalized.quotas, ...recentRead?.quotas, ...newer.quotas },
+    quotas: { ...headerQuotas, ...recentRead?.quotas, ...newer.quotas },
     modelQuotas: Object.keys(modelQuotas).length ? modelQuotas : undefined,
     extraUsage: recentRead?.extraUsage ?? null,
     bootstrap: usage.bootstrap ?? null,

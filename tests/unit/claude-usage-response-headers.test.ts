@@ -213,6 +213,32 @@ describe("Claude plan windows from response rate-limit headers", () => {
     assert.equal((result.modelQuotas?.["weekly fable (7d)"] as { used: number })?.used, 0);
   });
 
+  it("does not bring back a 5-hour window the latest full read left out", async () => {
+    observeClaudeUsageHeaders(
+      "tok-dropped",
+      unifiedHeaders({
+        "anthropic-ratelimit-unified-5h-utilization": "0.80",
+        "anthropic-ratelimit-unified-5h-reset": String(SESSION_RESET_S),
+      })
+    );
+    mock.timers.tick(1_000);
+    installFetch(() => Response.json({ five_hour: null, seven_day: { utilization: 20 } }));
+    const read = await usage("tok-dropped");
+    assert.equal(read.quotas?.["session (5h)"], undefined, "the full read has no 5-hour window");
+    mock.timers.tick(1_000);
+    observeClaudeUsageHeaders("tok-dropped", unifiedHeaders());
+
+    const result = await usage("tok-dropped");
+    assert.equal(oauthCalls, 1);
+    assert.equal(result._source, "response-headers");
+    assert.equal(result.quotas?.["weekly (7d)"]?.used, 26);
+    assert.equal(
+      result.quotas?.["session (5h)"],
+      undefined,
+      "a 7d-only header does not restore it"
+    );
+  });
+
   it("a newer observation wins over a cached read and keeps its per-model windows", async () => {
     installFetch(() =>
       Response.json({
