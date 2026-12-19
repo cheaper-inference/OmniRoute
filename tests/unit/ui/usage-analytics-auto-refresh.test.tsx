@@ -121,3 +121,29 @@ it("keeps the last total visible during a failed refresh and updates after recov
   await advanceClock(30_000);
   expect(totalTokensCard().getByLabelText("160")).toBeTruthy();
 });
+
+it("keeps filters usable on cold load and never labels an old report as a new range", async () => {
+  const initial = Promise.withResolvers<Response>();
+  const next = Promise.withResolvers<Response>();
+  const fetchAnalytics = vi.fn<typeof fetch>()
+    .mockReturnValueOnce(initial.promise)
+    .mockReturnValueOnce(next.promise);
+  vi.stubGlobal("fetch", fetchAnalytics);
+
+  render(<UsageAnalytics />);
+  await advanceClock(0);
+  expect(screen.getByRole("button", { name: "7D" })).toBeTruthy();
+  expect(screen.queryByRole("group", { name: "Total Tokens" })).toBeNull();
+
+  await act(async () => initial.resolve(analyticsResponse(100)));
+  expect(totalTokensCard().getByLabelText("110")).toBeTruthy();
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "7D" }));
+  });
+  await advanceClock(0);
+  expect(screen.queryByRole("group", { name: "Total Tokens" })).toBeNull();
+  expect(screen.getByRole("button", { name: "7D" })).toBeTruthy();
+  await act(async () => next.resolve(analyticsResponse(200)));
+  expect(totalTokensCard().getByLabelText("210")).toBeTruthy();
+  expect(fetchAnalytics).toHaveBeenCalledTimes(2);
+});

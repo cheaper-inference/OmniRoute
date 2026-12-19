@@ -77,9 +77,8 @@ export default function UsageAnalytics() {
   const t = useTranslations("analytics");
   const tCommon = useTranslations("common");
   const [range, setRange] = useState("30d");
-  const [analytics, setAnalytics] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [report, setReport] = useState<{ query: string; data: any } | null>(null);
+  const [reportError, setReportError] = useState<{ query: string; message: string } | null>(null);
 
   const tokenDisplayMode = useSyncExternalStore(
     subscribeToTokenDisplayMode,
@@ -118,14 +117,19 @@ export default function UsageAnalytics() {
     return params.toString();
   }, [range, customStart, customEnd, selectedApiKeys, timeZone]);
 
+  // Keep the last report during refreshes of the same query, never show old
+  // numbers under a newly selected range, key filter or time zone.
+  const analytics = report?.query === analyticsQuery ? report.data : null;
+  const error = reportError?.query === analyticsQuery ? reportError.message : null;
+
   const fetchAnalytics = useCallback(
     async (signal: AbortSignal) => {
       const res = await fetch(`/api/usage/analytics?${analyticsQuery}`, { signal });
       if (!res.ok) throw new Error(await readFetchErrorMessage(res, tCommon("error")));
       const data = await res.json();
       if (signal.aborted) return;
-      setAnalytics(data);
-      setError(null);
+      setReport({ query: analyticsQuery, data });
+      setReportError(null);
 
       // Update available keys from unfiltered data (only when no filter is active).
       if (selectedApiKeys.length === 0 && data.byApiKey?.length > 0) {
@@ -153,16 +157,17 @@ export default function UsageAnalytics() {
     const stopPolling = startVisiblePolling(async () => {
       if (pending) return;
       pending = true;
-      if (initial) setLoading(true);
       try {
         await fetchAnalytics(signal);
       } catch (err) {
         // Keep the last report visible if an automatic refresh fails.
         if (initial && !signal.aborted) {
-          setError(err instanceof Error ? err.message : tCommon("error"));
+          setReportError({
+            query: analyticsQuery,
+            message: err instanceof Error ? err.message : tCommon("error"),
+          });
         }
       } finally {
-        if (initial && !signal.aborted) setLoading(false);
         initial = false;
         pending = false;
       }
@@ -172,7 +177,7 @@ export default function UsageAnalytics() {
       stopPolling();
       controller.abort();
     };
-  }, [fetchAnalytics, tCommon]);
+  }, [analyticsQuery, fetchAnalytics, tCommon]);
 
   const handleRangeSelect = useCallback((value: string) => {
     setRange(value);
@@ -257,14 +262,6 @@ export default function UsageAnalytics() {
     return maxH > 0 ? (h / maxH) * 100 : 0;
   }, [analytics]);
 
-  if (loading && !analytics) return <CardSkeleton />;
-  if (error)
-    return (
-      <Card className="p-6 text-center text-error">
-        {tCommon("errorShort")}: {error}
-      </Card>
-    );
-
   const s = analytics?.summary || {};
 
   // ── Derived insight values ──
@@ -272,113 +269,132 @@ export default function UsageAnalytics() {
   const costPerReq = s.totalRequests > 0 ? s.totalCost / s.totalRequests : 0;
   const ioRatio = s.completionTokens > 0 ? (s.promptTokens / s.completionTokens).toFixed(1) : "—";
 
+  const header = (
+    <div className="flex items-center justify-between flex-wrap gap-3">
+      <h2 className="text-xl flex items-center gap-2">
+        <Icon name="analytics" size={22} className="text-primary" />
+        {t("usageAnalyticsTitle")}
+      </h2>
+      <div className="flex flex-wrap items-center gap-2.5">
+        {/* Token Display Mode Toggle (Compact vs Exact) */}
+        <div
+          role="radiogroup"
+          aria-label={t("tokenDisplayMode")}
+          className="flex items-center gap-0.5 bg-surface-2 rounded-lg p-1 border border-border text-xs"
+        >
+          <Button
+            size="sm"
+            variant={tokenDisplayMode === "compact" ? "secondary" : "ghost"}
+            role="radio"
+            aria-checked={tokenDisplayMode === "compact"}
+            onClick={() => handleToggleDisplayMode("compact")}
+            title={t("tokenDisplayCompact")}
+            className="h-7 min-h-7 px-2.5 text-xs"
+          >
+            {t("tokenDisplayCompact")}
+          </Button>
+          <Button
+            size="sm"
+            variant={tokenDisplayMode === "exact" ? "secondary" : "ghost"}
+            role="radio"
+            aria-checked={tokenDisplayMode === "exact"}
+            onClick={() => handleToggleDisplayMode("exact")}
+            title={t("tokenDisplayExact")}
+            className="h-7 min-h-7 px-2.5 text-xs"
+          >
+            {t("tokenDisplayExact")}
+          </Button>
+        </div>
+
+        {/* API Key Filter */}
+        <ApiKeyFilterDropdown
+          available={availableApiKeys}
+          selected={selectedApiKeys}
+          onChange={setSelectedApiKeys}
+        />
+
+        {/* Period Selector + Custom */}
+        <div
+          className="relative flex flex-wrap items-center gap-1 bg-surface-2 rounded-lg p-1 border border-border"
+          ref={customPickerAnchorRef}
+        >
+          {ranges.map((r) => (
+            <Button
+              key={r.value}
+              size="sm"
+              variant={range === r.value ? "primary" : "ghost"}
+              aria-pressed={range === r.value}
+              onClick={() => handleRangeSelect(r.value)}
+              className="h-7 min-h-7 px-3 text-xs"
+            >
+              {r.label}
+            </Button>
+          ))}
+          {/* Custom range: the button is the trigger of the picker's kit Popover. */}
+          <CustomRangePicker
+            open={showCustomPicker}
+            onOpenChange={setShowCustomPicker}
+            start={customStart}
+            end={customEnd}
+            onApply={handleCustomApply}
+          >
+            <Button
+              size="sm"
+              variant={range === "custom" ? "primary" : "ghost"}
+              aria-pressed={range === "custom"}
+              className="h-7 min-h-7 px-3 text-xs gap-1"
+            >
+              <Icon name="date_range" size={13} />
+              {customRangeLabel || t("customRange")}
+              {range === "custom" && customRangeLabel && (
+                <span
+                  role="button"
+                  onClick={(e) => {
+                    // Inside the popover trigger: the press does not dismiss the panel and the
+                    // stopped click does not toggle it, so close it here with the range.
+                    e.stopPropagation();
+                    setShowCustomPicker(false);
+                    setRange("30d");
+                    setCustomStart("");
+                    setCustomEnd("");
+                  }}
+                  className="ml-0.5 opacity-70 hover:opacity-100"
+                >
+                  <Icon name="close" size={11} />
+                </span>
+              )}
+            </Button>
+          </CustomRangePicker>
+        </div>
+      </div>
+    </div>
+  );
+
+  if (!analytics || error) {
+    return (
+      <div className="flex flex-col gap-5 min-w-0">
+        {header}
+        {error ? (
+          <Card className="p-6 text-center text-error">
+            {tCommon("errorShort")}: {error}
+          </Card>
+        ) : (
+          <div aria-busy="true">
+            <CardSkeleton />
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-5 min-w-0">
+      {header}
       <UsageEvidenceNotice
         estimated={s.estimated}
         unknownEvidence={s.unknownEvidence}
         hasUtcRollups={analytics?.hasUtcRollups}
       />
-      {/* Header + Filters */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <h2 className="text-xl flex items-center gap-2">
-          <Icon name="analytics" size={22} className="text-primary" />
-          {t("usageAnalyticsTitle")}
-        </h2>
-        <div className="flex flex-wrap items-center gap-2.5">
-          {/* Token Display Mode Toggle (Compact vs Exact) */}
-          <div
-            role="radiogroup"
-            aria-label={t("tokenDisplayMode")}
-            className="flex items-center gap-0.5 bg-surface-2 rounded-lg p-1 border border-border text-xs"
-          >
-            <Button
-              size="sm"
-              variant={tokenDisplayMode === "compact" ? "secondary" : "ghost"}
-              role="radio"
-              aria-checked={tokenDisplayMode === "compact"}
-              onClick={() => handleToggleDisplayMode("compact")}
-              title={t("tokenDisplayCompact")}
-              className="h-7 min-h-7 px-2.5 text-xs"
-            >
-              {t("tokenDisplayCompact")}
-            </Button>
-            <Button
-              size="sm"
-              variant={tokenDisplayMode === "exact" ? "secondary" : "ghost"}
-              role="radio"
-              aria-checked={tokenDisplayMode === "exact"}
-              onClick={() => handleToggleDisplayMode("exact")}
-              title={t("tokenDisplayExact")}
-              className="h-7 min-h-7 px-2.5 text-xs"
-            >
-              {t("tokenDisplayExact")}
-            </Button>
-          </div>
-
-          {/* API Key Filter */}
-          <ApiKeyFilterDropdown
-            available={availableApiKeys}
-            selected={selectedApiKeys}
-            onChange={setSelectedApiKeys}
-          />
-
-          {/* Period Selector + Custom */}
-          <div
-            className="relative flex flex-wrap items-center gap-1 bg-surface-2 rounded-lg p-1 border border-border"
-            ref={customPickerAnchorRef}
-          >
-            {ranges.map((r) => (
-              <Button
-                key={r.value}
-                size="sm"
-                variant={range === r.value ? "primary" : "ghost"}
-                aria-pressed={range === r.value}
-                onClick={() => handleRangeSelect(r.value)}
-                className="h-7 min-h-7 px-3 text-xs"
-              >
-                {r.label}
-              </Button>
-            ))}
-            {/* Custom range: the button is the trigger of the picker's kit Popover. */}
-            <CustomRangePicker
-              open={showCustomPicker}
-              onOpenChange={setShowCustomPicker}
-              start={customStart}
-              end={customEnd}
-              onApply={handleCustomApply}
-            >
-              <Button
-                size="sm"
-                variant={range === "custom" ? "primary" : "ghost"}
-                aria-pressed={range === "custom"}
-                className="h-7 min-h-7 px-3 text-xs gap-1"
-              >
-                <Icon name="date_range" size={13} />
-                {customRangeLabel || t("customRange")}
-                {range === "custom" && customRangeLabel && (
-                  <span
-                    role="button"
-                    onClick={(e) => {
-                      // Inside the popover trigger: the press does not dismiss the panel and the
-                      // stopped click does not toggle it, so close it here with the range.
-                      e.stopPropagation();
-                      setShowCustomPicker(false);
-                      setRange("30d");
-                      setCustomStart("");
-                      setCustomEnd("");
-                    }}
-                    className="ml-0.5 opacity-70 hover:opacity-100"
-                  >
-                    <Icon name="close" size={11} />
-                  </span>
-                )}
-              </Button>
-            </CustomRangePicker>
-          </div>
-        </div>
-      </div>
-
       {/* Primary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-3">
         <TokenBreakdownCards summary={s} displayMode={tokenDisplayMode} />
