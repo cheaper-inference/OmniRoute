@@ -297,6 +297,16 @@ describe("applyCompression", () => {
     assert.deepEqual(result.body, body);
   });
 
+  it("restores Responses string input after lite compression", () => {
+    const body = { model: "example", input: "test\n\n\n\nmessage" };
+    const result = applyCompression(body, "lite");
+    assert.equal(result.compressed, true);
+    assert.equal(typeof result.body.input, "string");
+    assert.notEqual(result.body.input, body.input);
+    assert.equal(result.body.model, body.model);
+    assert.ok(!("messages" in result.body));
+  });
+
   it("applies lite compression for lite mode", () => {
     const body = { messages: [{ role: "user", content: "test\n\n\n\nmessage" }] };
     const result = applyCompression(body, "lite");
