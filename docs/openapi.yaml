@@ -15231,10 +15231,16 @@ paths:
     post:
       tags:
         - Settings
-      summary: "POST settings › proxies › <id> › repair relay"
+      summary: Check the selected relay's local credential without changing storage
       responses:
         "200":
-          description: OK
+          description: Credential readable locally. Returns repaired false and mode noop.
+        "400":
+          description: Invalid ID or ordinary proxy
+        "404":
+          description: Proxy not found
+        "409":
+          description: Recovery required. See error.details.authState and error.details.mode.
   /api/settings/proxies/assignments:
     get:
       tags:

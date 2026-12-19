@@ -1,0 +1,1 @@
+- **fix(sse):** Executor log lines and the fetch-start timeout error no longer print a credential carried in the upstream URL query (for example a Vertex Express `?key=`), and the log redaction net now redacts credential-style query parameters in any log string ([#23148](https://github.com/cheaper-inference/OmniRoute/pull/23148)) — thanks @makcimbx
