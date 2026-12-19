@@ -80,7 +80,14 @@ async function run(
   const continueArgs: string[] = [];
   const continuation =
     opts.continuation ??
-    (() => streamFrom([content("The answer is 42."), STOP, "data: [DONE]\n\n"]));
+    (() =>
+      streamFrom([
+        ROLE,
+        reasoning("Thinking again. "),
+        content("The answer is 42."),
+        STOP,
+        "data: [DONE]\n\n",
+      ]));
   const stream = createRecoverableStream(
     streamFrom(chunks, { truncateError: opts.truncateError }),
     async () => null,
@@ -143,6 +150,71 @@ test("#21283: a reasoning-only cut in the middle of a frame is still refused", a
   assert.deepEqual(r.continueArgs, [], "no re-send after a partial frame");
   assert.ok(r.errored);
   assert.ok(r.outcomes.some((event) => event.outcome === "refused"));
+});
+
+test("#21283: a reasoning-only cut inside a partial answer frame is still refused", async () => {
+  const r = await run([...THINKING, 'data: {"choices":[{"delta":{"content":"Hel'], {
+    truncateError: reset(),
+  });
+  assert.deepEqual(r.continueArgs, [], "no re-send after a partial frame");
+  assert.ok(r.errored);
+});
+
+// The re-send is stitched as answer text plus a synthetic "stop". After rendered reasoning,
+// anything but one whole, plain answer keeps the original cut instead of reaching the
+// client changed.
+const refusedResend = (r: Awaited<ReturnType<typeof run>>, reason: string) => {
+  assert.deepEqual(r.continueArgs, [""], "one re-send, never a second request");
+  assert.equal(r.errored?.message, "terminated", "the original cut reaches the client");
+  const scan = scanOpenAiSseText(r.text);
+  assert.equal(scan.text, "", "nothing of the re-send is stitched");
+  assert.equal(scan.finishReason, null, "no synthetic stop reaches the client");
+  assert.ok(
+    r.outcomes.some((event) => event.outcome === "refused" && event.reason === reason),
+    `refused with ${reason}`
+  );
+};
+
+test("#21283: a re-send that answers with a tool call keeps the original cut", async () => {
+  const r = await run(THINKING, {
+    truncateError: reset(),
+    continuation: () =>
+      streamFrom([
+        ROLE,
+        content("Let me look that up."),
+        TOOL_CALL,
+        'data: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}\n\n',
+        "data: [DONE]\n\n",
+      ]),
+  });
+  refusedResend(r, "tool-call");
+});
+
+for (const finish of ["length", "content_filter"]) {
+  test(`#21283: a re-send that finishes with ${finish} keeps the original cut`, async () => {
+    const r = await run(THINKING, {
+      truncateError: reset(),
+      continuation: () =>
+        streamFrom([
+          ROLE,
+          content("The answer is"),
+          `data: {"choices":[{"delta":{},"finish_reason":"${finish}"}]}\n\n`,
+          "data: [DONE]\n\n",
+        ]),
+    });
+    refusedResend(r, "not-continuable");
+  });
+}
+
+test("#21283: a re-send cut again after partial answer text keeps the original cut", async () => {
+  const r = await run(THINKING, {
+    truncateError: reset(),
+    continuation: () =>
+      streamFrom([ROLE, content("The answer")], {
+        truncateError: Object.assign(new Error("second cut"), { code: "ECONNRESET" }),
+      }),
+  });
+  refusedResend(r, "not-continuable");
 });
 
 test("#21283: reasoning followed by a tool call is still refused", async () => {

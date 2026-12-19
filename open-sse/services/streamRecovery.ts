@@ -1064,8 +1064,25 @@ export function createRecoverableStream(
       report({ attempt: continuations, outcome: "no-stream" });
       return false;
     }
+    // #21283: after rendered reasoning, take the re-send only as one whole, plain answer.
+    // The stitch keeps only its answer text and closes with "stop", so a tool call, a
+    // "length" or "content_filter" finish, or a second cut after partial text would reach
+    // the client changed. Those keep the original cut, as before the re-send was allowed.
+    if (emittedReasoningText.length > 0 && !resendIsPlainAnswer(scan)) {
+      report({
+        attempt: continuations,
+        outcome: "refused",
+        reason: scan.sawToolCall ? "tool-call" : "not-continuable",
+      });
+      return false;
+    }
     return finishContinuation(controller, scan, report);
   };
+
+  const resendIsPlainAnswer = (scan: OpenAiSseScan): boolean =>
+    scan.terminal &&
+    !scan.sawToolCall &&
+    (scan.finishReason === null || scan.finishReason === "stop");
 
   // Stitch a drained continuation into the client stream. Shared by the resend success
   // path and the normal continuation path.
