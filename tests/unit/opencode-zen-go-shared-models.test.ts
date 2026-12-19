@@ -34,6 +34,6 @@ test("referenced non-shared model ids remain present", () => {
 });
 
 test("models[0] is the intended dashboard default", () => {
-  assert.equal(opencode_goProvider.models[0].id, "glm-5.2");
+  assert.equal(opencode_goProvider.models[0].id, "kimi-k2.7-code");
   assert.equal(opencode_zenProvider.models[0].id, "big-pickle");
 });

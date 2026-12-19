@@ -169,8 +169,13 @@ for (const provider of ["opencode-zen", "opencode-go"]) {
   });
 }
 
-test("opencode-go registry exposes live GLM-5.3 probe model and sync capability (#20686)", () => {
-  assert.equal(opencode_goProvider.models[0].id, "glm-5.3");
+test("opencode-go registry exposes live GLM-5.3 models and sync capability (#20686)", () => {
+  // models[0] is the first OPENCODE_ZEN_GO_SHARED_MODELS row; glm-5.3 comes from that same list.
+  assert.equal(opencode_goProvider.models[0].id, "kimi-k2.7-code");
+  assert.equal(
+    opencode_goProvider.models.some((m) => m.id === "glm-5.3"),
+    true
+  );
   assert.equal(opencode_goProvider.passthroughModels, true);
   assert.equal(opencode_goProvider.modelsUrl, "https://opencode.ai/zen/go/v1/models");
   assert.equal(
@@ -216,10 +221,15 @@ test("opencode-go glm-5.2 410 deprecation locks out only glm-5.2 without cooling
   );
 });
 
-test("glm-5.2 deprecation aliases forward to glm-5.3 (#20686)", () => {
-  assert.equal(modelDeprecation.resolveModelAlias("glm-5.2", "opencode-go"), "glm-5.3");
-  assert.equal(modelDeprecation.resolveModelAlias("glm-5.2-high", "opencode-go"), "glm-5.3-high");
-  assert.equal(modelDeprecation.resolveModelAlias("glm-5.2-max", "opencode-go"), "glm-5.3-max");
+test("glm-5.2 is not rewritten to glm-5.3 for any provider (#20686)", () => {
+  // Twelve other registries (zai, qoder, ollama-cloud, ...) still serve glm-5.2 and chatCore
+  // resolves the alias without a provider, so a built-in glm-5.2 -> glm-5.3 alias would rewrite
+  // their traffic. opencode-go answers a retired glm-5.2 with a model-scoped 410 instead.
+  for (const provider of [undefined, "opencode-go", "zai"]) {
+    for (const id of ["glm-5.2", "glm-5.2-high", "glm-5.2-max"]) {
+      assert.equal(modelDeprecation.resolveModelAlias(id, provider), id, `${provider}/${id}`);
+    }
+  }
 });
 
 test("other providers with a retired model also lock only that model (#21882)", async () => {
