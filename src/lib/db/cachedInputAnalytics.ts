@@ -28,12 +28,32 @@ export function getCachedInputAnalytics(
   const columns = `SUM(cached_input_tokens) as cachedInputTokens,
     COALESCE(SUM(known_fresh_input), 0) as knownFreshInputTokens,
     COALESCE(SUM(cached_input_unknown_requests), 0) = 0 as cachedInputTokensComplete`;
-  const summary = db
-    .prepare(`SELECT ${columns} FROM ${unifiedSource} AS _u`)
-    .get(unifiedParams) as MeasurementRow;
-  const rows = db
-    .prepare(`SELECT model, ${columns} FROM ${unifiedSource} AS _u GROUP BY model`)
-    .all(unifiedParams) as MeasurementRow[];
+  // Group raw/archived usage once at the finest required grain. Derive the
+  // coarser rows in SQLite to keep its SUM/NULL and integer arithmetic
+  // semantics, rather than summing large JS numbers or rescanning history.
+  // In particular GROUP BY model alone can select idx_uh_model and scan the
+  // whole history, even for a short timestamp range.
+  const rollupColumns = `SUM(cachedInputTokens) as cachedInputTokens,
+    COALESCE(SUM(knownFreshInputTokens), 0) as knownFreshInputTokens,
+    COALESCE(MIN(cachedInputTokensComplete), 1) as cachedInputTokensComplete`;
+  const measurements = db.prepare<MeasurementRow & { kind: number }>(`
+    WITH provider_model AS MATERIALIZED (
+      SELECT provider, model, ${columns}
+      FROM ${unifiedSource} AS _u
+      GROUP BY provider, model
+    )
+    SELECT 0 AS kind, NULL AS provider, NULL AS model, ${rollupColumns}
+    FROM provider_model
+    UNION ALL
+    SELECT 1, NULL, model, ${rollupColumns}
+    FROM provider_model GROUP BY model
+    UNION ALL
+    SELECT 2, provider, model, cachedInputTokens, knownFreshInputTokens, cachedInputTokensComplete
+    FROM provider_model
+    ORDER BY kind, provider, model
+  `).all(unifiedParams);
+  const summary = measurements.find((row) => row.kind === 0);
+  const rows = measurements.filter((row) => row.kind === 1);
   const filteredHistoryMissing = keyFilteredHistoryMissing(options);
   const modelOf = (row: MeasurementRow) => normalizeModel((row.model ?? "unknown").toLowerCase());
   const models = new Map<string, CachedInputMeasurement & { model: string }>();
@@ -45,11 +65,7 @@ export function getCachedInputAnalytics(
     };
     models.set(model, addMeasurement(existing, row));
   }
-  const providerRows = db
-    .prepare(
-      `SELECT provider, model, ${columns} FROM ${unifiedSource} AS _u GROUP BY provider, model`
-    )
-    .all(unifiedParams) as MeasurementRow[];
+  const providerRows = measurements.filter((row) => row.kind === 2);
   const byProviderModel = new Map<string, CachedInputMeasurement>();
   for (const row of providerRows) {
     const key = `${(row.provider ?? "unknown").toLowerCase()}:${modelOf(row)}`;
