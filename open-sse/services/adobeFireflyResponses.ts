@@ -154,29 +154,19 @@ export function normalizeAdobePollUrl(rawUrl: string): string {
 }
 
 export function extractAdobeMediaUrl(latest: unknown, kind: "image" | "video"): string | null {
-  const body = latest && typeof latest === "object" ? (latest as Record<string, unknown>) : {};
-  const outputs = Array.isArray(body.outputs) ? body.outputs : [];
-  if (outputs.length > 0) {
-    const first =
-      outputs[0] && typeof outputs[0] === "object" ? (outputs[0] as Record<string, unknown>) : {};
-    const media =
-      kind === "image"
-        ? first.image && typeof first.image === "object"
-          ? (first.image as Record<string, unknown>)
-          : null
-        : first.video && typeof first.video === "object"
-          ? (first.video as Record<string, unknown>)
-          : null;
-    const url = media && typeof media.presignedUrl === "string" ? media.presignedUrl : null;
-    if (url) return url;
-  }
+  const body = asMediaRecord(latest);
+  const first = Array.isArray(body?.outputs) ? asMediaRecord(body.outputs[0]) : null;
+  const media = asMediaRecord(kind === "image" ? first?.image : first?.video);
+  if (typeof media?.presignedUrl === "string" && media.presignedUrl) return media.presignedUrl;
 
-  // Fallback recursive search for a presigned URL.
-  const found = findPresignedUrl(
+  return findPresignedUrl(
     latest,
     kind === "image" ? [".png", ".jpg", ".jpeg", ".webp"] : [".mp4", ".webm"]
   );
-  return found;
+}
+
+function asMediaRecord(value: unknown): Record<string, unknown> | null {
+  return value !== null && typeof value === "object" ? (value as Record<string, unknown>) : null;
 }
 
 function findPresignedUrl(obj: unknown, exts: string[]): string | null {
