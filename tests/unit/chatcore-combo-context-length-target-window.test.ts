@@ -21,11 +21,17 @@ const combosDb = await import("../../src/lib/db/combos.ts");
 const compressionDb = await import("../../src/lib/db/compression.ts");
 const contextOverrides = await import("../../src/lib/db/modelContextOverrides.ts");
 const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
+const { registerDotHooshModelResolver } =
+  await import("../../open-sse/utils/registeredDotHooshModelResolver.ts");
 
 const PROVIDER = "openai";
 const MODEL = "combo-window-target-model";
 const MODEL_WINDOW = 400_000;
 const COMBO_NAME = "combo-window-cap-test";
+// A DotHoosh member: no catalog row and no context override, so only the DotHoosh catalog
+// (the registered resolver chatCore reads) knows its window.
+const DOTHOOSH_MODEL = "combo-window-dothoosh-model";
+const DOTHOOSH_COMBO_NAME = "combo-window-cap-dothoosh-test";
 // ~395k estimated input tokens (chars / 4): fits the 400k window with ~5k to spare.
 const PROMPT = "x".repeat(1_580_000);
 const REQUESTED_OUTPUT = 10_000;
@@ -57,6 +63,16 @@ test.before(async () => {
     models: [`${PROVIDER}/${MODEL}`],
     context_length: 1_000_000,
   } as never);
+  await combosDb.createCombo({
+    name: DOTHOOSH_COMBO_NAME,
+    models: [`dothoosh/${DOTHOOSH_MODEL}`],
+    context_length: 1_000_000,
+  } as never);
+  registerDotHooshModelResolver(async (model) =>
+    model === DOTHOOSH_MODEL
+      ? { supportedFormats: ["openai"], contextWindow: MODEL_WINDOW }
+      : undefined
+  );
   globalThis.fetch = async (_url: unknown, init?: RequestInit) => {
     sentBodies.push(JSON.parse(String(init?.body ?? "{}")));
     return new Response(
@@ -75,6 +91,7 @@ test.before(async () => {
 
 test.after(() => {
   globalThis.fetch = originalFetch;
+  registerDotHooshModelResolver(null);
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
@@ -112,5 +129,43 @@ test("a combo's 1M context_length does not widen a 400k member's output room", a
   assert.ok(
     maxOutput > 0 && maxOutput <= 6_000,
     `max output sent upstream: ${maxOutput}; the ${MODEL_WINDOW} member leaves ~5k tokens. Logs: ${contextLogs.join(" | ")}`
+  );
+});
+
+test("a combo's 1M context_length does not widen a member whose window comes from the DotHoosh catalog", async () => {
+  sentBodies.length = 0;
+  contextLogs.length = 0;
+  const body = {
+    model: DOTHOOSH_MODEL,
+    messages: [{ role: "user", content: PROMPT }],
+    max_tokens: REQUESTED_OUTPUT,
+    stream: false,
+  };
+  const result = await handleChatCore({
+    body,
+    modelInfo: { provider: "dothoosh", model: DOTHOOSH_MODEL, extendedContext: false },
+    credentials: { apiKey: "sk-test" },
+    clientRawRequest: {
+      endpoint: "/v1/chat/completions",
+      body,
+      headers: new Headers({ accept: "application/json" }),
+    },
+    userAgent: "unit-test",
+    isCombo: true,
+    comboName: DOTHOOSH_COMBO_NAME,
+    log,
+  } as never);
+
+  assert.equal(
+    sentBodies.length,
+    1,
+    `expected one upstream call; logs: ${contextLogs.join(" | ")}`
+  );
+  assert.equal((result as { success?: boolean }).success, true);
+  const sent = sentBodies[0];
+  const maxOutput = Number(sent.max_tokens ?? sent.max_completion_tokens);
+  assert.ok(
+    maxOutput > 0 && maxOutput <= 6_000,
+    `max output sent upstream: ${maxOutput}; the ${MODEL_WINDOW} DotHoosh member leaves ~5k tokens. Logs: ${contextLogs.join(" | ")}`
   );
 });
