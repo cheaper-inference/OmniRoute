@@ -2435,6 +2435,8 @@
     "inputTokens": "የግቤት ቶከኖች",
     "outputTokens": "የውጤት ቶከኖች",
     "estCost": "የተገመተ ወጪ",
+    "costSplit": "ሪፖርት የተደረገ {reported} · ግምት {estimated}",
+    "costSplitUnverified": "ሪፖርት የተደረገ {reported} · ግምት {estimated} · ያልተረጋገጠ {unknown}",
     "infraTitle": "መሠረተ ልማት",
     "usedInPeriodTitle": "በዚህ ጊዜ ውስጥ ጥቅም ላይ ይውላል",
     "usedInPeriodHint": "በተመረጠው ጊዜ ውስጥ ቢያንስ አንድ ጥያቄን የያዙ መለያዎች፣ አቅራቢዎች፣ API ቁልፎች እና ሞዴሎች። ያለ ትራፊክ ግንኙነቶች እና ቁልፎች አይቆጠሩም.",
@@ -3686,6 +3688,7 @@
       "hermes": "ለፈጣን ተግባራት ቀላል የተርሚናል-ተወላጅ AI ረዳት ሲፈልጉ ይጠቀሙ።",
       "hermes-agent": "የHermes Agent (by Nousresearch) ነባሪ፣ ውክልና፣ ምስላዊ እና ረዳት ሞዴሎችን በOmniRoute በኩል ማስተላለፍ ሲፈልጉ ይጠቀሙ።",
       "whycodes": "WhyCodesን በOmniRoute ላይ የተጠቆመ ሁለገብ ራስ-ገዝ CLI ወኪል (TUI፣ የተሰየሙ ወኪሎች፣ ማህደረ ትውስታ፣ swarm) አድርገው ሲፈልጉ ይጠቀሙ።",
+      "mistral-vibe": "Mistral Vibe CLI (`vibe` / `vibe-acp`) በ OmniRoute's local endpoint እንዲተላለፍ ሲፈልጉ ይጠቀሙ።",
       "custom": "ለብጁ የመሣሪያ ትግበራዎች ወይም አጠቃላይ OpenAI-ተኳኋኝ ውቅሮች ይጠቀሙ።"
     },
     "toolDescriptions": {
@@ -3728,9 +3731,18 @@
       "agent-deck": "Agent Deck የብዙ ወኪሎች አስተባባሪ",
       "5dive": "5dive — በራስ አገልጋይ ላይ የሚስተናገድ የኮድ ወኪሎች ስብስብ፤ አንድ የማንነት ማረጋገጫ መገለጫ ሁሉንም ወደ OmniRoute ያመራል",
       "whycodes": "WhyCodes ራስ-ገዝ ወኪል CLI ከOpenAI ጋር ተኳሃኝ base URL ያለው",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp ኮድ ወኪል — ብጁ አቅራቢ በ ~/ በኩል።vibe/config.toml",
       "zed": "Zed የኮድ አርታዒ — አብሮ የተሰራ ወኪል በOpenAI-ተኳሃኝ አቅራቢ በኩል"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x፡ አቅራቢውን በራሱ ትእዛዝ ያዘጋጁ",
+            "desc": "Cline CLI 3.x አቅራቢውን በ data/settings/providers.json ያቆያል (በነባሪ በ ~/.ክሊን)። ሲጀመር providers.json ገና ለሌላቸው አቅራቢዎች ብቻ የድሮውን globalState.json እና secrets.json ያስመጣል፣ስለዚህ ከላይ ያሉት መቼቶች የሚጠቀመውን አቅራቢ ላይቀይሩት ይችላሉ። አቅራቢውን በ Cline በራሱ ፋይል ለማቀናበር ይህን ትዕዛዝ አንድ ጊዜ ያሂዱ። OMNIROUTE_API_KEY ወደ የእርስዎ OmniRoute API ቁልፍ ያቀናብሩ እና MODEL_ID ከ OmniRoute በሞዴል መታወቂያ ይተኩ።"
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "ይህን ባህሪ ለመጠቀም Cursor Pro መለያ ያስፈልጋል።",
@@ -3856,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro የAmazon መለያ ያስፈልገዋል።"
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Crush ን ጫን",
+            "desc": "ጠመቃ መጫን charmbracelet/tap/crush, ወይም npm ጫን -g @charmland/crush"
+          },
+          "2": {
+            "title": "API ቁልፍ",
+            "desc": "ቁልፉን እንደ OMNIROUTE_API_KEY ወደ ውጪ ላክ። የአቅራቢው ብሎክ እንደ $OMNIROUTE_API_KEY ይጠቅሳል፣ ስለዚህ ቁልፉ ከ crush.json ውጭ ይቆያል።"
+          },
+          "3": {
+            "title": "ቤዝ URL",
+            "desc": "Openai-compat አቅራቢው ይህንን URL በ/v1 ይጠቀማል።"
+          },
+          "4": {
+            "title": "አቅራቢውን ይፃፉ",
+            "desc": "ሁሉን አቀፍ ማዋቀር-መጨፍለቅ ያሂዱ። omniroute የሚባል የ openai-compat አቅራቢን ወደ ~/ ያክላል።config/crush/crush.json እና የቀረውን ፋይል ያቆያል. ከዚያ መፍጨት ይጀምሩ እና የ OmniRoute ሞዴል ይምረጡ።"
+          }
+        },
+        "notes": {
+          "0": "የ Crush አይነት አንትሮፖኒክ (ወይም መልእክቶች) አቅራቢው /v1/መልእክቶችን ወደ ቤዝ_url ይጨመራል፣ ስለዚህ OmniRoute ስርወ URL ያለ/v1 ይስጡት። በ/v1 የሚያልቅ ቤዝ_ዩአርኤል የCrush ጥያቄን/v1/v1/messages ያደርጋል፣ይህም OmniRoute የሚያገለግል ነው። ማዋቀር-ክራሽ የሚጽፈው openai-compat አቅራቢ /v1."
         }
       },
       "windsurf": {
@@ -4036,6 +4071,9 @@
     "useDefaultKey": "የOmniRoute ድምፅ ቁልፍ ይጠቀሙ",
     "mainModelAria": "ዋና ሞዴል",
     "manualConfigTitle": "Grok Build የራስ-ሰር ኮንፊግ",
+    "mistralVibeInstallHint": "Direct Apply በዚህ ኮምፒውተር ላይ Mistral Vibe CLI (`vibe` / `vibe-acp`) ያስፈልገዋል። በእጅ ማዋቀር እንዳለ ይቆያል።",
+    "mistralVibeManualConfigTitle": "Mistral Vibe በእጅ ማዋቀር",
+    "mistralVibeApiKeyMissing": "config.toml በ OmniRoute ላይ ይጠቁማል፣ ነገር ግን {envPath} ምንም OMNIROUTE_API_KEY የለውም፣ ስለዚህ CLI ማረጋገጥ አይችልም። ምትኬ config.toml ብቻ ነው የሚይዘው፣ በጭራሽ ቁልፉ የለም። ቁልፉን እንደገና ለመጻፍ ተግብር የሚለውን ጠቅ ያድርጉ።",
     "removeMapping": "ማዛመዱን አስወግድ"
   },
   "modelCatalog": {
@@ -6849,6 +6887,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "ብጁ ሞዴሎች",
     "customModelsHint": "በነባሪው ዝርዝር ውስጥ የሌሉ የሞዴል IDዎችን ያክሉ። እነዚህ ለማዘዋወር ዝግጁ ይሆናሉ።",
+    "discoveredModel": "ተገኝቷል",
+    "discoveredModelHint": "ከአቅራቢው ሞዴል ዝርዝር የመጣ እንጂ በእርስዎ የተተየበ አይደለም።",
     "normalizeToolCallIdLabel": "የመሣሪያ ጥሪ IDዎችን ወደ 9 ቁምፊዎች መደበኛ አድርግ (ለምሳሌ Mistral)",
     "preserveDeveloperRoleLabel": "የOpenAI Responses የገንቢ ሚናን አቆይ (ወደ system አትቀይር)",
     "compatAdjustmentsTitle": "ተኳሃኝነት",
@@ -6998,6 +7038,7 @@
     "check": "ፈትሽ",
     "valid": "ትክክለኛ",
     "invalid": "ልክ ያልሆነ",
+    "localOnly": "የአካባቢ ብቻ",
     "creating": "በመፍጠር ላይ...",
     "validationChecksAnthropicCompatible": "ማረጋገጫው የAPI ቁልፉን በማረጋገጥ {provider}ን ይፈትሻል።",
     "validationChecksOpenAiCompatible": "ማረጋገጫው በመሠረታዊ URLዎ ላይ ባለው /models በኩል {provider}ን ይፈትሻል።",
@@ -7033,6 +7074,43 @@
     "exportClaudeAuthFile": "የማረጋገጫ መረጃውን ወደ ውጭ ላክ",
     "importClaudeAuth": "የማረጋገጫ መረጃውን አስመጣ",
     "importAgyAuth": "የማረጋገጫ መረጃውን አስመጣ",
+    "importMistralVibeAuth": "ማስመጣት ማረጋገጫ",
+    "mistralVibeSectionTitle": "Mistral Vibe ትራንስፖርት እና የሩጫ ጊዜ",
+    "mistralVibePlanBadge": "እቅድ {planType}",
+    "mistralVibeTransportLabel": "የመጓጓዣ ሁነታ",
+    "mistralVibeTransportAcp": "ACP harness (vibe-acp — የሚመከር)",
+    "mistralVibeTransportHttp": "ቀጥታ HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "የ Mistral ኦፊሴላዊ የ vibe-acp stdio ትጥቆችን ያስኬዳል ስለዚህ ጥያቄዎች ከ Vibe የደንበኝነት ምዝገባ በጀት ጋር ይቆጠራሉ።",
+    "mistralVibeTransportHintHttp": "ቀጥታ/v1/ቻት/ማጠናቀቂያ ጥያቄዎችን ወደ api.mistral.ai ይልካል (የ Vibe attribution ካልነቃ በስተቀር) በapi_budget ላይ ያሉ ሂሳቦች።",
+    "mistralVibeAcpTextOnlyNotice": "የምስል ግብዓት እና የመሳሪያ ጥሪ በቀጥታ HTTP ላይ ብቻ ይሰራሉ። የ ACP መታጠቂያው አንድ የጽሑፍ መጠየቂያ ይቀበላል፣ስለዚህ OmniRoute ምስሎችን እና መሳሪያዎችን ከጥያቄው ውጭ ይተዋል፣ያደረጋቸውን ምዝግቦች ይመዘግባል እና ግንኙነቱ ACP በሚጠቀምበት ጊዜ ሁለቱንም የዚህ አገልግሎት አቅራቢ አቅም አይዘረዝርም።",
+    "mistralVibeRuntimeReady": "vibe-acp ዝግጁ ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp ሁለትዮሽ በ PATH ወይም በነባሪ የመጫኛ መንገዶች ላይ አልተገኘም። mistral-vibeን ጫን፣ ወይም VIBE_ACP_BIN ለሌላ ቦታ በአገልጋዩ ላይ አዘጋጅ።",
+    "mistralVibeAcpBinaryLabel": "ACP ሁለትዮሽ መሻር",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (በራስ-ሰር የተገኘ)",
+    "mistralVibeHomeLabel": "VIBE_HOME መሻር",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Stamp metadata.call_source = vibe_code (መርጦ ግባ)",
+    "mistralVibeCallSourceHint": "ሁለቱም MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED ሲበራ እና whoami plan_type = ቻትን ሲዘግብ ብቻ በ HTTP ሁነታ ተፈጻሚ ይሆናል።",
+    "mistralVibeCallSourceFlagOffNotice": "የአለምአቀፍ ባህሪ ባንዲራ MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED በአሁኑ ጊዜ በዚህ OmniRoute ምሳሌ ላይ ተሰናክሏል፣ ስለዚህ HTTP የጥሪ_ምንጭ መለያ መስጠት እንደጠፋ ይቆያል።",
+    "mistralVibeImportTitle": "Mistral Vibe Auth አስመጣ",
+    "mistralVibeImportDescription": "የእርስዎን Mistral Vibe CLI ቁልፍ ከ <envPath>$VIBE_HOME/.env</envPath> ያስመጡ ወይም Vibe API ቁልፍን ከ console.mistral.ai ይለጥፉ።",
+    "mistralVibeTabAutoDetect": "1- የአካባቢ CLI ጠቅ ያድርጉ",
+    "mistralVibeTabUpload": "ስቀል .env",
+    "mistralVibeTabPaste": "ቁልፍ ለጥፍ / .env",
+    "mistralVibeLocalEnvFound": "MISTRAL_API_KEY በ {envPath} ውስጥ ተገኝቷል።",
+    "mistralVibeLocalEnvMissing": "በ {envPath} ላይ ምንም MISTRAL_API_KEY አልተገኘም።",
+    "mistralVibeAutoImportButton": "ከአካባቢው CLI አስመጣ",
+    "mistralVibeAutoImportFailed": "Mistral Vibe ምስክርነቶችን በራስ-ማስመጣት አልተሳካም።",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe ምስክርነቶች ከአገር ውስጥ CLI",
+    "mistralVibeUploadLabel": "የኢንቪ ፋይል ስቀል",
+    "mistralVibePasteLabel": "MISTRAL_API_KEY ወይም .env ይዘቶችን ለጥፍ",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... ወይም ጥሬ ቁልፍ",
+    "mistralVibeInvalidInput": "የሚሰራ MISTRAL_API_KEY እሴት ማግኘት አልተቻለም።",
+    "mistralVibeValidKeyDetected": "ትክክለኛ Mistral Vibe ቁልፍ ተገኝቷል።",
+    "mistralVibeImportFailed": "Mistral Vibe ቁልፍን ማስመጣት አልተሳካም።",
+    "mistralVibeImportSuccess": "Mistral Vibe ግንኙነት በተሳካ ሁኔታ መጥቷል።",
+    "mistralVibeSaving": "በማስቀመጥ ላይ…",
+    "mistralVibeSaveConnection": "ግንኙነት አስቀምጥ",
     "agyImportTitle": "Antigravity (Google Cloud Code) ያገናኙ",
     "agyImportTabLocal": "1- የአካባቢ CLI ጠቅ ያድርጉ",
     "agyImportTabSingle": "ፋይል / ለጥፍ ማስመሰያ",
@@ -7881,6 +7959,7 @@
       "codex": "OpenAI Codexን በነባሩ OAuth ፍሰት ያገናኙ።",
       "qwen": "Qwen Codeን በነባሩ OAuth ፍሰት ያገናኙ።",
       "github-models": "በgithub.com/settings/tokens ላይ 'models: read' ወሰን ያለው GitHub PAT ይፍጠሩ",
+      "mistral-vibe": "Mistral Vibe CLI በአሳሽ PKCE መግቢያ በኩል ያገናኙ፣ የአካባቢዎን ~/ ያስመጡ።vibe/.env ቁልፍ፣ ወይም Vibe API ቁልፍ ለጥፍ።",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} የአቅራቢውን ቤተኛ የሞዴል መለያዎች ይቀበላል። ከ/models ያስመጡ ወይም ለማስተላለፍ ብጁ መለያዎችን ያክሉ።",
@@ -12982,6 +13061,7 @@
     "errorClearSavedProxy": "የተቀመጠውን ፕሮክሲ ማጽዳት አልተሳካም",
     "errorSaveProxy": "የፕሮክሲ ውቅርን ማስቀመጥ አልተሳካም",
     "errorClearProxy": "የፕሮክሲ ውቅርን ማጽዳት አልተሳካም",
+    "errorRedactedCredentials": "የተቀመጠው የተጠቃሚ ስም እና የይለፍ ቃል ተደብቀዋል። ይህን ተኪ ለመሞከር ወይም እዚህ ለማስቀመጥ እንደገና አስገባቸው።",
     "errorSocks5Hidden": "SOCKS5 ተዋቅሯል፣ ነገር ግን NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false ስለሆነ ተደብቋል።"
   },
   "oauthModal": {
@@ -13092,7 +13172,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "አድስ ማስመሰያ",
     "antigravityRefreshTokenDescription": "ለ Antigravity የእርስዎን Google OAuth አድስ ማስመሰያ ይለጥፉ። OmniRoute ከማስቀመጡ በፊት አረጋግጦ ይለውጠዋል።",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "የእርስዎን Mistral Vibe API ቁልፍ ይለጥፉ (ከኮንሶሶል.mistral.ai → ኮድ → Vibe CLI፣ ወይም MISTRAL_API_KEY በ ~/.vibe/.env)። OmniRoute ከማስቀመጥዎ በፊት Mistral's whoami የመጨረሻ ነጥብ ጋር ያረጋግጠዋል።",
+    "mistralVibeTokenPlaceholder": "ዝቃን MISTRAL_API_KEY…"
   },
   "cursorAuthModal": {
     "title": "Cursorን አገናኝ",
@@ -16112,6 +16194,10 @@
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN፡ በቀጥታ ምክንያታዊ ማሳወቂያ ማግኘት",
         "description": "ለ-codebuddy-cn ምክንያታዊ ሞዴሎች (DeepSeek-V4 / Kimi-K2 ስድራ-ቤቶች ውስጥ ምክንያታዊ ማግኘት ግዴታ ያላቸው)፣ እያንዳንዱን ተመላሽ ምክንያታዊ reasoning_content እንደ ተዘክሯል በመግለጫ ይዞ ወደ መልእክት ይዞች ፊት በነጭ ጽሕፈት '<thought>' ቦታ ገልብጦ፣ ምክንያታዊ reasoning_content መስክን የሚያጠቃ ግቤን ሊገዛ ይችላል (#13632)። በነባሪነት ጠፍቷል፡ codebuddy-cn ጥያቆች ሳይተካ ይላካሉ፤ የreasoning_content መስኩ ወደፊት ከፈታ ይቆዳል።"
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM ሰው ሰራሽ መጓጓዣ፡ ፈጣን መሸጎጫ ማርከሮች",
+        "description": "ወደ glm አቅራቢው የZ.ai Anthropic የመጨረሻ ነጥብ ለተላኩ ጥያቄዎች የፈጣን መሸጎጫ ማርከሮችን (cache_control ephemeral፣ 5m፣ no ttl field) ጨምር፡ የመጨረሻው የስርዓት እገዳ፣ የመጨረሻው መሳሪያ፣ ከሁለተኛ እስከ መጨረሻ ተጠቃሚ መታጠፊያ እና የመጨረሻው ረዳት መታጠፍ ቢበዛ አራት። ZCode ወደዚያ የመጨረሻ ነጥብ አንድ አይነት ምልክቶችን ይልካል። በነባሪ ጠፍቷል፡ እያንዳንዱ ምልክት እንደበፊቱ ከ glm አንትሮፖኒክ ጥያቄዎች ይወገዳል። በZ.ai ላይ ያለው የመሸጎጫ መጠን እስካሁን አልተረጋገጠም።"
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "የአቅራቢ ደህንነት ማቆሚያዎች: ተርሚናል",

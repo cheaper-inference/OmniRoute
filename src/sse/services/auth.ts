@@ -161,6 +161,7 @@ import {
   lockCodexChatgptModelNotSupported,
   rehydrateCodexChatgptModelLocks,
 } from "@omniroute/open-sse/services/codexChatgptModelRejections.ts";
+import { isCodexCallerVersionUntrustedForLock } from "@omniroute/open-sse/config/codexClient.ts";
 import { persistCodexUnsupportedModel } from "@/lib/db/providers";
 import { isSharedWalletCredits402 } from "@omniroute/open-sse/services/accountFallback/sharedWalletCredits.ts";
 import { resolveAvalancheCooldownMs } from "@omniroute/open-sse/services/accountFallback/antiAvalanche.ts";
@@ -270,6 +271,7 @@ import { getNoAuthHydrationProviderIds } from "./noAuthProviderSiblings";
 import { loadOptionalNoAuthApiKeyCredentials } from "./noAuthOptionalApiKey";
 import { getResource404Bypass } from "./requestResourceHealth";
 import { isVertexConnectionWidePermissionDenied } from "./vertexErrorClassifier";
+import { isAliyunAccountStatePermissionDenied } from "./aliyunAccountStateClassifier";
 import { isVertexSharedCapacity429 } from "@omniroute/open-sse/services/vertexSharedCapacity.ts";
 import { maybeAutoDisableBannedAccount } from "./autoDisableBannedAccount";
 import {
@@ -3108,6 +3110,8 @@ export async function markAccountUnavailable(
     structuredError?: { code?: string | null; type?: string | null } | null;
     /** Parsed upstream error body; `errorText` is only the extracted message. */
     upstreamErrorBody?: unknown;
+    /** The caller's request headers (clientRawRequest.headers), not the upstream response's. */
+    callerHeaders?: Record<string, string> | null;
   } = {}
 ) {
   if (provider === "muse-code" && isMusePolicyRefusal(status, errorText)) {
@@ -3380,6 +3384,15 @@ export async function markAccountUnavailable(
       // Probe-origin failures (model test-all) must not learn a durable rejection — same rule
       // the T-PROBE block below applies to every other routing mutation (#9817).
       if (await shouldIsolateProbeFailures()) {
+        return { shouldFallback: true, cooldownMs: 0 };
+      }
+      // The upstream answered the caller's own client version, and it is older than ours or
+      // cannot be compared: the refusal can be about that client, so it teaches no lock.
+      if (isCodexCallerVersionUntrustedForLock(options.callerHeaders)) {
+        log.info(
+          "AUTH",
+          `${connectionId.slice(0, 8)} codex chatgpt-model-unsupported 400 (${model}) for the caller's client version, rotating without a lock`
+        );
         return { shouldFallback: true, cooldownMs: 0 };
       }
       const lockedModels = lockCodexChatgptModelNotSupported(
@@ -4064,7 +4077,11 @@ export async function markAccountUnavailable(
       model &&
       !terminalStatus &&
       !isSharedWalletCredits402(provider, status, errorText) &&
-      !(provider === "vertex" && isVertexConnectionWidePermissionDenied(errorText))
+      !(provider === "vertex" && isVertexConnectionWidePermissionDenied(errorText)) &&
+      // #22817: an Aliyun-family account-state 403 (real-name verification,
+      // unbound Alibaba Cloud account) fails every model on the connection the
+      // same way — connection-level path below, never a per-model lockout.
+      !isAliyunAccountStatePermissionDenied(provider, errorText)
     ) {
       const lockoutReason = status === 402 ? "credits" : "forbidden";
       const lockout = recordModelLockoutFailure(

@@ -13,6 +13,8 @@
  */
 
 import { registerSettingsReader } from "@omniroute/open-sse/utils/registeredSettingsReader.ts";
+import { onUsageRecorded } from "@/lib/usage/usageEvents";
+import type { ConnectionSpeedStats } from "@/lib/usage/usageHistory/helpers";
 import type { ProviderConnectionRecord } from "./providers/lazyConnectionView";
 type CacheEntry<T> = {
   value: T;
@@ -94,6 +96,28 @@ const CONNECTIONS_TTL_MS = 5_000;
 const settingsCache = new TTLCache<Record<string, unknown>>(SETTINGS_TTL_MS);
 const pricingCache = new TTLCache<Record<string, unknown>>(PRICING_TTL_MS);
 const connectionsCache = new TTLCache<unknown[]>(CONNECTIONS_TTL_MS, 500);
+
+// Dashboard-only derived telemetry. Real usage writes invalidate just the changed
+// account; the analytics-sized TTL is a fallback for external writers, not the
+// normal refresh cadence. Null results are cached too (idle/new accounts).
+const connectionSpeedCache = new TTLCache<ConnectionSpeedStats | null>(60_000, 10_000);
+
+export function readCachedConnectionSpeed(
+  id: string,
+  load: () => ConnectionSpeedStats | null
+): ConnectionSpeedStats | null {
+  const cached = connectionSpeedCache.get(id);
+  if (cached !== undefined) return cached;
+  const value = load(); // failures are not cached
+  connectionSpeedCache.set(id, value);
+  return value;
+}
+
+export function invalidateConnectionSpeedCache(id?: string): void {
+  connectionSpeedCache.invalidate(id);
+}
+
+onUsageRecorded((_provider, id) => invalidateConnectionSpeedCache(id));
 
 /**
  * Cached wrapper for getSettings.
@@ -405,6 +429,7 @@ export function invalidateDbCache(
   id?: string,
   opts?: { skipModelCatalog?: boolean }
 ): void {
+  if (!scope) invalidateConnectionSpeedCache();
   if (!scope || scope === "settings") settingsCache.invalidate();
   if (!scope || scope === "pricing") pricingCache.invalidate();
   if (!scope || scope === "connections") {

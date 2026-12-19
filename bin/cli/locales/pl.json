@@ -184,7 +184,9 @@
     "quota": {
       "description": "Pokaż wykorzystanie limitu dostawcy",
       "provider": "Filtruj według identyfikatora dostawcy",
-      "check": "Pokaż, czy limit pozwala na nowe żądanie"
+      "check": "Pokaż, czy limit pozwala na nowe żądanie",
+      "subscriptionWindows": "Subskrypcja buforowana Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (resetuj {resetAt})"
     },
     "agy": {
       "description": "Pokaż limit dla lokalnie zalogowanego konta Antigravity CLI",
