@@ -10,6 +10,7 @@ import { getSettings } from "@/lib/db/settings";
 import { getUserDatabaseSettings } from "@/lib/db/databaseSettings";
 import { createLazyConnectionView } from "@/lib/db/providers/lazyConnectionView";
 import { extractAliasBackedModels } from "./aliasBackedModels";
+import { codexAstraSyncedFields, shouldHideCodexAstra } from "./catalogCodexAstra";
 import {
   buildSyncedModelIdsByCanonicalProvider,
   shouldSuppressStaticModelForExclusiveListing,
@@ -1478,10 +1479,7 @@ async function prepareCatalogBuild(
     }
   }
 
-  // Hidden Codex IDs remain explicitly routable without a synthetic public alias.
-  const syncedAstra = syncedModelsByProvider.codex?.find((model) => model.id === GPT_6_3_ASTRA);
-  const hideAstra =
-    !syncedAstra || syncedAstra.visibility === "hide" || syncedAstra.supportedInApi === false;
+  const hideAstra = shouldHideCodexAstra(syncedModelsByProvider.codex);
   for (const modelId of CODEX_NATIVE_UNPREFIXED_MODELS) {
     if (hideAstra && modelId === GPT_6_3_ASTRA) continue;
     if (isCodexDiscoveryModelExcluded({ id: modelId })) continue;
@@ -1570,12 +1568,10 @@ async function prepareCatalogBuild(
         await maybeYieldCatalogBuild();
         if (!isUnifiedChatSourceModelSelectable(canonicalProviderId, sm)) continue;
         if (!providerSupportsModel(canonicalProviderId, sm.id)) continue;
-        if (
-          canonicalProviderId === "codex" &&
-          (isCodexDiscoveryModelExcluded(sm) || (hideAstra && sm.id === GPT_6_3_ASTRA))
-        ) {
+        if (canonicalProviderId === "codex" && isCodexDiscoveryModelExcluded(sm)) {
           continue;
         }
+        if (canonicalProviderId === "codex" && hideAstra && sm.id === GPT_6_3_ASTRA) continue;
         const registryEntry = REGISTRY[providerId];
         const displayModelId =
           registryEntry?.modelIdPrefix && sm.id.startsWith(registryEntry.modelIdPrefix)
@@ -1641,20 +1637,7 @@ async function prepareCatalogBuild(
         // so the effort_tiers exclusion (codex/glm/kimi) and the entries agree.
         const syncedOwnedBy = resolvePublicOwnerId(providerId, canonicalProviderId);
         const syncedFields = {
-          ...(canonicalProviderId === "codex" && sm.id === GPT_6_3_ASTRA
-            ? {
-                context_window: sm.contextWindow,
-                max_context_window: sm.maxContextWindow,
-                default_reasoning_level: sm.defaultThinkingEffort,
-                minimal_client_version: sm.minimalClientVersion,
-                discovery_source: sm.discoverySource,
-                additional_speed_tiers: sm.additionalSpeedTiers,
-                service_tiers: sm.serviceTiers,
-                tool_mode: sm.toolMode,
-                experimental_supported_tools: sm.experimentalSupportedTools,
-                supports_reasoning_effort_updates: sm.supportsReasoningEffortUpdates,
-              }
-            : {}),
+          ...codexAstraSyncedFields(canonicalProviderId, sm),
           ...(sm.visibility ? { visibility: sm.visibility } : {}),
           ...(typeof sm.supportedInApi === "boolean"
             ? { supported_in_api: sm.supportedInApi }
