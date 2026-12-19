@@ -119,6 +119,103 @@ function hasResettableGlmWindow(quotas: Record<string, UsageQuota>): boolean {
   return Boolean(quotas.session || quotas.weekly);
 }
 
+function glmWindowQuota(src: JsonRecord, quotaName: string, resetAt: string | null): UsageQuota {
+  const usedPercent = toPercentage(src.percentage);
+  const remaining = Math.max(0, 100 - usedPercent);
+
+  // CREDIT_LIMIT rows (z.ai coding-plan keys) carry absolute credits on
+  // top of the percentage: usage = window total, currentValue = consumed,
+  // remaining = credits left. Prefer them so the quota card renders
+  // "3341 / 28000" like z.ai's own dashboard instead of a percent-only
+  // scale. TOKENS_LIMIT rows without absolute fields keep the percent path.
+  const totalCredits = toNumber(src.usage, 0);
+  const usedCredits = totalCredits > 0 ? toNumber(src.currentValue, usedPercent) : usedPercent;
+  const remainingCredits = totalCredits > 0 ? toNumber(src.remaining, remaining) : remaining;
+  const total = totalCredits > 0 ? totalCredits : 100;
+
+  return {
+    used: usedCredits,
+    total,
+    remaining: remainingCredits,
+    remainingPercentage: remaining,
+    resetAt,
+    displayName: getGlmQuotaDisplayName(quotaName),
+    details: Array.isArray(src.models)
+      ? (src.models as unknown[]).map((m) => {
+          const modelInfo = toRecord(m);
+          return {
+            name: String(modelInfo.model || ""),
+            used: toNumber(modelInfo.percentage, 0),
+          };
+        })
+      : [],
+    unlimited: false,
+  };
+}
+
+function glmMonthlyQuota(src: JsonRecord, resetAt: string | null): UsageQuota {
+  const total = toNumber(src.usage, toNumber(src.total, 0));
+  const remaining = toNumber(src.remaining, Math.max(0, 100 - toPercentage(src.percentage)));
+  const used = toNumber(src.currentValue, Math.max(0, total - remaining));
+  const remainingPercentage = glmMonthlyRemainingPercentage(total, remaining);
+
+  return {
+    used,
+    total,
+    remaining,
+    remainingPercentage,
+    resetAt,
+    unlimited: false,
+    displayName: "Monthly",
+    details: Array.isArray(src.usageDetails)
+      ? src.usageDetails.map((item) => {
+          const detail = toRecord(item);
+          return {
+            name: String(detail.modelCode || detail.name || "usage"),
+            used: toNumber(detail.usage, 0),
+          };
+        })
+      : undefined,
+  };
+}
+
+function collectGlmQuotas(limits: unknown[]): Record<string, UsageQuota> {
+  const quotas: Record<string, UsageQuota> = {};
+
+  for (const limit of limits) {
+    const src = toRecord(limit);
+    const type = String(src.type || "").toUpperCase();
+    const resetMs = toNumber(src.nextResetTime, 0);
+    const resetAt = resetMs > 0 ? new Date(resetMs).toISOString() : null;
+
+    // Z.ai coding-plan keys (CREDIT-based, e.g. GLM Coding Max/Lite) report
+    // CREDIT_LIMIT rows with the same unit/number semantics as TOKENS_LIMIT
+    // (unit=3/number=5 → 5-hour window, unit=6/number=1 → weekly). Without
+    // this branch every CREDIT_LIMIT row is dropped and the quota card
+    // renders empty for subscription keys.
+    if (type === "TOKENS_LIMIT" || type === "CREDIT_LIMIT") {
+      const quotaName = getGlmTokenQuotaName(src, quotas);
+      quotas[quotaName] = glmWindowQuota(src, quotaName, resetAt);
+      continue;
+    }
+
+    if (type === "TIME_LIMIT") {
+      quotas.mcp_monthly = glmMonthlyQuota(src, resetAt);
+    }
+  }
+  return quotas;
+}
+
+function glmPlanName(data: JsonRecord): string | null {
+  const levelRaw =
+    typeof data.planName === "string"
+      ? data.planName
+      : typeof data.level === "string"
+        ? data.level
+        : "";
+  return levelRaw ? toTitleCase(levelRaw.replace(/\s*plan$/i, "")) : null;
+}
+
 export async function getGlmUsage(apiKey: string, providerSpecificData?: Record<string, unknown>) {
   if (!apiKey) {
     return { message: "API key not available. Add a coding plan API key to view usage." };
@@ -156,90 +253,9 @@ export async function getGlmUsage(apiKey: string, providerSpecificData?: Record<
 
   const data = toRecord(json.data);
   const limits: unknown[] = Array.isArray(data.limits) ? data.limits : [];
-  const quotas: Record<string, UsageQuota> = {};
+  const quotas = collectGlmQuotas(limits);
 
-  for (const limit of limits) {
-    const src = toRecord(limit);
-    const type = String(src.type || "").toUpperCase();
-    const resetMs = toNumber(src.nextResetTime, 0);
-    const resetAt = resetMs > 0 ? new Date(resetMs).toISOString() : null;
-
-    // Z.ai coding-plan keys (CREDIT-based, e.g. GLM Coding Max/Lite) report
-    // CREDIT_LIMIT rows with the same unit/number semantics as TOKENS_LIMIT
-    // (unit=3/number=5 → 5-hour window, unit=6/number=1 → weekly). Without
-    // this branch every CREDIT_LIMIT row is dropped and the quota card
-    // renders empty for subscription keys.
-    if (type === "TOKENS_LIMIT" || type === "CREDIT_LIMIT") {
-      const quotaName = getGlmTokenQuotaName(src, quotas);
-      const usedPercent = toPercentage(src.percentage);
-      const remaining = Math.max(0, 100 - usedPercent);
-
-      // CREDIT_LIMIT rows (z.ai coding-plan keys) carry absolute credits on
-      // top of the percentage: usage = window total, currentValue = consumed,
-      // remaining = credits left. Prefer them so the quota card renders
-      // "3341 / 28000" like z.ai's own dashboard instead of a percent-only
-      // scale. TOKENS_LIMIT rows without absolute fields keep the percent path.
-      const totalCredits = toNumber(src.usage, 0);
-      const usedCredits = totalCredits > 0 ? toNumber(src.currentValue, usedPercent) : usedPercent;
-      const remainingCredits = totalCredits > 0 ? toNumber(src.remaining, remaining) : remaining;
-      const total = totalCredits > 0 ? totalCredits : 100;
-
-      quotas[quotaName] = {
-        used: usedCredits,
-        total,
-        remaining: remainingCredits,
-        remainingPercentage: remaining,
-        resetAt,
-        displayName: getGlmQuotaDisplayName(quotaName),
-        details: Array.isArray(src.models)
-          ? (src.models as unknown[]).map((m) => {
-              const modelInfo = toRecord(m);
-              return {
-                name: String(modelInfo.model || ""),
-                used: toNumber(modelInfo.percentage, 0),
-              };
-            })
-          : [],
-        unlimited: false,
-      };
-      continue;
-    }
-
-    if (type === "TIME_LIMIT") {
-      const total = toNumber(src.usage, toNumber(src.total, 0));
-      const remaining = toNumber(src.remaining, Math.max(0, 100 - toPercentage(src.percentage)));
-      const used = toNumber(src.currentValue, Math.max(0, total - remaining));
-      const remainingPercentage = glmMonthlyRemainingPercentage(total, remaining);
-
-      quotas["mcp_monthly"] = {
-        used,
-        total,
-        remaining,
-        remainingPercentage,
-        resetAt,
-        unlimited: false,
-        displayName: "Monthly",
-        details: Array.isArray(src.usageDetails)
-          ? src.usageDetails.map((item) => {
-              const detail = toRecord(item);
-              return {
-                name: String(detail.modelCode || detail.name || "usage"),
-                used: toNumber(detail.usage, 0),
-              };
-            })
-          : undefined,
-      };
-    }
-  }
-
-  const levelRaw =
-    typeof data.planName === "string"
-      ? data.planName
-      : typeof data.level === "string"
-        ? data.level
-        : "";
-  const plan = levelRaw ? toTitleCase(levelRaw.replace(/\s*plan$/i, "")) : null;
-
+  const plan = glmPlanName(data);
   const orderedQuotas = orderGlmQuotas(quotas);
 
   // Coding Plan Reset Cards live on a separate endpoint, so surfacing the banked count costs
