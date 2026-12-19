@@ -591,7 +591,9 @@ export function openaiToClaudeRequest(
       }
     }
     if (stubNames.size > 0) {
-      result.tools = [...stubNames].map((name) => ({
+      // Sorted, not first-appearance: the tools block is the first cached block, and a client that
+      // compacts old turns or sends a side call with a shorter history reorders first appearances.
+      result.tools = [...stubNames].sort().map((name) => ({
         name,
         description: "Called earlier in this conversation; not available now.",
         input_schema: { type: "object", properties: {} },
