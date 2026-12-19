@@ -36,7 +36,8 @@ export function getCachedInputAnalytics(
   const rollupColumns = `SUM(cachedInputTokens) as cachedInputTokens,
     COALESCE(SUM(knownFreshInputTokens), 0) as knownFreshInputTokens,
     COALESCE(MIN(cachedInputTokensComplete), 1) as cachedInputTokensComplete`;
-  const measurements = db.prepare<MeasurementRow & { kind: number }>(`
+  const measurements = db
+    .prepare<MeasurementRow & { kind: number }>(`
     WITH provider_model AS MATERIALIZED (
       SELECT provider, model, ${columns}
       FROM ${unifiedSource} AS _u
@@ -51,7 +52,8 @@ export function getCachedInputAnalytics(
     SELECT 2, provider, model, cachedInputTokens, knownFreshInputTokens, cachedInputTokensComplete
     FROM provider_model
     ORDER BY kind, provider, model
-  `).all(unifiedParams);
+    `)
+    .all(unifiedParams);
   const summary = measurements.find((row) => row.kind === 0);
   const rows = measurements.filter((row) => row.kind === 1);
   const filteredHistoryMissing = keyFilteredHistoryMissing(options);
