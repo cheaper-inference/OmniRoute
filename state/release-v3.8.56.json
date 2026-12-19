@@ -144,8 +144,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 543,
-    "ciRuns": 423,
+    "batchSeq": 544,
+    "ciRuns": 424,
     "landedPrs": 988,
     "landedBatches": 377,
     "redBatches": 48,
@@ -153,17 +153,6 @@
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-18T02:45:34.730Z",
-      "type": "culprit-found",
-      "batchId": "b491",
-      "prs": [
-        23256
-      ],
-      "sha": "5ac2806e7491d28a32ea56e44b5f8ee6e520f1c3",
-      "detail": "Candidate Pre-flight (static), Lint",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50211789453"
-    },
     {
       "at": "2026-12-18T02:46:01.427Z",
       "type": "batch-started",
@@ -3164,9 +3153,25 @@
       ],
       "sha": "59f67d0b0e08cfa9a50063a08b7ffa922669398d",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50553272864"
+    },
+    {
+      "at": "2026-12-19T23:36:14.662Z",
+      "type": "batch-started",
+      "batchId": "b544",
+      "prs": [
+        22050
+      ],
+      "sha": "616d75e7beb580fcd55fdacbe09ae23a60af33a3",
+      "detail": "1 PR(s) on 512f6657b39c; window 9; stacked on b543, compared with a3e510290dae",
+      "labeledAt": {
+        "22050": "2026-12-19T23:26:05Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50554478434"
     }
   ],
-  "updatedAt": "2026-12-19T23:23:30.144Z",
+  "updatedAt": "2026-12-19T23:36:16.195Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3177,5 +3182,77 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-19T23:23:26.202Z"
+  "lastFullReadAt": "2026-12-19T23:35:34.811Z",
+  "stack": [
+    {
+      "batchId": "b544",
+      "candidateRef": "omni-queue/release-v3.8.56/b544-616d75e7beb5",
+      "candidateSha": "616d75e7beb580fcd55fdacbe09ae23a60af33a3",
+      "baseSha": "512f6657b39c4975b4f61ce1c5127feb8f2c3c77",
+      "compareSha": "a3e510290daeb1a85182e521adbefe8fc278dc8a",
+      "treeSha": "451e1e6888a94011115017a10e99061d67053293",
+      "prs": [
+        {
+          "n": 22050,
+          "head": "7ff92c1bcf61fd7e42b94b3e20c8f6e8b5ecd742",
+          "title": "fix(compression): allow pure session-dedup/lite/headroom on worker and match combo exclusions",
+          "author": "wray-lee",
+          "labeledAt": "2026-12-19T23:26:05Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 20308,
+          "head": "153497b85de5722060c2e37e9c6352ddf00f2f9a",
+          "title": "fix(routing): retain discovered Claude versions across refresh failures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-19T21:45:25Z"
+        },
+        {
+          "n": 22484,
+          "head": "593a29f36ff86a4953527df546376971d531916a",
+          "title": "fix(pii): prevent email regex ReDoS and add @ fast-path in sanitizePII",
+          "author": "Ardem2025",
+          "labeledAt": "2026-12-19T22:19:31Z"
+        },
+        {
+          "n": 23184,
+          "head": "29769b8d686d4494c36d749f507bdec1a009e912",
+          "title": "fix(chatgpt-web): disclose prompt compaction in chat responses",
+          "author": "ywt-helloworld",
+          "labeledAt": "2026-12-19T22:51:24Z"
+        },
+        {
+          "n": 21304,
+          "head": "299e90396cbdf65a457071d4fa9792f95c20a36d",
+          "title": "fix(db): preserve SQLite file mode and fsync parent directory on atomic save (#21277)",
+          "author": "zerafachris",
+          "labeledAt": "2026-12-19T22:55:52Z"
+        },
+        {
+          "n": 23619,
+          "head": "584e20d72bd99d46a933f476f30e1c648e8d9060",
+          "title": "test(providers): prove retired tencent-aistudio-web pins fail with 410",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-19T23:09:04Z"
+        },
+        {
+          "n": 23622,
+          "head": "dfde68fcd1de077a66309e7c77cae1e8c6a67c84",
+          "title": "docs(providers): allow pointing to a removed service's own official client",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-19T23:09:12Z"
+        },
+        {
+          "n": 23618,
+          "head": "803d1a244f49c696a70bbdbad9f08ea1f4ba7599",
+          "title": "fix(codex): let edu_plus accounts serve Sol and Astra",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-19T23:09:21Z"
+        }
+      ],
+      "startedAt": "2026-12-19T23:36:10.322Z",
+      "status": "testing"
+    }
+  ]
 }
