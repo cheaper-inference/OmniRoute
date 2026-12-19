@@ -220,7 +220,8 @@ test("dashboard speed cache reuses idle results and invalidates only the written
   const prepare = db.prepare.bind(db);
   let speedReads = 0;
   const spy = test.mock.method(db, "prepare", (sql: string) => {
-    if (sql.includes("SELECT model, latency_ms, ttft_ms, tokens_output, tokens_reasoning")) speedReads++;
+    if (sql.includes("SELECT model, latency_ms, ttft_ms, tokens_output, tokens_reasoning"))
+      speedReads++;
     return prepare(sql);
   });
   const read = speedStats.getCachedConnectionSpeedStats;
@@ -232,14 +233,16 @@ test("dashboard speed cache reuses idle results and invalidates only the written
     assert.equal(read("conn-b")?.lastTps, 9000);
     assert.equal(read("idle"), null);
     assert.equal(speedReads, 3);
-    await seed([{
-      connectionId: "conn-a",
-      model: "model-x",
-      minutesAgo: 0,
-      latencyMs: 2000,
-      ttftMs: 1000,
-      output: 700,
-    }]);
+    await seed([
+      {
+        connectionId: "conn-a",
+        model: "model-x",
+        minutesAgo: 0,
+        latencyMs: 2000,
+        ttftMs: 1000,
+        output: 700,
+      },
+    ]);
     assert.equal(read("conn-a")?.lastTps, 700);
     assert.equal(read("conn-b")?.lastTps, 9000);
     assert.equal(speedReads, 4);
@@ -252,6 +255,62 @@ test("dashboard speed cache reuses idle results and invalidates only the written
   } finally {
     spy.mock.restore();
   }
+});
+
+test("explicit speed reads bypass the cache and failed loaders are not cached", async () => {
+  const { readCachedConnectionSpeed } = await import("../../src/lib/db/readCache.ts");
+  await seed(CONN_B_ROWS);
+  const cached = speedStats.getCachedConnectionSpeedStats("conn-b");
+  assert.ok(cached);
+  const db = core.getDbInstance();
+  const prepare = db.prepare.bind(db);
+  let reads = 0;
+  const spy = test.mock.method(db, "prepare", (sql: string) => {
+    if (sql.includes("SELECT model, latency_ms, ttft_ms, tokens_output, tokens_reasoning")) reads++;
+    return prepare(sql);
+  });
+  try {
+    assert.equal(speedStats.getCachedConnectionSpeedStats("conn-b"), cached);
+    assert.deepEqual(speedStats.getConnectionSpeedStats("conn-b"), cached);
+    assert.equal(reads, 1);
+    assert.throws(() => readCachedConnectionSpeed("failed-loader", () => {
+      throw new Error("db locked");
+    }), /db locked/);
+    assert.equal(readCachedConnectionSpeed("failed-loader", () => cached), cached);
+    assert.equal(readCachedConnectionSpeed("failed-loader", () => null), cached);
+  } finally {
+    spy.mock.restore();
+  }
+});
+
+test("retention purge invalidates cached speed samples", async () => {
+  const { deleteWholeDaysBefore } = await import("../../src/lib/db/cleanup/usagePurge.ts");
+  await seed(CONN_B_ROWS.map((row) => ({ ...row, minutesAgo: 3 * 24 * 60 })));
+  assert.equal(speedStats.getCachedConnectionSpeedStats("conn-b")?.lastTps, 9000);
+  const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  assert.equal(await deleteWholeDaysBefore("usage_history", "timestamp", cutoff), 1);
+  assert.equal(speedStats.getCachedConnectionSpeedStats("conn-b"), null);
+});
+
+test("account deletion invalidates that account's cached speed", async () => {
+  const { createProviderConnection, deleteProviderConnection } =
+    await import("../../src/lib/db/providers.ts");
+  const { readCachedConnectionSpeed } = await import("../../src/lib/db/readCache.ts");
+  const connection = await createProviderConnection({
+    provider: "claude",
+    authType: "oauth",
+    name: "Deleted speed card",
+    email: "deleted-speed@example.test",
+    accessToken: "speed-token",
+    isActive: true,
+  });
+  const id = connection.id as string;
+  await seed(CONN_B_ROWS.map((row) => ({ ...row, connectionId: id })));
+  const cached = speedStats.getCachedConnectionSpeedStats(id);
+  assert.ok(cached);
+  assert.equal(readCachedConnectionSpeed(id, () => null), cached);
+  await deleteProviderConnection(id);
+  assert.equal(readCachedConnectionSpeed(id, () => null), null);
 });
 
 test("summarizeConnectionSpeed is a pure reducer over newest-first rows", () => {
