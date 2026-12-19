@@ -294,6 +294,8 @@ test("bulk quota display skips historical rows between windows and keeps the new
     ["weekly", 0, null],
   ]);
   assert.equal(queries.length, 1);
+  // Reproduce the planner choice after SQLite has collected statistics.
+  db.exec("ANALYZE");
   const plan = (prepare("EXPLAIN QUERY PLAN " + queries[0]).all() as { detail: string }[])
     .map((r) => r.detail)
     .join("\n");
