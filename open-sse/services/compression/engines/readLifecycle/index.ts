@@ -97,35 +97,26 @@ export function extractInvocations(messages: MessageLike[]): {
 } {
   const invocations: ToolInvocation[] = [];
   const readPathByCallId = new Map<string, string>();
-  let order = 0;
+
+  function recordInvocation(name: unknown, id: unknown, input: unknown): void {
+    const kind = classifyTool(name);
+    const path = extractPath(input);
+    if (!kind || typeof id !== "string" || !id || !path) return;
+    invocations.push({ callId: id, kind, path, order: invocations.length });
+    if (kind === "read") readPathByCallId.set(id, path);
+  }
 
   for (const msg of messages) {
-    // Anthropic: content array with tool_use blocks.
-    if (Array.isArray(msg?.content)) {
-      for (const block of msg.content) {
-        if (!isRecord(block) || block.type !== "tool_use") continue;
-        const kind = classifyTool(block.name);
-        const callId = typeof block.id === "string" ? block.id : null;
-        const path = extractPath(block.input);
-        if (kind && callId && path) {
-          invocations.push({ callId, kind, path, order: order++ });
-          if (kind === "read") readPathByCallId.set(callId, path);
-        }
-      }
+    const blocks = Array.isArray(msg?.content) ? msg.content : [];
+    for (const block of blocks) {
+      if (!isRecord(block) || block.type !== "tool_use") continue;
+      recordInvocation(block.name, block.id, block.input);
     }
-    // OpenAI: assistant.tool_calls array.
-    if (Array.isArray(msg?.tool_calls)) {
-      for (const call of msg.tool_calls) {
-        if (!isRecord(call)) continue;
-        const fn = isRecord(call.function) ? call.function : null;
-        const kind = classifyTool(fn?.name);
-        const callId = typeof call.id === "string" ? call.id : null;
-        const path = extractPath(parseMaybeJson(fn?.arguments));
-        if (kind && callId && path) {
-          invocations.push({ callId, kind, path, order: order++ });
-          if (kind === "read") readPathByCallId.set(callId, path);
-        }
-      }
+    const calls = Array.isArray(msg?.tool_calls) ? msg.tool_calls : [];
+    for (const call of calls) {
+      if (!isRecord(call) || !isRecord(call.function)) continue;
+      const fn = call.function;
+      recordInvocation(fn.name, call.id, parseMaybeJson(fn.arguments));
     }
   }
   return { invocations, readPathByCallId };
