@@ -4,25 +4,22 @@ import Icon from "@/shared/components/Icon";
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Alert } from "@omniroute/ui-kit/alert";
 import Badge from "@/shared/components/Badge";
 import Button from "@/shared/components/Button";
 import Card from "@/shared/components/Card";
 import Input from "@/shared/components/Input";
 import IconChip from "@/shared/components/IconChip";
 import Notice from "@/shared/components/Notice";
-import { cn } from "@/shared/utils/cn";
+import SourceCardFrame from "./SourceCardFrame";
 
 export default function ObsidianSourceCard() {
   const t = useTranslations("endpoint");
-  const tc = useTranslations("common");
   const DEFAULT_URL = "http://127.0.0.1:27123";
   const [connected, setConnected] = useState(false);
   const [token, setToken] = useState("");
   const [baseUrl, setBaseUrl] = useState(DEFAULT_URL);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
-  const [expanded, setExpanded] = useState(false);
   const [webdavEnabled, setWebdavEnabled] = useState(false);
   const [webdavUsername, setWebdavUsername] = useState<string | null>(null);
   const [webdavPassword, setWebdavPassword] = useState<string | null>(null);
@@ -198,14 +195,9 @@ export default function ObsidianSourceCard() {
   };
 
   return (
-    <Card>
-      <div className="p-5">
-        <Button
-          variant="ghost"
-          onClick={() => setExpanded(!expanded)}
-          aria-expanded={expanded}
-          className="w-full h-auto justify-start gap-3 p-0 text-left whitespace-normal hover:bg-transparent"
-        >
+    <SourceCardFrame
+      header={
+        <>
           <IconChip tone="chart-3" className="shrink-0">
             <svg
               width="20"
@@ -228,184 +220,160 @@ export default function ObsidianSourceCard() {
             </div>
             <p className="text-xs text-text-muted mt-0.5">{t("obsidianDescription")}</p>
           </div>
-          <Icon
-            name="expand_more"
-            size={18}
-            className={cn("text-text-muted transition-transform", expanded && "rotate-180")}
-          />
-        </Button>
-
-        {expanded && (
-          <div className="mt-4 pt-4 border-t border-border/50 flex flex-col gap-3">
-            {message && (
-              <Alert
-                variant={message.type === "success" ? "success" : "critical"}
-                icon={
-                  <Icon name={message.type === "success" ? "check_circle" : "error"} size={18} />
-                }
-                description={message.text}
-                dismissLabel={tc("close")}
-                onDismiss={() => setMessage(null)}
+        </>
+      }
+      message={message}
+      onDismiss={() => setMessage(null)}
+      renderDetails={() =>
+        !connected ? (
+          <div className="flex flex-col gap-2">
+            <div className="flex gap-2 items-end">
+              <Input
+                label={t("obsidianRestToken")}
+                type="password"
+                value={token}
+                onChange={(e) => setToken(e.target.value)}
+                placeholder={t("obsidianApiKeyPlaceholder")}
+                disabled={busy}
+                className="flex-1"
               />
+              <Button onClick={handleSaveToken} loading={busy} variant="primary" size="sm">
+                {t("obsidianConnect")}
+              </Button>
+            </div>
+            <Input
+              label={t("obsidianBaseUrlOptional")}
+              type="text"
+              value={baseUrl}
+              onChange={(e) => setBaseUrl(e.target.value)}
+              placeholder={DEFAULT_URL}
+              disabled={busy}
+            />
+            {baseUrl.includes(":27124") && (
+              <Notice variant="warning" icon="warning">
+                {t("obsidianPortWarning")}
+              </Notice>
             )}
-
-            {!connected ? (
-              <div className="flex flex-col gap-2">
-                <div className="flex gap-2 items-end">
-                  <Input
-                    label={t("obsidianRestToken")}
-                    type="password"
-                    value={token}
-                    onChange={(e) => setToken(e.target.value)}
-                    placeholder={t("obsidianApiKeyPlaceholder")}
-                    disabled={busy}
-                    className="flex-1"
-                  />
-                  <Button onClick={handleSaveToken} loading={busy} variant="primary" size="sm">
-                    {t("obsidianConnect")}
-                  </Button>
-                </div>
-                <Input
-                  label={t("obsidianBaseUrlOptional")}
-                  type="text"
-                  value={baseUrl}
-                  onChange={(e) => setBaseUrl(e.target.value)}
-                  placeholder={DEFAULT_URL}
-                  disabled={busy}
-                />
-                {baseUrl.includes(":27124") && (
-                  <Notice variant="warning" icon="warning">
-                    {t("obsidianPortWarning")}
-                  </Notice>
-                )}
-                <p className="text-xs text-text-muted">
-                  {t("obsidianRemoteVaultHint", { defaultUrl: DEFAULT_URL })}
-                </p>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-text-muted flex-1">
-                    {t("obsidianTokenConfigured")}
-                  </span>
-                  <Button onClick={handleDisconnect} loading={busy} variant="danger" size="sm">
-                    {t("obsidianDisconnect")}
-                  </Button>
-                </div>
-
-                <div className="border-t border-border/50 pt-3 flex flex-col gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-text-muted font-medium">
-                      {t("obsidianVaultSync")}
-                    </span>
-                  </div>
-                  <p className="text-xs text-text-muted">{t("obsidianVaultSyncDescription")}</p>
-
-                  {!webdavEnabled ? (
-                    <div className="flex flex-col gap-2">
-                      <div className="flex gap-2 items-end">
-                        <Input
-                          label={t("obsidianVaultDirectoryPath")}
-                          type="text"
-                          value={vaultPath}
-                          onChange={(e) => setVaultPath(e.target.value)}
-                          placeholder="/Users/you/Documents/Obsidian"
-                          disabled={webdavBusy}
-                          className="flex-1"
-                        />
-                        <Button
-                          onClick={handleEnableWebdav}
-                          loading={webdavBusy}
-                          variant="primary"
-                          size="sm"
-                        >
-                          {t("obsidianEnable")}
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col gap-3">
-                      <div className="flex items-center gap-2 rounded-lg border border-info/30 bg-info/10 px-3 py-2">
-                        <Icon name="cloud_sync" size={18} className="text-info" />
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs text-info font-medium">
-                            {t("obsidianWebdavEnabled")}
-                          </p>
-                          <p className="text-3xs text-info/70 font-mono truncate">
-                            {getWebdavUrl()}
-                          </p>
-                        </div>
-                        <Button
-                          onClick={handleDisableWebdav}
-                          loading={webdavBusy}
-                          variant="secondary"
-                          size="sm"
-                          className="border-error/30! text-error! hover:bg-error/10! shrink-0"
-                        >
-                          {t("obsidianDisable")}
-                        </Button>
-                      </div>
-
-                      <Card.Section className="flex flex-col gap-2">
-                        <p className="text-2xs text-text-muted font-medium">
-                          {t("obsidianConfigureMobile")}
-                        </p>
-                        <p className="text-xs text-text-muted">{t("obsidianMobileInstructions")}</p>
-
-                        <div className="flex flex-col gap-1.5">
-                          <p className="text-3xs text-text-muted font-medium">
-                            {t("obsidianWebdavUrl")}
-                          </p>
-                          <div className="flex items-center gap-1.5 rounded border border-border/30 bg-surface-2 px-2.5 py-1.5">
-                            <code className="text-3xs text-text-muted font-mono flex-1 break-all select-all">
-                              {getWebdavUrl()}
-                            </code>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-col gap-1.5">
-                          <p className="text-3xs text-text-muted font-medium">
-                            {t("obsidianUsername")}
-                          </p>
-                          <div className="flex items-center gap-1.5 rounded border border-border/30 bg-surface-2 px-2.5 py-1.5">
-                            <code className="text-3xs text-text-muted font-mono flex-1 select-all">
-                              {webdavUsername ?? "—"}
-                            </code>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-col gap-1.5">
-                          <p className="text-3xs text-text-muted font-medium">
-                            {t("obsidianPassword")}
-                          </p>
-                          <div className="flex items-center gap-1.5">
-                            <div className="flex items-center gap-1.5 rounded border border-border/30 bg-surface-2 px-2.5 py-1.5 flex-1">
-                              <code className="text-3xs text-text-muted font-mono flex-1 select-all">
-                                {showPassword ? (webdavPassword ?? "—") : "••••••••••••"}
-                              </code>
-                            </div>
-                            <Button
-                              onClick={() => setShowPassword(!showPassword)}
-                              variant="secondary"
-                              size="icon-sm"
-                              className="shrink-0"
-                              aria-label={t("obsidianPassword")}
-                              aria-pressed={showPassword}
-                              icon={showPassword ? "visibility_off" : "visibility"}
-                            />
-                          </div>
-                        </div>
-
-                        <p className="text-xs text-text-muted">{t("obsidianTailscaleHint")}</p>
-                      </Card.Section>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
+            <p className="text-xs text-text-muted">
+              {t("obsidianRemoteVaultHint", { defaultUrl: DEFAULT_URL })}
+            </p>
           </div>
-        )}
-      </div>
-    </Card>
+        ) : (
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-text-muted flex-1">{t("obsidianTokenConfigured")}</span>
+              <Button onClick={handleDisconnect} loading={busy} variant="danger" size="sm">
+                {t("obsidianDisconnect")}
+              </Button>
+            </div>
+
+            <div className="border-t border-border/50 pt-3 flex flex-col gap-2">
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-text-muted font-medium">
+                  {t("obsidianVaultSync")}
+                </span>
+              </div>
+              <p className="text-xs text-text-muted">{t("obsidianVaultSyncDescription")}</p>
+
+              {!webdavEnabled ? (
+                <div className="flex flex-col gap-2">
+                  <div className="flex gap-2 items-end">
+                    <Input
+                      label={t("obsidianVaultDirectoryPath")}
+                      type="text"
+                      value={vaultPath}
+                      onChange={(e) => setVaultPath(e.target.value)}
+                      placeholder="/Users/you/Documents/Obsidian"
+                      disabled={webdavBusy}
+                      className="flex-1"
+                    />
+                    <Button
+                      onClick={handleEnableWebdav}
+                      loading={webdavBusy}
+                      variant="primary"
+                      size="sm"
+                    >
+                      {t("obsidianEnable")}
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-center gap-2 rounded-lg border border-info/30 bg-info/10 px-3 py-2">
+                    <Icon name="cloud_sync" size={18} className="text-info" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs text-info font-medium">{t("obsidianWebdavEnabled")}</p>
+                      <p className="text-3xs text-info/70 font-mono truncate">{getWebdavUrl()}</p>
+                    </div>
+                    <Button
+                      onClick={handleDisableWebdav}
+                      loading={webdavBusy}
+                      variant="secondary"
+                      size="sm"
+                      className="border-error/30! text-error! hover:bg-error/10! shrink-0"
+                    >
+                      {t("obsidianDisable")}
+                    </Button>
+                  </div>
+
+                  <Card.Section className="flex flex-col gap-2">
+                    <p className="text-2xs text-text-muted font-medium">
+                      {t("obsidianConfigureMobile")}
+                    </p>
+                    <p className="text-xs text-text-muted">{t("obsidianMobileInstructions")}</p>
+
+                    <div className="flex flex-col gap-1.5">
+                      <p className="text-3xs text-text-muted font-medium">
+                        {t("obsidianWebdavUrl")}
+                      </p>
+                      <div className="flex items-center gap-1.5 rounded border border-border/30 bg-surface-2 px-2.5 py-1.5">
+                        <code className="text-3xs text-text-muted font-mono flex-1 break-all select-all">
+                          {getWebdavUrl()}
+                        </code>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      <p className="text-3xs text-text-muted font-medium">
+                        {t("obsidianUsername")}
+                      </p>
+                      <div className="flex items-center gap-1.5 rounded border border-border/30 bg-surface-2 px-2.5 py-1.5">
+                        <code className="text-3xs text-text-muted font-mono flex-1 select-all">
+                          {webdavUsername ?? "—"}
+                        </code>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      <p className="text-3xs text-text-muted font-medium">
+                        {t("obsidianPassword")}
+                      </p>
+                      <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 rounded border border-border/30 bg-surface-2 px-2.5 py-1.5 flex-1">
+                          <code className="text-3xs text-text-muted font-mono flex-1 select-all">
+                            {showPassword ? (webdavPassword ?? "—") : "••••••••••••"}
+                          </code>
+                        </div>
+                        <Button
+                          onClick={() => setShowPassword(!showPassword)}
+                          variant="secondary"
+                          size="icon-sm"
+                          className="shrink-0"
+                          aria-label={t("obsidianPassword")}
+                          aria-pressed={showPassword}
+                          icon={showPassword ? "visibility_off" : "visibility"}
+                        />
+                      </div>
+                    </div>
+
+                    <p className="text-xs text-text-muted">{t("obsidianTailscaleHint")}</p>
+                  </Card.Section>
+                </div>
+              )}
+            </div>
+          </div>
+        )
+      }
+    />
   );
 }
