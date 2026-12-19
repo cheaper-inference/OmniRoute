@@ -863,6 +863,43 @@ function applyTriStateBooleanOverride(
   next[field] = Boolean(updates[field]);
 }
 
+function partitionLegacyCustomModels(
+  models: JsonRecord[],
+  canonicalModelId: string,
+  matchesLegacyId: (id: string) => boolean
+) {
+  const legacyRows: JsonRecord[] = [];
+  const legacyIds: string[] = [];
+  const kept: JsonRecord[] = [];
+  let canonicalIndex = -1;
+
+  for (const entry of models) {
+    const id = typeof entry?.id === "string" ? entry.id : "";
+    if (id === canonicalModelId) {
+      canonicalIndex = kept.length;
+      kept.push(entry);
+    } else if (id && matchesLegacyId(id)) {
+      legacyRows.push(entry);
+      legacyIds.push(id);
+    } else {
+      kept.push(entry);
+    }
+  }
+  return { legacyRows, legacyIds, kept, canonicalIndex };
+}
+
+function mergeLegacyCustomModelRows(
+  legacyRows: JsonRecord[],
+  canonicalModelId: string,
+  existingCanonical?: JsonRecord
+): JsonRecord {
+  const merged = legacyRows.reduce<JsonRecord>((acc, legacy) => {
+    const normalized = legacy.name === legacy.id ? { ...legacy, name: canonicalModelId } : legacy;
+    return { ...acc, ...normalized };
+  }, {});
+  return { ...merged, ...existingCanonical, id: canonicalModelId };
+}
+
 /**
  * Migrate any legacy custom-model row(s) whose id matches `matchesLegacyId`
  * (for example an alias- or node-prefixed row written before normalization)
@@ -878,48 +915,26 @@ export async function reconcileLegacyCustomModelIds(
   matchesLegacyId: (id: string) => boolean
 ): Promise<string[]> {
   const db = getDbInstance();
-  const row = db
-    .prepare("SELECT value FROM key_value WHERE namespace = 'customModels' AND key = ?")
-    .get(providerId);
-  const value = row ? getKeyValue(row).value : null;
+  const value = readCustomModelValue(db, providerId);
   if (!value) return [];
 
   const models: JsonRecord[] = JSON.parse(value);
   if (!Array.isArray(models)) return [];
 
-  const legacyRows: JsonRecord[] = [];
-  const legacyIds: string[] = [];
-  let canonicalIndex = -1;
-  const kept: JsonRecord[] = [];
-
-  for (const entry of models) {
-    const id = typeof entry?.id === "string" ? entry.id : "";
-    if (id === canonicalModelId) {
-      canonicalIndex = kept.length;
-      kept.push(entry);
-      continue;
-    }
-    if (id && matchesLegacyId(id)) {
-      legacyRows.push(entry);
-      legacyIds.push(id);
-      continue;
-    }
-    kept.push(entry);
-  }
-
+  const { legacyRows, legacyIds, kept, canonicalIndex } = partitionLegacyCustomModels(
+    models,
+    canonicalModelId,
+    matchesLegacyId
+  );
   if (legacyRows.length === 0) return [];
 
-  let merged: JsonRecord = {};
-  for (const legacy of legacyRows) {
-    const normalizedLegacy =
-      legacy.name === legacy.id ? { ...legacy, name: canonicalModelId } : legacy;
-    merged = { ...merged, ...normalizedLegacy };
-  }
-  if (canonicalIndex !== -1) {
-    kept[canonicalIndex] = { ...merged, ...kept[canonicalIndex], id: canonicalModelId };
-  } else {
-    kept.push({ ...merged, id: canonicalModelId });
-  }
+  const merged = mergeLegacyCustomModelRows(
+    legacyRows,
+    canonicalModelId,
+    canonicalIndex !== -1 ? kept[canonicalIndex] : undefined
+  );
+  if (canonicalIndex !== -1) kept[canonicalIndex] = merged;
+  else kept.push(merged);
 
   db.prepare(
     "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('customModels', ?, ?)"
