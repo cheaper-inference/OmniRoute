@@ -97,6 +97,39 @@ describe("applyAging", () => {
     assert.ok(fullSummaryMsgs.length > 0, "Expected at least one message with custom summary");
   });
 
+  it("accounts for summary savings and tag overhead across tier boundaries", () => {
+    const content = "Example text.\nSecond line.";
+    const long = "x".repeat(400);
+    const messages = [
+      { role: "user", content },
+      { role: "assistant", content: long },
+      { role: "assistant", content },
+      { role: "assistant", content },
+      { role: "user", content },
+    ];
+    const result = applyAging(
+      messages,
+      { verbatim: 0, light: 1, moderate: 2, fullSummary: 3 },
+      { summarize: () => "short" }
+    );
+    const expected = [
+      "[COMPRESSED:aging:fullSummary] Example text.",
+      "[COMPRESSED:aging:fullSummary] short",
+      "[COMPRESSED:aging:moderate] " + content,
+      "[COMPRESSED:aging:light] " + content,
+      content,
+    ];
+    assert.deepEqual(
+      result.messages,
+      messages.map((msg, i) => ({ ...msg, content: expected[i] }))
+    );
+    const tokens = (text: string) => Math.ceil(text.length / 4);
+    assert.equal(
+      result.saved,
+      messages.reduce((total, msg, i) => total + tokens(msg.content) - tokens(expected[i]), 0)
+    );
+  });
+
   it("computes saved tokens", () => {
     const msgs = makeMessages(10);
     const result = applyAging(msgs, defaultThresholds);
