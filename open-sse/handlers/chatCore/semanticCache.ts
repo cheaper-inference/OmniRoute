@@ -14,6 +14,7 @@ import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
 import { extractUsageFromResponse } from "../usageExtractor.ts";
 import { OMNIROUTE_RESPONSE_HEADERS } from "@/shared/constants/headers";
 import { getSemanticCacheManager } from "../../services/cache/semanticCacheManager.ts";
+import { getActiveRequestTokenVault, PII_TOKEN_PATTERN } from "../../utils/piiTokenVault.ts";
 import { FORMATS } from "../../translator/formats.ts";
 import { getHeaderValueCaseInsensitive } from "./headers.ts";
 import { resolveChatCoreRequestFormat } from "./requestFormat.ts";
@@ -134,6 +135,15 @@ export async function checkSemanticCache({
       if (legacyEntry) {
         cached = legacyEntry.response as Record<string, unknown>;
         originalCostUsd = legacyEntry.originalCostUsd;
+      }
+    }
+
+    // Stable surrogates are not a shared vault. Check both lookup paths before serving
+    // or accounting for a hit, even if the cache entry predates this check.
+    if (cached) {
+      const vault = getActiveRequestTokenVault();
+      for (const [token] of JSON.stringify(cached).matchAll(PII_TOKEN_PATTERN)) {
+        if (vault?.resolve(token) === undefined) return null;
       }
     }
 
