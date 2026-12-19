@@ -1323,11 +1323,6 @@
       "count": 1
     }
   },
-  "src/lib/sseTextTransform.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/lib/tailscaleTunnel.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
