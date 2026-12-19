@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Konfigurasi manual Grok Build",
     "mistralVibeInstallHint": "Direct Apply memerlukan Mistral Vibe CLI (`vibe` / `vibe-acp`) pada komputer ini. Konfigurasi Manual kekal tersedia.",
     "mistralVibeManualConfigTitle": "konfigurasi manual Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml menunjuk pada OmniRoute, tetapi {envPath} tidak mempunyai OMNIROUTE_API_KEY, jadi CLI tidak boleh mengesahkan. Sandaran memegang config.toml sahaja, bukan kuncinya. Klik Guna untuk menulis kunci sekali lagi.",
     "removeMapping": "Alih keluar pemetaan"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Semak",
     "valid": "sah",
     "invalid": "Tidak sah",
+    "localOnly": "Tempatan sahaja",
     "creating": "Mencipta...",
     "validationChecksAnthropicCompatible": "Pengesahan menyemak {provider} dengan mengesahkan kunci API.",
     "validationChecksOpenAiCompatible": "Semakan pengesahan {provider} melalui /models pada URL asas anda.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "HTTP langsung (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Menjalankan abah-abah stdio vibe-acp rasmi Mistral supaya permintaan dikira dalam belanjawan langganan Vibe anda.",
     "mistralVibeTransportHintHttp": "Menghantar permintaan /v1/chat/completions terus ke api.mistral.ai (bil terhadap api_budget melainkan atribusi Vibe didayakan).",
+    "mistralVibeAcpTextOnlyNotice": "Input imej dan panggilan alat berfungsi hanya melalui Direct HTTP. Abah-abah ACP menerima satu gesaan teks, jadi OmniRoute meninggalkan imej dan alatan daripada permintaan, log yang ia lakukan dan tidak menyenaraikan sama ada keupayaan untuk pembekal ini semasa sambungan menggunakan ACP.",
     "mistralVibeRuntimeReady": "vibe-acp sedia ({command})",
     "mistralVibeRuntimeMissing": "binari vibe-acp tidak dikesan pada PATH atau laluan pemasangan lalai. Pasang mistral-vibe, atau tetapkan VIBE_ACP_BIN pada pelayan untuk lokasi lain.",
     "mistralVibeAcpBinaryLabel": "ACP Binary Override",

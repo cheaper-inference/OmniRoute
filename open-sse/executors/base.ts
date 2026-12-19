@@ -1976,6 +1976,8 @@ export class BaseExecutor {
               "WAF_RETRY",
               `400 content-blocked intra-retry ${wafAttempt}/${BaseExecutor.WAF_RETRY_CONFIG.maxAttempts} on ${url} — waiting ${wafBackoff}ms`
             );
+            // Release the discarded body in parallel with the backoff, as the 429 retry does.
+            void response.body?.cancel().catch(() => undefined);
             await waitForRetry(wafBackoff, signal);
             urlIndex--; // re-run this urlIndex on the next loop iteration
             continue;

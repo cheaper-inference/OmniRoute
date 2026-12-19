@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Konfigurazzjoni manwali tal-Grok Build",
     "mistralVibeInstallHint": "Direct Apply jeħtieġ iż- Mistral Vibe CLI (`vibe` / `vibe-acp`) fuq dan il-kompjuter. Il-Konfigurazzjoni Manwali tibqa' disponibbli.",
     "mistralVibeManualConfigTitle": "Mistral Vibe konfigurazzjoni manwali",
+    "mistralVibeApiKeyMissing": "config.toml jindika OmniRoute, iżda {envPath} m'għandux OMNIROUTE_API_KEY, għalhekk iż CLI ma jistax jawtentika. Backup iżomm config.toml biss, qatt iċ-ċavetta. Ikklikkja Applika biex terġa' tikteb iċ-ċavetta.",
     "removeMapping": "Neħħi l-immappjar"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Iċċekkja",
     "valid": "Valida",
     "invalid": "Invalida",
+    "localOnly": "Lokali biss",
     "creating": "Qed jinħoloq...",
     "validationChecksAnthropicCompatible": "Il-validazzjoni tiċċekkja {provider} billi tivverifika ċ-ċavetta API.",
     "validationChecksOpenAiCompatible": "Il-validazzjoni tiċċekkja {provider} permezz ta' /models fil-URL bażi tiegħek.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Direct HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Iħaddem l-arness uffiċjali ta' Mistral vibe-acp stdio sabiex it-talbiet jgħoddu mal-baġit ta' abbonament tiegħek Vibe.",
     "mistralVibeTransportHintHttp": "Tibgħat talbiet diretti /v1/chat/completions lil api.mistral.ai (kontijiet kontra api_budget sakemm l-attribuzzjoni ta' Vibe ma tkunx attivata).",
+    "mistralVibeAcpTextOnlyNotice": "Id-dħul ta' l-immaġini u s-sejħa ta' l-għodda jaħdmu biss fuq Direct HTTP. Ix-xedd ACP jirċievi test wieħed fil-pront, għalhekk OmniRoute iħalli immaġini u għodod barra mit-talba, jirreġistra li għamel, u ma jelenka l-ebda kapaċità għal dan il-fornitur waqt li konnessjoni tuża ACP.",
     "mistralVibeRuntimeReady": "vibe-acp lest ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp binarju mhux skopert fuq PATH jew mogħdijiet ta 'installazzjoni default. Installa mistral-vibe, jew issettja VIBE_ACP_BIN fuq is-server għal post ieħor.",
     "mistralVibeAcpBinaryLabel": "ACP Binarju Override",
