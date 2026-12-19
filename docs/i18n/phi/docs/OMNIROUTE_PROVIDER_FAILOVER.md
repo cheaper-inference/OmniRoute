@@ -20,6 +20,16 @@ Ang default na patakaran sa cross-provider ay nagbibigay-daan sa hanggang tatlon
   - Ang kahilingang naka-pin sa isang koneksyon (`x-omniroute-connection`) ay nananatili dito.
   - Ang isang prefixed na id (`provider/model`) ay hindi kailanman inilipat sa ibang provider.
 
+## Paano pinipili ng hubad na modelong id ang provider nito
+
+Ang isang modelong id na walang prefix ng `provider/` ay napupunta sa sariling vendor ng modelo kung saan masasabi OmniRoute. Ang mga panuntunan ay nakatira sa `resolveModelByProviderInference` (`open-sse/services/model.ts`), at ang pangalan lang nila ay Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic at Gemini. Walang panuntunang nagpapangalan sa isang tagapagbigay ng sponsor; nabigo ang `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` kung gagawin ng isa.
+
+- Ang isang id sa catalog ni OpenAI, gaya ng `gpt-5.5`, ay napupunta sa OpenAI kahit na wala kang koneksyon OpenAI. Ang pagbubukod ay Codex. Sa pamamagitan ng aktibong koneksyon Codex, ang mga default na modelo ng Codex CLI, gaya ng `gpt-5.5`, ay pumupunta sa Codex kahit na nakakonekta rin OpenAI, at ang iba pang mga id na ibinabahagi ng parehong mga katalogo ay mapupunta sa Codex kapag hindi nakakonekta OpenAI.
+- Claude Code ay makakakuha lamang ng `claude-*` id kapag binuksan mo ang** default Claude Code** i-toggle sa pahina ng provider ng Claude Code. Naka-off ito bilang default.
+- Ang mga gitling id ng Claude Code, gaya ng `claude-sonnet-4-6`, ay tumutugma din sa tuldok-tuldok na form na ginagamit ng iba pang mga katalogo (`claude-sonnet-4.6`). Kung ihahatid ng isang aktibong provider ang may tuldok na form, makukuha nito ang kahilingan. Kung marami ang gumawa at Anthropic ay isa sa kanila, makukuha ito ng Anthropic. Kung hindi, ang id ay malabo at nangangailangan ng prefix.
+- Kapag walang nalalapat na panuntunan, ihahatid ng unang aktibong provider sa pagkakasunud-sunod ng catalog ang id: ang pagkakasunud-sunod ng built-in na katalogo ng modelo ng OmniRoute, pagkatapos ay ang mga provider na may id ang naka-sync na listahan ng modelo. Ang iba pang mga aktibong provider na nagsisilbi dito ay nagiging mga target ng failover (tingnan sa itaas). Sa ilang mga kandidato at walang aktibo, ang kahilingan ay nabigo bilang hindi maliwanag.
+- Palaging panalo ang prefix ng `provider/model`.
+
 Ang mga estado ng circuit ay `closed`, `open`, at `half_open`. Nag-iskedyul ang isang cooldown ng bounded probe; ang isang matagumpay na probe ay nagsasara ng circuit at ang isang nabigong probe ay muling nagbubukas nito.
 
 Ang failover ng provider ay tumatakbo sa loob ng gateway. Tingnan [kung kailan OmniRoute mismo ay hindi maabot](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) para sa gawi ng kliyente sa panahon ng isang gateway outage.

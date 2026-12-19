@@ -232,17 +232,13 @@ Fayllar: `open-sse/services/routing/otel.ts`
   `OTEL_EXPORTER_OTLP_ENDPOINT`) o‘rnatilishi shart; aks holda qabul qiluvchi
   ro‘yxatdan o‘tkazilmaydi va hech qanday OTel kodi ishlamaydi.
 
-## 5. Tushuntiriluvchanlik
+## 5. Tushuntirish qobiliyati
 
-- `GET /v1/explain/routing` so‘nggi `RoutingEvent`larni (haqiqiy
-  qarorlar, eng yangisi birinchi) hamda har bir provayder/model bo‘yicha sifat holatini qaytaradi.
-- Autentifikatsiya `/v1/combos` bilan bir xil (Bearer API kaliti yoki boshqaruv
-  paneli sessiyasi; `REQUIRE_API_KEY=false` bo‘lgan bir foydalanuvchili lokal
-  o‘rnatishlarda anonim kirish mumkin).
-- Har bir chaqiruv uchun kombinatsiya darajasidagi izlar mavjud
-  `decisionTrace.ts` orqali foydalanishda qoladi (`X-OmniRoute-Combo-Trace` sarlavhasi).
-- Xavfsizlik: hodisalar faqat marshrutlash metama’lumotlarini o‘z ichiga oladi,
-  hech qachon promptlar/tanalar/hisob ma’lumotlarini emas.
+- `GET /v1/explain/routing` oxirgi `RoutingEvent` s (haqiqiy qarorlar, birinchi navbatda eng yangi) va per-provider/model sifatli suratni qaytaradi.
+- Auth `/v1/combos` aks ettiradi (Tashuvchi API kaliti yoki asboblar paneli seansi; `REQUIRE_API_KEY=false` bilan bir foydalanuvchi uchun mahalliy joylashtirishda anonim).
+- Hodisa o'z so'rovining API kalitiga tegishli. Oddiy kalit faqat o'z voqealarini o'qiydi. `manage` -scope kaliti va kalitsiz boshqaruv paneli seansi barcha voqealarni o'qiydi. Noma'lum yoki bekor qilingan kalit 401 ni oladi. `REQUIRE_API_KEY=false` bilan anonim o'qish barcha hodisalarni oladi, shuning uchun bu doira faqat API tugmalari kerak bo'lganda hodisalarni himoya qiladi.
+- Birlashgan darajadagi har bir chaqiruv izlari mavjud `decisionTrace.ts` (sarlavha `X-OmniRoute-Combo-Trace`) orqali mavjud bo'lib qoladi.
+- Xavfsizlik: hodisalar faqat marshrutlash metamaʼlumotlarini oʻz ichiga oladi, hech qachon prompts/bodies/credentials.
 
 ## 6. Baholash qatlamini integratsiya qilish (Future AGI uchun tayyorgarlik)
 

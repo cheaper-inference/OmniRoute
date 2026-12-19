@@ -57,11 +57,21 @@ Gudun aiki na npm-buga ba ya bugawa kai tsaye: yana yin takalmin ƙwallon ƙwall
 
 **Littafin wasan kwaikwayo mai karye (ba a canzawa):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` a matsayin tsoho reflex (mintuna, mai juyawa); `npm unpublish` kawai a cikin taga 72h/no-dependents kuma bai taɓa zama farkon motsi ba. Docker: kar a sake rubuta tambarin sigar — rollback yana sake nuna `latest` zuwa mafi kyawu na ƙarshe.
 
-**Docker Hub `latest` (da ake buƙata akan kowane tsayayye SemVer buga):** aikin `docker-publish` dole ne ya sanya alama** duka biyu** `X.Y.Z` kuma, lokacin da `should-promote-latest.sh` ya yarda wannan shine mafi girman tsayayyen SemVer, `:latest` tare da** iri guda** . Bayan aikin: Hub `latest` narkewa yayi daidai da sabon narkar SemVer kuma `last_updated` ya motsa. Kar a bar `:latest` akan ginin da aka dade yayin sakin bayanan suna magana game da gyare-gyare waɗanda kawai ke kan git. Rubuta saurin farawa amfani da `:latest`; GitOps ya kamata ya ci gaba da pinning `X.Y.Z`. Duba [tashoshin sakin Docker](../guides/DOCKER_GUIDE.md#release-channels) da #10317.
+**Docker Hub `latest` (da ake buƙata akan kowane tsayayyen SemVer ):** aikin `docker-publish` dole ne ya sanya alama** duka biyu** `X.Y.Z` kuma, lokacin da `should-promote-latest.sh` ya yarda wannan shine mafi girman tsayayyen SemVer, `:latest` tare da** iri guda** . Bayan aikin: Hub `latest` narkewa yayi daidai da sabon narkar SemVer kuma `last_updated` ya motsa. Kar a bar `:latest` akan ginin da aka dade yayin sakin bayanan suna magana game da gyare-gyare waɗanda kawai ke kan git. Rubuta saurin farawa amfani da `:latest`; GitOps ya kamata ya ci gaba da pinning `X.Y.Z`. Duba [tashoshin sakin Docker](../guides/DOCKER_GUIDE.md#release-channels) da #10317.
 
-**ma'ajiyar kungiyar Docker Hub (`cheaperinference/omniroute`):** Docker Hub ba zai iya matsar da ma'aji tsakanin wuraren suna ba, don haka `diegosouzapw/omniroute` yana adana tarihin ja da kowane saki, da aikin `mirror-org-dockerhub` na `docker-publish` kowace sigar da aka fitar (da `:latest` lokacin da aka haɓaka) daga `ghcr.io/cheaper-inference/omniroute` zuwa ma'ajiyar kungiya. Yana buƙatar asirin `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; ba tare da su ba aikin yana tsayawa kore tare da gargadin "Docker Hub org" kuma sauran masu yin rajista suna bugawa akai-akai. Don buga sigar da aka saki a can daga baya, gudu** Ayyukan → Mirror Docker hoto zuwa Docker Hub org → Gudun aikin aiki** tare da `version=X.Y.Z` (da `promote_latest` don mafi girman juzu'i): yana kwafin hotunan da ke akwai, babu sake ginawa. An saita wannan bayyani na Docker Hub da hannu: API da ke gyara shi ya ƙi Alamar Samun Ƙungiya.
+**ma'ajiyar kungiyar Docker Hub (`cheaperinference/omniroute`):** Docker Hub ba zai iya matsar da ma'aji tsakanin wuraren suna ba, don haka `diegosouzapw/omniroute` yana adana tarihin ja da kowane saki, da aikin `mirror-org-dockerhub` na `docker-publish` kowace sigar da aka fitar (da `:latest` lokacin da aka haɓaka) daga `ghcr.io/cheaper-inference/omniroute` zuwa ma'ajiyar kungiya. Yana buƙatar asirin `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; ba tare da su ba aikin yana tsayawa kore tare da "Docker Hub org madubi ya tsallake" gargadi kuma sauran rajista suna bugawa akai-akai. Don buga sigar da aka saki a can daga baya, gudu** Ayyukan → Mirror Docker hoto zuwa Docker Hub org → Gudun aikin aiki** tare da `version=X.Y.Z` (da `promote_latest` don mafi girman siga): yana kwafin hotunan da ake dasu, babu sake ginawa. An saita wannan bayyani na Docker Hub da hannu: API da ke gyara shi yana watsi da Alamar Samun Ƙungiya. Manna abubuwan da ke cikin `deploy/dockerhub/README.md`, fayil iri ɗaya da buguwar aikin ke aika zuwa `diegosouzapw/omniroute`.
 
 Gudun aiki iri ɗaya kuma yana kwafin kowane saki zuwa gadar GHCR kunshin `ghcr.io/diegosouzapw/omniroute` har zuwa 2027-06-30, don haka shigar da har yanzu yana rataye shi a ci gaba da sabuntawa; Fihirisar sa tana ɗauke da bayanin "motsawa zuwa `ghcr.io/cheaper-inference/omniroute`". Yana buƙatar sirrin `GHCR_LEGACY_TOKEN` (alamar samun dama ta sirri na `diegosouzapw` tare da `write:packages`); ba tare da shi ba aikin ya tsallake tare da gargadin "Legacy GHCR madubi ya tsallake".
+
+### Hoton ɗan takara don sakin daskararre
+
+`docker-publish` tsallakewa yana turawa zuwa reshen saki da zarar ya daina zama reshe na asali. Kafin yin alama, gudanar da hannu** hoton dan takarar Docker** tare da saita `ref` zuwa reshen sakin daskararre ko cikakken aikata SHA. Gudun aikin yana gina hoton, shigar da hayaki-gwaji da maɓallan wucewa, kuma ta tsohuwa tana riƙe hoton azaman kayan aikin kwanaki 3 ba tare da buga shi ba.
+
+### DigitalOcean Hoton Kasuwa
+
+Da zarar aikin aiki ya kai tsohon reshe, [DigitalOcean aikin hoton Kasuwar](../../.github/workflows/digitalocean-marketplace.yml) na iya bin nasara** Buga zuwa Docker Hub** gudu don tsayayye tag. Madaidaicin ma'adanar `DO_MARKETPLACE_AUTO` yana yin kuskure zuwa aikawa da hannu kawai lokacin da aka cire ko `off`. Yi amfani da `build` don hoton hoto da gwajin hayaƙin HTTPS ko `submit` don aika hoton da aka gwada don bita. Yana gudana ta atomatik tsallake nau'ikan tare da hoto mai gudana.
+
+Aika da hannu tare da sigar saki don sake ginawa. Tsohuwar `submit=false` tana ginawa da gwajin hayaki; `submit=true` kuma sallama. Duk abubuwan da ke haifar da motsi suna buƙatar daidaitawar narke don alamar sakin da `cheaperinference/omniroute:latest`. Duba [kit ɗin hoto](../../deploy/digitalocean/README.md) don takaddun shaida da tabbatar da jeri.
 
 ## Hanyar Gaggawa ta Hotfix (lakabi `hotfix`)
 
@@ -93,7 +103,7 @@ ta atomatik, ba tare da wani lakabi ba.
 - [ ] Duk abubuwan Linear/issue da aka buɗe na wannan sigar an rufe su ko kuma an tura su zuwa mataki na gaba
 - [ ] CI kore akan reshen `release/vX.Y.0`
 - [ ] Babu alamar `TODO(release)` a cikin lambar: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] hoton tushe Docker har zuwa yau (a halin yanzu `node:24.15.0-trixie-slim`)
+- [ ] hoton tushe Docker `runtime-os` har zuwa yau (a halin yanzu `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`)
 
 ### Siga & Canji
 
@@ -145,7 +155,7 @@ Duk ayyukan da aka ɗaure dole ne su bi tsarin `type(scope): subject`.
 
 **Iri masu inganci:** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
 
-**Ingantattun iyakoki:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker` `authz` `ci`, `a2a` `memory` `skills`, `cloud-agent` `mcp` `guardrails` `translator` `compression` `resilience` `auto-combo`, `providers`, `executors`, `domain`
+**Ingantattun iyakoki:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker` `authz` `ci`, `a2a` `memory` `skills` `translator` `cloud-agent` `mcp` `guardrails` `resilience` `compression` `auto-combo`, `providers`, `executors`, `domain`
 
 Canje-canje masu karya: ƙara ƙafar `BREAKING CHANGE:` ko `!` bayan iyakar (misali `feat(api)!: drop /v0`).
 
@@ -165,7 +175,7 @@ Canje-canje masu karya: ƙara ƙafar `BREAKING CHANGE:` ko `!` bayan iyakar (mis
 
 ### ina 18n
 
-- [ ] `npm run i18n:check` yana fita 0 jihar fassarar — (`.i18n-state.json`) a daidaitawa tare da takaddun tushe (babu maɓuɓɓuka masu kauri a cikin tsayayyen yanayi; shawara-yanayin faɗakarwa ana karɓa don taɓarwar doc na minti na ƙarshe, amma yakamata ya zama 0 kafin yin alama)
+- [ ] `npm run i18n:check` yana fita 0 jihar fassarar — (`.i18n-state.json`) a daidaitawa tare da takaddun tushe (babu maɓuɓɓugan maɓuɓɓuka a cikin tsayayyen yanayi; shawara-yanayin faɗakarwa ana karɓa don taɓawar doc na minti na ƙarshe, amma yakamata ya zama 0 kafin yin alama)
 - [ ] `npm run i18n:check-ui-coverage` yana fita 0 — kowane yanki UI a ko sama da 80% ɗaukar hoto
 - [ ] `npm run i18n:sync-ui:dry` ta ba da rahoton maɓallan 0 da suka ɓace a duk wuraren da aka yi niyya 66 (kowane yanki sai tushen `en` )
 - [ ] Idan tushen takardun Ingilishi ya canza, kunna `npm run i18n:run` (yana buƙatar `OMNIROUTE_TRANSLATION_API_KEY` a cikin `.env`) kafin yin alama

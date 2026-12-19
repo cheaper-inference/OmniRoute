@@ -131,34 +131,34 @@ Nígbà tí OmniRoute bá fi ìbéèrè ránṣẹ́ sí olùpèsè upstream kan
 
 ---
 
-## Ìforúkọsílẹ̀ Proxy (CRUD)
+## Iforukọsilẹ aṣoju (CRUD)
 
-Ìforúkọsílẹ̀ proxy jẹ́ tábìlì SQLite (`proxy_registry`) tí ó ń tọ́jú gbogbo àwọn proxy rẹ. Proxy kọ̀ọ̀kan ní:
+Iforukọsilẹ aṣoju jẹ tabili SQLite (`proxy_registry`) ti o tọju gbogbo awọn aṣoju rẹ. Aṣoju kọọkan ni:
 
-| Ààyè       | Irú     | Àpèjúwe                                        |
-| ---------- | ------- | ---------------------------------------------- |
-| `id`       | UUID    | Olùdámọ̀ aláìlẹ́gbẹ́                              |
-| `name`     | String  | Àkọlé tí ènìyàn lè kà                          |
-| `type`     | String  | Prótókólì: `http`, `https`, `socks5`           |
-| `host`     | String  | Orúkọ host tàbí IP proxy                       |
-| `port`     | Integer | Nọ́ńbà port                                     |
-| `username` | String  | Orúkọ onílò fún ìfàṣẹsí (ti paroko níbi ìpamọ́) |
-| `password` | String  | Ọ̀rọ̀ aṣínà fún ìfàṣẹsí (ti paroko níbi ìpamọ́)   |
-| `region`   | String  | Àkọlé agbègbè ilẹ̀-ayé                          |
-| `notes`    | String  | Àwọn àkíyèsí ọ̀rọ̀ òmìnira                       |
-| `status`   | String  | `active` tàbí `inactive`                       |
-| `source`   | String  | `manual` tàbí `oneproxy`                       |
+| Aaye       | Iru   | Apejuwe                                      |
+| ---------- | ----- | -------------------------------------------- |
+| `id`       | UUID  | Oto idamo                                    |
+| `name`     | Okun  | Eda eniyan-ṣeékà aami                        |
+| `type`     | Okun  | Ilana: `http`, `https`, `socks5`             |
+| `host`     | Okun  | Orukọ ogun aṣoju tabi IP                     |
+| `port`     | Odidi | Nọmba ibudo                                  |
+| `username` | Okun  | Orukọ olumulo Auth (ti paroko ni isinmi)     |
+| `password` | Okun  | Ọrọ igbaniwọle afọwọsi (ti paroko ni isinmi) |
+| `region`   | Okun  | Àmì ẹkùn àgbègbè                             |
+| `notes`    | Okun  | Awọn akọsilẹ ọrọ ọfẹ                         |
+| `status`   | Okun  | `active` tabi `inactive`                     |
+| `source`   | Okun  | `manual` tabi `oneproxy`                     |
 
-### Ṣíṣẹ̀dá Proxy Kan
+### Ṣiṣẹda Aṣoju
 
-**Nípasẹ̀ Dashboard:**
+**Nipasẹ Dasibodu:**
 
-1. Lọ sí **Settings → Proxy**
-2. Tẹ **Add Proxy**
-3. Kún irú, host, port, àti àwọn ẹ̀rí ìfàṣẹsí àṣàyàn
-4. Fi pamọ́
+1. Lọ si** Eto → Aṣoju**
+2. Tẹ** Fi Aṣoju kun**
+3. Fọwọsi iru, agbalejo, ibudo, ati awọn iwe-ẹri ijẹrisi yiyan
+4. Fipamọ
 
-**Nípasẹ̀ API:**
+**Nipasẹ API:**
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies \
@@ -174,7 +174,7 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-### Ṣíṣe Ìmúdójúìwọ̀n Proxy Kan
+### Nmu Aṣoju imudojuiwọn
 
 ```bash
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
@@ -186,56 +186,60 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Àkíyèsí:** A ó pa àwọn ẹ̀rí ìfàṣẹsí mọ́ àyàfi tí o bá fi àwọn arọ́pò tí kò ṣófo ránṣẹ́ ní kedere. Fífi àwọn string òfo ránṣẹ́ fún `username`/`password` yóò jẹ́ kí àwọn iye tí a ti tọ́jú dúró.
+Fun HTTP, HTTPS ati SOCKS5, fi `username` ati `password` silẹ lati tọju awọn iwe-ẹri ti o fipamọ. Okun sofo ti o fojuhan n pa aaye yẹn kuro.
 
-### Pípa Proxy Kan Rẹ́
+### Nsatunkọ awọn a yii
+
+Fun Cloudflare, Vercel ati Deno, yi agbalejo pada si aaye ipari ti o gbẹkẹle fun yii kanna. OmniRoute fi iwe-ẹri yii ranṣẹ si agbalejo ti a tunto. Awọn atunṣe deede ṣe itọju rẹ, pẹlu aṣoju fifi ẹnọ kọ nkan. Dasibodu n ṣatunṣe awọn akọsilẹ oniṣẹ lọtọ. Awọn akọsilẹ ofo tabi asan ko ọrọ yẹn nikan. Opin awọn ohun kikọ 1,000 pẹlu eyikeyi metadata ikọkọ. Lati yi awọn ẹhin ẹhin pada, ṣẹda titẹsi lọtọ.
+
+### Npaarẹ Aṣoju kan
 
 ```bash
-# Yóò kùnà bí a bá ti yan proxy náà sí ìpele èyíkéyìí
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Fipá parẹ́ (yóò tún yọ àwọn ìyàn kúrò)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Ṣíṣe Àkójọ Àwọn Proxy
+### Awọn aṣoju atokọ
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### Yíyan Àwọn Proxy Sí Àwọn Ìpele
+### Ṣiṣe awọn aṣoju si Awọn aaye
 
 ```bash
-# Yàn án sí ipele àgbáyé
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Yàn án sí olùpèsè pàtó kan
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Yàn án sí àsopọ̀/kọ́kọ́rọ́ pàtó kan
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### Yíyan Proxy Tí Ó Fẹsẹ̀ Múlẹ̀
+### Aṣoju Aṣoju ti o munadoko
 
-Ṣàyẹ̀wò proxy tí a ó lò fún àsopọ̀ kan:
+Ṣayẹwo iru aṣoju wo ni yoo lo fun asopọ kan:
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-Ó máa dá proxy tí a yanjú padà pẹ̀lú ipele rẹ̀ (`account`, `provider`, tàbí `global`) àti orísun rẹ̀.
+Da aṣoju ti o yanju pada pẹlu ipele rẹ (`account`, `provider`, tabi `global`) ati orisun.
 
-### Ìyàn Ní Ọ̀pọ̀lọpọ̀
+### Olopobobo iyansilẹ
 
-Yan proxy kan sí ọ̀pọ̀ olùpèsè tàbí àsopọ̀ lẹ́ẹ̀kan náà:
+Fi aṣoju kan si awọn olupese pupọ tabi awọn asopọ ni ẹẹkan:
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
@@ -247,25 +251,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### Gbígbé Wọlé/Gbígbé Jáde
+### Import/Export
 
-Àwọn proxy wà nínú ètò **Backup/Restore**. Nígbà tí o bá gbé ìṣètò OmniRoute rẹ jáde:
+Awọn aṣoju wa ninu awọn**Backup/Restore** eto. Nigbati o ba ṣe okeere iṣeto OmniRoute rẹ:
 
-1. Lọ sí **Dashboard → Settings → Backup**
-2. Tẹ **Export** — ìforúkọsílẹ̀ proxy àti àwọn ìyàn rẹ̀ wà nínú rẹ̀
-3. Láti mú un padà, tẹ **Import**, kí o sì gbe fáìlì àfẹ́yinti náà sókè
+1. Lọ si** Dasibodu → Eto → Afẹyinti**
+2. Tẹ** Si ilẹ okeere** iforukọsilẹ aṣoju — ati awọn iṣẹ iyansilẹ wa pẹlu
+3. Lati mu pada, tẹ** gbe wọle** ati ki o po si awọn afẹyinti faili
 
-Ìforúkọsílẹ̀ proxy tún ṣe àtìlẹ́yìn fún **upsert nípasẹ̀ host+port** — bí o bá gbé proxy kan wọlé tí ó ti wà tẹ́lẹ̀ (host àti port kan náà), yóò ṣe ìmúdójúìwọ̀n rẹ̀ dípò ṣíṣẹ̀dá àdákọ míì.
+Iforukọsilẹ aṣoju tun ṣe atilẹyin** upsert nipa ogun + ibudo** — ti o ba gbe aṣoju wọle ti o wa tẹlẹ (ogun kanna ati ibudo), o ṣe imudojuiwọn dipo ṣiṣẹda ẹda-ẹda kan.
 
-### Ìṣíkiri Láti Ètò Àtijọ́
+### Iṣilọ Legacy
 
-Tí o bá ti ṣètò àwọn aṣojú nínú ẹ̀yà àtijọ́ kan (ṣáájú registry), OmniRoute yóò ṣí wọn lọ láìfọwọ́sí:
+Ti o ba tunto awọn aṣoju ni ẹya ti o ti dagba (iṣaaju iforukọsilẹ), OmniRoute yoo jade lọ laifọwọyi:
 
 ```
-Ibi ìpamọ́ key_value àtijọ́ → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-Èyí máa ṣẹlẹ̀ lẹ́ẹ̀kan ṣoṣo ní ìgbà ìbẹ̀rẹ̀ àkọ́kọ́ lẹ́yìn ìgbéga. Lo `migrateLegacyProxyConfigToRegistry({ force: true })` láti tún un ṣe.
+Eyi ṣẹlẹ lẹẹkan ni ibẹrẹ akọkọ lẹhin igbesoke. Lo `migrateLegacyProxyConfigToRegistry({ force: true })` lati tun-ṣiṣe.
 
 ---
 

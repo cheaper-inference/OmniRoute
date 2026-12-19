@@ -51,7 +51,7 @@ npm-publish darbo eiga nebeskelbia tiesiogiai: ji paleidžia supakuotą tarbalą
 3. `npm stage approve <id>` — 2FA raginimas IS paskelbti. `npm stage reject <id>` išmeta.
 4. Tinklas po paskelbimo: patvirtinimo priemonė po paskelbimo (v3.8.49 plano WS1.4) įdiegia paskelbtą versiją iš viešojo registro į švarų konteinerį ir ją paleidžia.
 
-**Avarinis atsarginis variantas:** `workflow_dispatch` su `publish_mode=direct` atkuria senąjį tiesioginį `npm publish` (naudokite tik tuo atveju, jei pati inscenizacija veikia netinkamai; įrašykite kodėl).
+**Avarinis atsarginis atšaukimas:** `workflow_dispatch` su `publish_mode=direct` atkuria senąjį tiesioginį `npm publish` (naudokite tik tuo atveju, jei pati inscenizacija veikia netinkamai; įrašykite kodėl).
 
 **Vienkartinis grūdinimas (savininkas, npmjs.com):** sukonfigūruokite patikimą leidėją `omniroute` tik etapo režimu, kad nutekėjęs ilgalaikis prieigos raktas negalėtų `npm publish` tiesiogiai iš bet kurios — CI gali tik paleisti; tik savininko 2FA leidimai.
 
@@ -59,9 +59,19 @@ npm-publish darbo eiga nebeskelbia tiesiogiai: ji paleidžia supakuotą tarbalą
 
 **Docker Hub `latest` (reikalingas kiekviename stabiliame SemVer publikacijoje):** `docker-publish` darbo eiga turi būti pažymėta** tiek** `X.Y.Z` ir, kai `should-promote-latest.sh` sutinka, tai yra didžiausias stabilus SemVer, `:latest` su** tas pats santrauka** . Po darbo: „Hub `latest` santrauka prilygsta naujai SemVer santraukai ir `last_updated` perkelta. Nepalikite `:latest` senesnės versijos versijoje, o laidos pastabose kalbama apie pataisymus, kurie egzistuoja tik „git“. Sukurti greitas pradžias naudoti `:latest`; GitOps turėtų nuolat prisegti `X.Y.Z`. Žr. [Docker išleidimo kanalus](../guides/DOCKER_GUIDE.md#release-channels) ir #10317.
 
-**Docker Hub“ organizacijos saugykla (`cheaperinference/omniroute`):** Docker Hub negali perkelti saugyklos tarp vardų erdvių, todėl `diegosouzapw/omniroute` išsaugo savo ištraukimo istoriją ir kiekvieną leidimą, o `mirror-org-dockerhub` užduotis `docker-publish` nukopijuoja kiekvieną išleistą versiją (ir `:latest` kai paaukštinama) iš `ghcr.io/cheaper-inference/omniroute` į organizacijos saugyklą. Tam reikia `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` paslapčių; be jų darbas lieka žalias su įspėjimu „Docker Hub org veidrodis praleistas“, o kiti registrai skelbiami įprastai. Jei norite vėliau ten paskelbti išleistą versiją, paleiskite** Veiksmai → Veidrodinis Docker vaizdas į Docker Hub organizaciją → Paleisti darbo eigą** su `version=X.Y.Z` (ir `promote_latest` aukščiausios stabilios versijos atveju): jis kopijuoja esamus vaizdus, be perstatymo. Tos saugyklos Docker Hub“ apžvalga nustatyta ranka: ją redaguojantis API atmeta organizacijos prieigos prieigos raktus.
+**Docker Hub“ organizacijos saugykla (`cheaperinference/omniroute`):** Docker Hub negali perkelti saugyklos tarp vardų erdvių, todėl `diegosouzapw/omniroute` išsaugo savo ištraukimo istoriją ir kiekvieną leidimą, o `mirror-org-dockerhub` užduotis `docker-publish` nukopijuoja kiekvieną išleistą versiją (ir `:latest` kai paaukštinama) iš `ghcr.io/cheaper-inference/omniroute` į organizacijos saugyklą. Tam reikia `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` paslapčių; be jų darbas lieka žalias su įspėjimu „Docker Hub org veidrodis praleistas“, o kiti registrai skelbiami įprastai. Jei norite vėliau ten paskelbti išleistą versiją, paleiskite** Veiksmai → Veidrodinis Docker vaizdas į Docker Hub organizaciją → Paleisti darbo eigą** su `version=X.Y.Z` (ir `promote_latest` aukščiausios stabilios versijos atveju): jis kopijuoja esamus vaizdus, be perstatymo. Tos saugyklos Docker Hub“ apžvalga nustatyta ranka: ją redaguojantis API atmeta organizacijos prieigos prieigos raktus. Įklijuokite `deploy/dockerhub/README.md` turinį – tą patį failą, kurį publikavimo darbo eiga siunčia į `diegosouzapw/omniroute`.
 
 Ta pati darbo eiga taip pat nukopijuoja kiekvieną leidimą į seną GHCR paketą `ghcr.io/diegosouzapw/omniroute` iki 2027-06-30, todėl prie jo vis dar prisegti diegimai nuolat atnaujinami; jo indekse yra aprašymas „perkelta į `ghcr.io/cheaper-inference/omniroute`“. Jam reikalingas `GHCR_LEGACY_TOKEN` secret (klasikinis asmeninės prieigos raktas `diegosouzapw` su `write:packages`); be jo praleidžiamas darbas su įspėjimu „Senas GHCR veidrodis praleistas“.
+
+### Kandidatas į šaldytą atvaizdą
+
+`docker-publish` praleidžia pastūmimus į atleidimo šaką, kai ji nustoja būti numatytoji šaka. Prieš pažymėdami, paleiskite rankiniu būdu**Docker kandidato vaizdas** su `ref` nustatyta į fiksuoto leidimo šaką arba visišką įsipareigojimą SHA. Darbo eiga sukuria vaizdą, tikrina prisijungimo duomenis ir prieigos raktus ir pagal numatytuosius nustatymus išlaiko vaizdą kaip 3 dienų paleidžiamą artefaktą jo neskelbdamas.
+
+### DigitalOcean Marketplace vaizdas
+
+Kai darbo eiga pasiekia numatytąją šaką, [DigitalOcean Marketplace vaizdo darbo eiga](../../.github/workflows/digitalocean-marketplace.yml) gali būti sėkminga** Paskelbti Docker Hub** paleisti stabilią žymą. Saugyklos kintamasis `DO_MARKETPLACE_AUTO` numatytasis neautomatinis išsiuntimas tik tada, kai nenustatyta arba `off`. Naudokite `build` momentinei nuotraukai ir HTTPS dūmų testui arba `submit`, kad taip pat išsiųstumėte patikrintą momentinę nuotrauką peržiūrėti. Automatiškai paleidžiama praleisti versijas su esama momentine nuotrauka.
+
+Išsiųskite rankiniu būdu su leidimo versija, kad galėtumėte atkurti. Numatytasis `submit=false` konstravimas ir dūmų bandymai; `submit=true` taip pat pateikia. Abiejuose aktyvikliuose reikia atitikti leidimo žymos ir `cheaperinference/omniroute:latest` santraukas. Kredencialų ir įrašo patvirtinimo ieškokite [vaizdo rinkinyje](../../deploy/digitalocean/README.md).
 
 ## Spartusis karštųjų pataisų kelias (žyma `hotfix`)
 
@@ -93,7 +103,7 @@ matricą be jokios žymos.
 - [ ] Visi šios versijos atidaryti Linear/issue elementai yra uždaryti arba perkelti į kitą etapą
 - [ ] CI žalia ant `release/vX.Y.0` šakos
 - [ ] Kode nėra `TODO(release)` žymeklių: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker pagrindinis vaizdas atnaujintas (šiuo metu `node:24.15.0-trixie-slim`)
+- [ ] Docker `runtime-os` pagrindinis vaizdas atnaujintas (šiuo metu `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`)
 
 ### Versija ir pakeitimų žurnalas
 
@@ -157,11 +167,11 @@ Neveikiantys pakeitimai: po apimties pridėkite `BREAKING CHANGE:` poraštę arb
 - [ ] `npm run check:doc-links` išeina 0 — po restruktūrizavimo nėra sugadintų vidinių kainų mažinimo nuorodų
 - [ ] `docs/architecture/ARCHITECTURE.md` įvertino storage/runtime drift
 - [ ] `docs/guides/TROUBLESHOOTING.md` peržiūrėta dėl env var ir veiklos dreifo
-- [ ] Jei `.env.example` pasikeitė: `docs/reference/ENVIRONMENT.md` atnaujinta
+- [ ] Jei `.env.example` pasikeitė: `docs/reference/ENVIRONMENT.md` atnaujintas
 - [ ] Jei nauja funkcija turi UI: `docs/guides/USER_GUIDE.md` ją mini
 - [ ] Jei naujoje funkcijoje yra API: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` atnaujinta
 - [ ] Jei nauja funkcija yra modulis: yra skirta `docs/<MODULE>.md`
-- [ ] Jei pakeitimas sulaužomas: `docs/guides/TROUBLESHOOTING.md` turi perėjimo pastabą
+- [ ] Jei pažeidžiami pakeitimai: `docs/guides/TROUBLESHOOTING.md` turi perėjimo pastabą
 
 ### i18n
 
@@ -178,7 +188,7 @@ Neveikiantys pakeitimai: po apimties pridėkite `BREAKING CHANGE:` poraštę arb
   - [ ] Perkėlimai, susiję su sandoriais
   - [ ] Teisingai sunumeruota (nėra tarpų iš eilės)
 - [ ] Išbandykite naują diegimą: ištrinkite `~/.omniroute/omniroute.db` ir paleiskite `npm run dev`
-- [ ] Išbandykite esamą diegimą: kurkite atsarginę kopiją DB, paleiskite perkėlimą, patikrinkite schemą
+- [ ] Išbandykite esamą diegimą: sukurkite atsarginę kopiją DB, paleiskite perkėlimą, patikrinkite schemą
 - [ ] WAL failai (`-wal`, `-shm`) tvarkomi teisingai , jei perkėlimas perrašo lenteles
 
 ### Teikėjų katalogas (patvirtinta Zod)
@@ -256,7 +266,7 @@ Naudodami lengvą rsync srautą naudokite įgūdžius — no `npm pack`, no `npm
   - `/deploy-vps-akamai-cc` — Akamai VPS (69.164.221.35)
   - `/deploy-vps-both-cc` — abu
 - [ ] Prieš įdiegdami, patvirtinkite `dist/BUILD_SHA` == `git rev-parse --short HEAD`
-- [ ] Sukūrimas turi būti vykdomas ten, kur `node_modules` yra tikra (pagrindinė patikra arba `npm ci`'d worktree — NOT simbolinis darbo medis)
+- [ ] Sukūrimas turi būti vykdomas ten, kur `node_modules` yra tikra (pagrindinis atsiskaitymas arba `npm ci`'d worktree — NOT simbolinis darbo medis)
 - [ ] Dūmų bandymo įdiegtas pavyzdys:
   - Atidaryti `/dashboard/health` → patikrinti versijos eilutė atitinka leidimą
   - Vykdykite `/v1/chat/completions` užklausą prieš žinomą teikėją
@@ -270,11 +280,11 @@ Naudodami lengvą rsync srautą naudokite įgūdžius — no `npm pack`, no `npm
   - Pridedama prie išleidimo pastabų / tinklaraščio įrašo
 - [ ] Atnaujinkite GitHub Discussions / Discord su pranešimu apie išleidimą
 - [ ] Atidarykite kitos versijos etapą
-- [ ] Jei kritiška: prisegkite diskusiją arba įrašą `news.json` kad gautumėte reklamjuostę programoje
+- [ ] Jei kritiška: prisegkite diskusiją arba įrašą `news.json` kad galėtumėte naudoti reklamjuostę programoje
 
 ### Radaro viešojo paleidimo vartai
 
-„Radaro“ pranešimas yra tyčia susijęs su `active: false`. Aktyvinimas yra atskiras pakeitimas po to, kai įrodomas kiekvienas toliau pateiktas elementas:
+„Radaro“ pranešimas yra sąmoningai susijęs su `active: false`. Aktyvinimas yra atskiras pakeitimas po to, kai įrodomas kiekvienas toliau nurodytas elementas:
 
 - [ ] Visi sukrauti radaro PRs yra sujungti, o atleidimo antgalis CI yra žalias
 - [ ] Įdiekite ir patvirtinkite, kad radaro ekranai matomi pagal numatytuosius nustatymus, o sklaidos kanalo sinchronizavimas bus neaktyvus, kol neprisijungsite
@@ -285,7 +295,7 @@ Naudodami lengvą rsync srautą naudokite įgūdžius — no `npm pack`, no `npm
 - [ ] Įrodykite atsarginės kopijos atkūrimą ir vieną prižiūrimą, riboto biudžeto tyrimą
 - [ ] Prieš priimdami donorystės įrodymus, patvirtinkite BRL/PIX peržiūros politiką
 - [ ] Įgalinkite viešą patikrą tik po ankstesnių vartų, tada suaktyvinkite naująjį `news.json` ID
-- [ ] Patikrinkite, ar pagrindiniame reklamjuostėse naudojama lokalizuota kopija ir, atmetus senesnį ID, vėl pasirodo naujas ID
+- [ ] Patikrinkite, ar pagrindiniame reklamjuostėse naudojama lokalizuota kopija ir, atmetus senesnį ID, vėl pasirodys naujas ID
 
 ## Įterptųjų paslaugų bazinis patikrinimas (v3.8.4+)
 

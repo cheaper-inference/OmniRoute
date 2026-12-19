@@ -50,19 +50,19 @@ omniroute setup-codex        omniroute setup-claude       omniroute setup-openco
 omniroute setup-cline        omniroute setup-kilo         omniroute setup-continue
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
-omniroute setup-5dive        omniroute setup-zed
-omniroute setup-whycodes
+omniroute setup-5dive        omniroute setup-zed          omniroute setup-whycodes
+omniroute setup-omp
 ```
 
-Fiecare acceptă `--remote <url> --api-key <key>` (configurați un instrument local față de un OmniRoute la distanță), `--dry-run` (previzualizare fără scriere) și `--port`. Instrumentele fără descoperire automată a modelului (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) iau `--model <id>` (și `--yes` pentru rulări non-interactive). `setup-5dive` este singura rețetă care nu scrie sub `$HOME`: configurează o flotă de agent 5dive prin scrierea unui profil de autentificare deținut de rădăcină pe gazda flotei, astfel încât reexecută prin `sudo` și nu are un mod la distanță propriu. Pentru a lansa un CLI cu env-ul corect injectat și fără nicio configurație scrisă, utilizați lansatorul generic `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini, whycodes — țintele și aliasurile provin de la `bin/cli/cli-manifest.mjs`); lansatoarele moștenite per instrument `omniroute launch` (Claude Code) și `omniroute launch-codex` (Codex) rămân disponibile. Gemini CLI este doar pentru lansare: este o țintă `omniroute run` dar nu are rețetă `setup-*`/`configure`.
+Fiecare acceptă `--remote <url> --api-key <key>` (configurați un instrument local față de un OmniRoute la distanță), `--dry-run` (previzualizare fără scriere) și `--port`. Instrumentele fără descoperire automată a modelului (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) iau `--model <id>` (și `--yes` pentru rulări non-interactive). `setup-5dive` este singura rețetă care nu scrie sub `$HOME`: configurează o flotă de agent 5dive prin scrierea unui profil de autentificare deținut de rădăcină pe gazda flotei, astfel încât reexecută prin `sudo` și nu are un mod la distanță propriu. Pentru a lansa un CLI cu env-ul corect injectat și fără nicio configurație scrisă, utilizați lansatorul `omniroute run <target>` generic (claude, codex, aider, goose, opencode, qwen, gemini, whycodes, omp — targets and aliases provin din `bin/cli/cli-manifest.mjs`); lansatoarele vechi pentru fiecare instrument `omniroute launch` (Claude Code ) și `omniroute launch-codex` (Codex) rămân disponibile. Gemini CLI este doar pentru lansare: este o țintă `omniroute run` dar nu are rețetă `setup-*`/`configure`.
 
-> **Referință completă:** tabelul principal - ce scrie fiecare comandă, fiecare steag, local vs la distanță și ce instrumente doresc un sufix `/v1` - locuiește în** [CLI Integrari](../guides/CLI-INTEGRATIONS.md)** .
+> **Referință completă:** tabelul principal — ce scrie fiecare comandă, fiecare steag, local vs la distanță și ce instrumente doresc un sufix `/v1` în care locuiește —** [CLI Integrari](../guides/CLI-INTEGRATIONS.md)** .
 
 ### Rularea acestora într-un container
 
-O comandă `setup-*` executată în interiorul containerului OmniRoute scrie în propria casă a containerului, pe care nu o citește CLI gazdă și care dispare odată cu containerul. OmniRoute detectează asta și iese din `2` cu instrucțiuni, în loc să scrie. Două moduri acceptate înainte — instalați CLI pe gazdă și `omniroute connect` pe container sau bind-mount dirs-urile de configurare și setați `CLI_CONFIG_HOME` (profilul `host` compus). Fiecare comandă `setup-*`, plus `omniroute configure` și `omniroute config set`, acceptă `--allow-container-write` atunci când configurați propriul CLIs al containerului este ceea ce v-ați referit de fapt; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` face același lucru pentru server. Consultați [Ghidul Docker → Configurarea instrumentelor CLI gazdă](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
+O comandă `setup-*` executată în interiorul containerului OmniRoute scrie în propria casă a containerului, pe care nu o citește CLI gazdă și care dispare odată cu containerul. OmniRoute detectează asta și iese din `2` cu instrucțiuni, în loc să scrie. Două moduri acceptate de transmitere — instalați CLI pe gazdă și `omniroute connect` în container sau bind-mount dirs-urile de configurare și setați `CLI_CONFIG_HOME` (profilul `host` compus). Fiecare comandă `setup-*`, plus `omniroute configure` și `omniroute config set`, acceptă `--allow-container-write` atunci când configurați propriul CLIs al containerului este ceea ce v-ați referit de fapt; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` face același lucru pentru server. Consultați [Ghidul Docker → Configurarea instrumentelor CLI gazdă](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
 
-Al tabloului de bord** aplicați punctul final** (`POST /api/cli-tools/apply`) impune aceeași pază: într-un container, o scriere a cărei țintă nu este legată de gazdă răspunde**`422`** cu `containerEphemeralTarget: true`, textul de eroare sigur și — pentru instrumentele cu o rețetă gazdă (claude, codex, opencode, cline, kilo, continue) — un `hostSetupCommand` (ex. `omniroute setup-opencode`) pentru a rula în schimb pe gazdă; nu este scris nimic. `dryRun: true` continuă să funcționeze în modul container și returnează o cale țintă + de previzualizare redactată fără a atinge discul. Previzualizarea conținutului nu este o configurație care poartă acreditări pentru a copia sau a importa. Aplicați cu intrările originale tool/base URL/API key/model pe gazdă sau utilizați comanda indicată de configurare pe partea gazdă. Consultați [securitatea configurației CLI](../security/CLI-CONFIGURATION.md) pentru antetul de previzualizare și solicitarea contractului. Acest comportament este intenționat și protejat de regresie de către `tests/unit/api/cli-tools/apply-container-guard.test.ts` — nu „remediați” niciodată un 422 prin eliminarea protecției.
+Al tabloului de bord** aplicați punctul final** (`POST /api/cli-tools/apply`) impune aceeași pază: într-un container, o scriere a cărei țintă nu este legată de gazdă răspunde**`422`** cu `containerEphemeralTarget: true`, textul de eroare sigur și — pentru instrumentele cu o rețetă gazdă (claude, codex, opencode, cline, kilo, continue) — a `hostSetupCommand` (ex. `omniroute setup-opencode`) pentru a rula în schimb pe gazdă; nu este scris nimic. `dryRun: true` continuă să funcționeze în modul container și returnează o cale țintă + de previzualizare redactată fără a atinge discul. Previzualizarea conținutului nu este o configurație care poartă acreditări pentru a copia sau a importa. Aplicați cu intrările originale tool/base URL/API key/model pe gazdă sau utilizați comanda indicată de configurare pe partea gazdă. Consultați [securitatea configurației CLI](../security/CLI-CONFIGURATION.md) pentru antetul de previzualizare și solicitarea contractului. Acest comportament este intenționat și protejat de regresie de `tests/unit/api/cli-tools/apply-container-guard.test.ts` — nu „repara” niciodată un 422 prin eliminarea protecției.
 
 ---
 
@@ -295,7 +295,7 @@ Sunt furnizate traduceri complete în PT-BR și EN. Alte 39 de localizări folos
 
 ### Pasul 1 — Obțineți o cheie OmniRoute API
 
-1. Deschideți `/dashboard/api-manager` →** Creați cheia API**
+1. Deschide `/dashboard/api-manager` →** Creați cheia API**
 2. Dați-i un nume (de ex. `cli-tools`) și selectați toate permisiunile
 3. Copiați cheia — veți avea nevoie pentru fiecare CLI de mai jos
 
@@ -337,6 +337,9 @@ cargo install smelt  # Rust-based
 
 # Pi coding agent
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
+
+# Oh My Pi (omp)
+npm install -g @oh-my-pi/pi-coding-agent
 
 # jcode
 # see https://github.com/1jehuang/jcode for install
@@ -444,6 +447,64 @@ EOF
 **Test:** `opencode`
 
 > Utilizați `opencode run "your prompt" --model omniroute/claude-sonnet-4-5-thinking --variant high` pentru a trimite variante de gândire.
+
+---
+
+#### Oh My Pi (omp)
+
+[Oh My Pi](https://github.com/can1357/oh-my-pi) este un agent de codare terminal care citește furnizorii personalizați compatibili cu OpenAI de la `~/.omp/agent/models.yml`. Rețeta automată este `omniroute setup-omp` (accesabilă și ca `omniroute configure omp`, care adaugă mai întâi un selector de model pentru fiecare rol). Acesta scrie două fișiere sub `~/.omp/agent/`:
+
+- `models.yml` — un bloc `providers.omniroute` cu `api: openai-completions`, `baseUrl` incluzând `/v1`, `authHeader: true`, `apiKey: OMNIROUTE_API_KEY` (variabila de mediu NAME — valoarea cheie nu ajunge niciodată pe disc) și o configurație de descoperire structurată, astfel încât modelele de catalog apar automat. Furnizorii existenți sunt păstrați, un `models.json` moștenit este migrat în `models.yml` (niciodată clobbered), iar un `models.yml` care nu poate fi analizat este refuzat, mai degrabă decât suprascris.
+- `config.yml` — opțional `modelRoles` merge. Sunt scrise doar rolurile pe care le selectați; rolurile neselectate și tastele de setări care nu au legătură rămân neatinse.
+
+**Instala** (alegeți una; metode oficiale de la [oh-my-pi](https://github.com/can1357/oh-my-pi) ):
+
+```bash
+# macOS / Linux
+curl -fsSL https://omp.sh/install | sh
+
+# Homebrew
+brew install can1357/tap/omp
+
+# bun (recommended) or npm
+bun install -g @oh-my-pi/pi-coding-agent
+npm install -g @oh-my-pi/pi-coding-agent
+
+# Windows (PowerShell)
+irm https://omp.sh/install.ps1 | iex
+```
+
+Cele zece roluri și modul de fixare a fiecăruia (valorile sunt `omniroute/<id>` cu un sufix `:thinking` opțional; referințele `@alias` sunt acceptate și citate în YAML):
+
+| Rol       | Fixați-l cu                             |
+| --------- | --------------------------------------- |
+| `default` | `--model <id>` (sau `--role default=…`) |
+| `smol`    | `--role smol=<id>`                      |
+| `slow`    | `--role slow=<id>`                      |
+| `vision`  | `--role vision=<id>`                    |
+| `plan`    | `--role plan=<id>`                      |
+| `memory`  | `--role memory=<id>`                    |
+| `commit`  | `--role commit=<id>`                    |
+| `tiny`    | `--role tiny=<id>`                      |
+| `task`    | `--role task=<id>`                      |
+| `advisor` | `--role advisor=<id>`                   |
+
+`--roles-all` atribuie selecția `--model` fiecărui rol într-o singură trecere. `--dry-run` previzualizează ambele fișiere fără a le scrie; o copie de rezervă marcată de timp a `models.yml` (și a `config.yml` atunci când rolurile sunt îmbinate în ea) este scrisă înainte de fiecare suprascriere (`--no-backup` dezactivează).
+
+**Verifica:**
+
+```bash
+omniroute setup-omp --dry-run --model <id>          # preview, writes nothing
+omp models omniroute                                # list discovered OmniRoute models
+```
+
+**Test:** `omp -p "reply with the single word OK"` (sau `omniroute run omp --model glm/glm-5.2 -- -p "reply OK"` pentru o lansare fără scriere împotriva unei case OMP izolate, uzate).
+
+**Depanare:**
+
+- **Rezervare silențioasă:** dacă `models.yml` este invalid, omp își păstrează furnizorii încorporați fără o eroare — run `omp models omniroute`; o listă goală înseamnă că furnizorul OmniRoute nu a fost încărcat. Reluați `omniroute setup-omp` pentru a repara.
+- `omniroute run omp` nu scrie nimic durabil: materializează o casă OMP temporară izolată (eliminată la ieșire) și curățează variabilele `OPENAI_*` / `ANTHROPIC_*` conflictuale din mediul copil.
+- **Ce vede omp:** discovery reflectă `/v1/models` one-to-one al lui OmniRoute, astfel încât selectorul `/model` listează fiecare model pe care serverul îl enumeră — inclusiv cataloagele image/no-auth și aliasurile combinate. Combo-urile și furnizorii al căror catalog omite `max_output_tokens` (de exemplu `grok-cli`) arată valorile implicite ale omp pentru nivelurile max-out și thinking. Restrângeți lista cu rolurile `omp models find <pattern>` și pin în mod explicit; o anulare `models:` organizată per furnizor este încă onorată dacă adăugați una manual.
 
 ---
 
@@ -593,196 +654,178 @@ Pentru**Kiro IDE** aplicație desktop, utilizați punctul final MITM expus de Om
 
 ---
 
-## 10. CLI-ul intern OmniRoute
+## 10. Intern OmniRoute CLI
 
-Executabilul `omniroute` oferă comenzi pentru ciclul de viață al serverului, configurare, diagnosticare și gestionarea furnizorilor. Punct de intrare: `bin/omniroute.mjs`.
+Binarul `omniroute` oferă comenzi pentru ciclul de viață al serverului, configurare, diagnosticare și gestionarea furnizorilor. Punctul de intrare: `bin/omniroute.mjs`.
 
 ```bash
-omniroute                              # Pornește serverul (port implicit 20128)
-omniroute setup                        # Asistent interactiv de configurare
-omniroute doctor                       # Verifică configurația, baza de date, porturile și mediul de execuție
-omniroute providers list               # Conexiuni configurate la furnizori
-omniroute providers test-all           # Testează fiecare conexiune activă
-omniroute reset-password               # Resetează parola de administrator
-omniroute logs                         # Transmite în flux jurnalele solicitărilor
-omniroute health                       # Stare de funcționare detaliată (întrerupătoare, cache, memorie)
-omniroute --version                    # Afișează versiunea
-omniroute --help                       # Afișează toate comenzile
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
 ### Configurare și inițializare
 
 ```bash
-omniroute setup                        # Asistent interactiv de configurare
-omniroute setup --non-interactive      # Mod CI/automatizare (citește variabilele de mediu + opțiunile)
-omniroute setup --password '<value>'   # Setează direct parola de administrator
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # Adaugă și testează un furnizor într-o singură etapă
+  --test-provider                      # Add and test a provider in one shot
 ```
 
-Variabile de mediu recunoscute pentru configurarea neinteractivă:
+Variabile de mediu recunoscute pentru configurarea non-interactivă:
 
-| Variabilă           | Scop                                                                       |
-| ------------------- | -------------------------------------------------------------------------- |
-| `OMNIROUTE_API_KEY` | Cheia API a furnizorului (asociată cu `--api-key` prin Commander `.env()`) |
-| `DATA_DIR`          | Suprascrie directorul de date OmniRoute                                    |
+| Var                 | Scop                                                               |
+| ------------------- | ------------------------------------------------------------------ |
+| `OMNIROUTE_API_KEY` | Cheia API furnizor (legată la `--api-key` prin Commander `.env()`) |
+| `DATA_DIR`          | Ignorați directorul de date OmniRoute                              |
 
-Toate celelalte valori de intrare neinteractive sunt transmise ca opțiuni, nu ca variabile de mediu:
-`--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model`
-(consultați opțiunile `omniroute setup` de mai sus).
+Toate celelalte intrări non-interactive sunt transmise ca steaguri, nu variabile de mediu: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (vezi opțiunile `omniroute setup` de mai sus).
 
 ### Diagnosticare
 
 ```bash
-omniroute doctor                       # Verifică configurația, baza de date, porturile, mediul de execuție, memoria și disponibilitatea
-omniroute doctor --json                # JSON lizibil automat
-omniroute doctor --no-liveness         # Omite verificarea HTTP a stării de funcționare
-omniroute doctor --host 0.0.0.0        # Suprascrie gazda pentru verificarea disponibilității
-omniroute doctor --liveness-url <url>  # Suprascrie adresa URL completă a punctului terminal de stare
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-Comanda doctor execută următoarele verificări: `Config`, `Database`, `Storage/encryption`,
-`Port availability`, `Node runtime`, `Native binary` (better-sqlite3),
-`Memory` și `Server liveness`. Aceasta se încheie cu un cod diferit de zero dacă rezultatul oricărei verificări este `fail`.
+Medicul efectuează aceste verificări: `Config`, `Database`, `Storage/encryption`, `Port availability`, `Node runtime`, `Native binary` (better-sqlite3), `Memory`, și `Server liveness`. Iese diferit de zero dacă orice verificare este `fail`.
 
-### Gestionarea furnizorilor
+### Managementul furnizorilor
 
 ```bash
-omniroute providers available                       # Catalogul de furnizori OmniRoute
-omniroute providers available --search openai       # Filtrează catalogul după id/nume/alias/categorie
-omniroute providers available --category api-key    # Filtrează după categorie (api-key, oauth, free, ...)
-omniroute providers available --json                # JSON lizibil automat
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # Conexiuni configurate la furnizori
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # Testează o conexiune configurată
-omniroute providers test-all                        # Testează fiecare conexiune activă
-omniroute providers validate                        # Validare structurală exclusiv locală
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # Flux OAuth existent
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` folosesc API-ul cu prioritate și, prin urmare, funcționează în
-contextul activ local sau la distanță. Pentru introducerea acreditărilor trebuie utilizate
-`--credential-stdin` sau `--credential-env`; `--dry-run --json` raportează numai
-prezența/structura cu datele sensibile mascate. `providers available` citește catalogul OmniRoute;
-`providers list/test/test-all/validate` își păstrează comportamentul SQLite local și
-nu necesită ca serverul să ruleze.
+`providers add/import/auth/edit/remove` sunt pe primul loc în API și, prin urmare, funcționează împotriva contextului activ local sau la distanță. Introducerea acreditării ar trebui să utilizeze `--credential-stdin` sau `--credential-env`; `--dry-run --json` raportează doar redactat presence/shape. `providers available` citește catalogul OmniRoute ; `providers list/test/test-all/validate` își păstrează comportamentul SQLite local și nu necesită ca serverul să ruleze.
 
-Pentru un nod personalizat compatibil cu OpenAI sau Anthropic, atașați acreditările la
-ID-ul nodului returnat de `omniroute nodes add`, utilizând `omniroute keys add "$NODE_ID" --stdin`.
-Aceasta necesită un server în execuție și autentificare de administrare pentru contextul activ.
-CLI-ul utilizează `POST /api/providers`, care validează nodul și îi copiază setările punctului
-terminal în conexiune. Un nod lipsă, o eroare de autorizare sau un server indisponibil
-returnează o eroare fără a crea o acreditare locală de rezervă.
+Pentru un nod personalizat compatibil OpenAI sau compatibil Anthropic, atașați acreditări la nodul ID returnat de `omniroute nodes add`, folosind `omniroute keys add "$NODE_ID" --stdin`. Acest lucru necesită un server care rulează și o autentificare de management pentru contextul activ. CLI folosește `POST /api/providers`, care validează nodul și îi copiază setările punctului final în conexiune. Un nod lipsă, o eșec de autorizare sau un server indisponibil returnează o eroare fără a crea o autentificare locală de rezervă.
 
-`nodes add --base-url` setează punctul terminal al nodului; acesta este diferit de adresa serverului
-din `OMNIROUTE_BASE_URL`. Pentru fișiere OpenAPI, utilizați
-`omniroute openapi dump --format json --out ./openapi.json`; opțiunea globală `--output`
-selectează formatul de afișare al CLI-ului, nu numele unui fișier de destinație.
+`nodes add --base-url` setează punctul final al nodului; este diferită de adresa serverului din `OMNIROUTE_BASE_URL`. Pentru fișierele OpenAPI, utilizați `omniroute openapi dump --format json --out ./openapi.json`; `--output` global selectează formatarea de afișare CLI, nu un nume de fișier de destinație.
 
 ### Recuperare și resetare
 
 ```bash
-omniroute reset-password                # Resetează parola de administrator (și: omniroute-reset-password)
-omniroute reset-encrypted-columns       # Afișează avertismentul + simularea pentru resetarea acreditărilor criptate
-omniroute reset-encrypted-columns --force  # Setează efectiv la null acreditările criptate din SQLite
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
-### Exportul acreditărilor (⚠ utilizați cu atenție)
+### Export de acreditări (⚠ tratați cu grijă)
 
 ```bash
-omniroute auth export                                 # Afișează avertismentul + solicitarea de confirmare — fără acces la baza de date
-omniroute auth export --force                          # Exportă acreditările DECRIPTATE ale TUTUROR conexiunilor la ieșirea standard ca JSON
-omniroute auth export --force --id <id>                 # Exportă numai conexiunea corespunzătoare
-omniroute auth export --force --format env               # Emite linii OMNIROUTE_<PROVIDER>_<FIELD>=<value>
-omniroute auth export --force --out creds.json           # Scrie într-un fișier (creat cu permisiunile 0600)
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` este **exclusiv locală** (citire directă din SQLite, fără rută HTTP) și afișează/scrie intenționat
-valorile **în text simplu** `apiKey`/`accessToken`/`refreshToken`/`idToken` — aceasta este funcționalitatea, nu o
-eroare. Nimic nu este citit din baza de date și nimic nu este decriptat fără `--force`. Un banner de
-avertizare este afișat întotdeauna în stderr înainte de emiterea oricărui text simplu. Necesită ca
-`STORAGE_ENCRYPTION_KEY` să fie setată. Un câmp care nu poate fi decriptat (cheie învechită, text cifrat corupt) este raportat ca
-`<field>DecryptFailed: true` în loc să întrerupă întregul export sau să divulge eroarea subiacentă.
+`auth export` este** numai local** (citire SQLite direct, fără rută HTTP ) și prints/writes intenționat** text simplu** `apiKey`/`accessToken`/`refreshToken`/`idToken` valorează — care este caracteristica, nu o eroare. Nu se citește nimic din baza de date și nimic nu este decriptat, fără `--force`. Un banner de avertizare stderr se tipărește întotdeauna înainte ca orice text simplu să fie emis. Necesită setarea `STORAGE_ENCRYPTION_KEY`. Un câmp care nu reușește să decripteze (cheie învechită, text cifrat corupt) este raportat ca `<field>DecryptFailed: true` în loc să anuleze întregul export sau să scurgă eroarea de bază.
 
 ### Alte subcomenzi
 
-Acestea presupun existența unui server OmniRoute în execuție, dacă nu se specifică altfel:
+Acestea presupun un server OmniRoute care rulează, dacă nu este menționat altfel:
 
 ```bash
-omniroute status                       # Stare completă a execuției
-omniroute logs                         # Transmite jurnalele cererilor (--json, --search, --follow)
-omniroute config list                  # Afișează instrumentele CLI configurate
+omniroute status                       # Comprehensive runtime status
+omniroute logs                         # Stream request logs (--json, --search, --follow)
+omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code back to its own provider; works with OmniRoute stopped
+omniroute config disconnect codex      # Same for Codex
+omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
+omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # Listează furnizorii disponibili (alias pentru providers list)
-omniroute provider add                 # Înregistrează OmniRoute ca furnizor într-un instrument
-omniroute keys add | list | remove     # Gestionează cheile API
-omniroute models [provider]            # Listează modelele (--json, --search)
+omniroute provider list                # List available providers (alias of providers list)
+omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute keys add | list | remove     # Manage API keys
+omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
 
-omniroute backup                       # Creează un instantaneu al configurației și bazei de date
-omniroute restore                      # Restaurează dintr-un instantaneu anterior
+omniroute backup                       # Snapshot config + DB
+omniroute restore                      # Restore from a previous snapshot
 
-omniroute health                       # Stare de sănătate detaliată (întrerupătoare, cache, memorie)
-omniroute quota                        # Utilizarea cotelor furnizorilor
-omniroute cache                        # Starea cache-ului
-omniroute cache clear                  # Golește cache-urile semantice și de semnături
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute quota                        # Provider quota usage
+omniroute cache                        # Cache status
+omniroute cache clear                  # Clear semantic + signature caches
 
-omniroute mcp status | restart         # Starea / repornirea serverului MCP
-omniroute a2a status | card            # Starea serverului A2A / fișa agentului
+omniroute mcp status | restart         # MCP server status / restart
+omniroute a2a status | card            # A2A server status / agent card
 
-omniroute tunnel list | create | stop  # Gestionează tunelurile (cloudflare/tailscale/ngrok)
-omniroute env show | get <k> | set <k> <v>  # Inspectează / setează variabilele de mediu (temporar)
+omniroute tunnel list | create | stop  # Manage tunnels (cloudflare/tailscale/ngrok)
+omniroute env show | get <k> | set <k> <v>  # Inspect / set env vars (temporary)
 
-omniroute test                         # Test rapid al conectivității furnizorilor
-omniroute update                       # Verifică dacă există actualizări
-omniroute completion                   # Generează completarea pentru shell
+omniroute test                         # Provider connectivity smoke test
+omniroute update                       # Check for updates
+omniroute completion                   # Generate shell completion
 ```
 
-### Opțiuni comune
+### Steaguri comune
 
-| Opțiune             | Descriere                                                |
-| ------------------- | -------------------------------------------------------- |
-| `--no-open`         | Nu deschide automat browserul la pornire                 |
-| `--port <n>`        | Suprascrie portul API (implicit 20128)                   |
-| `--mcp`             | Rulează ca server MCP prin stdio (pentru IDE-uri)        |
-| `--non-interactive` | Mod CI (fără solicitări; citește din mediu/opțiuni)      |
-| `--json`            | Ieșire JSON procesabilă automat (doctor, providers etc.) |
-| `--help`, `-h`      | Afișează ajutorul specific comenzii                      |
-| `--version`, `-v`   | Afișează versiunea instalată                             |
+| Pavilion            | Descriere                                                          |
+| ------------------- | ------------------------------------------------------------------ |
+| `--no-open`         | Nu deschideți automat browserul la pornire                         |
+| `--port <n>`        | Ignorați portul API (implicit 20128)                               |
+| `--mcp`             | Rulați ca server MCP pe stdio (pentru IDEs)                        |
+| `--non-interactive` | modul CI (fără solicitări; citește din env/flags)                  |
+| `--json`            | Ieșire JSON care poate fi citită de mașină (medic, furnizori etc.) |
+| `--help`, `-h`      | Afișează ajutor specific pentru comandă                            |
+| `--version`, `-v`   | Tipăriți versiunea instalată                                       |
 
 ---
 
-## Endpointuri API disponibile
+## Puncte finale disponibile API
 
-| Endpoint                   | Descriere                            | Utilizare pentru                              |
-| -------------------------- | ------------------------------------ | --------------------------------------------- |
-| `/v1/chat/completions`     | Chat standard (toți furnizorii)      | Toate instrumentele moderne                   |
-| `/v1/responses`            | API Responses (format OpenAI)        | Codex, fluxuri de lucru bazate pe agenți      |
-| `/v1/completions`          | Completări de text vechi             | Instrumente mai vechi care folosesc `prompt:` |
-| `/v1/embeddings`           | Reprezentări vectoriale ale textului | RAG, căutare                                  |
-| `/v1/images/generations`   | Generare de imagini                  | GPT-Image, Flux etc.                          |
-| `/v1/audio/speech`         | Conversie text-în-vorbire            | ElevenLabs, OpenAI TTS                        |
-| `/v1/audio/transcriptions` | Conversie vorbire-în-text            | Deepgram, AssemblyAI                          |
+| Punct final                | Descriere                        | Utilizați pentru                              |
+| -------------------------- | -------------------------------- | --------------------------------------------- |
+| `/v1/chat/completions`     | Chat standard (toți furnizorii)  | Toate instrumentele moderne                   |
+| `/v1/responses`            | Răspunsuri API (format OpenAI )  | Codex, fluxuri de lucru agentice              |
+| `/v1/completions`          | Terminări vechi ale textului     | Instrumente mai vechi care folosesc `prompt:` |
+| `/v1/embeddings`           | Încorporarea textului            | RAG, caută                                    |
+| `/v1/images/generations`   | Generarea imaginii               | GPT-Imagine, Flux etc.                        |
+| `/v1/audio/speech`         | Transpunerea textului în vorbire | ElevenLabs, OpenAI TTS                        |
+| `/v1/audio/transcriptions` | Vorbire în text                  | Deepgram, AssemblyAI                          |
 
-Exemple gata de lipit, cu un URL OmniRoute care conține un token:
+Exemple gata de lipire cu un OmniRoute URL tokenizat:
 
 ```txt
-Exemplu de token: sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token example: sk-your-omniroute-api-key
 
-Bază OpenAI standard: http://localhost:20128/v1
-Modele VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-Chat VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-Răspunsuri VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-Etichete Ollama: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-Chat Ollama: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+Standard OpenAI base: http://localhost:20128/v1
+VS Code models: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code responses: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama tags: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---

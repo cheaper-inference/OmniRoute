@@ -124,7 +124,13 @@ A máa ń fi irinṣẹ́ tí ó ní `$ref` ránṣẹ́ láìfọwọ́ kàn á
 | Kukuru tabi sofo `freeOnly` katalogi                   | Ko si ami iṣakoso tabi ami ti a kọ — ka laini akopọ isọdọtun ( kika `unmatched-free` ) ninu akọọlẹ agbalejo           |
 | A igba pin si `opencode-<id>/...`                      | Awọn ohun itanna v1 ti a tẹjade `opencode-<id>`; v2 ṣe atẹjade `<id>` igboro, nitorinaa tun yan awoṣe labẹ `<id>/...` |
 
-Awọn oniyipada ayika gbọdọ de ilana olupin opencode: nigbati agbalejo ba ṣiṣẹ bi iṣẹ kan, ikarahun ti o nṣiṣẹ `opencode models` ati agbegbe olupin yatọ, nitorinaa okeere bọtini nibiti olupin ti ka rẹ.
+Awọn oniyipada ayika gbọdọ de ilana olupin opencode: nigbati agbalejo naa nṣiṣẹ bi iṣẹ kan, ikarahun ti o nṣiṣẹ `opencode models` ati agbegbe olupin yatọ, nitorinaa okeere bọtini nibiti olupin ti ka rẹ.
+
+### PDF asomọ lori Codex OAuth dede
+
+OpenCode v2 nlo awọn ọna titẹ sii ti a polowo nipasẹ ẹnu-ọna OmniRoute rẹ. Asopọ OpenAI taara ni katalogi tirẹ, nitorinaa orukọ awoṣe kanna le ṣafihan awọn agbara oriṣiriṣi. Ipilẹṣẹ `cx/` yan olupese OmniRoute's Codex OAuth, kii ṣe taara OpenAI API.
+
+Ti titẹ `cx/` kan ninu `GET /v1/models` ẹnu-ọna rẹ ṣe atokọ `text` ati `image` nikan ni `input_modalities`, itanna naa ko ṣe ipolowo igbewọle PDF fun titẹsi yẹn. Asia asomọ aworan ko tumọ si atilẹyin PDF. Ti ẹnu-ọna ba ti ṣe atokọ `pdf` tẹlẹ ṣugbọn OpenCode ko ṣe, gba ohun itanna laaye lati sọ katalogi cache rẹ sọtun ati lẹhinna tun OpenCode bẹrẹ ti olupilẹṣẹ ṣi duro. Iyipada si awọn ọna titẹ sii nikan le ṣe imudojuiwọn katalogi cache lai ṣe okunfa atungbejade ni agbalejo nṣiṣẹ. Ti ẹnu-ọna ko ba ṣe atokọ `pdf`, bẹni isọdọtun tabi atunbẹrẹ kii yoo ṣafikun. Lo ipa ọna ti o ṣe ipolowo igbewọle PDF ni gbangba nigbati o nilo awọn asomọ PDF.
 
 ## Tún wo
 

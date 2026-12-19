@@ -4,11 +4,11 @@
 
 ---
 
-## نظرة عامة
+## ملخص
 
-تُصنَّف جميع مسارات واجهة API الإدارية في OmniRoute ضمن أحد مستويات الحماية
-الثلاثة. ويكون التصنيف ثابتًا، ومُعرَّفًا في `src/server/authz/routeGuard.ts`،
-ويُقيَّم قبل تشغيل أي فرع مصادقة آخر.
+يتم تصنيف كافة مسارات إدارة OmniRoute API في واحدة من ثلاث مستويات حماية. التصنيف ثابت، ومحدد في `src/server/authz/routeGuard.ts`، ويتم تقييمه قبل تشغيل أي فرع مصادقة آخر.
+
+في إصدار Microsoft Store، تطبق سياسة الإدارة `LOCAL_ONLY` أولاً، ثم تُرجع `403 STORE_EDITION_DISABLED` للمسارات المقيدة. فهو يحظر كل أسلوب في معالجات الخدمة المضمنة ضمن `/api/services`، بما في ذلك قراءات الحالة والنموذج، وفي البحث عن تحديث CLIProxyAPI ضمن `/api/version-manager/check-update`. كما أنه يحظر التحولات ضمن `/api/local` (مشغلات الخدمة المحلية)، و `/api/vnc-session`، `/api/system/version` (تحديثات لوحة المعلومات)، و `/api/plugins/marketplace/install`، إلى جانب عمليات MITM المقيدة، وفحص حركة المرور، وثنائي النفق، وعمليات مدير الإصدار. يجيب مسار التفويض على اختبارات CORS مباشرة. تفرض المهارات المضمنة `eval_code` و `execute_command` قيود الإصدار قبل استدعاء مشغل وضع الحماية.
 
 ## طبقات
 
@@ -18,14 +18,14 @@
 
 تولد هذه المسارات عمليات فرعية أو تنفذ تعليمات برمجية وقت التشغيل. إن تعريضها لحركة مرور غير استرجاعية من شأنه أن يسمح للمهاجم الذي حصل على JWT صالح (على سبيل المثال، عبر نفق Cloudflared/Ngrok ) بتشغيل عملية إنتاج — لفئة CVE معروفة ( [GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj) ).
 
-**ما هي GHSA-fhh6-4qxv-rpqj (فئة الهجوم):** يكشف خادم management/agent عن نقطة نهاية تقوم بتشغيل عملية فرعية (`npm install`، `node`، متصفح، وكيل، `git`، `tar`، ...). إذا كان من الممكن الوصول إلى نقطة النهاية هذه من — خارج المضيف لأن المشغل وضع OmniRoute خلف نفق nginx/Cloudflare/Tailscale وتسرب JWT ، أو تم تكوين المصادقة بشكل خاطئ — فسيقوم المهاجم بتحويل "استدعاء API" إلى "تشغيل أمر على المضيف" (تنفيذ التعليمات البرمجية عن بعد). يغلق OmniRoute هذا عن طريق فرض a** تحقق مضيف الاسترجاع دون قيد أو شرط، قبل أي فحص المصادقة** ، على كل طريق قادر على النشر: لا يزال الرمز المميز المسرب عبر النفق غير قادر على الوصول إلى النشر.
+**ما هي GHSA-fhh6-4qxv-rpqj (فئة الهجوم):** يكشف خادم management/agent عن نقطة نهاية تقوم بتشغيل عملية فرعية (`npm install`، `node`، متصفح، وكيل، `git`، `tar`، ...). إذا كان من الممكن الوصول إلى نقطة النهاية هذه من — خارج المضيف لأن المشغل وضع OmniRoute خلف نفق nginx/Cloudflare/Tailscale وتسرب JWT ، أو تم تكوين المصادقة بشكل خاطئ — فسيقوم المهاجم بتحويل "استدعاء API" إلى "تشغيل أمر على المضيف" (تنفيذ التعليمات البرمجية عن بعد). يقوم OmniRoute بإغلاق هذا عن طريق فرض a** تحقق مضيف الاسترجاع دون قيد أو شرط، قبل أي فحص المصادقة** ، على كل طريق قادر على النشر: لا يزال الرمز المميز المتسرب عبر النفق غير قادر على الوصول إلى النشر.
 
 **مجموعة LOCAL_ONLY كاملة.** المصدر الرسمي هو `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` في `src/server/authz/routeGuard.ts`؛ يعكس الجدول أدناه الحالة الحالية. تقوم بوابة `check-route-guard-membership` بتعداد كل `route.ts` ضمن البادئات القادرة على النشر وتفشل في تصنيف CI إن لم يكن أي منها محليًا فقط.
 
 | البادئة / النمط                                                                                          | لماذا هو محلي فقط                                                                         |
 | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `/api/mcp/`                                                                                              | خادم MCP — يولد، جسور stdio، معالجات + SSE                                                |
-| `/api/cli-tools/runtime/`                                                                                | وقت تشغيل أداة CLI يقوم — بتنفيذ تعليمات برمجية إضافية عشوائية                            |
+| `/api/cli-tools/runtime/`                                                                                | وقت تشغيل أداة CLI ينفذ — تعليمات برمجية إضافية عشوائية                                   |
 | `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | كاتبو إعدادات كل أداة يمكنهم لمس الأداة binaries/config على المضيف                        |
 | `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | نفس `getCliRuntimeStatus()` تفرخ مثل الأشقاء الستة أعلاه (GHSA-35fw-cv32-2373)            |
 | `/api/cli-tools/{all-statuses,status,detect}`                                                            | تحقيقات CLI — تفرخ `command -v` / `--version` لكل أداة (GHSA-35fw-cv32-2373)              |
@@ -45,7 +45,7 @@
 | `/api/system/version`                                                                                    | التحديث التلقائي (POST فقط؛ GET/HEAD/OPTIONS معفى) — يولد `git checkout` + `npm install`  |
 | `/api/db-backups/exportAll`                                                                              | يولد `tar` لأرشيف التصدير                                                                 |
 | `/api/local/`                                                                                            | 1-انقر فوق قاذفات محلية (Redis اليوم) — يولد podman/docker                                |
-| `/api/headroom/start`, `/api/headroom/stop`                                                              | دورة حياة الوكيل ذات الإرتفاع — تولد بيثون CLI / إشارات PID                               |
+| `/api/headroom/start`, `/api/headroom/stop`                                                              | دورة حياة الوكيل للإرتفاع — تولد بيثون CLI / إشارات PID                                   |
 | `/api/jobs`, `/api/jobs/`                                                                                | ينفذ التحكم في مشغل الوظيفة — العمل المجدول من جانب المضيف                                |
 | `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` قبل استيراد الاعتمادات                                    |
 | `/api/oauth/kiro/auto-import`                                                                            | يقرأ ملفات بيانات اعتماد Kiro CLI من المضيف                                               |
@@ -73,17 +73,18 @@
 
 يتم استثناء عدد قليل من مسارات LOCAL_ONLY لـ `GET`/`HEAD`/`OPTIONS` فقط، حسب المسار الدقيق (`LOCAL_ONLY_API_GET_EXEMPTIONS`): لا تؤدي القراءة إلى النشر، ولكن طرق الكتابة تفعل ذلك. `GET /api/skills/executions` هو واحد منهم — فهو يسرد صفوف التنفيذ المخزنة (قراءتان SQLite ) لذا يتم تحميل Skills > Executions على لوحة معلومات بعيدة، بينما `POST /api/skills/executions`، الذي يقوم بتشغيل مهارة ويصل إلى حاوية وضع الحماية، يظل للاسترجاع فقط. تقع القراءة المعفاة على مستوى MANAGEMENT.
 
-**#7895 — `mcp:connect` نطاق ضيق:** يقبل `/api/mcp/` carve-out ALSO مفتاح حامل يحمل نطاق `mcp:connect` الضيق (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`) ، ويتم التحقق منه عبر `hasMcpConnectOrManageScope()` في `src/server/authz/policies/management.ts`. يتم تحديد هذا على أن `/api/mcp/` ONLY — `mcp:connect` لا يمنح أي شيء على أي مسار إدارة آخر (بما في ذلك كل بادئة تجاوز LOCAL_ONLY أخرى، في حالة إضافة واحدة على الإطلاق)، ويتم استبعاده عمدًا من `MANAGEMENT_API_KEY_SCOPES`. لا يزال المفتاح الذي يحمل `manage`/`admin` يمرر الاقتطاع تمامًا كما كان من قبل؛ يعد `mcp:connect` بديلاً ذا امتيازات أقل للمتصلين عن بعد عبر MCP فقط والذين لا يحتاجون إلى الوصول إلى الإدارة على نطاق واسع.
+**#7895 — `mcp:connect` نطاق ضيق:** يقبل `/api/mcp/` carve-out ALSO مفتاح حامل يحمل نطاق `mcp:connect` الضيق (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`) ، ويتم التحقق منه عبر `hasMcpConnectOrManageScope()` في `src/server/authz/policies/management.ts`. ينطبق هذا على مسارات النقل MCP ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` في السياسة) — كل مسار `/api/mcp/*` آخر، بما في ذلك `/api/mcp/restart` ، يحتاج `manage`/`admin`. لا يمنح `mcp:connect` أي شيء على أي مسار إدارة آخر (بما في ذلك كل بادئات تجاوز LOCAL_ONLY الأخرى، في حالة إضافة واحدة على الإطلاق)، ويتم استبعاده عمدًا من `MANAGEMENT_API_KEY_SCOPES`. لا يزال المفتاح الذي يحمل `manage`/`admin` يمرر الاقتطاع تمامًا كما كان من قبل؛ `mcp:connect` هو بديل ذو امتيازات أقل للمتصلين عن بعد عبر MCP فقط والذين لا يحتاجون إلى وصول إداري واسع.
 
-| طلب                                             | طريق                       | نتيجة                  |
-| ----------------------------------------------- | -------------------------- | ---------------------- |
-| عدم الاسترجاع، لا حامل                          | `/api/mcp/*`               | 403 LOCAL_ONLY         |
-| غير استرجاع، حامل بنطاق `manage`                | `/api/mcp/*`               | يسمح                   |
-| غير استرجاع، حامل بنطاق `mcp:connect`           | `/api/mcp/*`               | يسمح                   |
-| عدم الاسترجاع، حامل بدون `manage`/`mcp:connect` | `/api/mcp/*`               | 403 LOCAL_ONLY         |
-| غير استرجاع، حامل بنطاق `mcp:connect`           | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY         |
-| غير استرجاع، حامل بنطاق `manage`                | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY         |
-| الاسترجاع، any/no حامل                          | أي LOCAL_ONLY              | السماح (تمرير البوابة) |
+| طلب                                             | طريق                                          | نتيجة                  |
+| ----------------------------------------------- | --------------------------------------------- | ---------------------- |
+| عدم الاسترجاع، لا حامل                          | `/api/mcp/*`                                  | 403 LOCAL_ONLY         |
+| غير استرجاع، حامل بنطاق `manage`                | `/api/mcp/*`                                  | يسمح                   |
+| غير استرجاع، حامل بنطاق `mcp:connect`           | `/api/mcp/{stream,sse,status,tools}`          | يسمح                   |
+| غير استرجاع، حامل بنطاق `mcp:connect`           | `/api/mcp/*` أخرى (على سبيل المثال `restart`) | 403 LOCAL_ONLY         |
+| عدم الاسترجاع، حامل بدون `manage`/`mcp:connect` | `/api/mcp/*`                                  | 403 LOCAL_ONLY         |
+| غير استرجاع، حامل بنطاق `mcp:connect`           | `/api/cli-tools/runtime/*`                    | 403 LOCAL_ONLY         |
+| غير استرجاع، حامل بنطاق `manage`                | `/api/cli-tools/runtime/*`                    | 403 LOCAL_ONLY         |
+| الاسترجاع، any/no حامل                          | أي LOCAL_ONLY                                 | السماح (تمرير البوابة) |
 
 #### توجيه وتدقيق المشغل
 
@@ -95,7 +96,7 @@
 **الوصول للتدقيق** — للتحقق من عدم وصول أي شيء خارج المضيف إلى هذه المسارات:
 
 - افتح** مخزون التفويض** على `/dashboard/settings/security`: يعرض قائمة بادئات LOCAL_ONLY المباشرة، والتي يمكن تجاوز البادئات فيها، ومجموعة القدرة على النشر في وقت الترجمة ("لا يمكن جعلها قابلة للتجاوز").
-- قم بإعداد سجلات الوصول/الوكيل العكسي الخاصة بك للبادئات المذكورة أعلاه والمقترنة بعنوان عميل غير قابل للاسترجاع. أي نتيجة أدت إلى إرجاع `200` بدلاً من `403 LOCAL_ONLY` تعني أن الوكيل يخفي العميل الحقيقي IP — الذي يقوم بإصلاح الوكيل.
+- قم بإعداد سجلات الوصول/الوكيل العكسي الخاصة بك للبادئات أعلاه المقترنة بعنوان عميل غير قابل للاسترجاع. أي نتيجة أدت إلى إرجاع `200` بدلاً من `403 LOCAL_ONLY` تعني أن الوكيل يخفي العميل الحقيقي IP — الذي يقوم بإصلاح الوكيل.
 - `403 LOCAL_ONLY` في سجلات OmniRoute لأحد هذه المسارات هو أن الحارس يعمل على النحو المنشود، وليس خطأ يجب قمعه.
 
 #### طرق يمكن الوصول إليها عن بعد مع بوابة فحص لموقع الاتصال
@@ -105,6 +106,8 @@
 | طريق                                                             | تم تخطي التحقيق للمتصلين عن بعد                                      |
 | ---------------------------------------------------------------- | -------------------------------------------------------------------- |
 | `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | مسبار وقت التشغيل CLI (`allowLocalRuntimeProbe`) وتفرخ CLI الاحتياطي |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | اكتشاف كتالوج Rosebud CLI ؛ المتصل عن بعد يحصل على 403               |
+| `POST /api/v1/images/generations`                                | جيل روزبود CLI ؛ المتصل عن بعد يحصل على 403 قبل أي عمل               |
 | `GET /api/headroom/status`                                       | `which headroom` وتحقيقات بيثون `--version`                          |
 | `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`    |
 | `GET /api/tunnels/cloudflared` (GET-معفاة من LOCAL_ONLY)         | `which cloudflared` PATH                                             |
@@ -209,32 +212,30 @@ LOCAL_ONLY؛ ويُرجع وضع فشل الواجهة الخلفية للمصا
 
 ## توثيق مستويات الأمان في OpenAPI
 
-عند إضافة مسار جديد إلى `docs/openapi.yaml`، طبّق امتداد المورد المقابل إذا كان
-المسار مصنفًا بواسطة `routeGuard.ts`:
+عند إضافة مسار جديد إلى `docs/openapi.yaml`، قم بتطبيق ملحق البائع المقابل إذا كان المسار مصنفًا حسب `routeGuard.ts`:
 
-| تصنيف routeGuard.ts          | تعليق YAML                 | الإنفاذ                                     |
-| ---------------------------- | -------------------------- | ------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`    | `x-loopback-only: true`    | يُحظر دون قيد أو شرط من خارج loopback       |
-| `ALWAYS_PROTECTED_API_PATHS` | `x-always-protected: true` | المصادقة مطلوبة حتى مع `requireLogin=false` |
-| مسار إدارة/تصحيح أخطاء داخلي | `x-internal: true`         | مخفي افتراضيًا من /dashboard/api-endpoints  |
-| لا شيء (عام / مصادقة قياسية) | (لا حاجة إلى تعليق)        | وصول قياسي يتحكم فيه `requireLogin`         |
+| تصنيف routeGuard.ts             | شرح YAML                   | التنفيذ                                                            |
+| ------------------------------- | -------------------------- | ------------------------------------------------------------------ |
+| `LOCAL_ONLY_API_PREFIXES`       | `x-loopback-only: true`    | ينطبق مستوى المنطقة ما لم يتم إعفاؤه                               |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS` | لا شيء على العملية المعفاة | تبقى الطرق الآمنة (GET/HEAD/OPTIONS) قابلة للوصول على تلك المسارات |
+| `ALWAYS_PROTECTED_API_PATHS`    | `x-always-protected: true` | المصادقة مطلوبة حتى مع `requireLogin=false`                        |
+| طريق admin/debug الداخلي        | `x-internal: true`         | مخفي من /dashboard/api-endpoints افتراضيًا                          |
+| لا شيء (مصادقة عامة / قياسية)   | (لا حاجة إلى تعليق توضيحي) | الوصول القياسي `requireLogin` -controlled                          |
 
-### التحقق
+### تصديق
 
-يفرض نصان برمجيان الاتساق بين تعليقات YAML و`routeGuard.ts`:
+هناك نصان يفرضان الاتساق بين التعليقات التوضيحية YAML و `routeGuard.ts`:
 
 - `scripts/check/check-openapi-coverage.mjs` — يفشل إذا كانت التغطية < 99%
-- `scripts/check/check-openapi-security-tiers.mjs` — يفشل إذا اختلفت تعليقات `x-loopback-only` أو
-  `x-always-protected` عن ثوابت وقت الترجمة
+- يفشل `scripts/check/check-openapi-security-tiers.mjs` — إذا انحرفت التعليقات التوضيحية `x-loopback-only` أو `x-always-protected` عن ثوابت وقت الترجمة
 
-يعمل النصان البرمجيان كلاهما ضمن خطاف ما قبل الالتزام وفي CI.
+يتم تشغيل كلا البرنامجين النصيين في ربط الالتزام المسبق وفي CI.
 
-### قاعدة النتائج الإيجابية الكاذبة
+### القاعدة الإيجابية الكاذبة
 
-إذا أُضيف تعليق `x-always-protected` أو `x-loopback-only` إلى مسار غير موجود في
-ثابت `routeGuard.ts`، فسيفشل نص التغطية البرمجي. ويكون الحل دائمًا هو محاذاة
-YAML مع ما يفرضه `routeGuard.ts` فعليًا — وليس إضافة مسارات إلى `routeGuard.ts`
-من دون تنفيذ منطق الإنفاذ أيضًا.
+يجب ألا يحمل المسار المدرج في `LOCAL_ONLY_API_GET_EXEMPTIONS` `x-loopback-only` في عمليات الطريقة الآمنة الخاصة به: وقت التشغيل يبقيهم قابلين للوصول عن قصد (تستقصيهم لوحة المعلومات التي يتم تقديمها عبر النفق)، وبالتالي فإن التعليق التوضيحي سيتفوق. يفرض المدقق هذا الاتجاه أيضًا.
+
+إذا تم إضافة تعليق توضيحي `x-always-protected` أو `x-loopback-only` على مسار يمثل NOT في ثابت `routeGuard.ts` ، فسيفشل البرنامج النصي للتغطية. يتمثل الإصلاح دائمًا في محاذاة YAML مع ما يفرضه `routeGuard.ts` فعليًا على — وليس إضافة مسارات إلى `routeGuard.ts` دون تنفيذ منطق التنفيذ أيضًا.
 
 ---
 

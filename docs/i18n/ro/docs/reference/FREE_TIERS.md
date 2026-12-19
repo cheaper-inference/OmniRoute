@@ -16,13 +16,13 @@ Aceste cifre descriu conturi separate ale terților și condițiile de eligibili
 
 | Metric                                               | Jetoane/lună      | Sens                                                                                                                                                                                                                                                                   |
 | ---------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Grant recurent documentat (constante)**            | **~ 111M**        | Nivel liber** piscine** (catalog per model), fiecare grup comun a fost luat în considerare** dată** . Sursa live din spatele `/api/free-tier/summary` și a paginii Buget de nivel gratuit a tabloului de bord.** Folosește acest număr.**                              |
-| **+ prima lună cu credite de înscriere**             | **~ 111M**        | Credite de înscriere + constante, deducate pe cont.** Doar prima lună** — nu se repetă.** Astăzi este egal cu cifra constantă:** niciun credit de înscriere în catalog nu are o sumă publică de simbol, așa că nu este adăugat niciunul.                               |
+| **Grant recurent documentat (constante)**            | **~ 135M**        | Nivel liber** piscine** (catalog per model), fiecare grup comun a fost luat în considerare** dată** . Sursa live din spatele `/api/free-tier/summary` și a paginii Buget de nivel gratuit a tabloului de bord.** Folosește acest număr.**                              |
+| **+ prima lună cu credite de înscriere**             | **~ 266M**        | Credite de înscriere + constante, deducate pe cont.** Doar prima lună** — nu se repetă.** Astăzi este egal cu cifra constantă:** niciun credit de înscriere în catalog nu are o sumă publică de simbol, așa că nu este adăugat niciunul.                               |
 | **+ permanent gratuit, fără limită publicată**       | _necuantificabil_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — real recurent access, rate/concurrency-limited,** nici un token cap de numărat** . Listate, niciodată însumate (numărarea lor la `RPM×24/7` este inflația pe care o respingem). |
 | **+ depozit-unlock boost**                           | **+~ 24M**        | O singură dată** 10 USD** Suplimentul OpenRouter își mărește fondul gratuit de la 50 → 1000 req/day. Raportat separat, astfel încât să nu umfle niciodată numărul constant.                                                                                            |
-| **+ în spatele unui control regional de identitate** | **+~ 7M**         | `modelscope` (Alibaba Cloud binding + continental-China verificare nume real). Cotă reală recurentă, expusă ca `gatedRecurringTokens` / `gatedProviders` și pe tabloul de bord. Niciodată rezumat în titlu: +~ 7M în spatele verificării identității regionale.        |
+| **+ în spatele unui control regional de identitate** | **+~ 12M**        | `modelscope` (Alibaba Cloud binding + continental-China verificare nume real). Cotă reală recurentă, expusă ca `gatedRecurringTokens` / `gatedProviders` și pe tabloul de bord. Niciodată rezumat în titlu: +~ 12M în spatele verificării identității regionale.       |
 
-**Titlu sincer:** _Cataloage OmniRoute**~ 111M jetoane gratuite** o lună pe care o poți folosi efectiv, din 26 de pool-uri cu o cotă publicată, plus o coadă lungă de furnizori fără limitare permanentă. RTK + Compresia Caveman (15–95% economii de simboluri) se extinde și mai mult._
+**Titlu sincer:** _Cataloage OmniRoute**~ 135M jetoane gratuite** o lună pe care o poți folosi efectiv, din 34 de pool-uri cu o cotă publicată, plus o coadă lungă de furnizori fără limitare permanentă. RTK + Compresia Caveman (15–95% economii de simboluri) se extinde și mai mult._
 
 > _Note istorice. Cifrele de mai jos descriu catalogul la momentul respectiv; nu sunt numerele de azi._
 >
@@ -32,7 +32,7 @@ Aceste cifre descriu conturi separate ale terților și condițiile de eligibili
 >
 > **Actualizat pe 2026-08-26 după retragerea Felo Web:** Felo Web este exclus în timp ce provenance/licensing său derivat din GPL rămâne pe HOLD; sursa a raportat la acel moment 38 de chei de pool.
 >
-> **Reauditat pe 2026-09-02 pe paginile proprii ale furnizorilor** (surse: comentariile `// evidence:` de lângă fiecare intrare auditată din `open-sse/config/freeModelCatalog.data.ts`): `gemini` și `ollama-cloud` nu mai publică o cifră simbol (Google a eliminat tabelul gratuit per model pe 23-12-2025; planul gratuit al Ollama este „credite de utilizare pentru pornire”) și sunt acum listate ca** necapsulat** , niciodată însumat (− 80M); `groq` este cinci** per-model** Limite 200K-TPD (6M fiecare, + 15M) cu trei IDs retras; `nara` este o găleată 7M/day (+ 60M, 210M). 1B lui `mistral` este vizibil numai în consola de cont — consultați _Clasele de dovezi_ sub Metodologie.
+> **Reauditat pe 2026-09-02 pe paginile proprii ale furnizorilor** (surse: comentariile `// evidence:` de lângă fiecare intrare auditată din `open-sse/config/freeModelCatalog.data.ts`): `gemini` și `ollama-cloud` nu mai publică o cifră simbol (Google a eliminat tabelul gratuit per model pe 23-12-2025; planul gratuit al Ollama este „credite de utilizare pentru pornire”) și sunt acum listate ca** necapsulat** , niciodată însumat (− 80M); `groq` este cinci** per-model** Limite 200K-TPD (6M fiecare, + 15M) cu trei IDs retras; `nara` este o găleată 7M/day (+ 60M, 210M). 1B lui `mistral` este vizibil numai în consola de cont — vezi _Clasele de dovezi_ sub Metodologie.
 >
 > **Actualizat la 2026-11-09 (#19334):** `ollama-cloud` a fost eliminat din catalogul gratuit după ce Ollama a încheiat nivelul gratuit și a făcut tranziția tuturor modelelor cloud la pay-as-you-go.
 >
@@ -44,7 +44,7 @@ Cel mai mare** documentat** contribuiți la cifra reală astăzi: `groq` 24M (4 
 
 ## Corecție, noiembrie 2026
 
-Până la această lansare, această pagină și README spuneau 1,62 miliarde de jetoane gratuite pe lună. A fost greșit. Patru pool-uri au avut 93% din el și toate patru s-au schimbat la furnizor, în timp ce catalogul nostru a rămas același. Cifra reală astăzi este ~ 111 milioane de jetoane gratuite pe lună. Tabelul pune ceea ce s-a schimbat la fiecare furnizor alături de ceea ce am greșit.
+Până la această lansare, această pagină și README spuneau 1,62 miliarde de jetoane gratuite pe lună. A fost greșit. Patru pool-uri au avut 93% din el și toate patru s-au schimbat la furnizor, în timp ce catalogul nostru a rămas același. Cifra reală astăzi este ~ 135 milioane de jetoane gratuite pe lună. Tabelul pune ceea ce s-a schimbat la fiecare furnizor alături de ceea ce am greșit.
 
 | Ce s-a schimbat la furnizor (data, sursa)                                                                                                          | Ce am greșit (ce, de când)                                                                                                       |
 | -------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -73,7 +73,7 @@ Un rând contează pentru cifrele libere atunci când toate acestea sunt valabil
 
 Ce înseamnă fiecare număr public:
 
-- **Furnizori cu acces gratuit** (50 astăzi: 47 cu cheie API, 2 fără cheie, 1 printr-un cont de instrument): furnizori cu cel puțin un rând de catalog care oferă acces gratuit, după cum ajungi la el.
+- **Furnizori cu acces gratuit** (78 astăzi: 75 cu cheie API, 1 fără cheie, 2 printr-un cont de instrument): furnizori cu cel puțin un rând de catalog care oferă acces gratuit, după cum ajungi la el.
 - **Rânduri de catalog cu acces gratuit** (214 astăzi): un rând pentru fiecare furnizor și model.
 - **Pool-uri cu o cotă publicată** (12 astăzi): cotele partajate din spatele cifrei reale, fiecare numărată o dată.
 - **Modele gratuite diferite** (185 astăzi): rândurile grupate după model ID.
@@ -85,9 +85,9 @@ Fiecare numărare este catalogată, nu testată pe apel: spune ce listează cata
 
 Trei cifre provin din același catalog, auditat la 23-11-2026:
 
-- **Cifra reală, ~ 111M de jetoane gratuite pe lună.** Fiecare cotă partajată este socotită o dată, astfel încât cinci modele din spatele unei indemnizații zilnice sunt o singură alocație. Acesta este ceea ce poate folosi de fapt un cont la fiecare furnizor. Creditele de înscriere nu adaugă nimic astăzi.
-- **Cifra mare, ~ 11.7B însumată rând cu rând** , oferte încheiate incluse. Acesta este modul în care contează celelalte cataloage. Aproape tot este istorie: 94,5% din oferte care nu mai există. README marchează această cifră cu un asterisc. Nota de subsol oferă eticheta sumei rândurilor, cifra reală și un link către această secțiune.
-- **Catalogul live, ~ 650M însumați pe rând live** : aceeași sumă rând cu rând fără ofertele încheiate.
+- **Cifra reală, ~ 135 milioane de jetoane gratuite pe lună.** Fiecare cotă partajată este socotită o dată, astfel încât cinci modele din spatele unei indemnizații zilnice sunt o singură alocație. Acesta este ceea ce poate folosi de fapt un cont la fiecare furnizor. Creditele de înscriere nu adaugă nimic astăzi.
+- **Cifra mare, ~ 11.8B însumată rând cu rând** , oferte încheiate incluse. Acesta este modul în care contează celelalte cataloage. Aproape tot este istorie: 94,2% din oferte care nu mai există. README marchează această cifră cu un asterisc. Nota de subsol oferă eticheta sumei rândurilor, cifra reală și un link către această secțiune.
+- **Catalogul live, ~ 680M însumat pe rând live** : aceeași sumă rând cu rând fără ofertele încheiate.
 
 Metoda rând cu rând (`row-sum-v1`) urmează patru reguli:
 
@@ -104,6 +104,7 @@ Furnizorii a căror ofertă gratuită s-a încheiat sau nu a putut fi confirmat�
 
 | Furnizor                 | Din moment ce | De ce                                                                                     | Sursă                                                |
 | ------------------------ | ------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `logfare`                | 2026-12-17    | Compania închisă (site-ul și API dark); furnizorul a fost complet eliminat                | logfare.ai                                           |
 | `mistral`                | 2026-11-23    | Modul gratuit nu mai include accesul API                                                  | docs.mistral.ai (limite de utilizare)                |
 | `nara`                   | 2026-11-23    | Planul gratuit nu listează modele                                                         | `router.bynara.id/api/plans`                         |
 | `llm7`                   | 2026-11-23    | Nicio pagină oficială nu publică o cotă gratuită                                          | site-ul furnizorului                                 |
@@ -191,7 +192,7 @@ importul pe server din alta, previzualizarea nu ar corespunde cu ceea ce se
 ## Metodologie și avertismente
 
 - Numerele sunt** estimări superioare** din limitele documentate ale fiecărui furnizor, verificate ultima dată** 23-11-2026** pentru fiecare rând cu o cotă. Nivelurile gratuite se schimbă în mod constant — re-verificați înainte de a vă baza pe o cifră.
-- **Pentru ce o intrare garantează de fapt.** Nicio intrare nu are un rating de încredere pe rând, iar API nu servește niciunui — tratați fiecare cifră de mai sus ca o estimare a aceleiași calități nedeclarate. Două fapte sunt diferite, deoarece sunt controlate manual, mai degrabă decât deduse: 89 de intrări au un hard stop documentat independent (39 dintre ele rândurile xKiro, care au toate o indemnizație zilnică), iar 41 de intrări au o dezvăluire de instruire promptă. `hardStopGuaranteed` este setat doar atunci când propriii termeni ai furnizorului spun că depășirea indemnizației gratuite refuză cererea mai degrabă decât să înceapă în tăcere să te facture, cu sursa într-un comentariu lângă intrare; nu este niciodată implicită la `true`, iar o intrare pe care nimeni nu a verificat-o rămâne nesetată. Deci, un steag hard-stop lipsă înseamnă „nestabilit”, nu „știut că vă facturează”.** modul STRICT** (garda de rutare `freeAccessPolicy=strict` opt-in) are încredere numai în intrările care poartă steag; orice alt nivel gratuit este exclus ca `no-hard-stop` (vezi `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Când gardianul filtrează un pool, jurnalul vizibil de operator raportează atât numărul de excludere, cât și cota sa `no-hard-stop`.
+- **Pentru ce o intrare garantează de fapt.** Nicio intrare nu are un rating de încredere pe rând, iar API nu servește niciunui — tratați fiecare cifră de mai sus ca o estimare a aceleiași calități nedeclarate. Două fapte sunt diferite, deoarece sunt controlate manual, mai degrabă decât deduse: 89 de intrări au un hard stop documentat independent (39 dintre ele rândurile xKiro, care au toate o indemnizație zilnică) și 64 de intrări au o dezvăluire promptă de instruire. `hardStopGuaranteed` este setat doar atunci când propriii termeni ai furnizorului spun că depășirea indemnizației gratuite refuză cererea mai degrabă decât să înceapă în tăcere să te facture, cu sursa într-un comentariu lângă intrare; nu este niciodată implicită la `true`, iar o intrare pe care nimeni nu a verificat-o rămâne nesetată. Deci, un steag hard-stop lipsă înseamnă „nestabilit”, nu „știut că vă facturează”.** modul STRICT** (garda de rutare `freeAccessPolicy=strict` opt-in) are încredere numai în intrările care poartă steag; orice alt nivel gratuit este exclus ca `no-hard-stop` (vezi `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Când gardianul filtrează un pool, jurnalul vizibil de operator raportează atât numărul de excludere, cât și cota sa `no-hard-stop`.
 - `estMonthlyFreeTokens` = numai jetoane lunare recurente.** Creditele de înscriere unică nu se repetă** și numără ca 0. Nivelurile întrerupte sunt, de asemenea, 0.
 - Token cap zilnic → `monthly = daily × 30`. Doar RPD a documentat → `RPD × ~800 output tokens × 30`. Doar RPM/TPM (fără plafon zilnic) →** necapsulat** (vezi mai jos).
 - **Acces gratuit, dar fără limită de token publicat** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): acestea sunt rate/concurrency-limited. Le clasificăm `recurring-uncapped` și** nu le însumați niciodată** — înmulțirea `RPM × 24/7 × 30d` ar produce un plafon de fantezie (inflația pe care o respingem). API lui NVIDIA este doar pentru utilizare de probă; vezi mai jos avertismentul său ToS.
@@ -207,7 +208,7 @@ Majoritatea cifrelor „jetoane gratuite pe lună” din acest spațiu sunt sume
 
 - **Fiecare piscină comună este numărată o dată.** Cinci modele în spatele unei alocații sunt o alocație, nu cinci. Citirea rând cu rând a aceluiași catalog și de ce îl tipărim, se află pe [Cum numărăm](#how-we-count).
 - **Limitele zilnice sunt convertite, ratele nu.** Un tokens/day cap documentat devine `× 30`; un capac requests/day documentat devine `RPD × ~800 tokens × 30`; un furnizor care publică doar solicitări-pe-minut are** nu** cifră lunară și este listată ca _necapped_, niciodată însumată. Înmulțirea unei limite de rată cu 24/7 este inflația pe care o refuzăm.
-- **Cotele din spatele verificării identității regionale sunt afișate separat** (`+~7M behind regional identity verification`), deoarece majoritatea cititorilor nu le pot folosi.
+- **Cotele din spatele verificării identității regionale sunt afișate separat** (+~ 12M în spatele verificării identității regionale), deoarece majoritatea cititorilor nu le pot folosi.
 - **Creditele de înscriere sunt doar pentru prima lună** și raportată ca o a doua cifră, niciodată amestecată în numărul constant.
 - **Ce face verificarea documentelor.** `npm run check:docs-counts` (modul de lansare) recalculează cifra reală, cifra din prima lună și cele două sume rând cu rând din catalog și eșuează atunci când README, această pagină sau Ghidul Free Tiers tipăresc o valoare diferită sau imprimă cifra mare fără eticheta și cea reală. Cardul de buget este retras din aceleași fapte la eliberare.
 
@@ -318,7 +319,7 @@ Majoritatea cifrelor „jetoane gratuite pe lună” din acest spațiu sunt sume
 
 ---
 
-## Nivel gratuit pentru fiecare furnizor (catalog auditat 2026-12-04)
+## Nivel gratuit pentru fiecare furnizor (catalog auditat 2026-12-16)
 
 > Generat din catalogul per model (`open-sse/config/freeModelCatalog.data.ts`) de reîmprospătarea derivată. Pentru a schimba un rând, modificați catalogul; editările de aici sunt suprascrise. Rândurile cu un total lunar public de simboluri sunt pe primul loc, cel mai mare total pe primul loc. Apoi vin ofertele fără plafon cu cel mai mare credit din prima lună, ofertele recurente fără un total public lunar de către furnizorul ID, ofertele cu credit recurent de la furnizorul ID, creditele de înscriere cu cel mai mare credit din prima lună și ofertele fără cheie de la furnizorul ID. Sume egale sunt comandate de furnizorul ID, ultimele credite lipsă. `uncapped*` înseamnă acces gratuit recurent fără un plafon de token publicat și nu contribuie cu jetoane lunare la totalul public. `not counted` înseamnă că o ofertă recurentă nu are nicio cotă publică lunară pozitivă în catalog. `not counted` urmat de (`avoid`) marchează cotele recurente excluse de verdictul lor ToS. `behind a … check` înseamnă că fiecare înregistrare gratuită pentru furnizor este închisă, cu prima poartă aplicabilă afișată. `—` înseamnă că catalogul nu are o sumă de simbol public pentru acea celulă. Furnizorii a căror ofertă s-a încheiat sunt în [Nivelul Eliminat/Fără gratuit](#removed--no-free-tier).
 
@@ -326,6 +327,7 @@ Majoritatea cifrelor „jetoane gratuite pe lună” din acest spațiu sunt sume
 | ---------------- | ------------------- | ---------------------------------------------- | ------------------------ | ---------- | ------ |
 | `groq`           | recurente           | ~ 24M (4 capace pentru fiecare model)          | —                        | Atenţie    | 4      |
 | `cloudflare-ai`  | recurente           | ~ 23M                                          | —                        | Atenţie    | 6      |
+| `dreamprompting` | recurente           | ~ 15M                                          | —                        | Atenţie    | 1      |
 | `xkiro`          | recurente           | ~ 15M                                          | —                        | Atenţie    | 38     |
 | `plugsky`        | recurente           | ~ 7.5M                                         | —                        | Atenţie    | 2      |
 | `zylo-api`       | recurente           | ~ 6M                                           | —                        | Atenţie    | 10     |
@@ -333,11 +335,16 @@ Majoritatea cifrelor „jetoane gratuite pe lună” din acest spațiu sunt sume
 | `routeway`       | recurente           | ~ 4.8M                                         | —                        | Atenţie    | 7      |
 | `gitlawb`        | recurente           | ~ 3.6M                                         | —                        | Bine       | 1      |
 | `onomeo`         | recurente           | ~ 3.5M                                         | —                        | Atenţie    | 6      |
+| `jamaibase`      | recurente           | ~ 3M                                           | —                        | ambiguu    | 1      |
 | `meldport`       | recurente           | ~ 3M                                           | —                        | Atenţie    | 6      |
 | `dgrid`          | recurente           | ~ 2.4M                                         | —                        | Atenţie    | 1      |
 | `naga-ac`        | recurente           | ~ 2.4M                                         | —                        | Atenţie    | 13     |
+| `bee-heossi`     | recurente           | ~ 2M                                           | —                        | Atenţie    | 1      |
 | `lucidity`       | recurente           | ~ 1.9M                                         | —                        | Atenţie    | 8      |
+| `synap`          | recurente           | ~ 1,5 M                                        | —                        | Atenţie    | 1      |
 | `bazaarlink`     | recurente           | ~ 1.4M                                         | —                        | Atenţie    | 1      |
+| `hanzo`          | recurente           | ~ 1.2M                                         | —                        | Atenţie    | 1      |
+| `inferbase`      | recurente           | ~ 1.2M                                         | —                        | Atenţie    | 1      |
 | `kenari`         | recurente           | ~ 1.2M                                         | —                        | Atenţie    | 15     |
 | `kiosapi`        | recurente           | ~ 1.2M                                         | —                        | Atenţie    | 3      |
 | `meganova-ai`    | recurente           | ~ 1.2M                                         | —                        | Atenţie    | 8      |
@@ -347,28 +354,52 @@ Majoritatea cifrelor „jetoane gratuite pe lună” din acest spațiu sunt sume
 | `free-ai`        | recurente           | ~ 800K                                         | —                        | Bine       | 10     |
 | `sambanova`      | recurente           | ~ 480K                                         | —                        | Atenţie    | 2      |
 | `morph`          | recurente           | ~ 160K                                         | —                        | Bine       | 2      |
+| `rewind`         | recurente           | ~ 150K                                         | —                        | Atenţie    | 1      |
+| `miapi`          | recurente           | ~ 80K                                          | —                        | Atenţie    | 1      |
+| `agy`            | necapsulat          | necapsulat\*                                   | —                        | evita      | 4      |
+| `aihubmix`       | necapsulat          | necapsulat\*                                   | —                        | Atenţie    | 1      |
+| `anyapi`         | necapsulat          | necapsulat\*                                   | —                        | Atenţie    | 3      |
+| `bigmodel`       | necapsulat          | în spatele unui control telefonic              | —                        | Atenţie    | 6      |
+| `empiriolabs`    | necapsulat          | necapsulat\*                                   | —                        | Atenţie    | 3      |
 | `gemini`         | necapsulat          | necapsulat\*                                   | —                        | Atenţie    | 4      |
 | `gizmo`          | necapsulat          | în spatele unui control de regiune             | —                        | Atenţie    | 6      |
-| `glm`            | necapsulat          | necapsulat\*                                   | —                        | Bine       | 2      |
 | `iflytek`        | necapsulat          | necapsulat\*                                   | —                        | evita      | 1      |
+| `infron`         | necapsulat          | necapsulat\*                                   | —                        | Atenţie    | 1      |
 | `kilo-gateway`   | necapsulat          | necapsulat\*                                   | —                        | Atenţie    | 4      |
+| `kilocode`       | necapsulat          | necapsulat\*                                   | —                        | Atenţie    | 12     |
+| `llm-kiwi`       | necapsulat          | necapsulat\*                                   | —                        | Atenţie    | 1      |
+| `merkium`        | necapsulat          | necapsulat\*                                   | —                        | Bine       | 7      |
+| `mixlayer`       | necapsulat          | necapsulat\*                                   | —                        | Bine       | 1      |
 | `nlpcloud`       | necapsulat          | necapsulat\*                                   | —                        | evita      | 1      |
-| `nvidia`         | necapsulat          | necapsulat\*                                   | —                        | Atenţie    | 1      |
+| `nvidia`         | necapsulat          | necapsulat\*                                   | —                        | Atenţie    | 7      |
+| `opper`          | necapsulat          | necapsulat\*                                   | —                        | Bine       | 4      |
 | `sealion`        | necapsulat          | necapsulat\*                                   | —                        | Bine       | 5      |
+| `siliconflow-cn` | necapsulat          | în spatele unui cec KYC                        | —                        | Atenţie    | 2      |
 | `sparkdesk`      | necapsulat          | necapsulat\*                                   | —                        | Atenţie    | 1      |
 | `tokenharbor`    | necapsulat          | necapsulat\*                                   | —                        | Atenţie    | 2      |
+| `typhoon`        | necapsulat          | necapsulat\*                                   | —                        | Atenţie    | 1      |
+| `zai`            | necapsulat          | necapsulat\*                                   | —                        | Atenţie    | 3      |
+| `zro`            | necapsulat          | necapsulat\*                                   | —                        | Bine       | 1      |
 | `aion`           | recurente           | în spatele unui card cec                       | —                        | Bine       | 6      |
+| `gigachat`       | recurente           | în spatele unui control telefonic              | —                        | Atenţie    | 2      |
+| `gonka-broker`   | recurente           | în spatele unui control telefonic              | —                        | Bine       | 3      |
 | `kiro`           | recurente           | necontorizat (`avoid`)                         | —                        | evita      | 7      |
 | `modelscope`     | recurente           | în spatele unui control regional de identitate | —                        | Atenţie    | 2      |
+| `nabh-cloud`     | recurente           | nu se numără                                   | —                        | Atenţie    | 1      |
 | `nara`           | recurente           | în spatele unui cec Telegram                   | —                        | Atenţie    | 1      |
 | `navy`           | recurente           | în spatele unui cec Discord                    | —                        | Atenţie    | 5      |
 | `t3-web`         | recurente           | necontorizat (`avoid`)                         | —                        | evita      | 23     |
 | `bytez`          | credit (rec.)       | —                                              | —                        | ambiguu    | 1      |
+| `dahl`           | credit de înscriere | —                                              | 100M                     | Atenţie    | 3      |
+| `regolo`         | credit de înscriere | —                                              | 30M                      | Bine       | 1      |
+| `gonkarouter`    | credit de înscriere | —                                              | 1M                       | Atenţie    | 3      |
 | `agentrouter`    | credit de înscriere | —                                              | —                        | Atenţie    | 1      |
 | `ai21`           | credit de înscriere | —                                              | —                        | evita      | 2      |
-| `baichuan`       | credit de înscriere | —                                              | —                        | ambiguu    | 1      |
+| `alibaba`        | credit de înscriere | —                                              | —                        | Atenţie    | 2      |
+| `alibaba-cn`     | credit de înscriere | —                                              | —                        | Atenţie    | 3      |
 | `byteplus`       | credit de înscriere | —                                              | —                        | Atenţie    | 14     |
 | `cerebras`       | credit de înscriere | —                                              | —                        | Atenţie    | 1      |
+| `crazyrouter`    | credit de înscriere | —                                              | —                        | Atenţie    | 1      |
 | `doubao`         | credit de înscriere | —                                              | —                        | ambiguu    | 3      |
 | `freemodel-dev`  | credit de înscriere | —                                              | —                        | necunoscut | 4      |
 | `monsterapi`     | credit de înscriere | —                                              | —                        | ambiguu    | 1      |
@@ -377,11 +408,9 @@ Majoritatea cifrelor „jetoane gratuite pe lună” din acest spațiu sunt sume
 | `scaleway`       | credit de înscriere | —                                              | —                        | Bine       | 3      |
 | `sensenova`      | credit de înscriere | —                                              | —                        | Atenţie    | 1      |
 | `vertex`         | credit de înscriere | —                                              | —                        | Atenţie    | 5      |
-| `agy`            | fără cheie          | —                                              | —                        | evita      | 3      |
-| `aihorde`        | fără cheie          | —                                              | —                        | Bine       | 3      |
+| `aihorde`        | fără cheie          | —                                              | —                        | Bine       | 2      |
 | `duckduckgo-web` | fără cheie          | —                                              | —                        | evita      | 6      |
 | `muse-spark-web` | fără cheie          | —                                              | —                        | evita      | 3      |
-| `ovhcloud`       | fără cheie          | —                                              | —                        | Bine       | 5      |
 
 ---
 
@@ -429,14 +458,15 @@ Majoritatea cifrelor „jetoane gratuite pe lună” din acest spațiu sunt sume
 - **`jina-reader`** — freeNote nostru expediat a fost „(niciunul)”, ceea ce este incorect. Jina Reader a avut un nivel gratuit documentat public de la lansare: acces fără cheie la 20 RPM plus o acordare unică de 10 milioane de token cu o cheie API gratuită. …
 - **`kiro`** Catalogul — a fost livrat freeNote „(niciunul)” —, dar Kiro are un nivel gratuit documentat, perpetuu de 50 credits/month. Nivelul gratuit a existat de la lansarea publică a Kiro(prețul oficializat ~ octombrie 2025). Acesta este un…
 - **`llm7`** — Limitele ratelor au crescut de la freeNote livrat (20 RPM / 100 req/hr → 40 RPM / 200 req/hr). Cererea „nu este necesară înregistrarea” este acum depășită — acum este necesar un token gratuit de la token.llm7.io (deși...
-- **`longcat`** — preview/beta public s-a încheiat și modelele Flash au fost retrase; rămâne doar GA `LongCat-2.0`. Nivelul gratuit este a** grant unic de 10 milioane de jetoane** deblocat după înregistrarea contului +** verificare KYC** — face** nu** resetați zilnic sau lunar. Dincolo de grant, este plata pe măsură.
+- **`logfare`** — Logfare s-a închis pe 17 decembrie 2026: pe pagina sa de pornire scrie „Logfare s-a oprit” și că „la 17 decembrie 2026, site-ul și API s-au întunecat”, iar `GET /v1/models` returnează acum un singur model de piatră funerară `logfare/shut-down`. Furnizorul a fost** înlăturat complet** din catalog (registru, intrare cheie API, set de descoperire și catalog de model gratuit); prefixul său rămâne în `RUNTIME_RETIRED_PROVIDER_IDS` ca piatră funerară, astfel încât pinii vechi nu se închid în loc să se întoarcă la o combinație prin sufix sau la un nod personalizat de înlocuire — care se potrivește cu precedentul de dead-service-removal (`phind`). Aceasta nu este o eliminare de către operator, deci nu există nicio intrare `REMOVED_PROVIDERS.md`.
+- **`longcat`** — preview/beta public sa încheiat și modelele Flash au fost retrase; rămâne doar GA `LongCat-2.0`. Nivelul gratuit este a** grant unic de 10 milioane de jetoane** deblocat după înregistrarea contului +** verificare KYC** — face** nu** resetați zilnic sau lunar. Dincolo de grant, este plata pe măsură.
 - **`mistral`** — freeNote -ul livrat („Nivelul de experiment gratuit: acces limitat la toate modelele”) este corect din punct de vedere direcțional, dar subestimat. Realitatea actuală adaugă limite specifice documentate: 2 RPM, 500K TPM, 1B tokens/...
 - **`monsterapi`** — freeNote -ul livrat spune „Credite gratuite pentru inferența GPU descentralizată”, ceea ce este parțial precis, — există credite de probă unice la înregistrare. Cu toate acestea, nivelul gratuit recurent are 0 credits/month...
 - **`morph`** — freeNote ul expediat menționează „250K credits/month” care se potrivește cu alocarea curentă de credit; cu toate acestea, constrângerea mai semnificativă este 200 requests/month, care nu a fost capturată în c...
 - **`muse-spark-web`** — freeNote livrat („Gratuit cu autentificare — Platforma Meta AI cu modele Llama ”) este în general precis în ceea ce privește cerințele de conectare și accesul la modelul Llama. Nu a fost detectată nicio înăsprire a nivelului liber; este…
-- **`nlpcloud`** — freeNote -ul expediat scrie „Credite de probă pentru conturi noi”, ceea ce implică o probă unică. În realitate, nivelul gratuit al NLP Cloud este un plan gratuit lunar recurent (10.000 requests/month), nu un credit de probă...
+- **`nlpcloud`** — freeNote -ul livrat spune „Credite de probă pentru conturi noi”, ceea ce implică o probă unică. În realitate, nivelul gratuit al NLP Cloud este un plan lunar gratuit recurent (10.000 requests/month), nu un credit de probă...
 - **`nomic`** — freeNote nostru expediat spune „Free Nomic Embed API” fără nicio calificare, ceea ce implică acces gratuit continuu. Realitatea este un credit de probă unic de 1 milion de tokenuri, doar — după ce bugetul de simboluri este consumat, abonații plătite...
-- **`nous-research`** — Reverificat 2026-10-15: [planul Nous Portal Free](https://portal.nousresearch.com/) oferă modele gratuite cu credite lunare de 0 USD, dar nu stabilește acces gratuit pentru Hermes-4-405B sau Hermes-4-70B. Ambele intrări neverificate sunt excluse din catalogul gratuit livrat. Acest lucru nu stabilește că Nous nu are modele gratuite.
+- **`nous-research`** — Reverificat 2026-10-15: [planul Nous Portal Free](https://portal.nousresearch.com/) oferă modele gratuite cu credite lunare de 0 USD, dar nu stabilește acces gratuit pentru Hermes-4-405B sau Hermes-4-70B. Ambele intrări neverificate sunt excluse din catalogul gratuit livrat. Acest lucru nu stabilește că Nous nu are modele gratuite. Deoarece #19562 importul doar gratuit citește lista de modele live a lui Nous în același mod ca și SiliconFlow(#17028): un model al cărui id-ul live se termină în `:free` este importat ca gratuit, iar un flag explicit plătit sau un preț pozitiv în aceeași intrare îl respinge. Hermes-4 este gratuit doar dacă lista de modele a lui Nous îl marchează astfel.
 - **`nvidia`** — Cele două puncte finale active din catalog gratuit (Gemma 4 31B și Nemotron 3.5 Super VL) sunt clasificate ca `recurring-uncapped`: [NVIDIA-ul lui FAQ](https://docs.api.nvidia.com/nim/docs/product) oferă membrilor Programului pentru Dezvoltatori acces gratuit API pentru prototipare, iar paginile lor model promovează puncte finale gratuite. Sunt necesare un cont și o cheie API. [Avizul de limitare a tarifului de catalog](https://build.nvidia.com/search) publică până la 40 RPM și 10.000 requests/day, sub rezerva modelului și a limitării traficului; nu publică nicio alocație de simbol numeric. Sumele zero token/credit înseamnă acces necuantificat, nu debit nelimitat sau garanție de facturare. Restricțiile de utilizare de probă rămân (`tos: caution`); termenii de încercare pot permite credite. Rândul vechi `openai/gpt-oss-120b` retras este tratat separat în [#18443](https://github.com/cheaper-inference/OmniRoute/pull/18443) și este exclus din cele două modele active de mai sus.
 - **`ollama-cloud`** — Re-auditat 2026-11-09 (#19334): Ollama și-a încheiat nivelul gratuit și a făcut tranziția tuturor modelelor cloud la pay-as-you-go per token (https://ollama.com/pricing). Eliminat din catalogul de nivel gratuit.
 - **`openrouter`** — RPD a fost restrâns de la 200 la 50 pentru conturile fără credit (RPM neschimbat la 20). Nota de catalog a fost corectă pe RPM, dar a supraestimat RPD de 4 ori pentru nivelul de bază fără credite.** Urmărirea timpului de rulare (#6842)** cap/remaining/reset aceasta nu -model este doar RPM `open-sse/services/openrouterFreeWindow.ts` → — `:free` + `open-sse/services/openrouterQuotaFetcher.ts` `/api/v1/key` `/api/v1/credits` + daily/weekly/monthly USD `X-RateLimit-*`
@@ -454,7 +484,7 @@ Majoritatea cifrelor „jetoane gratuite pe lună” din acest spațiu sunt sume
 - **`stepfun`** — „Modelele Step-2 gratuite” freeNote livrate este învechit. Step-2 LLM acces gratuit nu mai este oferit; platforma a trecut la modelele Step 3.x pe bază de plată pe token, fără un nivel LLM gratuit. Numai…
 - **`t3-web`** — freeNote livrat este în general precis (acces limitat la model, Pro deblochează 50 de modele + pentru $8/month), dar lipsește două actualizări cheie: (1) nivelul gratuit se resetează acum zilnic în loc de lunar (schimbat în jurul...
 - **`tavily-search`** Catalogul — livrează freeNote „(niciunul)” care implică nici un nivel gratuit, dar Tavily oferă de fapt un nivel gratuit recurent documentat de 1.000 credits/month, fără a fi necesar un card de credit. Aceasta este o discreție semnificativă…
-- **`tencent`** — se potrivește în mare măsură — freeNote expediat („Modele gratuite Hunyuan Lite”) este precis. Hunyuan-lite a fost liber permanent din mai 2024 și rămâne așa din 2026. Nota de catalog subvinde detaliile...
+- **`tencent`** — se potrivește în mare măsură — freeNote expediat („Modele gratuite Hunyuan Lite”) este precis. Hunyuan-lite a fost liber permanent din mai 2024 și rămâne așa din 2026. Nota de catalog sub vinde detaliile...
 - **`together`** — Nota expediată spune „Credite de înscriere de 25 USD pentru modelele + 3 gratuite permanent”, dar acum Together necesită o achiziție de credit de minim 5 USD și nu oferă nicio încercare gratuită. Creditul de înscriere de 25 USD a fost eliminat din catalog (#12526). Furnizorul încă găzduiește ~ 80 de modele gratuite, dar ToS (Secțiunea 4.3(d)) interzice în mod explicit transferul, distribuirea, revânzarea sau oferirea Serviciilor.
 - **`uncloseai`** — se potrivește în mare parte — încă gratuit pentru totdeauna, fără înregistrare. Cu toate acestea, ToS (terms-of-use.html) clarifică limitarea bazată pe IP pentru utilizare excesivă și interzice construirea de servicii ML concurente fără...
 - **`veoaifree-web`** — freeNote livrat indică „6 requests/hour”, dar nicio astfel de limită explicită nu este documentată în prezent pe veoaifree.com. Site-ul pretinde generare gratuită nelimitată fără autentificare. Modelele enumerate...

@@ -4,88 +4,72 @@
 
 ---
 
-Les relais (Vercel, Deno, Cloudflare) mettent fin à la connexion en amont sur un
-backend sans serveur afin qu’OmniRoute puisse faire sortir le trafic depuis une région stable tout en conservant
-la clé d’API du fournisseur côté serveur. Ce document décrit les deux modes de défaillance
-rencontrés par les opérateurs en production, ainsi que les procédures de récupération fournies par OmniRoute pour
-chacun d’eux.
+Les relais (Vercel, Deno, Cloudflare) terminent la connexion en amont sur un backend sans serveur afin que OmniRoute puisse sortir d'une région stable tout en conservant la clé API du fournisseur côté serveur. Ce document couvre la vérification des informations d'identification locales, le diagnostic direct du défi Cloudflare et les chemins de récupération.
 
-## Stockage de l’authentification des relais
+## Vérifiez d'abord la ligne sélectionnée
 
-Lorsque vous déployez un relais depuis **Paramètres → Pool de proxys → Déployer un relais**, le
-processus de déploiement stocke le jeton d’authentification du relais dans le champ JSON `notes` du proxy :
+Dans** Paramètres du pool de proxy →** , recherchez le point de terminaison utilisé par votre affectation et cliquez sur** Test** (`POST /api/settings/proxy/test` avec `proxyId`). Lorsque `proxyId` est fourni, la sonde résout ensemble l'hôte, le type et les informations d'identification côté serveur enregistrés à partir de la base de données au lieu de laisser les champs fournis par l'appelant remplacer la destination.
 
-- Si `STORAGE_ENCRYPTION_KEY` est définie, le jeton est enregistré sous la forme `relayAuthEnc`
-  (chiffré avec AES au repos).
-- Sinon, il est enregistré en texte brut dans `relayAuth`.
+| Trouver                               | Signification / `authStatus`                                                                                                                 |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Authentification manquante ou masquée | Valeur vide ou expurgée (`***`) — `authStatus: "missing"` avant de contacter le relais.                                                      |
+| Impossible de déchiffrer localement   | `relayAuthEnc` stocké ne peut pas être déchiffré avec `STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"` avant de contacter le relais. |
+| Relay a rejeté son accréditation      | Cloudflare Worker a rejeté le défi direct et sans cible (`x-omniroute-relay-check`) avec `401` — `authStatus: "rejected"`.                   |
+| Relay a accepté son accréditation     | Cloudflare Worker a réussi le défi direct (`204`) — `authStatus: "accepted"` (401/403 provenait de la politique d'hébergement ou en amont).  |
+| Origine inconnue d'un 401 ou 403      | Aucune preuve de contestation renvoyée (par exemple, travailleur plus âgé, Deno, Vercel) — `authStatus: "unknown"`.                          |
 
-Lors d’une requête, `extractRelayAuth(notes)` renvoie la forme présente,
-de sorte que le relais continue de fonctionner après les redémarrages.
+Cloudflare Workers mis à jour lient le secret de relais via la liaison Worker `secret_text` `OMNIROUTE_RELAY_AUTH` au lieu d'intégrer le jeton dans le corps du script téléchargé, et répondent à une sonde `GET` directe sans cible transportant `x-omniroute-relay-check`.
 
-## Mode de défaillance 1 — jeton indéchiffrable après la rotation de la clé
+## Comment l'authentification de relais est stockée
 
-**Symptôme :** les relais qui fonctionnaient auparavant renvoient désormais des erreurs
-`401`/d’authentification en amont après une rotation de
-`STORAGE_ENCRYPTION_KEY` dans l’environnement ou le gestionnaire de secrets. Le blob `relayAuthEnc` stocké ne peut plus être
-déchiffré ; `extractRelayAuth` renvoie donc une chaîne vide et le relais n’envoie
-aucune authentification.
+Lorsque vous déployez un relais depuis** Paramètres du pool de proxy → Relais de déploiement →** , le flux de déploiement stocke le jeton d'authentification du relais dans le champ proxy `notes` JSON :
 
-**Récupération — réparation sur place (sans redéploiement) :**
+- Si `STORAGE_ENCRYPTION_KEY` est défini, le jeton est écrit sous la forme `relayAuthEnc` (chiffré en AES au repos).
+- Sinon, il est écrit en clair `relayAuth`.
 
-1. Ouvrez **Paramètres → Pool de proxys**.
-2. Les lignes de relais dont l’authentification est absente affichent un badge jaune `authentification manquante` et un
-   bouton **Réparer**.
-3. Cliquez sur **Réparer**. OmniRoute appelle
-   `POST /api/settings/proxies/[id]/repair-relay`, qui :
-   - déchiffre `relayAuthEnc` avec la clé **actuelle**,
-   - réécrit la valeur `relayAuth` en texte brut dans `notes`,
-   - renvoie `{ repaired: true, mode: "recovered" }`.
+Au moment de la demande `extractRelayAuth(notes)` renvoie le formulaire présent, de sorte que le relais continue de fonctionner lors des redémarrages.
 
-Le relais reprend son service sans qu’il soit nécessaire de saisir à nouveau les identifiants de déploiement.
+## Mode de défaillance 1 jeton indéchiffrable — après la rotation des clés
 
-Cela ne fonctionne que si la valeur actuelle de `STORAGE_ENCRYPTION_KEY` peut encore déchiffrer le
-blob. Si vous avez effectué la rotation de la clé **sans** migration, le blob est
-irrécupérable.
+**Symptôme:** les relais qui fonctionnaient auparavant renvoient désormais des erreurs `401`/auth en amont après une rotation de l'environnement ou du gestionnaire de secrets de `STORAGE_ENCRYPTION_KEY`. Le blob `relayAuthEnc` stocké ne peut plus être déchiffré, donc `extractRelayAuth` renvoie la chaîne vide et le relais n'envoie aucune authentification.
 
-## Mode de défaillance 2 — jeton irrécupérable (ancienne clé supprimée après rotation)
+**Récupération — réparation en place (pas de redéploiement) :**
 
-**Symptôme :** vous avez cliqué sur **Réparer** et obtenu
-`{ repaired: false, mode: "redeploy", status: 409 }`.
+1. Ouvrir** Paramètres du pool de proxy →** .
+2. Les lignes de relais dont l'authentification est manquante affichent un badge `auth missing` jaune et un** Réparation** bouton.
+3. Cliquez** Réparation** . OmniRoute appelle `POST /api/settings/proxies/[id]/repair-relay` pour vérifier la lisibilité locale :
+   - si un texte clair lisible ou un identifiant chiffré existe, il renvoie `200 { repaired: false, mode: "noop" }` sans muter les notes stockées ;
+   - si les informations d'identification sont manquantes ou indéchiffrables (incompatibilité ou perte de `STORAGE_ENCRYPTION_KEY` ), il renvoie `409` avec `error.details.mode: "redeploy"` et `error.details.authState` afin que la récupération puisse se redéployer explicitement.
 
-**Récupération — redéploiement :**
+Cela ne fonctionne que si le `STORAGE_ENCRYPTION_KEY` actuel peut toujours déchiffrer le blob. Si vous avez tourné la clé** sans** une migration, le blob est irrécupérable.
 
-Le jeton stocké ne peut pas être récupéré avec la clé actuelle. Redéployez le relais
-depuis la même fenêtre modale que celle utilisée initialement (menu **Déployer un relais** → Vercel / Deno
-/ Cloudflare). Le processus de déploiement enregistre un nouveau jeton (chiffré avec la clé actuelle)
-et le badge `authentification manquante` de la ligne disparaît.
+## Mode de défaillance 2 — jeton irrécupérable (clé détournée)
 
-Dans l’interface utilisateur, le bouton **Réparer** ouvre lui-même la fenêtre modale de redéploiement lorsque le
-jeton est irrécupérable, de sorte que vous n’avez jamais à la rechercher manuellement.
+**Symptôme:** tu as cliqué** Réparation** et j'ai eu `{ repaired: false, mode: "redeploy", status: 409 }`.
 
-## Mode de défaillance 3 — relais joignable mais défaillant
+**Redéploiement de récupération — :**
 
-**Symptôme :** le test du proxy (bouton `speed`) indique que le relais est opérationnel, mais les requêtes
-échouent toujours par intermittence.
+Le jeton stocké ne peut pas être récupéré avec la clé actuelle. Redéployez le relais à partir du même modal que vous avez utilisé à l'origine (** Déployer le relais** menu → Vercel / Deno / Cloudflare). Le flux de déploiement écrit un nouveau jeton (chiffré avec la clé actuelle) et le badge `auth missing` de la ligne s'efface.
 
-Vérifiez les en-têtes d’identification du relais renvoyés par la sonde de test automatique d’OmniRoute
-(voir **Paramètres → Pool de proxys** et les compteurs `relayTested` / `relayAlive`) :
+Dans la UI, le** Réparation** Le bouton lui-même déclenche le modal de redéploiement lorsque le jeton est irrécupérable, vous n'avez donc jamais à le rechercher manuellement.
 
-- `x-relay-url` — indique quel backend de relais a répondu.
-- `x-relay-mode` — `ts` | `bifrost` | `auto` pour cette requête.
-- `x-relay-attempts` — indique combien de sauts de relais ont été tentés avant la réussite.
-- `x-relay-fallback` — vaut `true` lorsque la requête a basculé du backend préféré
-  vers le relais TypeScript.
+## Mode de panne 3 relais — accessible mais malsain
 
-Un taux élevé de `x-relay-fallback` associé à une faible valeur de `relayAlive` signifie que le backend
-sidecar est défaillant ; vous devez soit le réparer, soit définir la stratégie du backend de relais
-sur `ts` (voir `RELAY_BACKEND_STRATEGY.md`).
+**Symptôme:** le test proxy (bouton `speed` ) affiche le relais mais les demandes échouent toujours par intermittence.
 
-## Référence de l’API
+Vérifiez les en-têtes de détection de relais renvoyés par la sonde de test automatique de OmniRoute(voir** Paramètres du pool de proxy →** et les compteurs `relayTested` / `relayAlive` ) :
 
-| Méthode | Chemin                                    | Corps                   | Réussite                                                                                                                                          | Échec                                                                                        |
-| ------- | ----------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `POST`  | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: true, mode: "recovered" }` après nouvelle dérivation ; `200 { repaired: false, mode: "noop" }` si le texte brut est déjà présent | `409 { mode: "redeploy" }` irrécupérable ; `400` type autre qu’un relais ; `404` introuvable |
+- `x-relay-url` — auquel le backend de relais a répondu.
+- `x-relay-mode` — `ts` | `bifrost` | `auto` pour cette demande.
+- `x-relay-attempts` — combien de sauts de relais ont été tentés avant de réussir.
+- `x-relay-fallback` — `true` lorsque la requête est passée du backend préféré au relais TypeScript.
 
-La route de liste `GET /api/settings/proxies` ajoute à chaque élément une propriété
-`relayInfo: { isRelay, authMissing, repairMode }` ne contenant aucun secret, afin que le tableau de bord
-puisse afficher l’option de réparation sans jamais exposer le jeton.
+Un taux `x-relay-fallback` élevé avec `relayAlive` faible signifie que le backend side-car est mauvais et vous devez soit le réparer, soit changer la stratégie backend de relais sur `ts` (voir `RELAY_BACKEND_STRATEGY.md`).
+
+## référence API
+
+| Méthode | Chemin                                    | Corps                   | Succès                                                                                                                  | Échec                                                                                                                    |
+| ------- | ----------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `POST`  | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }` lorsque le texte en clair ou l'authentification chiffrée est lisible localement | `409 { mode: "redeploy", details: { authState } }` irrécupérable ; `400` n'est pas un type de relais ; `404` introuvable |
+
+La route de liste `GET /api/settings/proxies` attache un `relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }` sans secret à chaque élément afin que le tableau de bord puisse afficher les possibilités de réparation et modifier les notes de l'utilisateur sans jamais exposer le jeton.

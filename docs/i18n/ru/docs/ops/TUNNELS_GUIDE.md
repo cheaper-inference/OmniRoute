@@ -124,47 +124,46 @@ curl -X POST http://localhost:20128/api/tunnels/cloudflared \
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` использует **SDK `@ngrok/ngrok`** (внутри процесса, без запуска подпроцесса CLI). Нативный модуль импортируется отложенно при первом запуске, поэтому отсутствие предварительно скомпилированных бинарных файлов для платформы не приводит к сбою приложения при загрузке.
+`src/lib/ngrokTunnel.ts` использует**`@ngrok/ngrok` SDK** (в процессе, без подпроцесса CLI ). Собственный модуль импортируется лениво при первом запуске, поэтому платформы без готовых двоичных файлов не нарушают работу приложения при загрузке.
 
-### Предварительные требования
+### Предварительные условия
 
 1. Зарегистрируйтесь на <https://ngrok.com>.
-2. Скопируйте свой authtoken из панели управления ngrok.
-3. Укажите его одним из следующих способов:
-   - `.env`: `NGROK_AUTHTOKEN=<token>`, или
-   - Панель управления: **Settings → Tunnels → ngrok**, или
-   - Тело REST-запроса (однократно): `{"action":"enable","authToken":"<token>"}`.
+2. Скопируйте свой токен авторизации с панели управления ngrok.
+3. Предоставьте его либо через:
+   - `.env`: `NGROK_AUTHTOKEN=<token>` или
+   - Панель управления:** Настройки → Туннели → ngrok** , или
+   - Тело REST (одноразовое): `{"action":"enable","authToken":"<token>"}`, принимается только с этого компьютера или его локальной сети (закольцовка или частный LAN, никогда через обратный прокси). Удаленная панель управления включает туннель с `NGROK_AUTHTOKEN` сервера.
 
-Если токен не настроен ни одним из способов, статус возвращает `phase: "needs_auth"`.
+Если ни один из них не настроен, status возвращает `phase: "needs_auth"`.
 
-### Включение и отключение через REST
+### Включить/выключить через REST
 
 ```bash
-# Включение (использует NGROK_AUTHTOKEN из окружения)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# Включение с токеном, указанным непосредственно в запросе
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# Статус
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# Отключение
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-Ответ содержит назначенный `publicUrl` (например,
-`https://abcd-1234.ngrok-free.app`). Пользовательские домены, регионы и правила политик необходимо настраивать в панели управления ngrok — сам OmniRoute лишь передает URL локального целевого адреса в SDK.
+Ответ включает назначенный `publicUrl` (например, `https://abcd-1234.ngrok-free.app`). Пользовательские домены, регионы и правила политики должны быть настроены на панели управления ngrok — Сам OmniRoute перенаправляет только локальный целевой URL на SDK.
 
 ## 3. Tailscale Funnel
 
@@ -215,9 +214,9 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
 | --------------- | ------------------------------------------------- |
 | `TAILSCALE_BIN` | Переопределяет путь к бинарному файлу `tailscale` |
 
-## Сводка по конечным точкам
+## Сводка конечных точек
 
-| Конечная точка                        | Метод  | Тело запроса                        | Авторизация |
+| Конечная точка                        | Метод  | Тело                                | Авторизация |
 | ------------------------------------- | ------ | ----------------------------------- | ----------- |
 | `/api/tunnels/cloudflared`            | `GET`  | —                                   | управление  |
 | `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | управление  |
@@ -231,8 +230,9 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
 | `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | управление  |
 | `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | управление  |
 
-Централизованной конечной точки `/api/settings/tunnels` нет — каждый бэкенд
-работает независимо.
+Центральная конечная точка `/api/settings/tunnels` отсутствует — Каждый бэкэнд независим.
+
+ngrok `POST` принимает `authToken` в теле только из шлейфа или частного LAN; удаленный вызывающий абонент получает `403` и включает туннель с `NGROK_AUTHTOKEN` сервера.
 
 ## Особенности обратных вызовов OAuth
 
@@ -270,37 +270,29 @@ Tunnel изменяется после каждого перезапуска, п
 бэкендов разрешён; OmniRoute будет отслеживать каждый из них
 независимо.
 
-## Устранение неполадок
+## Поиск неисправностей
 
-### «Двоичный файл cloudflared не найден»
+### «двоичный файл Cloudflared не найден»
 
-OmniRoute пытается выполнить автоматическую установку при первом использовании. Если установка заблокирована
-(ограниченная сеть, нет доступа к GitHub), загрузите `cloudflared` вручную с
-<https://github.com/cloudflare/cloudflared/releases> и задайте
+OmniRoute пытается выполнить автоматическую установку при первом использовании. Если установка заблокирована (ограниченная сеть, нет доступа GitHub ), загрузите `cloudflared` вручную с сайта
+<https://github.com/cloudflare/cloudflared/releases> и установите
 `CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### «ngrok: требуется authtoken»
+### «ngrok: требуется токен авторизации»
 
-`phase: "needs_auth"` означает, что authtoken не найден. Задайте `NGROK_AUTHTOKEN` в
-`.env`, настройте его через панель управления или передайте `authToken` в теле POST-запроса
-на включение.
+`phase: "needs_auth"` означает, что токен авторизации не найден. Установите `NGROK_AUTHTOKEN` в `.env`, настройте его через панель управления или с этого компьютера или из его локальной сети передайте `authToken` в теле включения POST.
 
-### «tailscale: funnel не включён»
+### «tailscale: воронка не включена»
 
-Если ответ на включение содержит `funnelNotEnabled: true`, функция Funnel отключена
-для вашей tailnet. Откройте возвращённый `enableUrl` (или страницу функции в консоли администратора)
-и включите Funnel.
+Если ответ на включение включает `funnelNotEnabled: true`, Funnel отключается для вашей хвостовой сети. Откройте возвращенный `enableUrl` (или страницу функции консоли администратора) и включите «Воронку».
 
-### Изменения URL-адреса туннеля нарушают работу OAuth
+### Туннель URL меняет разрыв OAuth
 
-Используйте ngrok с зарезервированным доменом или Tailscale Funnel (оба варианта предоставляют стабильный адрес для каждого узла).
-Cloudflare Quick Tunnels по своей природе эфемерны и не рекомендуются для
-долгосрочно используемых обратных вызовов OAuth.
+Используйте ngrok с зарезервированным доменом или Tailscale Funnel (оба стабильны для каждого узла). Быстрые туннели Cloudflare по своей конструкции являются эфемерными и не рекомендуются для долгоживущих обратных вызовов OAuth.
 
-### Отказано в доступе в Linux/macOS при использовании Tailscale
+### Разрешение отклонено на Linux/macOS для Tailscale
 
-Для `tailscaled` требуются права root. Передайте `sudoPassword` соответствующей конечной точке POST
-или запустите демон самостоятельно (`sudo systemctl start tailscaled`).
+`tailscaled` нужен root. Предоставьте `sudoPassword` соответствующей конечной точке POST или запустите демон самостоятельно (`sudo systemctl start tailscaled`).
 
 ## См. также
 

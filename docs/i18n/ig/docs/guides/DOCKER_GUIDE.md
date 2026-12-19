@@ -229,34 +229,34 @@ A naghị atụ aro **ịkwụsị Redis** (ihe mgbochi ọnụego ga-adalata ga
 docker compose up -d --scale redis=0
 ```
 
-## Compose Mmepụta
+## Mepụta dee
 
-Maka snapshot mmepụta dịpụrụ adịpụ nke na-agba ọsọ yana dev, jiri `docker-compose.prod.yml`.
+Maka foto mmepụta dịpụrụ adịpụ na-agba n'akụkụ dev, jiri `docker-compose.prod.yml`.
 
-| Nkọwa                 | Uru                                                                                |
-| --------------------- | ---------------------------------------------------------------------------------- |
-| Faịlụ                 | `docker-compose.prod.yml`                                                          |
-| Ọdụ dashboard ndabara | `PROD_DASHBOARD_PORT=20130` (e jikọtara ya na `${DASHBOARD_PORT:-20128}` nke ime)  |
-| Ọdụ API ndabara       | `PROD_API_PORT=20131`                                                              |
-| Ihe oyiyi             | `omniroute:prod` (e wuru site na target `runner-cli`)                              |
-| Konteena Redis        | `omniroute-redis-prod` (`redis:8.6.2`, voluum `redis-prod-data` nke ya)            |
-| Voluum data           | `omniroute-prod-data` (nwere aha, na-adịgide mgbe ewughachiri ya)                  |
-| Nlele ahụike          | `node healthcheck.mjs` + `redis-cli ping`, ebe `depends_on` dabere na ahụike Redis |
+| Nkọwa                    | Uru                                                                              |
+| ------------------------ | -------------------------------------------------------------------------------- |
+| Faịlụ                    | `docker-compose.prod.yml`                                                        |
+| ọdụ ụgbọ mmiri dashboard | `PROD_DASHBOARD_PORT=20130` (mapụtara ya na `${DASHBOARD_PORT:-20128}` ime)      |
+| ọdụ ụgbọ mmiri API       | `PROD_API_PORT=20131`                                                            |
+| Onyonyo                  | `omniroute:prod` (wuru site na `runner-cli` target)                              |
+| Redis akpa               | `omniroute-redis-prod` (`redis:8.8.5`, olu `redis-prod-data` raara onwe ya nye)  |
+| Olu data                 | `omniroute-prod-data` (aha ya, nọgidere na-ewughachi)                            |
+| Nyocha ahụike            | `node healthcheck.mjs` + `redis-cli ping`, na `depends_on` gated na Redis ahụike |
 
-Otu esi eji ya:
+Otu esi eji:
 
 ```bash
-# Wuo ma malite stack mmepụta
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Gosipụta log ka ha na-abata
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Kwụsị ya (debe voluum ndị ahụ)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Stack prod ahụ na-agba ọsọ n'otu oge na compose dev (aha konteena, ọdụ ụgbọ mmiri, na voluum dị iche iche), ya mere ị nwere ike ịga n'ihu na-eme mgbanwe na mpaghara ebe mmepụta ka na-agba ọsọ.
+Nchịkọta prod na-aga n'otu n'otu na dev compose (aha akpa dị iche iche, ọdụ ụgbọ mmiri, na mpịakọta), yabụ ị nwere ike ịga n'ihu na-emegharị na mpaghara ka mmepụta na-adịgide.
 
 ## Usoro Dockerfile
 

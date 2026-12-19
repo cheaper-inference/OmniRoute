@@ -380,6 +380,12 @@ La compressione in grado di riconoscere la cache è** sempre acceso** — nessun
 
 OpenRouter conta come provider di caching solo per i modelli `anthropic/*` : le richieste di codice Claude mantengono i loro breakpoint `cache_control` (4 al massimo) e la guardia protegge il prefisso, mentre ogni altra famiglia OpenRouter (`openai/`, `google/`, `qwen/`, ...) rimane spoglia e incustodita.
 
+#### Stabilità del prefisso (punti di interruzione mobili)
+
+Un provider abbina un prefisso memorizzato nella cache in base al contenuto, non in base a dove si trova il punto di interruzione — ma il punto di interruzione decide quale prefisso viene memorizzato nella cache** affatto** . Quando un client sposta il proprio punto di interruzione a ogni turno (il codice Claude contrassegna il penultimo messaggio), una trasformazione che si comporta in modo diverso su un blocco contrassegnato produce un corpo i cui primi messaggi cambiano man mano che il marcatore avanza. Il fornitore quindi corrisponde solo fino all'ultimo punto di interruzione che corrisponde ancora — di solito il sistema richiede — e rifattura tutto dopo di esso.
+
+La compressione quindi deve rimanere a** pura funzione del contenuto** : `cache_control` sono metadati che vengono trasportati intatti, mai un motivo per saltare un blocco. Questa regola vincola i motori per messaggio; `session-dedup` (contenuto già inviato in questa sessione), `read-lifecycle` (solo dopo che un successivo read/write tocca lo stesso percorso) e l'invecchiamento progressivo (distanza di svolta) non sono funzioni del solo messaggio, motivo per cui questi ID sono al di fuori della whitelist dei memo deterministici (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` comprime uno `tool_result` contrassegnato esattamente come uno non contrassegnato per questo motivo (regressione: `tests/unit/compression/rtk-cache-control-preserve.test.ts`) e la zona live (`liveZone.ts`) applica la stessa regola di un livello superiore riutilizzando un prefisso congelato, stabile ai byte e sovrapponendo solo i marcatori della richiesta corrente.
+
 ### Invecchiamento progressivo
 
 Le conversazioni lunghe accumulano molti turni di messaggi, ma i turni più vecchi diventano meno rilevanti. Il modulo `progressiveAging.ts`** degrada i messaggi in base alla distanza di svolta** (distanza misurata dalla fine della conversazione). Con le impostazioni predefinite fornite (`verbatim: 2, light: 2, moderate: 3`):

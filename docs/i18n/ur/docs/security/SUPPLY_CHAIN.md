@@ -4,13 +4,13 @@
 
 ---
 
-OmniRoute npm + Docker نمونے شائع کرتا ہے۔ یہ گیٹس پرووینس، انوینٹری (SBOM) اور CVE سکیننگ فراہم کرتے ہیں، تمام OSS، ریلیز ورک فلوز میں پلگ۔** ایڈوائزری - پہلے** کرنسی — وہ اب رپورٹ کرتے ہیں، 1st گرین ریلیز کے بعد بلاک کرنے کو فروغ دیتے ہیں۔
+OmniRoute npm + Docker نمونے شائع کرتا ہے۔ یہ گیٹس پرووینس، انوینٹری (SBOM) اور CVE سکیننگ فراہم کرتے ہیں، تمام OSS، ریلیز ورک فلو میں پلگ۔** ایڈوائزری - پہلے** کرنسی — وہ اب رپورٹ کرتے ہیں، 1st گرین ریلیز کے بعد بلاک کرنے کو فروغ دیتے ہیں۔
 
 | گیٹ                   | ٹول                                                                                 | جہاں                                       | بلاکس؟                                | آؤٹ پٹ                                             |
 | --------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------- | -------------------------------------------------- |
 | SLSA provenance (npm) | `npm --provenance` (OIDC)                                                           | `npm-publish.yml`                          | صرف اشاعت ناکام ہونے کی صورت میں      | بیج npmjs/ `npm audit signatures`                  |
 | SBOM npm              | `@cyclonedx/cyclonedx-npm`                                                          | `npm-publish.yml`                          | صرف اس صورت میں جب نسل ناکام ہوجائے   | اثاثہ + آرٹفیکٹ جاری کریں۔                         |
-| SBOM تصویر            | `anchore/sbom-action` (syft)                                                        | `docker-publish.yml` (ضم)                  | ایڈوائزری                             | CycloneDX artifact                                 |
+| SBOM تصویر            | `anchore/sbom-action` (syft)                                                        | `docker-publish.yml` (ضم)                  | ایڈوائزری                             | CycloneDX ورک فلو رن آرٹفیکٹ                       |
 | SBOM تصویر کی تصدیق   | BuildKit بذریعہ `docker/build-push-action` (`sbom: generator=…`، پن شدہ سیفٹ سکینر) | `docker-publish.yml` (تعمیر، تمام 4 قسمیں) | صرف اس صورت میں جب تعمیر ناکام ہوجائے | SPDX SBOM رجسٹری میں امیج انڈیکس کے ساتھ منسلک ہے۔ |
 | پرووننس امیج کی تصدیق | BuildKit بذریعہ `docker/build-push-action` (`provenance: mode=max`)                 | `docker-publish.yml` (تعمیر، تمام 4 قسمیں) | صرف اس صورت میں جب تعمیر ناکام ہوجائے | رجسٹری میں امیج انڈیکس کے ساتھ منسلک SLSA پرووینس  |
 | Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                                                         | `docker-publish.yml` (ضم)                  | ایڈوائزری                             | SARIF (HIGH+CRITICAL) → سیکیورٹی ٹیب               |
@@ -20,11 +20,11 @@ OmniRoute npm + Docker نمونے شائع کرتا ہے۔ یہ گیٹس پرو�
 
 `audit:deps` اور `check:vuln-ratchet` دونوں `config/quality/dependency-audit-exceptions.json` (صرف دیو کے راستے، فہرست شدہ اور غیر اہم مشورے) میں نظرثانی شدہ، میعاد ختم ہونے والے اندراج میں شامل مشورے کو چھوڑ دیتے ہیں۔ `docs/architecture/QUALITY_GATES.md` → "انحصار مشاورتی استثناء" دیکھیں۔
 
-تصویر CVE ratchet استعمال کرتا ہے۔** دو قدم** `docker-publish.yml` میں : SARIF قدم (`HIGH,CRITICAL`, `exit-code: 0`) HIGH+CRITICAL کو بلاک کیے بغیر سیکیورٹی ٹیب میں دکھائی دیتا ہے۔ _CRITICAL گیٹ_ قدم (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) CRITICAL CVE پر ریلیز کو ناکام بنا دیتا ہے** دستیاب فکس کے ساتھ** . `ignore-unfixed` اپ اسٹریم پیچ کے بغیر بیس امیج CVE کی ریلیز کو روکنے سے روکتا ہے۔
+تصویر CVE ratchet استعمال کرتا ہے۔** دو قدم** `docker-publish.yml` میں : SARIF قدم (`HIGH,CRITICAL`, `exit-code: 0`) HIGH+CRITICAL کو بلاک کیے بغیر سیکیورٹی ٹیب میں دکھائی دیتا ہے۔ _CRITICAL گیٹ_ قدم (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) CRITICAL CVE پر ریلیز میں ناکام ہوجاتا ہے** دستیاب فکس کے ساتھ** . `ignore-unfixed` اپ اسٹریم پیچ کے بغیر بیس امیج CVE کی ریلیز کو روکنے سے روکتا ہے۔
 
 ## تصویری تصدیقوں کی تصدیق
 
-تصدیق شدہ SPDX SBOM تصویر کے آخری مرحلے کا احاطہ کرتا ہے، جو کہ BuildKit ڈیفالٹ ہے۔ `merge` جاب اب بھی `anchore/sbom-action` `main` کے علاوہ دیگر ورژنز کے لیے ورک فلو رن آرٹفیکٹ کے بطور تکمیلی CycloneDX SBOM شائع کرنے کے لیے استعمال کرتا ہے۔
+تصدیق شدہ SPDX SBOM تصویر کے آخری مرحلے کا احاطہ کرتا ہے، جو کہ BuildKit ڈیفالٹ ہے۔ `merge` جاب اب بھی `anchore/sbom-action` `main` کے علاوہ دیگر ورژنز کے لیے ورک فلو رن آرٹفیکٹ کے بطور تکمیلی CycloneDX SBOM شائع کرنے کے لیے استعمال کرتا ہے۔ یہ GitHub ریلیز سے منسلک نہیں ہے: جاب میں صرف `contents: read` ہے، اس لیے ایکشن کی ریلیز اپ لوڈ کو بند کر دیا گیا ہے۔
 
 `<version>` شائع شدہ ورژن سے تبدیل کریں جس میں تصدیقات شامل ہوں اور ان کمانڈز کو چلائیں۔
 

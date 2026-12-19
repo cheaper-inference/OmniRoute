@@ -480,18 +480,17 @@ Ndepụta ọnụ ụzọ ámá na amụma: [QUALITY_GATES.md](QUALITY_GATES.md)
 
 | Ụzọ                                      | Ebumnuche                                                                                                                             |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `i18n.json` / `i18n-schema.json`         | Mpaghara akwadoro (isi mmalite nke ọnụ ọgụgụ mpaghara) na atụmatụ ha                                                                  |
+| `i18n.json` / `i18n-schema.json`         | Mpaghara akwadoro (isi iyi nke ọnụọgụ mpaghara) na atụmatụ ha                                                                         |
 | `payloadRules.json`                      | Iwu ịkwụ ụgwọ n'elu (`open-sse/services/payloadRules.ts`)                                                                             |
 | `cli-tools-manifest.json`                | Ihe ngosi nke ngwa CLI nwere ike imekota (`bin/cli/cli-manifest.mjs`)                                                                 |
 | `alibaba-free-tier-allowlist.json`       | Alibaba free-tier nlereanya ohere ndepụta                                                                                             |
 | `ci/toolchain.json`                      | ụdị CI toolchain                                                                                                                      |
 | `quality/quality-baseline.json`          | Multi-metric ratchet baseline (nkpuchi, ịdọ aka ná ntị, mbigharị,…)                                                                   |
 | `quality/*-baseline.json`                | Ntọala kpọnwụrụ akpọnwụ maka ọnụ ụzọ onye ọ bụla (mgbagwoju anya, mbiputegharị, nha faịlụ, mpekere mpempe akwụkwọ, nchọpụta nnwale,…) |
-| `quality/*-allowlist.json`               | Ndepụta ohere ọnụ ụzọ ámá (ndabere, ikikere, njiri AI, ule nwanne echefuru,…)                                                         |
+| `quality/*-allowlist.json`               | Ndepụta ohere ọnụ ụzọ ámá (ndabere, ikikere, njiri AI, ule nwanne echefuru echefu,…)                                                  |
 | `quality/eslint-suppressions.json`       | Mbelata ESLint oyi kpọnwụrụ site na `npm run lint` etinyere                                                                           |
 | `quality/gate-manifest.json`             | Ọnụ ụzọ ámá nke `scripts/quality/gate-manifest.mjs` na-enyocha                                                                        |
 | `quality/vitest-exclusions.json`         | Ndepụta aha iche iche maka `vitest.quarantine.config.ts`                                                                              |
-| `quality/skill-templates/`               | Ndebiri SKILL.md canonical nke `scripts/quality/check-skill-contract.mjs` enyochala                                                   |
 | `quality/release-acceptance.schema.json` | Ntọhapụ-nnabata schema — hụ [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                              |
 | `release/`                               | Mgbanwe mgbanwe na ihe ngosi nwa afọ wreq-js, ngwa ahịa ikike na ọkwa                                                                 |
 

@@ -59,9 +59,19 @@ El flujo de trabajo npm-publish ya no publica directamente: arranca el tarball e
 
 **Docker Hub `latest` (requerido en cada publicación estable SemVer ):** el flujo de trabajo `docker-publish` debe etiquetar** ambos** `X.Y.Z` y, cuando `should-promote-latest.sh` concuerda, este es el SemVer estable más alto, `:latest` con el** mismo resumen** . Después del trabajo: Hub `latest` digest es igual al nuevo SemVer digest y `last_updated` movido. No deje `:latest` en una compilación anterior mientras las notas de la versión hablan sobre correcciones que solo existen en git. Redacte guías de inicio rápido use `:latest`; GitOps debería seguir fijando `X.Y.Z`. Consulte [los canales de lanzamiento Docker](../guides/DOCKER_GUIDE.md#release-channels) y #10317.
 
-**Repositorio de organización Docker Hub (`cheaperinference/omniroute`):** Docker Hub no puede mover un repositorio entre espacios de nombres, por lo que `diegosouzapw/omniroute` mantiene su historial de extracción y cada lanzamiento, y el trabajo `mirror-org-dockerhub` de `docker-publish` copia cada versión publicada (y `:latest` cuando se promociona) de `ghcr.io/cheaper-inference/omniroute` al repositorio de la organización. Necesita los secretos `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; sin ellos, el trabajo permanece verde con una advertencia de "Docker Hub org mirror saltado" y los demás registros se publican normalmente. Para publicar una versión publicada allí más adelante, ejecute** Acciones → Reflejar imagen Docker en Docker Hub org → Ejecutar flujo de trabajo** con `version=X.Y.Z` (y `promote_latest` para la versión estable más alta): copia las imágenes existentes, no las reconstruye. La descripción general de Docker Hub de ese repositorio se configura manualmente: el API que lo edita rechaza los tokens de acceso de la organización.
+**Repositorio de organización Docker Hub (`cheaperinference/omniroute`):** Docker Hub no puede mover un repositorio entre espacios de nombres, por lo que `diegosouzapw/omniroute` mantiene su historial de extracción y cada lanzamiento, y el trabajo `mirror-org-dockerhub` de `docker-publish` copia cada versión publicada (y `:latest` cuando se promociona) de `ghcr.io/cheaper-inference/omniroute` al repositorio de la organización. Necesita los secretos `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; sin ellos, el trabajo permanece verde con una advertencia de "Docker Hub org mirror saltado" y los demás registros se publican normalmente. Para publicar una versión publicada allí más adelante, ejecute** Acciones → Reflejar imagen Docker en Docker Hub org → Ejecutar flujo de trabajo** con `version=X.Y.Z` (y `promote_latest` para la versión estable más alta): copia las imágenes existentes, no las reconstruye. La descripción general de Docker Hub de ese repositorio se configura manualmente: el API que lo edita rechaza los tokens de acceso de la organización. Pegue el contenido de `deploy/dockerhub/README.md`, el mismo archivo que el flujo de trabajo de publicación envía a `diegosouzapw/omniroute`.
 
 El mismo flujo de trabajo también copia cada versión en el paquete GHCR heredado `ghcr.io/diegosouzapw/omniroute` hasta el 30 de junio de 2027, por lo que las instalaciones aún ancladas siguen actualizándose; su índice lleva una descripción "movido a `ghcr.io/cheaper-inference/omniroute`". Necesita el secreto `GHCR_LEGACY_TOKEN` (un token de acceso personal clásico de `diegosouzapw` con `write:packages`); sin él, el trabajo se salta con una advertencia de "Espejo GHCR heredado omitido".
+
+### Imagen candidata para un lanzamiento congelado
+
+`docker-publish` omite los envíos a una rama de lanzamiento una vez que deja de ser la rama predeterminada. Antes de etiquetar, ejecute manualmente** imagen candidata de Docker** con `ref` configurado en la rama de lanzamiento congelada o el SHA de confirmación completo. El flujo de trabajo crea la imagen, prueba el inicio de sesión y las claves de acceso y, de forma predeterminada, mantiene la imagen como un artefacto de ejecución de 3 días sin publicarla.
+
+### imagen del mercado DigitalOcean
+
+Una vez que el flujo de trabajo alcanza la rama predeterminada, el [flujo de trabajo de imágenes DigitalOcean Marketplace](../../.github/workflows/digitalocean-marketplace.yml) puede seguir un proceso exitoso.** Publicar en Docker Hub** corre para obtener una etiqueta estable. La variable del repositorio `DO_MARKETPLACE_AUTO` tiene como valor predeterminado el envío manual solo cuando no está configurada o `off`. Utilice `build` para la instantánea y HTTPS smoke test o `submit` para enviar también la instantánea probada para su revisión. Las ejecuciones automáticas omiten versiones con una instantánea existente.
+
+Envíe manualmente con la versión de lanzamiento para reconstruir. El `submit=false` predeterminado construye y prueba de humo; `submit=true` también presenta. Ambos activadores requieren resúmenes coincidentes para la etiqueta de lanzamiento y `cheaperinference/omniroute:latest`. Consulte el [kit de imágenes](../../deploy/digitalocean/README.md) para verificar las credenciales y el listado.
 
 ## Vía rápida de hotfix (etiqueta `hotfix`)
 
@@ -93,7 +103,7 @@ E2E automáticamente, sin ninguna etiqueta.
 - [ ] Todos los elementos Linear/issue abiertos para esta versión se cierran o se pasan al siguiente hito.
 - [ ] CI verde en la rama `release/vX.Y.0`
 - [ ] No hay marcadores `TODO(release)` en el código: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Imagen base de Docker actualizada (actualmente `node:24.15.0-trixie-slim`)
+- [ ] Imagen base de Docker `runtime-os` actualizada (actualmente `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`)
 
 ### Versión y registro de cambios
 

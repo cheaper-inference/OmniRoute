@@ -205,56 +205,53 @@ Auto-Combo Engine ger dynamiskt poäng provider/model kandidater med hjälp av**
 
 **Belopp:** `0.1429 + 0.1605 + 0.1429 + 0.1143 + 0.0762 + (7 × 0.0476) + 0.00 + 0.00 + 0.03 + 0.00 = 1.0` som deklareras i `DEFAULT_WEIGHTS`; användarkonfigurerade vikter omnormaliseras till en fördelning av `normalizeScoringWeights()` innan poängsättning.
 
-## Lägespaket
+## Lägepaket
 
-6 fördefinierade viktprofiler i `open-sse/services/autoCombo/modePacks.ts`. Varje paket ersätter standardvikterna helt för att styra valet mot ett visst mål. Varje paket summerar redan till `1.0` (`0.9999` när det visas med fyra decimaler), så `normalizeScoringWeights()` har inget meningsfullt att korrigera när ett paket är aktivt — värdena nedan är, med avrundning, de som poängsättaren använder.
+6 fördefinierade viktprofiler i `open-sse/services/autoCombo/modePacks.ts`. Varje förpackning ersätter standardvikterna direkt för att rikta valet mot ett mål. Varje paket summerar redan till `1.0` (`0.9999` som skrivs ut med fyra decimaler), så `normalizeScoringWeights()` har inget meningsfullt att korrigera när ett paket är aktivt — värdena nedan är, till avrundning, de som poängsättaren tillämpar.
 
-| Faktor                | ship-fast  | cost-saver | quality-first | offline-friendly | reliability-first | chaos-mode |
-| :-------------------- | :--------- | :--------- | :------------ | :--------------- | :---------------- | :--------- |
-| `quota`               | 0.1133     | 0.1133     | 0.0752        | **0.3324**       | 0.1133            | 0.0376     |
-| `health`              | 0.2667     | 0.1810     | 0.1714        | 0.2667           | **0.3524**        | **0.4000** |
-| `costInv`             | 0.0276     | **0.3324** | 0.0276        | 0.0752           | 0.0181            | 0.0140     |
-| `latencyInv`          | **0.3048** | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0186     |
-| `taskFit`             | 0.0952     | 0.0952     | **0.3524**    | 0.0000           | 0.0952            | 0.1905     |
-| `stability`           | 0.0000     | 0.0476     | 0.1429        | 0.0952           | 0.1905            | 0.1714     |
-| `tierPriority`        | 0.0376     | 0.0376     | 0.0276        | 0.0376           | 0.0276            | 0.0040     |
-| `tierAffinity`        | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `specificityMatch`    | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `contextAffinity`     | 0.0095     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0186     |
-| `sessionAvailability` | 0.0476     | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0476     |
-| `resetWindowAffinity` | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `connectionDensity`   | 0.0476     | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0476     |
-| `quality`             | 0.02       | 0.02       | **0.03**      | 0.02             | 0.02              | 0.02       |
-| `reliability`         | 0.03       | 0.03       | 0.03          | 0.03             | **0.04**          | 0.03       |
+| Faktor                | fraktsnabbt | kostnadsbesparande | kvalitet först | offline-vänlig | tillförlitlighet först | kaos-läge  |
+| :-------------------- | :---------- | :----------------- | :------------- | :------------- | :--------------------- | :--------- |
+| `quota`               | 0.1133      | 0.1133             | 0.0752         | **0.3324**     | 0.1133                 | 0.0376     |
+| `health`              | 0.2667      | 0.1810             | 0.1714         | 0.2667         | **0.3524**             | **0.4000** |
+| `costInv`             | 0.0276      | **0.3324**         | 0.0276         | 0.0752         | 0.0181                 | 0.0140     |
+| `latencyInv`          | **0.3048**  | 0.0476             | 0.0476         | 0.0476         | 0.0476                 | 0.0186     |
+| `taskFit`             | 0.0952      | 0.0952             | **0.3524**     | 0.0000         | 0.0952                 | 0.1905     |
+| `stability`           | 0.0000      | 0.0476             | 0.1429         | 0.0952         | 0.1905                 | 0.1714     |
+| `tierPriority`        | 0.0376      | 0.0376             | 0.0276         | 0.0376         | 0.0276                 | 0.0040     |
+| `tierAffinity`        | 0.0000      | 0.0000             | 0.0000         | 0.0000         | 0.0000                 | 0.0000     |
+| `specificityMatch`    | 0.0000      | 0.0000             | 0.0000         | 0.0000         | 0.0000                 | 0.0000     |
+| `contextAffinity`     | 0.0095      | 0.0000             | 0.0000         | 0.0000         | 0.0000                 | 0.0186     |
+| `sessionAvailability` | 0.0476      | 0.0476             | 0.0476         | 0.0476         | 0.0476                 | 0.0476     |
+| `resetWindowAffinity` | 0.0000      | 0.0000             | 0.0000         | 0.0000         | 0.0000                 | 0.0000     |
+| `connectionDensity`   | 0.0476      | 0.0476             | 0.0476         | 0.0476         | 0.0476                 | 0.0476     |
+| `quality`             | 0.02        | 0.02               | **0.03**       | 0.02           | 0.02                   | 0.02       |
+| `reliability`         | 0.03        | 0.03               | 0.03           | 0.03           | **0.04**               | 0.03       |
 
 Anmärkningar:
 
-- **Paketen innehåller `quality` och `reliability`** (`quality 0.02`, `quality-first 0.03`; `reliability 0.03`, `reliability-first 0.04`) och ersätter viktmappningen i sin helhet (`weights = pack`, inte en sammanslagning). `DEFAULT_WEIGHTS` innehåller `quality 0.03 / reliability 0`; om `balanced`/`default` väljs behålls dessa standardvärden, medan ett valt paket använder paketets värden ovan. För en kall pool (inga observationer ännu, alltså `quality 0.5` och `reliability 1`) lägger dessa två faktorer till `+0.04` med ett generiskt paket (`0.03 + 0.01`), `+0.045` med `quality-first` och `+0.05` med `reliability-first`.
-- `tierAffinity`, `specificityMatch` och `resetWindowAffinity` är uttryckligen `0` i varje paket.
-- En snabb överblick över vad varje paket betonar:
-  - **ship-fast** → latencyInv 0.3048 + health 0.2667 (anslutningar med låg latens och god hälsa)
-  - **cost-saver** → costInv 0.3324 (de billigaste token vinner)
-  - **quality-first** → taskFit 0.3524 + stability 0.1429 + quality 0.03, det högsta värdet bland alla paket (bästa modellen för uppgiften, konsekvent)
-  - **offline-friendly** → quota 0.3324 + health 0.2667 (maximalt utrymme oavsett hastighet/kostnad)
-  - **reliability-first** → health 0.3524 + stability 0.1905 + reliability 0.04, det högsta värdet bland alla paket (minst antal överraskningar)
-  - **chaos-mode** → health 0.4000 + taskFit 0.1905 (viktpaketet som `auto/chaos` tilldelar sina panelmedlemmar; den parallella fan-out-processen läser inte dessa vikter, och detta är inte en profil för felinjicering, se [CHAOS-MODE.md](../guides/CHAOS-MODE.md#autochaos-parallel-fan-out))
+- **Paketen innehåller `quality` och `reliability`** (`quality 0.02`, `quality-first 0.03`; `reliability 0.03`, `reliability-first 0.04`) och ersätt viktkartan i grossistledet (`weights = pack`, inte en sammanslagning). `DEFAULT_WEIGHTS` bär `quality 0.03 / reliability 0`; att välja `balanced`/`default` behåller dessa standardvärden, val av ett paket använder paketets värden ovan. På en kall pool (inga observationer ännu, så `quality 0.5` och `reliability 1`) lägger dessa två faktorer till `+0.04` under ett generiskt paket (`0.03 + 0.01`), `+0.045` under `quality-first` och `+0.05` under `reliability-first`.
+- `tierAffinity`, `specificityMatch` och `resetWindowAffinity` är explicit `0` i varje pack.
+- Varje förpacknings tonvikt i korthet:
+  - **fraktsnabbt** → latencyInv 0,3048 + hälsa 0,2667 (låg latens, sunda anslutningar)
+  - **kostnadsbesparande** → costInv 0,3324 (billigaste tokens vinst)
+  - **kvalitet först** → taskFit 0,3524 + stabilitet 0,1429 + kvalitet 0,03, den högsta av alla paket (bästa modellen för uppgiften, konsekvent)
+  - **offline-vänlig** → kvot 0,3324 + hälsa 0,2667 (max takhöjd oavsett speed/cost)
+  - **tillförlitlighet först** → hälsa 0,3524 + stabilitet 0,1905 + tillförlitlighet 0,04, den högsta av alla förpackningar (minst överraskningar)
+  - **kaos-läge** → health 0.4000 + taskFit 0.1905 (viktpaketet `auto/chaos` tilldelar sina panelmedlemmar; den parallella fläkten läser inte dessa vikter, och detta är inte en felinsprutningsprofil, se [CHAOS-MODE.md](../guides/CHAOS-MODE.md#autochaos-parallel-fan-out) )
 
-### Kontroller per begäran (headers) — #6023 / #6024 / #6025 / #3470
+### Kontroller per begäran (huvuden) — #6023 / #6024 / #6025 / #3470
 
-En `auto`-kombination kan styras **per begäran** via tre headers, utan att ändra kombinationens
-lagrade konfiguration. Dessa gäller endast för strategin `auto` och endast för den begäran
-som innehåller dem; kombinationens sparade `modePack`/`budgetCap`/`budgetFallback` används
-när headern saknas.
+En `auto` kombo kan styras** per begäran** via tre rubriker, utan att mutera kombinationens lagrade konfiguration. Dessa gäller endast för `auto` strategin och endast för begäran som bär dem; kombinationens sparade `modePack`/`budgetCap`/`budgetFallback` används när rubriken saknas.
 
-| Rubrik                        | Accepterar                                                                                                                                                                                           | Effekt                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| :---------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-Mode`            | ett förinställt alias (`fast`, `balanced`, `quality`, `cheap`, `reliable`, `offline`) eller ett rått paketnamn (`ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first`) | Åsidosätter viktningen för poängberäkningen för denna begäran. `balanced`/`default` framtvingar standardviktningen (inget paket). Okända värden ignoreras (konfigurationen bevaras).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `X-OmniRoute-Budget`          | ett positivt tal (maximalt antal USD per begäran)                                                                                                                                                    | Fast kostnadstak: kandidater vars uppskattade kostnad överstiger det filtreras bort före valet. Vad som händer när **alla** kandidater överstiger det styrs av `X-OmniRoute-Budget-Fallback` nedan.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `X-OmniRoute-Budget-Fallback` | `cheapest` (standard, alias: `cheapest-viable`, `soft`) eller `strict` (alias: `block`, `hard`)                                                                                                      | `cheapest`: återgår till den totalt sett billigaste kandidaten även om den fortfarande överstiger taket (äldre beteende). `strict`: vägrar att göra ett val – begäran avbryts omedelbart med `HTTP 402` i stället för att kostnadsgränsen överskrids utan meddelande. Okända värden ignoreras.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `X-OmniRoute-Effort`          | `auto` (andra värden är reserverade)                                                                                                                                                                 | Adaptiv beräkningsbudget: när begäran **inte** innehåller något resonemangsfält i någon form (`reasoning_effort`, `reasoning`, `thinking`) omvandlar gatewayen `auto` till `low`/`medium`/`high` utifrån deterministiska signaler från begärans struktur (längden på det senaste användarmeddelandet, kontextstorleken fram till och med det senaste användarmeddelandet, tidigare verktygsresultat, verktygsslingans djup). Signalerna är begränsade till den aktuella turen — allt efter det senaste användarmeddelandet ignoreras — så varje begäran i en verktygsslinga får samma nivå (tillståndslös låsning per tur, inget sessionstillstånd och ingen eskalering mitt i slingan som skulle bryta prefixen i den uppströms promptcachen). Ett explicit resonemangsfält från klienten har alltid företräde. Begränsat till begäranden vars uppströmsdirigering använder formatet OpenAI Chat Completions (`targetFormat === FORMATS.OPENAI`) — `reasoning_effort` är ett fält i OpenAI-format, så headern har ingen effekt på en begäran riktad till Claude eller Gemini (se `open-sse/handlers/chatCore/adaptiveEffortWiring.ts`). |
+| Rubrik                        | Accepterar                                                                                                                                                                                        | Effekt                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| :---------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-Mode`            | ett förinställt alias (`fast`, `balanced`, `quality`, `cheap`, `reliable`, `offline`) eller ett råpaketnamn (`ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first`) | Åsidosätter poängvikterna för denna begäran. `balanced`/`default` tvinga fram standardvikterna (ingen pack). Okända värden ignoreras (konfigurationen bevaras).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `X-OmniRoute-Budget`          | ett positivt tal (max USD per begäran)                                                                                                                                                            | Hårt kostnadstak: kandidater vars beräknade kostnad överstiger den filtreras före urval. Vad händer när** varje** kandidat överskrider det kontrolleras av `X-OmniRoute-Budget-Fallback` nedan.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `X-OmniRoute-Budget-Fallback` | `cheapest` (standard, alias: `cheapest-viable`, `soft`) eller `strict` (alias: `block`, `hard`)                                                                                                   | `cheapest`: faller tillbaka till den globalt billigaste kandidaten även om den fortfarande överskrider taket (legacy beteende). `strict`: vägrar att välja — begäran misslyckas snabbt med `HTTP 402` istället för att tyst överspendera. Okända värden ignoreras.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `X-OmniRoute-Effort`          | `auto` (andra värden reserverade)                                                                                                                                                                 | På OpenAI Chat Completions-mål löser gatewayen `auto` till `low`, `medium` eller `high` från det senaste användarmeddelandet, kontextlängden och verktygsresultaten från före den aktuella svängen. Den ignorerar händelser efter det senaste användarmeddelandet för att hålla ansträngningen stabil i en verktygsloop. Explicita klientkontroller har företräde. Ett `reasoning` objekt som bara innehåller ett booleskt `exclude` styr synligheten, så varje kombinationsmål kan fortfarande anstränga sig. Gatewayen bevarar `exclude` och lägger till `reasoning.effort` på mål som accepterar det objektet. Rubriken har ingen effekt på Claude eller Gemini -mål (se `open-sse/handlers/chatCore/adaptiveEffortWiring.ts`). Till exempel, med `reasoning: {"exclude": true}`, en `-medium` primär och en `-xhigh` fallback begär båda dolda resonemang men använder olika ansträngningsnivåer. Att skicka `reasoning: {"exclude": true, "effort": "low"}` behåller `low` vid båda försöken. Synlighetsflaggan ensam väljer aldrig en begäran till adaptiv ansträngning. |
 
 ```bash
-# Tvinga fram den snabbaste profilen, begränsa denna begäran till 0,05 USD och blockera helt i stället för att överskrida budgeten
+# Force the fastest profile, cap this request at $0.05, and hard-block instead of overspending
 curl -sS http://localhost:20128/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "X-OmniRoute-Mode: fast" \
@@ -263,10 +260,9 @@ curl -sS http://localhost:20128/v1/chat/completions \
   -d '{"model":"auto","messages":[{"role":"user","content":"hi"}]}'
 ```
 
-Upplösningen är en ren funktion (`open-sse/services/autoCombo/requestControls.ts`);
-de upplösta värdena matas in i motorns befintliga indata `config.modePack` / `config.budgetCap` /
-`config.budgetFallback`. En kombinations lagrade `config.budgetFallback` ("strict" |
-"cheapest") anger den beständiga policyn; headern åsidosätter den för en enskild begäran.
+Upplösning är en ren funktion (`open-sse/services/autoCombo/requestControls.ts`); de upplösta värdena matar motorns befintliga `config.modePack` / `config.budgetCap` / `config.budgetFallback` -ingångar. En kombinations lagrade `config.budgetFallback` ("strikt" | "billigast") ställer in den beständiga policyn; rubriken åsidosätter den för en enda begäran.
+
+För en mjuk budget används samma uppsättning berättigade modeller för det initiala valet och nya försök, oavsett routerstrategi. Om minst en modell passar, faller inte ett misslyckat försök igenom till modeller vars beräknade kostnad överstiger taket. Om ingen av de första kandidaterna passar, återstår endast den/de modeller med lägsta uppskattning i den första ordningen för nya försök. En i övrigt berättigad återhämtning av samma familj kan fortfarande använda ett syskon som inte är listat i kombinationen, men bara med en känd uppskattning inom taket (eller inte högre än den lägsta uppskattningen när den mjuka återgången gäller). Med en strikt budget måste återvinningen också ha en känd uppskattning inom taket.
 
 ## Alla routingstrategier
 
@@ -301,6 +297,16 @@ OmniRoute kombomotor stöder** 22 routingstrategier** (deklareras i `src/shared/
 
 `jev` strategin gör betalda TypeSafe -samtal endast när `COMBO_JEV_STRATEGY_ENABLED` är aktiverat. En lagrad TypeSafe nyckel ensam aktiverar det inte. Med flaggan av, behåller kombinationen operatörens ordning utan att ringa det samtalet (`open-sse/services/combo/jevAsk.ts`).
 
+### Prioritetsordning och kompatibilitet för begäran
+
+`priority` börjar med den ordning som sparats i kombinationen. Det är baslinjen, inte ett löfte om att det första konfigurerade målet kommer att försökas för varje begäran.
+
+Till exempel kan en kort begäran behålla den sparade ordningen, medan en lång begäran kan prova en lägre rankad modell först. Om begäran uppskattas överskrida ett måls kända kontextgräns och flera kandidater finns kvar, kan kompatibilitetsfiltret främja mål som verkar passa. Uppskattningen kan inkludera både input och begärd outputbudget. De uppflyttade målen behåller sin sparade ordning, och målen med ett underdimensionerat eller okänt sammanhangsfönster följer dem, också i sparad ordning. Ett underdimensionerat eller okänt sammanhangsfönster är inte i sig en hård uteslutning. Ett fall ändrar fortfarande anpassningsmålen: när uppskattningen är över en manuell kontextöverstyrning men inte mer än fem gånger den, går anpassningsmålen med en lagrad åsidosättning först, sedan det manuella åsidosättningsmålet, sedan anpassningsmålen vars gräns bara kommer från katalogen. En lagrad åsidosättning kan komma från automatisk modellupptäckt såväl som en operatörsredigering.
+
+Separat, om `evalRouting` är aktiverat, kan kvalificerade senaste utvärderingsresultat ordna om mål innan kompatibilitetsfiltret körs.
+
+När du undersöker en ändring i ordning, jämför målförsöken för den faktiska begäran med den sparade listan. Kontrollera efter eval-driven routing samt målens sammanhangsfönster och åsidosättningar. `Trying model N/M` loggen anger positionen i begärans försöksordning, inte den konfigurerade luckan. MCP -verktyget `omniroute_simulate_route` rapporterar ett reservträd från den konfigurerade listan. Den accepterar en token uppskattning för kostnadsberäkning, inte en begärandekropp, och kör inte kompatibilitetsfiltret för direkt begäran. En kort sond eller simuleringen kan därför visa en annan ordning än en lång begäran.
+
 ### `weighted` semantik
 
 `weighted` är en** proportionell slumpmässig dragning per begäran** (`open-sse/services/combo/targetSorters.ts` → `selectWeightedTarget`), inte en equalizer:
@@ -314,7 +320,7 @@ För strikt rotation använd `round-robin`; lika vikter på `weighted` ger stati
 
 ### Agentiskt pipelineläge
 
-En `pipeline` kombo med minst två modeller kan välja planner/executor -routing med `config.agenticOrchestration.enabled`. Det första målet äger planering och slutliga svar; det andra målet avger klientinbyggda verktygsanrop. OmniRoute upptäcker fortsättningar av verktygsresultat från förfrågningsprotokollet, frågar planeraren om ytterligare en verktygsrunda behövs och gör dynamiskt antingen utföraren eller planeraren till det slutliga steget mot klienten.
+En `pipeline` kombo med minst två modeller kan välja planner/executor -routing med `config.agenticOrchestration.enabled`. Det första målet äger planering och slutliga svar; det andra målet sänder ut klientinbyggda verktygsanrop. OmniRoute upptäcker fortsättningar av verktygsresultat från förfrågningsprotokollet, frågar planeraren om ytterligare en verktygsrunda behövs och gör dynamiskt antingen utföraren eller planeraren till det slutliga steget mot klienten.
 
 Valfri `config.agenticOrchestration.contextCompaction` tillämpar en separat nyttolastbudget före varje utskick av planerare eller utförare. Aktivera det uttryckligen:
 
@@ -384,7 +390,7 @@ Hållaren ovan hanterar ett skär under resonemang. Ett snitt efter att en del a
 
 - Den behöver funktionsflaggan `COMBO_STREAM_CHECKPOINT_ENABLED` (standard** av** ), `resumeStreamFromCheckpoint: true` i kombinationen** egen** config och en icke-tom `reasoningCheckpointProviders`; endast ett senare mål för en listad leverantör kan ta över. Den behöver inte `retainReasoningBeforeAnswer`.
 - Omfattningen är densamma som fördröjningen (strömning, chattavslutningar med ett val, historik i vanlig text, ingen bunden session eller fast modell, sekventiell utsändning).
-- En ersättning per snitt, tillåten av de normala grindarna, med en fack med `maxGlobalAttempts`. Det måste eka ett exakt ankare från den levererade texten; klienten får då bara det som följer. Utan ett matchande ankare, eller vid något fel, behåller klienten sitt prefix och får det ursprungliga felet.
+- En ersättning per snitt, tillåten av de normala grindarna, med en plats med `maxGlobalAttempts`. Det måste eka ett exakt ankare från den levererade texten; klienten får då bara det som följer. Utan ett matchande ankare, eller vid något fel, behåller klienten sitt prefix och får det ursprungliga felet.
 
 Detaljer, gränser och företräde framför samma mål fortsättning: [`REASONING_REPLAY.md`](REASONING_REPLAY.md#resuming-a-cut-stream-at-the-next-target-opt-in).
 
@@ -473,19 +479,21 @@ curl -X POST http://localhost:20128/api/combos \
 
 Anropa den sedan som vilken combo som helst: `{"model":"fusion-panel","messages":[...]}`.
 
-## Virtuell Auto-Combo-fabrik
+## Virtuell Auto-Combo Factory
 
-Auto Combo-motorn kräver inte fördefinierade kombinationer. I stället skapar `open-sse/services/autoCombo/virtualFactory.ts` kandidater dynamiskt:
+Auto Combo-motorn kräver inga fördefinierade kombinationer. Istället bygger `open-sse/services/autoCombo/virtualFactory.ts` kandidater i farten:
 
-1. Hämtar `getProviderConnections({ isActive: true })` (alla aktiverade anslutningar)
-2. Filtrerar fram dem som har giltiga autentiseringsuppgifter (API-nyckel eller OAuth-token som inte har löpt ut via `hasUsableOAuthToken()`)
-3. Jämför med `getProviderRegistry()` för modelltillgänglighet och prissättning
-4. Skapar en `VirtualAutoComboCandidate` för varje tupel `(provider, model, connection)`
-5. Väljer `connection.defaultModel` (eller registrets första modell) som mål för dirigeringen
-6. Poängsätter varje kandidat med `scorePool()` och variantens viktpaket med 16 faktorer
-7. Returnerar den resulterande minnesbaserade `AutoComboConfig` till `handleComboChat()` — den lagras aldrig i databasen
+1. Drar `getProviderConnections({ isActive: true })` (alla aktiverade anslutningar)
+2. Filtrerar till de med giltiga referenser (API nyckel eller OAuth -token som inte har löpt ut via `hasUsableOAuthToken()`)
+3. Korsreferenser med `getProviderRegistry()` för modelltillgänglighet + -prissättning
+4. För varje tuppel `(provider, model, connection)` bygger en `VirtualAutoComboCandidate`
+5. Väljer `connection.defaultModel` (eller registrets första modell) som utskicksmål
+6. Poäng varje kandidat med hjälp av 16-faktors `scorePool()` och variantens viktpaket
+7. Returnerar den resulterande `AutoComboConfig` i minnet för `handleComboChat()` — bestod aldrig till DB
 
-Det innebär att **om en ny leverantör läggs till med `auto/*` aktiverat utökas kandidatpoolen automatiskt** — ingen manuell redigering av kombinationer krävs. Den virtuella kombinationen byggs om för varje begäran, så nya anslutningar eller anslutningar som återfått god status tas med omedelbart.
+Detta betyder** Lägga till en ny leverantör med `auto/*` aktiverat utökar automatiskt kandidatpoolen** — behövs ingen manuell komboredigering. Den virtuella kombinationen byggs om per förfrågan, så nytillagda eller nyligen friska anslutningar hämtas omedelbart.
+
+Kandidatbyggaren återanvänder avkodade synkroniserade och anpassade katalograder endast när det aktuella SQLite värdet är oförändrat. Den cachelagrar inte kandidatpoolen, så katalogredigeringar och borttagningar återspeglas i nästa build.
 
 ## Självläkning
 

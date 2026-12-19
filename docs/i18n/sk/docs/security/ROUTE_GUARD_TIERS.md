@@ -6,9 +6,9 @@
 
 ## Prehľad
 
-Všetky trasy správcovského API OmniRoute sú zaradené do jednej z troch úrovní
-ochrany. Klasifikácia je statická, definovaná v `src/server/authz/routeGuard.ts`
-a vyhodnocuje sa pred spustením akejkoľvek inej vetvy autentifikácie.
+Všetky cesty OmniRoute manažmentu API sú klasifikované do jednej z troch úrovní ochrany. Klasifikácia je statická, definovaná v `src/server/authz/routeGuard.ts` a vyhodnotená pred spustením akejkoľvek inej autorizačnej vetvy.
+
+Vo vydaní Microsoft Store politika správy najprv aplikuje `LOCAL_ONLY`, potom vráti `403 STORE_EDITION_DISABLED` pre obmedzené trasy. Blokuje každú metódu vo vstavaných obslužných programoch služieb pod `/api/services` vrátane čítania stavu a modelu a pri vyhľadávaní aktualizácie CLIProxyAPI pod `/api/version-manager/check-update`. Blokuje tiež mutácie pod `/api/local` (spúšťače miestnych služieb), `/api/vnc-session`, `/api/system/version` (aktualizácie palubnej dosky) a `/api/plugins/marketplace/install`, spolu s obmedzenými operáciami MITM, dopravnej inšpekcie, tunelového binárneho systému a správcu verzií. Autorizačný kanál odpovedá priamo na predbežné výstupy CORS. Vstavané zručnosti `eval_code` a `execute_command` vynucujú obmedzenie vydania pred vyvolaním sandbox runnera.
 
 ## Vrstvy
 
@@ -51,7 +51,7 @@ Tieto cesty vytvárajú podriadené procesy alebo spúšťajú runtime kód. Ich
 | `/api/oauth/kiro/auto-import`                                                                            | Číta súbory poverení Kiro CLI z hostiteľa                                                                           |
 | `/api/skills/collect/`                                                                                   | Zber zručností — detects/installs miestne nástroje                                                                  |
 | `/api/skills/install`, `/api/skills/executions`                                                          | Registrácia obsluhovača zručností vykonanie + — dosiahnutie splodenia kontajnera karantény (GHSA-jx89)              |
-| `/api/discovery/`                                                                                        | Lokálne network/provider objavné sondy                                                                              |
+| `/api/discovery/`                                                                                        | Lokálne objavovacie sondy network/provider                                                                          |
 | `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | Vytvorí náročnú reláciu prehliadača + VNC na interaktívne prihlásenie                                               |
 | `/api/acp/agents`                                                                                        | ACP — objaví a vytvorí binárne súbory miestnych agentov CLI                                                         |
 | `/api/resilience/connections`                                                                            | Odolnosť jednotlivých účtov JSON (vychladnutie, prerušenie, uzamknutie). Prístrojová doska HTML nie je len lokálna. |
@@ -73,17 +73,18 @@ Predvolené obíditeľné predpony sú `/api/mcp/` a `/api/resilience/connection
 
 Niekoľko ciest LOCAL_ONLY je vyňatých iba pre `GET`/`HEAD`/`OPTIONS`, a to presnou cestou (`LOCAL_ONLY_API_GET_EXEMPTIONS`): čítanie nevykonáva žiadne spawnovanie, metódy zápisu áno. `GET /api/skills/executions` je jedným z nich — vypisuje uložené riadky spustenia (dva čítania SQLite ), takže spustenie > sa načíta na vzdialenom dashboarde, zatiaľ čo `POST /api/skills/executions`, ktorý spúšťa zručnosť a dosiahne spawn kontajnera v karanténe, zostane iba spätnou slučkou. Vyňaté čítanie spadá do úrovne MANAGEMENT.
 
-**#7895 — `mcp:connect` úzky rozsah:** vyňatie `/api/mcp/` ALSO akceptuje nosný kľúč, ktorý drží úzky rozsah `mcp:connect` (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), kontrolovaný cez `hasMcpConnectOrManageScope()` v `src/server/authz/policies/management.ts`. Toto sa vzťahuje na `/api/mcp/` ONLY — `mcp:connect` neudeľuje nič na žiadnej inej ceste riadenia (vrátane každej ďalšej predpony LOCAL_ONLY premostenia, ak by bola niekedy pridaná), a je zámerne vylúčená zo `MANAGEMENT_API_KEY_SCOPES`. Kľúč, ktorý drží `manage`/`admin` stále prechádza vyrezaním presne ako predtým; `mcp:connect` je alternatíva s nižším privilégiom pre vzdialených volajúcich len MCP, ktorí by nemali potrebovať široký prístup k správe.
+**#7895 — `mcp:connect` úzky rozsah:** vyňatie `/api/mcp/` ALSO akceptuje nosný kľúč, ktorý drží úzky rozsah `mcp:connect` (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), skontrolovaný cez `hasMcpConnectOrManageScope()` v `src/server/authz/policies/management.ts`. Toto sa vzťahuje na dopravné cesty MCP ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` v politike) — každá ďalšia trasa `/api/mcp/*` vrátane `/api/mcp/restart` potrebuje `manage`/`admin`. `mcp:connect` neposkytuje nič na žiadnej inej ceste riadenia (vrátane každej ďalšej predpony LOCAL_ONLY premostenia, ak by sa niekedy pridala), a je zámerne vylúčená zo `MANAGEMENT_API_KEY_SCOPES`. Kľúč, ktorý drží `manage`/`admin` stále prechádza vyrezaním presne ako predtým; `mcp:connect` je alternatíva s nižšími privilégiami pre vzdialených volajúcich len MCP, ktorí by nemali potrebovať široký prístup k správe.
 
-| Žiadosť                                        | Cesta                      | Výsledok                  |
-| ---------------------------------------------- | -------------------------- | ------------------------- |
-| Non-loopback, žiadny nosič                     | `/api/mcp/*`               | 403 LOCAL_ONLY            |
-| Bez slučky, nosič s rozsahom `manage`          | `/api/mcp/*`               | Povoliť                   |
-| Bez slučky, nosič s rozsahom `mcp:connect`     | `/api/mcp/*`               | Povoliť                   |
-| Non-loopback, Nosič bez `manage`/`mcp:connect` | `/api/mcp/*`               | 403 LOCAL_ONLY            |
-| Bez slučky, nosič s rozsahom `mcp:connect`     | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY            |
-| Bez slučky, nosič s rozsahom `manage`          | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY            |
-| Loopback, any/no nosič                         | akékoľvek LOCAL_ONLY       | Povoliť (brána prechádza) |
+| Žiadosť                                        | Cesta                                | Výsledok                  |
+| ---------------------------------------------- | ------------------------------------ | ------------------------- |
+| Non-loopback, žiadny nosič                     | `/api/mcp/*`                         | 403 LOCAL_ONLY            |
+| Bez slučky, nosič s rozsahom `manage`          | `/api/mcp/*`                         | Povoliť                   |
+| Bez slučky, nosič s rozsahom `mcp:connect`     | `/api/mcp/{stream,sse,status,tools}` | Povoliť                   |
+| Bez slučky, nosič s rozsahom `mcp:connect`     | iné `/api/mcp/*` (napr. `restart`)   | 403 LOCAL_ONLY            |
+| Non-loopback, Nosič bez `manage`/`mcp:connect` | `/api/mcp/*`                         | 403 LOCAL_ONLY            |
+| Bez slučky, nosič s rozsahom `mcp:connect`     | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY            |
+| Bez slučky, nosič s rozsahom `manage`          | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY            |
+| Loopback, any/no nosič                         | akékoľvek LOCAL_ONLY                 | Povoliť (brána prechádza) |
 
 #### Usmernenie a audit operátora
 
@@ -102,12 +103,14 @@ Ak spustíte OmniRoute za reverzným proxy serverom alebo tunelom (nginx, Caddy,
 
 Niektoré trasy musia zostať dostupné zo vzdialeného ovládacieho panela, ale pre miestnych volajúcich musia spustiť sondu na strane hostiteľa (`which <binary>`, `<binary> --version`, `tailscale status --json`). Nie sú LOCAL_ONLY za `GET`; namiesto toho handler prečíta verdikt dôveryhodného partnera pomocou `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) a spustí len sondu pre volajúcich `loopback` / `lan`. Volajúci `remote` dostane rovnaký tvar odozvy vytvorený z negenerujúcich sa zdrojov (trvalý stav, nastavenia, kontroly fs), označený príznakom `probed: false`.
 
-| Trasa                                                            | Pre vzdialených volajúcich bola sonda preskočená                  |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime sonda (`allowLocalRuntimeProbe`) a návrat CLI         |
-| `GET /api/headroom/status`                                       | `which headroom` a python `--version` sondy                       |
-| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew` |
-| `GET /api/tunnels/cloudflared` (GET-vyňaté z LOCAL_ONLY)         | `which cloudflared` PATH vyhľadávanie                             |
+| Trasa                                                            | Pre vzdialených volajúcich bola sonda preskočená                             |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime sonda (`allowLocalRuntimeProbe`) a návrat CLI                    |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Rosebud CLI objav katalógu; vzdialený volajúci dostane 403                   |
+| `POST /api/v1/images/generations`                                | Rosebud CLI generácia; vzdialený volajúci dostane 403 pred akoukoľvek prácou |
+| `GET /api/headroom/status`                                       | `which headroom` a python `--version` sondy                                  |
+| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`            |
+| `GET /api/tunnels/cloudflared` (GET-vyňaté z LOCAL_ONLY)         | `which cloudflared` PATH vyhľadávanie                                        |
 
 Nová trasa čítania, ktorá testuje hostiteľa, má rovnaký vzor alebo je klasifikovaná priamo LOCAL_ONLY.
 
@@ -206,34 +209,32 @@ Vetva s rozsahom manage v kroku 1 je jedinou autentifikovanou cestou, ktorá mô
 | `tests/unit/authz/routeGuard.test.ts`        | Jednotkové testy pomocných funkcií úrovní |
 | `tests/unit/authz/management-policy.test.ts` | Jednotkové testy pre evaluate()           |
 
-## Dokumentovanie bezpečnostných úrovní v OpenAPI
+## Dokumentácia bezpečnostných úrovní v OpenAPI
 
-Pri pridávaní novej trasy do `docs/openapi.yaml` použite zodpovedajúce
-rozšírenie dodávateľa, ak je trasa klasifikovaná v `routeGuard.ts`:
+Pri pridávaní novej trasy do `docs/openapi.yaml` použite zodpovedajúce rozšírenie dodávateľa, ak je trasa klasifikovaná podľa `routeGuard.ts`:
 
-| Klasifikácia v routeGuard.ts               | Anotácia YAML              | Vynucovanie                                            |
-| ------------------------------------------ | -------------------------- | ------------------------------------------------------ |
-| `LOCAL_ONLY_API_PREFIXES`                  | `x-loopback-only: true`    | Bezpodmienečne blokované pre požiadavky mimo loopbacku |
-| `ALWAYS_PROTECTED_API_PATHS`               | `x-always-protected: true` | Autentifikácia sa vyžaduje aj pri `requireLogin=false` |
-| Interná admin/debug trasa                  | `x-internal: true`         | Predvolene skrytá v /dashboard/api-endpoints           |
-| Žiadna (verejná/štandardná autentifikácia) | (anotácia nie je potrebná) | Štandardný prístup riadený pomocou `requireLogin`      |
+| klasifikácia routeGuard.ts             | anotácia YAML                 | Presadzovanie                                                           |
+| -------------------------------------- | ----------------------------- | ----------------------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`              | `x-loopback-only: true`       | Pokiaľ nie je udelená výnimka, uplatňuje sa úroveň lokality             |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS`        | žiadne na oslobodenú operáciu | Bezpečné metódy (GET/HEAD/OPTIONS) zostávajú na týchto cestách dostupné |
+| `ALWAYS_PROTECTED_API_PATHS`           | `x-always-protected: true`    | Vyžaduje sa autorizácia aj so `requireLogin=false`                      |
+| Vnútorná cesta admin/debug             | `x-internal: true`            | V predvolenom nastavení skryté z /dashboard/api-endpoints               |
+| Žiadne (verejné / štandardné overenie) | (nie je potrebná anotácia)    | Štandardný prístup `requireLogin` -controlled                           |
 
-### Overovanie
+### Validácia
 
-Konzistenciu medzi anotáciami YAML a `routeGuard.ts` vynucujú dva skripty:
+Dva skripty vynucujú konzistenciu medzi anotáciami YAML a `routeGuard.ts`:
 
-- `scripts/check/check-openapi-coverage.mjs` — zlyhá, ak je pokrytie < 99 %
-- `scripts/check/check-openapi-security-tiers.mjs` — zlyhá, ak sa anotácie
-  `x-loopback-only` alebo `x-always-protected` líšia od konštánt pri kompilácii
+- `scripts/check/check-openapi-coverage.mjs` — zlyhá, ak pokrytie < 99 %
+- `scripts/check/check-openapi-security-tiers.mjs` — zlyhá, ak sa anotácie `x-loopback-only` alebo `x-always-protected` líšia od konštánt v čase kompilácie
 
-Oba skripty sa spúšťajú v pre-commit hooku aj v CI.
+Oba skripty bežia v háku pred vykonaním a v CI.
 
-### Pravidlo pre falošne pozitívne výsledky
+### Falošne pozitívne pravidlo
 
-Ak je trasa anotovaná pomocou `x-always-protected` alebo `x-loopback-only`, ale NIE JE
-uvedená v konštante v `routeGuard.ts`, skript pokrytia zlyhá. Riešením je vždy zosúladiť
-YAML s tým, čo `routeGuard.ts` skutočne vynucuje — nie pridávať trasy do `routeGuard.ts`
-bez súčasnej implementácie logiky vynucovania.
+Cesta uvedená v `LOCAL_ONLY_API_GET_EXEMPTIONS` nesmie niesť `x-loopback-only` pri svojich operáciách s bezpečným spôsobom: runtime ich udržiava v dosahu zámerne (informačný panel obsluhovaný tunelom ich zisťuje), takže anotácia by bola prehnaná. Kontrolór presadzuje aj tento smer.
+
+Ak je `x-always-protected` alebo `x-loopback-only` anotovaný na ceste, ktorá je NOT v konštante `routeGuard.ts`, skript pokrytia zlyhá. Oprava je vždy zosúladiť YAML s tým, čo `routeGuard.ts` skutočne vynucuje — nepridávať trasy do `routeGuard.ts` bez implementácie logiky presadzovania.
 
 ---
 

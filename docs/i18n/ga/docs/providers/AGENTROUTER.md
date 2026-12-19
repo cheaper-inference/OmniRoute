@@ -119,24 +119,23 @@ haon soláthraí eile.
 
 ---
 
-## Sonraí na híomhá sreinge
+## Sonraí íomhá sreang
 
-Mar thagairt, seolann an droichead atá comhoiriúnach le cc an méid seo a leanas ar gach iarratas
-réamhtheachtach (féach `open-sse/services/claudeCodeCompatible.ts`):
+Le haghaidh tagartha, seolann an droichead cc-comhoiriúnach na nithe seo a leanas ar gach iarratas in aghaidh an tsrutha (féach `open-sse/services/claudeCodeCompatible.ts`):
 
-| Ceanntásc                                                | Luach                                                                                                                                     |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `Authorization`                                          | `Bearer <api-key>`                                                                                                                        |
-| `User-Agent`                                             | `claude-cli/2.1.280 (external, sdk-cli)`                                                                                                  |
-| `anthropic-version`                                      | `2023-06-01`                                                                                                                              |
-| `anthropic-beta`                                         | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                                                  |
-| Scorán béite redact-thinking in aghaidh an naisc         | Cuireann sé `redact-thinking-2026-02-12` leis i gcás seirbhísí réamhtheachtacha a éilíonn sruthanna smaointeoireachta folaithe go sonrach |
-| Scorán smaointeoireachta achoimrithe in aghaidh an naisc | Cuireann sé `display: "summarized"` le hiarratais smaointeoireachta CC Compatible nár shocraigh mód taispeána cheana                      |
-| `anthropic-dangerous-direct-browser-access`              | `true`                                                                                                                                    |
-| `x-app`                                                  | `cli`                                                                                                                                     |
-| `X-Stainless-*`                                          | Ceanntásca éagsúla Stainless SDK (teanga, leagan pacáiste, córas oibriúcháin, ailtireacht, etc.)                                          |
+| Ceanntásc                                       | Luach                                                                                                                                              |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Authorization`                                 | `Bearer <api-key>`                                                                                                                                 |
+| `User-Agent`                                    | `claude-cli/2.1.347 (external, sdk-cli)`                                                                                                           |
+| `anthropic-version`                             | `2023-06-01`                                                                                                                                       |
+| `anthropic-beta`                                | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                                                           |
+| Scoránaigh béite-smaoineamh in aghaidh an naisc | Cuirtear `redact-thinking-2026-02-12` leis le haghaidh sruthanna in aghaidh srutha a éilíonn go sonrach sruthanna smaointeoireachta athcheartaithe |
+| Per-nasc achoimre smaointeoireacht scoránaigh   | Cuireann `display: "summarized"` le CC Iarratais smaointeoireachta comhoiriúnacha nár shocraigh modh taispeána cheana féin                         |
+| `anthropic-dangerous-direct-browser-access`     | `true`                                                                                                                                             |
+| `x-app`                                         | `cli`                                                                                                                                              |
+| `X-Stainless-*`                                 | Ceanntásca éagsúla SDK dhosmálta (lang, leagan pacáiste, OS, áirse, etc.)                                                                          |
 
-Is é seo a ligeann d’iarratais dul tríd an WAF réamhtheachtach / liosta ceadaithe cliant.
+Is é seo a ligeann d'iarratais pas a fháil sa WAF in aghaidh an tsrutha / liosta bán cliant.
 
 ---
 

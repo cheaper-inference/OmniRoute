@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Compose Settings
 
-Prod compose (`docker-compose.prod.yml`) folosește `redis:8.6.2-alpine`. Adăuga:
+Prod compose (`docker-compose.prod.yml`) folosește `redis:8.8.5-alpine`. Adăuga:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -166,7 +166,7 @@ Valori cheie de urmărit:
 
 ### 6. Servere compatibile cu Redis
 
-Orice server folosit aici trebuie să ruleze scripturi Lua: limitatorul de rată este de un `EVAL`. Pe un server fără Lua, `checkRateLimit()` înregistrează `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` și contorizează per proces, astfel încât fiecare replică impune limita singură. Magazinul de afinitate de sesiune partajat cu opt-in (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) citește și actualizează, de asemenea, pinii cu `EVAL`; fara Lua inregistreaza `[SESSION_AFFINITY] Redis error; falling back to SQLite.` si fiecare replica isi pastreaza propriile pin. Celelalte sarcini de lucru folosesc comenzi simple (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, hashe-uri și seturi), iar backend-ul Redis al cache-ului semantic nu trimite comenzi `FT.*`.
+Orice server folosit aici trebuie să ruleze scripturi Lua: limitatorul de rată este de un `EVAL`. Pe un server fără Lua, `checkRateLimit()` înregistrează `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` și contorizează per proces, astfel încât fiecare replică impune limita singură. Magazinul de afinitate de sesiune partajat cu opt-in (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) citește și actualizează pinii cu `EVAL`; fara Lua inregistreaza `[SESSION_AFFINITY] Redis error; falling back to SQLite.` si fiecare replica isi pastreaza propriile pin. Celelalte sarcini de lucru folosesc comenzi simple (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, hashe-uri și seturi), iar backend-ul Redis al cache-ului semantic nu trimite comenzi `FT.*`.
 
 Testat cu OmniRoute 3.8.52: KiviDB 1.2.0 cu imaginea sa Lua (`kividb/kividb:v1.2.0-lua`). Limitatorul de rată (inclusiv un al doilea proces care partajează contoarele), memoria cache de autentificare, stocarea cotelor, întrerupătorul de circuit de încălzire, stocarea cache semantică și o solicitare `/v1/chat/completions` prin gestionarea chatului au trecut 18 din cele 19 verificări care trec pe Redis 8.10.3. Cel care diferă: `INCRBYFLOAT` stochează `0.1 + 0.2` ca `0.30000000000000004` unde Redis stochează `0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). Magazinul de cote le analizează pe ambele cu `parseFloat`, dar cele două numere diferă în ultimele cifre, așa că o comparație care se încadrează exact pe o limită de cotă poate ieși diferit. Magazinul de afinitate sesiune nu a făcut parte din acea rulare. ( [configurare](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [rezultate](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
 
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Cache de autentificare — Redis→SQLite fallback                             |
 | `src/lib/quota/redisQuotaStore.ts` | Client Redis separat pentru stocarea de cote opțională                     |
 | `src/lib/quota/storeFactory.ts`    | Comută între driverele de cotă `sqlite` și `redis`                         |
-| `docker-compose.prod.yml`          | Container Prod Redis (imagine `redis:8.6.2-alpine`)                        |
+| `docker-compose.prod.yml`          | Container Prod Redis (imagine `redis:8.8.5-alpine`)                        |
 | `.env.example`                     | Redis env vars documentație                                                |
 | `src/app/api/local/redis/`         | rute API pentru orchestrarea containerelor de dezvoltare                   |
 | `bin/cli/commands/redis.mjs`       | Comenzi CLI pentru orchestrarea containerelor de dezvoltare                |

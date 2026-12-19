@@ -123,9 +123,9 @@ Tinyere na: ngọngọ `system`, `messages[].content` niile, na `tools[].descrip
 
 Maka ndị ọzọ Anthropic relays nke na-anabata naanị okporo ụzọ "ezigbo koodu Claude ":
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` na ndabara
 - Njikọ nke ọ bụla "Kwado beta echiche redact" na-agbakwunye `redact-thinking-2026-02-12` mgbe CC dakọtara na mgbago elu chọrọ kpọmkwem iyi egwu echegharịrị
 - Njikọ nke ọ bụla "Kwado ngosipụta echiche nchịkọta" gbanwee `providerSpecificData.requestDefaults.summarizeThinking` wee gbakwunye `display: "summarized"` na CC Arịrịọ echiche dakọtara nke edobebeghị ụdị ngosi.
@@ -267,14 +267,16 @@ Endpoint MITM niile chọrọ nyocha ikike njikwa (`requireCliToolsAuth`). A na-
 
 | Na-agbanwe agbanwe  | Ọdabara                                       |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(Edobeghị; lee ndetu n'okpuru)_              |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
-Eji `open-sse/executors/base.ts::buildHeaders()` eri ya site na nchọcha ike.** Kpochapụ ndị a mgbe ndị na-eweta ha wepụtara ụdị CLI ọhụrụ** eriri — stale UA na-amalite ịjụ dị ka ndị ahịa emechiela.
+`open-sse/executors/base.ts::buildHeaders()` na-eri ya site na nchọgharị ike.** Kpochapụ ndị a mgbe ndị na-eweta ha wepụtara ụdị CLI ọhụrụ** eriri — stale UA na-amalite ịjụ dị ka ndị ahịa emechiela.
+
+Kiro na-ewulite njirimara ya na `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId a hash nke njirimara akaụntụ) wee tinye `KIRO_USER_AGENT` na `open-sse/executors/kiro.ts` naanị mgbe ọ na-akpọ ụdị Kiro IDE ọhụrụ karịa pin. Iji soro ụdị mkpọ-ala ụdị Kiro, tọọ `KIRO_IDE_VERSION` kama.
 
 ## Ihe Mgbanwe Ọnọdụ Ndakọrịta CLI (`.env.example` ngalaba 13)
 

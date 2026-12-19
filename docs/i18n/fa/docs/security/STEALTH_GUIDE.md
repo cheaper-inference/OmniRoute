@@ -71,7 +71,7 @@ OmniRoute با ارائه دهندگانی که لبه های آنها به طو
 
 ## Claude Code Stealth Bundle
 
-وقتی `cliCompatMode` روشن است، OmniRoute درخواستهای خروجی Claude را تغییر شکل میدهد تا از ترافیک `claude-cli` قابل تشخیص نباشند. سه ماژول با هم همکاری می کنند:
+وقتی `cliCompatMode` روشن است، OmniRoute درخواستهای Claude خروجی را تغییر شکل میدهد تا از ترافیک `claude-cli` قابل تشخیص نباشند. سه ماژول با هم همکاری می کنند:
 
 ### `claudeCodeFingerprint.ts`
 
@@ -117,9 +117,9 @@ aider, continue.dev, copilot, avante, codecompanion
 
 برای رلههای شخص ثالث Anthropic که فقط ترافیک «کد Claude واقعی» را میپذیرند:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` به صورت پیش فرض
 - کلید "Enable redact-thinking beta" در هر اتصال زمانی که یک CC Compatible به طور خاص به جریان های تفکر ویرایش شده نیاز دارد، `redact-thinking-2026-02-12` اضافه می کند.
 - کلید "فعال کردن نمایش تفکر خلاصه شده" در هر اتصال، `providerSpecificData.requestDefaults.summarizeThinking` را ذخیره می کند و `display: "summarized"` را به CC اضافه می کند درخواست های تفکر سازگار که قبلاً حالت نمایش را تنظیم نکرده اند
@@ -263,14 +263,16 @@ interface CliFingerprint {
 
 | متغیر               | پیش فرض                                       |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(تنظیم نشده؛ به یادداشت زیر مراجعه کنید)_    |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 توسط `open-sse/executors/base.ts::buildHeaders()` از طریق جستجوی پویا مصرف می شود.** هنگامی که ارائه دهندگان نسخه های جدید CLI را منتشر می کنند، این موارد را افزایش دهید** — کهنه رشته های UA شروع به رد شدن به عنوان مشتری های قدیمی می کنند.
+
+Kiro هویت خود را در `open-sse/shared/kiroIdentity.ts` میسازد (`KiroIDE-<version>-<machineId>`، machineId یک هش شناسه حساب) و `KIRO_USER_AGENT` را در `open-sse/executors/kiro.ts` فقط زمانی اعمال میکند که نسخه Kiro IDE جدیدتر از پین را نامگذاری کند. برای دنبال کردن یک برآمدگی کف نسخه Kiro ، به جای آن `KIRO_IDE_VERSION` را تنظیم کنید.
 
 ## کلیدهای تغییر حالت سازگاری CLI (بخش 13 فایل `.env.example`)
 

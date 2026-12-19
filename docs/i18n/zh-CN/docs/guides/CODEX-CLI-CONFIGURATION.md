@@ -458,7 +458,7 @@ codex debug models --bundled       # 以 JSON 格式列出内置模型目录
 
 ## 长时间运行的任务
 
-两个OmniRoute默认值可以悄悄破坏长达数小时的Codex CLI会话。 Codex CLI设置—都不是在OmniRoute端。从固定帐户和禁用空闲截止的上游代理迁移配置的用户经常会同时遇到这两种情况，并得出OmniRoute “无法维持长时间会话”的结论。
+两个OmniRoute默认值可以悄悄破坏长达数小时的Codex CLI会话。 Codex CLI设置—都不是在OmniRoute端。从固定帐户和禁用空闲截止的上游代理迁移配置的用户经常会同时遇到这两个问题，并得出OmniRoute “无法维持长时间会话”的结论。
 
 | 症状                                         | 可能的原因                               | 旋钮                     |
 | -------------------------------------------- | ---------------------------------------- | ------------------------ |
@@ -477,6 +477,8 @@ codex debug models --bundled       # 以 JSON 格式列出内置模型目录
 - 或PATCH设置与`sessionAffinityTtlMs`中**毫秒**（Zod范围`0`–`86_400_000`，即最长 24 小时）
 
 > 在#7274中从 Codex-only `codexSessionAffinityTtlMs`重命名。旧密钥仍被接受为只读别名；新配置应该使用`sessionAffinityTtlMs`。亲和力现在适用于**任何**一旦TTL高于`0`，则不仅Codex —会看到[`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) →会话关联性。
+
+> **Qoder和其他提供者。**该设置是全局性的，并且每个提供者都保留 PIN，因此`0`之上的TTL也会为一个会话保留一个Qoder帐户。 OmniRoute从会话标头（`x-session-id`、 `x-codex-session-id`、 `x-omniroute-session`、 `x-claude-code-session-id`）、正文（`metadata.session_id`、 `conversation_id`、 `session_id`、 `prompt_cache_key`）或第一条用户消息的哈希中获取会话密钥。使用`0` （默认）的TTL ，组合可以将每个回合发送到不同的Qoder帐户，并且移动到另一个帐户的回合会丢失第一个帐户的提示缓存。在PAT传输上， OmniRoute为每个请求启动一个新的`qodercli`进程，因此亲和力保留帐户，但不保留Qoder客户端会话。请参阅[《提供者指南》中的Qoder](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport) 。
 
 **当它保持在 0 时会破坏什么**
 

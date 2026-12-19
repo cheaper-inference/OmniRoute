@@ -487,11 +487,10 @@ Värava inventar ja eeskirjad: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `ci/toolchain.json`                      | CI tööriistaketi versioonid                                                                                              |
 | `quality/quality-baseline.json`          | Mitmemeetriline põrkmehhanismi baasjoon (katvus, hoiatused, dubleerimine jne)                                            |
 | `quality/*-baseline.json`                | Üksikute väravate külmutatud lähtejooned (keerukus, dubleerimine, faili suurus, tüübikontrolli lõigud, testtuvastus jne) |
-| `quality/*-allowlist.json`               | Väravate lubade loendid (sõltuvused, litsentsid, AI omistamine, unustatud õdede testid jne)                              |
+| `quality/*-allowlist.json`               | Väravate lubade loendid (sõltuvused, litsentsid, AI omistamine, unustatud-vendade testid jne)                            |
 | `quality/eslint-suppressions.json`       | `npm run lint` rakendas külmutatud ESLint -supressioonid                                                                 |
 | `quality/gate-manifest.json`             | Värava manifesti kontrollis `scripts/quality/gate-manifest.mjs`                                                          |
 | `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` karantiinivaru                                                                             |
-| `quality/skill-templates/`               | `scripts/quality/check-skill-contract.mjs` kontrollis kanoonilisi SKILL.md malle                                         |
 | `quality/release-acceptance.schema.json` | Väljalaske-vastuvõtmise tõendite skeem — vt [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                 |
 | `release/`                               | Muudatuste logi kooskõlastused ja wreq-js-i loomulik manifest, litsentside loend ja teatised                             |
 

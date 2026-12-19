@@ -20,6 +20,16 @@ Het standaard beleid voor meerdere providers staat maximaal drie providerpoginge
   - Een verzoek dat is vastgemaakt aan een verbinding (`x-omniroute-connection`) blijft hierop staan.
   - Een voorvoegsel-ID (`provider/model`) wordt nooit omgeleid naar een andere provider.
 
+## Hoe een kaal model-ID zijn provider kiest
+
+Een model-ID zonder `provider/` -voorvoegsel gaat naar de eigen leverancier van het model, waar OmniRoute dit kan zien. De regels leven in `resolveModelByProviderInference` (`open-sse/services/model.ts`), en ze noemen alleen Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic en Gemini. Geen enkele regel noemt een sponsoraanbieder; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` mislukt als dat wel het geval is.
+
+- Een id in de catalogus van OpenAI, zoals `gpt-5.5`, gaat naar OpenAI zelfs als je geen OpenAI verbinding hebt. De uitzondering is Codex. Als er een Codex -verbinding actief is, gaan de standaardmodellen van Codex CLI, zoals `gpt-5.5`, naar Codex zelfs als OpenAI ook verbonden is, en andere id's die beide catalogi delen, gaan naar Codex als OpenAI niet verbonden is.
+- Claude Code krijgt alleen kale `claude-*` ID's wanneer u de**Claude Code standaard** schakel op de Claude Code provider-pagina. Het is standaard uitgeschakeld.
+- De afgebroken id's van Claude Code, zoals `claude-sonnet-4-6`, komen ook overeen met de gestippelde vorm die andere catalogi gebruiken (`claude-sonnet-4.6`). Als één actieve aanbieder het gestippelde formulier aanbiedt, krijgt hij het verzoek. Als meerdere dat doen en Anthropic er één van is, krijgt Anthropic het. Anders is de id dubbelzinnig en heeft deze een voorvoegsel nodig.
+- Als er geen regel van toepassing is, dient de eerste actieve aanbieder in de catalogusvolgorde de id: de volgorde van de ingebouwde modelcatalogus van OmniRoute, en vervolgens de providers waarvan de gesynchroniseerde modellijst de id heeft. De andere actieve providers die het bedienen, worden failoverdoelen (zie hierboven). Omdat er meerdere kandidaten zijn en er geen enkele actief is, mislukt het verzoek als dubbelzinnig.
+- Een `provider/model` voorvoegsel wint altijd.
+
 Circuitstatussen zijn `closed`, `open` en `half_open`. Een cooldown plant een begrensde sonde; een succesvolle sonde sluit het circuit en een mislukte sonde heropent het.
 
 De failover van de provider wordt binnen de gateway uitgevoerd. Zie [Wanneer OmniRoute zelf onbereikbaar is](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) voor clientgedrag tijdens een gatewaystoring.

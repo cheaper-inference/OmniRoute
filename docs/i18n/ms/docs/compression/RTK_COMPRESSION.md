@@ -414,61 +414,71 @@ node --import tsx/esm --test \
 
 ---
 
-## Tahap Keamatan (v3.8.16+)
+## Tahap Intensiti (v3.8.16 +)
 
-RTK menyokong **3 tahap keamatan** yang mengimbangi antara **keagresifan mampatan** dan **keselamatan**. Tahap ditetapkan melalui `config.intensity` dalam konfigurasi enjin.
+RTK menyokong** 3 tahap keamatan** yang trade off antara** keagresifan mampatan** dan** keselamatan** . Tahap ditetapkan melalui `config.intensity` dalam konfigurasi enjin.
 
 ### 3 Tahap
 
-| Tahap              | Ambang pemenggalan       | Penjimatan token | Risiko        | Terbaik untuk                       |
-| ------------------ | ------------------------ | ---------------- | ------------- | ----------------------------------- |
-| `minimal`          | 24 baris setiap bahagian | ~20-40%          | Sangat rendah | Pengeluaran dengan konteks kritikal |
-| `standard` (lalai) | 24 baris setiap bahagian | ~50-70%          | Rendah        | Sesi pengekodan harian              |
-| `aggressive`       | 16 baris setiap bahagian | ~70-90%          | Sederhana     | Sesi panjang, penjimatan maksimum   |
+| Tahap              | Belanjawan talian (`maxLinesPerResult` x) | Kepala / ekor disimpan | Simpanan token | risiko        | Terbaik untuk                       |
+| ------------------ | ----------------------------------------- | ---------------------- | -------------- | ------------- | ----------------------------------- |
+| `minimal`          | x1.5 (180 baris pada lalai 120)           | 24 / 24                | ~20-40%        | Sangat rendah | Pengeluaran dengan konteks kritikal |
+| `standard` (lalai) | x1 (120 baris)                            | 24 / 24                | ~50-70%        | rendah        | Sesi pengekodan harian              |
+| `aggressive`       | x0.5 (60 baris)                           | 16 / 16                | ~70-90%        | Sederhana     | Sesi panjang, penjimatan maksimum   |
 
-### Di Mana Pemenggalan Berlaku
+Intensiti hanya skala** bajet line/char** . Ia bukan suis keselamatan: setiap peringkat penapis berjalan pada setiap peringkat, jadi `minimal` masih menjatuhkan baris padanan `dropPatterns` penapis dan masih menggunakan `includePatterns`.
 
-Ambang pemenggalan mempengaruhi `lineFilter.ts`:
+### Di mana Pemangkasan Berlaku
+
+Belanjawan dikira dalam `open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`), diskalakan ke `maxLinesPerResult` / `maxCharsPerResult` di tapak panggilan (`index.ts:369-374`), dan dikuatkuasakan oleh `smartTruncate()` (`engines/rtk/smartTruncate.ts`):
 
 ```ts
-// Daripada open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-Kedua-dua **kepala** dan **ekor** setiap bahagian dikekalkan; kandungan di tengah dibuang apabila pemenggalan berlaku.
+Kedua-dua** kepala** dan** ekor** setiap bahagian dipelihara; kandungan tengah digugurkan apabila pemangkasan bermula. Garis keterukan dan baris yang sepadan dengan `preserve.*Patterns` penapis disimpan di luar kepingan tersebut dan penanda `[rtk:truncated N lines]` dikira semula selepas pas char, jadi nombor dalam teks sentiasa sepadan dengan apa yang tiada.
 
-### Apa yang Kekal vs. Apa yang Dibuang
+### Apa yang Kekal berbanding Apa yang Dapat Dipotong
 
-| Kandungan                   | minimal         | standard        | aggressive      |
-| --------------------------- | --------------- | --------------- | --------------- |
-| Ralat / jejak tindanan      | ✅ dikekalkan   | ✅ dikekalkan   | ✅ dikekalkan   |
-| Kegagalan ujian             | ✅ dikekalkan   | ✅ dikekalkan   | ✅ dikekalkan   |
-| Ralat binaan                | ✅ dikekalkan   | ✅ dikekalkan   | ✅ dikekalkan   |
-| Ujian lulus (verbose)       | ✅ dikekalkan   | 🟡 diringkaskan | 🟡 diringkaskan |
-| Output rutin (log maklumat) | 🟡 diringkaskan | 🟡 diringkaskan | ❌ dibuang      |
-| Bar kemajuan                | 🟡 diringkaskan | ❌ dibuang      | ❌ dibuang      |
-| Sepanduk / seni ASCII       | 🟡 diringkaskan | ❌ dibuang      | ❌ dibuang      |
+| kandungan                   | minima        | standard      | agresif       |
+| --------------------------- | ------------- | ------------- | ------------- |
+| Ralat / jejak tindanan      | ✅ dipelihara | ✅ dipelihara | ✅ dipelihara |
+| Kegagalan ujian             | ✅ dipelihara | ✅ dipelihara | ✅ dipelihara |
+| Ralat binaan                | ✅ dipelihara | ✅ dipelihara | ✅ dipelihara |
+| Lulus ujian (verbose)       | ✅ dipelihara | 🟡 rebah      | 🟡 rebah      |
+| Output rutin (log maklumat) | 🟡 rebah      | 🟡 rebah      | ❌ jatuh      |
+| Bar kemajuan                | 🟡 rebah      | ❌ jatuh      | ❌ jatuh      |
+| Sepanduk / seni ASCII       | 🟡 rebah      | ❌ jatuh      | ❌ jatuh      |
 
-### Memilih Keamatan yang Betul
+### Jaminan peringkat talian
+
+- **Garis hasil bertahan.** Garis status keluar (`exit code 0` / `exit code 1`), token status huruf besar seperti skrip yang dicetak pada cek yang berlalu, dan penanda `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` saluran paip sendiri dikecualikan daripada `dropPatterns`, sentiasa disimpan oleh `includePatterns` dan tidak pernah runtuh (`severityVocabulary.ts:isOutcomeLine`, dipanggil dari `lineFilter.ts`). Baris per-test verbose (baris per-test yang berakhir dengan `ok`, atau baris `PASS` yang menamakan fail ujian) masih boleh digugurkan: untuk itulah senarai jest/cargo include.
+- **Penapis hanya boleh memadamkan baris apabila arahannya disahkan.** Pemilihan penapis juga kembali kepada `match.patterns` penapis itu sendiri, dan satu kandungan yang dipukul ialah keyakinan `0.25`. Oleh itu, peringkat pemadaman baris (`includePatterns` / `dropPatterns` / `collapsePatterns`) memerlukan keyakinan pengesan `>= 0.5` atau corak `commands` penapis sendiri yang sepadan dengan arahan yang dikesan (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`). Pada bukti yang lebih lemah penapis masih menyumbang corak preserve/priority, ia tidak boleh memadamkan apa-apa.
+- **Keputusan berbilang fail dihapuskan setiap fail.** Hasil alat yang menggabungkan beberapa fail (`--- path ---`, `=== path ===`, `<file path=...>`) dibahagikan kepada segmen dan setiap satu menyimpan pengepalanya sendiri serta sepotong kandungannya sendiri, masing-masing dengan kiraan jatuhnya sendiri (`smartTruncate.ts:splitFileSegments`). Kurang daripada dua pengepala bermakna tiada perpecahan, jadi bacaan satu fail tidak akan dibentuk semula.
+- **Bacaan bukan cangkerang tidak dihadkan pada satu pukulan pengesan kandungan.** Untuk alat gaya `read`/`glob`/`grep` klasifikasi memerlukan dua corak kandungan sejajar sebelum topi line/char generik digunakan (`index.ts:isDocumentLikeRead`).
+
+### Memilih Intensiti yang Tepat
 
 ```
-                  Adakah kehilangan konteks membawa bencana?
+                  Is losing context catastrophic?
                   │
       ┌───────────┼───────────┐
       │           │           │
-     YA        TIDAK      TIDAK PASTI
+    YES          NO          NOT SURE
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │     Seberapa kritikal  Cuba `standard` dahulu
-      │     throughput?        (berfungsi untuk 80%
-      │           │            kes)
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
       │      ┌────┴────┐
       │      │         │
-      │    RENDAH    TINGGI
+      │     LOW       HIGH
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -476,9 +486,9 @@ Kedua-dua **kepala** dan **ekor** setiap bahagian dikekalkan; kandungan di tenga
       └──────┴─────────┘
 ```
 
-### Mengkonfigurasi Keamatan
+### Mengkonfigurasi Intensiti
 
-**Setiap kombo** (dalam konfigurasi kombo):
+**Per-combo** (dalam konfigurasi kombo):
 
 ```json
 {
@@ -491,11 +501,9 @@ Kedua-dua **kepala** dan **ekor** setiap bahagian dikekalkan; kandungan di tenga
 }
 ```
 
-**Secara pengaturcaraan**:
+**Secara pemrograman** :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) ialah
-`CompressionEngine` dan tidak mempunyai kaedah `updateConfig`. Kemas kini konfigurasi
-enjin melalui pembantu registry sebaliknya:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) ialah `CompressionEngine` dan tidak mempunyai kaedah `updateConfig`. Kemas kini konfigurasi enjin melalui pembantu pendaftaran sebaliknya:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -503,9 +511,9 @@ import { updateEngineConfig } from "@omniroute/open-sse/services/compression/eng
 updateEngineConfig("rtk", { intensity: "aggressive" });
 ```
 
-### Mengesahkan Kesannya
+### Mengesahkan Kesan
 
-Gunakan **Verify Gate** (lihat di bawah) untuk mengesahkan penapis anda selamat pada tahap keamatan pilihan anda:
+Gunakan** Sahkan Pintu** (lihat di bawah) untuk mengesahkan penapis anda selamat pada intensiti pilihan anda:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -518,63 +526,63 @@ if (!result.passed) {
 
 ---
 
-## Pembangunan Penapis Tersuai (v3.8.16+)
+## Pembangunan Penapis Tersuai (v3.8.16 +)
 
-Direktori `engines/rtk/filters/` mengandungi **49+ fail JSON penapis terbina dalam**. Anda boleh menambah penapis anda sendiri untuk memampatkan output daripada alat tersuai yang tidak diliputi oleh penapis lalai.
+Direktori `engines/rtk/filters/` mengandungi** 49 + penapis terbina dalam fail JSON** . Anda boleh menambah sendiri untuk memampatkan output daripada alatan tersuai yang tidak dilindungi oleh lalai.
 
 ### Skema Penapis (Zod)
 
 ```ts
 {
-  "id": "string",                      // Wajib. Pengecam penapis (kebab-case, cth., "python-traceback")
-  "label": "string",                   // Wajib. Nama penapis yang boleh dibaca oleh manusia
-  "description": "string",             // Pilihan (lalai: ""). Penerangan ringkas tentang fungsi penapis
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // Pilihan (0-100, lalai: 50). Turutan pelaksanaan (lebih tinggi = dahulu)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // Nama perintah untuk dipadankan (cth., "python", "pytest")
-    "patterns": ["string"],            // Corak regex untuk memadankan output
-    "outputTypes": ["string"]          // Kelas output yang dikesan (cth., "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // Pilihan (lalai: false). Buang kod warna ANSI
-    "replace": [                       // Peraturan cari dan ganti (lalai: [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // Hentikan pemprosesan awal apabila corak sepadan (lalai: [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // Langkau jika corak ini sepadan
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // Baris untuk dikekalkan (corak regex, lalai: [])
-    "dropPatterns": ["string"],        // Baris untuk dibuang (corak regex, lalai: [])
-    "collapsePatterns": ["string"],    // Baris untuk diringkaskan kepada satu kejadian (lalai: [])
-    "deduplicate": boolean,            // Pilihan (lalai: false). Buang baris pendua
-    "truncateLineAt": number,          // Pilihan (lalai: 0). Pangkas baris kepada bilangan aksara maksimum
-    "maxLines": number,                // Pilihan (lalai: 0). Had mutlak bagi jumlah baris
-    "headLines": number,               // Pilihan (lalai: 20). Kekalkan N baris pertama output yang sepadan
-    "tailLines": number,               // Pilihan (lalai: 20). Kekalkan N baris terakhir output yang sepadan
-    "onEmpty": "string",               // Pilihan (lalai: ""). Mesej sandaran jika semua baris ditapis
-    "filterStderr": boolean            // Pilihan (lalai: false). Turut tapis output stderr
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // Corak yang mesti sentiasa dikekalkan (lalai: [])
-    "summaryPatterns": ["string"]      // Corak untuk baris ringkasan akhir (lalai: [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // Ujian sebaris untuk pengesahan (lalai: [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // Wajib. Nama ujian
-      "input": "sample output",        // Wajib. Teks input sampel
-      "expected": "expected output",   // Wajib. Output termampat yang dijangkakan
-      "command": "optional command"    // Pilihan. Konteks perintah
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### Contoh: Penapis Jejak Balik Python
+### Contoh: Penapis Traceback Python
 
 ```json
 {
@@ -622,69 +630,69 @@ Direktori `engines/rtk/filters/` mengandungi **49+ fail JSON penapis terbina dal
 Letakkan fail di lokasi yang dikenali:
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # Peringkat pengguna
-<project>/.rtk/filters/my-filter.json      # Peringkat projek
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-Penapis dimuatkan secara automatik semasa permulaan melalui `loadRtkFilters()` dalam `open-sse/services/compression/engines/rtk/filterLoader.ts`. Pemuat menemukan penapis daripada:
+Penapis dimuatkan secara automatik pada permulaan melalui `loadRtkFilters()` dalam `open-sse/services/compression/engines/rtk/filterLoader.ts`. Pemuat menemui penapis daripada:
 
 - Katalog terbina dalam: `open-sse/services/compression/engines/rtk/filters/`
 - Direktori pengguna: `~/.omniroute/rtk/filters/`
 - Direktori projek: `<project>/.rtk/filters/`
 
-Untuk memuatkan penapis secara pengaturcaraan:
+Untuk memuatkan penapis secara pemrograman:
 
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// Pilihan: customFiltersEnabled (muatkan penapis pengguna/projek, diaktifkan secara lalai),
+// Options: customFiltersEnabled (load user/project filters, default on),
 // trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
 ### Pengesahan
 
-Penapis disahkan terhadap skema Zod semasa dimuatkan. Penapis dengan struktur yang tidak sah akan gagal dimuatkan dan ralat akan direkodkan:
+Penapis disahkan terhadap skema Zod semasa dimuatkan. Penapis dengan struktur buruk akan gagal memuatkan dan log ralat:
 
 ```
-RTK_FILTER_LOADER: penapis "my-filter" gagal pengesahan:
-  - rules.replace.0.pattern: Regex tidak sah
-  - match.commands: tidak boleh kosong
+RTK_FILTER_LOADER: filter "my-filter" failed validation:
+  - rules.replace.0.pattern: Invalid regex
+  - match.commands: must not be empty
 ```
 
-Untuk mengesahkan semua penapis yang dipasang, panggil `runRtkFilterTests()` yang dieksport daripada `open-sse/services/compression/engines/rtk/verify.ts`.
+Untuk mengesahkan semua penapis yang dipasang, hubungi `runRtkFilterTests()` yang dieksport daripada `open-sse/services/compression/engines/rtk/verify.ts`.
 
 ### Amalan Terbaik
 
-1. **Sentiasa sertakan `tests[]`** — ia membuktikan penapis anda berfungsi dan mencegah regresi
-2. **Gunakan `matchOutput` untuk pintasan** — jika satu baris sudah memadai untuk menyampaikan maksud, gantikan keseluruhan blok
-3. **Utamakan `keep` berbanding `strip`** — peraturan eksplisit "sentiasa kekalkan" lebih selamat daripada "sentiasa alih keluar"
-4. **Uji pada ketiga-tiga tahap keamatan** — `minimal` sepatutnya tidak melakukan apa-apa, manakala `aggressive` masih perlu mengekalkan ralat
-5. **Gunakan medan `unless`** — lindungi pintasan dengan syarat "jangan cetuskan jika X hadir"
+1. **Sentiasa sertakan `tests[]`** — mereka membuktikan penapis anda berfungsi dan menghalang regresi
+2. **Gunakan `matchOutput` untuk litar pintas** — jika satu baris bercerita, gantikan keseluruhan blok
+3. **Lebih suka `keep` daripada `strip`** peraturan "sentiasa pelihara" eksplisit — adalah lebih selamat daripada "sentiasa alih keluar"
+4. **Uji pada semua 3 tahap keamatan** — `minimal` hanya meluaskan belanjawan talian, jadi penapis yang memadam terlalu banyak sama-sama kelihatan di sana; `aggressive` masih harus mengekalkan ralat
+5. **Gunakan medan `unless`** litar pintas pengawal — dengan "jangan cetuskan jika X ada"
 
 ---
 
-## Pemulihan Output Mentah & Get Pengesahan
+## Pemulihan Output Mentah & Sahkan Gerbang
 
-Apabila RTK memampatkan output secara agresif, anda boleh **memulihkan teks asal** untuk penyahpepijatan, audit atau main semula.
+Apabila RTK memampatkan output secara agresif, anda boleh** memulihkan teks asal** untuk penyahpepijatan, audit atau main semula.
 
 ### Cara Pemulihan Output Mentah Berfungsi
 
 ```
-Output asal (10K token)
+Original output (10K tokens)
         │
         ▼
-Pemampatan RTK (dengan rawOutput.enabled=true)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ Output termampat (2K token)  ──▶ kepada LLM
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ Output asal (10K token)      ──▶ disimpan dalam DB
-                                                  (dipautkan melalui request_id)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### Mendayakan Penyimpanan Output Mentah
+### Mendayakan Storan Output Mentah
 
-**Bagi setiap permintaan** (dalam konfigurasi kombo):
+**Per-permintaan** (dalam konfigurasi kombo):
 
 ```json
 {
@@ -693,41 +701,40 @@ Pemampatan RTK (dengan rawOutput.enabled=true)
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // had 1MB
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**Lalai**: `rawOutput.enabled: false` (menjimatkan ruang penyimpanan).
+**Lalai** : `rawOutput.enabled: false` (menjimatkan storan).
 
 ### Kos Penyimpanan
 
-| Bagi setiap permintaan      | Had 1MB       | Had 10MB       |
-| --------------------------- | ------------- | -------------- |
-| Purata output termampat     | ~5KB          | ~5KB           |
-| Output mentah yang disimpan | ~50-500KB     | ~500KB-5MB     |
-| Dengan 1000 permintaan/hari | 50-500MB/hari | 500MB-5GB/hari |
+| Per-permintaan           | Had 1MB      | Had 10MB      |
+| ------------------------ | ------------ | ------------- |
+| Purata output termampat  | ~ 5KB        | ~ 5KB         |
+| Output mentah disimpan   | ~ 50-500KB   | ~ 500KB-5MB   |
+| Dengan 1000 requests/day | 50-500MB/day | 500MB-5GB/day |
 
-> **Saranan**: Dayakan output mentah hanya untuk **sesi penyahpepijatan** atau **pengauditan bersampel**, bukan secara berterusan.
+> **Syor** : Hanya dayakan output mentah untuk** sesi penyahpepijatan** atau** pengauditan sampel** , bukan sentiasa hidup.
 
-### Memulihkan Output Asal
+### Memulihkan Asal
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // pointerId daripada statistik pemampatan
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
   console.log("Original output:", raw);
 }
 ```
 
-`pointerId` dikembalikan dalam `CompressionStats.rtkRawOutputPointers[]` selepas pemampatan.
-Lihat `open-sse/services/compression/engines/rtk/rawOutput.ts:102` untuk tandatangan fungsi.
+`pointerId` dikembalikan dalam `CompressionStats.rtkRawOutputPointers[]` selepas pemampatan. Lihat `open-sse/services/compression/engines/rtk/rawOutput.ts:102` untuk tandatangan fungsi.
 
-### Get Pengesahan
+### Gerbang Pengesahan
 
-**Pengesahan Penapis RTK** (`open-sse/services/compression/engines/rtk/verify.ts`) mengesahkan semua penapis berdasarkan `tests[]` masing-masing dan memastikan tingkah laku adalah betul pada kesemua 3 tahap keamatan.
+The** Pengesahan Penapis RTK** (`open-sse/services/compression/engines/rtk/verify.ts`) mengesahkan semua penapis terhadap `tests[]` mereka dan memastikan tingkah laku adalah betul pada semua 3 tahap keamatan.
 
 **Panggil `runRtkFilterTests()`** untuk menjalankan pengesahan:
 
@@ -749,26 +756,26 @@ if (!result.passed) {
 }
 ```
 
-**Perkara yang disahkan**:
+**Apa yang ia sahkan** :
 
-1. Setiap penapis dimuatkan dan lulus pengesahan skema
-2. Setiap entri `tests[]` menghasilkan output yang dijangkakan
-3. Keamatan `minimal` tidak melakukan apa-apa (mengekalkan yang asal, hanya menggunakan penapis struktur)
-4. Keamatan `aggressive` mengekalkan ralat, kegagalan ujian dan surihan tindanan
+1. Setiap penapis memuatkan dan melepasi pengesahan skema
+2. Setiap kemasukan `tests[]` menghasilkan output yang dijangkakan
+3. keamatan `minimal` meluaskan belanjawan talian (x1.5) tetapi masih menggunakan setiap peringkat penapis
+4. keamatan `aggressive` mengekalkan ralat, kegagalan ujian dan surih tindanan
 5. Output termampat tidak pernah lebih besar daripada input asal
 
-- Sumber: `open-sse/services/compression/engines/rtk/` (63 fail, ~70KB)
+- Sumber: `open-sse/services/compression/engines/rtk/` (modul enjin tambah `filters/`)
 
-- **Sebelum menggabungkan perubahan penapis** — sentiasa pastikan ujian lulus
-- **Selepas menaik taraf enjin RTK** — skema mungkin telah berubah
-- **Secara berkala dalam pemantauan** — melindungi daripada penyimpangan dalam lekapan ujian
-- **Apabila menambahkan keluarga alat/perintah baharu** — membuktikan penapis baharu berfungsi
+- **Sebelum menggabungkan pertukaran penapis** — sentiasa memastikan ujian lulus
+- **Selepas menaik taraf enjin RTK** Skema — mungkin telah berubah
+- **Secara berkala dalam pemantauan** — melindungi daripada hanyut dalam lekapan ujian
+- **Apabila menambah keluarga tool/command baru** — membuktikan penapis baharu berfungsi
 
 ---
 
 ## Lihat Juga
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Gambaran keseluruhan saluran pemprosesan pemampatan
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Daftar enjin dan enjin terbina dalam
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Enjin tersuai, pek bahasa, saluran pemprosesan bertindan
-- Sumber: `open-sse/services/compression/engines/rtk/` (63 fail, ~70KB)
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Gambaran keseluruhan saluran paip mampatan penuh
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Pendaftaran enjin dan enjin terbina dalam
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Enjin tersuai, pek bahasa, saluran paip bertindan
+- Sumber: `open-sse/services/compression/engines/rtk/` (modul enjin tambah `filters/`)

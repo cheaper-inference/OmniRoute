@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## 靜態資料加密
+## 靜態加密
 
-敏感欄位（API 金鑰、OAuth 權杖、連線字串）使用 **AES-256-GCM** 進行靜態資料加密。
+敏感欄位（API金鑰、 OAuth令牌、連接字串）使用靜態加密**AES-256-GCM** 。
 
-### 運作方式
+### 它是如何運作的
 
 ```ts
-// src/lib/db/encryption.ts（簡化版）
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### 使用位置
+### 使用地點
 
-- `provider_connections.api_key`——在應用程式層級加密
-- `provider_connections.access_token`、`refresh_token`、`id_token`——在應用程式層級加密
-- `namespace = "secrets"` 的 `key_value` 項目——在應用程式層級加密
-- `proxy_registry.auth`——若存在，則在應用程式層級加密
+- `provider_connections.api_key` —在應用程式層級加密
+- `provider_connections.access_token`, `refresh_token`, `id_token` —在應用程式層級加密
+- `key_value`條目與`namespace = "secrets"` —在應用程式層級加密
+- `proxy_registry.password` —在應用程式層級加密
+- `webhooks.secret` —在應用程式層級加密（Webhook 簽章所使用的金鑰）
+
+代理密碼和 webhook 機密在使用`STORAGE_ENCRYPTION_KEY`集儲存時會被加密。在設定密鑰之前保存的行在啟動時不會被重寫：它們將保持純文字狀態，直到再次編輯和保存為止，並且同時繼續工作。若要加密舊行，請在儀表板中開啟代理程式或 Webhook 並再次儲存。
 
 ### 加密金鑰
 
-加密金鑰由**通關密語**（透過 `STORAGE_ENCRYPTION_KEY` 環境變數設定）和**鹽值**（儲存在資料庫中）衍生而來。解密資料時，兩者缺一不可。
+加密金鑰源自**密碼短語**（透過`STORAGE_ENCRYPTION_KEY` env var 設定）和**鹽**（儲存在DB中）。兩者都需要解密資料。
 
 ```bash
-# 產生安全的通關密語
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# 在 .env 中設定
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **重要**：遺失加密金鑰即表示無法再存取所有加密資料。**請將金鑰與資料庫分開備份**。
+> **批判的**：遺失加密金鑰意味著無法存取所有加密資料。**與資料庫分開備份金鑰**。
 
-### 未加密的內容
+### NOT加密了什麼
 
-基於效能考量，以下內容會以純文字儲存：
+出於效能原因，以下內容以明文形式儲存：
 
 - 提供者顯示名稱
-- 模型定義（已是公開資訊）
+- 模型定義（已公開）
 - 路由規則
-- 使用量記錄（不含個人識別資訊）
+- 使用記錄（無PII）
 
 ---
 

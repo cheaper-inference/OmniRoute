@@ -51,7 +51,7 @@ Yuqoridagi ro'yxatlar singari, u faqat reklamani o'zgartiradi:
 
 ## Yalang'och katalog (`leanCatalog`)
 
-Sintetik variantlarga (#9418, #13562) toʻla uzun `/v1/models` roʻyxatida boʻgʻilib qolgan mijozlar uchun uchinchi boolean, sukut boʻyicha `false`. Bitta kalit faqat ochiq ro'yxatga qo'llaniladi:
+Sintetik variantlarga (#9418, #13562) toʻla uzun `/v1/models` roʻyxatida boʻgʻilib qolgan mijozlar uchun sukut boʻyicha `false` boʻlgan mantiqiy parametr. Bitta o'zgartirish faqat ochiq ro'yxatga qo'llaniladi:
 
 - `hideAutoCombos` — o'rnatilgan `auto/*` kombinatsiyalari reklama qilinmaydi;
 - `hideNoThinkVariants` — `no-think/*` oynalari reklama qilinmaydi;
@@ -60,4 +60,12 @@ Sintetik variantlarga (#9418, #13562) toʻla uzun `/v1/models` roʻyxatida boʻg
 
 O'zingizning kombinatsiyalaringiz ro'yxatda qoladi. Uni yoqing** Sozlamalar → Routing → Modellar API ro'yxati** , yoki `PATCH /api/settings {"leanCatalog": true}` bilan.
 
-Bu sahifadagi boshqa roʻyxatlar singari u faqat reklamani oʻzgartiradi: har bir yashirin identifikator aniq yuborilganda yoʻnalishni davom ettiradi va asboblar paneli katalogi (`GET /api/models/catalog`) toraymaydi.
+Bu sahifadagi boshqa roʻyxatlar singari, u faqat reklamani oʻzgartiradi: har bir yashirin identifikator aniq yuborilganda yoʻnalishni davom ettiradi va asboblar paneli katalogi (`GET /api/models/catalog`) toraymaydi.
+
+## Model nomlaridagi provayder (`catalogProviderInName`)
+
+Faqat modelning `name` ko'rsatadigan va shu sababli qator qaysi provayderga (#20369, #4516) yo'nalishini ayta olmaydigan mijozlar uchun boolean, sukut bo'yicha `false`. `true` bo'lsa, ommaviy ro'yxatdagi har bir provayder qatori `name` ` · <Provider>` bilan tugaydi, masalan `Claude Haiku 5.5 · OpenRouter`. Bu yorliqni yoqish uchun `MODEL_CATALOG_INCLUDE_NAMES` bayrog‘i kerak, bu standart hisoblanadi. Bu bayroq o'chirilganda, ro'yxat har bir qatordan `name` olib tashlaydi, shuning uchun `catalogProviderInName` rost bo'lsa ham qo'shimcha ko'rinmaydi.
+
+Uni yoqing** Sozlamalar → Routing → Modellar API ro'yxati** , yoki `PATCH /api/settings {"catalogProviderInName": true}` bilan.
+
+Sozlama IDs modeli, marshrutlash va katalog filtrlarini saqlab qolgan holda ekran nomlarini o'zgartiradi. Bu `leanCatalog` dan mustaqil ravishda yoqilishi mumkin.

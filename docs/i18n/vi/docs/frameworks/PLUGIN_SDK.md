@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Kết quả hook là một bản vá có phạm vi cố định. `stream` luôn giữ giá trị mà yêu cầu được chấp nhận, do đó, hook không thể chuyển đổi cuộc gọi giữa phát trực tuyến và không phát trực tuyến. Một hook thay đổi `model` được kiểm tra lại theo quy tắc mô hình của khóa API : một mô hình mà khóa có thể sử dụng sẽ được áp dụng và một mô hình mà khóa có thể không sử dụng sẽ chặn yêu cầu có nhãn 403 `plugin_block` (dòng nhật ký `plugin_body_patch_denied` ghi lại nó). Yêu cầu không có khóa API hoặc khóa không có quy tắc mẫu sẽ không bị hạn chế. Các trường tin nhắn và mẫu vẫn có thể được thay đổi.
+
 ### `addMetadata(metadata): PluginResult`
 
 Đính kèm siêu dữ liệu vào ngữ cảnh yêu cầu.
@@ -166,12 +168,12 @@ Việc bật cờ sẽ ngắt các plugin đọc tệp bên ngoài thư mục ri
 
 ## Lược đồ cấu hình
 
-Định nghĩa các thiết lập có thể cấu hình trong `configSchema`:
+Xác định cài đặt có thể định cấu hình trong `configSchema`:
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Khóa API bên ngoài" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -179,11 +181,15 @@ Việc bật cờ sẽ ngắt các plugin đọc tệp bên ngoài thư mục ri
 }
 ```
 
-Các kiểu trường: `string`, `number`, `boolean`, `select`
+Các loại trường: `string`, `number`, `boolean`, `select`
 
-Các tùy chọn trường: `default`, `min`, `max`, `enum`, `description`
+Tùy chọn trường: `default`, `min`, `max`, `enum`, `description`
 
-Các giá trị cấu hình được lưu trữ trong cơ sở dữ liệu và có thể truy cập thông qua trang cấu hình của bảng điều khiển.
+Các giá trị cấu hình được duy trì trong cơ sở dữ liệu và có thể truy cập được thông qua trang cấu hình bảng điều khiển.
+
+Một plugin cài đặt trên đĩa sẽ nhận được cấu hình riêng của nó dưới dạng `ctx.config` trên mỗi hook: `configSchema` mặc định được ghi đè bởi các giá trị đã lưu, đọc tại thời điểm gọi. `onResponse` được gọi là `(ctx, response)` và `onError` gọi là `(ctx, error)`, với `error` được rút gọn thành `{ name, message }`; cả hai giá trị cũng có sẵn dưới dạng `ctx.response` và `ctx.error`.
+
+Những gì `onRequest` ghi vào `ctx.metadata`, dù được trả về hay không, đều hiển thị với `onResponse` và `onError` của cùng một yêu cầu khách hàng, bao gồm cả nỗ lực chuyển đổi dự phòng bỏ qua `onRequest`. Sự kiện hoàn thành luồng không mang siêu dữ liệu: tương quan với nó bằng `requestId`.
 
 ## Các sự kiện tích hợp sẵn
 

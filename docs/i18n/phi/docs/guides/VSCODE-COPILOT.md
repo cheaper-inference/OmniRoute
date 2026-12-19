@@ -12,7 +12,7 @@
 | **I-install (Buksan ang VSX)** | [Ang bukas na VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — ay nangangailangan ng katugmang tagapagbigay ng modelo ng wika at chat APIs |
 | **Pinagmulan / isyu**          | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                                        |
 | **Nangangailangan**            | VS Code 1.104 + (1.122 + para gamitin ito nang walang GitHub sign-in o Copilot plan)                                                                      |
-| **Kasalukuyang release**       | OmniCopilot v1.5.3 sa parehong mga tindahan (inilabas noong 2026-11-29)                                                                                   |
+| **Kasalukuyang release**       | OmniCopilot v1.5.5 sa parehong mga tindahan (inilabas noong 2026-12-13)                                                                                   |
 
 Naka-on ang snapshot ng tindahan** 2026-12-02 (13:25 UTC)** , kasalukuyang release:** 54,469 Marketplace na pag-install** at** 23,856 Buksan ang VSX download** . Ito ay iba't ibang sukatan ng tindahan, hindi isang pinagsamang bilang ng user. Mga Pinagmulan: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) at [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 

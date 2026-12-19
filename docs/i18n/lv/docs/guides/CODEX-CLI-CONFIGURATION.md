@@ -476,7 +476,7 @@ Divi OmniRoute noklusējuma iestatījumi var klusi sabotēt vairāku stundu Code
 
 | Simptoms                                                                                             | Iespējamais iemesls                                                         | Poga                     |
 | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------ |
-| Sesija turpina pārslēgt kontus / tiek zaudēta uzvednes kešatmiņas nepārtrauktība starp pagriezieniem | Sesijas radniecība TTL ir `0` (atspējota)                                   | `sessionAffinityTtlMs`   |
+| Sesija turpina pārslēgt kontus / starp pagriezieniem tiek zaudēta uzvednes kešatmiņas nepārtrauktība | Sesijas radniecība TTL ir `0` (atspējota)                                   | `sessionAffinityTtlMs`   |
 | Savienojums pazūd prāta vidū, bez uzvednes, kas vērsta uz klientu                                    | Straumes dīkstāves sargsuns tika izšauts pēc 10 minūtēm bez augšteces daļas | `STREAM_IDLE_TIMEOUT_MS` |
 
 Saistītās diskusijas: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (ilgi uzdevumu kritumi), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (kāpēc afinitāte ir izslēgta pēc noklusējuma). Izsekošana: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
@@ -492,6 +492,8 @@ Saistītās diskusijas: [#7126](https://github.com/cheaper-inference/OmniRoute/d
 
 > Pārdēvēts par #7274 no Codex-only `codexSessionAffinityTtlMs`. Mantotā atslēga joprojām tiek pieņemta kā tikai lasāms aizstājvārds; jaunajās konfigurācijās jāizmanto `sessionAffinityTtlMs`. Saistība tagad attiecas uz** jebkura** nodrošinātājs, ja TTL ir virs `0`, ne tikai Codex — skatiet [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → sesijas afinitāti.
 
+> **Qoder un citi pakalpojumu sniedzēji.** Iestatījums ir globāls, un PIN tiek saglabāts katram pakalpojumu sniedzējam, tāpēc TTL virs `0` saglabā vienu Qoder kontu vienai sesijai. OmniRoute ņem sesijas atslēgu no sesijas galvenes (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), no pamatteksta (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`) vai arī no pirmā lietotāja ziņojuma jaucējkoda. Ja TTL ir `0` (noklusējums), kombinācija var nosūtīt katru gājienu uz citu Qoder kontu, un pagrieziens, kas tiek pārvietots uz citu kontu, zaudē pirmā konta uzvednes kešatmiņu. PAT transportā OmniRoute katram pieprasījumam sāk jaunu `qodercli` procesu, tāpēc radniecība saglabā kontu, bet ne Qoder klienta sesiju. Skatiet [Qoder pakalpojumu sniedzēju rokasgrāmatā](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
+
 **Kas saplīst, ja paliek 0**
 
 Katrs vairāku apgriezienu Codex sarunas pagrieziens tiek maršrutēts neatkarīgi, izmantojot aktīvās kombinācijas stratēģiju, un tas var nonākt** atšķirīgs konts katrā pagriezienā** . Tas pārtrauc sesijas / uzvednes kešatmiņas nepārtrauktību. OmniRoute apskata tikai Codex sesijas galvenes (`x-codex-session-id` / `x-session-id` / `x-omniroute-session`) un pamatteksta laukus, piemēram, `prompt_cache_key` / `session_id` ja TTL ir lielāks par `0` (`extractSessionAffinityKey` `src/sse/services/auth.ts`).
@@ -504,7 +506,7 @@ Iestatiet TTL** virs paredzamā uzdevuma sienas pulksteņa garuma** (UI max ir**
 | --------------------------- | ---------------------------- | ---------------------- |
 | Dažas stundas               | `14400` (4 h)                | `14400000`             |
 | Nakšņošana / ~ 12h          | `43200` (12h)                | `43200000`             |
-| Pilna diena                 | `86400` (24h, maksimums)     | `86400000`             |
+| Pilna diena                 | `86400` (24 h, maksimums)    | `86400000`             |
 
 Pieteikšanās ir apzināta: radniecības atspējošana veicina slodzes līdzsvarošanu starp kontiem; Iespējojot to, tiek veicināta vienas ilgas aģenta sesijas nepārtrauktība. Šī rokasgrāmata to dara** nē** mainīt noklusējuma — operatoriem, kuri veic garus Codex uzdevumus, ir jāizvēlas.
 
@@ -564,7 +566,7 @@ Pārvēršot kādu no noklusējuma vērtībām globāli, tiks mainīta katra ins
 
 ### Tukšgaitas griezumu diagnostika
 
-Kad dīkstāves sargsuns izšauj, OmniRoute reģistrē līniju, kas veidota šādi:
+Kad dīkstāvē esošais sargsuns izšauj, OmniRoute reģistrē līniju, kas veidota šādi:
 
 ```text
 [STREAM] Idle timeout: no data from codex for 600000ms (model: cx/gpt-5.5)

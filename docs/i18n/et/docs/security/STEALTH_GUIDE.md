@@ -112,9 +112,9 @@ Rakendatakse: `system` plokkidele, kõigile `messages[].content` ja `tools[].des
 
 Kolmanda osapoole Anthropic releede puhul, mis aktsepteerivad ainult "päris Claude -koodi" liiklust:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` vaikimisi
 - Ühendusepõhine lüliti "Luba redigeerimise mõtlemise beetaversioon" lisab `redact-thinking-2026-02-12`, kui CC ühilduv ülesvoolu nõuab konkreetselt redigeeritud mõtlemisvooge
 - Ühendusepõhine lüliti "Luba kokkuvõtliku mõtlemise kuva" salvestab `providerSpecificData.requestDefaults.summarizeThinking` ja lisab `display: "summarized"` CC Ühilduvad mõtlemispäringud, mis pole veel kuvamisrežiimi määranud
@@ -258,14 +258,16 @@ Kõik MITM-i lõpp-punktid nõuavad haldusautentimist (`requireCliToolsAuth`). S
 
 | Muutuv              | Vaikimisi                                     |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(määramata; vt märkust allpool)_             |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Tarbib `open-sse/executors/base.ts::buildHeaders()` dünaamilise otsingu kaudu.** Kui pakkujad lasevad välja uued CLI versioonid, tehke need löögiks** — aegunud UA stringid lükatakse tagasi kui aegunud kliendid.
+
+Kiro loob oma identiteedi `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId on konto identifikaatori räsi) ja rakendab `KIRO_USER_AGENT` `open-sse/executors/kiro.ts` ainult siis, kui see nimetab Kiro IDE versiooni, mis on PIN-koodist uuem. Kiro versiooni-põrandataseme jälgimiseks määrake selle asemel `KIRO_IDE_VERSION`.
 
 ## CLI ühilduvusrežiimi lülitid (`.env.example` jaotis 13)
 

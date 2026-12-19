@@ -23,41 +23,41 @@ Buradaki iki profil, **SQLite sınırına ulaşan dağıtımlar için ölçek b�
 
 ## İki profil
 
-### `memory` — Qdrant Vektör Belleği Yardımcı Konteyneri
+### `memory` — Qdrant Vektör Bellek Sepeti
 
-**Ne zaman etkinleştirilmeli:**
+**Ne zaman açılmalı:**
 
-- Dağıtım başına > 1M gömme (sqlite-vec, büyük ölçekte yavaşlamaya başlar).
-- `omniroute-1/2/3` arasında paylaşılan vektör durumuna ihtiyaç duyan çok replikalı dağıtım.
-- Hâlihazırda harici bir Qdrant kümeniz varsa (Qdrant Cloud, şirket içi).
+- Dağıtım başına > 1 milyon yerleştirme (sqlite-vec ölçekte yavaşlamaya başlar).
+- `omniroute-1/2/3` genelinde paylaşılan vektör durumuna ihtiyaç duyan çoklu çoğaltma dağıtımı.
+- Zaten harici bir Qdrant kümeniz var (Qdrant Cloud, şirket içi).
 
-**Ekledikleri:**
+**Ne ekler:**
 
-| Hizmet   | İmaj                    | Portlar     | Notlar                                             |
+| Hizmet   | Resim                   | Limanlar    | Notlar                                             |
 | -------- | ----------------------- | ----------- | -------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | HNSW dizini; kalıcı `omniroute_qdrant_data` birimi |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW endeksi; kalıcı birim `omniroute_qdrant_data` |
 
-**Etkinleştirme:** Ayarlar kullanıcı arayüzünde `qdrantEnabled = true` olarak ayarlayın **veya** `QDRANT_HOST=qdrant` ortam değişkenini belirleyin. Öncelik kuralları için [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) dosyasına bakın (ayarlar tablosu → ortam değişkeni → varsayılan).
+**Etkinleştirme:** Ayarlar UI `qdrantEnabled = true` çevirin** veya** `QDRANT_HOST=qdrant` env'yi ayarlayın. Öncelik kuralları için [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) bakın (ayarlar tablosu → env var → varsayılan).
 
-**Ortam değişkenleri:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (bkz. `.env.example`, 1672-1683. satırlar).
+**Ortam değişkenleri:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (bkz. `.env.example` satırları 1672-1683).
 
-### `bifrost` — Bifrost Katman 1 Yönlendirici Yardımcı Konteyneri
+### `bifrost` — Bifrost Tier-1 Yönlendirici Sepeti
 
-**Ne zaman etkinleştirilmeli:**
+**Ne zaman açılmalı:**
 
-- ≥3 `omniroute` replikası çalıştırıyor ve sağlayıcı rotasyonunu tek bir Go sürecinde merkezîleştirmek istiyorsanız.
-- Tüm replikalardaki yukarı akış sağlayıcısı istekleri için tek bir denetim/günlükleme yüzeyi istiyorsanız.
-- Katman 1 yönlendirme katmanını OmniRoute replikalarından bağımsız olarak yatay biçimde ölçeklendirmek istiyorsanız.
+- ≥ 3 `omniroute` replikalarını çalıştırıyorsunuz ve sağlayıcı rotasyonunun tek bir Go işleminde merkezileştirilmesini istiyorsunuz.
+- Tüm replikalarda yukarı akış sağlayıcı istekleri için tek bir audit/logging yüzeyi istiyorsunuz.
+- Tier-1 yönlendirme katmanının OmniRoute kopyalarından bağımsız olarak yatay ölçeklendirilmesini istiyorsunuz.
 
-**Ekledikleri:**
+**Ne ekler:**
 
-| Hizmet    | İmaj                              | Portlar | Notlar                                                                            |
-| --------- | --------------------------------- | ------- | --------------------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`  | Go tabanlı Katman 1 yönlendiricisi; kalıcı `omniroute_bifrost_logs` günlük birimi |
+| Hizmet    | Resim                             | Limanlar | Notlar                                                                        |
+| --------- | --------------------------------- | -------- | ----------------------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`   | Go tabanlı Tier-1 yönlendirici; kalıcı günlük birimi `omniroute_bifrost_logs` |
 
-**Etkinleştirme:** `.env.example` içinde `BIFROST_BASE_URL=http://bifrost:8080` olarak ayarlayın. [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) içindeki mevcut yardımcı konteyner proxy rotası (PR #4381 ile eklenmiştir) bunu otomatik olarak kullanacaktır.
+**Etkinleştirme:** `BIFROST_BASE_URL=http://bifrost:8080` `.env.example` ayarlayın. [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) adresindeki mevcut yardımcı proxy rotası ( PR #4381 eklenmiştir) bunu otomatik olarak alacaktır.
 
-**Ortam değişkenleri:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (bkz. `.env.example`, 1685-1695. satırlar).
+**Ortam değişkenleri:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (bkz. `.env.example` satırları 1685-1695).
 
 ## Bu PR'ın açıkça YAPMADIĞI şeyler
 

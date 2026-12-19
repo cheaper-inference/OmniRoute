@@ -112,15 +112,15 @@ opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-Dotyczy: bloków `system`, wszystkich `messages[].content` i `tools[].description` / `tools[].function.description`. Możliwość przesłonięcia operatora przez `setSensitiveWords()`.
+Dotyczy: bloków `system`, wszystkich `messages[].content` i `tools[].description` / `tools[].function.description`. Możliwość przesłonięcia przez operatora poprzez `setSensitiveWords()`.
 
 ### `claudeCodeCompatible.ts` — dostawcy `anthropic-compatible-cc-*`
 
 W przypadku przekaźników Anthropic innych firm, które akceptują tylko ruch „prawdziwego kodu Claude ”:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - domyślnie `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
 - Przełącznik „Włącz myślenie w wersji beta” dla każdego połączenia dodaje `redact-thinking-2026-02-12` gdy źródło danych zgodne CC szczególnie wymaga zredagowanych strumieni myślenia
 - Przełącznik „Włącz wyświetlanie podsumowania myślenia” dla każdego połączenia przechowuje `providerSpecificData.requestDefaults.summarizeThinking` i dodaje `display: "summarized"` do CC Zgodne żądania myślenia, które nie ustawiły jeszcze trybu wyświetlania
@@ -264,14 +264,16 @@ Wszystkie endpointy MITM wymagają management auth (`requireCliToolsAuth`). Has�
 
 | Zmienny             | Domyślny                                      |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(nieuzbrojony; patrz uwaga poniżej)_         |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Używane przez `open-sse/executors/base.ts::buildHeaders()` poprzez wyszukiwanie dynamiczne.** Podbijaj je, gdy dostawcy wypuszczą nowe wersje CLI** — nieaktualne ciągi UA zaczynają być odrzucane jako nieaktualni klienci.
+
+Kiro buduje swoją tożsamość w `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId skrót identyfikatora konta) i stosuje `KIRO_USER_AGENT` w `open-sse/executors/kiro.ts` tylko wtedy, gdy nazywa wersję Kiro IDE nowszą niż pin. Aby podążać za nierównością podłogi w wersji Kiro, zamiast tego ustaw `KIRO_IDE_VERSION`.
 
 ## Przełączniki trybu zgodności CLI (sekcja 13 pliku `.env.example`)
 

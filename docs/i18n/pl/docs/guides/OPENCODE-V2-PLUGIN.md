@@ -117,14 +117,20 @@ Ustaw `"geminiSanitization": false`, aby to wyłączyć.
 
 ## Rozwiązywanie problemów
 
-| Objaw                                                         | Przyczyna                                                                                                                           |
-| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Picker nie pokazuje żadnego modelu OmniRoute                  | Nie rozwiązano żadnego klucza (sprawdź ostrzeżenie podczas uruchamiania) lub brama jest nieosiągalna                                |
-| Surowe identyfikatory modeli, żadnych kombinacji, żadnych cen | Punkty końcowe zarządzania odrzuciły zestaw tokenów — `managementReadToken`                                                         |
-| Krótki lub pusty katalog `freeOnly`                           | Brak tokenu zarządzania lub odrzucony token — odczytuje linię podsumowania odświeżania (liczba `unmatched-free` ) w dzienniku hosta |
-| Sesja przypięta do `opencode-<id>/...`                        | Wtyczka v1 opublikowała `opencode-<id>`; v2 publikuje `<id>` bare, więc ponownie wybierz model w `<id>/...`                         |
+| Objaw                                                         | Przyczyna                                                                                                                            |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Picker nie pokazuje żadnego modelu OmniRoute                  | Nie rozwiązano żadnego klucza (sprawdź ostrzeżenie podczas uruchamiania) lub brama jest nieosiągalna                                 |
+| Surowe identyfikatory modeli, żadnych kombinacji, żadnych cen | Punkty końcowe zarządzania odrzuciły zestaw tokenów — `managementReadToken`                                                          |
+| Krótki lub pusty katalog `freeOnly`                           | Brak tokenu zarządzania lub odrzucony token — odczytuje wiersz podsumowania odświeżania (liczba `unmatched-free` ) w dzienniku hosta |
+| Sesja przypięta do `opencode-<id>/...`                        | Wtyczka v1 opublikowała `opencode-<id>`; v2 publikuje `<id>` bare, więc ponownie wybierz model w `<id>/...`                          |
 
-Zmienne środowiskowe muszą dotrzeć do procesu serwera opencode: gdy host działa jako usługa, powłoka, na której działa `opencode models`, i środowisko serwera są różne, więc wyeksportuj klucz tam, gdzie serwer go odczytuje.
+Zmienne środowiskowe muszą dotrzeć do procesu serwera opencode: gdy host działa jako usługa, powłoka, w której działa `opencode models`, i środowisko serwera są różne, więc wyeksportuj klucz tam, gdzie serwer go odczytuje.
+
+### załączniki PDF w modelach Codex OAuth
+
+OpenCode v2 korzysta z modalności wejściowych ogłaszanych przez bramę OmniRoute. Bezpośrednie połączenie OpenAI ma swój własny katalog, więc ta sama nazwa modelu może pokazywać różne możliwości. Przedrostek `cx/` wybiera dostawcę OmniRouteCodex OAuth, a nie bezpośredniego OpenAI API.
+
+Jeśli wpis `cx/` w `GET /v1/models` twojej bramy zawiera tylko `text` i `image` w `input_modalities`, wtyczka nie ogłasza wejścia PDF dla tego wpisu. Flaga załącznika obrazu nie oznacza obsługi PDF. Jeśli brama już wyświetla listę `pdf`, ale OpenCode nie, pozwól wtyczce na odświeżenie katalogu w pamięci podręcznej, a następnie uruchom ponownie OpenCode jeśli selektor jest nadal nieaktualny. Sama zmiana sposobów wprowadzania danych może zaktualizować katalog w pamięci podręcznej bez konieczności ponownego ładowania działającego hosta. Jeśli brama nie zawiera listy `pdf`, ani odświeżenie, ani ponowne uruchomienie nie doda jej. Użyj trasy, która wyraźnie reklamuje dane wejściowe PDF, gdy potrzebujesz załączników PDF.
 
 ## Zobacz także
 

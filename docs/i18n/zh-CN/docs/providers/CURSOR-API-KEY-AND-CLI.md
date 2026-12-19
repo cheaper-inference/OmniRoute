@@ -4,28 +4,22 @@
 
 ---
 
-无需 IDE 会话，即可通过以下两种方式将 Cursor 接入 OmniRoute：
+在没有IDE会话的情况下将Cursor置于OmniRoute后面的两种方法：
 
-1. **`cursor-api` 提供者**（卡片名称为“Cursor API”，别名为 `cua`）：一种使用 API 密钥的提供者，保存 Cursor 用户 API 密钥（`crsr_…`，在 `https://cursor.com/dashboard/api` 生成）。之后，任何 OmniRoute 客户端都可以通过 `/v1/chat/completions`，使用 `cursor-api/<model>` 或 `cua/<model>` 访问 Cursor 模型，并照常应用配额、回退和日志记录层。IDE 提供者（`cursor`，OAuth/IDE 会话）保持不变。
-2. **Cursor CLI 直通**：将 Cursor CLI（`agent`）指向 OmniRoute，使 CLI 发起的每个 RPC 都使用 OmniRoute API 密钥进行身份验证，使用 `cursor-api` 连接的凭据转发到 Cursor，并记录在日志页面中。
+1. **`cursor-api`提供者**（卡“Cursor API”，别名`cua`）：持有Cursor用户API密钥（`crsr_…`，在`https://cursor.com/dashboard/api`生成）的 API 密钥提供程序。然后，任何OmniRoute客户端都通过`/v1/chat/completions`作为`cursor-api/<model>`或`cua/<model>`到达Cursor模型，并具有通常的配额、后备和日志记录层。 IDE提供程序（`cursor`、 OAuth/IDE会话）保持不变。
+2. **Cursor CLI直通**：将Cursor CLI (`agent`) 指向OmniRoute ，以便CLI生成的每个RPC都使用OmniRoute API密钥进行身份验证，使用`cursor-api`连接的凭据转发到Cursor ，并记录在日志页面中。
 
-## 为什么需要交换密钥
+## 为什么要交换密钥
 
-`api2.cursor.sh` 拒绝将原始 `crsr_…` 密钥用作 Bearer 令牌（401）。Cursor CLI 会先将密钥 POST 到 `/auth/exchange_user_api_key`，并接收一个一小时后过期的会话 JWT；返回的 `refreshToken` 具有相同的 `exp`，因此刷新意味着重新交换密钥。
-`open-sse/services/cursorApiKeyAuth.ts` 会执行该交换，为每个密钥缓存一个会话令牌，在过期前五分钟重新交换，并在 Cursor 返回 401 时删除缓存的令牌。对于 `cursor-api` 连接，`CursorExecutor` 会在打开上游流之前调用它。
+`api2.cursor.sh`拒绝将原始`crsr_…`密钥作为承载令牌 (401)。 Cursor CLI首先POSTs的密钥转给`/auth/exchange_user_api_key`并接收一个会话JWT ，该会话在一小时后过期；返回的`refreshToken`带有相同的`exp`，因此刷新意味着重新交换密钥。 `open-sse/services/cursorApiKeyAuth.ts`执行该交换，为每个密钥缓存一个会话令牌，在到期前五分钟重新交换，并在Cursor回答 401 时删除缓存的令牌`CursorExecutor`在打开`cursor-api`连接的上游流之前调用它。
 
-## `cursor-api` 提供者
+## `cursor-api`提供者
 
-注册表：`open-sse/config/providers/registry/cursor/index.ts`
-（`cursor_apiProvider`、`authType: "apikey"`，`format`、`baseUrl` 和
-`models` 与 `cursor` 相同）。目录卡片：
-`src/shared/constants/providers/apikey/specialty-media.ts`。执行器映射：
-`open-sse/executors/index.ts`（`"cursor-api"` / `cua` →
-`new CursorExecutor("cursor-api")`）。
+注册表： `open-sse/config/providers/registry/cursor/index.ts` （`cursor_apiProvider`、 `authType: "apikey"`、与`cursor`相同的`format`、 `baseUrl`和`models` ）。目录卡： `src/shared/constants/providers/apikey/specialty-media.ts`。执行器映射： `open-sse/executors/index.ts` (`"cursor-api"` / `cua` → `new CursorExecutor("cursor-api")`)。
 
-控制面板：提供者 → Cursor API → 添加 API 密钥。
+仪表板：提供者→ Cursor API →添加API密钥。
 
-REST：
+REST:
 
 ```bash
 curl -sS -X POST http://localhost:20128/api/providers \
@@ -42,46 +36,46 @@ curl -sS http://localhost:20128/v1/chat/completions \
   -d '{"model":"cursor-api/auto","messages":[{"role":"user","content":"say PONG"}]}'
 ```
 
-注意：
+笔记：
 
-- `cursor-api` 的模型列表来自静态 Cursor 注册表（即 IDE 提供者回退时使用的同一列表）；无需在 OmniRoute 主机上安装 `cursor-agent`。
-- `POST /api/providers/{id}/refresh-cursor` 仅用于 `cursor` IDE 提供者；`cursor-api` 连接没有需要续期的 IDE 会话。
+- `cursor-api`的模型列表来自静态Cursor注册表（ IDE提供程序回退到同一列表）； OmniRoute主机上不需要安装`cursor-agent` 。
+- `POST /api/providers/{id}/refresh-cursor`仅适用于`cursor` IDE提供者； `cursor-api`连接没有要更新的IDE会话。
 
-## 原生模型 ID 和推理强度
+## 原生模型IDs和努力
 
-对于 `cursor` / `cu` 和 `cursor-api` / `cua`，共享的 Claude 推理强度规范化器会保留所请求的模型 ID 不变。Cursor 可以将 `-low` 之类的后缀作为实际模型 ID 的一部分公布，而不是将其作为 OmniRoute 推理强度别名。
-Cursor 执行器会保留与实时目录完全匹配的模型；如果没有匹配项，则由其现有模型解析器负责将后缀回退转换为参数。
+对于`cursor` / `cu`和`cursor-api` / `cua`，共享的 Claude-effort 标准化器使请求的模型ID保持不变。 Cursor可以将诸如`-low`之类的后缀作为真实模型ID的一部分进行广告，而不是作为OmniRoute工作别名。 Cursor执行器保留精确的实时目录匹配；当没有匹配时，其现有模型解析器拥有后缀到参数的后备。
 
-这不会改变直接 Claude、Claude 兼容或 Vertex 路由的推理强度规范化。可用性仍取决于所选 Cursor 账户的模型目录和权限。
+这不会改变直接Claude、Claude 兼容或 Vertex 路线的工作标准化。可用性仍然取决于所选Cursor帐户的目录和权利。
 
-## Cursor CLI 透传
+## 令牌使用和缓存令牌
 
-路由：`src/app/api/cursor-cli/[...path]/route.ts` →
-`open-sse/handlers/cursorCliProxy.ts`。前缀 `/api/cursor-cli/` 已在
-`src/shared/constants/publicApiRoutes.ts` 中注册，因为该处理程序会
-自行执行身份验证：
+Cursor仅在结束回合的`turn_ended`更新中报告准确的令牌计数、缓存读取和缓存写入，并且该更新总计整个运行。在`tool_calls`上暂停并在同一流上恢复的段没有此类更新，因此OmniRoute估计其用法： `usage.estimated`是`true`，提示从请求中计数， `prompt_tokens_details.cached_tokens`是上一个段的提示，上限为本段的提示（第一个段报告没有缓存令牌）。恢复转弯的最后一段以相同的方式估计：它忽略Cursor的运行总计并报告其自己的提示（ `open-sse/executors/cursor.ts`中的`buildCursorUsage` ）。运行总计减去先前段报告的内容是计费余额，而不是该段提示的大小，并且客户端根据`prompt_tokens`调整其上下文大小。将`estimated: true`段上的`cached_tokens`视为估计值，而不是Cursor自己的数字。
 
-| 路径                                                                                                                       | CLI 应提供的身份验证         | OmniRoute 执行的操作                                                                                                            |
-| -------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /auth/exchange_user_api_key`                                                                                         | `Bearer <OmniRoute API key>` | 验证密钥，签发一个有效期为 1 小时的 HS256 JWT（使用 `JWT_SECRET` 签名）并将其返回                                               |
-| 其他所有路径（`/aiserver.v1.*`、`/agent.v1.AgentService/RunSSE`、`/aiserver.v1.BidiService/BidiAppend`、`/v1/traces`，……） | `Bearer <that JWT>`          | 验证签发者、受众和有效期，选择一个活跃的 `cursor-api` 连接，将 Authorization 标头替换为交换得到的 Cursor 令牌，并将响应流式传回 |
+## Cursor CLI直通
 
-CLI 会从收到的任何令牌中解码 `exp`，因此，如果向其提供不透明令牌，它几乎会在每次请求前都重新执行交换；签发的 JWT 可避免这种情况。OmniRoute 返回 401 时，CLI 会再次执行交换。
+路线： `src/app/api/cursor-cli/[...path]/route.ts` → `open-sse/handlers/cursorCliProxy.ts`。前缀`/api/cursor-cli/`在`src/shared/constants/publicApiRoutes.ts`中注册，因为处理程序强制执行自己的身份验证：
+
+| 小路                                                                                                                           | 期望来自CLI授权              | OmniRoute是做什么的                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `POST /auth/exchange_user_api_key`                                                                                             | `Bearer <OmniRoute API key>` | 验证密钥，铸造一个 1h HS256 JWT （用`JWT_SECRET`签名）并返回它                                             |
+| 所有其他路径（`/aiserver.v1.*`， `/agent.v1.AgentService/RunSSE`， `/aiserver.v1.BidiService/BidiAppend`， `/v1/traces`，...） | `Bearer <that JWT>`          | 验证issuer/audience/expiry，选择活动的`cursor-api`连接，交换交换的Cursor令牌的授权标头并将回复流式传输回来 |
+
+仅转发`/aiserver.v1.*`、 `/agent.v1.*`和`/v1/traces` 。任何其他路径都会回答 404 并且永远不会发送到Cursor。连接是从OmniRoute API密钥允许使用的`cursor-api`连接中选取的（其`allowedConnections`列表，用于聊天）；没有该列表的密钥可以使用其中任何一个。
+
+CLI从它收到的任何令牌中解码`exp` ，因此给它一个不透明的令牌使其在几乎每个请求之前重新交换；铸造的JWT避免了这种情况。来自OmniRoute的 401 使CLI再次交换。
 
 ### 设置
 
-1. 创建一个 OmniRoute API 密钥（控制面板 → API 密钥）和一个 `cursor-api`
-   连接。
-2. 指示 CLI 对 agent 流使用 HTTP/1.1。在
-   `~/.cursor/cli-config.json` 中：
+1. 创建OmniRoute API密钥（仪表板→ API密钥）和`cursor-api`连接。
+2. 告诉CLI使用HTTP/1.1作为代理流。在`~/.cursor/cli-config.json`中：
 
    ```json
    { "network": { "useHttp1ForAgent": true } }
    ```
 
-   如果不这样设置，CLI 会通过 HTTP/2 向单独配置的 agent 主机发起 agent 轮次，只有控制平面 RPC 会经过该端点。
+   如果没有这个， CLI将打开代理，将HTTP/2转移到单独配置的代理主机，并且只有控制平面RPCs通过端点。
 
-3. 让 CLI 通过 OmniRoute 运行：
+3. 针对OmniRoute运行CLI ：
 
    ```bash
    export CURSOR_API_ENDPOINT=http://localhost:20128/api/cursor-cli
@@ -89,17 +83,19 @@ CLI 会从收到的任何令牌中解码 `exp`，因此，如果向其提供不�
    agent -p --trust "Reply with exactly OK"
    ```
 
-每一跳都会记录到日志中，其中提供者为 `cursor-api`，请求类型为 `cursor-cli`，路径为 `/api/cursor-cli/<rpc>`，并归属于对应的 OmniRoute API 密钥及处理该请求的连接。
+每个跃点作为提供者`cursor-api`、请求类型`cursor-cli`、路径`/api/cursor-cli/<rpc>`登陆日志，归因于OmniRoute API密钥和为其提供服务的连接。
 
-### 故障模式
+### 失效模式
 
-| 情况                                        | 返回给 CLI 的响应                           |
-| ------------------------------------------- | ------------------------------------------- |
-| OmniRoute 密钥未知且 `REQUIRE_API_KEY=true` | 交换时返回 401 `unauthenticated`            |
-| `REQUIRE_API_KEY=false`                     | 匿名会话（与 `/v1/*` 的行为一致）           |
-| 会话 JWT 已过期、来自其他系统或被篡改       | 401，CLI 会重新执行交换                     |
-| OmniRoute API 密钥在交换后被撤销            | 下一个 RPC 返回 401                         |
-| 没有活跃的 `cursor-api` 连接                | 503 `unavailable`                           |
-| Cursor 拒绝该连接的密钥                     | 401 `unauthenticated`，已缓存的会话会被丢弃 |
-| 无法访问上游                                | 502 `unavailable`（已净化的消息）           |
-| 未设置 `JWT_SECRET`                         | 交换时返回 503                              |
+| 情况                                        | 对CLI的回应                           |
+| ------------------------------------------- | ------------------------------------- |
+| 未知的OmniRoute密钥和`REQUIRE_API_KEY=true` | 401 `unauthenticated`交换             |
+| `REQUIRE_API_KEY=false`                     | 匿名会话（镜像`/v1/*`行为）           |
+| 过期/国外/被篡改的会话JWT                   | 401、 CLI重新交换                     |
+| OmniRoute API密钥交换后被撤销               | 401 下一个RPC                         |
+| 没有活动的`cursor-api`连接                  | 503 `unavailable`                     |
+| 密钥仅允许其他连接                          | 403 `permission_denied`               |
+| 转发前缀之外的路径                          | 404 `unimplemented`                   |
+| Cursor拒绝连接的密钥                        | 401 `unauthenticated`，缓存会话已删除 |
+| 上游不可达                                  | 502 `unavailable` （经过净化的消息）  |
+| `JWT_SECRET`未设置                          | 503 交换                              |

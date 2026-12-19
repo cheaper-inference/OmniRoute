@@ -151,33 +151,33 @@ Pri modelih brez podatkov o cenah OmniRoute uporabi **oceno stroškov** na podla
 
 ---
 
-## Agregacija po datumskem razponu
+## Združevanje časovnega obsega
 
-Modul `usageAnalytics.ts` iz neobdelanih podatkov o uporabi izračunava gradnike nadzorne plošče. Podpira 7 časovnih razponov:
+Modul `usageAnalytics.ts` izračuna pripomočke na nadzorni plošči iz neobdelanih podatkov o uporabi. Podpira 7 časovnih območij:
 
-| Razpon   | Obdobje                           | Primer uporabe                   |
-| -------- | --------------------------------- | -------------------------------- |
-| `1d`     | Zadnjih 24 ur                     | Zaznavanje urnih skokov stroškov |
-| `7d`     | Zadnjih 7 dni                     | Tedenski pregled                 |
-| `30d`    | Zadnjih 30 dni                    | Mesečni obračun                  |
-| `90d`    | Zadnjih 90 dni                    | Četrtletna analiza               |
-| `ytd`    | Od 1. januarja tekočega leta      | Spremljanje letnega proračuna    |
-| `all`    | Celotno obdobje                   | Statistika za celotno obdobje    |
-| `custom` | Uporabniško določen začetek/konec | Revizije, priložnostne poizvedbe |
+| Razpon   | Okno                          | Primer uporabe                   |
+| -------- | ----------------------------- | -------------------------------- |
+| `1d`     | Zadnjih 24 ur                 | Zaznavanje skokov urnih stroškov |
+| `7d`     | Zadnjih 7 dni                 | Tedenski pregled                 |
+| `30d`    | Zadnjih 30 dni                | Mesečno obračunavanje            |
+| `90d`    | Zadnjih 90 dni                | Četrtletna analiza               |
+| `ytd`    | Od 1. januarja tekočega leta  | Spremljanje letnega proračuna    |
+| `all`    | Ves čas                       | Vseživljenjska statistika        |
+| `custom` | Uporabniško določen start/end | Revizije, ad hoc poizvedbe       |
 
-### Izračunani gradniki nadzorne plošče
+### Izračunani pripomočki na nadzorni plošči
 
-Za kateri koli datumski razpon analitična plast izračuna:
+Za katero koli časovno obdobje analitični sloj izračuna:
 
-| Gradnik                           | Opis                                                                            |
-| --------------------------------- | ------------------------------------------------------------------------------- |
-| **Kartice s povzetkom**           | Skupno število zahtev, skupni stroški, skupno število žetonov, delež uspešnosti |
-| **Graf dnevnega trenda**          | Stroški + žetoni na dan, zloženo po modelih                                     |
-| **Toplotni zemljevid aktivnosti** | Mreža ura dneva × dan v tednu, barva = število zahtev                           |
-| **Razčlenitev po modelih**        | Tortni graf stroškov po modelih                                                 |
-| **Razčlenitev po ponudnikih**     | Stolpčni graf zahtev po ponudnikih                                              |
-| **Vodilni ključi API**            | Tabela 10 ključev z najvišjimi stroški                                          |
-| **Analiza napak**                 | Delež napak skozi čas, najpogostejši razredi napak                              |
+| Widget                            | Opis                                                                                 |
+| --------------------------------- | ------------------------------------------------------------------------------------ |
+| **Kartice s povzetkom**           | Skupno število zahtevkov, skupni stroški, skupno število žetonov, stopnja uspešnosti |
+| **Dnevni grafikon trendov**       | Cena žetonov + na dan, razvrščenih po modelu                                         |
+| **Toplotni zemljevid dejavnosti** | Mreža ur dneva × dan v tednu, barvno število zahtev =                                |
+| **Razčlenitev modela**            | Tortni diagram stroškov po modelu                                                    |
+| **Razčlenitev ponudnika**         | Palični grafikon zahtev po ponudniku                                                 |
+| **Vrhunski API ključi**           | Tabela 10 najboljših ključev po ceni                                                 |
+| **Analiza napak**                 | Stopnja napak skozi čas, najvišji razredi napak                                      |
 
 ### Programski dostop
 
@@ -185,67 +185,92 @@ Za kateri koli datumski razpon analitična plast izračuna:
 import { computeAnalytics } from "@/lib/usageAnalytics";
 
 const analytics = await computeAnalytics(
-  history,              // zapisi zgodovine uporabe
-  "7d",                 // časovni razpon: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
-  connectionMap,        // preslikava povezav ponudnikov (connectionId → ime računa)
+  history,              // usage history records
+  "7d",                 // time range: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
+  connectionMap,        // provider connection map (connectionId → account name)
   {
-    startDate: "2025-01-01",  // neobvezno: za razpon "custom"
-    endDate: "2025-06-01",   // neobvezno: za razpon "custom"
+    startDate: "2025-01-01",  // optional: for "custom" range
+    endDate: "2025-06-01",   // optional: for "custom" range
   }
 );
 
-console.log(analytics.summary.totalCost);   // 12.34 (centi)
+console.log(analytics.summary.totalCost);   // 12.34 (cents)
 console.log(analytics.byModel[0]);           // { model, cost, requests, promptTokens, completionTokens }
 
 ---
 
-## Uveljavljanje kvot
+## Quota Enforcement
 
-Kvota za posamezen ključ API se uveljavlja na dveh mestih:
+Per-API-key quota is enforced in two places:
 
-1. **Mehka omejitev** (`quotaWarnAt`): opozorilo na nadzorni plošči, ko poraba preseže prag
-2. **Trda omejitev** (`quotaLimit`): zahteva je ob prekoračitvi zavrnjena s HTTP 429
+1. **Soft limit** (`quotaWarnAt`): dashboard warning when usage exceeds threshold
+2. **Hard limit** (`quotaLimit`): request rejected with HTTP 429 when exceeded
 
-### Konfiguracija
+### Configuration
 
 ```ts
-// Za posamezen ključ API
+// Per API key
 await updateApiKey(keyId, {
-  quotaWarnAt: 5_00,    // $5.00 — prikaži opozorilo
-  quotaLimit: 10_00,    // $10.00 — trda omejitev
+  quotaWarnAt: 5_00,    // $5.00 — show warning
+  quotaLimit: 10_00,    // $10.00 — hard stop
   quotaWindow: "month", // "day" | "week" | "month" | "all"
 });
 ````
 
-### Potek uveljavljanja
+### Tok uveljavljanja
 
 ```
-Zahteva ──▶ quotaCheck()
+Request ──▶ quotaCheck()
               │
-              ├── Znotraj omejitve?  ──▶ dovoli
+              ├── Within limit?  ──▶ allow
               │
-              └── Presežena omejitev?  ──▶ 429 Too Many Requests
-                                   z glavo Retry-After
+              └── Over limit?  ──▶ 429 Too Many Requests
+                                   with Retry-After header
 ```
 
-### Posnetki stanja kvot
+### Posnetki kvote
 
-Tabela `quotaSnapshots` hrani **pretekla stanja kvot** za analizo trendov:
+`quotaSnapshots` table stores** zgodovinsko kvotno stanje** za analizo trendov:
 
 | Polje | Opis |
 | ----------- | -------------------------------- | ------ | ------- |
-| `apiKeyId` | Ključ, ki se spremlja |
-| `window` | "day" | "week" | "month" |
-| `used` | Porabljeni znesek v tem obdobju (centi) |
+| `apiKeyId` | Ključ se sledi |
+| `window` | "dan" | "teden" | "mesec" |
+| `used` | Cena uporabljena v tem oknu (centi) |
 | `limit` | Omejitev (centi) |
-| `resetAt` | Kdaj se obdobje ponastavi |
-| `createdAt` | Kdaj je bil posnetek ustvarjen |
+| `resetAt` | Ko se okno ponastavi |
+| `createdAt` | Ko je bil posnetek posnet |
 
-Posnetki se ustvarijo **ob vsaki zahtevi**, katere strošek je > 0, in se uporabljajo za:
+Posneti so posnetki** na vsako zahtevo** ki uporablja stroške > 0 in se uporablja za:
 
-- Prikaz vrstice napredka porabe kvote na nadzorni plošči
-- Prikaz grafov 30-dnevnega trenda kvot
-- Sprožanje opozoril, ko se poraba približa omejitvi
+- Upodobite vrstico napredka kvote na nadzorni plošči
+- Prikaži grafikone trendov 30-dnevnih kvot
+- Sproži opozorila, ko se uporaba približa omejitvi
+
+---
+
+## kvota načrta žetonov SenseNova
+
+Stanje načrta žetonov SenseNova razkrije samo konzola SenseNova, ki zavrne sklepni ključ API. Za branje OmniRoute potrebuje žeton osveževanja iz prijavne konzole (`signin.sensecore.cn`), shranjen v povezavi. Brez tega kvota za povezavo ni prikazana.
+
+**Katere povezave:** vgrajeni ponudnik `sensenova` in povezave po meri, združljive z OpenAI ali Anthropic, katerih gostitelj `providerSpecificData.baseUrl` je `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`).
+
+**Shranjevanje žetona:** zanj ni polja na nadzorni plošči. Zapišite ga prek ponudnikove povezave API, ki zahteva avtorizacijo upravljanja ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) in združi `providerSpecificData` z že shranjenimi ključi:
+
+```bash
+curl -X PUT http://localhost:20128/api/providers/<connection-id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
+```
+
+`sensenovaRefreshToken` in `sensenovaAccessToken` sta navedena v `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), zato sta v mirovanju šifrirana in izločena iz odgovorov ponudnika API.
+
+**Kaj se zgodi potem** (`open-sse/services/sensenovaQuotaFetcher.ts`):
+
+- Bralnik kvot zamenja žeton osveževanja na `https://signin.sensecore.cn/oauth2/token` za žeton za dostop do konzole (približno 3 ure ali `expires_in`, ki ga vrne konzola) in zapiše obrnjene `sensenovaRefreshToken`, `sensenovaAccessToken` in `sensenovaAccessTokenExpiresAt` nazaj v povezavo.
+- Konzola obrne žeton osveževanja ob vsaki izmenjavi in razveljavi prejšnjega, zato ne shranjujte istega žetona na dveh povezavah ali dveh primerkih OmniRoute.
+- Ravnovesje prihaja iz `https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage`; privzeti bazen računa je sporočen kot dve okni, `5h` in `7d`.
 
 ---
 
@@ -259,7 +284,7 @@ GET /api/usage?apiKeyId=key-123&range=30d
 GET /api/usage?provider=openai&range=1d
 ```
 
-Odgovor:
+odgovor:
 
 ```json
 {
@@ -283,13 +308,13 @@ Odgovor:
 }
 ```
 
-### Pridobitev analitičnega povzetka
+### Pridobite povzetek analitike
 
 ```bash
 GET /api/usage/analytics?range=7d&groupBy=model
 ```
 
-Odgovor:
+odgovor:
 
 ```json
 {
@@ -311,26 +336,26 @@ Odgovor:
 }
 ```
 
-### Poizvedovanje po analitiki uporabe
+### Analitika uporabe poizvedbe
 
-Do podatkov o uporabi dostopate prek nadzorne plošče ali orodij MCP, ne prek neposrednih končnih točk REST za izvoz. Razpoložljiva analitika:
+Do podatkov o uporabi se dostopa prek nadzorne plošče ali orodij MCP, ne prek neposrednih izvoznih končnih točk REST. Razpoložljiva analitika:
 
-- **`/api/usage/analytics`** — združene metrike uporabe (združevanje po modelu, ponudniku, ključu)
-- **`/api/usage/quota`** — trenutno stanje kvote za posamezen ključ API
-- **`/api/usage/history`** — dnevniki zgodovine zahtev
+- **`/api/usage/analytics`** — agregirane meritve uporabe (skupina po modelu, ponudniku, ključu)
+- **`/api/usage/quota`** trenutno stanje kvote — na ključ API
+- **`/api/usage/history`** dnevniki zgodovine zahtev —
 
 ---
 
-## Orodja MCP
+## MCP
 
-Dve orodji MCP agentom omogočata dostop do podatkov o uporabi (glejte `open-sse/mcp-server/tools/`):
+Dve orodji MCP razkrivata podatke o uporabi agentom (glejte `open-sse/mcp-server/tools/`):
 
-| Orodje                  | Opis                                                       |
-| ----------------------- | ---------------------------------------------------------- |
-| `omniroute_cost_report` | Ustvari poročilo o stroških po ključih za določeno obdobje |
-| `omniroute_check_quota` | Vrne trenutno stanje kvote za ključ API                    |
+| Orodje                  | Opis                                                  |
+| ----------------------- | ----------------------------------------------------- |
+| `omniroute_cost_report` | Ustvari poročilo o stroških po ključu za dano obdobje |
+| `omniroute_check_quota` | Vrne trenutno stanje kvote za ključ API               |
 
-Primer klica agenta:
+Primer klicanja agenta:
 
 ```json
 {
@@ -341,67 +366,68 @@ Primer klica agenta:
 
 ---
 
-## Hramba in čiščenje
+## Zadrževanje in čiščenje
 
-Količina podatkov o uporabi se poveča za ~1-10KB na zahtevo. Pri velikem obsegu je to lahko precej.
+Podatki o uporabi rastejo ~ 1–10 KB na zahtevo. V obsegu je to lahko pomembno.
 
 ### Nastavitve hrambe
 
-Hrambo zgodovine uporabe nastavite v nastavitvah podatkovne zbirke v uporabniškem vmesniku ali prek `/api/settings/database`.
+Hranjenje zgodovine uporabe je konfigurirano prek nastavitev zbirke podatkov v UI ali prek `/api/settings/database`.
 
-Zgodovina uporabe se privzeto hrani **90 dni**.
+Privzeto se zgodovina uporabe hrani za** 90 dni** .
 
 ### Čiščenje
 
-Stare zapise čisti `src/lib/db/cleanup.ts`:
+Stare zapise počisti `src/lib/db/cleanup.ts`:
 
-- Sproži ga proces cron v ozadju
-- Izbriše zapise iz `usage_history`, ki so starejši od obdobja hrambe, določenega z nastavitvijo `usageHistory`
+- Sproži postopek cron v ozadju
+- Izbriše zapise iz `usage_history` starejše od konfigurirane nastavitve hrambe `usageHistory`
+- Ohranja vrstice tekoče na ključ, tedenska omejitev USD ali omejitev žetona input/output še vedno šteje, tudi če je nastavitev zadrževanja krajša od okna te omejitve
 
-### Ocena prostora za shranjevanje
+### Ocena shranjevanja
 
-| Pogostost zahtev   | Hramba za 30 dni | Hramba za 90 dni |
-| ------------------ | ---------------- | ---------------- |
-| 100 zahtev/dan     | ~3MB             | ~9MB             |
-| 1,000 zahtev/dan   | ~30MB            | ~90MB            |
-| 10,000 zahtev/dan  | ~300MB           | ~900MB           |
-| 100,000 zahtev/dan | ~3GB             | ~9GB             |
+| Stopnja zahteve | 30-dnevno skladiščenje | 90-dnevno skladiščenje |
+| --------------- | ---------------------- | ---------------------- |
+| 100 req/day     | ~ 3MB                  | ~ 9MB                  |
+| 1,000 req/day   | ~ 30 MB                | ~ 90 MB                |
+| 10,000 req/day  | ~ 300 MB               | ~ 900 MB               |
+| 100,000 req/day | ~ 3 GB                 | ~ 9 GB                 |
 
-Pri zelo velikem prometu razmislite o:
+Za zelo velik promet upoštevajte:
 
-- Skrajšanju obdobja hrambe v nastavitvah podatkovne zbirke
-- Uporabi `aggregated_metrics` namesto neobdelanih zapisov (samo za analitiko)
+- Skrajšanje obdobja hrambe prek nastavitev baze podatkov
+- Uporaba `aggregated_metrics` namesto neobdelanih zapisov (samo za analitiko)
 
 ---
 
 ## Nasveti za optimizacijo stroškov
 
-### 1. Uporabite ustrezen model
+### 1. Uporabite pravi model
 
 ```bash
-# Hiter odgovor — uporabite poceni in hiter model
+# Quick answer — use cheap + fast
 curl -d '{"model":"auto/fast","messages":[...]}'
 
-# Zahtevna naloga — uporabite kakovosten model
+# Complex task — use quality
 curl -d '{"model":"auto/smart","messages":[...]}'
 ```
 
 ### 2. Omogočite predpomnjenje
 
-Predpomnjenje pozivov Anthropic prihrani **90 % pri ponovljenem kontekstu**:
+Anthropic prompt caching shrani** 90 % pri ponovljenem kontekstu** :
 
 ```ts
-// Predpomnjenje je samodejno — samo vključite isti obsežen sistemski poziv
+// The caching is automatic — just include the same large system prompt
 const response = await openai.chat({
   model: "claude-sonnet-4-5",
-  system: longSystemPrompt, // Samodejno bo shranjen v predpomnilnik
+  system: longSystemPrompt, // Will be cached automatically
   messages: [{ role: "user", content: "..." }],
 });
 ```
 
-### 3. Uporabite stiskanje
+### 3. Uporabite kompresijo
 
-Stiskanje RTK + Caveman prihrani **15–95 % pri sejah z intenzivno uporabo orodij**:
+RTK + Caveman stiskanje shrani** 15–95 % na sejah z veliko orodja** :
 
 ```ts
 const config = {
@@ -412,17 +438,17 @@ const config = {
 };
 ```
 
-### 4. Nastavite kvote za posamezne ključe
+### 4. Nastavite kvote po ključu
 
-Vedno nastavite `quotaLimit`, da preprečite nenadzorovano rast stroškov:
+Vedno nastavite `quotaLimit`, da preprečite nenadne stroške:
 
 ```ts
-await updateApiKey(keyId, { quotaLimit: 10_00 }); // Omejitev 10 USD/mesec
+await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 ```
 
-### 5. Preglejte največje porabnike
+### 5. Revizija najboljših potrošnikov
 
-Uporabite nadzorno ploščo ali **`/api/usage/analytics`** za združevanje po ključu API in razvrščanje po stroških:
+Uporabite nadzorno ploščo oz**`/api/usage/analytics`** za združevanje po ključu API in razvrščanje po ceni:
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -434,28 +460,28 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ### "Stroški so višji od pričakovanih"
 
-1. Preverite **`/api/usage/analytics?groupBy=model`** — poiščite drag model
-2. Preverite **`/api/usage/analytics?groupBy=apiKey`** — poiščite velikega porabnika
+1. Preverite**`/api/usage/analytics?groupBy=model`** — najdi drag model
+2. Preverite**`/api/usage/analytics?groupBy=apiKey`** — poiščite velikega potrošnika
 3. Preverite, ali so podatki o cenah posodobljeni: `POST /api/pricing/sync`
 
 ### "Manjkajoči zapisi"
 
-- Preverite nastavitve hrambe podatkov v podatkovni zbirki pod Nadzorna plošča → Podatkovna zbirka → Čiščenje — stare zapise izbriše periodično opravilo čiščenja (`src/lib/db/cleanup.ts`)
-- Preverite napake v `src/lib/db/usage*.ts` — napake pri zapisovanju v podatkovno zbirko se beležijo, vendar niso prikazane
+- Preverite nastavitve hrambe DB pod nadzorno ploščo → Database → Čiščenje — stare zapise izbriše opravilo periodičnega čiščenja (`src/lib/db/cleanup.ts`)
+- Preverite napake v `src/lib/db/usage*.ts` — DB napake pri zapisovanju so zabeležene, vendar niso prikazane
 - Preverite, ali je zahteva dejansko dosegla `chatCore` — preverite kombinirano usmerjanje
 
-### "Kvota se ne uveljavlja"
+### "Kvota se ne izvaja"
 
-- Preverite nastavitev `quotaLimit` za ključ
+- Preverite nastavitev `quotaLimit` ključa
 - Preverite, ali je `quotaWindow` pravilno nastavljen
-- Poiščite zapise `quotaSnapshots` — ustvariti bi se morali ob vsaki zahtevi
+- Poiščite zapise `quotaSnapshots` — ki jih je treba ustvariti na vsako zahtevo
 
 ---
 
-## Glejte tudi
+## Glej tudi
 
-- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Shema tabel porabe
-- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — Okoljske spremenljivke za sinhronizacijo cen
-- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Kako `auto/fast` in `auto/cheap` zmanjšata stroške
-- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Celotna referenčna dokumentacija za `/api/usage/*`
-- Izvorna koda: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`
+- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Shema za tabele uporabe
+- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — pricing sync env vars
+- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Kako `auto/fast`, `auto/cheap` zmanjšata stroške
+- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Celotna referenca `/api/usage/*`
+- Vir: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`

@@ -606,28 +606,29 @@ post_install() {
 
 ### Variables de entorno
 
-| Variable                                | Por defecto                        | Descripción                                                                                                                                                                   |
-| --------------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | _(generado automáticamente)_       | El secreto de firma de JWT — genera automáticamente en la primera ejecución y persiste en `server.env`; configúrelo explícitamente cuando el directorio de datos sea efímero  |
-| `INITIAL_PASSWORD`                      | _(desarmado)_                      | Primera contraseña de inicio de sesión. Las instalaciones npm/source comienzan con `CHANGEME`: reemplácelo. Desarmado: asistente de incorporación                             |
-| `DATA_DIR`                              | `~/.omniroute`                     | Directorio de datos (db, uso, registros)                                                                                                                                      |
-| `PORT`                                  | marco predeterminado               | Puerto de servicio (`20128` en ejemplos)                                                                                                                                      |
-| `HOSTNAME`                              | marco predeterminado               | Vincular host (Docker por defecto es `0.0.0.0`)                                                                                                                               |
-| `NODE_ENV`                              | tiempo de ejecución predeterminado | Establecer `production` para implementar                                                                                                                                      |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`           | La base pública URL apareció en el panel y se expuso al servidor (reemplaza `BASE_URL` heredado)                                                                              |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`            | Base de punto final de sincronización en la nube URL (reemplaza `CLOUD_URL` heredado)                                                                                         |
-| `API_KEY_SECRET`                        | _(generado automáticamente)_       | Secreto HMAC para las claves API generadas. — se genera automáticamente en la primera ejecución y persiste en `server.env`                                                    |
-| `REQUIRE_API_KEY`                       | `false`                            | Aplicar la clave Bearer API en `/v1/*`                                                                                                                                        |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                            | Permitir que los usuarios autenticados del panel revelen los valores completos de las claves API almacenadas a pedido                                                         |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                               | Cadencia de actualización del lado del servidor para datos de límites de proveedor almacenados en caché; Los botones de actualización UI aún activan la sincronización manual |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                            | Deshabilite las instantáneas automáticas SQLite antes de writes/import/restore; las copias de seguridad manuales todavía funcionan                                            |
-| `APP_LOG_TO_FILE`                       | `true`                             | Permite la salida de registros de auditoría y aplicaciones al disco                                                                                                           |
-| `AUTH_COOKIE_SECURE`                    | `false`                            | Forzar cookie de autenticación `Secure` (detrás del proxy inverso HTTPS )                                                                                                     |
-| `CLOUDFLARED_BIN`                       | desarmado                          | Utilice un binario `cloudflared` existente en lugar de una descarga administrada                                                                                              |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                            | Transporte para túneles rápidos administrados (`http2`, `quic` o `auto`)                                                                                                      |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                              | límite de montón Node.js en MB                                                                                                                                                |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                               | Entradas máximas de caché de avisos                                                                                                                                           |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                              | Entradas máximas de caché semántica                                                                                                                                           |
+| Variable                                       | Por defecto                                       | Descripción                                                                                                                                                                       |
+| ---------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                   | _(generado automáticamente)_                      | El secreto de firma de JWT — genera automáticamente en la primera ejecución y persiste en `server.env`; configúrelo explícitamente cuando el directorio de datos sea efímero      |
+| `INITIAL_PASSWORD`                             | _(desarmado)_                                     | Primera contraseña de inicio de sesión. Las instalaciones npm/source comienzan con `CHANGEME`: reemplácelo. Desarmado: asistente de incorporación                                 |
+| `DATA_DIR`                                     | `~/.omniroute`                                    | Directorio de datos (db, uso, registros)                                                                                                                                          |
+| `PORT`                                         | marco predeterminado                              | Puerto de servicio (`20128` en ejemplos)                                                                                                                                          |
+| `HOSTNAME`                                     | marco predeterminado                              | Vincular host (Docker por defecto es `0.0.0.0`)                                                                                                                                   |
+| `NODE_ENV`                                     | tiempo de ejecución predeterminado                | Establecer `production` para implementar                                                                                                                                          |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                          | La base pública URL apareció en el panel y se expuso al servidor (reemplaza `BASE_URL` heredado)                                                                                  |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                           | Base de punto final de sincronización en la nube URL (reemplaza `CLOUD_URL` heredado)                                                                                             |
+| `API_KEY_SECRET`                               | _(generado automáticamente)_                      | Secreto HMAC para las claves API generadas. — se genera automáticamente en la primera ejecución y persiste en `server.env`                                                        |
+| `REQUIRE_API_KEY`                              | `false`                                           | Aplicar la clave Bearer API en `/v1/*`                                                                                                                                            |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                           | Permitir que los usuarios autenticados del panel revelen los valores completos de las claves API almacenadas a pedido                                                             |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                              | Cadencia de actualización del lado del servidor para datos de límites de proveedor almacenados en caché; Los botones de actualización UI aún activan la sincronización manual     |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _(sigue `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`)_ | Cadencia de actualización del lado del servidor para datos de límites de proveedor almacenados en caché en conexiones de clave API (no OAuth); desarmado sigue el intervalo OAuth |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                           | Deshabilite las instantáneas automáticas SQLite antes de writes/import/restore; las copias de seguridad manuales todavía funcionan                                                |
+| `APP_LOG_TO_FILE`                              | `true`                                            | Permite la salida de registros de auditoría y aplicaciones al disco                                                                                                               |
+| `AUTH_COOKIE_SECURE`                           | `false`                                           | Forzar cookie de autenticación `Secure` (detrás del proxy inverso HTTPS )                                                                                                         |
+| `CLOUDFLARED_BIN`                              | desarmado                                         | Utilice un binario `cloudflared` existente en lugar de una descarga administrada                                                                                                  |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                           | Transporte para túneles rápidos administrados (`http2`, `quic` o `auto`)                                                                                                          |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                             | límite de montón Node.js en MB                                                                                                                                                    |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                              | Entradas máximas de caché de avisos                                                                                                                                               |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                             | Entradas máximas de caché semántica                                                                                                                                               |
 
 Para obtener la referencia completa de las variables de entorno, consulte [README](../README.md).
 
@@ -664,7 +665,7 @@ Para obtener la referencia completa de las variables de entorno, consulte [READM
 
 **xAI (`xai/`)** — Grok nativo: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — alojado en la UE: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral retira Codestral el 31 de diciembre de 2026; OmniRoute lo rechaza con 410 a partir de esa fecha)
+**Mistral (`mistral/`)** — alojado en la UE: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (se retira el 30 de abril de 2027; use `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral retira Codestral el 31 de diciembre de 2026; OmniRoute lo rechaza con 410 a partir de esa fecha)
 
 **Perplejidad (`pplx/`)** — Búsqueda aumentada: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
@@ -731,6 +732,12 @@ Notas:
 
 - Los proveedores OpenRouter y OpenAI/Anthropic-compatible se gestionan desde** Modelos disponibles** solo. La adición manual, la importación y la sincronización automática se encuentran en la misma lista de modelos disponibles, por lo que no hay una sección de Modelos personalizados separada para esos proveedores.
 - El** Modelos personalizados** La sección está destinada a proveedores que no exponen importaciones administradas de modelos disponibles.
+
+### Anthropic integrado con un punto final de mensajes personalizado
+
+Para enviar un incorporado**Anthropic** Conexión de clave API a través de una puerta de enlace, edite la conexión, elija** Avanzado: anular base URL** e ingrese el punto final de Mensajes completo de la puerta de enlace, por ejemplo `https://gateway.example/v1/messages?deployment=blue`. OmniRoute usa ese URL para solicitudes y para verificar la conexión. Agrega `beta=true` solo cuando la consulta no tiene ningún parámetro `beta` y deja el resto de la consulta tal como está escrita, por lo que un URL firmado sigue funcionando. Un URL que no analiza, o que no es `http` o `https`, falla la solicitud en lugar de recurrir a `api.anthropic.com`.
+
+El punto final se aplica únicamente a las claves API. Un token Claude OAuth `sk-ant-oat…`) en esta conexión mantiene el propio punto final de Anthropic. Los tokens de configuración pertenecen al proveedor de código Claude ; consulte [Código Claude con un token `claude setup-token`](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
 
 ### Proveedores personalizados compatibles con OpenAI
 
@@ -1208,19 +1215,19 @@ Acceso vía** Panel de control → Salud** . Descripción general del estado del
 
 ---
 
-## 🤖 Enrutamiento automático (sin configuración)
+## Enrutamiento automático 🤖 (configuración cero)
 
-OmniRoute incluye un **enrutador automático basado en puntuaciones** que selecciona el mejor modelo para cada solicitud entre todos los proveedores conectados, sin necesidad de mantener ninguna combinación. Solo tienes que enviar la solicitud con uno de los prefijos `auto/*` y OmniRoute creará una combinación virtual al instante, puntuando a los candidatos según la latencia, el coste, la tasa de éxito, la adecuación al contexto, la idoneidad del modelo para la tarea, los fallos recientes, la cuota y el estado del disyuntor.
+OmniRoute se envía con un** enrutador automático basado en puntuaciones** que elige el mejor modelo para cada solicitud en cada proveedor conectado — sin combo que mantener. Simplemente envíe la solicitud con uno de los prefijos `auto/*` y OmniRoute ensamblará un combo virtual sobre la marcha, calificando a los candidatos según la latencia, el costo, la tasa de éxito, el ajuste del contexto, la idoneidad del modelo para la tarea, las fallas recientes, la cuota y el estado del disyuntor.
 
-| Prefijo        | Optimiza para                                                                                     |
-| -------------- | ------------------------------------------------------------------------------------------------- |
-| `auto`         | Opción predeterminada equilibrada (latencia × coste × tasa de éxito)                              |
-| `auto/coding`  | Tareas de programación: prioriza Claude, GPT-5, GLM, Kimi, Qwen Coder y programadores DeepSeek    |
-| `auto/cheap`   | Menor coste por token; acepta una latencia más alta                                               |
-| `auto/fast`    | Menor latencia; ignora el coste                                                                   |
-| `auto/offline` | Solo proveedores locales (Ollama, vLLM, llama.cpp), útil para entornos aislados                   |
-| `auto/smart`   | Prioriza la calidad del razonamiento (Opus, GPT-5 xhigh, R1, razonamiento de GLM 5.1)             |
-| `auto/lkgp`    | «Último proveedor válido conocido»: fija el último proveedor exitoso y luego recurre a las reglas |
+| Prefijo        | Optimiza para                                                                                                                                          |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `auto`         | Valor predeterminado equilibrado (latencia × costo × tasa de éxito)                                                                                    |
+| `auto/coding`  | Tareas de codificación: prefiere Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek coders                                                                 |
+| `auto/cheap`   | $/token más bajo, acepta latencia más alta                                                                                                             |
+| `auto/fast`    | Latencia más baja, ignora el costo                                                                                                                     |
+| `auto/offline` | Favorece el margen de cuota y límite de tipos (paquete `offline-friendly` ). No solo local: las solicitudes aún se envían a sus proveedores conectados |
+| `auto/smart`   | Calidad de razonamiento primero (Opus, GPT-5 xhigh, R1, razonamiento GLM 5.1)                                                                          |
+| `auto/lkgp`    | "Último buen proveedor conocido" — fija al último proveedor exitoso y luego vuelve a las reglas                                                        |
 
 Ejemplo:
 
@@ -1235,7 +1242,7 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-El enrutador automático se describe por completo en [AUTO-COMBO.md](../routing/AUTO-COMBO.md), incluida la forma de ajustar los pesos de puntuación, añadir proveedores a la lista negra e inspeccionar las decisiones de enrutamiento en **Panel de control → Combinación automática**.
+El enrutador automático se describe completamente en [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — incluido cómo ajustar los pesos de puntuación, incluir proveedores en listas negras e inspeccionar las decisiones de enrutamiento en** Tablero → Auto Combo** .
 
 ---
 

@@ -20,6 +20,16 @@ Výchozí zásada mezi poskytovateli umožňuje až tři pokusy poskytovatelů, 
   - Požadavek připojený k připojení (`x-omniroute-connection`) na něm zůstane.
   - Předpona id (`provider/model`) není nikdy přesměrována k jinému poskytovateli.
 
+## Jak si holé ID modelu vybírá svého poskytovatele
+
+ID modelu bez předpony `provider/` jde k vlastnímu prodejci modelu, kde OmniRoute může zjistit. Pravidla žijí v `resolveModelByProviderInference` (`open-sse/services/model.ts`) a pojmenovávají pouze Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic a Gemini. Žádné pravidlo nejmenuje poskytovatele sponzora; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` selže, pokud ano.
+
+- ID v katalogu OpenAI, jako je `gpt-5.5`, přejde na OpenAI, i když nemáte žádné připojení OpenAI. Výjimkou je Codex. S aktivním připojením Codex přejdou výchozí modely Codex CLI, jako je `gpt-5.5`, na Codex, i když je také připojeno OpenAI, a ostatní ID, které oba katalogy sdílejí, přejdou na Codex když OpenAI není připojeno.
+- Kód Claude získá holá ID `claude-*` pouze při zapnutí** Výchozí kód Claude** přepněte na stránce poskytovatele kódu Claude. Ve výchozím nastavení je vypnuto.
+- ID kódu Claude pomlčkou, jako je `claude-sonnet-4-6`, se také shodují s tečkovanou formou, kterou používají jiné katalogy (`claude-sonnet-4.6`). Pokud jeden aktivní poskytovatel obslouží tečkovaný formulář, obdrží požadavek. Pokud to udělá několik a Anthropic je jedním z nich, získá to Anthropic. Jinak je id nejednoznačné a vyžaduje předponu.
+- Pokud neplatí žádné pravidlo, první aktivní poskytovatel v pořadí katalogu zobrazí id: pořadí vestavěného katalogu modelů OmniRoute a poté poskytovatelé, jejichž seznam synchronizovaných modelů má id. Ostatní aktivní poskytovatelé, kteří jej obsluhují, se stanou cíli převzetí služeb při selhání (viz výše). Pokud je několik kandidátů a žádný není aktivní, požadavek selže jako nejednoznačný.
+- Předpona `provider/model` vždy vyhrává.
+
 Stavy obvodu jsou `closed`, `open` a `half_open`. Cooldown naplánuje ohraničenou sondu; úspěšná sonda uzavře obvod a neúspěšná sonda jej znovu otevře.
 
 Přepnutí při selhání poskytovatele běží uvnitř brány. Chování klienta během výpadku brány najdete [v části Když je samotný OmniRoute nedostupný](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable).

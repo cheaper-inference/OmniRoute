@@ -478,22 +478,21 @@ Kiểm kê cổng và chính sách: [QUALITY_GATES.md](QUALITY_GATES.md).
 
 ## cấu hình phiên bản `config/` — và trạng thái cổng
 
-| Con đường                                | Mục đích                                                                                                                     |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `i18n.json` / `i18n-schema.json`         | Các ngôn ngữ được hỗ trợ (nguồn đếm ngôn ngữ) và lược đồ của chúng                                                           |
-| `payloadRules.json`                      | Quy tắc tải trọng ngược dòng (`open-sse/services/payloadRules.ts`)                                                           |
-| `cli-tools-manifest.json`                | Bản kê khai các công cụ CLI có thể tích hợp (`bin/cli/cli-manifest.mjs`)                                                     |
-| `alibaba-free-tier-allowlist.json`       | danh sách cho phép mô hình cấp miễn phí Alibaba                                                                              |
-| `ci/toolchain.json`                      | phiên bản chuỗi công cụ CI                                                                                                   |
-| `quality/quality-baseline.json`          | Đường cơ sở bánh cóc đa số liệu (phạm vi bảo hiểm, cảnh báo, trùng lặp, …)                                                   |
-| `quality/*-baseline.json`                | Đường cơ sở cố định cho các cổng riêng lẻ (độ phức tạp, trùng lặp, kích thước tệp, lát cắt đánh máy, khám phá thử nghiệm, …) |
-| `quality/*-allowlist.json`               | Danh sách cổng cho phép (phụ thuộc, giấy phép, phân bổ AI, bài kiểm tra anh chị em bị lãng quên, …)                          |
-| `quality/eslint-suppressions.json`       | Việc ngăn chặn ESLint đông lạnh được áp dụng bởi `npm run lint`                                                              |
-| `quality/gate-manifest.json`             | Bản kê khai cổng được kiểm tra bởi `scripts/quality/gate-manifest.mjs`                                                       |
-| `quality/vitest-exclusions.json`         | Kiểm dịch hàng tồn kho cho `vitest.quarantine.config.ts`                                                                     |
-| `quality/skill-templates/`               | Các mẫu SKILL.md chuẩn được kiểm tra bởi `scripts/quality/check-skill-contract.mjs`                                          |
-| `quality/release-acceptance.schema.json` | Lược đồ bằng chứng chấp nhận phát hành — xem [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                    |
-| `release/`                               | Đối chiếu nhật ký thay đổi và bảng kê khai gốc wreq-js, kiểm kê giấy phép và thông báo                                       |
+| Con đường                                | Mục đích                                                                                                                      |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `i18n.json` / `i18n-schema.json`         | Các ngôn ngữ được hỗ trợ (nguồn đếm ngôn ngữ) và lược đồ của chúng                                                            |
+| `payloadRules.json`                      | Quy tắc tải trọng ngược dòng (`open-sse/services/payloadRules.ts`)                                                            |
+| `cli-tools-manifest.json`                | Bản kê khai các công cụ CLI có thể tích hợp (`bin/cli/cli-manifest.mjs`)                                                      |
+| `alibaba-free-tier-allowlist.json`       | danh sách cho phép mô hình cấp miễn phí Alibaba                                                                               |
+| `ci/toolchain.json`                      | phiên bản chuỗi công cụ CI                                                                                                    |
+| `quality/quality-baseline.json`          | Đường cơ sở bánh cóc đa số liệu (phạm vi bảo hiểm, cảnh báo, trùng lặp, …)                                                    |
+| `quality/*-baseline.json`                | Đường cơ sở cố định cho từng cổng riêng lẻ (độ phức tạp, trùng lặp, kích thước tệp, lát cắt đánh máy, khám phá thử nghiệm, …) |
+| `quality/*-allowlist.json`               | Danh sách cổng cho phép (phụ thuộc, giấy phép, phân bổ AI, bài kiểm tra anh chị em bị lãng quên, …)                           |
+| `quality/eslint-suppressions.json`       | Việc ngăn chặn ESLint đông lạnh được áp dụng bởi `npm run lint`                                                               |
+| `quality/gate-manifest.json`             | Bản kê khai cổng được kiểm tra bởi `scripts/quality/gate-manifest.mjs`                                                        |
+| `quality/vitest-exclusions.json`         | Kiểm dịch hàng tồn kho cho `vitest.quarantine.config.ts`                                                                      |
+| `quality/release-acceptance.schema.json` | Lược đồ bằng chứng chấp nhận phát hành — xem [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                     |
+| `release/`                               | Đối chiếu nhật ký thay đổi và bảng kê khai gốc wreq-js, kiểm kê giấy phép và thông báo                                        |
 
 ## các đoạn nhật ký thay đổi của `changelog.d/` —
 

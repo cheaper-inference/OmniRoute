@@ -12,7 +12,7 @@
 | **Տեղադրեք (Բաց VSX)** | [Բաց VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — անհրաժեշտ է լեզու-մոդելների համատեղելի մատակարար և chat APIs |
 | **Աղբյուր / խնդիրներ** | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                |
 | **Պահանջում է**        | VS Code 1.104 + (1.122 + առանց GitHub մուտքի կամ Copilot պլանի օգտագործելու համար)                                                |
-| **Ընթացիկ թողարկում**  | OmniCopilot v1.5.3 երկու խանութներում (թողարկված 2026-11-29)                                                                      |
+| **Ընթացիկ թողարկում**  | OmniCopilot v1.5.5 երկու խանութներում (թողարկված 2026-12-13)                                                                      |
 
 Պահպանման պատկերը միացված է** 2026-12-02 (13:25 UTC)** , ընթացիկ թողարկում:** 54,469 Marketplace-ի տեղադրում** և** 23,856 Բաց VSX ներլցումներ** . Սրանք խանութի տարբեր չափումներ են, այլ ոչ թե օգտագործողների համակցված քանակ: Աղբյուրներ՝ [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) և [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest) :
 

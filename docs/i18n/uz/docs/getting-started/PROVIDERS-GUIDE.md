@@ -4,57 +4,59 @@
 
 ---
 
-> **Qisqacha**: Provayder — bu AI xizmatiga (masalan, OpenAI, Anthropic, Google) ulanishdir. OmniRoute’dan foydalanish uchun sizga kamida bitta provayder kerak.
+> **TL;DR** : Provayder AI xizmatiga ulanish (masalan, OpenAI, Anthropic, Google). OmniRoute foydalanish uchun sizga kamida bitta provayder kerak.
 
 ---
 
 ## Provayder nima?
 
-Provayderni **mobil aloqa operatori** kabi tasavvur qiling. Qoʻngʻiroq qilish uchun mobil aloqa operatori kerak boʻlgani kabi, AI modellaridan foydalanish uchun ham AI provayderi kerak. OmniRoute — **barcha operatorlar** bilan ishlaydigan telefonga oʻxshaydi: ular orasida avtomatik ravishda almashishingiz mumkin.
+a kabi provayderni o'ylab ko'ring** telefon tashuvchisi** . Qo'ng'iroq qilish uchun telefon operatori kerak bo'lganidek, AI modellaridan foydalanish uchun ham AI provayderi kerak. OmniRoute ishlaydigan telefonga o'xshaydi** barcha tashuvchilar** — siz ular o'rtasida avtomatik ravishda almashishingiz mumkin.
 
-### Provayder turlari
+### Provayderlar turlari
 
-| Tur            | Tavsifi                           | Misollar                        | Narxi                          |
+| Turi           | Bu nima                           | Misollar                        | Narxi                          |
 | -------------- | --------------------------------- | ------------------------------- | ------------------------------ |
-| **Bepul**      | Toʻlov talab qilinmaydi           | Kiro, Pollinations              | $0                             |
-| **API kaliti** | Sizga API kaliti kerak            | OpenAI, Anthropic, Google       | Foydalanishga qarab toʻlanadi  |
-| **OAuth**      | Hisobingiz orqali tizimga kirish  | Claude Code, GitHub Copilot     | Obuna                          |
-| **Veb-cookie** | Brauzer seansingizdan foydalanadi | ChatGPT Web (Codex), Gemini Web | $0 (hisobingizdan foydalanadi) |
+| **Bepul**      | To'lov talab qilinmaydi           | Kiro, changlanishlar            | $0                             |
+| **API kaliti** | Sizga API kaliti kerak            | OpenAI, Anthropic, Google       | Foydalanish uchun to'lov       |
+| **OAuth**      | Hisob qaydnomangiz bilan kiring   | Claude kodi, GitHub Copilot     | Obuna                          |
+| **Veb Cookie** | Brauzer seansingizdan foydalanadi | ChatGPT Web (Codex), Gemini Web | $0 (hisobingizdan foydalanadi) |
 
-### Veb-cookie provayderlari
+### Veb Cookie Provayderlari
 
-Umumiy sozlash koʻrsatmalari, cheklovlar, muammolarni bartaraf etish va provayderga xos autentifikatsiya boʻyicha yoʻriqnomalar uchun **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** fayliga qarang.
+Qarang** [WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** umumiy sozlash koʻrsatmalari, cheklovlar, nosozliklarni bartaraf etish va provayderga xos autentifikatsiya boʻyicha koʻrsatmalar uchun.
 ---
 
-## Tezkor boshlash: birinchi provayderingizni ulang
+## Kimi API mosligi
 
-### Birinchi ishga tushirishda bepul provayderlarni ixtiyoriy sozlash
+Moonshot Open Platform API provayder ID va model prefiksi `kimi` foydalanadi, masalan `kimi/k3`. Mavjud `moonshot/...` so'rovlari hali ham ishlaydi. Kimi Code, Kimi Code API-kalit va Kimi Web alohida integratsiya bo'lib qoladi.
 
-Birinchi ishga tushirish ustasi alohida **Bepul provayderlarni sozlash** kartasini taklif qiladi. U joriy
-mos provayderlar roʻyxatini OmniRoute'ning autentifikatsiyasiz provayderlar reyestridan oladi, soʻngra tasdiqlashdan
-oldin har bir provayderni koʻrib chiqish va tanlovdan chiqarish imkonini beradi. OmniRoute provayderning ogohlantirishini va uning saytiga havolani
-koʻrsatadi, shunda avval uchinchi tomon shartlari, maxfiylik, mavjudlik va tezlik cheklovlarini koʻrib chiqishingiz mumkin.
+Yangilanganda, migratsiya `20261115232030_canonical_kimi_provider` IDs ulanishini, hisobga olish ma'lumotlarini va URLs maxsus bazasini saqlab qoladi, shu bilan birga saqlangan API provayder sozlamalari, marshrutlash maqsadlari, kirish qoidalari va provayder byudjetlarini birlashtiradi. Tarixiy foydalanish va qo'ng'iroqlar jurnallari o'zlarining qayd etilgan nomlarini saqlaydi. Aniq Kimi sozlamalari oddiy ziddiyatlarni yutadi; qo'lda modelni bekor qilish ustuvorlikni saqlab qoladi. Provayder tokenlari budjetlarida sarflangan foydalanish va qattiqroq ruxsat etilgan cheklov saqlanadi. Model token siyosatlari aniq qamrov satrlarini, IDs, bosh harflarni, jadvallarni, hisoblagichlarni va jurnallarni mustaqil ravishda saqlaydi. Mos kelmaydigan yoqilgan provayderni tiklash jadvallari, ziddiyatli faol Kimi kvota oynalari yoki hisob tanlashni kengaytiradigan Chaos selektor ziddiyatlari migratsiyani atomik tarzda to'xtatadi; yangilashni qayta urinishdan oldin ushbu ziddiyatlarni hal qiling. O'qib bo'lmaydigan JSON merosi saqlanib qolgan. `kimi` yoki `moonshot` nomli saqlangan Chaos bekor qilish, shuningdek, ID ulanishi ushbu nomga mos kelganda va boshqa yangilashdan oldingi ulanish bir xil xom provayder nomidan, jumladan, o‘chirilgan bekor qilish va faol bo‘lmagan ulanishlardan foydalanganda migratsiyani to‘xtatadi; to'qnashuvchi ulanish nomini o'zgartiring yoki qayta urinishdan oldin bekor qilishni hal qiling.
 
-Bu amal ixtiyoriy: ustani yakunlash hech qachon bepul provayder ulanishlarini yashirincha yaratmaydi.
-U faqat hali mavjud boʻlmagan provayderlarni yaratadi, mavjud moslashtirilgan ulanishlarga
-tegmaydi hamda yaratilgan, avvaldan sozlangan va xatolik yuz bergan provayderlar haqida alohida hisobot beradi. Qisman natijadan
-keyin faqat xatolik yuz berganlarini xavfsiz tarzda qayta urinib koʻrishingiz mumkin.
+Modelni aniqlash tanlangan ulanishning URL bazasidan, jumladan CN so‘nggi nuqtalaridan foydalanadi. Oqimli va oqimsiz mijozlar yuqori oqim SSE foydalanadilar; oqimdan tashqari mijozlar buferlangan JSON oladi.
 
-### A varianti: bepul provayder (kredit karta talab qilinmaydi)
+## Tez boshlash: Birinchi provayderingizni ulang
 
-1. Boshqaruv panelini `http://localhost:20128` manzilida oching
-2. **Provayderlar** → **Provayder qoʻshish** boʻlimiga oʻting
-3. Quyidagi bepul provayderlardan birini tanlang:
-   - **Kiro AI** — Bepul Claude modellari (autentifikatsiya talab qilinmaydi)
-   - **Pollinations** — Bepul GPT-5, Claude, Gemini (kalit talab qilinmaydi)
-   - **LongCat** — 10M token bepul (bir martalik grant, hisob + KYC talab qilinadi)
-   - **Cloudflare AI** — 50+ model, kuniga 10K neyron
-   - **MLX Gemma 26B** — Mahalliy Apple Silicon modeli (~38.5 token/soniya, ~15.9GB RAM)
-   - **MLX Qwen 3.8 27B** — Mahalliy Apple Silicon modeli (~9.1 token/soniya, ~13.1GB RAM)
-4. **Ulash** tugmasini bosing
-5. Tayyor! Endi sizda bepul AI imkoniyati mavjud.
+### Ixtiyoriy birinchi ishga tushiriladigan bepul provayderni sozlash
 
-### B varianti: API kalitli provayder (pullik)
+Birinchi ishga tushirish ustasi aniq taklif qiladi** Bepul provayderlarni sozlang** karta. U joriy muvofiq roʻyxatni OmniRoute ning avtorizatsiyasiz provayder reestridan oladi, soʻngra tasdiqlashdan oldin har bir provayderni koʻrib chiqish va tanlashni bekor qilish imkonini beradi. OmniRoute provayderning ogohlantirishi va uning saytiga havolani ko'rsatadi, shunda siz birinchi navbatda uchinchi tomon shartlari, maxfiylik, mavjudlik va tarif cheklovlarini ko'rib chiqishingiz mumkin.
+
+Bu amal ixtiyoriy: sehrgarni tugatish hech qachon bepul provayder ulanishlarini jimgina yaratmaydi. U faqat hali ham etishmayotgan provayderlarni yaratadi, mavjud sozlangan ulanishlarga tegmasdan qoladi va yaratilgan, allaqachon sozlangan va muvaffaqiyatsiz provayderlar haqida hisobotlarni alohida-alohida yaratadi. Qisman natijadan so'ng faqat muvaffaqiyatsizliklarni xavfsiz tarzda qayta urinib ko'rishingiz mumkin.
+
+### Variant A: Bepul provayder (kredit kartasiz)
+
+1. `http://localhost:20128`-da asboblar panelini oching
+2. ga boring** Provayderlar** →** Provayder qo'shish**
+3. Ushbu bepul provayderlardan birini tanlang:
+   - **Kiro AI** — Bepul Claude modellari (auth talab qilinmaydi)
+   - **Changlanishlar** — Bepul GPT-5, Claude, Gemini (kalit kerak emas)
+   - **LongCat** — 10M tokenlar bepul (bir martalik grant, + KYC hisobini talab qiladi)
+   - **Cloudflare AI** — 50 + modellari, 10K neurons/day
+   - **MLX Gemma 26B** — Mahalliy Apple Silicon modeli (~ 38,5 tok/s, ~ 15,9 GB RAM)
+   - **MLX Qwen 3.8 27B** — Mahalliy Apple Silicon modeli (~ 9.1 tok/s, ~ 13.1GB RAM)
+4. bosing** Ulanish**
+5. Bajarildi! Endi siz AI bepul kirishingiz mumkin.
+
+### Variant B: API kalit provayderi (pullik)
 
 1. Provayder veb-saytidan API kalitini oling:
    - **OpenAI**: https://platform.openai.com/api-keys
@@ -62,88 +64,88 @@ keyin faqat xatolik yuz berganlarini xavfsiz tarzda qayta urinib koʻrishingiz m
    - **Google**: https://aistudio.google.com/apikey
    - **DeepSeek**: https://platform.deepseek.com/
    - **Groq**: https://console.groq.com/
-2. Boshqaruv panelini `http://localhost:20128` manzilida oching
-3. **Provayderlar** → **Provayder qoʻshish** boʻlimiga oʻting
+2. `http://localhost:20128`-da asboblar panelini oching
+3. ga boring** Provayderlar** →** Provayder qo'shish**
 4. Provayderingizni tanlang
-5. API kalitingizni kiriting
-6. **Ulash** tugmasini bosing
-7. Tayyor! Endi ushbu provayder modellaridan foydalanishingiz mumkin.
+5. API kalitingizni joylashtiring
+6. bosing** Ulanish**
+7. Bajarildi! Endi siz ushbu provayderning modellariga kirishingiz mumkin.
 
-### C varianti: OAuth provayderi (obuna)
+### Variant C: OAuth provayderi (obuna)
 
-1. Boshqaruv panelini `http://localhost:20128` manzilida oching
-2. **Provayderlar** → **Provayder qoʻshish** boʻlimiga oʻting
+1. `http://localhost:20128`-da asboblar panelini oching
+2. ga boring** Provayderlar** →** Provayder qo'shish**
 3. Provayderingizni tanlang (masalan, Claude Code, GitHub Copilot)
-4. **OAuth orqali ulash** tugmasini bosing
-5. Hisobingiz orqali tizimga kiring
-6. Tayyor! Endi obunangizdagi modellardan foydalanishingiz mumkin.
+4. bosing** OAuth bilan bog'laning**
+5. Hisob qaydnomangiz bilan kiring
+6. Bajarildi! Endi siz obuna modellariga kirishingiz mumkin.
 
-### D varianti: mahalliy MLX modellari (Apple Silicon)
+### Variant D: Mahalliy MLX modellari (Apple Silicon)
 
-Birlashtirilgan xotiraga ega Apple Silicon Mac kompyuterlari uchun OmniRoute `mlx-lm.server` orqali ishlayotgan mahalliy MLX modellarini oddiy OpenAI bilan mos mahalliy provayderlar sifatida ulashni qoʻllab-quvvatlaydi.
+Birlashtirilgan xotiraga ega Apple Silicon Mac kompyuterlari uchun OmniRoute oddiy OpenAI-mos keladigan mahalliy provayderlar sifatida `mlx-lm.server` orqali ishlaydigan mahalliy MLX modellariga ulanishni qo'llab-quvvatlaydi.
 
-#### Talablar
+#### Old shartlar
 
-- 24GB+ birlashtirilgan xotira tavsiya etiladigan **Apple Silicon Mac** (M1/M2/M3/M4)
+- **Apple Silicon Mac** (M1/M2/M3/M4) 24 GB + birlashtirilgan xotira bilan tavsiya etiladi
 - **uv** paket menejeri: `curl -LsSf https://astral.sh/uv/install.sh | sh`
-- **mlx-lm**: `uv pip install mlx-lm`
+- **mlx-lm** : `uv pip install mlx-lm`
 
-#### Tezkor boshlash
+#### Tez boshlash
 
-1. **Bogʻliqliklarni oʻrnating**:
+1. **Bog'liqlarni o'rnating** :
 
    ```bash
-   # Agar uv hali o‘rnatilmagan bo‘lsa, uni o‘rnating
+   # Install uv if not already installed
    curl -LsSf https://astral.sh/uv/install.sh | sh
 
-   # mlx-lm paketini o‘rnating
+   # Install mlx-lm
    uv pip install mlx-lm
    ```
 
-2. **MLX serverlarini qoʻlda ishga tushiring** (alohida terminallarda):
+2. **MLX serverlarini qo'lda ishga tushiring** (alohida terminallarda):
 
-   ```bash
-   # 1-terminal: Gemma 4 26B A4B IT-QAT (11435-port)
+```bash
+   # Terminal 1: Gemma 4 26B A4B IT-QAT (port 11435)
    uv run mlx_lm.server --model mlx-community/gemma-4-26B-A4B-it-qat-q4_0-mlx-aligned --port 11435 --host 127.0.0.1
 
-   # 2-terminal: Qwen 3.8 27B MLX Mixed (11436-port)
+   # Terminal 2: Qwen 3.8 27B MLX Mixed (port 11436)
    uv run mlx_lm.server --model maglun/Qwen3.8-27B-MLX-Mixed-3.80bpw --port 11436 --host 127.0.0.1
-   ```
+```
 
-3. **OmniRoute boshqaruv panelida ulang**:
-   - **Provayderlar** → **Provayder qoʻshish** boʻlimiga oʻting
-   - **MLX Gemma 26B** yoki **MLX Qwen 3.8 27B** ni tanlang
-   - **Ulash** tugmasini bosing (API kaliti talab qilinmaydi)
+3. **OmniRoute boshqaruv paneliga ulaning** :
+   - ga boring** Provayderlar** →** Provayder qo'shish**
+   - Tanlang**MLX Gemma 26B** yoki**MLX Qwen 3.8 27B**
+   - bosing** Ulanish** ( API kaliti kerak emas)
 
-4. **OpenCode bilan foydalaning**:
+4. **OpenCode bilan foydalaning** :
    ```bash
-   # OpenCode'ni OmniRoute'dan foydalanishga sozlang
+   # Configure OpenCode to use OmniRoute
    opencode config set api.base_url http://localhost:20128/v1
    opencode config set api.key <your-omniroute-api-key>
 
-   # MLX modellaridan foydalaning
+   # Use MLX models
    opencode run --model mlx-gemma/gemma-4-26b
    opencode run --model mlx-qwen/qwen3.8-27b
    ```
 
-#### Xotirani boshqarish
+#### Xotira boshqaruvi
 
-**Muhim**: 24GB birlashtirilgan xotira bilan bir vaqtda faqat **bitta katta MLX modeli ishlashi mumkin**.
+**Muhim** : Faqat 24 Gb yagona xotira bilan** bitta katta MLX modeli bir vaqtning o'zida ishlashi mumkin** .
 
-- Gemma 26B: xotiraning eng yuqori sarfi ~15.9GB
-- Qwen 3.8 27B: xotiraning eng yuqori sarfi ~13.1GB
+- Gemma 26B: ~ 15,9 GB maksimal xotira
+- Qwen 3.8 27B: ~ 13.1GB maksimal xotira
 
-Buni qoʻlda boshqarishingiz kerak:
+Buni qo'lda boshqarishingiz kerak:
 
-- Bir vaqtda faqat bitta MLX serverini ishga tushiring yoki
-- Ikkalasini alohida qurilmalarda ishga tushiring yoki
-- Ikkinchisini ishga tushirishdan oldin birinchisini toʻxtating
+- Bir vaqtning o'zida faqat bitta MLX serverini ishga tushiring yoki
+- Ikkalasini ham alohida mashinalarda ishga tushiring yoki
+- Boshqasini boshlashdan oldin birini to'xtating
 
-OmniRoute MLX server jarayonlarini avtomatik ravishda boshqarmaydi — u faqat soʻrovlarni siz sozlagan OpenAI bilan mos soʻnggi nuqtalarga yoʻnaltiradi.
+OmniRoute avtomatik ravishda MLX server jarayonlarini boshqarmaydi — u so‘rovlarni faqat siz sozlagan OpenAI-mos keladigan so‘nggi nuqtalarga yo‘naltiradi.
 
-#### Vositalarni chaqirishni qoʻllab-quvvatlash
+#### Asbobga qo'ng'iroq qilishni qo'llab-quvvatlash
 
-Har ikkala model ham OpenAI bilan mos vositalarni chaqirishni qoʻllab-quvvatlaydi. Quyidagisi bilan sinab koʻring:
+Ikkala model ham OpenAI-ga mos keladigan asboblarni chaqirishni qo'llab-quvvatlaydi. Test bilan:
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -156,102 +158,102 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-#### Muammolarni bartaraf etish
+#### Muammolarni bartaraf qilish; nosozliklarni TUZATISH
 
-| Muammo                 | Yechim                                                                                                                 |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Server ishga tushmaydi | `uv run mlx_lm.server --help` buyrugʻini tekshiring va model identifikatorlarini tasdiqlang                            |
-| Xotira yetishmaydi     | Faqat bitta model ishlayotganiga ishonch hosil qiling; boshqa ilovalarni yoping; Activity Monitor'ni tekshiring        |
-| Ulanish rad etildi     | Server toʻgʻri portda (11435/11436) ishlayotganini tekshiring                                                          |
-| Javoblar sekin         | Birinchi soʻrov modelni xotiraga yuklaydi (~30-60 soniya); keyingi soʻrovlar tez bajariladi                            |
-| Vosita chaqirilmadi    | Model vositalarni qoʻllab-quvvatlashiga ishonch hosil qiling; tarjima xatolari uchun OmniRoute jurnallarini tekshiring |
+| Muammo                                   | Yechim                                                                                                                |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Server ishga tushmaydi                   | `uv run mlx_lm.server --help` tekshiring va IDs modelini tekshiring                                                   |
+| Xotira yo‘q                              | Faqat bitta model ishlashiga ishonch hosil qiling; boshqa ilovalarni yopish; Faoliyat monitorini tekshiring           |
+| Ulanishga ruxsat berilmadi               | Server to'g'ri portda ishlayotganligini tekshiring (11435/11436)                                                      |
+| Sekin javoblar                           | Birinchi so'rov modelni xotiraga yuklaydi (~ 30-60s); keyingi so'rovlar tez                                           |
+| Asbobni chaqirish muvaffaqiyatsiz tugadi | Model asboblarni qo'llab-quvvatlashiga ishonch hosil qiling; tarjima xatolari uchun OmniRoute jurnallarini tekshiring |
 
 ---
 
 ## Eng yaxshi bepul provayderlar
 
-Ushbu provayderlar kredit kartasiz **bepul foydalanish** imkonini beradi:
+Ushbu provayderlar taklif qiladi** bepul kirish** kredit kartasiz:
 
-| Provayder         | Bepul kvota                       | Modellar                                 | Ulanish usuli                     |
-| ----------------- | --------------------------------- | ---------------------------------------- | --------------------------------- |
-| **Kiro AI**       | Oyiga 50 kredit                   | Claude Sonnet 4.5, Haiku 4.5, Opus 4.6   | Autentifikatsiya talab qilinmaydi |
-| **Pollinations**  | Kalit talab qilinmaydi            | GPT-5, Claude, Gemini, DeepSeek, Llama 4 | Autentifikatsiya talab qilinmaydi |
-| **LongCat**       | Bir martalik 10M                  | LongCat-2.0                              | API kaliti + KYC                  |
-| **Cloudflare AI** | Kuniga 10K neyron                 | 50+ model                                | Autentifikatsiya talab qilinmaydi |
-| **NVIDIA NIM**    | ~40 RPM                           | 129 model                                | API kaliti talab qilinadi         |
-| **Cerebras**      | Roʻyxatdan oʻtish uchun $5 kredit | GLM 4.7, GPT-OSS 120B                    | API kaliti + karta                |
+| Provayder          | Bepul kvota                  | Modellar                                 | Qanday ulanish kerak        |
+| ------------------ | ---------------------------- | ---------------------------------------- | --------------------------- |
+| **Kiro AI**        | 50 credits/month             | Claude Sonnet 4.5, Haiku 4.5, Opus 4.6   | Autentifikatsiya kerak emas |
+| **Changlanishlar** | Kalit kerak emas             | GPT-5, Claude, Gemini, DeepSeek, Llama 4 | Autentifikatsiya kerak emas |
+| **LongCat**        | Bir martalik 10 mln          | LongCat-2.0                              | API kaliti + KYC            |
+| **Cloudflare AI**  | 10K neurons/day              | 50 + modellari                           | Autentifikatsiya kerak emas |
+| **NVIDIA NIM**     | ~40 RPM                      | 129 ta model                             | API kaliti kerak            |
+| **Cerebras**       | $5 ro'yxatdan o'tish krediti | GLM 4.7, GPT-OSS 120B                    | API kaliti + karta          |
 
-**Maslahat**: Avtomatik zaxira provayderga oʻtish imkoniyati bilan **cheksiz bepul AI** uchun bir nechta bepul provayderni ulang!
-
----
-
-## Eng yaxshi pulli provayderlar
-
-Bu provayderlar API kalitlari orqali **yuqori sifatli modellarni** taklif qiladi:
-
-| Provayder     | Eng yaxshi modellar         | Narxi                 | Bepul tarif               |
-| ------------- | --------------------------- | --------------------- | ------------------------- |
-| **OpenAI**    | GPT-5, GPT-4o               | $2.50-$10/1M token    | $5 bepul kredit           |
-| **Anthropic** | Claude Opus 4.6, Sonnet 4.6 | $3-$15/1M token       | $5 bepul kredit           |
-| **Google**    | Gemini 2.5 Pro, Flash       | $0.075-$1.25/1M token | Kuniga 1,500 bepul soʻrov |
-| **DeepSeek**  | DeepSeek V4                 | $0.14-$0.28/1M token  | 5M bepul token            |
-| **Groq**      | Llama 4, Mixtral            | $0.05-$0.27/1M token  | 30 RPM bepul              |
-| **xAI**       | Grok 3                      | $0.30-$0.60/1M token  | —                         |
+**Maslahat** : uchun bir nechta bepul provayderlarni ulang** cheksiz bepul AI** avtomatik qaytish bilan!
 
 ---
 
-## Provayderni ulash usuli (bosqichma-bosqich)
+## Eng yaxshi pullik provayderlar
 
-### 1-bosqich: Boshqaruv panelini oching
+Ushbu provayderlar taklif qiladi** yuqori sifatli modellar** API tugmalari bilan:
 
-Brauzeringizda `http://localhost:20128` manziliga oʻting.
-
-### 2-bosqich: Provayderlar boʻlimiga oʻting
-
-Yon paneldagi **Provayderlar** tugmasini bosing.
-
-### 3-bosqich: Provayder qoʻshish tugmasini bosing
-
-**+ Provayder qoʻshish** tugmasini bosing.
-
-### 4-bosqich: Provayderingizni tanlang
-
-Roʻyxatni koʻrib chiqing yoki provayderingizni qidiring. Uning ustiga bosing.
-
-### 5-bosqich: Hisob maʼlumotlarini kiriting
-
-- **Bepul provayderlar**: Hisob maʼlumotlari talab qilinmaydi — shunchaki **Ulanish** tugmasini bosing
-- **API kaliti talab qilinadigan provayderlar**: API kalitingizni kiriting
-- **OAuth provayderlari**: **OAuth orqali ulanish** tugmasini bosing va tizimga kiring
-
-### 6-bosqich: Ulanishni tekshiring
-
-Ishlayotganini tekshirish uchun **Ulanishni tekshirish** tugmasini bosing.
-
-### 7-bosqich: Tayyor!
-
-Provayderingiz ulandi. Undan `model: "auto"` orqali foydalanishingiz yoki provayderni bevosita koʻrsatishingiz mumkin.
+| Provayder     | Eng yaxshi modellar         | Narxi                     | Bepul daraja             |
+| ------------- | --------------------------- | ------------------------- | ------------------------ |
+| **OpenAI**    | GPT-5, GPT-4o               | $2,50-$10/1M tokenlari    | $5 bepul kreditlar       |
+| **Anthropic** | Claude Opus 4.6, Sonnet 4.6 | $3-$15/1M tokenlari       | $5 bepul kreditlar       |
+| **Google**    | Gemini 2.5 Pro, Flash       | $0,075-$1.25/1M tokenlari | 1500 req/day bepul       |
+| **DeepSeek**  | DeepSeek V4                 | $0,14-$0.28/1M tokenlari  | 5 million bepul tokenlar |
+| **Groq**      | Llama 4, Mixtral            | $0,05-$0.27/1M tokenlari  | 30 RPM bepul             |
+| **xAI**       | Grok 3                      | $0,30-$0.60/1M tokenlari  | —                        |
 
 ---
 
-## Bir nechta provayderdan foydalanish
+## Provayderni qanday ulash mumkin (bosqichma-bosqich)
 
-OmniRoute **bir nechta provayder** bilan eng yaxshi ishlaydi. Bu sizga quyidagi imkoniyatlarni beradi:
+### 1-qadam: Boshqaruv panelini oching
 
-- **Avtomatik zaxira variantiga o‘tish** — Agar bitta provayder ishlamasa, OmniRoute keyingisini sinab ko‘radi
-- **Xarajatlarni optimallashtirish** — OmniRoute har bir so‘rov uchun eng arzon provayderni tanlaydi
-- **Tezlikni optimallashtirish** — OmniRoute har bir so‘rov uchun eng tezkor provayderni tanlaydi
+Brauzeringizda `http://localhost:20128` -ga o'ting.
+
+### 2-qadam: Provayderlarga o'ting
+
+bosing** Provayderlar** yon panelda.
+
+### 3-qadam: Provayder qo'shish tugmasini bosing
+
+ni bosing**+ Provayderni qo'shish** tugmasi.
+
+### 4-qadam: Provayderingizni tanlang
+
+Ro'yxatni ko'rib chiqing yoki provayderingizni qidiring. Unga bosing.
+
+### 5-qadam: Hisob ma'lumotlarini kiriting
+
+- **Bepul provayderlar** : Hisob ma'lumotlari kerak emas — shunchaki bosing** Ulanish**
+- **API kalit provayderlari** : API kalitingizni joylashtiring
+- **OAuth provayderlari** : bosing** OAuth bilan ulaning** va tizimga kiring
+
+### 6-qadam: Ulanishni sinab ko'ring
+
+bosing** Sinov ulanishi** ishlashini tekshirish uchun.
+
+### 7-qadam: Bajarildi!
+
+Provayderingiz endi ulangan. Siz uni `model: "auto"` bilan ishlatishingiz yoki to'g'ridan-to'g'ri provayderni ko'rsatishingiz mumkin.
+
+---
+
+## Bir nechta provayderlardan foydalanish
+
+OmniRoute bilan eng yaxshi ishlaydi** bir nechta provayderlar** . Bu sizga beradi:
+
+- **Avtomatik qayta tiklash** — Agar bitta provayder muvaffaqiyatsiz bo'lsa, OmniRoute keyingisini sinab ko'radi
+- **Xarajatlarni optimallashtirish** — OmniRoute har bir so'rov uchun eng arzon provayderni tanlaydi
+- **Tezlikni optimallashtirish** — OmniRoute har bir so'rov uchun eng tezkor provayderni tanlaydi
 - **Sifatni optimallashtirish** — OmniRoute har bir vazifa uchun eng yaxshi provayderni tanlaydi
 
-### Tavsiya etilgan sozlama
+### Tavsiya etilgan sozlash
 
-Eng yaxshi tajriba uchun kamida **3 ta provayderni** ulang:
+Hech bo'lmaganda ulang** 3 ta provayder** eng yaxshi tajriba uchun:
 
-1. **Bitta bepul provayder** (Kiro yoki Pollinations) — Har doim mavjud
-2. **Bitta tezkor provayder** (Groq, Cerebras) — Tezkor javoblar uchun
-3. **Bitta yuqori sifatli provayder** (OpenAI, Anthropic, Google) — Murakkab vazifalar uchun
+1. **Bitta bepul provayder** (Kiro yoki Changlanishlar) — Har doim mavjud
+2. **Bitta tezkor provayder** (Groq, Cerebras) — Tez javoblar uchun
+3. **Bitta sifatli provayder** (OpenAI, Anthropic, Google) — Murakkab vazifalar uchun
 
-So‘ng `model: "auto"` dan foydalaning va OmniRoute har bir so‘rov uchun eng yaxshi provayderni avtomatik ravishda tanlaydi.
+Keyin `model: "auto"` foydalaning va OmniRoute avtomatik ravishda har bir so'rov uchun eng yaxshisini tanlaydi.
 
 ---
 
@@ -260,110 +262,89 @@ So‘ng `model: "auto"` dan foydalaning va OmniRoute har bir so‘rov uchun eng 
 ### OpenAI
 
 1. API kalitini oling: https://platform.openai.com/api-keys
-2. OmniRoute’da: Provayderlar → Provayder qo‘shish → OpenAI
-3. API kalitini kiriting → Ulanish
+2. In OmniRoute: Provayderlar → Provayderni qo'shish → OpenAI
+3. API kalitini → Connect joylashtiring
 
 ### Anthropic
 
 1. API kalitini oling: https://console.anthropic.com/
-2. OmniRoute’da: Provayderlar → Provayder qo‘shish → Anthropic
-3. API kalitini kiriting → Ulanish
+2. In OmniRoute: Provayderlar → Provayderni qo'shish → Anthropic
+3. API kalitini → Connect joylashtiring
 
 ### Google (Gemini)
 
 1. API kalitini oling: https://aistudio.google.com/apikey
-2. OmniRoute’da: Provayderlar → Provayder qo‘shish → Gemini
-3. API kalitini kiriting → Ulanish
+2. In OmniRoute: Provayderlar → Provayderni qo'shish → Gemini
+3. API kalitini → Connect joylashtiring
 
 ### DeepSeek
 
 1. API kalitini oling: https://platform.deepseek.com/
-2. OmniRoute’da: Provayderlar → Provayder qo‘shish → DeepSeek
-3. API kalitini kiriting → Ulanish
+2. In OmniRoute: Provayderlar → Provayderni qo'shish → DeepSeek
+3. API kalitini → Connect joylashtiring
 
-### Qoder: hisob ma’lumotlarini uzatish usulini tanlang
+### Qoder: hisob ma'lumotlarini tashishni tanlang
 
-Qoder hisob ma’lumotlarini talab qiladi. Uning ikkita uzatish usuli turli imkoniyatlarga ega; faqat model nomining
-o‘zi muayyan ulanish nimalarga qodirligini aniqlamaydi.
+Qoder hisob ma'lumotlarini talab qiladi. Uning ikkita transporti turli imkoniyatlarga ega; faqat model nomi ma'lum bir ulanish nima qila olishini aniqlamaydi.
 
-| Hisob ma’lumoti                             | OmniRoute uzatish usuli                          | Chaqiruvchi vositalarini chaqirish                    | Oqimli uzatish                                                           |
-| ------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------- | ------------------------------------------------------------------------ |
-| `pt-` bilan boshlanuvchi PAT                | OmniRoute xostidagi mahalliy `qodercli` jarayoni | Qo‘llab-quvvatlanmaydi                                | Buferlangan: SSE faqat CLI to‘liq javobni qaytargandan keyin chiqariladi |
-| PAT bo‘lmagan kirish tokeni yoki API kaliti | DashScope OpenAI bilan mos HTTP endpointi        | Yuqori oqimdagi model/kalitga bog‘liq holda uzatiladi | Yuqori oqimdagi HTTP/SSE yo‘li                                           |
+| Hisob ma'lumotlari                          | OmniRoute transporti                                  | Qo'ng'iroq qiluvchiga qo'ng'iroq qilish vositasi | Oqim                                                                         |
+| ------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------- |
+| `pt-` bilan boshlanadigan PAT               | OmniRoute xostidagi mahalliy `qodercli` jarayoni      | Qo‘llab-quvvatlanmaydi                           | Buferlangan: SSE faqat CLI toʻliq javobni qaytargandan keyingina chiqariladi |
+| PAT bo'lmagan kirish tokeni yoki API kaliti | DashScope OpenAI-ga mos keladigan HTTP oxirgi nuqtasi | Yuqori oqim model/key bo'ysungan holda o'tgan    | Yuqori oqim HTTP/SSE yo'li                                                   |
 
-PAT uchun Qoder CLI’ni OmniRoute bilan bir xil xost yoki konteynerga o‘rnating. Bajariladigan fayl
-`qodercli` sifatida topilishi kerak yoki `CLI_QODER_BIN` qiymatini uning bajariladigan fayl yo‘liga o‘rnating. Faqat
-Docker xostiga o‘rnatilgan CLI konteyner ichida avtomatik ravishda mavjud bo‘lmaydi. Bajariladigan fayl
-topilmasa, o‘rnatish yoki yo‘lni sozlashga yo‘naltiruvchi aniq xato ko‘rsatiladi.
+PAT uchun Qoder CLI OmniRoute bilan bir xil xost yoki konteynerga o'rnating. Bajariladigan fayl `qodercli` sifatida aniqlanishi yoki `CLI_QODER_BIN` bajariladigan yo'liga o'rnatishi kerak. Faqat Docker xostiga o'rnatilgan CLI avtomatik ravishda konteynerda mavjud emas. Yo'qolgan ikkilik fayllar sizni o'rnatish yoki yo'l sozlamalariga yo'naltirishda aniq xatolikka olib keladi.
 
-PAT chat yo‘li uchun jarayonning kutish vaqti 45 soniya. U suhbatni yagona
-promptga aylantiradi va CLI’ni oqimsiz chop etish rejimida ishga tushiradi. `stream: true` so‘rovi
-javob qobig‘ini SSE’ga o‘zgartiradi; u yuqori oqim tokenlarini bosqichma-bosqich yetkazib bermaydi.
-CLI’ni tekshirish/modellar ro‘yxatini olish alohida 20 soniyalik kutish vaqtidan foydalanadi. Bular joriy kodning
-standart qiymatlari bo‘lib, boshqaruv panelida sozlanadigan parametrlar emas.
+PAT chat yo'lida 45 soniyalik jarayonning taym-out vaqti mavjud. U suhbatni taklifga tekislaydi va oqimsiz chop etish rejimida CLI chaqiradi. `stream: true` so'rovi javob konvertini SSE ga o'zgartiradi; u yuqori oqim tokenini bosqichma-bosqich yetkazib berishni ta'minlamaydi. CLI validation/model listing alohida 20 soniyalik vaqt tugashidan foydalanadi. Bular joriy kod standartlari, sozlanishi asboblar paneli sozlamalari emas.
 
-Oddiy chat uchun PAT ulanishlaridan foydalaning. `tools` yoki eskirgan `functions`ni o‘z ichiga olgan agent so‘rovlari
-hisob ma’lumotlarini tanlash vaqtida PAT hisoblarini, jumladan, mahkamlangan kombinatsiya nishonlarini ham istisno qiladi. Aralash
-Qoder puli o‘zining HTTP hisobini baribir tanlashi mumkin. PAT ijrochisiga to‘g‘ridan-to‘g‘ri chaqiruvlar ham
-vosita ta’riflarini bildirmasdan tashlab yuborish o‘rniga, CLI’ni ishga tushirishdan oldin aniq xato bilan yakunlanadi. Bu
-cheklov Qoder CLI’ning o‘zi ishlatishi mumkin bo‘lgan ichki vositalarga emas, API chaqiruvchisi taqdim etgan vositalarga
-taalluqlidir. HTTP kaliti har bir model vositalarni qo‘llab-quvvatlashini kafolatlamaydi; model
-imkoniyatlarini odatiy tekshirishlar hamon amal qiladi.
+Oddiy suhbat uchun PAT ulanishlaridan foydalaning. `tools` yoki eski `functions` ga ega agent soʻrovlari hisobga olish maʼlumotlarini tanlashda PAT hisoblarini, jumladan, biriktirilgan kombinatsiyalangan maqsadlarni ham oʻz ichiga olmaydi. Aralash Qoder hovuz hali ham HTTP hisobini tanlashi mumkin. PAT ijrochisiga to'g'ridan-to'g'ri qo'ng'iroqlar ham asbob ta'riflarini jimgina tashlab qo'yish o'rniga CLI ishga tushirishdan oldin aniq bajarilmaydi. Ushbu cheklash Qoder CLI o'zi ishlatishi mumkin bo'lgan ichki vositalarga emas, balki API qo'ng'iroq qiluvchi tomonidan taqdim etilgan asboblarga tegishli. HTTP kaliti har bir model asboblarni qo'llab-quvvatlashiga kafolat bermaydi; normal model qobiliyatini tekshirish hali ham amal qiladi.
 
-Brauzer orqali OAuth faqat administrator quyidagi beshta sozlamaning barchasini sozlaganida mavjud:
-`QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`,
-`QODER_OAUTH_CLIENT_ID` va `QODER_OAUTH_CLIENT_SECRET`. Ularning standart qiymati bo‘sh; sozlanmagan
-o‘rnatish brauzer orqali tizimga kirish jarayoni tayyor deb hisoblash o‘rniga, qo‘llab-quvvatlanadigan hisob
-ma’lumotlarini import qilish usulidan foydalanishi kerak.
+Brauzer OAuth faqat administrator barcha beshta sozlamalarni sozlaganida foydalanish mumkin: `QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`, `QODER_OAUTH_CLIENT_ID` va `QODER_OAUTH_CLIENT_SECRET`. Ular sukut bo'yicha bo'sh bo'ladi; konfiguratsiya qilinmagan o'rnatish brauzerga kirish oqimi tayyor deb hisoblash o'rniga qo'llab-quvvatlanadigan hisob ma'lumotlarini import qilishdan foydalanishi kerak.
 
-Amalga oshirish bo‘yicha manbalar: [Qoder ijrochisi](../../open-sse/executors/qoder.ts),
-[CLI ish muhiti](../../open-sse/services/qoderCli.ts) va
-[OAuth konfiguratsiyasi](../../src/lib/oauth/constants/oauth.ts). PAT uchun bosqichma-bosqich oqimli uzatish
-va sozlanadigan kutish vaqti alohida takomillashtirishlardir; bu xatti-harakat ularni va’da qilmaydi.
+Amalga oshirish uchun havolalar: [Qoder ijrochi](../../open-sse/executors/qoder.ts), [CLI ish vaqti](../../open-sse/services/qoderCli.ts) va [OAuth konfiguratsiyasi](../../src/lib/oauth/constants/oauth.ts). Incremental PAT oqimi va sozlanishi mumkin bo'lgan vaqt tugashi alohida yaxshilanishlardir; bu xatti-harakat ularga va'da bermaydi.
 
 ### Groq
 
 1. API kalitini oling: https://console.groq.com/
-2. OmniRoute’da: Provayderlar → Provayder qo‘shish → Groq
-3. API kalitini kiriting → Ulanish
+2. In OmniRoute: Provayderlar → Provayderni qo'shish → Groq
+3. API kalitini → Connect joylashtiring
 
 ---
 
-## Ko‘p so‘raladigan savollar
+## Umumiy savollar
 
-### "OmniRoute’dan foydalanish uchun pul to‘lashim kerakmi?"
+### " OmniRoute foydalanish uchun pul to'lashim kerakmi?"
 
-**Yo‘q!** OmniRoute bepul va ochiq manbali. Bepul provayderlardan (Kiro, Pollinations) hech qanday to‘lovsiz foydalanishingiz mumkin. Faqat pulli provayderlardan foydalanishni tanlasangizgina pul to‘laysiz.
+**Yo'q!** OmniRoute bepul va ochiq manba hisoblanadi. Siz bepul provayderlardan (Kiro, Pollinations) hech narsa to'lamasdan foydalanishingiz mumkin. Agar siz pullik provayderlardan foydalanishni tanlasangizgina to'laysiz.
 
 ### "Qaysi provayderdan boshlashim kerak?"
 
-**Kiro AI** bilan boshlang — u bepul, API kalitini talab qilmaydi va Claude modellaridan foydalanish imkonini beradi. Keyin ehtiyojga qarab boshqa provayderlarni qo‘shing.
+bilan boshlang**Kiro AI** — bu bepul, API kalitini talab qilmaydi va Claude modellariga kirish imkonini beradi. Keyin kerak bo'lganda ko'proq provayderlarni qo'shing.
 
-### "Bir vaqtning o‘zida bir nechta provayderdan foydalana olamanmi?"
+### "Bir vaqtning o'zida bir nechta provayderlardan foydalana olamanmi?"
 
-**Ha!** OmniRoute’ning asosiy maqsadi ham shu. Bir nechta provayderni ulang va OmniRoute har bir so‘rov uchun eng yaxshisini tanlashi uchun `model: "auto"` dan foydalaning.
+**Ha!** Bu OmniRoute ning butun maqsadi. Bir nechta provayderlarni ulang va OmniRoute dan har bir so'rov uchun eng yaxshisini tanlashiga ruxsat berish uchun `model: "auto"` foydalaning.
 
-### "Agar provayder ishlamay qolsa nima bo‘ladi?"
+### "Agar provayder ishlamay qolsa-chi?"
 
-OmniRoute ishlamay qolgan provayderlarni avtomatik ravishda chetlab o‘tib, keyingisini sinab ko‘radi. Hech narsa qilishingiz shart emas.
+OmniRoute avtomatik ravishda muvaffaqiyatsiz provayderlarni o'tkazib yuboradi va keyingisini sinab ko'radi. Hech narsa qilishingiz shart emas.
 
-### "Provayderni qanday uzaman?"
+### "Qanday qilib provayderni uzishim mumkin?"
 
-Providers → provayder ustiga bosing → **Disconnect** tugmasini bosing.
+Provayderlarga o'ting → provayder → tugmasini bosing** Ulanishni uzing** .
 
 ### "Mavjud API kalitlarimdan foydalana olamanmi?"
 
-**Ha!** Agar sizda OpenAI, Anthropic, Google va boshqalar uchun API kalitlari mavjud bo‘lsa, ulardan OmniRoute’da foydalanishingiz mumkin. Provayderni ulashda ularni shunchaki kiriting.
+**Ha!** Agar sizda OpenAI, Anthropic, Google va boshqalar uchun API kalitlari mavjud bo'lsa, ularni OmniRoute da ishlatishingiz mumkin. Provayderni ulashda ularni joylashtirish kifoya.
 
 ---
 
-## Keyingi qadamlar
+## Keyingi nima?
 
-- **[Avtomatik kombinatsiya qoʻllanmasi](./AUTO-COMBO-GUIDE.md)** — OmniRoute siz uchun eng yaxshi sunʼiy intellektni tanlasin
-- **[Bepul tariflar qoʻllanmasi](./FREE-TIERS-GUIDE.md)** — Kredit kartasiz bepul sunʼiy intellektdan foydalaning
-- **[Muammolarni bartaraf etish](../guides/TROUBLESHOOTING.md)** — Keng tarqalgan muammolarni tuzating
-- **[Provayderlar maʼlumotnomasi](../reference/PROVIDER_REFERENCE.md)** — 226 ta provayderning toʻliq roʻyxati
+- **[Avto-kombo qo'llanma](./AUTO-COMBO-GUIDE.md)** — OmniRoute siz uchun eng yaxshi AI tanlasin
+- **[Bepul darajalar uchun qo'llanma](./FREE-TIERS-GUIDE.md)** — Kredit kartasiz bepul AI oling
+- **[Muammolarni bartaraf qilish; nosozliklarni TUZATISH](../guides/TROUBLESHOOTING.md)** — Umumiy muammolarni tuzatish
+- **[Provayder ma'lumotnomasi](../reference/PROVIDER_REFERENCE.md)** — 226 ta provayderning toʻliq roʻyxati
 
-## Cursor tasvirlari
+## Cursor rasmlari
 
-Cursor tarifidagi tasvirlar `IMAGE_PROVIDERS.cursor` (`cursor-agent-image`) dan foydalanadi. [CURSOR_IMAGE.md](../providers/CURSOR_IMAGE.md) fayliga qarang.
+Cursor rejasi tasvirlari `IMAGE_PROVIDERS.cursor` (`cursor-agent-image`) dan foydalanadi. Qarang [CURSOR_IMAGE.md](../providers/CURSOR_IMAGE.md).

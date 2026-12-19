@@ -89,7 +89,7 @@ SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 
 ### `claudeCodeCCH.ts` (hash de contenido del cliente)
 
-La integridad del lado del servidor verifica el código Claude oficial CLI calcula mediante reimplementaciones Bun/Zig. OmniRoute con `xxhash-wasm`:
+La integridad del lado del servidor verifica el código Claude oficial CLI calcula a través Bun/Zig. OmniRoute reimplementado con `xxhash-wasm`:
 
 1. Serializar cuerpo con marcador de posición `cch=00000;`
 2. Cree la vista hash con dos reemplazos de texto sin formato, en este orden (`hashView()`):
@@ -119,9 +119,9 @@ Aplicado a: bloques `system`, todos `messages[].content` y `tools[].description`
 
 Para repetidores Anthropic de terceros que solo aceptan tráfico de "Código Claude real":
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` por defecto
 - La opción por conexión "Habilitar beta de pensamiento redactado" agrega `redact-thinking-2026-02-12` cuando un flujo ascendente compatible CC requiere específicamente flujos de pensamiento redactados
 - La opción "Habilitar visualización de pensamiento resumido" por conexión almacena `providerSpecificData.requestDefaults.summarizeThinking` y agrega `display: "summarized"` a CC Solicitudes de pensamiento compatibles que aún no establecieron un modo de visualización
@@ -265,14 +265,16 @@ Todos los endpoints MITM requieren autenticación de administración (`requireCl
 
 | Variable            | Por defecto                                   |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(desarmado; ver nota a continuación)_        |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Consumido por `open-sse/executors/base.ts::buildHeaders()` mediante búsqueda dinámica.** Elimínelos cuando los proveedores lancen nuevas versiones CLI** Las cadenas — obsoletas UA comienzan a ser rechazadas como clientes obsoletos.
+
+Kiro construye su identidad en `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId es un hash del identificador de cuenta) y aplica `KIRO_USER_AGENT` en `open-sse/executors/kiro.ts` solo cuando nombra una versión Kiro IDE más reciente que el pin. Para seguir un golpe en el piso de la versión Kiro, configure `KIRO_IDE_VERSION` en su lugar.
 
 ## Interruptores del modo de compatibilidad con CLI (`.env.example`, sección 13)
 

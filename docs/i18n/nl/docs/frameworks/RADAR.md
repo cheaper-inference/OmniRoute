@@ -4,16 +4,13 @@
 
 ---
 
-> **Bron van waarheid:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`
-> **Bewijsgrens voor de gehoste service:** de server-side-regels die hier worden beschreven, zijn geverifieerd op
-> 2026-09-01 tegen de opzettelijk private Radar-server op de exacte revisie
-> `main@dce70f004364912f3f144cdb69f4cbcde16093ed`. Die implementatie wordt niet verspreid in
-> deze OSS-repository; beschikbaarheid als gehoste service blijft een afzonderlijke operationele status.
+> **Bron van waarheid:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`** Bewijsgrens voor gehoste services:** De hier beschreven regels aan de serverzijde zijn op 01-09-2026 geverifieerd tegen de opzettelijk privé-radarserver met exacte revisie `main@dce70f004364912f3f144cdb69f4cbcde16093ed`. Die implementatie wordt niet gedistribueerd in deze OSS repository; gehoste beschikbaarheid blijft een afzonderlijke operationele status.
+>
+> **Openbare pagina:** [radar.omniroute.online](https://radar.omniroute.online/) toont de live catalogus in het Engels, met de volledige tabel op [radar.omniroute.online/catalogo](https://radar.omniroute.online/catalogo). De Portugese pagina is [radar.omniroute.online/pt-br/](https://radar.omniroute.online/pt-br/).
 
-Radar is een **optionele add-on** die een ondertekende, recent samengestelde catalogus van gratis modellen over de release-baseline heen legt (`FREE_MODEL_BUDGETS` in
-`open-sse/config/freeModelCatalog.data.ts`). Dit bestaat omdat het landschap van gratis lagen sneller verandert dan de releasecadans — providers voegen gratis quota toe, verkleinen deze of beëindigen ze tussen releases, en de baselinecatalogus kan alleen worden vernieuwd wanneer er een nieuwe versie verschijnt.
+Radar is een** optionele toevoeging** die een ondertekende, nieuw samengestelde catalogus met vrije modellen bovenop de release-basislijn legt (`FREE_MODEL_BUDGETS` in `open-sse/config/freeModelCatalog.data.ts`). Het bestaat omdat het free-tier-landschap sneller beweegt dan de releasecadans. — providers voegen gratis quota's toe, verkleinen of stopzetten tussen releases, en de basiscatalogus kan alleen worden vernieuwd als er een nieuwe versie wordt uitgebracht.
 
-De releasecatalogus is beschikbaar zonder een GitHub-ster. Radar vernieuwt limieten en status tijdens het lezen en kan tussen releases nieuw ontdekte modellen toevoegen. Operators kunnen modellen lokaal verbergen en herstellen. Zie [Samenvoegregels voor de overlay tijdens het lezen](#read-time-overlay-merge-rules).
+De releasecatalogus is beschikbaar zonder GitHub ster. Radar vernieuwt de limieten en status tijdens het lezen en kan tussen releases nieuw ontdekte modellen toevoegen. Operators kunnen modellen lokaal verbergen en herstellen. Zie [Samenvoegregels voor leestijd-overlay](#read-time-overlay-merge-rules).
 
 ---
 
@@ -179,176 +176,156 @@ beveiligd geweigerd, waardoor navigatie inactief blijft.
 
 ### Ed25519-handtekening over exacte bytes
 
-De feed-payload is ondertekend met Ed25519. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) verifieert de handtekening over de **exacte responsebytes**
-die over de verbinding zijn ontvangen — de payload wordt vóór verificatie nooit opnieuw
-geserialiseerd, zodat een byte-voor-byte hercodering de handtekeningcontrole niet
-ongemerkt ongeldig kan maken of omzeilen. Een verificatiefout (`invalid_signature`)
-breekt de synchronisatie af voordat de payload ooit wordt geparsed of in de cache wordt
-opgeslagen.
+De feedlading is ondertekend met Ed25519. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) verifieert de handtekening via de** exacte antwoordbytes** ontvangen via de draad — wordt de payload nooit opnieuw geserialiseerd vóór verificatie, dus een byte-voor-byte hercodering kan de handtekeningcontrole niet stilzwijgend ongeldig maken of omzeilen. Verificatiefout (`invalid_signature`) breekt de synchronisatie af voordat de payload ooit wordt geparseerd of in de cache wordt opgeslagen.
 
-### Vastgezette openbare sleutel + rotatie
+### Vastgezette + -rotatie met openbare sleutel
 
-De openbare sleutels voor verificatie zijn vastgezet in `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`). De sleutel die vandaag ondertekent staat vooraan en een
-offline reservesleutel is er al achter vastgezet, zodat een rotatie niet hoeft te wachten
-op een clientrelease. Een feed wordt geverifieerd wanneer een van de vastgezette sleutels
-de handtekening accepteert. Bij een rotatie wordt de nieuwe ondertekeningssleutel
-vooraan geplaatst en blijft de oude staan totdat elke feed in de cache opnieuw is
-ondertekend. `RADAR_FEED_PUBKEY` vervangt de volledige array, zodat een fork de
-reservesleutel niet overneemt.
+De verifiërende publieke sleutels zijn vastgezet in `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`). De sleutel die vandaag wordt ondertekend, komt als eerste en er zit al een offline reservesleutel achter, dus een rotatie wacht niet op een clientvrijgave. Een feed verifieert wanneer een vastgezette sleutel zijn handtekening accepteert. Bij rotatie wordt de nieuwe ondertekeningssleutel naar voren verplaatst en blijft de oude staan totdat elke in de cache opgeslagen feed opnieuw is ondertekend. `RADAR_FEED_PUBKEY` vervangt de hele array, zodat een fork de reservesleutel niet overneemt.
 
-### Forkvriendelijke omgevingsvariabelen
+### Vorkvriendelijke omgevingsoverschrijvingen
 
-Met twee omgevingsvariabelen kunnen forks en zelfbeheerders de client naar hun eigen feed
-laten verwijzen in plaats van naar de standaardservice van OmniRoute — zie
-[Een feed zelf hosten](#hoe-u-een-feed-zelf-host) hieronder:
+Met twee env-vars kunnen forks en self-hosters de client naar hun eigen feed verwijzen in plaats van de standaard OmniRoute service — Zie [Hoe u een feed zelf kunt hosten](#how-to-self-host-a-feed) hieronder:
 
-| Var                 | Doel                                                                                                                            |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Overschrijft de basis-URL van de feed (standaard `https://radar.omniroute.online`).                                             |
-| `RADAR_FEED_PUBKEY` | Overschrijft de vastgezette openbare sleutel (base64-DER SPKI of PEM) en vervangt de ingebouwde array door deze enkele sleutel. |
+| Var                 | Doel                                                                                                                                         |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | Heft de feedbasis URL op (standaard `https://radar.omniroute.online`).                                                                       |
+| `RADAR_FEED_PUBKEY` | Overschrijft de vastgezette openbare sleutel (base64-DER SPKI of PEM), waarbij de ingebouwde array wordt vervangen door deze enkele sleutel. |
 
-### Versiegrens
+### Versie vloer
 
-`syncRadar()` weigert een gedownloade feed waarvan `version` niet strikt nieuwer is dan de
-momenteel in de cache opgeslagen versie (`compareVersions()`, vergelijking van
-`YYYY.MM.DD.n` met punten) — `{ status: "stale" }`. Hiermee wordt voorkomen dat een
-gecompromitteerd of verkeerd geconfigureerd feed-eindpunt een client terugrolt naar een
-ouder, anders ondertekend payload.
+`syncRadar()` vergelijkt de ondertekende `version` van een gedownloade catalogus met de in de cache opgeslagen versie. `compareVersions()` leest `YYYY.MM.DD.n` één numerieke component tegelijk. Een hogere versie vervangt de cache. Een oudere of gelijkwaardige versie retourneert `{ status: "stale" }` en de in de cache opgeslagen payload blijft. Dat voorkomt dat een gecompromitteerd of verkeerd geconfigureerd feed-eindpunt een client terugzet naar een oudere payload. Een gelijke versie geserveerd met hetzelfde niveau vernieuwt nog steeds `fetchedAt`.
 
-### Twee datums, en waarom beide worden bewaard
+Twee compatibiliteitsgevallen vervangen de cache op of onder de vloer:
 
-Een feed in de cache bevat twee verschillende datums, en het verwarren ervan is precies
-de reden om beide te bewaren:
+- Een catalogus die als `community` fungeert, vervangt een in de cache opgeslagen `live` catalogus, zelfs als de versie ervan ouder is.
+- Een schema v2-catalogus vervangt een in de cache opgeslagen schema v1-catalogus door dezelfde versie en dezelfde aangeboden laag.
 
-| Veld          | Afkomstig uit                | Geeft antwoord op                                                 |
-| ------------- | ---------------------------- | ----------------------------------------------------------------- |
-| `generatedAt` | de ondertekende feedbody     | hoe oud de **gegevens** zijn                                      |
-| `fetchedAt`   | de klok van deze installatie | wanneer deze installatie de cache voor het laatst heeft bevestigd |
+### Twee data, en waarom beide worden bewaard
 
-Een feed die enkele minuten geleden is opgehaald, kan cijfers bevatten die weken oud
-zijn. Daarom kan `fetchedAt` alleen een beheerder niet vertellen of de overlay recenter
-is dan de baseline waarop deze voortbouwt. Beide worden opgeslagen in
-`radar_feed_cache`, geretourneerd door `getRadarCatalog().meta` en afzonderlijk gemeld
-door `GET /api/radar/status`. Een rij die in de cache is opgeslagen voordat de kolom
-`generated_at` bestond (migratie 163), wordt teruggelezen als `null` — onbekend blijft
-onbekend in plaats van de ophaaltijd over te nemen. `radar_referrals_cache` bewaart zijn
-eigen `generated_at` al sinds migratie 142.
+Een in het cachegeheugen opgeslagen feed bevat twee verschillende datums, en het verwarren ervan is het hele punt van het bewaren van beide:
 
-De bovenstaande versiegrens vergelijkt `version`, niet een van beide datums.
+| Veld          | Komt uit                     | Antwoorden                                                |
+| ------------- | ---------------------------- | --------------------------------------------------------- |
+| `generatedAt` | de ondertekende feedbody     | hoe oud de** gegevens** is                                |
+| `fetchedAt`   | de klok van deze installatie | toen deze installatie voor het laatst de cache bevestigde |
 
-Het dashboard toont `Last fetched`. De offers- en Intel-caches slaan alleen
-`fetchedAt` op, dus hun vermeldingen in `GET /api/radar/status` laten `generatedAt` weg.
+Een feed die minuten geleden is opgehaald, kan cijfers van weken oud bevatten, dus `fetchedAt` alleen kan een operator niet vertellen of de overlay recenter is dan de basislijn waarop deze staat. Beide worden bewaard in `radar_feed_cache`, geretourneerd door `getRadarCatalog().meta` en afzonderlijk gerapporteerd door `GET /api/radar/status`. Een rij die in de cache is opgeslagen voordat de `generated_at` kolom bestond (migratie 163), wordt teruggelezen omdat `null` — onbekend onbekend blijft in plaats van de ophaaltijd te lenen. `radar_referrals_cache` heeft sinds migratie 142 zijn eigen `generated_at` behouden.
+
+De versie verdieping erboven vergelijkt `version`, geen van beide datums.
+
+Het dashboard toont `Last fetched`. De aanbiedingen en Intel-caches slaan alleen `fetchedAt` op, dus hun vermeldingen in `GET /api/radar/status` laten `generatedAt` weg.
 
 ### Schemavalidatie
 
-De gedownloade bytes worden geparsed en gevalideerd tegen `RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`, een Zod-schema) **na** de handtekeningverificatie. Een
-schemamismatch retourneert `{ status: "invalid_schema" }` en de cache blijft
-ongewijzigd. De payload in de cache wordt bij elke leesbewerking
-(`getRadarCatalog()`) opnieuw defensief gevalideerd — een beschadigde of handmatig
-bewerkte cacheregel valt terug op de baseline in plaats van te worden aangeboden.
+De gedownloade bytes worden geparseerd en gevalideerd tegen `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, een Zod schema)** na** handtekening verificatie. Een schema-mismatch retourneert `{ status: "invalid_schema" }` en de cache blijft onaangeroerd. De in de cache opgeslagen payload wordt defensief opnieuw gevalideerd bij elke leesbewerking (`getRadarCatalog()`) — Een beschadigde of met de hand bewerkte cacherij valt terug naar de basislijn in plaats van te worden bediend.
 
-### Limiet voor responsgrootte (10 MB)
+### Reactiegroottelimiet (10 MB)
 
-`syncRadar()` handhaaft een **harde limiet van 10 MB** op de responsebody van de feed — de
-ondertekende feed is een JSON-document op KB-schaal, dus alles boven deze limiet wijst op
-een verkeerd geconfigureerde of kwaadwillige `RADAR_FEED_URL` (of op een upstream die
-afval aanbiedt), niet op een legitieme catalogus. De handhaving gebeurt in twee lagen:
+`syncRadar()` handhaaft a** 10 MB harde dop** in de hoofdtekst van het feedantwoord — is de ondertekende feed een JSON document op KB-schaal, dus alles daar voorbij wijst op een verkeerd geconfigureerde of vijandige `RADAR_FEED_URL` (of een stroomopwaarts dienende rommel), en niet op een legitieme catalogus. Handhaving bestaat uit twee lagen:
 
-1. Een voorafgaande `Content-Length`-controle stopt het lezen van de body volledig wanneer
-   de header al een waarde boven de limiet opgeeft.
-2. Een controle van het lopende totaal tijdens het lezen van de body handhaaft de limiet
-   ook wanneer `Content-Length` ontbreekt of de werkelijke grootte onderschat — de header
-   wordt nooit op zichzelf vertrouwd. Het samenvoegen van de verzamelde chunks behoudt de
-   exacte bytes die daarna nodig zijn voor de Ed25519-handtekeningcontrole.
+1. Een `Content-Length` preflightcontrole slaat het lezen van de hoofdtekst volledig over als de header al een waarde boven de limiet aangeeft.
+2. Een lopende totaalcontrole tijdens het lezen van de hoofdtekst dwingt de limiet af, zelfs als `Content-Length` afwezig is of de werkelijke grootte — onderschat, de header wordt op zichzelf nooit vertrouwd. Door de verzamelde chunks aan elkaar te koppelen, blijven de exacte bytes behouden die nodig zijn voor de Ed25519-handtekeningcontrole achteraf.
 
-Wanneer de limiet wordt overschreden, retourneert de functie `{ status: "too_large" }` en
-blijft de cache ongewijzigd, volgens hetzelfde niet-destructieve patroon als elke andere
-synchronisatiefout (`invalid_signature`, `invalid_schema`, `stale`).
+Het overschrijden van de limiet retourneert `{ status: "too_large" }` en laat de cache onaangeroerd, volgens hetzelfde niet-destructieve patroon als elke andere synchronisatiefout (`invalid_signature`, `invalid_schema`, `stale`).
 
 ---
 
-## Tiers: `community` en `live`
+## Hosting- en feedcontract
 
-Het catalogusschema accepteert `community` en `live`. Oudere feeds kunnen nog steeds een
-`community`-snapshot aanbieden. Wanneer sterhandhaving actief is, heeft een verzoek aan de live-feed
-een geldige pas nodig. Als de service het verzoek afwijst omdat er geen geldige pas is,
-kan de synchronisatie `star_required` retourneren en de bestaande cache behouden.
+De officiële Radar-host is een statische site. Het publiceert ondertekende JSON bestanden en neemt geen besluit per verzoek over de inhoud ervan. OmniRoute verifieert de Ed25519-handtekening op basis van de exacte antwoordbytes voordat het een feed parseert of in de cache opslaat. Zie [Beveiligingsmodel](#security-model).
 
-### Hoe OmniRoute de aangeboden tier leest
+Een feedhost beantwoordt deze verzoeken. Alleen de catalogus is vereist.
 
-`syncRadar()` accepteert `community` of `live` uit de
-antwoordheader `x-omniroute-feed-tier`. Als de header ontbreekt of ongeldig is, gebruikt het de
-`tier`-waarde uit de ondertekende body. OmniRoute cachet de vastgestelde waarde en toont deze in het dashboard.
+| Verzoek                     | Wat OmniRoute leest                                                    |
+| --------------------------- | ---------------------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | De ondertekende catalogus met gratis modellen.                         |
+| `GET /v1/referrals/latest`  | De ondertekende verwijzingslinkfeed.                                   |
+| `GET /v1/promotions/latest` | De ondertekende promotiefeeds.                                         |
+| `GET /v1/offers/latest`     | De ondertekende erfenis biedt feed.                                    |
+| `GET /v1/intel/latest`      | De ondertekende Intel-feed.                                            |
+| `GET /health`               | De sterrenpoortstatus in `starGate`. Deze reactie is niet ondertekend. |
 
-## Star ontgrendelen
+Het contract gebruikt drie headers.
 
-De feed-`GET /health` rapporteert `starGate` met `mode` (`off` of `enforce`) en
-`enforceAfter` (een tijdstempel of `null`). De poort staat momenteel op `off`. Toegang
-verandert alleen wanneer de feedserver `mode` instelt op `enforce` en het tijdstip van
-`enforceAfter` is bereikt. Als `enforceAfter` is ingesteld op `null`, begint de
-handhaving onmiddellijk.
+| Koptekst                     | Richting           | Contract                                                                                     |
+| ---------------------------- | ------------------ | -------------------------------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | Antwoord           | Base64 Ed25519-handtekening van de exacte bodybytes, op elke ondertekende feed.              |
+| `x-omniroute-feed-tier`      | Antwoord           | Compatibiliteitslabel. Zie [Niveaus](#tiers-community-and-live).                             |
+| `x-omniroute-radar-schema`   | Catalogus aanvraag | OmniRoute verzendt `2`. De officiële host levert hetzelfde schema v2-bestand, met of zonder. |
 
-Zodra de handhaving begint, vereisen live catalogusupdates, promoties, aanbiedingen en Intel
-een star op de [OmniRoute GitHub-repository](https://github.com/cheaper-inference/OmniRoute).
-De openbare pagina's, catalogustotalen en methodologie, verwijzingen en feedstatus zijn
-zonder star toegankelijk. De releasecatalogus blijft ook beschikbaar. Routing,
-`/v1/models` en `auto` gebruiken de releasecatalogus.
+### Versies en publicatiecadans
+
+De officiële uitgever ontleent de catalogus `version` aan de UTC minuut van publicatie. Het formaat is `YYYY.MM.DD.n`, waarbij `n` 100 is plus de minuten die zijn verstreken sinds middernacht UTC. Een latere minuut geeft een hogere versie, zodat elke publicatie de [versievloer](#version-floor) passeert, zelfs als de catalogusgegevens niet zijn gewijzigd. De officiële gastheer publiceert minstens één keer per dag.
+
+Na aanmelding controleert OmniRoute elk uur de leeftijd van zijn caches. Het downloadt de catalogus, oudere aanbiedingen en Intel na 24 uur opnieuw. Verwijzingen en promoties hebben een periode van zes uur.
+
+### Additieve catalogusvelden
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` en `priceReference` zijn optionele toevoegingen aan de catalogus. Als een van de validatie mislukt, beschouwt de klant deze als afwezig en accepteert hij nog steeds de feed. `priceReference` is een object met twee positieve getallen, `yearlyUsd` en `lifetimeUsd`, en een `checkedAt` datum in `YYYY-MM-DD` formaat.
+
+### Rijen met poorten
+
+De officiële uitgever geeft een catalogusrij met `gates` en `budget.kind` van `rate_only`, waarvoor geen maandelijkse toewijzing geldt. Wanneer het gated quotum bekend is, draagt de rij dit afzonderlijk in `gatedTokensPerMonth`, met een optionele `gatedPoolId`. OmniRoute gebruikt dat bedrag alleen als de rij een andere poort heeft dan `new-accounts-only`.
+
+---
+
+## Niveaus: `community` en `live`
+
+De statische host publiceert één ondertekend bestand per feed. Elke klant die een feed kan ophalen, ontvangt dezelfde inhoud. De laag is een compatibiliteitslabel. De host stuurt `community` met de catalogus en verwijzingen, en `live` met promoties, oudere aanbiedingen en Intel. Het catalogusschema accepteert nog steeds beide waarden.
+
+Als de sterhandhaving actief is, is voor een verzoek om een sterrenfeed een geldige pas nodig. Als de service het verzoek afwijst vanwege het ontbreken van een geldige pas, kan synchronisatie `star_required` retourneren en de bestaande cache behouden.
+
+### Hoe OmniRoute het bediende niveau leest
+
+De geserveerde laag komt uit de `x-omniroute-feed-tier` antwoordheader. Op de officiële host zegt de ondertekende catalogustekst `live` en de header zegt `community`. OmniRoute vertrouwt de header.
+
+Voor de catalogus en verwijzingen accepteert `parseServedTierHeader()` `community` of `live`. Als de header ontbreekt of ongeldig is, gebruikt de cataloguslezer het `tier` veld van de ondertekende hoofdtekst en gebruikt de verwijzingslezer `community`. OmniRoute slaat de opgeloste waarde op in de cache en toont deze in het dashboard.
+
+Promoties vereisen `live` in de header en retourneren `wrong_tier` voor elke andere waarde. Legacy-aanbiedingen en Intel lezen de header niet. Ze slaan `live` op zodra ze de ondertekende feed accepteren.
+
+---
+
+## Ster ontgrendelen
+
+De `GET /health` van de feed rapporteert `starGate` met `mode` (`off` of `enforce`) en `enforceAfter` (een tijdstempel of `null`). Toegang verandert alleen wanneer de feedserver `mode` instelt op `enforce` en een eventuele `enforceAfter` tijdstempel is bereikt. Als `enforceAfter` is ingesteld op `null`, wordt de handhaving onmiddellijk gestart.
+
+Zodra de handhaving begint, vereisen live catalogusupdates, promoties, aanbiedingen en Intel een ster in de [OmniRoute GitHub repository](https://github.com/cheaper-inference/OmniRoute). De openbare pagina's, catalogustotalen en -methodologie, verwijzingen en feedgezondheid zijn zonder ster geopend. Ook de releasecatalogus blijft beschikbaar. Routing, `/v1/models` en `auto` gebruiken de releasecatalogus.
 
 ### Autoriseren en verifiëren
 
-1. Selecteer **Ontgrendelen met GitHub** op het Radar- of Free Tiers-dashboard wanneer de
-   ontgrendelingskaart verschijnt. Voer in een terminal `omniroute radar star` uit.
-2. Voer de weergegeven code in op [github.com/login/device](https://github.com/login/device)
-   en autoriseer het apparaat. De GitHub-apparaatflow vraagt geen OAuth-scopes aan.
-3. OmniRoute stuurt het token naar de Radar-feedserver. Radar controleert je star en
-   retourneert een ondertekende pass. Het dashboard probeert opnieuw te synchroniseren
-   wanneer de controle slaagt en synchronisatie is ingeschakeld. Als Radar de star niet
-   kan vinden, geef de repository een star en selecteer **Opnieuw controleren** of gebruik
-   `--recheck` om het opgeslagen token opnieuw te gebruiken.
+1. Selecteer** Ontgrendel met GitHub** op het Radar- of Free Tiers-dashboard wanneer de ontgrendelingskaart verschijnt. Voer in een terminal `omniroute radar star` uit.
+2. Voer de weergegeven code in bij [github.com/login/device](https://github.com/login/device) en autoriseer het apparaat. De GitHub apparaatstroom vraagt geen OAuth scopes aan.
+3. OmniRoute stuurt het token naar de Radar-feedserver. Radar controleert je ster en stuurt een ondertekende pas terug. Het dashboard probeert opnieuw te synchroniseren wanneer de controle slaagt en synchronisatie is ingeschakeld. Als Radar de ster niet kan vinden, geef dan een ster aan de repository en selecteer** Controleer opnieuw** of gebruik `--recheck` om het opgeslagen token opnieuw te gebruiken.
 
-OmniRoute roept `POST https://github.com/login/device/code` aan om de code aan te vragen en
-`POST https://github.com/login/oauth/access_token` om het token op te halen. Radar
-verwerkt de controle van de repository-star op zijn feedserver. Tijdens het synchroniseren
-probeert OmniRoute een pass te vernieuwen wanneer deze bijna verloopt of nadat de feed
-heeft gemeld dat deze is verlopen.
+OmniRoute roept `POST https://github.com/login/device/code` aan om de code op te vragen en `POST https://github.com/login/oauth/access_token` om het token op te vragen. Radar verzorgt de repository-star-controle op zijn feedserver. Tijdens de synchronisatie probeert OmniRoute een pas te vernieuwen die bijna verloopt of nadat de feed meldt dat deze is verlopen.
 
-### Opslag en verwijdering
+### Opbergen en verwijderen
 
-OmniRoute slaat de pass, het GitHub-token, de login en het verlopen van de pass op in de
-lokale SQLite-tabel `radar_settings`. Het versleutelt de pass en het token at rest wanneer
-`STORAGE_ENCRYPTION_KEY` is geconfigureerd. Zonder die sleutel worden ze als tekst zonder
-versleuteling opgeslagen. De feedserver slaat het token of de pass niet op.
+OmniRoute slaat de pas, GitHub token, de login en de vervaldatum van de pas op in de lokale SQLite `radar_settings` tabel. Het codeert de pas en het token in rust wanneer `STORAGE_ENCRYPTION_KEY` is geconfigureerd. Zonder die sleutel worden ze als leesbare tekst opgeslagen. De feedserver bewaart het token of de pass niet.
 
-Voer `omniroute radar star --forget` uit om de autorisatie te verwijderen, of stuur een
-geauthenticeerde `DELETE /api/radar/star` naar het dashboard. Beide wissen de opgeslagen
-pass en het token, evenals de login en het verlopen van de pass. Als je Radar-synchronisatie
-uitschakelt, worden ze ook gewist.
+Om de autorisatie te verwijderen, voert u `omniroute radar star --forget` uit of stuurt u een geverifieerde `DELETE /api/radar/star` naar het dashboard. Beide wissen de opgeslagen pas en het token, samen met de login en de vervaldatum van de pas. Als u Radarsynchronisatie uitschakelt, worden deze ook gewist.
 
-### CLI-opties
+### CLI -opties
 
-| Optie       | Gedrag                                                                  |
-| ----------- | ----------------------------------------------------------------------- |
-| `--status`  | De huidige ontgrendelingsstatus weergeven.                              |
-| `--forget`  | De lokale autorisatie wissen.                                           |
-| `--recheck` | De star opnieuw verifiëren met het opgeslagen token.                    |
-| `--json`    | Het resultaat als JSON schrijven. De apparaatprompt naar stderr sturen. |
+| Optie       | Gedrag                                                               |
+| ----------- | -------------------------------------------------------------------- |
+| `--status`  | Toon de huidige ontgrendelingsstatus.                                |
+| `--forget`  | Wis de lokale autorisatie.                                           |
+| `--recheck` | Controleer de ster opnieuw met het opgeslagen token.                 |
+| `--json`    | Schrijf het resultaat als JSON. Stuur de apparaatprompt naar stderr. |
 
-Gebruik per aanroep een van `--status`, `--forget` of `--recheck`. `--json` kan
-met elk van deze opties worden gecombineerd.
+Gebruik een van `--status`, `--forget` of `--recheck` per aanroep. `--json` kan met elk van deze worden gecombineerd.
 
 ### Lokale dashboardroutes
 
-Voor deze routes zijn authenticatie en een ingeschakelde `RADAR_ENABLED`-vlag vereist.
+Deze routes vereisen authenticatie en een ingeschakelde `RADAR_ENABLED` vlag.
 
 | Methode  | Route                     | Gedrag                                                        |
 | -------- | ------------------------- | ------------------------------------------------------------- |
-| `POST`   | `/api/radar/star/start`   | Apparaatautorisatie starten en de gebruikerscode retourneren. |
-| `POST`   | `/api/radar/star/poll`    | Op autorisatie controleren en de star verifiëren.             |
-| `POST`   | `/api/radar/star/recheck` | De star verifiëren met het opgeslagen token.                  |
-| `DELETE` | `/api/radar/star`         | De opgeslagen autorisatie wissen.                             |
+| `POST`   | `/api/radar/star/start`   | Start de apparaatautorisatie en retourneer de gebruikerscode. |
+| `POST`   | `/api/radar/star/poll`    | Poll voor autorisatie en verifieer de ster.                   |
+| `POST`   | `/api/radar/star/recheck` | Controleer de ster met behulp van het opgeslagen token.       |
+| `DELETE` | `/api/radar/star`         | Wis de opgeslagen autorisatie.                                |
 
 ---
 
@@ -511,239 +488,117 @@ Iemand controleert elke tip voordat een aanbod wordt gepubliceerd.
 
 ## Promoties
 
-Open **Promoties** in Radar om aanbiedingen uit de ondertekende feed van `GET /v1/promotions/latest`
-te bekijken. De dashboardpagina is `/dashboard/radar/offers`. Deze verbergt vermeldingen
-na hun eindtijd en toont begin- en einddatums wanneer de feed deze aanlevert.
+Open** Promoties** in Radar om aanbiedingen van de ondertekende `GET /v1/promotions/latest` feed te zien. De dashboardpagina is `/dashboard/radar/offers`. Het verbergt vermeldingen op hun eindtijd en toont begin- en einddatums wanneer de feed ze levert.
 
-Elke kaart vermeldt de voorwaarden, waaronder vereisten zoals een verplichte kaart of een
-telefoonnummer. Aanbiedingen die alleen beschikbaar zijn in de tool van een provider,
-dragen de badge **Alleen in de tool**. Kaarten tonen **Geverifieerd op de pagina van de provider**
-of **Niet geverifieerd**, afhankelijk van `verified`. De controledatum wordt afzonderlijk
-weergegeven na **Gecontroleerd op de pagina van de provider op** of **Handmatig gecontroleerd op**,
-afhankelijk van de controlemethode. Kredieten die in dollars zijn opgegeven, worden in dollars
-weergegeven. Wanneer een kaart een referral-link heeft, wordt **Referral-link** naast
-**Aanmelden** weergegeven. De link **Officiële pagina (geen referral)** staat ernaast.
+Op elke kaart staan de voorwaarden vermeld, inclusief poortjes zoals een vereiste kaart of telefoonnummer. Aanbiedingen die alleen beschikbaar zijn in de tool van een provider, dragen de** Alleen binnen het gereedschap** kenteken. Kaarten laten zien** Geverifieerd op de pagina van de aanbieder** of** Niet geverifieerd** gebaseerd op `verified`. De controledatum verschijnt afzonderlijk daarna** Gecontroleerd op de pagina van de provider op** of** Handmatig ingeschakeld** , afhankelijk van de controlemethode. Tegoeden vermeld in dollars worden weergegeven in dollars. Wanneer een kaart een verwijzingslink bevat,** Verwijzingslink** verschijnt naast** Schrijf je in** . De** Officiële pagina (geen verwijzing)** link staat ernaast.
 
-De browser leest `GET /api/radar/promotions` om de lokale cache te laden. De browser kan een
-vernieuwing aanvragen via `POST /api/radar/promotions/sync`. `syncRadarPromotions()` downloadt
-de feed nadat de gebruiker heeft ingestemd en verifieert de handtekening voordat de payload
-wordt geparseerd en gecachet. De scheduler per uur vernieuwt de promotiecache zodra deze
-minstens zes uur oud is. Bij een gelijke feedversie wordt de ophaaltijd bijgewerkt. Door een
-mislukte vernieuwing blijft de cache beschikbaar.
+De browser leest `GET /api/radar/promotions` om de lokale cache te laden. Het kan een vernieuwing aanvragen via `POST /api/radar/promotions/sync`. `syncRadarPromotions()` downloadt de feed na aanmelding en verifieert de handtekening voordat de payload wordt geparseerd en in de cache opgeslagen. De uurplanner vernieuwt de promotiecache zodra deze minimaal zes uur oud is. Een versie met gelijke feeds werkt de ophaaltijd bij. Bij een mislukte vernieuwing blijft de cache beschikbaar.
 
-`GET /api/free-tier/summary` telt actieve promoties afzonderlijk in `activePromotions`.
-Een aanbieding komt in aanmerking als deze is gestart, een toekomstige einddatum heeft,
-API-tokens levert en geen vereisten heeft. De som accepteert dagelijkse, maandelijkse en
-eenmalige tokenaantallen. Voor dagelijkse aantallen worden 30 dagen gebruikt. Voor elke
-provider neemt de som het grootste in aanmerking komende aantal. Beide verificatiestatussen
-kunnen in aanmerking komen. Het terugkerende getal, `rowSum` en `socialGatedTokens` worden
-berekend op basis van de free-tier-catalogus.
+`GET /api/free-tier/summary` telt actieve promoties apart mee in `activePromotions`. Een aanbieding komt in aanmerking als deze is gestart, een toekomstige einddatum heeft, API tokens biedt en geen poorten heeft. De som accepteert dagelijkse, maandelijkse en eenmalige tokenbedragen. Dagelijkse hoeveelheden gebruiken 30 dagen. Voor elke aanbieder wordt uitgegaan van het grootste subsidiabele bedrag. Beide verificatiestatussen kunnen in aanmerking komen. Het terugkerende cijfer `rowSum` en `socialGatedTokens` worden berekend op basis van de free-tier catalogus.
 
-## Radar-informatie, supportersbadge en CLI
+Aanbiedingen gebruiken hun eigen ondertekende artefact, `GET /v1/offers/latest` en een aparte cache. `syncRadarOffers()` downloadt de feed wanneer de functievlag is ingeschakeld en de operator zich heeft aangemeld. Na de afsluiting heeft de feed ook een geldige radarpas nodig.
 
-Informatie is een ondertekend artefact op `GET /v1/intel/latest`. Het gesloten `RadarIntelFeedSchema` accepteert
-alleen door Radar beheerde ELO-ranglijsten die door de private curator zijn afgeleid van bevestigde vergelijkingen, en feitelijke
-catalogusleeftijd-/aantalsverschillen die zijn afgeleid van ondertekende catalogus-snapshots. De methodologie ligt vast op
-een initiële rating van 1000 en K=32. Een lege ranglijst is geldig wanneer geen enkele vergelijking is bevestigd; de client
-genereert er nooit zelf een.
+---
 
-`syncRadarIntel()` downloadt de openbare feed na opt-in en verifieert de exacte
-responsbytes met Ed25519 vóór de schemavalidatie. Een nieuwere versie vervangt de
-lokale snapshot, en een versie die gelijk is, werkt alleen de ophaaltijd bij. Een upstream
-`404` retourneert `{ status: "unpublished" }` en wist de cache met informatie. Andere HTTP-fouten
-behouden de cache. De hoofdpagina van Radar toont de informatielink wanneer de lokale status
-een beschikbare cache meldt. Wanneer `/dashboard/radar/intel` rechtstreeks wordt geopend, wordt
-de lege status weergegeven als er geen snapshot beschikbaar is.
+## Radar Intel, supportersbadge en CLI
 
-De badge `radar-supporter` herkent vroege Radar-supporters. Bestaande toekenningen
-blijven geregistreerd. Radar-synchronisatie kent de badge niet langer toe.
+Intel is een ondertekend artefact bij `GET /v1/intel/latest`. De gesloten `RadarIntelFeedSchema` accepteert alleen ELO ranglijsten die eigendom zijn van Radar, afgeleid door de particuliere curator op basis van bevestigde vergelijkingen en feitelijke age/count delta's uit de catalogus, afgeleid van ondertekende momentopnamen van de catalogus. De methodologie is vastgesteld op een initiële beoordeling van 1000 en K = 32. Een lege rangschikking is geldig als er geen vergelijking is bevestigd; de klant synthetiseert er nooit een.
 
-De CLI biedt `omniroute radar status` en `omniroute radar sync`. Beide communiceren
-met de lokale OmniRoute-API. `status` leest `GET /api/radar/status`. `sync` verstuurt
-één `POST /api/radar/sync-all` en drukt het resultaat voor elke feed af.
+`syncRadarIntel()` downloadt de feed na aanmelding en verifieert de exacte antwoordbytes met Ed25519 vóór schemavalidatie. Na de afsluiting is voor de feed ook een geldige radarpas vereist. Een nieuwere versie vervangt de lokale momentopname, en een gelijke versie werkt alleen de ophaaltijd bij. Een stroomopwaartse `404` retourneert `{ status: "unpublished" }` en wist de Intel-cache. Andere HTTP fouten behouden de cache. De hoofdpagina van de Radar toont de Intel-link wanneer de lokale status een beschikbare cache meldt. Het openen `/dashboard/radar/intel` toont direct de lege status wanneer er geen momentopname beschikbaar is.
+
+De `radar-supporter` badge erkent vroege Radar-aanhangers. Bestaande beloningen blijven geregistreerd. Radarsynchronisatie geeft de badge niet langer uit.
+
+De CLI legt `omniroute radar status` en `omniroute radar sync` bloot. Beide communiceren met de lokale OmniRoute API. `status` leest `GET /api/radar/status`. `sync` verzendt één `POST /api/radar/sync-all` en drukt het resultaat voor elke feed af.
+
+---
 
 ## Verwijzingslinks (gratis credits)
 
-Radar synchroniseert verwijzingslinks uit de zelfstandige `GET /v1/referrals/latest`-feed volgens
-zijn eigen schema. De feed is toegankelijk zonder GitHub-star.
+Radar synchroniseert verwijzingslinks vanuit de zelfstandige `GET /v1/referrals/latest` feed volgens zijn eigen schema. De feed is geopend zonder GitHub ster.
 
 ```ts
-// Antwoordbody van GET /v1/referrals/latest (ondertekend met Ed25519, dezelfde vastgezette sleutel als
-// de catalogusfeed):
+// GET /v1/referrals/latest response body (Ed25519-signed, same pinned key as
+// the catalog feed):
 {
   feed: "omniroute-radar-referrals",
   schemaVersion: 1,
-  generatedAt: string,           // ISO — deterministisch: max(updatedAt) over verwijzings-
-                                  // links, zodat twee identieke aanvragen exact dezelfde
-                                  // ondertekende bytes/handtekening opleveren
+  generatedAt: string,           // ISO — deterministic: max(updatedAt) across referral
+                                  // links, so two identical requests produce the exact
+                                  // same signed bytes/signature
   referrals: {
     fixed: RadarReferralWithDisclosure[],
     campaigns: RadarReferralWithDisclosure[],
   },
 }
-// RadarReferralWithDisclosure breidt RadarReferral uit met optionele bekendmakingsvelden.
+// RadarReferralWithDisclosure extends RadarReferral with optional disclosure fields.
 ```
 
-De body bevat geen veld `tier`. De responseheader `x-omniroute-feed-tier` is
-de bron voor de aangeboden tier
-(`referralsSync.ts::syncRadarReferrals`); bij een ontbrekende of niet-herkende header
-wordt teruggevallen op `"community"`, de aanname met de minste rechten.
-`RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) valideert de volledige body. Beide lijsten gebruiken
-`RadarReferralWithDisclosureSchema`, dat `RadarReferralSchema` uitbreidt met optionele
-velden `officialUrl`, `userBenefit`, `projectBenefit` en `termsUrl`. De parser negeert een
-ongeldig optioneel veld en behoudt de rest van de entry. Elke verwijzings-URL moet HTTPS gebruiken.
+Het lichaam draagt geen `tier` veld. De `x-omniroute-feed-tier` -antwoordheader is de bron voor de geserveerde laag (`referralsSync.ts::syncRadarReferrals`); een absent/unrecognized header degradeert naar `"community"`, de minst bevoorrechte veronderstelling. `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) valideert het hele lichaam. Beide lijsten gebruiken `RadarReferralWithDisclosureSchema`, waarmee `RadarReferralSchema` wordt uitgebreid met optionele `officialUrl`, `userBenefit`, `projectBenefit` en `termsUrl` velden. De parser negeert een onjuist opgemaakt optioneel veld en behoudt de rest van de invoer. Elke verwijzing URL moet HTTPS gebruiken.
 
-Het OUDE in de catalogus opgenomen veld `referrals` op `RadarFeedSchema`
-(`feedSchema.ts`) blijft behouden voor achterwaartse compatibiliteit met al in de cache
-opgeslagen catalogusfeeds, maar `getRadarReferrals()` leest het niet langer — zie
-[Accessor](#accessor) hieronder.
+Het OLD -catalogus ingebedde `referrals` veld op `RadarFeedSchema` (`feedSchema.ts`) wordt bewaard voor achterwaartse compatibiliteit met catalogusfeeds die al in de cache zijn opgeslagen, maar `getRadarReferrals()` leest het niet langer — zie [Accessor](#accessor) hieronder.
 
-### Synchronisatie
+### Synchroniseren
 
-`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) is de ENIGE module die
-het netwerk aanraakt voor verwijzingen en weerspiegelt exact het contract van
-`syncRadar()`: vlag uit → `disabled`; opt-in false → `opt_out`; downloadt
-`${RADAR_FEED_URL}/v1/referrals/latest`
-(dezelfde fork-overschrijvingen voor `RADAR_FEED_URL`/`RADAR_FEED_PUBKEY` als voor de catalogus),
-verifieert de Ed25519-handtekening over de exacte responsebytes (`verifyFeedBytes`), valideert
-tegen `RadarReferralsFeedSchema` en slaat de gegevens op in de tabel
-`radar_referrals_cache` (migratie `142_radar_referrals_cache.sql`) — een tabel die volledig
-losstaat van de `radar_feed_cache` van de catalogus. Een responslimiet van 10 MB en een
-`generatedAt`-ondergrens weigeren een binnenkomende feed die ouder is dan de feed in de cache,
-ter bescherming tegen het opnieuw afspelen van een ouder ondertekend artefact. Een gelijke
-tijdstempel wordt geaccepteerd: de server geeft de community- en live-verwijzingsvarianten
-opzettelijk dezelfde deterministische `generatedAt`, zodat de ondertekende payload en
-de aangeboden tier kunnen wijzigen zonder dat de onderliggende linkset verandert. Gooit nooit
-exceptions — retourneert altijd een statusobject; fouten bevatten nooit een stacktrace
-in `reason`.
+`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) handelt netwerkverzoeken voor verwijzingen af. Het retourneert `disabled` als de vlag uit is en `opt_out` als de synchronisatie is uitgeschakeld. Het downloadt `${RADAR_FEED_URL}/v1/referrals/latest` met dezelfde `RADAR_FEED_URL` en `RADAR_FEED_PUBKEY` -vorkoverschrijvingen als de catalogus. De verwijzingsfeed blijft open zonder Radarpas. De client verifieert de Ed25519-handtekening via de exacte antwoordbytes (`verifyFeedBytes`), valideert de feed tegen `RadarReferralsFeedSchema` en slaat deze op in de `radar_referrals_cache` tabel (migratie `142_radar_referrals_cache.sql`), gescheiden van `radar_feed_cache`. Een responslimiet van 10 MB en een `generatedAt` -vloer weigeren een inkomende feed die ouder is dan de in de cache opgeslagen feed en beschermen tegen herhaling van een ouder ondertekend artefact. Er wordt een gelijke tijdstempel geaccepteerd: de server geeft de community- en live-verwijzingsvarianten opzettelijk dezelfde deterministische `generatedAt`, zodat de ondertekende payload en de weergegeven laag kunnen veranderen zonder dat de onderliggende koppelingsset verandert. Never gooit — retourneert altijd een statusobject; fouten dragen nooit een stacktracering in `reason`.
 
-Twee triggers houden de verwijzingscache warm, beide onafhankelijk van het eigen
-24-uursritme van de catalogus:
+Twee triggers houden de verwijzingscache warm, beide onafhankelijk van de eigen 24-uursfrequentie van de catalogus:
 
-- **Synchronisatie bij lezen** — na opt-in roept `GET /api/radar/referrals` inline
-  `syncRadarReferrals()` aan wanneer de cache ontbreekt of minstens `REFERRALS_STALE_MS` oud is (6 uur,
-  `shouldSyncReferralsOnRead()`), voordat de respons wordt aangeboden. Hierdoor zijn vaste
-  links "altijd actueel" bij het eerstvolgende laden van het dashboard, zonder te wachten op
-  een achtergrondtimer.
-- **Synchronisatie aan de zijkant van de scheduler** — `radarSchedulerTick()` (`scheduler.ts`)
-  evalueert de veroudering van verwijzingen onafhankelijk op dezelfde uurlijkse tick die voor de
-  catalogus wordt gebruikt en roept `syncRadarReferrals()` aan wanneer dat nodig is. Dit wordt
-  uitgevoerd ongeacht of de catalogus tijdens die tick zelf aan de beurt was en heeft nooit
-  invloed op de vorm van `RadarTickResult` (alleen een best-effort neveneffect, bij fouten
-  genegeerd).
+- **Synchroniseren bij lezen** — na aanmelding roept `GET /api/radar/referrals` `syncRadarReferrals()` inline aan wanneer de cache ontbreekt of op zijn minst `REFERRALS_STALE_MS` oud (6h, `shouldSyncReferralsOnRead()`), voordat het antwoord wordt weergegeven. Dit is wat vaste links "altijd actueel" maakt voor de eerstvolgende dashboardlading, zonder te wachten op een achtergrondtimer.
+- **Planner zijsynchronisatie** — `radarSchedulerTick()` (`scheduler.ts`) evalueert onafhankelijk de oudheid van verwijzingen op basis van hetzelfde uurtarief dat voor de catalogus wordt gebruikt, waarbij `syncRadarReferrals()` wordt aangeroepen wanneer de vervaldatum is bereikt. Dit werkt ongeacht of de catalogus zelf aan die tik te danken was, en heeft nooit invloed op de vorm van `RadarTickResult`(alleen beste-inspanningsbijwerking, ingeslikt bij fout).
 
-### Accessor
+### Accessoire
 
-`src/lib/radar/index.ts` exporteert twee alleen-lezen-accessors. Ze retourneren lege resultaten
-wanneer de vlag uitstaat, de synchronisatie geen toestemming heeft of de cache ontbreekt of
-ongeldig is.
+`src/lib/radar/index.ts` exporteert twee alleen-lezen accessors. Ze retourneren lege resultaten wanneer de vlag uit is, er geen toestemming is voor synchronisatie of de cache ontbreekt of ongeldig is.
 
-- `getRadarReferrals()` leest vaste links en campagnes uit `radar_referrals_cache`
-  en valideert ze met `RadarReferralsFeedSchema`. `filterLiveCampaigns()` behoudt
-  campagnes zonder einddatum en campagnes waarvan `validUntil` in de toekomst ligt. Een
-  campagne verdwijnt op het eindtijdstip uit de respons.
-- `getDefaultReferralFor(provider)` → de `fixed`-verwijzing met `isDefault: true` voor
-  die provider, of `null`. Er wordt alleen naar `fixed` gekeken — een campagne wordt nooit
-  gebruikt als de "standaardlink" van een provider.
+- `getRadarReferrals()` leest vaste links en campagnes uit `radar_referrals_cache` en valideert deze met `RadarReferralsFeedSchema`. `filterLiveCampaigns()` houdt campagnes bij zonder einddatum en campagnes waarvan `validUntil` in de toekomst ligt. Een campagne verdwijnt uit de respons op de eindtijd.
+- `getDefaultReferralFor(provider)` → de `fixed` -verwijzing met `isDefault: true` voor die aanbieder, of `null`. Kijkt alleen naar `fixed` — een campagne wordt nooit gebruikt als de "standaard" link van een provider.
 
-De daadwerkelijke regel voor "welke verwijzing de standaard is voor een provider" staat in
-`findDefaultReferral()` (`src/lib/radar/referrals.ts`), een kleine pure functie **zonder
-DB-import** — deze kan veilig in een `"use client"`-component worden geïmporteerd.
-`getRadarReferrals`/`getDefaultReferralFor` (in `index.ts`) halen `@/lib/db/radar` binnen
-en blijven daarom server-only; het providerdashboard importeert rechtstreeks `referrals.ts`
-in plaats van `index.ts` (zie hieronder) om te voorkomen dat `better-sqlite3` in de browser
-wordt gebundeld.
+De feitelijke regel 'welke verwijzing is de standaard voor een aanbieder' leeft in `findDefaultReferral()` (`src/lib/radar/referrals.ts`), een kleine pure functie met** geen DB import** — is het veilig om in een `"use client"` component te importeren. `getRadarReferrals`/ `getDefaultReferralFor` (in `index.ts`) haalt `@/lib/db/radar` binnen en blijft daarom alleen server; het dashboard van de provider importeert `referrals.ts` rechtstreeks in plaats van `index.ts` (zie hieronder) om te voorkomen dat `better-sqlite3` in de browser wordt gebundeld.
 
 ### `GET /api/radar/referrals`
 
-Volgt exact dezelfde gatevolgorde als elke andere Radar-route: `RADAR_ENABLED` uit →
-`404` (als eerste gecontroleerd, byte-identieke inertie); niet geauthenticeerd → `401`; anders
-wordt, wanneer de cache verouderd is, een synchronisatie bij lezen gestart (zie hierboven),
-gevolgd door `200` met `{ fixed, campaigns, tier }` — `tier` komt rechtstreeks uit de
-mogelijk zojuist vernieuwde cacheregel en is puur informatief. Proxyt de feed nooit rechtstreeks
-vanaf de server — de broncode van de route bevat zelf geen `fetch(`-aanroep;
-het netwerk wordt uitsluitend aangeraakt binnen `syncRadarReferrals()`, volgens hetzelfde
-principe van alleen-lezen uit de lokale cache als bij `/api/radar/catalog`.
+Volgt exact dezelfde poortvolgorde als elke andere radarroute: `RADAR_ENABLED` off → `404` (eerst gecontroleerd, byte-identieke traagheid); niet-geverifieerde → `401`; activeert anders een sync-on-read (zie hierboven) wanneer het verouderd is, dan komt `200` met `{ fixed, campaigns, tier }` — `tier` rechtstreeks uit de (mogelijk zojuist vernieuwde) cacherij en is puur informatief. Proxy's nooit rechtstreeks naar de feedserver. — De eigen bron van de route bevat geen `fetch(` aanroep; het netwerk gebeurt alleen binnen `syncRadarReferrals()`, hetzelfde principe voor alleen lokale cache als `/api/radar/catalog`.
 
-### Dashboard-UI — tabblad "Gratis credits" op `/dashboard/radar`
+### Dashboard UI — Tabblad "Gratis credits" op `/dashboard/radar`
 
-Herbruikt de bestaande Radar-pagina (`src/app/(dashboard)/dashboard/radar/page.tsx`) als een
-tweede tabblad in plaats van een nieuwe route — minder routing-/i18n-oppervlak voor een functie
-die een variant is op gegevens die de pagina al ophaalt. Zodra de gebruiker zich heeft aangemeld,
-biedt de tabbalk **Catalogus** (bestaande tabel) en **Gratis credits**:
+Hergebruikt de bestaande Radarpagina (`src/app/(dashboard)/dashboard/radar/page.tsx`) als een tweede tabblad in plaats van een nieuwe route — minder routing/i18n oppervlak voor een functie die een variatie is op gegevens die de pagina al ophaalt. Eenmaal aangemeld, biedt de tabbladbalk** Catalogus** (bestaande tabel) en** Gratis tegoeden** :
 
-- Kaarten waarvan `requiredAction` begint met `Referral link · Prefer no referral?` tonen
-  **Verwijzingslink** naast **Aanmelden**, met daarnaast **Officiële pagina (zonder verwijzing)**.
-  De officiële link is primair wanneer `userBenefit` ontbreekt of `null` is. Programma­voorwaarden
-  hebben, indien beschikbaar, hun eigen link.
-- Kaarten waarvan de actie begint met `No referral ·` tonen alleen de officiële link. Verouderde
-  kaarten tonen hun bestaande instructies en een link **Credits claimen**.
-- Campagnes tonen de einddatum wanneer die beschikbaar is. Links worden in een nieuw tabblad
-  geopend met `noopener noreferrer`.
+- Kaarten waarvan `requiredAction` begint met `Referral link · Prefer no referral?` worden getoond** Verwijzingslink** naast** Schrijf je in** , met** Officiële pagina (geen verwijzing)** ernaast. De officiële link is primair wanneer `userBenefit` afwezig is of `null`. Programmavoorwaarden hebben hun eigen link, indien beschikbaar.
+- Kaarten waarvan de actie begint met `No referral ·` tonen alleen de officiële link. Legacy-kaarten tonen hun bestaande instructies en a** Claim kredieten** link.
+- Campagnes tonen de einddatum indien aanwezig. Links openen in een nieuw tabblad met `noopener noreferrer`.
 
-### Providerkop
+### Koptekst provider
 
-De naam van de aanbieder linkt naar de officiële website. Wanneer er een verwijzing beschikbaar is,
-toont `ReferralDisclosure` **Verwijzingslink** naast **Aanmelden**. De officiële pagina is de primaire actie.
-Programma­voorwaarden hebben, indien beschikbaar, hun eigen link.
+De naam van de provider linkt naar de officiële website. Wanneer er een verwijzing beschikbaar is, wordt `ReferralDisclosure` weergegeven** Verwijzingslink** naast** Schrijf je in** . De officiële pagina is de primaire actie. Programmavoorwaarden hebben hun eigen link, indien beschikbaar.
 
-`ProviderDetailPageClient` leest de vaste lijst uit `GET /api/radar/referrals`.
-Een Radar-item levert de headerlinks wanneer het type `fixo` is, `isDefault` de waarde true heeft,
-`referralDisclosureOf(requiredAction)` `"referral"` retourneert en `officialUrl` aanwezig is.
-De officiële URL en verwijzing daarvan hebben voorrang op de cataloguslinks.
+`ProviderDetailPageClient` leest de vaste lijst van `GET /api/radar/referrals`. Een Radar-item levert de koptekstkoppelingen als de soort `fixo` is, `isDefault` waar is, `referralDisclosureOf(requiredAction)` `"referral"` retourneert en `officialUrl` aanwezig is. De officiële URL en verwijzing hebben voorrang op de cataloguslinks.
 
-Als geen Radar-item in aanmerking komt, gebruikt `resolveProviderHeaderLinks()` de catalogusvelden
-`website` en optioneel `referral`. Dit dekt een uitgeschakelde Radar, synchronisatie zonder toestemming,
-een lege cache en een aanbieder zonder standaardverwijzing. Verouderde sponsorlinks gebruiken de catalogus-URL.
+Als er geen Radar-invoer in aanmerking komt, gebruikt `resolveProviderHeaderLinks()` de catalogus `website` en optioneel `referral`. Dit omvat een uitgeschakelde radar, synchronisatie zonder toestemming, een lege cache en een provider zonder standaardverwijzing. Legacy sponsorlinks gebruiken de catalogus URL.
 
-`ProviderSchema` valideert het optionele veld `referral` op providerconstanten:
+`ProviderSchema` valideert het optionele `referral` veld op providerconstanten:
 
-- `url` is de HTTPS-verwijzings-URL.
-- `userBenefitKey` is een sleutel in de Engelse UI-berichten of `null`.
-- `termsUrl` is de vereiste HTTPS-URL voor de programmavoorwaarden.
+- `url` is de HTTPS -verwijzing URL.
+- `userBenefitKey` is een sleutel in de Engelse UI -berichten of `null`.
+- `termsUrl` is de vereiste HTTPS URL voor de programmavoorwaarden.
 
 ---
 
-## Hoe u een feed zelf host
+## Hoe u zelf een feed kunt hosten
 
-Een fork of zelfhoster die volledige controle over de catalogus wil, kan een eigen feedservice
-uitvoeren zonder de clientcode aan te passen:
+Een fork of self-hoster die volledige controle over de catalogus wil, kan zijn eigen feed publiceren zonder de clientcode aan te raken. Elke statische host die antwoordheaders per pad instelt, kan deze bedienen.
 
-1. Stel een `GET /v1/catalog/latest`-endpoint beschikbaar dat een JSON-body retourneert die voldoet aan
-   `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — op het hoogste niveau `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks` en `totals`. Respecteer `x-omniroute-radar-schema: 2`; een server die compatibel is met de overgang
-   moet aanvragen zonder deze header standaard naar een afzonderlijk ondertekend v1-artefact sturen.
-2. Onderteken de exacte responsebytes met een Ed25519-sleutelpaar en retourneer de base64-
-   handtekening in de responseheader `x-omniroute-feed-signature`.
-3. Stel `RADAR_FEED_URL` in op de nieuwe basis-URL en `RADAR_FEED_PUBKEY` op de bijbehorende
-   publieke sleutel (base64-DER SPKI of PEM) — zie de
-   [referentie voor omgevingsvariabelen](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Schakel, wanneer de Radar-schermen zijn ingeschakeld, deelname in via `POST /api/radar/settings` (`{ optIn: true }`).
+1. Bouw een JSON catalogus die voldoet aan `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) met `schemaVersion: 2`. Geef elke nieuwe snapshot een hogere `version` dan de vorige. Zie [Versie vloer](#version-floor).
+2. Onderteken de exacte bestandsbytes met een Ed25519-sleutelpaar. Serveer het bestand op `GET /v1/catalog/latest` met de base64-handtekening in de `x-omniroute-feed-signature` -antwoordheader. Publiceer het bestand en de handtekening ervan samen, omdat OmniRoute een hoofdtekst afwijst die niet overeenkomt met de handtekening. Stel `x-omniroute-feed-tier` ook in op `community`. Zonder die header gebruikt OmniRoute het `tier` veld van de ondertekende hoofdtekst. OmniRoute verzendt `x-omniroute-radar-schema: 2` met het catalogusverzoek en een statische host kan dit negeren.
+3. Stel `RADAR_FEED_URL` in op de nieuwe basis URL en `RADAR_FEED_PUBKEY` op de overeenkomende publieke sleutel (base64-DER SPKI of PEM). — zie de [env var referentie](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+4. Zorg ervoor dat de radarschermen zijn ingeschakeld en meld u aan via `POST /api/radar/settings` (`{ optIn: true }`).
 
-Er zijn geen andere codewijzigingen nodig — `verifyFeedBytes()` neemt de overschrijving automatisch over
-(`getFeedPublicKeys()` in `src/lib/radar/pinnedKeys.ts`), en versie-
-vergelijking, schemavalidatie en de samenvoegregels worden identiek toegepast op een zelfgehoste feed.
+Er zijn geen andere codewijzigingen vereist. — `verifyFeedBytes()` pikt de overschrijving automatisch op (`getFeedPublicKeys()` in `src/lib/radar/pinnedKeys.ts`), en versievergelijking, schemavalidatie en de samenvoegregels zijn op dezelfde manier van toepassing op een zelf-gehoste feed.
 
-Verwijzingslinks (zie [Verwijzingslinks (gratis tegoed)](#referral-links-free-credits)
-hierboven) zijn een afzonderlijk, optioneel artefact: een fork die alleen `/v1/catalog/latest`
-aanbiedt, blijft volledig werken — `syncRadarReferrals()` valt terug op `{ status: "error" }` bij een `404`
-van `/v1/referrals/latest` en de cache blijft eenvoudigweg leeg, zodat
-`GET /api/radar/referrals` `{ fixed: [], campaigns: [], tier: null }` blijft retourneren
-in plaats van de rest van de pagina te laten mislukken. Als u ook verwijzingslinks wilt aanbieden, stelt u
-`GET /v1/referrals/latest` beschikbaar volgens `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) en ondertekent u deze met hetzelfde Ed25519-sleutelpaar als
-de catalogusfeed.
+Verwijzingslinks (zie [Verwijzingslinks (gratis credits)](#referral-links-free-credits) hierboven) zijn een apart, optioneel artefact: een fork die alleen `/v1/catalog/latest` bedient, werkt nog steeds volledig — `syncRadarReferrals()` degradeert naar `{ status: "error" }` op een `404` van `/v1/referrals/latest` en de cache blijft gewoon leeg, dus `GET /api/radar/referrals` blijft `{ fixed: [], campaigns: [], tier: null }` retourneren in plaats van de rest van de pagina te laten mislukken. Om ook verwijzingslinks aan te bieden, dien je `GET /v1/referrals/latest` bevredigend `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) in en onderteken je deze met hetzelfde Ed25519-sleutelpaar als de catalogusfeed.
 
-Promoties gebruiken het optionele `GET /v1/promotions/latest`-artefact. Stel de vorm beschikbaar die
-wordt geaccepteerd door `parseRadarPromotionsFeed()` in `src/lib/radar/promotionsSchema.ts`.
-Stel de responseheader `x-omniroute-feed-tier` in op `live` en onderteken de exacte bytes
-met dezelfde sleutel.
+Promoties gebruiken het optionele `GET /v1/promotions/latest` artefact. Serveer de door `parseRadarPromotionsFeed()` geaccepteerde vorm in `src/lib/radar/promotionsSchema.ts`. Stel de `x-omniroute-feed-tier` antwoordheader in op `live` en onderteken de exacte bytes met dezelfde sleutel.
 
-Intel is op dezelfde manier optioneel. Een zelfhoster kan `GET /v1/intel/latest` aanbieden met
-`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) en de exacte bytes ondertekenen met
-de gedeelde Ed25519-sleutel. Een `404` van dit endpoint wist de lokale Intel-cache.
+Intel is op dezelfde manier optioneel. Een zelfhoster kan `GET /v1/intel/latest` bedienen met behulp van `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) en de exacte bytes ondertekenen met de gedeelde Ed25519-sleutel. Een `404` van dit eindpunt wist de lokale Intel-cache.
 
 ---
 

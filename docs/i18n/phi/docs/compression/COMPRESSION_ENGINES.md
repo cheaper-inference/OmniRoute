@@ -46,90 +46,75 @@ Ang package ay nilulutas ang sarili nitong saklaw ng modelo at profile mula sa c
 Hindi kailanman ipinagkakatiwala ng OmniRoute ang desisyon: ipinipilit ng adapter ang model gate sa pinakamahigpit na saklaw ng package,
 kaya ang mga setting ng host environment ay maaari lamang paliitin ang allowlist, hindi kailanman palawakin ito lampas sa mga sinukat na resibo ng OmniRoute.
 
-## Registry ng Engine
+## Rehistro ng Engine
 
-Matatagpuan ang registry sa `open-sse/services/compression/engines/registry.ts`. Naglalantad ang mga engine ng iisang
-kontrata:
+Ang rehistro ay nakatira sa `open-sse/services/compression/engines/registry.ts`. Inilalantad ng mga makina ang isang nakabahaging kontrata:
 
-- `id`: matatag na engine id gaya ng `caveman` o `rtk`
-- `apply(text, config)`: lumang execution path na ginagamit ng mga stacked pipeline
+- `id`: stable engine id gaya ng `caveman` o `rtk`
+- `apply(text, config)`: legacy execution path na ginagamit ng mga nakasalansan na pipeline
 - `compress(input, config)`: pangunahing execution path na nagbabalik ng text + stats
-- `getConfigSchema()`: nagbabalik ng JSON-Schema-like na anyo ng wastong config
-- `validateConfig(config)`: nagbabalik ng `{ valid, errors[] }`
+- `getConfigSchema()`: ibinabalik ang JSON-Schema-like na hugis ng wastong config
+- `validateConfig(config)`: nagbabalik `{ valid, errors[] }`
 
-Ginagamit sa pagrerehistro ang `registerCompressionEngine(engine)` (o `registerEngine` para sa mga advanced na kaso),
-na tumatawag sa `assertValidEngine()` at `validateConfig(defaultConfig)` bago tanggapin.
-Gamitin ang `unregisterCompressionEngine(id)` upang alisin ang isang engine habang tumatakbo.
+Gumagamit ang pagpaparehistro ng `registerCompressionEngine(engine)` (o `registerEngine` para sa mga advanced na kaso), na tumatawag `assertValidEngine()` at `validateConfig(defaultConfig)` bago tanggapin. Gamitin ang `unregisterCompressionEngine(id)` upang alisin ang isang makina sa runtime.
 
-Inirerehistro ng `strategySelector.ts` ang mga built-in na engine bago tumakbo ang compression. Dahil dito, magagamit ng preview,
-runtime compression, stacked mode, mga test, at mga engine sa hinaharap ang iisang execution path.
+Inirerehistro ng `strategySelector.ts` ang mga built-in na makina bago tumakbo ang compression. Nagbibigay-daan ito sa preview, runtime compression, stacked mode, mga pagsubok, at mga engine sa hinaharap na gamitin ang parehong execution path.
 
-### Compression ng paglalarawan ng MCP (kaugnay)
+### MCP paglalarawan compression (kaugnay)
 
-Isang hiwalay na registry ang nagko-compress ng metadata ng paglalarawan ng MCP tool sa antas ng registry — tingnan ang
-`open-sse/mcp-server/descriptionCompressor.ts` at [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Muli nitong ginagamit
-ang mga panuntunan ng Caveman ngunit gumagana sa metadata ng tool, hindi sa mga request payload.
+Ang isang hiwalay na registry ay nag-compress ng MCP tool ng paglalarawan ng metadata sa registry-level — tingnan `open-sse/mcp-server/descriptionCompressor.ts` at [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Ginagamit nitong muli ang mga panuntunan ng Caveman ngunit gumagana sa tool metadata, hindi humihiling ng mga payload.
 
-### Mga karagdagang built-in na engine
+### Mga karagdagang built-in na makina
 
-Bukod sa Caveman, RTK, at LLMLingua-2, may kasamang ilang espesyalisadong lossless /
-structural engine ang registry (ginagamit ng mga stacked pipeline, playground, at mga test):
+Higit pa sa Caveman, RTK, at LLMLingua-2, nagpapadala ang registry ng ilang espesyal na lossless / structural engine (ginagamit ng mga stacked pipeline, playground, at mga pagsubok):
 
-| Engine        | Id              | Ginagawa nito                                                                                                                                                                                                                    |
-| ------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): pinapalitan ang malalaki at magkakadugtong na text block ng mga content-addressed reference, upang minsan lang ipadala ang mga paulit-ulit/malalaking block at i-reference na lamang pagkatapos. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): lossless na tabular compaction ng mga homogeneous JSON-array payload tungo sa isang columnar na anyong `[N rows]`.                                                                                       |
-| ionizer       | `ionizer`       | Pag-sample ng mga row sa unahan/gitna/hulihan para sa napakalalaking homogeneous block, habang iniimbak ang inalis na gitna bilang isang CCR content-addressed reference.                                                        |
-| session-dedup | `session-dedup` | Content-addressed na cross-turn deduplication (hango sa TokenMizer): inaalis ang text na nakita na sa mga naunang turn ng parehong session.                                                                                      |
+| makina         | Id               | Ano ang ginagawa nito                                                                                                                                                                                                                                                      |
+| -------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CCR            | `ccr`            | Content-Compress-Retrieve (H4): pinapalitan ang malalaking magkakadikit na text block ng mga content-addressed reference, kaya ang mga repeated/large block ay ipinapadala nang isang beses at isinangguni pagkatapos.                                                     |
+| headroom       | `headroom`       | SmartCrusher (H3 + N5): lossless tabular compaction ng homogenous JSON-array payloads sa isang columnar `[N rows]` form.                                                                                                                                                   |
+| ionizer        | `ionizer`        | Head/middle/tail row sampling para sa napakalaking homogenous na mga bloke, na iniimbak ang elided middle bilang isang CCR content-addressed reference.                                                                                                                    |
+| session-dedup  | `session-dedup`  | Cross-turn deduplication na naka-address sa content (TokenMizer-inspired): tinatanggal ang text na nakita na sa mga naunang pagliko ng parehong session.                                                                                                                   |
+| read-lifecycle | `read-lifecycle` | Mag-opt-in, naka-off ang default. Kino-collapse ang isang Read tool-resulta sa isang maikling stub sa sandaling ang isang mahigpit na mamaya Read/Write pindutin ang parehong landas. Lossy at semantic: nagre-rewrite ito ng mensahe sa mas naunang turn na naipadala na. |
 
-**Instruksiyon sa CCR retrieve-protocol (#8033):** sa unang pagkakataong palitan ng CCR ang ≥1 block sa isang
-request, naglalagay ang engine sa unahan ng iisang idempotent na `system` message (na nagsisimula sa
-`[CCR protocol]` sentinel) upang ituro sa tumatawag ang kontrata ng marker → tool: kung ano ang ibig sabihin ng
-isang `[CCR retrieve hash=<24hex> chars=N]` marker, na kailangang kopyahin nang eksakto ang hash
-(lahat ng 24 na hex character — ang mga hash na maling nakopya ang malamang na sanhi ng mga pagkabigong
-"block not found"), at na ang isang `[dedup:ref sha=...]` marker ay nangangahulugang "tumingin pabalik sa history", hindi "tawagin ang
-tool". Ini-inject ang tala **kapag pinatutunayan lamang ng inanunsiyong `tools[]` ng tumatawag na kaya nitong
-aktuwal na maabot ang `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` sa
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — ang isang karaniwang
-OpenAI-compatible na tumatawag na walang tool na iyon ay hindi kailanman makatatanggap ng instruksiyong tumawag sa isang bagay
-na hindi nito maaabot. Ipinapatupad ang idempotency sa pamamagitan ng pag-scan sa message history para sa sentinel
-bago mag-inject, kaya hindi naiipon ang tala sa bawat turn sa mga multi-turn request (na muling nagpe-play ng mga naunang message).
+**pagtuturo ng CCR retrieve-protocol (#8033):** sa unang pagkakataon na pinapalitan ng CCR ≥ 1 block sa isang kahilingan, ang makina ay naghahanda ng isang solong, idempotent `system` na mensahe (nangunguna sa `[CCR protocol]` sentinel) na nagtuturo sa tumatawag ng marker → tool contract: kung ano ang ibig sabihin ng `[CCR retrieve hash=<24hex> chars=N]` marker, na ang hash ay dapat kopyahin sa verbatim (lahat ng 24 hex na character — ay malamang na hindi nakopya ng "harang") Ang ibig sabihin `[dedup:ref sha=...]` marker ay "tumingin sa kasaysayan", hindi "tawagan ang tool". Ang tala ay tinuturok** kapag napatunayan lamang ng ina-advertise na `tools[]` ng tumatawag na maaabot talaga nito `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — isang simpleng OpenAI-compatible na tumatawag na walang tool na iyon ay hindi kailanman nakakatanggap ng tagubilin na tumawag sa isang bagay na hindi nito maabot. Ang Idempotency ay ipinapatupad sa pamamagitan ng pag-scan sa history ng mensahe para sa sentinel bago mag-inject, kaya ang mga kahilingang multi-turn (na nagre-replay ng mga naunang mensahe) ay hindi nagsasalansan ng tala nang isang beses bawat pagliko.
 
-## Caveman
+### Kaugnayan
 
-Nakatuon ang Caveman mode sa semantikong pagkondensa ng karaniwang prosa:
+Naka-off ang setting `compressToolResults` step bilang default. Ang lossy opt-in na ito ay nakakakuha ng text-only OpenAI chat at Anthropic tool na mga resulta ng hindi bababa sa 1,000 character laban sa pinakabagong turn ng user gamit ang text. Pinapanatili nitong minarkahan ang mga resulta bilang mga error at output na mukhang buo ang source code. Ang mga blangkong linya, Markdown heading, inline na code, nabakuran na mga bloke ng code, at mga linyang may mga numero, path, URLs, mga prefix ng error, stack frame, o mga pares `key=value` ay pinananatili sa labas ng badyet ng character.
 
-- pinapanatili ang mga code block, URL, JSON, path, at structured data
-- inaalis ang palaman, pag-aatubili, inuulit na konteksto, at mahahabang pariralang pang-ugnay
-- sinusuportahan ang mga language-aware na file rule pack sa `open-sse/services/compression/rules/`
-- nananatiling available sa pamamagitan ng mga legacy mode na `standard`, `aggressive`, at `ultra`
+## taong maninira sa lungga
 
-Ang dashboard surface ay `Dashboard -> Context & Cache -> Caveman`.
+Ang mode ng Caveman ay nakatuon sa semantic condensation ng normal na prosa:
 
-Iniulat ng upstream ng Caveman ang `~75%` na mas kaunting output token, `65%` na average na pagtitipid sa output sa mga benchmark na may saklaw na `22-87%`, at isang tool na may `~46%` input compression. Ginagamit ng OmniRoute ang bilang ng input-side compression ng Caveman kapag idinodokumento ang pinagsama-samang pagtitipid sa prompt/context; nananatiling hiwalay na feature ng response behavior ang Caveman output mode.
+- pinapanatili ang nabakuran na mga bloke ng code, URLs, JSON, mga landas, at nakabalangkas na data; pinoprotektahan lamang ang hindi nabakuran na multi-line code kapag ang karamihan sa mga linya nito ay mukhang code (`caveman.ts:241`)
+- inaalis ang filler, hedging, paulit-ulit na konteksto, at verbose connective phrasing
+- sumusuporta sa language-aware na mga file rule pack sa `open-sse/services/compression/rules/`
+- nananatiling available sa pamamagitan ng legacy `standard`, `aggressive`, at `ultra` mode
+
+Ang ibabaw ng dashboard ay `Dashboard -> Context & Cache -> Caveman`.
+
+Ang Caveman upstream ay nag-uulat ng `~75%` mas kaunting output token, `65%` average na pagtitipid sa output sa mga benchmark na may `22-87%` range, at isang `~46%` input-compression tool. Ginagamit ng OmniRoute ang numero sa gilid ng input ng Caveman kapag nagdodokumento ng mga stacked prompt/context na matitipid; Ang mode ng output ng Caveman ay nananatiling isang hiwalay na tampok na pag-uugali sa pagtugon.
 
 ## RTK
 
-Nakatuon ang RTK mode sa output ng command at tool:
+Nakatuon ang RTK mode sa command at tool na output:
 
-- tumutukoy ng mga klase ng output gaya ng `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest,
-  mga test ng Cargo/Go, mga build ng TypeScript/Vite/Webpack, ESLint, npm audit/installs, mga log ng Docker,
-  shell `find`/`grep`, mga stack trace, at generic na log
-- inilalapat ang 49 na JSON filter mula sa `open-sse/services/compression/engines/rtk/filters/`
-- sinusuportahan ang RTK-style na declarative pipeline: pag-aalis ng ANSI, replace, match-output short-circuit,
-  pag-aalis/pagpapanatili ng mga linya, truncation bawat linya, head/tail/max-line truncation, at on-empty fallback
-- sinusuportahan ang trust-gated na mga project filter sa `.rtk/filters.json` at mga global filter sa
-  `DATA_DIR/rtk/filters.json`
-- inaalis ang mga ANSI sequence, ingay ng progreso, mga inuulit na linya, at hindi kapaki-pakinabang na boilerplate
-- pinapanatili ang mga failure na maaaring aksiyunan, babala, buod, binagong file, at tail context
-- maaaring opsyonal na panatilihin ang na-redact na raw output para sa recovery/debugging sa pamamagitan ng mga authenticated management route
+- nakakakita ng mga klase ng output gaya ng `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go tests, TypeScript/Vite/Webpack builds, ESLint, npm audit/installs, Docker logs, shell `find`/`grep`, stack traces, at generic logs
+- inilalapat ang built-in na mga filter JSON mula sa `open-sse/services/compression/engines/rtk/filters/` (patakbuhin `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` para sa bilang)
+- sumusuporta sa RTK-style declarative pipeline: ANSI stripping, replace, match-output short-circuit, strip/keep lines, per-line truncation, head/tail/max-line truncation, at on-empty fallback
+- Sinusuportahan ang trust-gated na mga filter ng proyekto sa `.rtk/filters.json` at mga pandaigdigang filter sa `DATA_DIR/rtk/filters.json`
+- tinatanggal ang mga pagkakasunud-sunod ANSI, umuusad na ingay, paulit-ulit na linya, at hindi nakakatulong na boilerplate
+- pinapanatili ang mga naaaksyunan na pagkabigo, mga babala, mga buod, mga binagong file, at konteksto ng buntot
+- pinapanatili ang mga linya ng kinalabasan ng run (`VET_OK`, `exit code 0`, `SUCCESS`, sarili nitong mga `[rtk:...]` marker) sa pamamagitan ng mga yugto ng linya: ang mga diagnostic ng istilong `error`/`fail` lang ang naprotektahan noon, kaya ang isang listahang kasama na tumugma sa isang linya `warning:` ay nagtanggal ng tanging ebidensya na pumasa ang pagtakbo
+- nagpapatakbo ng mga yugto ng pagtanggal ng linya ng filter (`includePatterns` / `dropPatterns` / `collapsePatterns`) kapag nakumpirma lang ang command (detector confidence `>= 0.5`, o tumugma ang sariling command pattern ng filter), dahil bumabalik din ang pagpili ng filter sa mga regexe ng content at ang isang hit ng content ay confidence `0.25`: babalik `cat README.md` bilang dalawang linya `* bullet` na tumugma sa `git-branch` filter
+- tinatanggal ang resulta ng tool na nagsasama-sama ng ilang file sa bawat file (`--- path ---`, `=== path ===`, `<file path=...>`), kaya ang mga file sa gitna ay pinapanatili ang kanilang header at content sa halip na mawala sa likod ng isang whole-blob head/tail cut
+- maaaring opsyonal na mapanatili ang na-redact na raw na output para sa recovery/debugging sa pamamagitan ng mga na-authenticate na ruta ng pamamahala
 
-Ang dashboard surface ay `Dashboard -> Context & Cache -> RTK`.
+Ang ibabaw ng dashboard ay `Dashboard -> Context & Cache -> RTK`.
 
-Makikita ang mga detalye ng operasyon para sa mga custom filter, trust, verify, at raw-output recovery sa
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
+Mga detalye ng pagpapatakbo para sa mga custom na filter, tiwala, pag-verify, at pagbawi ng raw-output nang live sa [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
 
-Iniulat ng upstream ng RTK ang `60-90%` na pagtitipid para sa compression ng command output. Ipinapakita ng halimbawa sa README nito ang isang 30 minutong session ng Claude Code na bumaba mula `~118,000` token tungong `~23,900`, o `79.7%` na natipid.
+RTK upstream ay nag-uulat ng `60-90%` savings para sa command-output compression. README halimbawa nito ay nagpapakita ng 30 minutong Claude Code session na mula `~118,000` token hanggang `~23,900`, o `79.7%` na na-save.
 
 ## LLMLingua-2 (Semantic Pruning)
 

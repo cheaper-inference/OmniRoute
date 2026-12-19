@@ -231,15 +231,13 @@ Tiedostot: `open-sse/services/routing/otel.ts`
   `OTEL_EXPORTER_OTLP_ENDPOINT`) on asetettava; muutoin nielua ei
   rekisteröidä eikä mitään OTel-koodia suoriteta.
 
-## 5. Selitettävyys
+## 5. Selittävyys
 
-- `GET /v1/explain/routing` palauttaa viimeisimmät `RoutingEvent`-tapahtumat (todelliset
-  päätökset, uusimmat ensin) sekä palveluntarjoaja-/mallikohtaisen laatutilannekuvan.
-- Todennus vastaa `/v1/combos`-päätepistettä (Bearer-API-avain tai hallintapaneelin istunto; anonyymi käyttö
-  yhden käyttäjän paikallisissa käyttöönotoissa, joissa `REQUIRE_API_KEY=false`).
-- Yhdistelmätason kutsukohtaiset jäljitykset ovat edelleen saatavilla olemassa olevan
-  `decisionTrace.ts`-toteutuksen kautta (otsake `X-OmniRoute-Combo-Trace`).
-- Turvallisuus: tapahtumat sisältävät vain reitityksen metatietoja, eivät koskaan kehotteita/runkoja/tunnistetietoja.
+- `GET /v1/explain/routing` palauttaa viimeaikaiset `RoutingEvent` s (todelliset päätökset, uusin ensin) ja per-provider/model laadun tilannekuvan.
+- Todennus peilaa `/v1/combos` (Kantaja API -avain tai kojelautaistunto; nimetön yhden käyttäjän paikallisissa käyttöönotuksissa `REQUIRE_API_KEY=false` kanssa).
+- Tapahtuma kuuluu sen pyynnön API avaimeen. Tavallinen avain lukee vain omat tapahtumansa. `manage` -scope -avain ja kojelautaistunto ilman avainta lukevat kaikki tapahtumat. Tuntematon tai peruutettu avain saa arvon 401. Kun `REQUIRE_API_KEY=false`, anonyymi luku saa kaikki tapahtumat, joten tämä laajuus suojaa tapahtumia vain, kun API avaimia tarvitaan.
+- Yhdistelmätason kutsukohtaiset jäljet ovat käytettävissä nykyisen `decisionTrace.ts` kautta (otsikko `X-OmniRoute-Combo-Trace`).
+- Turvallisuus: tapahtumat sisältävät vain reititysmetatietoja, ei koskaan prompts/bodies/credentials.
 
 ## 6. Arviointitason integrointi (valmius Future AGI:ta varten)
 

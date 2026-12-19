@@ -6,25 +6,8 @@
 
 @AGENTS.md
 
-**Sva pravila projekta postoje u [`AGENTS.md`](AGENTS.md)** — jedini izvor istine za svakog AI pomoćnika; gornji uvoz ga već učitava. Ovdje nemojte ponovno dodavati pravila projekta. Sve ispod primjenjuje se ONLY na Claude Kod — operativna usavršavanja pravila koja su već definirana u `AGENTS.md`.
-
-## Izolacija radnog stabla — Claude Specifičnosti koda
-
-- Potvrdite osnovnu granu kod operatera putem `AskUserQuestion` (Hard Rule #19) osim ako vam je već rekao.
-- Kreirajte radno stablo sa `scripts/dev/new-worktree.sh <branch> <confirmed-base>` (slijeće pod `.claude/worktrees/`, tvrdi veze `node_modules` i kopira `.husky/_`), zatim pozovite `EnterWorktree` sa svojim `path`. Uvijek proslijedite bazu: bez nje skripta odabire najveći `release/*`, koji možda nije onaj koji je potvrdio operater. Radno stablo koje `EnterWorktree` sam kreira nema niti čvrste veze niti zakačke, tako da se u njemu ne izvode vrata prije predaje.
+Pravila dijeljenog doprinosa postoje u [AGENTS.md](AGENTS.md) i učitavaju se gornjim uvozom.
 
 ## Subagenti i git
 
-Svaki subagent koji dotakne git (alat agenta ili skriptu tijeka rada) dobiva `git stash` zabranu Hard Rule #22 a doslovce u svom promptu — zabilježeno ponavljanje incidenta zalihe došlo je preko subagenta.
-
-## Artefakti planiranja — nadjačavaju put supermoći
-
-Vještine supermoći objavljuju zadane vrijednosti pod `docs/superpowers/plans/`, `docs/superpowers/specs/` i `docs/research/`. Prepišite svaki u njegov `_tasks/` ekvivalent u `AGENTS.md` → "Artefakti planiranja i istraživanja" prije pisanja i pokrenite ga pomoću `git -C _tasks …`, nikad u glavnom repou.
-
-## Scratch datoteke — `_artifacts/`, ne `/tmp`
-
-Ovaj projekt nadjačava blok za natuknice sesije (`/tmp/claude-*/…`). Pisanje privremenih datoteka — izvoza, generiranih zipova, jednokratnih međuizlaza — u `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/`: gitignorirana korijenska `_*` staza, tako da operater pronalazi i briše sve scratch na jednom mjestu. Trajni planovi, specifikacije, istraživanja i primopredaje umjesto toga idu u `_tasks/` (Hard Rule #23).
-
-## Crvena baza
-
-Za ispuštanje nakupljenog crvenog stanja (bazni vrh + crveno PRs), upotrijebite vještinu `/sweep-reds`.
+Uključite Hard Rule #22 a-ovu `git stash` zabranu kada dodjeljujete Git posao subagentu.

@@ -594,28 +594,29 @@ post_install() {
 
 ### 环境变量
 
-| 多变的                                  | 默认                     | 描述                                                                                     |
-| --------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | _（自动生成）_           | JWT签名秘密—在第一次运行时自动生成并保留到`server.env`；当数据目录是临时目录时显式设置它 |
-| `INITIAL_PASSWORD`                      | _（未设置）_             | 第一个登录密码。 npm/source安装以`CHANGEME`开头：替换它。取消设置：入门向导              |
-| `DATA_DIR`                              | `~/.omniroute`           | 数据目录（数据库、使用情况、日志）                                                       |
-| `PORT`                                  | 框架默认                 | 服务端口（示例中为`20128` ）                                                             |
-| `HOSTNAME`                              | 框架默认                 | 绑定主机（Docker默认为`0.0.0.0`）                                                        |
-| `NODE_ENV`                              | 运行时默认值             | 设置`production`进行部署                                                                 |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128` | 公共基础URL出现在仪表板上并暴露给服务器（取代旧版`BASE_URL`）                            |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`  | 云同步端点基础URL （替换旧版`CLOUD_URL`）                                                |
-| `API_KEY_SECRET`                        | _（自动生成）_           | HMAC生成的API密钥的秘密—在第一次运行时自动生成并保存到`server.env`                       |
-| `REQUIRE_API_KEY`                       | `false`                  | 在`/v1/*`上强制执行 Bearer API密钥                                                       |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                  | 允许经过身份验证的仪表板用户按需显示完整存储的API密钥值                                  |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                     | 缓存的提供者限制数据的服务器端刷新节奏； UI刷新按钮仍会触发手动同步                      |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                  | 在writes/import/restore之前禁用自动SQLite快照；手动备份仍然有效                          |
-| `APP_LOG_TO_FILE`                       | `true`                   | 启用应用程序和审核日志输出到磁盘                                                         |
-| `AUTH_COOKIE_SECURE`                    | `false`                  | 强制`Secure` auth cookie（在HTTPS反向代理后面）                                          |
-| `CLOUDFLARED_BIN`                       | 未设置                   | 使用现有的`cloudflared`二进制文件而不是托管下载                                          |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                  | 托管快速隧道的传输（`http2`、 `quic`或`auto`）                                           |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                    | MB中的Node.js堆限制                                                                      |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                     | 最大提示缓存条目数                                                                       |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                    | 最大语义缓存条目数                                                                       |
+| 多变的                                         | 默认                                              | 描述                                                                                     |
+| ---------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                   | _（自动生成）_                                    | JWT签名秘密—在第一次运行时自动生成并保留到`server.env`；当数据目录是临时目录时显式设置它 |
+| `INITIAL_PASSWORD`                             | _（未设置）_                                      | 第一个登录密码。 npm/source安装以`CHANGEME`开头：替换它。取消设置：入门向导              |
+| `DATA_DIR`                                     | `~/.omniroute`                                    | 数据目录（数据库、使用情况、日志）                                                       |
+| `PORT`                                         | 框架默认                                          | 服务端口（示例中为`20128` ）                                                             |
+| `HOSTNAME`                                     | 框架默认                                          | 绑定主机（Docker默认为`0.0.0.0`）                                                        |
+| `NODE_ENV`                                     | 运行时默认值                                      | 设置`production`进行部署                                                                 |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                          | 公共基础URL出现在仪表板上并暴露给服务器（取代旧版`BASE_URL`）                            |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                           | 云同步端点基础URL （替换旧版`CLOUD_URL`）                                                |
+| `API_KEY_SECRET`                               | _（自动生成）_                                    | HMAC生成的API密钥的秘密—在第一次运行时自动生成并保存到`server.env`                       |
+| `REQUIRE_API_KEY`                              | `false`                                           | 在`/v1/*`上强制执行 Bearer API密钥                                                       |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                           | 允许经过身份验证的仪表板用户按需显示完整存储的API密钥值                                  |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                              | 缓存的提供者限制数据的服务器端刷新节奏； UI刷新按钮仍会触发手动同步                      |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _（关注`PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`）_ | API 密钥（非 OAuth）连接上缓存的提供程序限制数据的服务器端刷新节奏； unset 遵循OAuth间隔 |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                           | 在writes/import/restore之前禁用自动SQLite快照；手动备份仍然有效                          |
+| `APP_LOG_TO_FILE`                              | `true`                                            | 启用应用程序和审核日志输出到磁盘                                                         |
+| `AUTH_COOKIE_SECURE`                           | `false`                                           | 强制`Secure` auth cookie（在HTTPS反向代理后面）                                          |
+| `CLOUDFLARED_BIN`                              | 未设置                                            | 使用现有的`cloudflared`二进制文件而不是托管下载                                          |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                           | 托管快速隧道的传输（`http2`、 `quic`或`auto`）                                           |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                             | MB中的Node.js堆限制                                                                      |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                              | 最大提示缓存条目数                                                                       |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                             | 最大语义缓存条目数                                                                       |
 
 有关完整的环境变量参考，请参阅[README](../README.md) 。
 
@@ -652,7 +653,7 @@ post_install() {
 
 **xAI (`xai/`)** — Grok本机： `xai/grok-4.3`、 `xai/grok-4.20-multi-agent-0309`、 `xai/grok-4.20-0309-reasoning`、 `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** —欧盟托管： `mistral/mistral-large-latest`、 `mistral/mistral-medium-3-5`、 `mistral/mistral-small-latest`、 `mistral/codestral-latest` （Mistral于 2026 年 12 月 31 日退役 Codestral； OmniRoute从该日期起以 410 拒绝它）
+**Mistral (`mistral/`)** —欧盟托管： `mistral/mistral-large-latest`、 `mistral/mistral-medium-3-5` （于 2027 年 4 月 30 日退役；使用`mistral/mistral-large-4`）、 `mistral/mistral-small-latest`、 `mistral/codestral-latest` （Mistral于 2026 年 12 月 31 日退役 Codestral ； OmniRoute从该日期起以 410 拒绝它）
 
 **困惑（`pplx/`）** —搜索增强： `pplx/sonar-deep-research`、 `pplx/sonar-reasoning-pro`、 `pplx/sonar-pro`、 `pplx/sonar`
 
@@ -670,7 +671,7 @@ post_install() {
 
 **Ollama云 (`ollama-cloud/`)** ： `ollama-cloud/deepseek-v4-pro`、 `ollama-cloud/deepseek-v4-flash`、 `ollama-cloud/kimi-k2.6`、 `ollama-cloud/glm-5.1`、 `ollama-cloud/minimax-m2.7`、 `ollama-cloud/gemma4:31b`、 `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google云`gemini/`)** ：从Google —没有静态列表实时同步每个API密钥。连接钥匙**仪表板→提供者**然后使用**可用型号**导入当前目录（例如`gemini/gemini-3-pro`、 `gemini/gemini-3-flash`）。
+**Gemini (Google云`gemini/`)** ：从Google —没有静态列表中实时同步每个API密钥。连接钥匙**仪表板→提供者**然后使用**可用型号**导入当前目录（例如`gemini/gemini-3-pro`、 `gemini/gemini-3-flash`）。
 
 #### 具有应用程序默认凭证的 Vertex AI
 
@@ -719,6 +720,12 @@ curl -X POST http://localhost:20128/api/provider-models \
 
 - OpenRouter和OpenAI/Anthropic-compatible提供者由以下机构管理**可用型号**仅有的。手动添加、导入和自动同步都位于同一可用模型列表中，因此这些提供程序没有单独的自定义模型部分。
 - 这**定制型号**部分适用于不公开托管可用模型导入的提供者。
+
+### 具有自定义消息端点的内置Anthropic
+
+To send a built-in **Anthropic** API-key connection through a gateway, edit the connection, choose **Advanced: override base URL**, and enter the gateway's complete Messages endpoint, for example `https://gateway.example/v1/messages?deployment=blue`. OmniRoute uses that URL for requests and for the connection check. It adds `beta=true` only when the query has no `beta` parameter and leaves the rest of the query as written, so a signed URL keeps working. A URL that does not parse, or that is not `http` or `https`, fails the request instead of falling back to `api.anthropic.com`.
+
+该端点仅适用于API密钥。此连接上的Claude OAuth令牌 (`sk-ant-oat…`) 保留Anthropic自己的端点。设置令牌属于Claude代码提供者，请参阅[带有`claude setup-token`令牌的Claude代码](../providers/CLAUDE_CODE_SETUP_TOKEN.md)。
 
 ### 定制 OpenAI 兼容提供者
 
@@ -947,7 +954,7 @@ Chain: production-fallback
 非常适合编码代理（OpenCode、 Claude Code、 Cursor、 Cline）。最初路由到前沿推理模型，在配额耗尽或错误时回退到快速编码模型。
 
 - **仪表板**：组合→新组合→名称： `agent-coding` →策略： `Priority`
-- **型号**：
+- **型号**:
   1. `claude/claude-sonnet-4-6` （主要编码代理）
   2. `openai/gpt-4o` （二次高容量后备）
   3. `deepseek/deepseek-v4-flash` （高效率、高性价比的后备）
@@ -973,7 +980,7 @@ curl -X POST http://localhost:20128/api/combos \
 链接多个免费层和无密钥提供者，以最大限度地延长正常运行时间，而无需API成本。
 
 - **战略**： `Least Used`或`Round Robin` （跨配额分配负载）
-- **型号**：
+- **型号**:
   1. `groq/llama-3.3-70b-versatile`
   2. `gemini/gemini-2.5-flash`
   3. `cerebras/gpt-oss-120b`
@@ -990,7 +997,7 @@ omniroute combo create free-stack \
 将专门的视觉模型与高速文本生成配对，以实现涉及图像理解和代码生成的工作流程。
 
 - **图案**：一个`Priority`组合，首先列出具有视觉功能的模型，最后列出高吞吐量text/code模型。
-- **型号**：
+- **型号**:
   1. `gemini/gemini-2.5-pro` （强image/multimodal理解）
   2. `openai/gpt-4o` （平衡愿景和工具使用）
   3. `deepseek/deepseek-v4-flash` （Text/code一代）
@@ -1076,10 +1083,10 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 | ---------- | ---------------------------------------------------------------------------------------------------------------- |
 | **一般的** | 系统存储工具、默认行为、端点隧道可见性                                                                           |
 | **外貌**   | 主题控件 (light/dark/system)、侧边栏可见性、 Cloudflare/Tailscale/ngrok隧道卡的面板切换                          |
-| **AI**     | 思考预算（直通/自动条带/自定义/自适应—参见[THINKING_BUDGET](./THINKING_BUDGET.md) ）、全局系统提示、提示缓存统计 |
+| **AI**     | 思维预算（直通/自动条带/自定义/自适应—参见[THINKING_BUDGET](./THINKING_BUDGET.md) ），全局系统提示，提示缓存统计 |
 | **安全**   | Login/Password设置、 IP访问控制、 `/models`的API身份验证、提供者阻止、提示注入防护                               |
 | **路由**   | 全局路由策略（首先填充/循环/ P2C /随机/最少使用/成本优化）、通配符模型别名、后备链、组合默认值                   |
-| **弹力**   | 请求队列、连接冷却、提供程序断路器配置和等待冷却行为                                                             |
+| **弹力**   | 请求队列、连接冷却、提供者断路器配置和等待冷却行为                                                               |
 | **先进的** | 全局代理配置（HTTP/SOCKS5），每个提供者代理覆盖                                                                  |
 
 一般不再重复只读日志记录和缓存注释。数据库保留和优化设置通过`/api/settings/database`持久化；手动缓存清除使用`DELETE /api/cache`。请求和代理日志行上限由`CALL_LOGS_TABLE_MAX_ROWS`和`PROXY_LOGS_TABLE_MAX_ROWS`控制。
@@ -1173,7 +1180,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 全局组合默认值可以在**仪表板→设置→路由→组合默认值**。默认情况下，组合目标超时继承当前请求超时。使用**目标超时（秒）**仅当较短的每个目标限制应触发更快的回退时，才在组合默认值或单个组合上。
 
-零延迟组合优化是可选的。离开**零延迟优化**禁用以防止这些延迟功能与后备目标竞争、根据TTFT历史跳过目标或压缩后备请求；启用它允许配置对冲、预测TTFT跳过和主动回退压缩，以牺牲routing/request保真度来降低尾部延迟。
+零延迟组合优化是可选的。离开**零延迟优化**禁用以防止这些延迟功能与回退目标竞争、根据TTFT历史跳过目标或压缩回退请求；启用它允许配置对冲、预测TTFT跳过和主动回退压缩，以牺牲routing/request保真度来降低尾部延迟。
 
 禁用**推理令牌缓冲区**当上游提供者需要严格的`max_tokens` / `maxOutputTokens`限制时。启用后，组合路由只会为具有已知输出上限的模型添加推理模型余量，并在安全缓冲值超过该上限时保持客户端令牌限制不变。如果客户端限制已经高于已知上限， OmniRoute在发送上游请求之前将其限制到该上限。
 
@@ -1196,21 +1203,21 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 ---
 
-## 🤖 自动路由（零配置）
+## 🤖自动路由（零配置）
 
-OmniRoute 内置了一个**由评分驱动的自动路由器**，它会在所有已连接的提供者中，为每个请求选择最佳模型——无需维护任何组合。只需使用任一 `auto/*` 前缀发送请求，OmniRoute 就会即时构建一个虚拟组合，并根据延迟、成本、成功率、上下文适配度、模型对任务的适用性、近期故障、配额和熔断器状态对候选模型进行评分。
+OmniRoute附带一个**分数驱动的自动布线器**它为每个连接的提供者的每个请求选择最佳模型—无需维护组合。只需发送带有`auto/*`前缀之一的请求， OmniRoute就会即时组装一个虚拟组合，根据延迟、成本、成功率、上下文适合度、任务模型适合度、最近失败、配额和断路器状态对候选者进行评分。
 
-| 前缀           | 优化目标                                                                   |
-| -------------- | -------------------------------------------------------------------------- |
-| `auto`         | 平衡的默认选项（延迟 × 成本 × 成功率）                                     |
-| `auto/coding`  | 编码任务：优先选择 Claude、GPT-5、GLM、Kimi、Qwen Coder、DeepSeek 编码模型 |
-| `auto/cheap`   | 最低 $/token，可接受较高延迟                                               |
-| `auto/fast`    | 最低延迟，忽略成本                                                         |
-| `auto/offline` | 仅限本地提供者（Ollama、vLLM、llama.cpp）——适用于物理隔离环境              |
-| `auto/smart`   | 推理质量优先（Opus、GPT-5 xhigh、R1、GLM 5.1 reasoning）                   |
-| `auto/lkgp`    | “最后已知可用的提供者”——固定使用最近一次成功的提供者，失败后再回退到规则   |
+| 前缀           | 优化为                                                                                        |
+| -------------- | --------------------------------------------------------------------------------------------- |
+| `auto`         | 平衡默认（延迟×成本×成功率）                                                                  |
+| `auto/coding`  | 编码任务：更喜欢Claude、 GPT-5、 GLM、 Kimi、 Qwen Coder、 DeepSeek coder                     |
+| `auto/cheap`   | 最低的美元/代币，接受更高的延迟                                                               |
+| `auto/fast`    | 最低延迟，忽略成本                                                                            |
+| `auto/offline` | 支持配额和速率限制空间（`offline-friendly` pack）。并非仅限本地：请求仍会发送至您连接的提供者 |
+| `auto/smart`   | 推理质量第一（Opus、 GPT-5 xhigh、R1、 GLM 5.1推理）                                          |
+| `auto/lkgp`    | “最后一个已知的良好提供者” —固定到最后一个成功的提供者，然后退回到规则                        |
 
-示例：
+例子：
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -1223,7 +1230,7 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-[AUTO-COMBO.md](../routing/AUTO-COMBO.md) 完整介绍了自动路由器，包括如何调整评分权重、将提供者加入黑名单，以及如何在**控制面板 → 自动组合**中检查路由决策。
+自动路由器在[AUTO-COMBO.md](../routing/AUTO-COMBO.md) —中有完整描述，包括如何调整评分权重、黑名单提供者以及检查路由决策**仪表板→汽车组合**。
 
 ---
 

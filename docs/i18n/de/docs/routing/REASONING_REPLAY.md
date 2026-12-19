@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 Die Erfassung erfolgt in `open-sse/handlers/chatCore.ts` (zwei Standorte, an den beiden `cacheReasoningFromAssistantMessage` -Aufrufstandorten). Die Wiedergabe erfolgt in `open-sse/translator/index.ts` nach der Schemaerzwingung, aber vor dem Versand.
 
-Tool-Aufrufeinträge werden unter `buildToolCallCacheKey()` gespeichert, einem Digest des Anforderungsbereichs und der Tool-Aufruf-ID, sodass der Eintrag nicht durch dieselbe ID ausgewählt wird, die von einem anderen API Schlüssel oder einer anderen ZQB-Sitzung verwendet wird. Der Bereich kommt von `buildReasoningCacheScope()`: der API Schlüssel-ID plus dem Sitzungsschlüssel, wenn die Anfrage einen hat. Die `tool_call_id` -Spalte und das Dashboard zeigen daher diesen Digest für diese Einträge an.
+Tool-Aufrufeinträge werden unter `buildToolCallCacheKey()` gespeichert, einem Digest des Anforderungsbereichs, des Anbieters und Modells sowie der Tool-Aufruf-ID, sodass dieselbe ID, die von einem anderen API Schlüssel, einer anderen Sitzung oder einem anderen Ziel verwendet wird, den Eintrag nicht auswählt oder überschreibt. Der Bereich kommt von `buildReasoningCacheScope()`: der API Schlüssel-ID plus dem Sitzungsschlüssel, wenn die Anfrage einen hat. Die `tool_call_id` -Spalte und das Dashboard zeigen daher diesen Digest für diese Einträge an. Capture und Replay verwenden beide die angeforderte provider/model Identität, bevor Lebenszyklus-Aliase oder Normalisierung der Aufwandsvariante das Upstream-Modell ändern, sodass beide Seiten denselben Eintrag eingeben und validieren.
 
-Einfache Assistentenrunden (ohne Werkzeugaufruf) werden unterschiedlich verschlüsselt: `buildAssistantMessageCacheKey()` verarbeitet den Sitzungsbereich plus das normalisierte OpenAI-Format-Transkript bis zu dieser Runde, da DeepSeek die Begründung _jeder_ vorherigen Runde erfordert, sobald `tools` vorhanden ist. Bei Responses-API-Zielen (z. B. `opencode-go/deepseek-v4-flash`, weitergeleitet an `/responses`) trägt der Upstream-Body `input` und nicht `messages`, sodass `translateRequest()` (`open-sse/translator/index.ts`) das Pivot-Transkript meldet, das es über eine Callback-Option verarbeitet hat, und die Capture-Sites dasselbe Transkript verarbeiten. Der Antwort-Wiedergabedurchlauf wird für jedes Quellformat auf dem OpenAI Pivot ausgeführt, sodass auch Anthropic -Nachrichten-Clients (Claude → OpenAI → -Antworten) wiedergegeben werden.
+Einfache Assistentenrunden (keine Toolaufrufe) werden unterschiedlich verschlüsselt: `buildAssistantMessageCacheKey()` verarbeitet den Sitzungsbereich, den Anbieter und das Modell sowie das normalisierte OpenAI-Format-Transkript bis zu dieser Runde, da DeepSeek die Begründung _jeder_ vorherigen Runde erfordert, sobald `tools` vorhanden ist. Bei Responses-API-Zielen (z. B. `opencode-go/deepseek-v4-flash`, weitergeleitet an `/responses`) trägt der Upstream-Body `input` und nicht `messages`, sodass `translateRequest()` (`open-sse/translator/index.ts`) das Pivot-Transkript meldet, das es über eine Callback-Option verarbeitet hat, und die Capture-Sites dasselbe Transkript verarbeiten. Der Antwort-Wiedergabedurchlauf wird für jedes Quellformat auf dem OpenAI Pivot ausgeführt, sodass auch Anthropic -Nachrichten-Clients (Claude → OpenAI → -Antworten) wiedergegeben werden.
 
 ## Speicher — Hybridspeicher + SQLite
 
@@ -158,6 +158,7 @@ Der Cache macht zwei Endpunkte unter `src/app/api/cache/reasoning/route.ts` verf
 
 - **Bereinigung:** `cleanupReasoningCache()` löscht abgelaufene Speichereinträge und führt `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')` aus. Das rufen Mitarbeiter von Gesundheitskontrollen regelmäßig an.
 - **Wiederherstellung nach einem Absturz:** Nach einem Neustart ist der Speicher leer, aber die DB enthält noch nicht abgelaufene Einträge. Die erste Suche nach einem bestimmten `tool_call_id` ist ein DB Treffer; Nachfolgende Suchvorgänge sind Speichertreffer.
+- **Upgrade-Hinweis:** Einträge, die vor der Änderung des provider/model -Namespace bestehen blieben, verwenden den vorherigen Digest und stimmen nicht mehr überein; Sie bleiben in SQLite, bis ihr 2-Stunden TTL abläuft, und werden dann bereinigt.
 - **Keine Begründung, kein Cache:** `cacheReasoningFromAssistantMessage` gibt `0` zurück, wenn die Assistentennachricht kein `reasoning_content` / `reasoning` Feld enthält, sodass unüberlegte Antworten nichts kosten.
 - **Auch das Schreiben ist gesperrt:** Beide Aufrufseiten in `chatCore.ts` (Nicht-Streaming und Streaming) rufen `cacheReasoningFromAssistantMessage()` nur auf, wenn `requiresReasoningReplay(provider, model)` `true` — dasselbe Prädikat ist, das die Leseseite prüft. Installationen, die niemals einen Replay-Anbieter berühren, zahlen nicht mehr für das Schreiben, die Indexaktualisierung und die try/catch für jede begründungstragende Antwort.
 - **Nicht-strikte Anbieter:** Wenn `requiresReasoningReplay` `false` ist und das Zielformat OpenAI ist, ist der Übersetzer** Streifen** Jedes `reasoning_content` Feld aus ausgehenden Nachrichten — OpenAI Chat Completions akzeptiert es nicht.

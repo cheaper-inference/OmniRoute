@@ -4,97 +4,72 @@
 
 ---
 
-Os relays (Vercel, Deno, Cloudflare) terminam a ligação a montante num backend
-serverless, para que o OmniRoute possa encaminhar o tráfego de saída a partir
-de uma região estável, mantendo a chave da API do fornecedor no servidor. Este
-documento aborda os dois modos de falha encontrados pelos operadores em
-produção e os procedimentos de recuperação disponibilizados pelo OmniRoute
-para cada um.
+Os relés (Vercel, Deno, Cloudflare) terminam a ligação upstream num back-end sem servidor para que OmniRoute possa sair de uma região estável enquanto mantém a chave API do fornecedor no lado do servidor. Este documento abrange a verificação de credenciais locais, o diagnóstico direto de desafios Cloudflare e os caminhos de recuperação.
 
-## Como é armazenada a autenticação do relay
+## Verifique primeiro a linha selecionada
 
-Quando implementa um relay a partir de **Definições → Conjunto de proxies → Implementar relay**, o
-processo de implementação armazena o token de autenticação do relay no campo
-JSON `notes` do proxy:
+Em** Configurações do pool de proxy →** , encontre o endpoint utilizado pela sua tarefa e clique em** Teste** (`POST /api/settings/proxy/test` com `proxyId`). Quando `proxyId` é fornecido, o probe resolve o host, o tipo e a credencial do lado do servidor guardados em conjunto da base de dados, em vez de permitir que os campos fornecidos pelo chamador substituam o destino.
 
-- Se `STORAGE_ENCRYPTION_KEY` estiver definida, o token é guardado como
-  `relayAuthEnc` (encriptado em repouso com AES).
-- Caso contrário, é guardado como texto simples em `relayAuth`.
+| Encontrando                            | Significado / `authStatus`                                                                                                                                |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Autenticação ausente ou mascarada      | Valor vazio ou redigido (`***`) — `authStatus: "missing"` antes de contactar o relé.                                                                      |
+| Não é possível desencriptar localmente | `relayAuthEnc` armazenado não pode ser desencriptado com `STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"` antes de entrar em contacto com o relé. |
+| Relay rejeitou a sua credencial        | Cloudflare Worker rejeitou o desafio direto e sem alvo (`x-omniroute-relay-check`) com `401` — `authStatus: "rejected"`.                                  |
+| Relay aceitou a sua credencial         | Cloudflare Worker passou o desafio direto (`204`) — `authStatus: "accepted"` (401/403 veio da política de alojamento ou upstream).                        |
+| Origem desconhecida de um 401 ou 403   | Não foi devolvida qualquer prova de desafio (por exemplo, Worker mais antigo, Deno, Vercel) — `authStatus: "unknown"`.                                    |
 
-No momento do pedido, `extractRelayAuth(notes)` devolve a forma que estiver
-presente, pelo que o relay continua a funcionar após reinícios.
+Cloudflare Workers atualizados ligam o segredo de retransmissão através da ligação Worker `secret_text` `OMNIROUTE_RELAY_AUTH` em vez de incorporar o token dentro do corpo do script carregado e respondem a uma investigação `GET` direta e sem alvo que transporta `x-omniroute-relay-check`.
 
-## Modo de falha 1 — token impossível de desencriptar após a rotação da chave
+## Como a autenticação de retransmissão é armazenada
 
-**Sintoma:** os relays que anteriormente funcionavam passam a devolver erros
-`401`/de autenticação a montante após uma rotação de
-`STORAGE_ENCRYPTION_KEY` no ambiente ou no gestor de segredos. O blob
-`relayAuthEnc` armazenado deixa de poder ser desencriptado, pelo que
-`extractRelayAuth` devolve uma cadeia vazia e o relay não envia qualquer
-autenticação.
+Quando implementa uma retransmissão de** Definições Conjunto de proxy → → Deploy Relay** , o fluxo de implementação armazena o token de autenticação da retransmissão no campo proxy `notes` JSON :
 
-**Recuperação — reparar no local (sem nova implementação):**
+- Se `STORAGE_ENCRYPTION_KEY` estiver definido, o token será escrito como `relayAuthEnc` (encriptado em AES em repouso).
+- Caso contrário, será escrito como texto simples `relayAuth`.
 
-1. Abra **Definições → Conjunto de proxies**.
-2. As linhas de relays cuja autenticação está em falta apresentam um distintivo
-   amarelo `auth missing` e um botão **Reparar**.
-3. Clique em **Reparar**. O OmniRoute chama
-   `POST /api/settings/proxies/[id]/repair-relay`, que:
-   - desencripta `relayAuthEnc` com a chave **atual**,
-   - volta a escrever o texto simples `relayAuth` em `notes`,
-   - devolve `{ repaired: true, mode: "recovered" }`.
+No momento do pedido `extractRelayAuth(notes)` devolve qualquer formato presente, para que o relé continue a funcionar durante as reinicializações.
 
-O relay retoma o serviço sem ser necessário voltar a introduzir quaisquer
-credenciais de implementação.
+## Modo de falha 1 token indecifrado — após rotação da chave
 
-Isto só funciona se a `STORAGE_ENCRYPTION_KEY` atual ainda conseguir
-desencriptar o blob. Se tiver rodado a chave **sem** uma migração, não é
-possível recuperar o blob.
+**Sintoma:** relés que funcionavam anteriormente agora retornam erros `401`/auth upstream após uma rotação de ambiente ou gestor de segredos de `STORAGE_ENCRYPTION_KEY`. O blob `relayAuthEnc` armazenado já não pode ser desencriptado, pelo que `extractRelayAuth` devolve a string vazia e o relé não envia qualquer autenticação.
 
-## Modo de falha 2 — token irrecuperável (a chave anterior deixou de estar disponível)
+**Recuperação — reparação em vigor (sem reimplantação):**
 
-**Sintoma:** clicou em **Reparar** e recebeu
-`{ repaired: false, mode: "redeploy", status: 409 }`.
+1. Aberto** Configurações do pool de proxy →** .
+2. As linhas de retransmissão cuja autenticação está em falta mostram um emblema `auth missing` amarelo e um** Reparar** botão.
+3. Clique** Reparar** . OmniRoute chama `POST /api/settings/proxies/[id]/repair-relay` para verificar a legibilidade local:
+   - se existir um texto simples legível ou uma credencial encriptada, devolverá `200 { repaired: false, mode: "noop" }` sem alterar as notas armazenadas;
+   - se a credencial estiver em falta ou não puder ser encriptada (`STORAGE_ENCRYPTION_KEY` incompatibilidade ou perda), irá devolver `409` com `error.details.mode: "redeploy"` e `error.details.authState` para que a recuperação possa ser reimplantada explicitamente.
 
-**Recuperação — voltar a implementar:**
+Isto só funciona se o `STORAGE_ENCRYPTION_KEY` atual ainda conseguir desencriptar o blob. Se rodou a chave** sem** uma migração, o blob é irrecuperável.
 
-Não é possível recuperar o token armazenado com a chave atual. Volte a
-implementar o relay a partir da mesma janela modal utilizada originalmente
-(menu **Implementar relay** → Vercel / Deno / Cloudflare). O processo de
-implementação grava um novo token (encriptado com a chave atual) e o
-distintivo `auth missing` da linha desaparece.
+## Modo de falha 2 — token irrecuperável (chave rodada)
 
-Na interface, o próprio botão **Reparar** abre a janela modal de nova
-implementação quando o token é irrecuperável, pelo que nunca terá de a procurar
-manualmente.
+**Sintoma:** você clicou** Reparar** e tenho `{ repaired: false, mode: "redeploy", status: 409 }`.
 
-## Modo de falha 3 — relay acessível, mas com problemas de funcionamento
+**Reimplantação — de recuperação:**
 
-**Sintoma:** o teste do proxy (botão `speed`) indica que o relay está
-operacional, mas os pedidos continuam a falhar de forma intermitente.
+O token armazenado não pode ser recuperado com a chave atual. Reimplante o relé do mesmo modal utilizado originalmente (** Implantar retransmissão** menu → Vercel /Deno/ Cloudflare). O fluxo de implementação grava um novo token (encriptado com a chave atual) e o selo `auth missing` da linha é limpo.
 
-Verifique os cabeçalhos de reconhecimento do relay devolvidos pela sonda de
-teste automático do OmniRoute (consulte **Definições → Conjunto de proxies** e
-os contadores `relayTested` / `relayAlive`):
+No UI, o** Reparar** O próprio botão aciona o modal de reimplantação quando o token é irrecuperável, para que nunca tenha de o procurar manualmente.
 
-- `x-relay-url` — indica qual backend do relay respondeu.
+## Modo de falha 3 relé — acessível, mas não íntegro
+
+**Sintoma:** o teste de proxy (botão `speed` ) mostra a retransmissão, mas os pedidos ainda falham de forma intermitente.
+
+Verifique os cabeçalhos de reconhecimento de relés devolvidos pela sonda de teste automático de OmniRoute(consulte** Configurações do pool de proxy →** e os contadores `relayTested` / `relayAlive` ):
+
+- `x-relay-url` — cujo backend de retransmissão respondeu.
 - `x-relay-mode` — `ts` | `bifrost` | `auto` para esse pedido.
-- `x-relay-attempts` — indica quantos saltos de relay foram tentados antes do
-  sucesso.
-- `x-relay-fallback` — `true` quando o pedido recorreu ao relay TypeScript
-  depois de o backend preferencial ter falhado.
+- `x-relay-attempts` — quantos saltos de retransmissão foram tentados antes do sucesso.
+- `x-relay-fallback` — `true` quando o pedido regressou do back-end preferencial para a retransmissão TypeScript.
 
-Uma taxa elevada de `x-relay-fallback` com um valor baixo de `relayAlive`
-significa que o backend sidecar tem problemas de funcionamento e que deve
-corrigi-lo ou alterar a estratégia de backend do relay para `ts` (consulte
-`RELAY_BACKEND_STRATEGY.md`).
+Uma taxa `x-relay-fallback` elevada com `relayAlive` baixo significa que o back-end do sidecar não está íntegro e deve corrigi-lo ou mudar a estratégia de back-end de retransmissão para `ts` (consulte `RELAY_BACKEND_STRATEGY.md`).
 
-## Referência da API
+## referência API
 
-| Método | Caminho                                   | Corpo                   | Sucesso                                                                                                                                       | Falha                                                                                        |
-| ------ | ----------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: true, mode: "recovered" }` quando derivado novamente; `200 { repaired: false, mode: "noop" }` quando já existe texto simples | `409 { mode: "redeploy" }` irrecuperável; `400` não é um tipo de relay; `404` não encontrado |
+| Método | Percurso                                  | Corpo                   | Sucesso                                                                                                                | Falha                                                                                                               |
+| ------ | ----------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }` quando o texto simples ou a autenticação encriptada podem ser lidos localmente | `409 { mode: "redeploy", details: { authState } }` irrecuperável; `400` não é um tipo de relé; `404` não encontrado |
 
-A rota de listagem `GET /api/settings/proxies` adiciona a cada item um
-`relayInfo: { isRelay, authMissing, repairMode }` sem segredos, para que o
-painel possa apresentar a opção de reparação sem nunca expor o token.
+A rota de lista `GET /api/settings/proxies` anexa um `relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }` sem segredos a cada item para que o painel possa renderizar recursos de reparação e editar notas do utilizador sem nunca expor o token.

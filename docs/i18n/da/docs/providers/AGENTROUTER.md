@@ -120,24 +120,23 @@ udbyder.
 
 ---
 
-## Detaljer om wire-image
+## Detaljer om trådbillede
 
-Til reference sender den cc-kompatible bro følgende med hver upstream-
-anmodning (se `open-sse/services/claudeCodeCompatible.ts`):
+Til reference sender den cc-kompatible bro følgende på hver opstrømsanmodning (se `open-sse/services/claudeCodeCompatible.ts`):
 
-| Header                                              | Værdi                                                                                                                      |
-| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `Authorization`                                     | `Bearer <api-key>`                                                                                                         |
-| `User-Agent`                                        | `claude-cli/2.1.280 (external, sdk-cli)`                                                                                   |
-| `anthropic-version`                                 | `2023-06-01`                                                                                                               |
-| `anthropic-beta`                                    | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                                   |
-| Redact-thinking-betaindstilling pr. forbindelse     | Tilføjer `redact-thinking-2026-02-12` for upstreams, der specifikt kræver redigerede thinking-streams                      |
-| Indstilling for opsummeret thinking pr. forbindelse | Tilføjer `display: "summarized"` til CC Compatible-thinking-anmodninger, der ikke allerede har angivet en visningstilstand |
-| `anthropic-dangerous-direct-browser-access`         | `true`                                                                                                                     |
-| `x-app`                                             | `cli`                                                                                                                      |
-| `X-Stainless-*`                                     | Forskellige Stainless SDK-headere (sprog, pakkeversion, operativsystem, arkitektur osv.)                                   |
+| Overskrift                                  | Værdi                                                                                                                     |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `Authorization`                             | `Bearer <api-key>`                                                                                                        |
+| `User-Agent`                                | `claude-cli/2.1.347 (external, sdk-cli)`                                                                                  |
+| `anthropic-version`                         | `2023-06-01`                                                                                                              |
+| `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                                  |
+| Per-forbindelse redakt-tænkende beta-skift  | Tilføjer `redact-thinking-2026-02-12` til upstreams, der specifikt kræver redigerede tankestrømme                         |
+| Per-forbindelse opsummeret tankegang skifte | Tilføjer `display: "summarized"` til CC Kompatible tankeanmodninger, der ikke allerede har indstillet en visningstilstand |
+| `anthropic-dangerous-direct-browser-access` | `true`                                                                                                                    |
+| `x-app`                                     | `cli`                                                                                                                     |
+| `X-Stainless-*`                             | Forskellige rustfri SDK -overskrifter (lang, pakkeversion, OS, bue osv.)                                                  |
 
-Det er dette, der gør det muligt for anmodninger at passere upstream-tjenestens WAF/klient-hvidliste.
+Dette er, hvad der tillader anmodninger at passere upstream WAF / klient hvidlisten.
 
 ---
 

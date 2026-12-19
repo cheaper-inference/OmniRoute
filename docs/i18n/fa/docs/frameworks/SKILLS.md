@@ -36,41 +36,40 @@ OmniRoute دو سیستم مهارتی متمایز اما مکمل دارد:
 
 ## مفاهیم
 
-### منابع مهارت
+### منابع مهارتی
 
-سه منبع مهارت در یک registry مشترک همزمان وجود دارند:
+سه منبع مهارت در یک رجیستری وجود دارند:
 
-1. **مهارتهای داخلی** (`src/lib/skills/builtins.ts`) — همراه با OmniRoute عرضه میشوند. موارد رایج را پوشش میدهند:
-   - `file_read`، `file_write` — فضای کاری ایزوله بهازای هر کلید API در `<DATA_DIR>/skills/workspaces/<hashed-key>/`
-   - `http_request` — درخواست HTTP خروجی از طریق `safeOutboundFetch` با `guard: "public-only"`
-   - `web_search` — ارائهدهندهٔ جستوجوی قابلتعویض همراه با cache (`executeWebSearch`)
-   - `eval_code` — اجرای `node` یا `python` در محیط ایزولهٔ Docker
-   - `execute_command` — فرمان shell در محیط ایزولهٔ Docker
-   - `browser` — زیرساخت مبتنی بر Playwright که بهطور پیشفرض غیرفعال است (`builtin/browser.ts`)
-2. **SkillsMP** (بازارچهٔ OmniRoute) — از `https://skillsmp.com/api/v1/skills/search` دریافت میشود. به `skillsmpApiKey` در تنظیمات نیاز دارد.
-3. **SkillsSH** (کاتالوگ انجمن `skills.sh`) — از `https://skills.sh/api/search` دریافت میشود. به احراز هویت نیاز ندارد؛ محتوای SKILL.md از GitHub raw دریافت میشود.
+1. **مهارت های داخلی** (`src/lib/skills/builtins.ts`) — حمل با OmniRoute. موارد رایج را پوشش دهید:
+   - `file_read`، `file_write` — برای هر کلید API sandbox فضای کاری تحت `<DATA_DIR>/skills/workspaces/<hashed-key>/`
+   - `http_request` — خروجی HTTP از طریق `safeOutboundFetch` با `guard: "public-only"`
+   - ارائه دهنده جستجوی قابل اتصال `web_search` — با ذخیره سازی (`executeWebSearch`)
+   - `eval_code` — اجرای `node` یا `python` با سندباکس داکر
+   - دستور shell `execute_command` — Docker-sandboxed
+2. **SkillsMP** (بازار OmniRoute ) — از `https://skillsmp.com/api/v1/skills/search` واکشی شده است. `skillsmpApiKey` در تنظیمات نیاز دارد.
+3. **SkillsSH** (کاتالوگ انجمن `skills.sh` ) — از `https://skills.sh/api/search` واکشی شده است. بدون نیاز به احراز هویت محتوای SKILL.md از GitHub خام استخراج شده است.
 
-یک «ارائهدهندهٔ فعال» واحد تعیین میکند داشبورد از کدام کاتالوگ نصب انجام دهد (`src/lib/skills/providerSettings.ts`). آن را از مسیر **تنظیمات ← حافظه و مهارتها** تغییر دهید. پیشفرض: `skillsmp`.
+یک «ارائهدهنده فعال» واحدی را کنترل میکند که داشبورد از (`src/lib/skills/providerSettings.ts`) نصب میکند. آن را در زیر قرار دهید** تنظیمات حافظه و مهارت →** . پیش فرض: `skillsmp`.
 
-### هویت مهارت
+### هویت مهارتی
 
-کلید مهارتها در registry درونحافظهای (`src/lib/skills/registry.ts`) بهشکل `name@version` است. نسخه باید semver باشد (`^\d+\.\d+\.\d+$`). تابع `resolveVersion()` محدودیتهای `^`، `~`، `>`، `>=`، `<`، `<=`، `==` و تطبیق دقیق را درک میکند.
+مهارت ها توسط `name@version` در رجیستری حافظه (`src/lib/skills/registry.ts`) کلید می خورند. نسخه باید semver (`^\d+\.\d+\.\d+$`) باشد. `resolveVersion()` محدودیتهای `^`، `~`، `>`، `>=`، `<`، `<=`، `==` و تطابق دقیق را درک میکند.
 
 ### حالت مهارت
 
-هر مهارت دارای یک حالت زمان اجرا است که زمان تزریق آن را کنترل میکند:
+هر مهارت یک حالت زمان اجرا دارد که زمان تزریق آن را کنترل می کند:
 
-| حالت   | رفتار                                                                                                       |
-| ------ | ----------------------------------------------------------------------------------------------------------- |
-| `on`   | همیشه بهصورت تعریف ابزار تزریق میشود                                                                        |
-| `off`  | هرگز تزریق نمیشود و هرگز قابلاجرا نیست                                                                      |
-| `auto` | براساس درخواست ورودی امتیازدهی میشود؛ فقط در صورتی تزریق میشود که امتیاز ≥ `AUTO_MIN_SCORE` باشد (پیشفرض 3) |
+| حالت   | رفتار                                                                                               |
+| ------ | --------------------------------------------------------------------------------------------------- |
+| `on`   | همیشه به عنوان یک تعریف ابزار تزریق می شود                                                          |
+| `off`  | هرگز تزریق نمی شود، هرگز قابل اجرا نیست                                                             |
+| `auto` | امتیاز در برابر درخواست دریافتی؛ فقط در صورتی تزریق می شود که امتیاز ≥ `AUTO_MIN_SCORE` (پیش فرض 3) |
 
-`auto` حالت پیشفرض مهارتهای نصبشده از بازارچه است. ترکیب `enabled=true` و `mode="off"` بهمعنای «ثبتشده اما غیرفعال» است — تغییر `enabled` از طریق ستون قدیمی، مقدار `mode` را نیز بهروزرسانی میکند تا مسیرهای کد قدیمی سازگار باقی بمانند (`src/app/api/skills/[id]/route.ts`).
+`auto` پیش فرض برای مهارت های نصب شده در بازار است. `enabled=true` و `mode="off"` با هم به معنی "ثبتشده اما غیرفعال" — که `enabled` از طریق ستون قدیمی تغییر میدهند، همچنین `mode` را به هم میزند تا مسیرهای کد قدیمیتر ثابت بمانند (`src/app/api/skills/[id]/route.ts`).
 
-### وضعیت (اجراها)
+### وضعیت (اعدام ها)
 
-اجرای مهارتها در جدول `skill_executions` با وضعیتهای زیر ردیابی میشود (`src/lib/skills/types.ts`):
+اجرای مهارت در جدول `skill_executions` با وضعیت های زیر ردیابی می شود (`src/lib/skills/types.ts`):
 
 ```ts
 enum SkillStatus {
@@ -82,46 +81,46 @@ enum SkillStatus {
 }
 ```
 
-### Cache مربوط به Registry
+### کش رجیستری
 
-`SkillRegistry` یک singleton با cache دارای TTL شصتثانیهای است (`registry.ts:14`). تابع `loadFromDatabase()` idempotent است و فراخوانیهای همزمان را از طریق `pendingLoad` حذف میکند. هر عملیات نوشتن (`register`/`unregister`/`unregisterById`) cache را نامعتبر میکند. نسخهها را از طریق `getSkillVersions(name)` و `resolveVersion(name, constraint)` جستوجو کنید.
+`SkillRegistry` یک تک تون با یک کش TTL 60 ثانیه ای (`registry.ts:14`) است. `loadFromDatabase()` ناتوان است و تماسهای همزمان را از طریق `pendingLoad` حذف میکند. هر گونه نوشتن (`register`/`unregister`/`unregisterById`) حافظه پنهان را باطل می کند. نسخه ها را از طریق `getSkillVersions(name)` و `resolveVersion(name, constraint)` جستجو کنید.
 
-### تزریق آگاه از ارائهدهنده
+### تزریق آگاه از ارائه دهنده
 
-تابع `injectSkills()` در `src/lib/skills/injection.ts` نقطهٔ ورود برای تبدیل مهارتهای ثبتشده به تعریف ابزارهای مختص هر ارائهدهنده است:
+`injectSkills()` در `src/lib/skills/injection.ts` نقطه ورود است که مهارت های ثبت شده را به تعاریف ابزار خاص ارائه دهنده تبدیل می کند:
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-نام ابزار بهصورت `name@version` کدگذاری میشود تا وقتی مدل آن را فراخوانی میکند، کنترلکننده بتواند نسخهٔ مناسب را انتخاب کند.
+نام ابزار به صورت `name@version` رمزگذاری شده است تا زمانی که مدل آن را بازخوانی می کند، کنترل کننده بتواند نسخه مناسب را انتخاب کند.
 
-### امتیازدهی AUTO
+### امتیاز دهی AUTO
 
-وقتی `mode="auto"` باشد، هر مهارت کاندید بر اساس زمینهٔ درخواست امتیازدهی میشود (`scoreAutoSkill()` در `injection.ts`):
+هنگامی که `mode="auto"`، هر مهارت نامزد در برابر زمینه درخواست امتیاز داده می شود (`scoreAutoSkill()` در `injection.ts`):
 
-| سیگنال                                                                 | امتیاز            |
-| ---------------------------------------------------------------------- | ----------------- |
-| نام مهارت عیناً در زمینه ظاهر شود                                      | +6                |
-| هر توکن نام با یک توکن زمینه مطابقت داشته باشد                         | +2                |
-| هر زیررشتهٔ برچسب با زمینه مطابقت داشته باشد                           | +3                |
-| هر توکن توضیحات با زمینه مطابقت داشته باشد                             | +1                |
-| دلیل پسزمینه با یک توکن نام مطابقت داشته باشد                          | +2 بهازای هر توکن |
-| دلیل پسزمینه با یک برچسب مطابقت داشته باشد                             | +2 بهازای هر توکن |
-| راهنمای ارائهدهنده در برچسبها با ارائهدهندهٔ درخواست مطابقت داشته باشد | +2 / −2           |
+| سیگنال                                                           | امتیاز         |
+| ---------------------------------------------------------------- | -------------- |
+| نام مهارت به طور کلمه در متن ظاهر می شود                         | +6             |
+| هر کد نام با نشانه زمینه مطابقت دارد                             | +2             |
+| هر زیررشته برچسب با زمینه مطابقت دارد                            | +3             |
+| هر نشانه توضیحات با زمینه مطابقت دارد                            | +1             |
+| دلیل پسزمینه با یک نشانه نام مطابقت دارد                         | + 2 در هر توکن |
+| دلیل پسزمینه با یک برچسب مطابقت دارد                             | + 2 در هر توکن |
+| اشاره ارائه دهنده در برچسب ها با ارائه دهنده درخواست مطابقت دارد | +2 / −2        |
 
-حداکثر `AUTO_MAX_SKILLS = 5` مهارت برتر با `score >= AUTO_MIN_SCORE = 3` تزریق میشوند. در صورت تساوی، ابتدا `installCount` (نزولی) و سپس نام بهترتیب حروف الفبا ملاک قرار میگیرد (`injection.ts:225-235`).
+مهارت های برتر `AUTO_MAX_SKILLS = 5` با `score >= AUTO_MIN_SCORE = 3` تزریق می شود. پیوندها با `installCount` (نزولی)، سپس نام حروف الفبا (`injection.ts:225-235`) شکسته می شوند.
 
-### رهگیری فراخوانی ابزار
+### رهگیری تماس ابزار
 
-`handleToolCallExecution()` در `src/lib/skills/interception.ts` پس از اینکه سرویس بالادستی پاسخی حاوی فراخوانی ابزار برمیگرداند، توسط کنترلکنندهٔ چت فراخوانی میشود:
+`handleToolCallExecution()` در `src/lib/skills/interception.ts` پس از اینکه upstream یک پاسخ فراخوانی ابزار را برگرداند، توسط کنترل کننده چت فراخوانی می شود:
 
-1. `extractToolCalls()` ساختارهای مختص هر ارائهدهنده را میخواند (OpenAI `tool_calls` / Responses `function_call`، Anthropic `tool_use`، Gemini `functionCalls`).
-2. نامهای مستعار ابزارهای داخلی (برای مثال `omniroute_web_search` → `web_search`) ابتدا تفکیک میشوند. کنترلکنندههای داخلی بهصورت درونخطی اجرا میشوند.
-3. هر مورد دیگری از طریق `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })` هدایت میشود.
-4. نتایج در مکان مناسب به پاسخ بازگردانده میشوند — آیتمهای `tool_results`، آیتمهای `function_call_output` یا بلوکهای `tool_result` متعلق به Anthropic.
+1. `extractToolCalls()` اشکال خاص ارائهدهنده را میخواند (OpenAI `tool_calls` / پاسخها `function_call`، Anthropic `tool_use`، Gemini `functionCalls`).
+2. نام مستعار ابزار داخلی (مثلا `omniroute_web_search` → `web_search`) ابتدا حل می شود. هندلرهای داخلی به صورت خطی اجرا می شوند.
+3. هر چیز دیگری از طریق `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })` میگذرد.
+4. نتایج بهصورت مناسب در پاسخ — `tool_results`، آیتمهای `function_call_output` یا بلوکهای Anthropic `tool_result` برمیگردند.
 
-مقدار `customSkillExecutionEnabled` در زمینهٔ اجرا را میتوان روی `false` تنظیم کرد تا فقط رهگیری داخلی مجاز باشد (این حالت توسط مسیرهای درخواستی استفاده میشود که کنترلکنندههای تعریفشده توسط کاربر را صراحتاً غیرفعال میکنند).
+`customSkillExecutionEnabled` در زمینه اجرا می توان روی `false` تنظیم کرد تا فقط رهگیری داخلی را مجاز کند (که توسط مسیرهای درخواستی که به طور صریح کنترل کننده های تعریف شده توسط کاربر را غیرفعال می کنند استفاده می شود).
 
 ---
 
@@ -183,12 +182,6 @@ enum SkillStatus {
 
 ---
 
-## اجراکنندهٔ ترکیبی (پیشنمایش)
-
-فایل `src/lib/skills/hybrid.ts` یک `HybridExecutor` تعریف میکند که در هر فراخوانی بین اجرای `direct` (درونپردازهای) و `sandbox` تصمیم میگیرد و برای خطاهای مهلت زمانی/حافظه، مسیر تلاش مجدد `autoUpgrade` را در اختیار دارد. پیادهسازیهای متصلشدهٔ `directExecutor` / `sandboxRunner` صرفاً نمونههای موقت هستند (`executeDirect` و `executeInSandbox` اشیای جایگزین برمیگردانند) — این ماژول را قراردادی در حال توسعه در نظر بگیرید. اجرای واقعی همچنان از طریق `skillExecutor` + `SandboxRunner` انجام میشود.
-
----
-
 ## ذخیرهسازی
 
 طرحواره در دو migration قرار دارد:
@@ -238,7 +231,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-رشته `handlerCode` یک است** جستجوی نام کنترل کننده** کد — قابل اجرا نیست. مجری آن را از طریق `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`) نگاشت می کند. نصب های Marketplace متن SKILL.md را در این قسمت به عنوان مستندات و اجرای مسیر از طریق فراخوانی ابزار تولید شده توسط مدل ذخیره می کند. منبع خودسرانه ارائه شده توسط کاربر ارزیابی نمی شود.
+رشته `handlerCode` یک است** جستجوی نام کنترل کننده** کد — قابل اجرا نیست. مجری آن را از طریق `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`) نگاشت می کند. نصبهای Marketplace متن `SKILL.md` را در این فیلد ذخیره میکند: زمانی که مدل چنین ابزاری را فراخوانی میکند، OmniRoute آن متن را تا 32000 کاراکتر بهعنوان نتیجه ابزار برمیگرداند و با اعلام زمان کوتاه شدن آن. منبع خودسرانه ارائه شده توسط کاربر ارزیابی نمی شود و هیچ کدی از یک بازار اجرا نمی شود.
 
 ---
 
@@ -257,21 +250,15 @@ curl -X POST http://localhost:20128/api/skills/install \
 
 ---
 
-## یکپارچهسازی A2A
+## افزودن یک مهارت جدید داخلی
 
-فایل `src/lib/skills/a2a.ts` توصیفگر مهارت A2A با نام `memory_aware_routing` و یک تابع کمکی `registerA2ASkill(registry)` را صادر میکند. مهارتهای سفارشی A2A در `src/lib/a2a/skills/` قرار میگیرند و از طریق `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`) توزیع میشوند. برای چرخه کامل عمر وظیفه، به [A2A-SERVER.md](./A2A-SERVER.md) مراجعه کنید.
-
----
-
-## افزودن یک مهارت داخلی جدید
-
-1. **مدیریتکننده را تعریف کنید** در `src/lib/skills/builtins.ts` (یا فایلی همسطح در `src/lib/skills/builtin/`). امضا: `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **مسیر کد ایزولهشده؟** تابع `sandboxRunner.run(image, command, env, sandboxConfig({...}))` را فراخوانی کنید. از `normalizeImage()` برای بررسی فهرست مجاز استفاده کنید.
-3. **مسیر فایلسیستم؟** پیش از دسترسی به دیسک، همیشه آن را از `resolveWorkspacePath(input, context)` عبور دهید.
-4. **فراخوانی شبکه؟** از `safeOutboundFetch` با `guard: "public-only"` استفاده کنید؛ سرآیندها را با `sanitizeHeaders()` پاکسازی کنید.
-5. **ثبت کنید** با افزودن ورودی به `builtinSkills` (یا فراخوانی مشابه `registerBrowserSkill(executor)` هنگام راهاندازی).
-6. **نامهای مستعار ابزار داخلی را متصل کنید** (اختیاری) در `BUILTIN_TOOL_ALIASES` (`interception.ts:23`)، اگر مدل بالادستی نام متفاوتی تولید میکند.
-7. **آزمونها** در `src/lib/skills/__tests__/` (Vitest).
+1. **کنترل کننده را تعریف کنید** در `src/lib/skills/builtins.ts`. امضاء: `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **مسیر کد Sandboxed؟** `sandboxRunner.run(image, command, env, sandboxConfig({...}))` را صدا کن. `normalizeImage()` در برابر لیست مجاز استفاده کنید.
+3. **مسیر سیستم فایل؟** همیشه قبل از لمس دیسک از `resolveWorkspacePath(input, context)` عبور کنید.
+4. **تماس شبکه؟** استفاده از `safeOutboundFetch` با `guard: "public-only"`. هدرها را از طریق `sanitizeHeaders()` ضد عفونی کنید.
+5. **ثبت نام کنید** با افزودن مدخل به `builtinSkills`.
+6. **نام مستعار ابزار داخلی سیم** (اختیاری) در `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) اگر مدل بالادستی نام دیگری را منتشر کند.
+7. **تست ها** در `src/lib/skills/__tests__/` (Vitest).
 
 ---
 
@@ -297,93 +284,89 @@ curl -X POST http://localhost:20128/api/skills/install \
 
 ---
 
-## چرخهٔ اجرای عملیات (v3.8.16+)
+## چرخه حیات اجرا (نسخه 3.8.16 +)
 
-`SkillExecutor` (`src/lib/skills/executor.ts`) یک **تکنمونه** است که همهٔ فراخوانیهای مهارت را مدیریت میکند. درک چرخهٔ حیات آن برای اشکالزدایی مهلتهای زمانی، تلاشهای مجدد و وضعیت اجرا ضروری است.
+`SkillExecutor` (`src/lib/skills/executor.ts`) الف است** تک تن** که هر فراخوانی مهارت را مدیریت می کند. درک چرخه عمر آن برای اشکال زدایی وقفه های زمانی، تلاش های مجدد و وضعیت اجرا حیاتی است.
 
-### چرخهٔ حیات ۵ مرحلهای
+### چرخه حیات 5 مرحله ای
 
 ```
-   execute() فراخوانی شد
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← در صف، هنوز شروع نشده است (ردیف پایگاه داده ایجاد شد)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ شروع کنترلکننده
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← کنترلکننده با مهلت زمانی فراخوانی شد
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (مسیر دیگری وجود ندارد — توسط والد متوقف شده است)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   ردیف پایگاه داده با وضعیت، خروجی و durationMs بهروزرسانی شد
+   DB row updated with status, output, durationMs
 ```
 
-### پیکربندی پیشفرض
+### پیکربندی پیش فرض
 
-| تنظیم        | پیشفرض             | قابل پیکربندی از طریق                |
-| ------------ | ------------------ | ------------------------------------ |
-| `timeout`    | `30000` (۳۰ ثانیه) | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`                | `skillExecutor.setMaxRetries(count)` |
+| تنظیم     | پیش فرض          | قابل تنظیم از طریق             |
+| --------- | ---------------- | ------------------------------ |
+| `timeout` | `30000` (دهه 30) | `skillExecutor.setTimeout(ms)` |
 
-> **مهم**: اجراکننده یک تکنمونه است — فراخوانی `setTimeout()` بر همهٔ فراخوانیهای بعدی در سطح سراسری تأثیر میگذارد. مهلتهای زمانی مختص هر مهارت در حال حاضر پشتیبانی نمیشوند؛ اگر برای هر مهارت به مهلت زمانی متفاوتی نیاز دارید، فرایندهای جداگانه اجرا کنید یا از اجراکننده یک انشعاب ایجاد کنید.
+> **مهم است** : مجری — تک تنی است که `setTimeout()` را فراخوانی می کند بر همه فراخوانی های بعدی در سطح جهانی تأثیر می گذارد. مهلت زمانی هر مهارت در حال حاضر پشتیبانی نمی شود. اگر برای هر مهارت به بازه های زمانی متفاوتی نیاز دارید، فرآیندهای جداگانه ای را ارسال کنید یا مجری را جدا کنید.
 
-### مقادیر وضعیت
+### ارزش های وضعیت
 
 از `src/lib/skills/types.ts`:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // در صف، هنوز شروع نشده است
-  RUNNING = "running", // کنترلکننده فراخوانی شد
-  SUCCESS = "success", // کنترلکننده خروجی معتبری بازگرداند
-  ERROR = "error", // کنترلکننده یک استثنا پرتاب کرد
-  TIMEOUT = "timeout", // از مهلت زمانی اجراکننده فراتر رفت
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **توجه**: وضعیت `TIMEOUT` در enum تعریف شده است، اما در پیادهسازی فعلی اجراکننده **عملاً در پایگاه داده نوشته نمیشود** — مهلتهای زمانی بهصورت `ERROR` با پیام `"Skill execution timed out"` ظاهر میشوند. enum وضعیت برای استفاده در آینده رزرو شده است.
+> **توجه داشته باشید** : وضعیت `TIMEOUT` در enum تعریف شده است اما هست** در واقع به DB نوشته نشده است** توسط مجری فعلی اجرای — سطح را به صورت `ERROR` با پیغام `"Skill execution timed out"` منقطع می کند. شماره وضعیت برای استفاده در آینده محفوظ است.
 
-### بررسی اجراها
+### بازرسی اعدام ها
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// دریافت یک اجرای مشخص بر اساس شناسه
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
   console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// فهرست کردن اجراهای اخیر برای یک کلید API
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// شمارش کل اجراها
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### رفتار تلاش مجدد
+### رفتار را دوباره امتحان کنید
 
-تنظیم `maxRetries` ذخیره میشود، اما در حال حاضر توسط متد `execute()` اجراکننده **استفاده نمیشود** — این متد فقط یک تلاش انجام میدهد. مقدار `maxRetries` برای پیادهسازی آینده و برای هوکهایی که میخواهند آن را بخوانند، در دسترس قرار گرفته است.
+مجری دوباره تلاش نمی کند. روش `execute()` آن یک تلاش واحد را انجام می دهد. `maxRetries` هنوز یک فیلد از پیکربندی مهارت است (`SkillConfigSchema` در `src/lib/skills/schemas.ts`، پیشفرض `3`)، اما مجری آن را نمیخواند.
 
-در حال حاضر، تلاشهای مجدد باید درون خود کنترلکنندهٔ مهارت پیادهسازی شوند. مهارتهای
-داخلی در اجراکننده ثبت میشوند (برای مثال `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` در `src/lib/skills/builtin/`)؛ هر کنترلکنندهای که
-ثبت کنید میتواند حلقهٔ تلاش مجدد خودش را در بر بگیرد:
+در حال حاضر، سعی مجدد باید در داخل خود کنترل کننده مهارت پیاده سازی شود. مهارت های داخلی در برابر مجری ثبت می شود (به عنوان مثال `registerBuiltinSkills(executor)`). هر کنترل کننده ای که ثبت کنید می تواند حلقه امتحان مجدد خود را بپیچد:
 
 ```ts
-// درون یک کنترلکنندهٔ مهارت
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -440,38 +423,23 @@ enum SkillMode {
 
 ---
 
-## فهرست مهارتهای داخلی
+## کاتالوگ مهارت های داخلی
 
-OmniRoute همراه با مجموعهای منتخب از مهارتهای داخلی در `src/lib/skills/builtin/` ارائه میشود. رایجترین آنها عبارتاند از:
+OmniRoute با مجموعهای از مهارتهای داخلی (`src/lib/skills/builtins.ts`) ارائه میشود. رایج ترین آنها:
 
-### مهارت خودکارسازی مرورگر
+### دیگر دسته بندی های داخلی
 
-مهارت مرورگر (`src/lib/skills/builtin/browser.ts`) امکان خودکارسازی مرورگر بدون رابط گرافیکی را از طریق Playwright/Puppeteer فراهم میکند. **این مهارت پیادهسازی شده است، اما در فهرست پیشفرض مهارتها قرار ندارد** — برای استفاده از آن، افزونه مرورگر را جداگانه نصب کنید.
+| دسته بندی  | مهارت ها                                | حالت   |
+| ---------- | --------------------------------------- | ------ |
+| فایل I/O   | `file_read`, `file_write`               | AUTO   |
+| HTTP       | `http_request`                          | AUTO   |
+| جستجو کنید | `web_search`                            | AUTO   |
+| کد اجرایی  | `eval_code` (صندباکس JavaScript/Python) | HYBRID |
+| سیستم      | `execute_command` (اجرای CLI جعبه شنی)  | MANUAL |
 
-```ts
-// در پیکربندی خود فعال کنید
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // همیشه به فراخوانی صریح نیاز داشته باشد
-  allowedSkills: ["browser"],
-  timeout: 60000, // ۶۰ ثانیه برای بارگذاری صفحات
-  maxRetries: 1,
-};
-```
+### اضافه کردن یک مهارت سفارشی
 
-### سایر دستههای داخلی
-
-| دسته             | مهارتها                                        | حالت   |
-| ---------------- | ---------------------------------------------- | ------ |
-| ورودی/خروجی فایل | `file_read`، `file_write`                      | AUTO   |
-| HTTP             | `http_request`                                 | AUTO   |
-| جستوجو           | `web_search`                                   | AUTO   |
-| اجرای کد         | `eval_code` (JavaScript/Python در محیط ایزوله) | HYBRID |
-| سیستم            | `execute_command` (اجرای CLI در محیط ایزوله)   | MANUAL |
-
-### افزودن یک مهارت سفارشی
-
-برای آگاهی از نحوه افزودن یک مهارت سفارشی از طریق سیستم افزونه، به [SDK افزونه و یکپارچهسازی مهارتها](./PLUGIN_SDK.md) مراجعه کنید.
+برای نحوه افزودن مهارت سفارشی از طریق سیستم افزونه، به [Plugin SDK & Skills Integration](./PLUGIN_SDK.md) مراجعه کنید.
 
 ---
 

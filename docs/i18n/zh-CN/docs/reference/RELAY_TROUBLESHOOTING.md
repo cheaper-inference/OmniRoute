@@ -4,77 +4,72 @@
 
 ---
 
-中继（Vercel、Deno、Cloudflare）会在无服务器后端终止上游连接，使 OmniRoute 能够从稳定区域发出请求，同时将提供者 API 密钥保留在服务器端。本文介绍运维人员在生产环境中会遇到的两种故障模式，以及 OmniRoute 为每种故障提供的恢复路径。
+中继（Vercel、 Deno 、 Cloudflare）终止无服务器后端上的上游连接，以便OmniRoute可以从稳定区域退出，同时将提供者API密钥保留在服务器端。本文档涵盖本地凭证验证、直接Cloudflare质询诊断和恢复路径。
 
-## 中继身份验证信息的存储方式
+## 首先检查所选行
 
-当你通过 **设置 → 代理池 → 部署中继** 部署中继时，部署流程会将中继的身份验证令牌存储在代理的 `notes` JSON 字段中：
+在**设置→代理池**，找到您的分配使用的端点并单击**测试**（`POST /api/settings/proxy/test`与`proxyId`）。当提供`proxyId`时，探针会从数据库中解析保存的主机、类型和服务器端凭据，而不是让调用者提供的字段覆盖目标。
 
-- 如果设置了 `STORAGE_ENCRYPTION_KEY`，令牌将以 `relayAuthEnc` 的形式写入
-  （使用 AES 加密后静态存储）。
-- 否则，它将以明文 `relayAuth` 的形式写入。
+| 寻找                 | 含义/ `authStatus`                                                                                             |
+| -------------------- | -------------------------------------------------------------------------------------------------------------- |
+| 身份验证丢失或被屏蔽 | 在联系继电器之前清空或编辑 (`***`) 值— `authStatus: "missing"` 。                                              |
+| 本地无法解密         | 在联系继电器之前，无法使用`STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"`解密存储的`relayAuthEnc` 。  |
+| Relay 拒绝了其凭证   | Cloudflare Worker 使用`401` — `authStatus: "rejected"`拒绝了直接的、无目标的挑战 (`x-omniroute-relay-check`)。 |
+| Relay 接受了其凭证   | Cloudflare Worker 通过了直接挑战 (`204`) — `authStatus: "accepted"` （401/403来自托管策略或上游）。            |
+| 401 或 403 来源不明  | 没有返回挑战证明（例如，较老的 Worker、Deno、 Vercel） — `authStatus: "unknown"`。                             |
 
-在请求时，`extractRelayAuth(notes)` 会返回其中存在的形式，因此中继在重启后仍可继续工作。
+更新后的Cloudflare Workers 通过 Worker `secret_text`绑定`OMNIROUTE_RELAY_AUTH`绑定中继密钥，而不是将令牌嵌入到上传的脚本主体中，并应答携带`x-omniroute-relay-check`直接无目标`GET`探测。
 
-## 故障模式 1 — 密钥轮换后无法解密令牌
+## 如何存储中继身份验证
 
-**症状：** 之前可以正常工作的中继，在环境或密钥管理器轮换
-`STORAGE_ENCRYPTION_KEY` 后，现在返回上游 `401`/身份验证错误。存储的
-`relayAuthEnc` 数据块无法再被解密，因此 `extractRelayAuth` 返回空字符串，
-中继发送请求时不会携带身份验证信息。
+当您部署中继时**设置→代理池→部署中继**，部署流程将中继的身份验证令牌存储在代理`notes` JSON字段中：
 
-**恢复方式 — 原地修复（无需重新部署）：**
+- 如果设置了`STORAGE_ENCRYPTION_KEY` ，则令牌将写入`relayAuthEnc` （静态时 AES 加密）。
+- 否则它会被写成明文`relayAuth`。
 
-1. 打开 **设置 → 代理池**。
-2. 缺少身份验证信息的中继行会显示黄色的 `缺少身份验证信息` 徽章和
-   **修复** 按钮。
-3. 单击 **修复**。OmniRoute 会调用
-   `POST /api/settings/proxies/[id]/repair-relay`，该接口会：
-   - 使用**当前**密钥解密 `relayAuthEnc`，
-   - 将明文 `relayAuth` 写回 `notes`，
-   - 返回 `{ repaired: true, mode: "recovered" }`。
+在请求时`extractRelayAuth(notes)`返回存在的任何形式，因此中继在重新启动后仍保持工作状态。
 
-无需重新输入任何部署凭据，中继即可恢复提供服务。
+## 失败模式 1 密钥轮换后—无法解密令牌
 
-仅当当前的 `STORAGE_ENCRYPTION_KEY` 仍能解密该数据块时，此方法才有效。
-如果你在**未进行**迁移的情况下轮换了密钥，则该数据块无法恢复。
+**症状：**以前工作的中继现在在`STORAGE_ENCRYPTION_KEY`的环境或秘密管理器轮换后返回上游`401`/auth 错误。存储的`relayAuthEnc` blob 无法再解密，因此`extractRelayAuth`返回空字符串，并且中继不发送任何身份验证。
 
-## 故障模式 2 — 无法恢复令牌（旧密钥已被轮换掉）
+**恢复—修复到位（无需重新部署）：**
 
-**症状：** 你单击了**修复**，并收到
-`{ repaired: false, mode: "redeploy", status: 409 }`。
+1. 打开**设置→代理池**。
+2. 缺少身份验证的中继行显示黄色`auth missing`徽章和**维修**按钮。
+3. 点击**维修**。 OmniRoute调用`POST /api/settings/proxies/[id]/repair-relay`检查本地可读性：
+   - 如果存在可读的明文或加密凭证，则返回`200 { repaired: false, mode: "noop" }`而不改变存储的注释；
+   - 如果凭证丢失或无法解密（`STORAGE_ENCRYPTION_KEY`不匹配或丢失），它会返回`409`以及`error.details.mode: "redeploy"`和`error.details.authState` ，以便恢复可以显式地重新部署。
 
-**恢复方式 — 重新部署：**
+仅当当前`STORAGE_ENCRYPTION_KEY`仍可以解密 blob 时，这才有效。如果您旋转了钥匙**没有**迁移后，blob 是不可恢复的。
 
-使用当前密钥无法恢复已存储的令牌。请从最初使用的同一模态窗口中重新部署中继
-（**部署中继**菜单 → Vercel / Deno / Cloudflare）。部署流程会写入一个新令牌
-（使用当前密钥加密），随后该行的 `缺少身份验证信息` 徽章会消失。
+## 故障模式 2 —不可恢复令牌（密钥旋转离开）
 
-在 UI 中，如果令牌无法恢复，**修复**按钮本身会触发重新部署模态窗口，
-因此你无需手动查找该窗口。
+**症状：**你点击了**维修**并得到了`{ repaired: false, mode: "redeploy", status: 409 }`。
 
-## 故障模式 3 — 中继可访问但运行状况异常
+**恢复—重新部署：**
 
-**症状：** 代理测试（`速度`按钮）显示中继在线，但请求仍会间歇性失败。
+存储的令牌无法使用当前密钥恢复。从您最初使用的相同模式重新部署中继（**部署中继**菜单→ Vercel / Deno / Cloudflare）。部署流程写入一个新的令牌（使用当前密钥加密）并且该行的`auth missing`徽章被清除。
 
-检查 OmniRoute 自动测试探针返回的中继感知标头
-（请参阅**设置 → 代理池**以及 `relayTested` / `relayAlive` 计数器）：
+在UI中，**维修**当令牌不可恢复时，按钮本身会触发重新部署模式，因此您无需手动寻找它。
 
-- `x-relay-url` — 响应请求的中继后端。
-- `x-relay-mode` — 该请求使用的模式：`ts` | `bifrost` | `auto`。
-- `x-relay-attempts` — 成功之前尝试了多少次中继跃点。
-- `x-relay-fallback` — 当请求从首选后端回退到 TypeScript 中继时为 `true`。
+## 故障模式 3 —中继可达但不健康
 
-如果 `x-relay-fallback` 比率较高且 `relayAlive` 较低，则意味着 sidecar
-后端运行状况异常，你应修复该后端，或将中继后端策略切换为 `ts`
-（请参阅 `RELAY_BACKEND_STRATEGY.md`）。
+**症状：**代理测试（`speed`按钮）显示中继已启动，但请求仍然间歇性失败。
 
-## API 参考
+检查OmniRoute的自动测试探针返回的中继感知标头（请参阅**设置→代理池**和`relayTested` / `relayAlive`计数器）：
 
-| 方法   | 路径                                      | 请求体                  | 成功                                                                                                                 | 失败                                                                                    |
-| ------ | ----------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | 重新派生时返回 `200 { repaired: true, mode: "recovered" }`；已存在明文时返回 `200 { repaired: false, mode: "noop" }` | 无法恢复时返回 `409 { mode: "redeploy" }`；不是中继类型时返回 `400`；未找到时返回 `404` |
+- `x-relay-url` —哪个中继后端应答。
+- `x-relay-mode` — `ts` | `bifrost` | `auto`用于该请求。
+- `x-relay-attempts` —在成功之前尝试了多少中继跳。
+- `x-relay-fallback` — `true`当请求从首选后端回退到TypeScript中继时。
 
-列表路由 `GET /api/settings/proxies` 会为每个项目附加一个不含密钥的
-`relayInfo: { isRelay, authMissing, repairMode }`，以便仪表板在不暴露令牌的情况下
-呈现修复操作入口。
+高`x-relay-fallback`率和低`relayAlive`意味着 sidecar 后端不健康，您应该修复它或将中继后端策略切换为`ts` （请参阅`RELAY_BACKEND_STRATEGY.md`）。
+
+## API参考
+
+| 方法   | 小路                                      | 身体                    | 成功                                                                      | 失败                                                                                            |
+| ------ | ----------------------------------------- | ----------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }`当明文或加密的身份验证在本地可读时 | `409 { mode: "redeploy", details: { authState } }`不可恢复； `400`不是继电器类型；没有找到`404` |
+
+列表路由`GET /api/settings/proxies`将一个无秘密的`relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }`附加到每个项目，因此仪表板可以呈现修复可供性并编辑用户注释，而无需暴露令牌。

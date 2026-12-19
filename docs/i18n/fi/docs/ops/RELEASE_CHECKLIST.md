@@ -59,9 +59,19 @@ npm-publish-työnkulku ei enää julkaise suoraan: se käynnistää pakatun tarb
 
 **Docker Hub `latest` (pakollinen jokaisessa vakaassa SemVer julkaisussa):** `docker-publish` työnkulussa on oltava tunniste** molemmat** `X.Y.Z` ja kun `should-promote-latest.sh` on samaa mieltä, tämä on korkein vakaa SemVer, `:latest`** sama tiivistelmä** . Työn jälkeen: Hub `latest` digest on yhtä suuri kuin uusi SemVer digest ja `last_updated` siirretty. Älä jätä `:latest` ää vanhempaan koontiversioon, kun julkaisutiedot puhuvat vain gitissä olevista korjauksista. Luo pikakäynnistykset käytä `:latest`; GitOps pitäisi jatkaa `X.Y.Z` kiinnittämistä. Katso [Docker -vapautuskanavat](../guides/DOCKER_GUIDE.md#release-channels) ja #10317.
 
-**Docker Hub -organisaation tietovarasto (`cheaperinference/omniroute`):** Docker Hub ei voi siirtää arkistoa nimiavaruuksien välillä, joten `diegosouzapw/omniroute` säilyttää vetohistoriansa ja jokaisen julkaisun, ja `docker-publish` :n `mirror-org-dockerhub` -työ kopioi jokaisen julkaistun version (ja `:latest` ylennyksen yhteydessä) `ghcr.io/cheaper-inference/omniroute` :sta organisaation arkistoon. Se tarvitsee `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` salaisuudet; ilman niitä työ pysyy vihreänä "Docker Hub org -peili ohitettu" -varoituksen kanssa ja muut rekisterit julkaistaan normaalisti. Jos haluat julkaista julkaistun version siellä myöhemmin, suorita** Toiminnot → Peilaa Docker -kuva Docker Hubiin org → Suorita työnkulku** `version=X.Y.Z` llä (ja `promote_latest` korkeimmalle vakaalle versiolle): se kopioi olemassa olevat kuvat, ei uudelleenrakentamista. Tämän arkiston Docker Hub -yleiskatsaus on asetettu käsin: sitä muokkaava API hylkää organisaation käyttöoikeudet.
+**Docker Hub -organisaation tietovarasto (`cheaperinference/omniroute`):** Docker Hub ei voi siirtää arkistoa nimiavaruuksien välillä, joten `diegosouzapw/omniroute` säilyttää vetohistoriansa ja jokaisen julkaisun, ja `docker-publish` :n `mirror-org-dockerhub` -työ kopioi jokaisen julkaistun version (ja `:latest` ylennyksen yhteydessä) `ghcr.io/cheaper-inference/omniroute` :sta organisaation arkistoon. Se tarvitsee `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` salaisuudet; ilman niitä työ pysyy vihreänä "Docker Hub org -peili ohitettu" -varoituksen kanssa ja muut rekisterit julkaistaan normaalisti. Jos haluat julkaista julkaistun version siellä myöhemmin, suorita** Toiminnot → Peilaa Docker -kuva Docker Hubiin org → Suorita työnkulku** `version=X.Y.Z` llä (ja `promote_latest` korkeimmalle vakaalle versiolle): se kopioi olemassa olevat kuvat, ei uudelleenrakentamista. Tämän arkiston Docker Hub -yleiskatsaus on asetettu käsin: sitä muokkaava API hylkää organisaation käyttöoikeudet. Liitä `deploy/dockerhub/README.md`:n sisältö, sama tiedosto, jonka julkaisutyönkulku lähettää `diegosouzapw/omniroute`:lle.
 
 Sama työnkulku kopioi myös jokaisen julkaisun vanhaan GHCR pakettiin `ghcr.io/diegosouzapw/omniroute` 30.6.2027 asti, joten siihen edelleen kiinnitetyt asennukset päivittyvät jatkuvasti. sen hakemistossa on "siirretty `ghcr.io/cheaper-inference/omniroute`" -kuvaus. Se tarvitsee `GHCR_LEGACY_TOKEN` salaisuuden (perinteinen henkilökohtainen `diegosouzapw` -pääsytunnus, jossa on `write:packages`); ilman sitä työ ohitetaan "Vanha GHCR peili ohitettu" -varoituksen kanssa.
+
+### Ehdokaskuva jäädytettyyn julkaisuun
+
+`docker-publish` ohittaa työnnät vapautushaaraan, kun se lakkaa olemasta oletushaara. Suorita manuaalisesti ennen merkitsemistä**Docker ehdokaskuva** kun `ref` on asetettu jäädytettyyn julkaisuhaaran tai täysimittaiseen vahvistukseen SHA. Työnkulku rakentaa kuvan, savutestaa sisäänkirjautumisen ja salasanat ja pitää kuvan oletusarvoisesti 3 päivän ajon artefaktina julkaisematta sitä.
+
+### DigitalOcean Marketplace -kuva
+
+Kun työnkulku saavuttaa oletushaaran, [DigitalOcean Marketplace -kuvatyönkulku](../../.github/workflows/digitalocean-marketplace.yml) voi seurata onnistuneesti** Julkaise Docker Hubissa** ajaa vakaata tunnistetta. Arkistomuuttuja `DO_MARKETPLACE_AUTO` käyttää oletusarvoisesti manuaalista lähetystä vain, kun se ei ole asetettu tai `off`. Käytä `build` tilannekuvaa varten ja HTTPS savutesti tai `submit` lähettääksesi myös testatun tilannekuvan tarkistettavaksi. Automaattinen ajaa ohittaa versiot olemassa olevalla tilannekuvalla.
+
+Lähetä manuaalisesti julkaisuversion kanssa uudelleen rakentamista varten. Oletusarvoinen `submit=false` rakentaa ja savutestaa; `submit=true` esittää myös. Molemmat triggerit vaativat vastaavat tiivistelmät julkaisutunnisteelle ja `cheaperinference/omniroute:latest`. Katso [kuvasarjasta](../../deploy/digitalocean/README.md) kirjautumistiedot ja yritystietojen vahvistus.
 
 ## Hotfix-pikakaista (tunniste `hotfix`)
 
@@ -93,7 +103,7 @@ automaattisesti ilman tunnistetta.
 - [ ] Kaikki tämän version avoimet Linear/issue tuotteet suljetaan tai siirretään seuraavaan virstanpylvääseen
 - [ ] CI vihreä `release/vX.Y.0` haarassa
 - [ ] Ei `TODO(release)` -merkkejä koodissa: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker peruskuva ajan tasalla (tällä hetkellä `node:24.15.0-trixie-slim`)
+- [ ] Docker `runtime-os` peruskuva ajan tasalla (tällä hetkellä `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`)
 
 ### Versio ja muutosloki
 
@@ -129,7 +139,7 @@ automaattisesti ilman tunnistetta.
 - [ ] `npm run test:protocols:e2e` — pass (MCP/A2A muutokset)
 - [ ] `npm run test:ecosystem` — pass
 
-### Koukut (Husky validoitu)
+### Koukut (husky validoitu)
 
 Husky-koukut elävät `.husky/` ja toimivat automaattisesti git-toiminnoissa.
 
@@ -154,7 +164,7 @@ Rikolliset muutokset: lisää `BREAKING CHANGE:` -alatunniste tai `!` laajuuden 
 - [ ] `npm run check:docs-sync` -passit (automaattisesti suoritettava ennakkositouttaminen)
 - [ ] `npm run check:docs-all` kulkee. Sen neuvoa-antava `check:deprecated-versions` merkitsee versiot, jotka on nimenomaisesti liitetty OmniRoute (3.6.x ja aikaisemmat), ja jättää päivämäärät huomiotta.
 - [ ] `npm run check:env-doc-sync` poistuu 0 — -koodi ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env sopimus on ehjä
-- [ ] `npm run check:doc-links` irtautuu 0 — ei rikkinäisiä sisäisiä arvostusviittauksia uudelleenjärjestelyn jälkeen
+- [ ] `npm run check:doc-links` poistuu 0 — ei rikkinäisiä sisäisiä arvostusviittauksia uudelleenjärjestelyn jälkeen
 - [ ] `docs/architecture/ARCHITECTURE.md` arvosteli storage/runtime drift
 - [ ] `docs/guides/TROUBLESHOOTING.md` tarkistettu env var:n ja toiminnallisen driftin varalta
 - [ ] Jos `.env.example` muuttui: `docs/reference/ENVIRONMENT.md` päivitetty
@@ -168,7 +178,7 @@ Rikolliset muutokset: lisää `BREAKING CHANGE:` -alatunniste tai `!` laajuuden 
 - [ ] `npm run i18n:check` poistuu 0:sta — -käännöstilasta (`.i18n-state.json`) synkronoituna lähdedokumenttien kanssa (ei ajautuneita lähteitä tiukassa tilassa; varoitustilan neuvonta hyväksytään viime hetken dokumenttien korjauksissa, mutta sen tulee olla 0 ennen tunnisteen lisäämistä)
 - [ ] `npm run i18n:check-ui-coverage` poistuu 0 — jokaisesta UI alueesta 80 %:n peittotasolla tai sen yläpuolella
 - [ ] `npm run i18n:sync-ui:dry` ilmoittaa 0 puuttuvasta avaimesta kaikilla 66 kohdealueella (jokainen kieli paitsi `en` lähde)
-- [ ] Jos lähde-englanninkielisiä asiakirjoja on muutettu, suorita `npm run i18n:run` (vaatii `OMNIROUTE_TRANSLATION_API_KEY` n `.env` ssä) ennen taggaamista
+- [ ] Jos lähde englanninkielisiä asiakirjoja on muutettu, suorita `npm run i18n:run` (vaatii `OMNIROUTE_TRANSLATION_API_KEY` n `.env` ssä) ennen taggaamista
 - [ ] Käännöspanokset voidaan siirtää seuraavaan julkaisuun, jos ne ovat vähäisiä (raita CHANGELOG)
 
 ### Tietokantojen siirrot
@@ -187,7 +197,7 @@ Rikolliset muutokset: lisää `BREAKING CHANGE:` -alatunniste tai `!` laajuuden 
   - [ ] Kaikilla palveluntarjoajilla on pakolliset kentät (`id`, `label`, `kind` jne.)
   - [ ] `freeNote` tarjotaan uusille ilmaisille palveluntarjoajille
   - [ ] OAuth palveluntarjoajilla on `oauthConfig` rekisteröity `src/lib/oauth/constants/oauth.ts`
-- [ ] Jos uusi palveluntarjoaja lisätty: vastaava toteuttaja `open-sse/executors/`:ssa
+- [ ] Jos uusi toimittaja lisätty: vastaava toteuttaja `open-sse/executors/`:ssa
 - [ ] Jos muu kuin OpenAI-muoto: `open-sse/translator/`-kääntäjä
 - [ ] `open-sse/config/providerRegistry.ts` rekisteröidyt mallit
 - [ ] Yksikkötestit `tests/unit/` kattavat palveluntarjoajien luokituksen ja reitityksen
@@ -200,11 +210,11 @@ Jos `electron/` muuttui:
 - [ ] Rakenne on testattu vähintään yhdelle seuraavista: `:win`, `:mac`, `:linux`
 - [ ] Koodin allekirjoitussertifikaatit eivät ole vanhentuneet (jos allekirjoitetaan)
 - [ ] `electron/package.json` versio vastaa juuri `package.json`
-- [ ] Automaattisen päivityksen kanavan osoitin päivitetään, jos se vapautetaan `stable`
+- [ ] Automaattisen päivityksen kanavaosoitin päivitetään, jos vapautetaan `stable`
 
 ### Rakenna asettelu
 
-Arkisto käyttää kolmea erillistä tulostushakemistoa — koskaan sekoita niitä:
+Arkisto käyttää kolmea erillistä tuloshakemistoa — koskaan sekoita niitä:
 
 | Hakemisto | Tarkoitus                                                      | Seurattu?             |
 | --------- | -------------------------------------------------------------- | --------------------- |
@@ -231,7 +241,7 @@ Suorita NOT `npm run build` ja sen jälkeen erillinen `npm run build:cli` — k�
 - [ ] `npm run build:release` onnistuu ja `dist/BUILD_SHA` == `git rev-parse --short HEAD`
 - [ ] `npm run check:pack-artifact` clean — ei `app.__qa_backup`, `scripts/scratch`, `package-lock.json` tai muita paikallisia jäämiä
 - [ ] `dist/server.js` on olemassa rakentamisen jälkeen
-- [ ] Valinnainen paikallinen paketoitu ajonaikainen savu: `npm run dev:candidate -- validate` sen jälkeen, kun `npm run dev:candidate -- build` käynnistää pakatun tarballin eristetylle `DATA_DIR` lle ja tarkistaa `/api/health` + `/v1/models` (katso [Kultainen polku](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) ).
+- [ ] Valinnainen paikallinen pakattu ajonaikainen savu: `npm run dev:candidate -- validate` jälkeen `npm run dev:candidate -- build` käynnistää pakatun tarballin eristetylle `DATA_DIR` lle ja tarkistaa `/api/health` + `/v1/models` (katso [Kultainen polku](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) ).
 
 ### Merkintä ja julkaisu
 

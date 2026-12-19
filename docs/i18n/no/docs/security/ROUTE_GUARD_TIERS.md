@@ -6,7 +6,9 @@
 
 ## Oversikt
 
-Alle ruter i OmniRoutes administrasjons-API er klassifisert i ett av tre beskyttelsesnivåer. Klassifiseringen er statisk, definert i `src/server/authz/routeGuard.ts`, og evalueres før noen annen autentiseringsgren kjøres.
+Alle OmniRoute management API -ruter er klassifisert i ett av tre beskyttelsesnivåer. Klassifisering er statisk, definert i `src/server/authz/routeGuard.ts` og evaluert før noen annen godkjenningsgren kjøres.
+
+I Microsoft Store-utgaven gjelder administrasjonspolicyen først `LOCAL_ONLY`, og returnerer deretter `403 STORE_EDITION_DISABLED` for begrensede ruter. Den blokkerer hver metode hos innebygde tjenestebehandlere under `/api/services`, inkludert status- og modelllesninger, og ved CLIProxyAPI -oppdateringsoppslag under `/api/version-manager/check-update`. Den blokkerer også mutasjoner under `/api/local` (lokale tjenestestartere), `/api/vnc-session`, `/api/system/version` (dashbordoppdateringer) og `/api/plugins/marketplace/install`, sammen med begrenset MITM, trafikkinspeksjon, tunnelbinær og versjonsbehandlingsoperasjoner. Autorisasjonspipelinen svarer direkte på CORS -preflights. De innebygde ferdighetene `eval_code` og `execute_command` håndhever utgavebegrensningen før du påkaller sandkasseløperen.
 
 ## Nivåer
 
@@ -71,17 +73,18 @@ Standard omgåbare prefikser er `/api/mcp/` og `/api/resilience/connections`. De
 
 Noen få LOCAL_ONLY -baner er unntatt kun for `GET`/`HEAD`/`OPTIONS`, etter nøyaktig bane (`LOCAL_ONLY_API_GET_EXEMPTIONS`): lesingen utfører ingen spawn, det gjør skrivemetodene. `GET /api/skills/executions` er en av dem — den viser lagrede utførelsesrader (to SQLite lesninger) så Skills > Executions lastes på et eksternt dashbord, mens `POST /api/skills/executions`, som kjører en ferdighet og når sandkassebeholderens spawn, forblir loopback-bare. En unntatt lesning faller til MANAGEMENT nivået.
 
-**#7895 — `mcp:connect` smalt omfang:** `/api/mcp/` carve-out ALSO aksepterer en bærernøkkel som holder det smale `mcp:connect` omfanget (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), sjekket via `hasMcpConnectOrManageScope()` i `src/server/authz/policies/management.ts`. Dette er beregnet på `/api/mcp/` ONLY — `mcp:connect` gir ingenting på noen annen administrasjonsrute (inkludert annenhver LOCAL_ONLY -bypass-prefiks, hvis en noen gang skulle bli lagt til), og den er bevisst ekskludert fra `MANAGEMENT_API_KEY_SCOPES`. En nøkkel som holder `manage`/`admin` passerer fortsatt carve-out nøyaktig som før; `mcp:connect` er et alternativ med lavere privilegier for eksterne MCP-anropere som ikke trenger bred administrasjonstilgang.
+**#7895 — `mcp:connect` smalt omfang:** `/api/mcp/` carve-out ALSO aksepterer en bærernøkkel som holder det smale `mcp:connect` omfanget (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), sjekket via `hasMcpConnectOrManageScope()` i `src/server/authz/policies/management.ts`. Dette gjelder for MCP -transportrutene ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` i policyen) — annenhver `/api/mcp/*` rute, `/api/mcp/restart` inkludert, trenger `manage`/`admin`. `mcp:connect` gir ingenting på noen annen administrasjonsrute (inkludert alle andre LOCAL_ONLY -bypass-prefikser, hvis en noen gang skulle bli lagt til), og den er bevisst ekskludert fra `MANAGEMENT_API_KEY_SCOPES`. En nøkkel som holder `manage`/`admin` passerer fortsatt carve-out nøyaktig som før; `mcp:connect` er et alternativ med lavere privilegier for eksterne MCP-anropere som ikke skal trenge bred administrasjonstilgang.
 
-| Forespørsel                                     | Sti                        | Resultat                 |
-| ----------------------------------------------- | -------------------------- | ------------------------ |
-| Non-loopback, ingen bærer                       | `/api/mcp/*`               | 403 LOCAL_ONLY           |
-| Non-loopback, bærer med `manage` scope          | `/api/mcp/*`               | Tillate                  |
-| Non-loopback, bærer med `mcp:connect` scope     | `/api/mcp/*`               | Tillate                  |
-| Non-loopback, bærer uten `manage`/`mcp:connect` | `/api/mcp/*`               | 403 LOCAL_ONLY           |
-| Non-loopback, bærer med `mcp:connect` scope     | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY           |
-| Non-loopback, bærer med `manage` scope          | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY           |
-| Loopback, any/no Bearer                         | noen LOCAL_ONLY            | Tillat (porten passerer) |
+| Forespørsel                                     | Sti                                   | Resultat                 |
+| ----------------------------------------------- | ------------------------------------- | ------------------------ |
+| Non-loopback, ingen bærer                       | `/api/mcp/*`                          | 403 LOCAL_ONLY           |
+| Non-loopback, bærer med `manage` scope          | `/api/mcp/*`                          | Tillate                  |
+| Non-loopback, bærer med `mcp:connect` scope     | `/api/mcp/{stream,sse,status,tools}`  | Tillate                  |
+| Non-loopback, bærer med `mcp:connect` scope     | andre `/api/mcp/*` (f.eks. `restart`) | 403 LOCAL_ONLY           |
+| Non-loopback, bærer uten `manage`/`mcp:connect` | `/api/mcp/*`                          | 403 LOCAL_ONLY           |
+| Non-loopback, bærer med `mcp:connect` scope     | `/api/cli-tools/runtime/*`            | 403 LOCAL_ONLY           |
+| Non-loopback, bærer med `manage` scope          | `/api/cli-tools/runtime/*`            | 403 LOCAL_ONLY           |
+| Loopback, any/no Bearer                         | noen LOCAL_ONLY                       | Tillat (porten passerer) |
 
 #### Operatørveiledning og revisjon
 
@@ -100,12 +103,14 @@ Hvis du kjører OmniRoute bak en omvendt proxy eller tunnel (nginx, Caddy, Cloud
 
 Noen ruter må være tilgjengelige fra et eksternt dashbord, men kjøre en sonde på vertssiden (`which <binary>`, `<binary> --version`, `tailscale status --json`) for lokale oppringere. De er ikke LOCAL_ONLY for `GET`; i stedet leser behandleren den pålitelige peer-dommen med `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) og kjører kun sonden for `loopback` / `lan` oppringere. En `remote` anroper får den samme responsformen bygget fra kilder som ikke gyter (vedvarende tilstand, innstillinger, fs-sjekker), flagget `probed: false`.
 
-| Rute                                                             | Probe hoppet over for eksterne oppringere                          |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime probe (`allowLocalRuntimeProbe`) og CLI-fallback spawn |
-| `GET /api/headroom/status`                                       | `which headroom` og python `--version` -probene                    |
-| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`  |
-| `GET /api/tunnels/cloudflared` (GET-unntatt fra LOCAL_ONLY)      | `which cloudflared` PATH oppslag                                   |
+| Rute                                                             | Probe hoppet over for eksterne oppringere                           |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime probe (`allowLocalRuntimeProbe`) og CLI-fallback spawn  |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Rosebud CLI katalog oppdagelse; en ekstern oppringer får 403        |
+| `POST /api/v1/images/generations`                                | Rosebud CLI generasjon; en ekstern oppringer får 403 før noe arbeid |
+| `GET /api/headroom/status`                                       | `which headroom` og python `--version` -probene                     |
+| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`   |
+| `GET /api/tunnels/cloudflared` (GET-unntatt fra LOCAL_ONLY)      | `which cloudflared` PATH oppslag                                    |
 
 En ny leserute som sonderer verten følger samme mønster, eller er klassifisert LOCAL_ONLY direkte.
 
@@ -207,32 +212,30 @@ utløpt database ikke ubemerket nedgraderes til «avvis».
 
 ## Dokumentere sikkerhetsnivåer i OpenAPI
 
-Når du legger til en ny rute i `docs/openapi.yaml`, bruker du den tilsvarende
-leverandørutvidelsen hvis ruten er klassifisert av `routeGuard.ts`:
+Når du legger til en ny rute til `docs/openapi.yaml`, bruk den tilsvarende leverandørutvidelsen hvis ruten er klassifisert av `routeGuard.ts`:
 
-| routeGuard.ts-klassifisering              | YAML-annotasjon              | Håndheving                                         |
-| ----------------------------------------- | ---------------------------- | -------------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`                 | `x-loopback-only: true`      | Blokkeres ubetinget fra ikke-loopback              |
-| `ALWAYS_PROTECTED_API_PATHS`              | `x-always-protected: true`   | Autentisering kreves selv med `requireLogin=false` |
-| Intern admin-/feilsøkingsrute             | `x-internal: true`           | Skjules som standard fra /dashboard/api-endpoints  |
-| Ingen (offentlig / standardautentisering) | (ingen annotasjon nødvendig) | Standardtilgang styrt av `requireLogin`            |
+| routeGuard.ts klassifisering               | YAML -kommentar                   | Håndhevelse                                                            |
+| ------------------------------------------ | --------------------------------- | ---------------------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`                  | `x-loopback-only: true`           | Lokalitetsnivå gjelder med mindre det er unntatt                       |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS`            | ingen på den unntatte operasjonen | Sikre metoder (GET/HEAD/OPTIONS) forblir tilgjengelige på disse stiene |
+| `ALWAYS_PROTECTED_API_PATHS`               | `x-always-protected: true`        | Auth kreves selv med `requireLogin=false`                              |
+| Intern admin/debug rute                    | `x-internal: true`                | Skjult fra /dashboard/api-endepunkter som standard                     |
+| Ingen (offentlig / standard autentisering) | (ingen merknad nødvendig)         | Standard `requireLogin` -controlled tilgang                            |
 
 ### Validering
 
-To skript håndhever samsvar mellom YAML-annotasjoner og `routeGuard.ts`:
+To skript fremtvinger konsistens mellom YAML -kommentarer og `routeGuard.ts`:
 
-- `scripts/check/check-openapi-coverage.mjs` — mislykkes hvis dekningen er < 99%
-- `scripts/check/check-openapi-security-tiers.mjs` — mislykkes hvis annotasjonene `x-loopback-only` eller
-  `x-always-protected` avviker fra konstantene ved kompileringstid
+- `scripts/check/check-openapi-coverage.mjs` — mislykkes hvis dekning < 99 %
+- `scripts/check/check-openapi-security-tiers.mjs` — mislykkes hvis `x-loopback-only` eller `x-always-protected` kommentarene avviker fra kompileringstidskonstantene
 
-Begge skriptene kjøres i pre-commit-hooken og i CI.
+Begge skriptene kjører i pre-commit-kroken og i CI.
 
-### Regel for falske positiver
+### Falsk positiv regel
 
-Hvis `x-always-protected` eller `x-loopback-only` er annotert på en rute som IKKE finnes i
-konstanten i `routeGuard.ts`, mislykkes dekningsskriptet. Løsningen er alltid å justere
-YAML-en etter det `routeGuard.ts` faktisk håndhever — ikke å legge til ruter i `routeGuard.ts`
-uten også å implementere håndhevingslogikken.
+En bane som er oppført i `LOCAL_ONLY_API_GET_EXEMPTIONS` må ikke bære `x-loopback-only` på sine sikkermetodeoperasjoner: kjøretiden holder dem tilgjengelige med vilje (et tunnelbetjent dashbord spørre dem), så merknaden vil overheve. Kontrolløren håndhever også denne retningen.
+
+Hvis `x-always-protected` eller `x-loopback-only` er annotert på en rute som er NOT i `routeGuard.ts` konstanten, mislykkes dekningsskriptet. Reparasjonen er alltid å justere YAML til det `routeGuard.ts` faktisk håndhever — for ikke å legge til ruter til `routeGuard.ts` uten også å implementere håndhevingslogikken.
 
 ---
 

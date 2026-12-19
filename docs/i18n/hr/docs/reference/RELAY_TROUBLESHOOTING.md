@@ -4,89 +4,72 @@
 
 ---
 
-Releji (Vercel, Deno, Cloudflare) prekidaju uzvodnu vezu na
-backendu bez poslužitelja kako bi OmniRoute mogao slati izlazni promet iz stabilne regije, dok
-API ključ pružatelja ostaje na strani poslužitelja. Ovaj dokument obrađuje dva načina kvara
-s kojima se operateri susreću u produkciji i postupke oporavka koje OmniRoute nudi za
-svaki od njih.
+Releji (Vercel, Deno, Cloudflare) prekidaju uzvodnu vezu na pozadini bez poslužitelja tako da OmniRoute može izaći iz stabilne regije dok ključ pružatelja API zadržava na strani poslužitelja. Ovaj dokument pokriva lokalnu provjeru vjerodajnica, izravnu dijagnozu Cloudflare izazova i putove oporavka.
 
-## Kako se pohranjuje autentifikacija releja
+## Prvo provjerite odabrani red
 
-Kada implementirate relej putem **Postavke → Skup proxyja → Implementiraj relej**,
-tijek implementacije pohranjuje autentifikacijski token releja u JSON polje `notes`
-proxyja:
+U** Postavke → Proxy Pool** , pronađite krajnju točku koju koristi vaš zadatak i kliknite** Test** (`POST /api/settings/proxy/test` sa `proxyId`). Kada je pružen `proxyId`, sonda razrješava spremljeni host, tip i vjerodajnicu na strani poslužitelja zajedno iz baze podataka umjesto da dopušta da polja koja je donio pozivatelj nadjačaju odredište.
 
-- Ako je postavljen `STORAGE_ENCRYPTION_KEY`, token se zapisuje kao `relayAuthEnc`
-  (AES-om šifriran u mirovanju).
-- U suprotnom se zapisuje kao nešifrirani tekst `relayAuth`.
+| Nalaz                                   | Značenje / `authStatus`                                                                                                                      |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nedostaje autorizacija ili je maskirana | Prazna ili redigirana (`***`) vrijednost — `authStatus: "missing"` prije kontakta s relejem.                                                 |
+| Nije moguće dešifrirati lokalno         | Pohranjeni `relayAuthEnc` ne može se dešifrirati pomoću `STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"` prije kontaktiranja releja. |
+| Relay je odbio svoju vjerodajnicu       | Cloudflare Radnik je odbio izravni izazov bez cilja (`x-omniroute-relay-check`) sa `401` — `authStatus: "rejected"`.                         |
+| Relay je prihvatio svoju vjerodajnicu   | Cloudflare Radnik je prošao izravni izazov (`204`) — `authStatus: "accepted"` (401/403 je došao iz pravila hostinga ili uzvodno).            |
+| Nepoznato podrijetlo 401 ili 403        | Nije vraćen dokaz izazova (npr. stariji radnik, Deno, Vercel) — `authStatus: "unknown"`.                                                     |
 
-U trenutku zahtjeva `extractRelayAuth(notes)` vraća oblik koji je prisutan,
-pa relej nastavlja raditi i nakon ponovnih pokretanja.
+Ažurirani Cloudflare Workers vezuju tajnu releja putem Worker `secret_text` povezivanja `OMNIROUTE_RELAY_AUTH` umjesto ugrađivanja tokena unutar učitanog tijela skripte i odgovaraju na izravnu `GET` probu bez cilja koja nosi `x-omniroute-relay-check`.
 
-## Način kvara 1 — token koji se ne može dešifrirati nakon rotacije ključa
+## Kako se pohranjuje relej autentifikacije
 
-**Simptom:** releji koji su prethodno radili sada vraćaju uzvodne pogreške
-`401`/autentifikacije nakon rotacije varijable okruženja ili upravitelja tajni
-`STORAGE_ENCRYPTION_KEY`. Pohranjeni blob `relayAuthEnc` više se ne može
-dešifrirati, pa `extractRelayAuth` vraća prazan niz, a relej ne šalje
-autentifikacijske podatke.
+Kada aktivirate relej iz** Postavke → Proxy Pool → Deploy Relay** , tok implementacije pohranjuje token autentifikacije releja u polje proxy `notes` JSON :
 
-**Oporavak — popravak na mjestu (bez ponovne implementacije):**
+- Ako je `STORAGE_ENCRYPTION_KEY` postavljen, token se piše kao `relayAuthEnc` (AES-šifrirano u mirovanju).
+- Inače se piše kao otvoreni tekst `relayAuth`.
 
-1. Otvorite **Postavke → Skup proxyja**.
-2. Redci releja kojima nedostaje autentifikacija prikazuju žutu oznaku `auth missing` i
-   gumb **Popravi**.
-3. Kliknite **Popravi**. OmniRoute poziva
-   `POST /api/settings/proxies/[id]/repair-relay`, koji:
-   - dešifrira `relayAuthEnc` pomoću **trenutačnog** ključa,
-   - zapisuje nešifrirani `relayAuth` natrag u `notes`,
-   - vraća `{ repaired: true, mode: "recovered" }`.
+U vrijeme zahtjeva `extractRelayAuth(notes)` vraća bilo koji oblik koji je prisutan, tako da relej nastavlja raditi tijekom ponovnih pokretanja.
 
-Relej nastavlja posluživati zahtjeve bez ponovnog unosa vjerodajnica za implementaciju.
+## Način greške 1 — nedešifrirajući token nakon rotacije ključa
 
-To funkcionira samo ako trenutačni `STORAGE_ENCRYPTION_KEY` još uvijek može dešifrirati
-blob. Ako ste rotirali ključ **bez** migracije, blob se
-ne može oporaviti.
+**Simptom:** releji koji su prije radili sada vraćaju uzvodne `401`/auth pogreške nakon okruženja ili rotacije tajnog upravitelja `STORAGE_ENCRYPTION_KEY`. Pohranjeni `relayAuthEnc` blob više se ne može dešifrirati, tako da `extractRelayAuth` vraća prazan niz, a relej ne šalje autorizaciju.
 
-## Način kvara 2 — token koji se ne može oporaviti (ključ je uklonjen rotacijom)
+**Oporavak — popravka na mjestu (bez ponovnog postavljanja):**
 
-**Simptom:** kliknuli ste **Popravi** i dobili
-`{ repaired: false, mode: "redeploy", status: 409 }`.
+1. Otvoriti** Postavke → Proxy Pool** .
+2. Redovi releja čija autentifikacija nedostaje prikazuju žutu `auth missing` značku i a** Popravak** dugme.
+3. Klik** Popravak** . OmniRoute poziva `POST /api/settings/proxies/[id]/repair-relay` da provjeri lokalnu čitljivost:
+   - ako postoji čitljiv otvoreni tekst ili šifrirana vjerodajnica, vraća `200 { repaired: false, mode: "noop" }` bez mutiranja pohranjenih bilješki;
+   - ako vjerodajnica nedostaje ili se ne može dešifrirati (`STORAGE_ENCRYPTION_KEY` neusklađenost ili gubitak), vraća `409` sa `error.details.mode: "redeploy"` i `error.details.authState` tako da se oporavak može eksplicitno ponovno rasporediti.
 
-**Oporavak — ponovna implementacija:**
+Ovo funkcionira samo ako trenutni `STORAGE_ENCRYPTION_KEY` još uvijek može dešifrirati blob. Ako ste zarotirali ključ** bez** migracije, mrlja je nepovratna.
 
-Pohranjeni token ne može se oporaviti trenutačnim ključem. Ponovno implementirajte relej
-iz istog modalnog prozora koji ste izvorno upotrijebili (izbornik **Implementiraj relej** → Vercel / Deno
-/ Cloudflare). Tijek implementacije zapisuje novi token (šifriran trenutačnim
-ključem), a oznaka `auth missing` u retku nestaje.
+## Način greške 2 — nepovratni token (ključ je rotiran)
 
-U korisničkom sučelju sam gumb **Popravi** otvara modalni prozor za ponovnu implementaciju kada se
-token ne može oporaviti, pa ga nikada ne morate ručno tražiti.
+**Simptom:** kliknuli ste** Popravak** i dobio `{ repaired: false, mode: "redeploy", status: 409 }`.
 
-## Način kvara 3 — relej je dostupan, ali nije ispravan
+**Ponovno postavljanje — za oporavak:**
 
-**Simptom:** test proxyja (gumb `speed`) pokazuje da je relej aktivan, ali zahtjevi
-i dalje povremeno ne uspijevaju.
+Pohranjeni token ne može se vratiti s trenutnim ključem. Ponovno postavite relej iz istog modala koji ste izvorno koristili (** Postavite relej** izbornik → Vercel / Deno / Cloudflare). Tijek implementacije zapisuje svježi token (kriptiran s trenutnim ključem) i `auth missing` bedž retka se briše.
 
-Provjerite zaglavlja informacija o releju koja vraća OmniRouteova sonda za automatsko testiranje
-(pogledajte **Postavke → Skup proxyja** i brojače `relayTested` / `relayAlive`):
+UI,** Popravak** sam gumb pokreće modal ponovnog postavljanja kada je token nepovratan, tako da ga nikada ne morate ručno tražiti.
 
-- `x-relay-url` — koji je backend releja odgovorio.
+## Način kvara 3 — relej dostupan, ali neispravan
+
+**Simptom:** proxy test (gumb `speed` ) pokazuje da je relej uključen, ali zahtjevi i dalje povremeno ne uspijevaju.
+
+Provjerite zaglavlja svjesnosti releja koje vraća OmniRoute sonda za automatsko testiranje (pogledajte** Postavke → Proxy Pool** i `relayTested` / `relayAlive` brojači):
+
+- `x-relay-url` — koja je pozadina releja odgovorila.
 - `x-relay-mode` — `ts` | `bifrost` | `auto` za taj zahtjev.
-- `x-relay-attempts` — koliko je relejnih prijelaza pokušano prije uspjeha.
-- `x-relay-fallback` — `true` kada se zahtjev prebacio sa željenog
-  backenda na TypeScript relej.
+- `x-relay-attempts` — koliko je relejnih skokova pokušano prije uspjeha.
+- `x-relay-fallback` — `true` kada se zahtjev vrati s preferirane pozadine na TypeScript relej.
 
-Visoka stopa `x-relay-fallback` uz nizak `relayAlive` znači da pomoćni
-backend nije ispravan te biste ga trebali popraviti ili promijeniti strategiju backenda releja
-na `ts` (pogledajte `RELAY_BACKEND_STRATEGY.md`).
+Visoka stopa `x-relay-fallback` s niskim `relayAlive` znači da pozadinska prikolica nije zdrava i trebali biste to popraviti ili prebaciti pozadinsku strategiju releja na `ts` (pogledajte `RELAY_BACKEND_STRATEGY.md`).
 
-## Referenca API-ja
+## API referenca
 
-| Metoda | Putanja                                   | Tijelo                  | Uspjeh                                                                                                                                               | Neuspjeh                                                                                        |
-| ------ | ----------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: true, mode: "recovered" }` kada je ponovno izvedeno; `200 { repaired: false, mode: "noop" }` kada je nešifrirani tekst već prisutan | `409 { mode: "redeploy" }` nije moguće oporaviti; `400` nije vrsta releja; `404` nije pronađeno |
+| metoda | Put                                       | Tijelo                  | Uspjeh                                                                                                     | Neuspjeh                                                                                                    |
+| ------ | ----------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }` kada je čisti tekst ili šifrirana autentifikacija čitljiva lokalno | `409 { mode: "redeploy", details: { authState } }` nepopravljiv; `400` nije tip releja; `404` nije pronađen |
 
-Ruta popisa `GET /api/settings/proxies` svakom elementu pridružuje
-`relayInfo: { isRelay, authMissing, repairMode }` bez tajnih podataka kako bi nadzorna ploča
-mogla prikazati mogućnost popravka bez ikakvog izlaganja tokena.
+List route `GET /api/settings/proxies` prilaže `relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }` bez tajni svakoj stavci tako da nadzorna ploča može prikazati mogućnosti popravka i urediti korisničke bilješke bez izlaganja tokena.

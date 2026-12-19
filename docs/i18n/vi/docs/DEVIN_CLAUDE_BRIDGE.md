@@ -4,54 +4,27 @@
 
 ---
 
-`devin-cli-agentic` cho phép runtime Claude Code thực sử dụng điểm cuối Anthropic
-Messages cục bộ của OmniRoute, trong khi Devin CLI chính thức cung cấp phản hồi mô hình qua ACP stdio. Nó
-không sửa đổi các nhà cung cấp Anthropic, Claude OAuth, Claude Web hoặc `devin-cli` hiện có.
+`devin-cli-agentic` cho phép thời gian chạy Mã Claude thực sử dụng điểm cuối Tin nhắn Anthropic cục bộ của OmniRoute trong khi Devin CLI chính thức cung cấp các phản hồi mô hình trên ACP stdio. Nó không sửa đổi các nhà cung cấp Anthropic, Claude OAuth, Claude Web hoặc `devin-cli` hiện có.
 
-Đối với các lệnh gọi công cụ do máy khách sở hữu, hãy định tuyến qua `devin-cli-agentic` (bí danh `dva`),
-nhà cung cấp có hỗ trợ công cụ theo định dạng Claude. Trình thực thi ACP `devin-cli` (`dv`) cũ
-chỉ hỗ trợ văn bản: nó chạy trình tóm tắt không dùng công cụ của Devin và không thể trả về các lệnh gọi công cụ. Siêu dữ liệu
-mô hình của nó được đánh dấu tương ứng để tính năng định tuyến combo yêu cầu công cụ sẽ tránh sử dụng nó.
+Đối với các lệnh gọi công cụ do khách hàng sở hữu, hãy định tuyến qua `devin-cli-agentic` (bí danh `dva`), nhà cung cấp công cụ có khả năng định dạng Claude. Trình thực thi `devin-cli` (`dv`) ACP kế thừa chỉ ở dạng văn bản: nó chạy trình tóm tắt không có công cụ của Devin và không thể trả về các lệnh gọi công cụ. Siêu dữ liệu mô hình của nó được đánh dấu tương ứng để việc định tuyến kết hợp theo yêu cầu của công cụ sẽ tránh được.
 
-> **Trạng thái hiện tại: Claude Code được ghim ở phiên bản `2.1.258`; lần xác thực ngoại tuyến và trực tiếp gần nhất được ghi nhận
-> trên `2.1.220`.** Phiên bản ghim `2.1.220` đã hoàn thành ba kịch bản biệt lập thông qua Devin CLI
-> `3000.2.17` và mô hình `swe-1-7-lightning`; lần chạy trực tiếp cuối cùng đó đã chứng minh các lượt `Read`,
-> `Edit` và `Bash` do máy khách sở hữu, kết quả `npm test` thành công, khả năng khám phá lệnh và kỹ năng
-> của dự án, định tuyến chỉ qua Devin và không có lưu lượng Claude đi ra ngoài. Sau đó, phiên bản ghim được nâng lên `2.1.258`
-> (thế hệ CLI mà danh tính Claude của OmniRoute mạo danh và là bản đầu tiên tích hợp sẵn
-> cấp Fable 5.1). Trên phiên bản ghim mới, lớp cài đặt và `claude --version` đã được
-> xác minh trên ảnh cơ sở được ghim, đồng thời bộ kiểm thử đơn vị của cầu nối, `compose config` và
-> bằng chứng cô lập tĩnh đều đạt — nhưng kịch bản mô phỏng ngoại tuyến và bộ ba kịch bản
-> trực tiếp vẫn chưa được chạy lại. Hãy chạy lại chúng (xem "Cập nhật các công cụ được ghim") trước khi dựa vào
-> cầu nối với phiên bản ghim này.
+> **Trạng thái hiện tại: đã ghim mã Claude `2.1.337` và Devin CLI `3000.16.16`; Xác thực ngoại tuyến và trực tiếp được ghi lại lần cuối trên `2.1.220`.** Chân `2.1.220` đã hoàn thành ba kịch bản riêng biệt thông qua Devin CLI `3000.2.17` và mô hình `swe-1-7-lightning`; Lần chạy trực tiếp cuối cùng đó đã chứng minh các lượt `Read`, `Edit` và `Bash` do khách hàng sở hữu, kết quả `npm test` thành công, khám phá kỹ năng và lệnh dự án, định tuyến chỉ dành cho Devin và đầu ra Claude bằng 0. Các chân sau đó được nâng lên `2.1.258` và sau đó là `2.1.337` với Devin CLI `3000.16.16` và Node `26.15.1`. Xác thực cục bộ trước đó trên hình ảnh cơ sở được ghim (linux/arm64) bao gồm các lớp cài đặt công cụ, tổng kiểm tra lưu trữ Devin, `claude --version` / `devin --version` và `compose config`; xác thực trên Node `26.15.1` vẫn đang chờ xử lý. Kịch bản mô phỏng ngoại tuyến và bộ ba kịch bản trực tiếp chưa được chạy lại kể từ `2.1.220`. Chạy lại chúng (xem "Cập nhật các công cụ được ghim") trước khi dựa vào cây cầu bằng các ghim này.
 
-## Kiến trúc
+## Ngành kiến trúc
 
 ```text
-Claude Code 2.1.258 (container Linux không phải root, được cô lập)
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic (nhà cung cấp định dạng Claude, không xác thực)
-  -> devin acp --agent-type summarizer (ACP stdio chính thức, không có công cụ Devin)
-  -> tài khoản Devin trong volume devin-auth chuyên dụng
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
-Tác nhân ACP mặc định của CLI chính thức có thể thực thi các công cụ riêng của nó, vì vậy cầu nối này không sử dụng
-tác nhân đó. Cầu nối khởi động tác nhân ACP `summarizer` cố định, có chế độ CLI chính thức không sử dụng công cụ, và
-đóng khung yêu cầu Anthropic đã tuần tự hóa dưới dạng dấu vết thực thi. Khi cần một
-hành động khác do Claude sở hữu, phản hồi phải chứa chính xác một khối bao công cụ của máy khách. Mọi ACP
-`tool_call` hoặc `tool_call_update` đều bị từ chối trước khi phản hồi có thể được báo cáo là
-thành công.
+Tác nhân ACP mặc định của CLI chính thức có thể thực thi các công cụ của riêng nó, vì vậy cây cầu này không sử dụng nó. Nó khởi động tác nhân `summarizer` ACP cố định, có chế độ CLI chính thức không có công cụ và đóng khung yêu cầu Anthropic được tuần tự hóa dưới dạng dấu vết thực thi. Khi cần một hành động khác do Claude sở hữu, phản hồi phải chứa chính xác một phong bì công cụ máy khách. Bất kỳ ACP `tool_call` hoặc `tool_call_update` nào đều bị từ chối trước khi phản hồi có thể được báo cáo là thành công.
 
-Bộ tuần tự hóa trong `open-sse/executors/devin-agentic/serializer.ts` giữ nguyên `system`,
-`text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` và các
-công cụ do Claude Code cung cấp. Hình ảnh và các khối không xác định sẽ thất bại một cách tường minh. Các kết quả công cụ
-lớn sử dụng dấu cắt bớt hiển thị được.
+Bộ tuần tự hóa trong `open-sse/executors/devin-agentic/serializer.ts` bảo tồn `system`, `text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` và các công cụ được cung cấp bởi Claude Code. Hình ảnh và các khối không xác định thất bại rõ ràng. Kết quả dao lớn sử dụng điểm đánh dấu cắt ngắn có thể nhìn thấy được.
 
-Trình phân tích cú pháp chấp nhận một khối bao `<tool>{...}</tool>` độc lập cho mỗi lượt của mô hình. Nó kiểm tra
-tên dựa trên danh sách công cụ của yêu cầu, xác thực các đối số theo JSON
-Schema của công cụ đó, từ chối việc trộn lẫn phần tường thuật với hành động và cho phép một lần sửa có giới hạn. Sau đó, Claude Code
-thực thi `tool_use` Anthropic thu được ở cục bộ và gửi `tool_result` trở lại thông qua
-OmniRoute.
+Trình phân tích cú pháp chấp nhận một phong bì `<tool>{...}</tool>` độc lập cho mỗi lượt mô hình. Nó kiểm tra tên theo danh sách công cụ của yêu cầu, xác thực các đối số dựa trên Lược đồ JSON của công cụ đó, từ chối hỗn hợp narrative/actions và cho phép sửa chữa một giới hạn. Mã Claude sau đó thực thi Anthropic `tool_use` kết quả cục bộ và gửi `tool_result` trở lại OmniRoute.
 
 ## Định tuyến tự động
 
@@ -188,14 +161,9 @@ Xóa toàn bộ môi trường thuộc quyền quản lý của bridge, bao gồ
 
 ## Giới hạn
 
-- Bridge phụ thuộc vào vai trò `summarizer` cố định không có công cụ vì Devin CLI `3000.2.17`
-  không cung cấp agent ACP trung lập không có công cụ. Adapter bù trừ cho các phản hồi trung gian
-  có dạng bản tóm tắt, nhưng một lần sửa chữa có giới hạn vẫn có thể thất bại một cách rõ ràng.
-- Các lệnh gọi ACP trực tiếp có thể trả về phản hồi `502`/`504` tạm thời. Harness giãn cách các kịch bản;
-  lỗi kéo dài vẫn áp dụng cơ chế đóng khi lỗi và không bao giờ chọn nhà cung cấp khác.
-- Ngữ cảnh ACP được tái tạo từ mỗi yêu cầu Anthropic; không có tính gắn kết với tiến trình/phiên.
-- Mỗi phản hồi của mô hình hỗ trợ một lệnh gọi công cụ; các lệnh gọi song song bị từ chối.
-- Hình ảnh không được hỗ trợ một cách rõ ràng. Các tính năng thị giác, đầu ra suy luận, điều khiển mức nỗ lực và cửa sổ ngữ cảnh 1M
-  không được công bố là có hỗ trợ.
-- SSE sử dụng các sự kiện vòng đời Anthropic hợp lệ nhưng chỉ được phát sau khi lượt ACP có giới hạn
-  đã được thu thập; các chunk ACP không được chuyển tiếp tăng dần.
+- Cây cầu dựa vào vai trò `summarizer` không có công cụ cố định vì Devin CLI (được chọn trên `3000.2.17`) không hiển thị tác nhân ACP không có công cụ trung lập. Bộ điều hợp sẽ bù đắp cho các phản hồi trung gian có dạng tóm tắt nhưng một lần sửa chữa có giới hạn vẫn có thể bị lỗi một cách rõ ràng.
+- Cuộc gọi ACP trực tiếp có thể trả về phản hồi `502`/`504` nhất thời. Các kịch bản về không gian khai thác; lỗi liên tục vẫn không được đóng và không bao giờ chọn nhà cung cấp khác.
+- bối cảnh ACP được xây dựng lại từ mỗi yêu cầu Anthropic ; không có ái lực process/session.
+- Một lệnh gọi công cụ được hỗ trợ cho mỗi phản hồi của mô hình; các cuộc gọi song song bị từ chối.
+- Hình ảnh rõ ràng không được hỗ trợ. Tầm nhìn, đầu ra tư duy, kiểm soát nỗ lực và cửa sổ ngữ cảnh 1M không được quảng cáo.
+- SSE sử dụng các sự kiện vòng đời Anthropic hợp lệ nhưng được phát ra sau khi thu thập được lượt ACP giới hạn; Các khối ACP không được chuyển tiếp tăng dần.

@@ -8,127 +8,120 @@
 
 Šiame vadove aprašoma, kaip tinkamai pašalinti OmniRoute iš savo sistemos.
 
-## Kliento konfigūracijos grąžinimas
+## Grąžinti kliento konfigūraciją
 
-Pašalinimo programa sustabdo PM2 valdomą OmniRoute procesą, jei toks yra, ir palieka kliento
-konfigūraciją. Klientai, kurie vis dar nukreipti į OmniRoute, praranda ryšį, kai jis
-sustabdomas. Visiškai pašalinus taip pat ištrinamas duomenų katalogas (pagal numatytuosius
-nustatymus `~/.omniroute`) ir jame esančios kliento konfigūracijos atsarginės kopijos.
+Pašalinimo programa sustabdo OmniRoute procesą, valdomą PM2, jei toks yra, ir palieka kliento konfigūraciją. Klientai, kurie vis dar nurodo OmniRoute praranda ryšį, kai jis nutrūksta. Visiškai pašalinus ištrinamas OmniRoute naudojamas duomenų katalogas (žr. [Duomenų katalogai](#data-directories) ). Pirmiausia jis nukopijuoja kliento konfigūracijos atsargines kopijas iš `<DATA_DIR>/backups/<tool>/` į šalia esantį aplanką, pvz., `~/.omniroute-client-backups-<timestamp>`, ir išspausdina tą kelią. Tai jų neatkuria. Kopija gali turėti API raktus ir žetonus ir tik jūsų vartotojas gali ją perskaityti; ištrinkite jį, kai jums jo nebereikia.
 
-### 1. Naudokite valdymo skydą, kol OmniRoute veikia
+### 1. Naudokite CLI, net kai OmniRoute sustabdytas
 
-Valdymo skyde atidarykite **CLI Code** (`/dashboard/cli-code`) ir raskite **Claude Code** kortelę.
-**Taikyti** įrašo OmniRoute pagrindinio kompiuterio Claude Code nustatymų failą
-`~/.claude/settings.json` (pagal numatytuosius nustatymus). Jei turite atsarginę kopiją,
-sukurtą prieš pritaikant OmniRoute nustatymus, atidarykite **Atsarginės kopijos** ir ją
-atkurkite. Kitu atveju pasirinkite **Atkurti pradinius nustatymus**, kad iš `env` pašalintumėte
-šliuzo nustatymus. Prieš taikant ir atkuriant pradinius nustatymus esamas failas pirmiausia
-išsaugomas kaip atsarginė kopija. Atsarginės kopijos saugomos kataloge
-`<DATA_DIR>/backups`.
+Jei naudojate Claude Code ir Codex, paleiskite komandą kompiuteryje, kuriame veikia klientas:
 
-Jei `CLI_ALLOW_CONFIG_WRITES=false` arba valdymo skydas nepasiekiamas, grąžinkite failą
-rankiniu būdu. Jei OmniRoute veikia Docker aplinkoje, o klientas veikia pagrindiniame
-kompiuteryje, grąžinkite pagrindinio kompiuterio konfigūraciją. Neprijungtame konteinerio
-namų kataloge esantys failai pagrindinio kompiuterio klientui neturi jokio poveikio.
+```bash
+omniroute config disconnect claude
+omniroute config disconnect codex
+```
 
-### 2. Likusius pakeitimus grąžinkite rankiniu būdu
+Komandai šliuzo nereikia. Jis redaguoja kliento konfigūracijos failą ir išlaiko visus kitus nustatymus tokius, kokie yra:
 
-Naudodami Claude Code patikrinkite `~/.claude/settings.json`, `settings.json` faile
-`CLAUDE_CONFIG_DIR` kataloge, jei jis nustatytas, ir projekto `.claude/settings.json`.
-Atkūrus pradinius nustatymus iš `env` pašalinami toliau nurodyti raktai. Pašalinkite reikšmes,
-kurias pridėjote OmniRoute, arba atkurkite ankstesnes reikšmes.
+- Claude kodas: 3 veiksme išvardyti `env` klavišai grįžta į reikšmes, kurios buvo naujausioje atsarginėje kopijoje, sukurtoje prieš pradedant taikyti OmniRoute. Raktai, kurių atsarginė kopija neturi, pašalinami.
+- Codex: `model_provider`, `model` ir `model_context_window` grįžta tuo pačiu keliu, o `[model_providers.omniroute]` pašalinamas. Jei OmniRoute parašė `OPENAI_API_KEY` į `~/.codex/auth.json`, raktas pašalinamas. ChatGPT prisijungimo žetonai lieka.
+
+Prieš rašant komanda sukuria failo atsarginę kopiją į `<DATA_DIR>/backups/<tool>/`. Po to klientas savo užklausas siunčia tiesiai savo paslaugų teikėjui jūsų sąskaita, neviršydamas OmniRoute biudžetų, pagrindinių taisyklių ir užklausų žurnalų. Norėdami perjungti atgal, paleiskite `omniroute config reconnect claude` arba `omniroute config reconnect codex`. Jis nukopijuoja OmniRoute nustatymus iš naujausios atsarginės kopijos, padarytos, kai klientas buvo prijungtas. Dar kartą paleidus bet kurią komandą nieko nekeičiama.
+
+Prietaisų skydelyje yra penkios kiekvieno failo atsarginės kopijos. Po daugelio Taikyti ir Atstatyti raundų atsarginės kopijos, buvusios prieš OmniRoute gali nebelikti, o tada `disconnect` pašalina OmniRoute nustatymus, o ne atkuria senesnes reikšmes. Jei `auth.json` laikė savo `OPENAI_API_KEY` prieš prijungdamas Codex, pridėkite jį ranka.
+
+### 2. Kai OmniRoute veikia, naudokite prietaisų skydelį
+
+Atidaryti**CLI kodas** (`/dashboard/cli-code`) prietaisų skydelyje ir raskite**Claude kodas** kortelę.** Taikyti** rašo į OmniRoute pagrindinio kompiuterio Claude kodo nustatymų failą, pagal numatytuosius nustatymus `~/.claude/settings.json`. Jei turite atsarginę kopiją prieš taikydami OmniRoute nustatymus, atidarykite** Atsarginės kopijos** ir ją atkurti. Kitu atveju pasirinkite** Nustatyti iš naujo** norėdami pašalinti šliuzo nustatymus iš `env`. Taikykite ir iš naujo nustatykite esamo failo atsarginę kopiją. Atsarginės kopijos saugomos `<DATA_DIR>/backups`.
+
+Jei `CLI_ALLOW_CONFIG_WRITES=false` arba prietaisų skydelis nepasiekiamas, naudokite CLI nuo 1 veiksmo arba grąžinkite failą ranka. Jei OmniRoute veikia Docker, o klientas veikia pagrindiniame kompiuteryje, grąžinkite pagrindinio kompiuterio konfigūraciją. Failai, esantys nesumontuotoje talpykloje, pagrindiniam klientui įtakos neturi.
+
+### 3. Grąžinkite likusius pakeitimus ranka
+
+Jei norite sužinoti Claude kodą, patikrinkite `~/.claude/settings.json`, `settings.json` `CLAUDE_CONFIG_DIR`, jei nustatytas, ir projekto `.claude/settings.json`. Reset pašalina šiuos klavišus iš `env`. Pašalinkite OmniRoute pridėtas reikšmes arba atkurkite ankstesnes reikšmes.
 
 - `"ANTHROPIC_BASE_URL"`, `"ANTHROPIC_AUTH_TOKEN"` ir `"ANTHROPIC_API_KEY"`
-- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"` ir
-  `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
+- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"` ir `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
 - `"API_TIMEOUT_MS"`
 
-Atkūrus pradinius nustatymus, `ANTHROPIC_MODEL` reikšmė `env` ir aukščiausio lygio
-`model` bei `apiKeyHelper` nustatymai paliekami. Jei jie parenka OmniRoute modelį arba
-prisijungimo duomenis, pašalinkite juos arba atkurkite ankstesnes reikšmes rankiniu būdu.
-Nebenaudokite jokio OmniRoute profilio, sukurto naudojant `omniroute setup-claude`, kataloge
-`~/.claude/profiles/<name>/`, arba grąžinkite jo `settings.json` failą. Sąrankos komanda
-įrašo profilį nepakeisdama numatytųjų nustatymų failo ir neišsaugodama prieigos rakto.
-Pašalinkite arba atkurkite atitinkamus eksportus savo apvalkalo paleisties failuose ir
-išvalykite senas reikšmes iš dabartinio apvalkalo. `omniroute launch` ir `omniroute run claude`
-šliuzo URL bei prieigos raktą nustato tik antriniam procesui.
+Nustačius iš naujo, `ANTHROPIC_MODEL` lieka `env`, o aukščiausio lygio `model` ir `apiKeyHelper` nustatymai galioja. Pašalinkite arba atkurkite juos ranka, jei jie pasirenka OmniRoute modelį arba kredencialus. Nustokite naudoti bet kokį OmniRoute profilį, sukurtą `omniroute setup-claude` pagal `~/.claude/profiles/<name>/`, arba grąžinkite jo `settings.json`. Sąrankos komanda įrašo profilį nekeičiant numatytųjų nustatymų failo arba neišsaugodama prieigos rakto. Pašalinkite arba atkurkite atitinkančius eksportus savo apvalkalo paleisties failuose ir išvalykite senas reikšmes iš dabartinio apvalkalo. `omniroute launch` ir `omniroute run claude` nustato šliuzą URL ir prieigos raktą tik antriniam procesui.
 
-Naudodami Codex, atkurkite ankstesnį teikėją ir modelį faile `~/.codex/config.toml`, jei jame
-yra `model_provider = "omniroute"`. Pašalinkite `[model_providers.omniroute]`, jei jis buvo
-pridėtas šiam šliuzui. Atkurkite arba pašalinkite `openai_base_url`, jei jis nukreiptas į
-OmniRoute.
-Naudodami su OpenAI suderinamus klientus, atkurkite arba išvalykite
-`OPENAI_BASE_URL` visur, kur jį nustatėte OmniRoute.
+Jei naudojate Codex, atkurkite ankstesnį teikėją ir modelį `~/.codex/config.toml`, jei jame yra `model_provider = "omniroute"`. Pašalinkite `[model_providers.omniroute]` jei jis buvo pridėtas prie šio šliuzo. Atkurkite arba pašalinkite `openai_base_url` jei jis nurodo OmniRoute. Jei naudojate su OpenAI suderinamus klientus, atkurkite arba išvalykite `OPENAI_BASE_URL` kad ir kur jį nustatytumėte OmniRoute.
 
-### 3. Patikrinkite, ar klientas veikia sustabdžius OmniRoute
+### 4. Patikrinkite, ar klientas veikia su sustabdytu OmniRoute
 
-Patikrinkite numatytuosius Claude Code nustatymus ir dabartinio apvalkalo aplinką.
+Patikrinkite numatytuosius Claude kodo nustatymus ir dabartinę apvalkalo aplinką.
 
 ```bash
 grep -n ANTHROPIC ~/.claude/settings.json
 env | grep ANTHROPIC
 ```
 
-Nė vienas patikrinimas neturėtų rodyti `ANTHROPIC_BASE_URL`, nukreipto į OmniRoute. Jei
-naudojate profilį arba projekto nustatymus, patikrinkite ir tuos failus. Sustabdę OmniRoute ir
-atkūrę įprastą autentifikavimą, paleiskite Claude Code tiesiogiai.
+Nė viename langelyje neturėtų būti rodoma `ANTHROPIC_BASE_URL` nukreipianti į OmniRoute. Jei naudojate profilio ar projekto nustatymus, patikrinkite ir tuos failus. Sustabdę OmniRoute ir atkūrę įprastą autentifikavimą, tiesiogiai paleiskite Claude kodą.
 
 ```bash
 claude -p "say hello"
 ```
 
-Claude Code turėtų atsakyti naudodamas atkurtą konfigūraciją. Jei jis vis dar nukreiptas į
-sustabdytą šliuzą, užklausa nepavyks ir bus pateikta ryšio klaida.
+Claude kodas turėtų atsakyti naudodamas atkurtą konfigūraciją. Jei jis vis tiek nurodo sustabdytą šliuzą, užklausa nepavyksta dėl ryšio klaidos.
 
 ---
 
-## Greitas pašalinimas (v3.6.2+)
+## Greitas pašalinimas (v3.6.2 +)
 
 > Pirmiausia [grąžinkite kliento konfigūraciją](#revert-client-configuration), kol OmniRoute vis dar veikia.
 
-OmniRoute pateikia du integruotus scenarijus švariam pašalinimui:
+Visuotinis npm diegimas turi `omniroute uninstall` komandą (v3.8.56 +). Jis ištrina `omniroute` PM2 procesą, jei toks yra, ir pašalina visuotinį npm paketą. Iš šaltinio kasos veikia ta pati pašalinimo programa kaip `npm run uninstall` ir `npm run uninstall:full`. `npm run uninstall` praleidžia visuotinį paketą, todėl pašalinkite jį naudodami `npm uninstall -g omniroute`.
 
-### Išsaugoti duomenis
+### Išsaugokite savo duomenis
 
 ```bash
+omniroute uninstall
+# from a source checkout:
 npm run uninstall
 ```
 
-Tai pašalina OmniRoute programą, tačiau **išsaugo** jūsų duomenų bazę, konfigūracijas, API raktus ir teikėjų nustatymus aplanke `~/.omniroute/`. Naudokite šią parinktį, jei planuojate vėliau įdiegti programą iš naujo ir norite išsaugoti savo sąranką.
+Tai pašalina OmniRoute programą, bet** konservai** savo duomenų bazę, konfigūracijas, API raktus ir teikėjo nustatymus duomenų kataloge ir spausdina ten, kur tas katalogas yra. Naudokite tai, jei planuojate iš naujo įdiegti vėliau ir norite išlaikyti sąranką.
 
-### Visiškas pašalinimas
+### Pilnas pašalinimas
 
 ```bash
+omniroute uninstall --full
+# from a source checkout:
 npm run uninstall:full
 ```
 
-Tai pašalina programą **ir negrįžtamai ištrina** visus duomenis:
+`omniroute uninstall --full` klausia prieš ištrindamas duomenų katalogą. Pridėkite `--yes`, kad praleistumėte klausimą; be terminalo, kaip ir scenarijuje, komanda sustoja, nebent būtų suteikta `--yes`. Pašalinimo programa atsisako ištrinti failų sistemos šaknį, pagrindinį katalogą arba katalogą, kuriame ji yra (pavyzdžiui, `DATA_DIR` nustatytas į `/` arba `$HOME`) ir sustoja nieko nepakeisdamas.
 
-- Duomenų bazę (`storage.sqlite`)
-- Teikėjų konfigūracijas ir API raktus
-- Atsargines kopijas
-- Žurnalo failus
-- Visus failus kataloge `~/.omniroute/`
+Tai pašalina programą** ir visam laikui ištrina** visi duomenys:
 
-> ⚠️ **Įspėjimas:** `npm run uninstall:full` veiksmo atšaukti neįmanoma. Visi jūsų teikėjų ryšiai, deriniai, API raktai ir naudojimo istorija bus negrįžtamai ištrinti.
+- Duomenų bazė (`storage.sqlite`)
+- Teikėjo konfigūracijos ir API raktai
+- Duomenų bazės atsarginės kopijos (pirmiausia nukopijuojamos kliento konfigūracijos atsarginės kopijos, kaip aprašyta skyriuje [Grąžinti kliento konfigūraciją](#revert-client-configuration) )
+- Žurnalo failai
+- Visi kiti failai duomenų kataloge. Pašalinimo programa jį randa taip pat, kaip programa (žr. [Duomenų katalogus](#data-directories) ).
+
+> ⚠️** Įspėjimas:** `omniroute uninstall --full` ir `npm run uninstall:full` yra negrįžtami. Visi jūsų teikėjo ryšiai, deriniai, API raktai ir naudojimo istorija bus visam laikui ištrinti.
 
 ---
 
 ## Rankinis pašalinimas
 
-> Pirmiausia [atkurkite kliento konfigūraciją](#revert-client-configuration), kol OmniRoute vis dar veikia.
+> Pirmiausia [grąžinkite kliento konfigūraciją](#revert-client-configuration), kol OmniRoute vis dar veikia.
 
-### Visuotinis diegimas naudojant NPM
+### NPM visuotinis diegimas
+
+`omniroute uninstall --full` atlieka abu toliau nurodytus veiksmus ir saugo kliento konfigūracijos atsargines kopijas (žr. [Pilnas pašalinimas](#full-removal) ). Ranka:
 
 ```bash
-# Pašalinti visuotinį paketą
+# Remove the global package
 npm uninstall -g omniroute
 
-# (Pasirinktinai) Pašalinti duomenų katalogą
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
-### Visuotinis diegimas naudojant pnpm
+### pnpm visuotinis diegimas
 
 ```bash
 pnpm uninstall -g omniroute
@@ -138,26 +131,26 @@ rm -rf ~/.omniroute
 ### Docker
 
 ```bash
-# Sustabdyti ir pašalinti konteinerį
+# Stop and remove the container
 docker stop omniroute
 docker rm omniroute
 
-# Pašalinti tomą (ištrinami visi duomenys)
+# Remove the volume (deletes all data)
 docker volume rm omniroute-data
 
-# (Pasirinktinai) Pašalinti atvaizdą
+# (Optional) Remove the image
 docker rmi cheaperinference/omniroute:latest
-# Senesniuose diegimuose buvo naudojamas senasis pavadinimas:
+# Older installs pulled the legacy name:
 docker rmi diegosouzapw/omniroute:latest
 ```
 
-### Docker Compose
+### Docker Sukurti
 
 ```bash
-# Sustabdyti ir pašalinti konteinerius
+# Stop and remove containers
 docker compose down
 
-# Taip pat pašalinti tomus (ištrinami visi duomenys)
+# Also remove volumes (deletes all data)
 docker compose down -v
 ```
 
@@ -166,25 +159,25 @@ docker compose down -v
 **Windows:**
 
 - Atidarykite `Settings → Apps → OmniRoute → Uninstall`
-- Arba paleiskite NSIS šalinimo programą iš diegimo katalogo
+- Arba paleiskite NSIS pašalinimo programą iš diegimo katalogo
 
 **macOS:**
 
-- Nutempkite `OmniRoute.app` iš `/Applications` į šiukšliadėžę
-- Pašalinkite duomenis: `rm -rf ~/Library/Application Support/omniroute`
+- Nuvilkite `OmniRoute.app` iš `/Applications` į šiukšliadėžę
+- Pašalinti duomenis: `rm -rf ~/Library/Application Support/omniroute`
 
 **Linux:**
 
 - Pašalinkite AppImage failą
-- Pašalinkite duomenis: `rm -rf ~/.omniroute`
+- Pašalinti duomenis: `rm -rf ~/.omniroute`
 
-### Diegimas iš šaltinio (`git clone`)
+### Šaltinio diegimas (git klonas)
 
 ```bash
-# Pašalinti klonuotą katalogą
+# Remove the cloned directory
 rm -rf /path/to/omniroute
 
-# (Pasirinktinai) Pašalinti duomenų katalogą
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
@@ -192,26 +185,26 @@ rm -rf ~/.omniroute
 
 ## Duomenų katalogai
 
-Pagal numatytuosius nustatymus OmniRoute saugo duomenis šiose vietose:
+OmniRoute pagal numatytuosius nustatymus saugo duomenis šiose vietose:
 
-| Platforma         | Numatytasis kelias              | Keitimas                              |
-| ----------------- | ------------------------------- | ------------------------------------- |
-| Linux             | `~/.omniroute/`                 | `DATA_DIR` aplinkos kintamasis        |
-| macOS             | `~/.omniroute/`                 | `DATA_DIR` aplinkos kintamasis        |
-| Windows           | `%APPDATA%/omniroute/`          | `DATA_DIR` aplinkos kintamasis        |
-| Docker            | `/app/data/` (prijungtas tomas) | `DATA_DIR` aplinkos kintamasis        |
-| Suderinama su XDG | `$XDG_CONFIG_HOME/omniroute/`   | `XDG_CONFIG_HOME` aplinkos kintamasis |
+| Platforma          | Numatytasis kelias               | Nepaisyti                 |
+| ------------------ | -------------------------------- | ------------------------- |
+| Linux              | `~/.omniroute/`                  | `DATA_DIR` env var        |
+| macOS              | `~/.omniroute/`                  | `DATA_DIR` env var        |
+| Windows            | `%APPDATA%/omniroute/`           | `DATA_DIR` env var        |
+| Docker             | `/app/data/` (montuojamas tūris) | `DATA_DIR` env var        |
+| Suderinamas su XDG | `$XDG_CONFIG_HOME/omniroute/`    | `XDG_CONFIG_HOME` env var |
 
-### Duomenų kataloge esantys failai
+### Failai duomenų kataloge
 
-| Failas / katalogas   | Aprašymas                                                        |
+| File/Directory       | Aprašymas                                                        |
 | -------------------- | ---------------------------------------------------------------- |
-| `storage.sqlite`     | Pagrindinė duomenų bazė (teikėjai, deriniai, nustatymai, raktai) |
-| `storage.sqlite-wal` | SQLite išankstinio įrašymo žurnalas (laikinas)                   |
-| `storage.sqlite-shm` | SQLite bendroji atmintis (laikina)                               |
-| `call_logs/`         | Užklausų duomenų archyvai                                        |
-| `backups/`           | Automatinės duomenų bazės atsarginės kopijos                     |
-| `log.txt`            | Senasis užklausų žurnalas (pasirinktinis)                        |
+| `storage.sqlite`     | Pagrindinė duomenų bazė (tiekėjai, deriniai, nustatymai, raktai) |
+| `storage.sqlite-wal` | SQLite į priekį įrašomas žurnalas (laikinas)                     |
+| `storage.sqlite-shm` | SQLite bendra atmintis (laikina)                                 |
+| `call_logs/`         | Prašyti naudingų krovinių archyvų                                |
+| `backups/`           | Duomenų bazės ir kliento konfigūracijos atsarginės kopijos       |
+| `log.txt`            | Pasenęs užklausų žurnalas (pasirenkama)                          |
 
 ---
 

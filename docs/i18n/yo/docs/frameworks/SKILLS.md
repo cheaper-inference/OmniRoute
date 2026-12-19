@@ -34,43 +34,42 @@ Fun katalogi Awọn ogbon Aṣoju, olupilẹṣẹ, awọn irinṣẹ MCP, ati �
 
 ---
 
-## Àwọn Àròjinlẹ̀
+## Awọn imọran
 
-### Àwọn Orísun Skill
+### Awọn orisun ogbon
 
-Orísun skill mẹ́ta ló wà papọ̀ nínú registry kan náà:
+Awọn orisun mẹta ti awọn ọgbọn wa papọ ni iforukọsilẹ kanna:
 
-1. **Àwọn skill tí a kọ́ sínú rẹ̀** (`src/lib/skills/builtins.ts`) — wọ́n wá pẹ̀lú OmniRoute. Wọ́n bo àwọn ọ̀ràn tó wọ́pọ̀:
-   - `file_read`, `file_write` — workspace àyíká ààbò fún kọ́kọ́rọ́ API kọ̀ọ̀kan lábẹ́ `<DATA_DIR>/skills/workspaces/<hashed-key>/`
-   - `http_request` — HTTP tó ń jáde nípasẹ̀ `safeOutboundFetch` pẹ̀lú `guard: "public-only"`
-   - `web_search` — olùpèsè ìṣàwárí tí a lè yí padà pẹ̀lú caching (`executeWebSearch`)
-   - `eval_code` — ṣíṣe `node` tàbí `python` tí Docker dá sí àyíká ààbò
-   - `execute_command` — àṣẹ shell tí Docker dá sí àyíká ààbò
-   - `browser` — ìpìlẹ̀ iṣẹ́ tí Playwright ń ṣe àtìlẹ́yìn fún, tí a pa nípa àìyípadà (`builtin/browser.ts`)
-2. **SkillsMP** (Ibi-ọjà OmniRoute) — a máa ń mú un wá láti `https://skillsmp.com/api/v1/skills/search`. Ó nílò `skillsmpApiKey` nínú Settings.
-3. **SkillsSH** (àkójọ àwùjọ `skills.sh`) — a máa ń mú un wá láti `https://skills.sh/api/search`. Kò nílò ìfàṣẹsí; a máa ń fa àkóónú SKILL.md láti GitHub raw.
+1. **-Itumọ ti ni ogbon** (`src/lib/skills/builtins.ts`) — ti a fi ranse pẹlu OmniRoute. Bo awọn ọran ti o wọpọ:
+   - `file_read`, `file_write` — fun-API-bọtini ibi iṣẹ apoti iyanrin labẹ `<DATA_DIR>/skills/workspaces/<hashed-key>/`
+   - `http_request` — ti njade HTTP nipasẹ `safeOutboundFetch` pẹlu `guard: "public-only"`
+   - `web_search` — olupese wiwa pluggable pẹlu caching (`executeWebSearch`)
+   - `eval_code` — Docker-sandboxed `node` tabi ipaniyan `python`
+   - `execute_command` — Docker-sandboxed ikarahun pipaṣẹ
+2. **SkillsMP** (ibi ọja OmniRoute ) — ti a mu lati `https://skillsmp.com/api/v1/skills/search`. Nbeere `skillsmpApiKey` ninu Eto.
+3. **SkillsSH** ( katalogi agbegbe `skills.sh` ) — ti a mu lati `https://skills.sh/api/search`. Ko si iwe-aṣẹ ti o nilo; akoonu SKILL.md fa lati GitHub aise.
 
-“Olùpèsè tó ń ṣiṣẹ́” kan ṣoṣo ló ń ṣàkóso àkójọ tí dashboard máa fi ohun sílẹ̀ láti inú rẹ̀ (`src/lib/skills/providerSettings.ts`). Yí i padà lábẹ́ **Settings → Memory & Skills**. Àìyípadà: `skillsmp`.
+“Olupese ti nṣiṣe lọwọ” ẹyọkan ni o nṣakoso eyiti katalogi dasibodu nfi sori ẹrọ lati (`src/lib/skills/providerSettings.ts`). Yipada si abẹ** Eto → Iranti & Awọn ogbon** . Aiyipada: `skillsmp`.
 
-### Ìdánimọ̀ Skill
+### Olorijori Idanimọ
 
-A máa ń fi `name@version` ṣe kọ́kọ́rọ́ àwọn skills nínú registry inú-memory (`src/lib/skills/registry.ts`). Version gbọ́dọ̀ jẹ́ semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` lóye `^`, `~`, `>`, `>=`, `<`, `<=`, `==`, àti àwọn ìdíwọ̀n ìbámu pípé.
+Awọn ogbon jẹ bọtini nipasẹ `name@version` ninu iforukọsilẹ-iranti (`src/lib/skills/registry.ts`). Ẹya gbọdọ jẹ semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` loye `^`, `~`, `>`, `>=`, `<`, `<=`, `==`, ati awọn ihamọ baramu gangan.
 
-### Ìpo Skill
+### Olorijori Ipo
 
-Skill kọ̀ọ̀kan ní ìpo àsìkò-ṣiṣe tó ń ṣàkóso ìgbà tí a ó fi í sínú ìbéèrè:
+Olorijori kọọkan ni ipo asiko asiko ti o ṣakoso nigbati o ba jẹ itasi:
 
-| Ìpo    | Ìhùwàsí                                                                                                    |
-| ------ | ---------------------------------------------------------------------------------------------------------- |
-| `on`   | A máa ń fi í sínú ìbéèrè ní gbogbo ìgbà gẹ́gẹ́ bí ìtumọ̀ irinṣẹ́                                               |
-| `off`  | A kì í fi í sínú ìbéèrè rárá, a kò sì lè ṣiṣẹ́ ẹ̀                                                            |
-| `auto` | A máa ń fi ìbéèrè tó ń wọlé wọ̀n ọ́; a ó fi í sínú ìbéèrè nìkan tí àmì bá jẹ́ ≥ `AUTO_MIN_SCORE` (àìyípadà 3) |
+| Ipo    | Iwa                                                                                           |
+| ------ | --------------------------------------------------------------------------------------------- |
+| `on`   | Nigbagbogbo itasi bi asọye irinṣẹ                                                             |
+| `off`  | Ko ṣe itasi, ko ṣee ṣe                                                                        |
+| `auto` | Ti gba wọle lodi si ibeere ti nwọle; itasi nikan ti Dimegilio ≥ `AUTO_MIN_SCORE` (aiyipada 3) |
 
-`auto` ni àìyípadà fún àwọn skill tí a fi sílẹ̀ láti ibi-ọjà. `enabled=true` àti `mode="off"` papọ̀ túmọ̀ sí “a ti forúkọsílẹ̀ rẹ̀ ṣùgbọ́n kò ṣiṣẹ́” — yíyí `enabled` padà nípasẹ̀ column àtijọ́ tún máa ń gbé `mode` sókè kí àwọn codepath àtijọ́ lè wà ní ìbámu (`src/app/api/skills/[id]/route.ts`).
+`auto` jẹ aiyipada fun awọn ọgbọn ti a fi sori ẹrọ ọja. `enabled=true` ati `mode="off"` papọ tumọ si “ti forukọsilẹ ṣugbọn aiṣiṣẹ” — toggling `enabled` nipasẹ ọwọn julọ tun bumps `mode` nitorina awọn ọna koodu agbalagba duro ni ibamu (`src/app/api/skills/[id]/route.ts`).
 
-### Ipò (àwọn ìṣiṣẹ́)
+### Ipo (awọn ipaniyan)
 
-A máa ń tọpa àwọn ìṣiṣẹ́ skill nínú table `skill_executions` pẹ̀lú àwọn ipò wọ̀nyí (`src/lib/skills/types.ts`):
+Awọn ipaniyan ọgbọn jẹ tọpa ninu tabili `skill_executions` pẹlu awọn ipo atẹle (`src/lib/skills/types.ts`):
 
 ```ts
 enum SkillStatus {
@@ -82,46 +81,46 @@ enum SkillStatus {
 }
 ```
 
-### Cache Registry
+### Kaṣe iforukọsilẹ
 
-`SkillRegistry` jẹ́ singleton tó ní cache TTL ìṣẹ́jú-àáyá 60 (`registry.ts:14`). `loadFromDatabase()` jẹ́ idempotent, ó sì máa ń yọ àwọn ìpè tó ń lọ lẹ́ẹ̀kan náà tí wọ́n jọra kúrò nípasẹ̀ `pendingLoad`. Gbogbo ìkọ̀wé (`register`/`unregister`/`unregisterById`) máa ń sọ cache di asán. Ṣàwárí àwọn version nípasẹ̀ `getSkillVersions(name)` àti `resolveVersion(name, constraint)`.
+`SkillRegistry` jẹ ẹyọkan pẹlu kaṣe TTL iṣẹju-aaya 60 (`registry.ts:14`). `loadFromDatabase()` jẹ agbara ati dedupes awọn ipe nigbakanna nipasẹ `pendingLoad`. Eyikeyi kikọ (`register`/`unregister`/`unregisterById`) sọ kaṣe di asan. Wa awọn ẹya nipasẹ `getSkillVersions(name)` ati `resolveVersion(name, constraint)`.
 
-### Fífi Sínú Ìbéèrè Tó Mọ Olùpèsè
+### Olupese-mọ abẹrẹ
 
-`injectSkills()` nínú `src/lib/skills/injection.ts` ni ibi ìwọlé tó ń yí àwọn skill tí a forúkọsílẹ̀ padà sí àwọn ìtumọ̀ irinṣẹ́ tó bá olùpèsè kọ̀ọ̀kan mu:
+`injectSkills()` ni `src/lib/skills/injection.ts` ni aaye titẹsi ti o yi awọn ọgbọn ti a forukọsilẹ pada si awọn asọye irinṣẹ pato ti olupese:
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-Orúkọ irinṣẹ́ náà jẹ́ ìṣàmúlò bí `name@version` kí olùdarí náà lè yan ẹ̀dà tó tọ́ nígbà tí módẹ́lì bá pè é padà.
+Orukọ ọpa ti wa ni koodu bi `name@version` nitorina olutọju le mu ẹya ti o tọ nigbati awoṣe ba pe pada.
 
-### Ìṣírò AUTO
+### AUTO Ifimaaki
 
-Nígbà tí `mode="auto"`, a máa ṣe ìṣírò olùdíje ọgbọ́n kọ̀ọ̀kan ní ìbámu pẹ̀lú àyíká ìbéèrè náà (`scoreAutoSkill()` nínú `injection.ts`):
+Nigbati `mode="auto"`, ogbon oludije kọọkan ni a gba wọle lodi si ipo ibeere (`scoreAutoSkill()` ni `injection.ts`):
 
-| Àmì                                                | Ojúàmì        |
-| -------------------------------------------------- | ------------- |
-| Orúkọ ọgbọ́n hàn gẹ́gẹ́ bí ó ṣe rí nínú àyíká         | +6            |
-| Tókìnì orúkọ kọ̀ọ̀kan bá tókìnì àyíká mu             | +2            |
-| Apá ọ̀rọ̀ àmì kọ̀ọ̀kan bá àyíká mu                     | +3            |
-| Tókìnì àpèjúwe kọ̀ọ̀kan bá àyíká mu                  | +1            |
-| Ìdí abẹ́lẹ̀ bá tókìnì orúkọ mu                       | +2 fún tókìnì |
-| Ìdí abẹ́lẹ̀ bá àmì mu                                | +2 fún tókìnì |
-| Ìtọ́kasí olùpèsè nínú àwọn àmì bá olùpèsè ìbéèrè mu | +2 / −2       |
+| Ifihan agbara                                   | Awọn ojuami |
+| ----------------------------------------------- | ----------- |
+| Orukọ ogbon yoo han ni ọrọ-ọrọ ni ọrọ-ọrọ       | +6          |
+| Àmi orúkọ kọ̀ọ̀kan bá àmì ọ̀rọ̀ kan mu              | +2          |
+| Ọ̀kọ̀ọ̀kan àfikún àkànlò bá ọ̀rọ̀ ààyè mu            | +3          |
+| Kọọkan apejuwe àmi ibaamu ti o tọ               | +1          |
+| Idi abẹlẹ baamu ami ami orukọ kan               | + 2 fun àmi |
+| Idi abẹlẹ ṣe ibaamu aami kan                    | + 2 fun àmi |
+| Itoju olupese ni awọn afi ibaamu olupese ibeere | +2 / −2     |
 
-Àwọn ọgbọ́n `AUTO_MAX_SKILLS = 5` tó ga jù lọ, tí `score >= AUTO_MIN_SCORE = 3`, ni a ó fi sínú rẹ̀. A máa yanjú ìdọ́gba nípa `installCount` (láti èyí tó ga sí èyí tó kéré), lẹ́yìn náà nípa orúkọ ní títẹ̀lé álífábẹ́ẹ̀tì (`injection.ts:225-235`).
+Awọn ọgbọn `AUTO_MAX_SKILLS = 5` ti o ga julọ pẹlu `score >= AUTO_MIN_SCORE = 3` ti wa ni itasi. Awọn asopọ ti bajẹ nipasẹ `installCount` (desc), lẹhinna orukọ alfabeti (`injection.ts:225-235`).
 
-### Dídá Ìpè Irinṣẹ́ Dúró Láàárín
+### Irinṣẹ Ipe Interception
 
-Olùdarí ìfọ̀rọ̀wérọ̀ máa ń pe `handleToolCallExecution()` nínú `src/lib/skills/interception.ts` lẹ́yìn tí olùpèsè òkè bá dá èsì ìpè-irinṣẹ́ padà:
+`handleToolCallExecution()` ni `src/lib/skills/interception.ts` jẹ ipe nipasẹ olutọju iwiregbe lẹhin ti oke ti o da esi ipe ohun elo pada:
 
-1. `extractToolCalls()` máa ń ka àwọn ìrísí pàtó sí olùpèsè (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
-2. A kọ́kọ́ yanjú àwọn orúkọ àfikún irinṣẹ́ tí a kọ́ sínú rẹ̀ (fún àpẹẹrẹ, `omniroute_web_search` → `web_search`). Àwọn olùdarí tí a kọ́ sínú rẹ̀ máa ń ṣiṣẹ́ níbẹ̀ lẹ́sẹ̀kẹsẹ̀.
-3. Ohun mìíràn yòówù máa ń gba ọ̀nà `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
-4. A máa fi àwọn àbájáde padà sínú èsì náà — àwọn ohun `tool_results`, `function_call_output`, tàbí àwọn búlọ́ọ̀kù Anthropic `tool_result` bí ó ṣe yẹ.
+1. `extractToolCalls()` ka awọn apẹrẹ ti olupese (OpenAI `tool_calls` / Awọn idahun `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
+2. Awọn inagijẹ irinṣẹ ti a ṣe sinu (fun apẹẹrẹ `omniroute_web_search` → `web_search`) jẹ ipinnu ni akọkọ. -Itumọ ti ni handlers nṣiṣẹ opopo.
+3. Ohunkohun miiran awọn ipa ọna nipasẹ `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
+4. Awọn abajade ti pin pada si idahun — `tool_results`, awọn ohun `function_call_output`, tabi awọn bulọọki Anthropic `tool_result` bi o ṣe yẹ.
 
-A lè ṣètò `customSkillExecutionEnabled` nínú àyíká ìṣiṣẹ́ sí `false` láti gba dídá ìpè àwọn irinṣẹ́ tí a kọ́ sínú rẹ̀ dúró láàárín nìkan láàyè (èyí ni àwọn ọ̀nà ìbéèrè tí ó pa àwọn olùdarí tí olumulo ṣàlàyé mọ́ ní pàtó máa ń lò).
+`customSkillExecutionEnabled` ni ipo ipaniyan le ṣee ṣeto si `false` lati gba idawọle ti a ṣe sinu nikan (ti a lo nipasẹ awọn ọna ibeere ti o mu awọn oluṣakoso asọye-olumulo kuro).
 
 ---
 
@@ -183,12 +182,6 @@ A ṣètò wọn nípasẹ̀ `process.env` nínú `src/lib/skills/builtins.ts`:
 
 ---
 
-## Olùṣiṣẹ́ Àpapọ̀ (àkọ́kọ́wò)
-
-`src/lib/skills/hybrid.ts` ń ṣàlàyé `HybridExecutor` kan tó ń pinnu láàárín ìṣiṣẹ́ `direct` (nínú ìlànà) àti `sandbox` fún ìpè kọ̀ọ̀kan, pẹ̀lú ipa ọ̀nà àtúnṣe `autoUpgrade` nígbà àṣìṣe àsìkò-parí/ìrántí. Àwọn ìmúṣẹ `directExecutor` / `sandboxRunner` tí a so mọ́ inú rẹ̀ jẹ́ àwòṣe ìgbà díẹ̀ (`executeDirect`, `executeInSandbox` ń dá àwọn ohun àfọwọ́ṣe padà) — ka módùlù yìí sí àdéhùn tí a ṣì ń kọ́. Ìṣiṣẹ́ gidi ṣì ń gba inú `skillExecutor` + `SandboxRunner` kọjá.
-
----
-
 ## Ìpamọ́
 
 Ètò ìrí-dátà wà nínú àwọn ìṣíkiri méjì:
@@ -238,7 +231,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-Okun `handlerCode` jẹ a** Ṣiṣayẹwo orukọ olutọju** — kii ṣe koodu executable. Oluṣe maapu rẹ nipasẹ `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Awọn fifi sori ẹrọ ibi ọja tọju ọrọ SKILL.md ni aaye yii bi iwe ati ipaniyan ipa-ọna nipasẹ awọn ipe irinṣẹ ti a ṣe ipilẹṣẹ. Orisun ti olumulo ti pese lainidii ko jẹ eval'd.
+Okun `handlerCode` jẹ a** Ṣiṣayẹwo orukọ olutọju** — kii ṣe koodu executable. Oluṣe maapu rẹ nipasẹ `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`). Awọn fifi sori ẹrọ ibi ọja tọju ọrọ `SKILL.md` ni aaye yii dipo: nigbati awoṣe ba pe iru ohun elo kan, OmniRoute da ọrọ yẹn pada bi abajade irinṣẹ, to awọn ohun kikọ 32,000 ati pẹlu akiyesi nigbati o ti ge. Orisun ti olumulo ti o pese lainidii ko jẹ eval'd, ko si si koodu lati ibi ọja kan ti a ṣe.
 
 ---
 
@@ -257,21 +250,15 @@ Wo [MCP-SERVER.md](./MCP-SERVER.md) fún ìṣètò ìgbékalẹ̀ àti àwọn 
 
 ---
 
-## Ìsopọ̀ A2A
+## Ṣafikun Imọ-itumọ Tuntun kan
 
-`src/lib/skills/a2a.ts` ń ṣe àgbéjáde olùṣàpèjúwe ọgbọ́n A2A `memory_aware_routing` àti olùrànlọ́wọ́ `registerA2ASkill(registry)`. Àwọn ọgbọ́n A2A àdáni wà nínú `src/lib/a2a/skills/`, a sì ń darí wọn nípasẹ̀ `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`). Wo [A2A-SERVER.md](./A2A-SERVER.md) fún gbogbo ìgbésí-ayé iṣẹ́ náà.
-
----
-
-## Ṣíṣe Àfikún Ọgbọ́n Tí A Kọ́ Sínú Ètò Tuntun
-
-1. **Ṣàlàyé olùmúlò náà** nínú `src/lib/skills/builtins.ts` (tàbí fáìlì ẹlẹgbẹ́ kan lábẹ́ `src/lib/skills/builtin/`). Ìbuwọ́lù: `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **Ṣé ipa-ọ̀nà kóòdù inú àyíká ààbò ni?** Pe `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Lo `normalizeImage()` lòdì sí àtòjọ ìyọ̀ǹda.
-3. **Ṣé ipa-ọ̀nà ètò fáìlì ni?** Máa fi ránṣẹ́ nípasẹ̀ `resolveWorkspacePath(input, context)` ní gbogbo ìgbà kí o tó fọwọ́ kan díìsìkì.
-4. **Ṣé ìpè nẹ́tíwọ́ọ̀kì ni?** Lo `safeOutboundFetch` pẹ̀lú `guard: "public-only"`; sọ àwọn àkọlé di mímọ́ nípasẹ̀ `sanitizeHeaders()`.
-5. **Forúkọsílẹ̀** nípa fífi àkọsílẹ̀ náà kún `builtinSkills` (tàbí nípa pípe irú `registerBrowserSkill(executor)` nígbà ìbẹ̀rẹ̀).
-6. **So àwọn orúkọ-àfirọ́ irinṣẹ́ tí a kọ́ sínú ètò pọ̀** (àṣàyàn) nínú `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) bí àwòṣe orísun-òkè bá ṣe ń gbé orúkọ mìíràn jáde.
-7. **Àwọn ìdánwò** nínú `src/lib/skills/__tests__/` (Vitest).
+1. **Setumo awọn olutọju** ninu `src/lib/skills/builtins.ts`. Ibuwọlu: `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **Ona koodu Sandboxed?** Pe `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Lo `normalizeImage()` lodi si akojọ iyọọda.
+3. **Ona ọna faili?** Nigbagbogbo kọja `resolveWorkspacePath(input, context)` ṣaaju ki o to fọwọkan disk.
+4. **Ipe nẹtiwọki?** Lo `safeOutboundFetch` pẹlu `guard: "public-only"`; sọ awọn akọle di mimọ nipasẹ `sanitizeHeaders()`.
+5. **Forukọsilẹ** nipa fifi titẹ sii si `builtinSkills`.
+6. **Waya-itumọ ti ni ọpa inagijẹ** (iyan) ni `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) ti awoṣe oke ba njade orukọ ti o yatọ.
+7. **Idanwo** ninu `src/lib/skills/__tests__/` (Vitest).
 
 ---
 
@@ -297,93 +284,89 @@ Wo [MCP-SERVER.md](./MCP-SERVER.md) fún ìṣètò ìgbékalẹ̀ àti àwọn 
 
 ---
 
-## Ìgbésí-ayé Ìmúṣẹ (v3.8.16+)
+## Igbesi aye ipaniyan (v3.8.16 +)
 
-`SkillExecutor` (`src/lib/skills/executor.ts`) jẹ́ **singleton** tí ń ṣàkóso gbogbo ìpè ọgbọ́n. Òye ìgbésí-ayé rẹ̀ ṣe pàtàkì fún ṣíṣe àwárí àti àtúnṣe àwọn ìṣòro àsìkò-parí, àtúndánwò, àti ipò ìmúṣẹ.
+`SkillExecutor` (`src/lib/skills/executor.ts`) jẹ a** ẹyọkan** ti o seto gbogbo olorijori epe. Lílóye ìgbé ayé rẹ̀ ṣe pàtàkì fún ṣíṣe àsìkò ìṣàtúnṣe, àwọn ìgbìyànjú, àti ipò ìpànìyàn.
 
-### Ìgbésí-ayé Onípele 5
+### Igbesi aye 5-Ipele
 
 ```
-   execute() ni a pè
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← ó wà ní ìlà, kò tíì bẹ̀rẹ̀ (a ṣẹ̀dá ìlà DB)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ bẹ̀rẹ̀ handler
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← a pe handler pẹ̀lú ààlà àsìkò
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (kò sí ipa-ọ̀nà mìíràn — parent ló dá a dúró)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   A ṣe ìmúdójúìwọ̀n ìlà DB pẹ̀lú ipò, àbájáde, durationMs
+   DB row updated with status, output, durationMs
 ```
 
-### Ìṣètò Àìyípadà
+### Aiyipada iṣeto ni
 
-| Ètò          | Àìyípadà      | A lè ṣètò rẹ̀ nípasẹ̀                  |
-| ------------ | ------------- | ------------------------------------ |
-| `timeout`    | `30000` (30s) | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`           | `skillExecutor.setMaxRetries(count)` |
+| Eto       | Aiyipada      | Configurable nipasẹ            |
+| --------- | ------------- | ------------------------------ |
+| `timeout` | `30000` (30s) | `skillExecutor.setTimeout(ms)` |
 
-> **Pàtàkì**: Executor jẹ́ singleton — pípè `setTimeout()` kan gbogbo àwọn ìpè tó bá tẹ̀lé jákèjádò. Àwọn ààlà àsìkò fún ọgbọ́n kọ̀ọ̀kan kò ní àtìlẹ́yìn lọ́wọ́lọ́wọ́; tí o bá nílò ààlà àsìkò ọ̀tọ̀ọ̀tọ̀ fún ọgbọ́n kọ̀ọ̀kan, fi àwọn process ọ̀tọ̀ọ̀tọ̀ ránṣẹ́ tàbí fork executor náà.
+> **Pataki** : Oluṣẹṣẹ jẹ singleton — pipe `setTimeout()` ni ipa lori gbogbo awọn ẹbẹ ti o tẹle ni agbaye. Awọn akoko ipari-olorijori ko ni atilẹyin lọwọlọwọ; ti o ba nilo awọn akoko oriṣiriṣi oriṣiriṣi fun ọgbọn, fi awọn ilana lọtọ tabi orita alaṣẹ.
 
-### Àwọn Iye Ipò
+### Awọn iye ipo
 
-Láti `src/lib/skills/types.ts`:
+Lati `src/lib/skills/types.ts`:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // Ó wà ní ìlà, kò tíì bẹ̀rẹ̀
-  RUNNING = "running", // A pe handler
-  SUCCESS = "success", // Handler dá àbájáde tó bófin mu padà
-  ERROR = "error", // Handler ju exception kan jáde
-  TIMEOUT = "timeout", // Ó kọjá ààlà àsìkò executor
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **Àkíyèsí**: Ipò `TIMEOUT` wà nínú enum ṣùgbọ́n ìmúṣẹ executor lọ́wọ́lọ́wọ́ **kò kọ ọ́ sínú DB ní tòótọ́** — àwọn àsìkò-parí máa ń hàn bí `ERROR` pẹ̀lú ìfiránṣẹ́ `"Skill execution timed out"`. A fi enum ipò náà pamọ́ fún lílò lọ́jọ́ iwájú.
+> **Akiyesi** : Ipo `TIMEOUT` jẹ asọye ninu enum ṣugbọn o jẹ** ko kosi kọ si DB** nipasẹ imuse imuse lọwọlọwọ — dada akoko bi `ERROR` pẹlu ifiranṣẹ `"Skill execution timed out"`. Nọmba ipo ti wa ni ipamọ fun lilo ọjọ iwaju.
 
-### Ṣíṣe Àyẹ̀wò Àwọn Ìmúṣẹ
+### Ṣiṣayẹwo Awọn ipaniyan
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// Gba ìmúṣẹ kan pàtó nípasẹ̀ ID
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
   console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// Ṣe àkójọ àwọn ìmúṣẹ àìpẹ́ fún kọ́kọ́rọ́ API kan
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// Ka àpapọ̀ àwọn ìmúṣẹ
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### Ìhùwàsí Àtúndánwò
+### Tun Iwa gbiyanju
 
-Ètò `maxRetries` wà ní ìpamọ́ ṣùgbọ́n ọ̀nà `execute()` ti executor **kò lò ó lọ́wọ́lọ́wọ́** — ó ṣe ìgbìyànjú ẹyọ kan ṣoṣo. Iye `maxRetries` wà ní gbangba fún ìmúṣẹ ọjọ́ iwájú àti fún àwọn hooks tí wọ́n fẹ́ kà á.
+Oluṣẹṣẹ ko tun gbiyanju. Ọna `execute()` rẹ ṣe igbiyanju kan. `maxRetries` tun jẹ aaye ti atunto ọgbọn (`SkillConfigSchema` ni `src/lib/skills/schemas.ts`, aiyipada `3`), ṣugbọn oluṣe ko ka.
 
-Ní báyìí, a gbọ́dọ̀ ṣe ìmúṣẹ àwọn àtúndánwò nínú handler ọgbọ́n fúnra rẹ̀. Àwọn ọgbọ́n tí a kọ́ sínú ètò
-ni a forúkọsílẹ̀ pẹ̀lú executor (fún àpẹẹrẹ `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` nínú `src/lib/skills/builtin/`); èyíkéyìí handler
-tí o bá forúkọsílẹ̀ lè fi loop àtúndánwò tirẹ̀ yí ara rẹ̀ ká:
+Ni bayi, awọn igbiyanju gbọdọ wa ni imuse inu oluṣakoso ọgbọn funrararẹ. Awọn ọgbọn ti a ṣe sinu ti forukọsilẹ lodi si alaṣẹ (fun apẹẹrẹ `registerBuiltinSkills(executor)`); Eyikeyi olutọju ti o forukọsilẹ le fi ipari si loop ti ara rẹ:
 
 ```ts
-// nínú handler ọgbọ́n kan
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -439,38 +422,23 @@ yìí; kò sí ààlà float irú `0.6`, bẹ́ẹ̀ ni kò sí ìṣírò `regi
 
 ---
 
-## Àkójọ Àwọn Ọgbọ́n Tí a Kọ́ Sínú Rẹ̀
+## -Itumọ ti ni ogbon Catalog
 
-OmniRoute ní àkójọpọ̀ àwọn ọgbọ́n tí a ti fara balẹ̀ yàn, tí a kọ́ sínú `src/lib/skills/builtin/`. Àwọn tí a sábà máa ń lò jù lọ ni:
+awọn ọkọ oju-omi OmniRoute pẹlu eto ti a ti sọtọ ti awọn ọgbọn ti a ṣe sinu (`src/lib/skills/builtins.ts`). Awọn ti o wọpọ julọ:
 
-### Ọgbọ́n Ṣíṣe Browser Láìfọwọ́ṣe
+### Miiran-Itumọ ti ni Isori
 
-Ọgbọ́n browser (`src/lib/skills/builtin/browser.ts`) ń pèsè ṣíṣe browser aláìní ojú-iṣẹ́ láìfọwọ́ṣe nípasẹ̀ Playwright/Puppeteer. **A ti mú un ṣiṣẹ́, ṣùgbọ́n kò sí nínú àkójọ àwọn ọgbọ́n àtìlẹ́yìn** — láti lò ó, fi plugin amúgbòòrò browser náà sí ẹ̀rọ lọ́tọ̀.
+| Ẹka       | Awọn ogbon                                     | Ipo    |
+| --------- | ---------------------------------------------- | ------ |
+| Faili I/O | `file_read`, `file_write`                      | AUTO   |
+| HTTP      | `http_request`                                 | AUTO   |
+| Wa        | `web_search`                                   | AUTO   |
+| Code Exec | `eval_code` (apoti iyanrin JavaScript/Python)  | HYBRID |
+| Eto       | `execute_command` (ipaniyan CLI apoti iyanrin) | MANUAL |
 
-```ts
-// Mú un ṣiṣẹ́ nínú àtòpọ̀ rẹ
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // Ní gbogbo ìgbà, béèrè fún ìpè pàtó
-  allowedSkills: ["browser"],
-  timeout: 60000, // 60s fún kíkó àwọn ojúewé wọlé
-  maxRetries: 1,
-};
-```
+### Fifi kan Aṣa Olorijori
 
-### Àwọn Ẹ̀ka Mìíràn Tí a Kọ́ Sínú Rẹ̀
-
-| Ẹ̀ka           | Àwọn ọgbọ́n                                         | Mode   |
-| ------------- | -------------------------------------------------- | ------ |
-| Ìṣàkóso Fáìlì | `file_read`, `file_write`                          | AUTO   |
-| HTTP          | `http_request`                                     | AUTO   |
-| Ìṣàwárí       | `web_search`                                       | AUTO   |
-| Ṣíṣe Kóòdù    | `eval_code` (JavaScript/Python tó wà nínú sandbox) | HYBRID |
-| Sístẹ́mù       | `execute_command` (ṣíṣe CLI nínú sandbox)          | MANUAL |
-
-### Fífi Ọgbọ́n Àdáni Kún Un
-
-Wo [SDK Plugin & Ìṣọ̀kan Àwọn Ọgbọ́n](./PLUGIN_SDK.md) fún ọ̀nà láti fi ọgbọ́n àdáni kún un nípasẹ̀ ètò plugin.
+Wo [Plugin SDK & Integration Skills](./PLUGIN_SDK.md) fun bi o ṣe le ṣafikun ọgbọn aṣa nipasẹ eto itanna.
 
 ---
 

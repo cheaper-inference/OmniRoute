@@ -16,11 +16,11 @@ OmniRoute สามารถเปิดเผยเซิร์ฟเวอร�
 
 ## ภาพรวมแบ็กเอนด์
 
-| แบ็กเอนด์                   | ความคงอยู่                                      | ค่าใช้จ่าย                  | การตั้งค่า                                               |
-| --------------------------- | ----------------------------------------------- | --------------------------- | -------------------------------------------------------- |
-| **Cloudflare Quick Tunnel** | ชั่วคราว (URL เปลี่ยนทุกครั้งที่เริ่มใหม่)      | ฟรี                         | ไม่ต้องตั้งค่า — ติดตั้ง `cloudflared` โดยอัตโนมัติ      |
-| **ngrok**                   | คงที่เมื่อกำหนดแผนแบบชำระเงินหรือโดเมนแบบตายตัว | ระดับฟรี + ชำระเงิน         | ต้องมีบัญชี ngrok + authtoken                            |
-| **Tailscale Funnel**        | คงที่ต่อโหนดภายใน tailnet ของคุณ                | ฟรีสำหรับการใช้งานส่วนบุคคล | ต้องติดตั้งและเข้าสู่ระบบ Tailscale + ตั้งค่า Funnel ACL |
+| แบ็กเอนด์                     | ความคงอยู่                                 | ค่าใช้จ่าย                | การตั้งค่า                                        |
+| --------------------------- | ---------------------------------------- | ---------------------- | ---------------------------------------------- |
+| **Cloudflare Quick Tunnel** | ชั่วคราว (URL เปลี่ยนทุกครั้งที่เริ่มใหม่)           | ฟรี                     | ไม่ต้องตั้งค่า — ติดตั้ง `cloudflared` โดยอัตโนมัติ       |
+| **ngrok**                   | คงที่เมื่อกำหนดแผนแบบชำระเงินหรือโดเมนแบบตายตัว | ระดับฟรี + ชำระเงิน       | ต้องมีบัญชี ngrok + authtoken                      |
+| **Tailscale Funnel**        | คงที่ต่อโหนดภายใน tailnet ของคุณ             | ฟรีสำหรับการใช้งานส่วนบุคคล | ต้องติดตั้งและเข้าสู่ระบบ Tailscale + ตั้งค่า Funnel ACL |
 
 การนำไปใช้งานอยู่ใน `src/lib/cloudflaredTunnel.ts`,
 `src/lib/ngrokTunnel.ts` และ `src/lib/tailscaleTunnel.ts` ทั้งสามรายการส่งคืน
@@ -115,58 +115,55 @@ curl -X POST http://localhost:20128/api/tunnels/cloudflared \
 
 ### ตัวแปรสภาพแวดล้อมที่เลือกใช้ได้
 
-| ตัวแปร                                               | วัตถุประสงค์                                                                                                                                                            |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CLOUDFLARED_BIN`                                    | แทนที่พาธของไบนารี หากตั้งค่าไว้และใช้งานได้ OmniRoute จะใช้ไบนารีดังกล่าวแทนการดาวน์โหลด                                                                               |
-| `CLOUDFLARED_PROTOCOL` / `TUNNEL_TRANSPORT_PROTOCOL` | โปรโตคอลการรับส่งข้อมูล (ค่าเริ่มต้นคือ `http2`; รองรับ `quic` และ `auto` ด้วย)                                                                                         |
+| ตัวแปร                                                | วัตถุประสงค์                                                                                                                                           |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLOUDFLARED_BIN`                                    | แทนที่พาธของไบนารี หากตั้งค่าไว้และใช้งานได้ OmniRoute จะใช้ไบนารีดังกล่าวแทนการดาวน์โหลด                                                                         |
+| `CLOUDFLARED_PROTOCOL` / `TUNNEL_TRANSPORT_PROTOCOL` | โปรโตคอลการรับส่งข้อมูล (ค่าเริ่มต้นคือ `http2`; รองรับ `quic` และ `auto` ด้วย)                                                                                |
 | `CLOUDFLARED_CONFIG`                                 | พาธไปยัง `config.yml` ของ cloudflared ที่จัดการภายในเครื่อง เมื่อตั้งค่าแล้ว OmniRoute จะเรียกใช้ทันเนลแบบ **มีชื่อ/ถาวร** (`tunnel --config <path> run`) แทนทันเนลด่วน |
-| `CLOUDFLARED_HOSTNAME`                               | แทนที่ชื่อโฮสต์สาธารณะที่รายงานโดยทันเนลแบบมีชื่อ (เช่น `ai.example.com`) หากไม่ได้ตั้งค่า ระบบจะอ่านจากชื่อโฮสต์ `ingress` รายการแรกในไฟล์กำหนดค่า                     |
+| `CLOUDFLARED_HOSTNAME`                               | แทนที่ชื่อโฮสต์สาธารณะที่รายงานโดยทันเนลแบบมีชื่อ (เช่น `ai.example.com`) หากไม่ได้ตั้งค่า ระบบจะอ่านจากชื่อโฮสต์ `ingress` รายการแรกในไฟล์กำหนดค่า                        |
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` ใช้ **SDK `@ngrok/ngrok`** (ทำงานภายในโปรเซสโดยไม่เรียกใช้โปรเซสย่อยของ CLI) โมดูลเนทีฟจะถูกนำเข้าแบบ Lazy เมื่อเริ่มต้นใช้งานครั้งแรก เพื่อไม่ให้แพลตฟอร์มที่ไม่มีไบนารีที่คอมไพล์ไว้ล่วงหน้าทำให้แอปใช้งานไม่ได้ตั้งแต่ตอนบูต
+`src/lib/ngrokTunnel.ts` ใช้**`@ngrok/ngrok` SDK** (อยู่ระหว่างดำเนินการ ไม่มีกระบวนการย่อย CLI ) โมดูลเนทิฟจะถูกนำเข้าอย่างเกียจคร้านในการเริ่มต้นครั้งแรก ดังนั้นแพลตฟอร์มที่ไม่มีไบนารีที่สร้างไว้ล่วงหน้าจะไม่ทำให้แอปเสียหายเมื่อบูต
 
 ### ข้อกำหนดเบื้องต้น
 
-1. สมัครใช้งานที่ <https://ngrok.com>
-2. คัดลอก authtoken จากแดชบอร์ด ngrok
-3. ระบุโทเค็นผ่านวิธีใดวิธีหนึ่งต่อไปนี้:
+1. สมัครได้ที่ <https://ngrok.com>.
+2. คัดลอกโทเค็นการรับรองความถูกต้องของคุณจากแดชบอร์ด ngrok
+3. ระบุผ่านทาง:
    - `.env`: `NGROK_AUTHTOKEN=<token>` หรือ
-   - แดชบอร์ด: **Settings → Tunnels → ngrok** หรือ
-   - เนื้อหา REST (ใช้ครั้งเดียว): `{"action":"enable","authToken":"<token>"}`
+   - แดชบอร์ด:** การตั้งค่า อุโมงค์ → → ngrok** , หรือ
+   - REST body (one-shot): `{"action":"enable","authToken":"<token>"}` ยอมรับจากเครื่องนี้หรือเครือข่ายท้องถิ่นเท่านั้น (loopback หรือ private LAN ไม่เคยผ่านพร็อกซีย้อนกลับ) แดชบอร์ดระยะไกลเปิดใช้งานช่องสัญญาณด้วย `NGROK_AUTHTOKEN` ของเซิร์ฟเวอร์
 
-หากไม่ได้กำหนดค่าด้วยวิธีใดเลย สถานะจะส่งคืน `phase: "needs_auth"`
+หากไม่ได้กำหนดค่าทั้งคู่ สถานะจะส่งคืน `phase: "needs_auth"`
 
-### เปิดใช้งาน / ปิดใช้งานผ่าน REST
+### เปิด / ปิดผ่าน REST
 
 ```bash
-# เปิดใช้งาน (ใช้ NGROK_AUTHTOKEN จาก env)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# เปิดใช้งานโดยระบุโทเค็นโดยตรง
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# สถานะ
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# ปิดใช้งาน
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-การตอบกลับจะมี `publicUrl` ที่ได้รับการกำหนด (เช่น
-`https://abcd-1234.ngrok-free.app`) โดเมนที่กำหนดเอง ภูมิภาค และกฎนโยบาย
-ต้องได้รับการกำหนดค่าในแดชบอร์ด ngrok โดย OmniRoute มีหน้าที่เพียงส่งต่อ
-URL เป้าหมายภายในเครื่องไปยัง SDK เท่านั้น
+การตอบกลับจะรวมถึง `publicUrl` ที่ได้รับมอบหมายด้วย (เช่น `https://abcd-1234.ngrok-free.app`) โดเมน ภูมิภาค และกฎนโยบายที่กำหนดเองต้องได้รับการกำหนดค่าในแดชบอร์ด ngrok — OmniRoute เองจะส่งต่อเฉพาะเป้าหมายโลคัล URL ไปยัง SDK เท่านั้น
 
 ## 3. Tailscale Funnel
 
@@ -195,15 +192,15 @@ endpoint แบบ POST รองรับฟิลด์ `sudoPassword` ที�
 Tailscale มีส่วนติดต่อที่ครอบคลุมกว่าแบ็กเอนด์อื่น เนื่องจากการติดตั้ง
 การเข้าสู่ระบบ ดีมอน และทันเนลเป็นองค์ประกอบที่แยกจากกัน
 
-| Endpoint                              | เมธอด  | วัตถุประสงค์                                                                         |
-| ------------------------------------- | ------ | ------------------------------------------------------------------------------------ |
-| `/api/tunnels/tailscale`              | `GET`  | สถานะทันเนลแบบรวม (`phase`, `tunnelUrl`, `apiUrl` ฯลฯ)                               |
+| Endpoint                              | เมธอด  | วัตถุประสงค์                                                         |
+| ------------------------------------- | ------ | ----------------------------------------------------------------- |
+| `/api/tunnels/tailscale`              | `GET`  | สถานะทันเนลแบบรวม (`phase`, `tunnelUrl`, `apiUrl` ฯลฯ)             |
 | `/api/tunnels/tailscale/check`        | `GET`  | ตรวจสอบระดับล่าง: ติดตั้งแล้วหรือยัง? เข้าสู่ระบบแล้วหรือยัง? ดีมอนทำงานอยู่หรือไม่? |
-| `/api/tunnels/tailscale/install`      | `POST` | ติดตั้ง Tailscale (เหตุการณ์ความคืบหน้าที่สตรีมผ่าน SSE) — Linux/macOS               |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | เริ่มต้น `tailscaled` บน Linux/macOS                                                 |
-| `/api/tunnels/tailscale/login`        | `POST` | เริ่มขั้นตอนการเข้าสู่ระบบ โดยส่งคืน `authUrl` เพื่อเปิดในเบราว์เซอร์                |
-| `/api/tunnels/tailscale/enable`       | `POST` | เริ่ม Funnel สำหรับพอร์ต API                                                         |
-| `/api/tunnels/tailscale/disable`      | `POST` | หยุด Funnel                                                                          |
+| `/api/tunnels/tailscale/install`      | `POST` | ติดตั้ง Tailscale (เหตุการณ์ความคืบหน้าที่สตรีมผ่าน SSE) — Linux/macOS       |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | เริ่มต้น `tailscaled` บน Linux/macOS                                 |
+| `/api/tunnels/tailscale/login`        | `POST` | เริ่มขั้นตอนการเข้าสู่ระบบ โดยส่งคืน `authUrl` เพื่อเปิดในเบราว์เซอร์           |
+| `/api/tunnels/tailscale/enable`       | `POST` | เริ่ม Funnel สำหรับพอร์ต API                                          |
+| `/api/tunnels/tailscale/disable`      | `POST` | หยุด Funnel                                                        |
 
 endpoint ทั้งหมดของ Tailscale ต้องใช้การยืนยันตัวตนสำหรับการจัดการ (ดู `routeUtils.ts ::
 requireTailscaleAuth`)
@@ -222,27 +219,29 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
 
 ### ตัวแปร env ที่ไม่บังคับ
 
-| ตัวแปร          | วัตถุประสงค์                |
-| --------------- | --------------------------- |
+| ตัวแปร           | วัตถุประสงค์                |
+| --------------- | ------------------------ |
 | `TAILSCALE_BIN` | แทนที่พาธไบนารี `tailscale` |
 
-## สรุป Endpoint
+## สรุปจุดสิ้นสุด
 
-| Endpoint                              | เมธอด  | Body                                | การยืนยันตัวตน |
-| ------------------------------------- | ------ | ----------------------------------- | -------------- |
-| `/api/tunnels/cloudflared`            | `GET`  | —                                   | management     |
-| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | management     |
-| `/api/tunnels/ngrok`                  | `GET`  | —                                   | management     |
-| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | management     |
-| `/api/tunnels/tailscale`              | `GET`  | —                                   | management     |
-| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | management     |
-| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | management     |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | management     |
-| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | management     |
-| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | management     |
-| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | management     |
+| จุดสิ้นสุด                                | วิธี     | ร่างกาย                              | การรับรองความถูกต้อง |
+| ------------------------------------- | ------ | ----------------------------------- | ----------------- |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | การจัดการ          |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | การจัดการ          |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | การจัดการ          |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | การจัดการ          |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | การจัดการ          |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | การจัดการ          |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | การจัดการ          |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | การจัดการ          |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | การจัดการ          |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | การจัดการ          |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | การจัดการ          |
 
-ไม่มี Endpoint กลาง `/api/settings/tunnels` — Backend แต่ละรายการทำงานแยกจากกัน
+ไม่มีจุดสิ้นสุด `/api/settings/tunnels` ส่วนกลาง — แต่ละแบ็กเอนด์มีความเป็นอิสระ
+
+ngrok `POST` ยอมรับ `authToken` ในร่างกายเฉพาะจากลูปแบ็คหรือส่วนตัว LAN; ผู้โทรระยะไกลได้รับ `403` และเปิดใช้งานช่องสัญญาณด้วย `NGROK_AUTHTOKEN` ของเซิร์ฟเวอร์
 
 ## ข้อควรพิจารณาเกี่ยวกับ Callback ของ OAuth
 
@@ -282,34 +281,27 @@ Backend มากกว่าหนึ่งรายการพร้อมก
 
 ## การแก้ไขปัญหา
 
-### "ไม่พบ Binary ของ cloudflared"
+### "ไม่พบไบนารี cloudflared"
 
-OmniRoute จะพยายามติดตั้งโดยอัตโนมัติเมื่อใช้งานครั้งแรก หากการติดตั้งถูกบล็อก
-(เครือข่ายถูกจำกัดหรือไม่สามารถเข้าถึง GitHub ได้) ให้ดาวน์โหลด `cloudflared` ด้วยตนเองจาก
+OmniRoute พยายามติดตั้งอัตโนมัติในการใช้งานครั้งแรก หากการติดตั้งถูกบล็อก (เครือข่ายแบบจำกัด ไม่มีการเข้าถึง GitHub ) ให้ดาวน์โหลด `cloudflared` ด้วยตนเอง
 <https://github.com/cloudflare/cloudflared/releases> และตั้งค่า
-`CLOUDFLARED_BIN=/path/to/cloudflared`
+`CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### "ngrok: ต้องระบุ authtoken"
+### "ngrok: ต้องมีการตรวจสอบสิทธิ์"
 
-`phase: "needs_auth"` หมายความว่าไม่พบ authtoken ให้ตั้งค่า `NGROK_AUTHTOKEN` ใน
-`.env` กำหนดค่าผ่านแดชบอร์ด หรือส่ง `authToken` ใน Body ของ POST สำหรับเปิดใช้งาน
+`phase: "needs_auth"` หมายความว่าไม่พบ authtoken ตั้ง `NGROK_AUTHTOKEN` ใน `.env` กำหนดค่าผ่านแดชบอร์ด หรือจากเครื่องนี้หรือเครือข่ายท้องถิ่น ให้ส่ง `authToken` ในเนื้อหาที่เปิดใช้งาน POST
 
-### "tailscale: ไม่ได้เปิดใช้งาน funnel"
+### "tailscale: ไม่ได้เปิดใช้งานช่องทาง"
 
-เมื่อ Response สำหรับเปิดใช้งานมี `funnelNotEnabled: true` แสดงว่า Funnel ถูกปิดใช้งาน
-สำหรับ Tailnet ของคุณ ให้เปิด `enableUrl` ที่ส่งกลับมา (หรือหน้าฟีเจอร์ในคอนโซลผู้ดูแลระบบ)
-แล้วเปิด Funnel
+เมื่อการตอบสนองการเปิดใช้งานรวม `funnelNotEnabled: true` Funnel จะถูกปิดใช้งานสำหรับ tailnet ของคุณ เปิด `enableUrl` ที่ส่งคืน (หรือหน้าคุณลักษณะคอนโซลผู้ดูแลระบบ) และสลับช่องทาง
 
-### การเปลี่ยน URL ของ Tunnel ทำให้ OAuth ใช้งานไม่ได้
+### การเปลี่ยนแปลงของอุโมงค์ URL ทำลาย OAuth
 
-ใช้ ngrok พร้อมโดเมนที่จองไว้ หรือ Tailscale Funnel (ทั้งสองแบบมี URL คงที่ต่อโหนด)
-Cloudflare Quick Tunnel เป็นแบบชั่วคราวโดยการออกแบบ และไม่แนะนำให้ใช้กับ
-Callback ของ OAuth ที่ใช้งานระยะยาว
+ใช้ ngrok กับโดเมนที่สงวนไว้หรือ Tailscale Funnel (ทั้งแบบเสถียรต่อโหนด) Cloudflare Quick Tunnels เป็นเพียงการออกแบบชั่วคราว และไม่แนะนำสำหรับการเรียกกลับ OAuth ที่มีอายุการใช้งานยาวนาน
 
-### Permission denied บน Linux/macOS สำหรับ Tailscale
+### การอนุญาตถูกปฏิเสธใน Linux/macOS สำหรับ Tailscale
 
-`tailscaled` จำเป็นต้องใช้สิทธิ์ Root ให้ระบุ `sudoPassword` แก่ Endpoint POST ที่เกี่ยวข้อง
-หรือรัน Daemon ด้วยตนเอง (`sudo systemctl start tailscaled`)
+`tailscaled` ต้องการรูท จัดเตรียม `sudoPassword` ให้กับจุดสิ้นสุด POST ที่เกี่ยวข้อง หรือรัน daemon ด้วยตัวเอง (`sudo systemctl start tailscaled`)
 
 ## ดูเพิ่มเติม
 

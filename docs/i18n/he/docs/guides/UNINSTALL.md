@@ -8,121 +8,120 @@
 
 מדריך זה מסביר כיצד להסיר את OmniRoute מהמערכת שלך באופן נקי.
 
-## החזרת תצורת הלקוח
+## החזר את תצורת הלקוח
 
-מסיר ההתקנה עוצר את תהליך OmniRoute המנוהל על ידי PM2, אם הוא קיים, ומשאיר את תצורת
-הלקוח במקומה. לקוחות שעדיין מצביעים אל OmniRoute מאבדים את החיבור ברגע שהוא נעצר.
-הסרה מלאה מוחקת גם את ספריית הנתונים, `~/.omniroute` כברירת מחדל, יחד עם גיבויי תצורת
-הלקוח שלה.
+מסיר ההתקנה עוצר את תהליך OmniRoute המנוהל על ידי PM2, אם קיים, ומשאיר את תצורת הלקוח במקומה. לקוחות שעדיין מצביעים על OmniRoute מאבדים את החיבור שלהם ברגע שהוא מפסיק. הסרה מלאה מוחקת את ספריית הנתונים OmniRoute משתמשת בו (ראה [ספריות נתונים](#data-directories) ). תחילה הוא מעתיק את גיבויי תצורת הלקוח מ- `<DATA_DIR>/backups/<tool>/` לתיקיה שלידו, כגון `~/.omniroute-client-backups-<timestamp>`, ומדפיס את הנתיב הזה. זה לא משחזר אותם. העותק יכול להכיל מפתחות ואסימונים API ורק המשתמש שלך יכול לקרוא אותו; למחוק אותו ברגע שאתה כבר לא צריך את זה.
 
-### 1. השתמשו בלוח המחוונים כאשר OmniRoute פועל
+### 1. השתמש ב- CLI, אפילו עם OmniRoute עצירה
 
-פתחו את **CLI Code** (`/dashboard/cli-code`) בלוח המחוונים ואתרו את הכרטיס **Claude Code**.
-**Apply** כותב לקובץ ההגדרות של Claude Code במארח של OmniRoute, `~/.claude/settings.json`
-כברירת מחדל. אם יש לכם גיבוי מלפני החלת הגדרות OmniRoute, פתחו את **Backups**
-ושחזרו אותו. אחרת, בחרו באפשרות **Reset** כדי להסיר את הגדרות השער מתוך `env`.
-האפשרויות Apply ו-Reset מגבות תחילה את הקובץ הקיים. הגיבויים נשמרים תחת
-`<DATA_DIR>/backups`.
+עבור Claude Code ו- Codex, הפעל את הפקודה במחשב שבו הלקוח פועל:
 
-אם `CLI_ALLOW_CONFIG_WRITES=false` או שלוח המחוונים אינו זמין, החזירו את הקובץ באופן ידני.
-אם OmniRoute פועל ב-Docker והלקוח פועל במארח, החזירו את תצורת המארח.
-לקבצים שבספריית בית של קונטיינר שאינה ממופה אין השפעה על הלקוח במארח.
+```bash
+omniroute config disconnect claude
+omniroute config disconnect codex
+```
 
-### 2. החזירו את השינויים הנותרים באופן ידני
+הפקודה לא צריכה את השער. זה עורך את קובץ התצורה של הלקוח ושומר כל הגדרה אחרת כפי שהיא:
 
-עבור Claude Code, בדקו את `~/.claude/settings.json`, את `settings.json` בתוך
-`CLAUDE_CONFIG_DIR` אם הוא מוגדר, ואת `.claude/settings.json` של הפרויקט. האפשרות Reset
-מסירה את המפתחות הבאים מתוך `env`. הסירו את הערכים שהוספתם עבור OmniRoute או שחזרו את
-הערכים הקודמים שלכם.
+- קוד Claude : מפתחות `env` הרשומים בשלב 3 חוזרים לערכים שהיו להם בגיבוי החדש ביותר שנלקח לפני החלת OmniRoute. מפתחות שאין לגיבוי מוסרים.
+- Codex: `model_provider`, `model` ו- `model_context_window` חוזרים באותה הדרך, ו- `[model_providers.omniroute]` מוסר. אם OmniRoute כתב `OPENAI_API_KEY` לתוך `~/.codex/auth.json`, המפתח יוסר. אסימוני כניסה של ChatGPT נשארים.
 
-- `"ANTHROPIC_BASE_URL"`, `"ANTHROPIC_AUTH_TOKEN"` ו-`"ANTHROPIC_API_KEY"`
-- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"` ו-
-  `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
+לפני הכתיבה, הפקודה מגבה את הקובץ ל- `<DATA_DIR>/backups/<tool>/`. לאחר מכן הלקוח שולח את בקשותיו ישירות לספק שלו, על חשבונך, מחוץ לתקציבים של OmniRoute, מדיניות מפתח ויומני בקשות. כדי לעבור חזרה, הפעל `omniroute config reconnect claude` או `omniroute config reconnect codex`. זה מעתיק את הגדרות OmniRoute בחזרה מהגיבוי החדש ביותר שצולם בזמן שהלקוח היה מחובר. הפעלת כל אחת מהפקודות שוב לא משנה דבר.
+
+לוח המחוונים שומר חמישה גיבויים לכל קובץ. לאחר סבבי החל ואיפוס רבים, הגיבוי מלפני OmniRoute עלול להיעלם, ואז `disconnect` מסיר את הגדרות OmniRoute במקום לשחזר ערכים ישנים יותר. אם `auth.json` החזיק את `OPENAI_API_KEY` משלך לפני שחיברת Codex, הוסף אותו בחזרה ביד.
+
+### 2. השתמש בלוח המחוונים בזמן ש- OmniRoute פועל
+
+לִפְתוֹחַ** קוד CLI** (`/dashboard/cli-code`) בלוח המחוונים ומצא את** קוד Claude** כַּרְטִיס.** לִפְנוֹת** כותב לקובץ ההגדרות Claude Code של מארח OmniRoute, `~/.claude/settings.json` כברירת מחדל. אם יש לך גיבוי מלפני החלת הגדרות OmniRoute, פתח** גיבויים** ולשחזר אותו. אחרת, בחר** אִתחוּל** כדי להסיר את הגדרות השער מ- `env`. החל ואפס תחילה גבה את הקובץ הקיים. גיבויים מאוחסנים תחת `<DATA_DIR>/backups`.
+
+אם `CLI_ALLOW_CONFIG_WRITES=false` או לוח המחוונים אינם זמינים, השתמש ב- CLI משלב 1 או החזר את הקובץ ביד. אם OmniRoute פועל ב- Docker והלקוח פועל על המארח, החזר את תצורת המארח. לקבצים בבית קונטיינר לא מותקן אין השפעה על הלקוח המארח.
+
+### 3. החזר את השינויים הנותרים ביד
+
+עבור קוד Claude, בדוק `~/.claude/settings.json`, את `settings.json` ב- `CLAUDE_CONFIG_DIR` אם מוגדר, ואת `.claude/settings.json` של הפרויקט. איפוס מסיר את המפתחות הבאים מ- `env`. הסר את הערכים שהוספת עבור OmniRoute או שחזר את הערכים הקודמים שלך.
+
+- `"ANTHROPIC_BASE_URL"`, `"ANTHROPIC_AUTH_TOKEN"`, ו- `"ANTHROPIC_API_KEY"`
+- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"`, ו- `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
 - `"API_TIMEOUT_MS"`
 
-האפשרות Reset משאירה את `ANTHROPIC_MODEL` בתוך `env` ואת הגדרות הרמה העליונה `model` ו-`apiKeyHelper`
-במקומן. הסירו או שחזרו אותן באופן ידני אם הן בוחרות מודל או פרטי התחברות של OmniRoute.
-הפסיקו להשתמש בכל פרופיל OmniRoute שנוצר באמצעות `omniroute setup-claude` תחת
-`~/.claude/profiles/<name>/`, או החזירו את `settings.json` שלו. פקודת ההגדרה כותבת את
-הפרופיל בלי לשנות את קובץ ההגדרות של ברירת המחדל ובלי לשמור אסימון.
-הסירו או שחזרו ייצואים תואמים בקובצי האתחול של המעטפת שלכם ונקו ערכים ישנים מהמעטפת
-הנוכחית. `omniroute launch` ו-`omniroute run claude` מגדירות את כתובת ה-URL והאסימון של
-השער רק עבור תהליך-הבן.
+איפוס משאיר `ANTHROPIC_MODEL` ב- `env` ואת הגדרות `model` ו- `apiKeyHelper` ברמה העליונה במקום. הסר או שחזר אותם ביד אם הם בוחרים דגם OmniRoute או אישור. הפסק להשתמש בכל פרופיל OmniRoute שנוצר על ידי `omniroute setup-claude` תחת `~/.claude/profiles/<name>/`, או החזר את `settings.json` שלו. פקודת ההתקנה כותבת את הפרופיל מבלי לשנות את קובץ הגדרות ברירת המחדל או לשמור אסימון. הסר או שחזר יצואים תואמים בקובצי ההפעלה של המעטפת שלך ונקה ערכים ישנים מהמעטפת הנוכחית. `omniroute launch` ו- `omniroute run claude` מגדירים את השער URL ואת האסימון עבור תהליך הילד בלבד.
 
-עבור Codex, שחזרו את הספק והמודל הקודמים בתוך `~/.codex/config.toml` אם הוא מכיל
-`model_provider = "omniroute"`. הסירו את `[model_providers.omniroute]` אם הוא נוסף עבור
-שער זה. שחזרו או הסירו את `openai_base_url` אם הוא מצביע אל OmniRoute.
-עבור לקוחות תואמי-OpenAI, שחזרו או נקו את `OPENAI_BASE_URL` בכל מקום שבו הגדרתם אותו עבור OmniRoute.
+עבור Codex, שחזר את הספק והדגם הקודם ב- `~/.codex/config.toml` אם הוא מכיל `model_provider = "omniroute"`. הסר `[model_providers.omniroute]` אם הוא התווסף עבור שער זה. שחזר או הסר `openai_base_url` אם הוא מצביע על OmniRoute. עבור לקוחות תואמי OpenAI, שחזר או נקה `OPENAI_BASE_URL` בכל מקום שתגדיר אותו עבור OmniRoute.
 
-### 3. ודאו שהלקוח פועל כאשר OmniRoute נעצר
+### 4. ודא שהלקוח עובד עם OmniRoute הופסק
 
-בדקו את הגדרות ברירת המחדל של Claude Code ואת סביבת המעטפת הנוכחית.
+בדוק את הגדרות ברירת המחדל Claude Code ואת סביבת המעטפת הנוכחית.
 
 ```bash
 grep -n ANTHROPIC ~/.claude/settings.json
 env | grep ANTHROPIC
 ```
 
-אף אחת מהבדיקות לא אמורה להציג את `ANTHROPIC_BASE_URL` כשהוא מצביע אל OmniRoute. אם אתם
-משתמשים בפרופיל או בהגדרות פרויקט, בדקו גם את הקבצים האלה. כאשר OmniRoute נעצר ואימות
-המשתמש הרגיל שלכם שוחזר, הפעילו את Claude Code ישירות.
+אף סימון לא אמור להראות `ANTHROPIC_BASE_URL` מצביע על OmniRoute. אם אתה משתמש בפרופיל או בהגדרות פרויקט, בדוק גם את הקבצים האלה. כאשר OmniRoute הופסק והאימות הרגיל שלך משוחזר, הפעל את קוד Claude ישירות.
 
 ```bash
 claude -p "say hello"
 ```
 
-Claude Code אמור להגיב באמצעות התצורה ששוחזרה. אם הוא עדיין מצביע אל השער
-שנעצר, הבקשה תיכשל עם שגיאת חיבור.
+קוד Claude אמור להגיב באמצעות התצורה המשוחזרת. אם הוא עדיין מצביע על השער שנעצר, הבקשה נכשלת עם שגיאת חיבור.
 
 ---
 
-## הסרת התקנה מהירה (v3.6.2+)
+## הסרה מהירה (v3.6.2 +)
 
-> [החזרת תצורת הלקוח](#revert-client-configuration) תחילה, בעוד OmniRoute עדיין פועל.
+> תחילה [החזר את תצורת הלקוח](#revert-client-configuration), כאשר OmniRoute עדיין פועל.
 
-OmniRoute מספקת שני סקריפטים מובנים להסרה נקייה:
+להתקנה גלובלית של npm יש את הפקודה `omniroute uninstall` (v3.8.56 +). הוא מוחק את תהליך `omniroute` PM2, אם יש כזה, ומסיר את חבילת npm הגלובלית. מתשלום מקור, אותו מסיר התקנה פועל כמו `npm run uninstall` ו- `npm run uninstall:full`. `npm run uninstall` מדלג על החבילה הגלובלית, אז הסר אחת עם `npm uninstall -g omniroute`.
 
-### שמירת הנתונים
+### שמור את הנתונים שלך
 
 ```bash
+omniroute uninstall
+# from a source checkout:
 npm run uninstall
 ```
 
-פעולה זו מסירה את אפליקציית OmniRoute אך **משמרת** את מסד הנתונים, התצורות, מפתחות ה-API והגדרות הספקים שלך ב-`~/.omniroute/`. השתמשו באפשרות זו אם אתם מתכננים להתקין מחדש מאוחר יותר וברצונכם לשמור על ההגדרה שלכם.
+זה מסיר את אפליקציית OmniRoute אבל** משמר** מסד הנתונים, התצורות, מפתחות API והגדרות הספק שלך בספריית הנתונים, ומדפיס היכן נמצאת ספריה זו. השתמש בזה אם אתה מתכנן להתקין מחדש מאוחר יותר וברצונך לשמור על ההגדרה שלך.
 
 ### הסרה מלאה
 
 ```bash
+omniroute uninstall --full
+# from a source checkout:
 npm run uninstall:full
 ```
 
-פעולה זו מסירה את האפליקציה **ומוחקת לצמיתות** את כל הנתונים:
+שואל `omniroute uninstall --full` לפני שהוא מוחק את ספריית הנתונים. הוסף `--yes` כדי לדלג על השאלה; ללא טרמינל, כמו בסקריפט, הפקודה נעצרת אלא אם כן ניתן `--yes`. מסיר ההתקנה מסרב למחוק שורש של מערכת הקבצים, ספריית הבית או ספרייה שמכילה אותו ( `DATA_DIR` מוגדר ל- `/` או `$HOME`, למשל) ועוצר לפני שהוא משנה משהו.
 
-- מסד הנתונים (`storage.sqlite`)
-- תצורות הספקים ומפתחות ה-API
-- קובצי גיבוי
-- קובצי יומן
-- כל הקבצים בתיקייה `~/.omniroute/`
+זה מסיר את האפליקציה** ומוחק לצמיתות** כל הנתונים:
 
-> ⚠️ **אזהרה:** `npm run uninstall:full` היא פעולה בלתי הפיכה. כל החיבורים לספקים, השילובים, מפתחות ה-API והיסטוריית השימוש שלכם יימחקו לצמיתות.
+- מסד נתונים (`storage.sqlite`)
+- תצורות ספק ומפתחות API
+- גיבויים של מסדי נתונים (גיבויים של תצורת לקוח מועתקים תחילה, כמתואר ב- [Reverse Configuration Client](#revert-client-configuration) )
+- קבצי יומן
+- כל שאר הקבצים בספריית הנתונים. מסיר ההתקנה מוצא אותו באותו אופן שבו האפליקציה מוצאת אותו (ראה [ספריות נתונים](#data-directories) ).
+
+> ⚠️** אַזהָרָה:** `omniroute uninstall --full` ו- `npm run uninstall:full` הם בלתי הפיכים. כל חיבורי הספקים, השילובים, מפתחות ה- API והיסטוריית השימוש שלך יימחקו לצמיתות.
 
 ---
 
 ## הסרה ידנית
 
-> בצעו תחילה את [החזרת תצורת הלקוח](#revert-client-configuration), בעוד OmniRoute עדיין פועל.
+> תחילה [החזר את תצורת הלקוח](#revert-client-configuration), כאשר OmniRoute עדיין פועל.
 
-### התקנה גלובלית של NPM
+### התקנה גלובלית NPM
+
+`omniroute uninstall --full` עושה את שני השלבים למטה ושומר על גיבויי תצורת הלקוח (ראה [הסרה מלאה](#full-removal) ). ביד:
 
 ```bash
-# הסרת החבילה הגלובלית
+# Remove the global package
 npm uninstall -g omniroute
 
-# (אופציונלי) הסרת ספריית הנתונים
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
-### התקנה גלובלית של pnpm
+### pnpm התקנה גלובלית
 
 ```bash
 pnpm uninstall -g omniroute
@@ -132,80 +131,80 @@ rm -rf ~/.omniroute
 ### Docker
 
 ```bash
-# עצירה והסרה של הקונטיינר
+# Stop and remove the container
 docker stop omniroute
 docker rm omniroute
 
-# הסרת אמצעי האחסון (מוחקת את כל הנתונים)
+# Remove the volume (deletes all data)
 docker volume rm omniroute-data
 
-# (אופציונלי) הסרת האימג'
+# (Optional) Remove the image
 docker rmi cheaperinference/omniroute:latest
-# התקנות ישנות הורידו את השם הקודם:
+# Older installs pulled the legacy name:
 docker rmi diegosouzapw/omniroute:latest
 ```
 
 ### Docker Compose
 
 ```bash
-# עצירה והסרה של הקונטיינרים
+# Stop and remove containers
 docker compose down
 
-# הסרה של אמצעי האחסון גם כן (מוחקת את כל הנתונים)
+# Also remove volumes (deletes all data)
 docker compose down -v
 ```
 
-### אפליקציית שולחן העבודה של Electron
+### אפליקציית שולחן העבודה Electron
 
 **Windows:**
 
-- פתחו את `Settings → Apps → OmniRoute → Uninstall`
-- לחלופין, הפעילו את מסיר ההתקנה של NSIS מספריית ההתקנה
+- פתח `Settings → Apps → OmniRoute → Uninstall`
+- או הפעל את מסיר ההתקנה NSIS מספריית ההתקנה
 
 **macOS:**
 
-- גררו את `OmniRoute.app` מתוך `/Applications` אל האשפה
-- הסרת הנתונים: `rm -rf ~/Library/Application Support/omniroute`
+- גרור `OmniRoute.app` מ- `/Applications` לאשפה
+- הסרת נתונים: `rm -rf ~/Library/Application Support/omniroute`
 
 **Linux:**
 
-- הסירו את קובץ ה-AppImage
-- הסרת הנתונים: `rm -rf ~/.omniroute`
+- הסר את קובץ AppImage
+- הסרת נתונים: `rm -rf ~/.omniroute`
 
-### התקנה מקוד המקור (git clone)
+### התקנת מקור (שיבוט Git)
 
 ```bash
-# הסרת הספרייה ששוכפלה
+# Remove the cloned directory
 rm -rf /path/to/omniroute
 
-# (אופציונלי) הסרת ספריית הנתונים
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
 ---
 
-## ספריות נתונים
+## מדריכי נתונים
 
-כברירת מחדל, OmniRoute מאחסן נתונים במיקומים הבאים:
+OmniRoute מאחסן נתונים במיקומים הבאים כברירת מחדל:
 
-| פלטפורמה | נתיב ברירת המחדל                 | דריסה                          |
-| -------- | -------------------------------- | ------------------------------ |
-| Linux    | `~/.omniroute/`                  | משתנה הסביבה `DATA_DIR`        |
-| macOS    | `~/.omniroute/`                  | משתנה הסביבה `DATA_DIR`        |
-| Windows  | `%APPDATA%/omniroute/`           | משתנה הסביבה `DATA_DIR`        |
-| Docker   | `/app/data/` (אמצעי אחסון מעוגן) | משתנה הסביבה `DATA_DIR`        |
-| תואם XDG | `$XDG_CONFIG_HOME/omniroute/`    | משתנה הסביבה `XDG_CONFIG_HOME` |
+| פּלַטפוֹרמָה | נתיב ברירת מחדל               | ביטול                     |
+| -------- | ----------------------------- | ------------------------- |
+| Linux    | `~/.omniroute/`               | `DATA_DIR` env var        |
+| macOS    | `~/.omniroute/`               | `DATA_DIR` env var        |
+| Windows  | `%APPDATA%/omniroute/`        | `DATA_DIR` env var        |
+| Docker   | `/app/data/` (נפח רכוב)       | `DATA_DIR` env var        |
+| תואם XDG | `$XDG_CONFIG_HOME/omniroute/` | `XDG_CONFIG_HOME` env var |
 
 ### קבצים בספריית הנתונים
 
-| קובץ/ספרייה          | תיאור                                              |
-| -------------------- | -------------------------------------------------- |
-| `storage.sqlite`     | מסד הנתונים הראשי (ספקים, שילובים, הגדרות, מפתחות) |
-| `storage.sqlite-wal` | יומן כתיבה מראש של SQLite (זמני)                   |
-| `storage.sqlite-shm` | זיכרון משותף של SQLite (זמני)                      |
-| `call_logs/`         | ארכיונים של מטעני בקשות                            |
-| `backups/`           | גיבויים אוטומטיים של מסד הנתונים                   |
-| `log.txt`            | יומן בקשות מדור קודם (אופציונלי)                   |
+| File/Directory       | תֵאוּר                                             |
+| -------------------- | ------------------------------------------------ |
+| `storage.sqlite`     | מסד נתונים ראשי (ספקים, שילובים, הגדרות, מפתחות) |
+| `storage.sqlite-wal` | יומן כתיבה קדימה של SQLite (זמני)                |
+| `storage.sqlite-shm` | זיכרון משותף SQLite (זמני)                       |
+| `call_logs/`         | בקש ארכיון מטען                                  |
+| `backups/`           | גיבויים של מסדי נתונים וגיבויים של תצורת לקוח    |
+| `log.txt`            | יומן בקשות מדור קודם (אופציונלי)                 |
 
 ---
 

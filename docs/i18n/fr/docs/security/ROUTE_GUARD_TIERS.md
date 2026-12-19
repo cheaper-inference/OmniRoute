@@ -4,9 +4,11 @@
 
 ---
 
-## Vue d’ensemble
+## Aperçu
 
-Toutes les routes de l’API de gestion d’OmniRoute sont classées dans l’un des trois niveaux de protection. Cette classification est statique, définie dans `src/server/authz/routeGuard.ts`, et évaluée avant l’exécution de toute autre branche d’authentification.
+Toutes les routes API de gestion OmniRoute sont classées dans l'un des trois niveaux de protection. La classification est statique, définie dans `src/server/authz/routeGuard.ts` et évaluée avant l'exécution de toute autre branche d'authentification.
+
+Dans l'édition Microsoft Store, la politique de gestion applique d'abord `LOCAL_ONLY`, puis renvoie `403 STORE_EDITION_DISABLED` pour les itinéraires restreints. Il bloque toutes les méthodes des gestionnaires de services intégrés sous `/api/services`, y compris les lectures d'état et de modèle, ainsi que lors de la recherche de mise à jour CLIProxyAPI sous `/api/version-manager/check-update`. Il bloque également les mutations sous `/api/local` (lanceurs de services locaux), `/api/vnc-session`, `/api/system/version` (mises à jour du tableau de bord) et `/api/plugins/marketplace/install`, ainsi que les opérations restreintes MITM, d'inspection du trafic, de binaire de tunnel et de gestionnaire de versions. Le pipeline d'autorisation répond directement aux contrôles en amont CORS. Les compétences intégrées `eval_code` et `execute_command` appliquent la restriction d'édition avant d'appeler le sandbox runner.
 
 ## Niveaux
 
@@ -54,7 +56,7 @@ Ces routes génèrent des processus enfants ou exécutent du code d'exécution. 
 | `/api/acp/agents`                                                                                        | ACP — découvre et génère les binaires de l'agent CLI local                                                                     |
 | `/api/resilience/connections`                                                                            | Résilience par compte JSON (temps de recharge, disjoncteur, verrouillage). Le tableau de bord HTML n'est pas uniquement local. |
 | `/api/providers/cursor/agent-availability`                                                               | La vérification de l'installation et du coup de pouce du tableau de bord — génère `cursor-agent status --format json`          |
-| `/api/providers/{id}/login` (expression régulière)                                                       | Lance un Playwright Chromium puissant pour la connexion par cookie Web                                                         |
+| `/api/providers/{id}/login` (expression régulière)                                                       | Lance un headful Playwright Chromium pour la connexion par cookie Web                                                          |
 | `/api/providers/volcengine-plan/connect` (expression régulière)                                          | Connexion automatique phone/SMS basée sur une session + à flux manuel (génére Playwright)                                      |
 | `/api/providers/{id}/refresh-cursor` (expression régulière)                                              | Renouvellement manuel de la session Cursor — nudges `cursor-agent`                                                             |
 | `/api/providers/{id}/chatgpt-web-codex-doctor` (expression régulière)                                    | Diagnostique l'installation locale Codex CLI (génére le binaire)                                                               |
@@ -63,7 +65,7 @@ Ces routes génèrent des processus enfants ou exécutent du code d'exécution. 
 
 #### Exclusion du périmètre de gestion
 
-Un sous-ensemble de chemins LOCAL_ONLY MAY est également accessible depuis le non-bouclage si et seulement si la requête transporte un `Authorization: Bearer <api-key>` dont les métadonnées incluent la portée `manage` (ou `admin`). L'exclusion est explicitement déclenchée par chemin via `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`, de sorte que la valeur par défaut pour tout nouveau chemin LOCAL_ONLY reste le bouclage strict. Les requêtes non authentifiées et les requêtes avec des clés non gérées sont toujours rejetées avec `403 LOCAL_ONLY`.
+Un sous-ensemble de chemins LOCAL_ONLY MAY est également accessible depuis le non-bouclage si et seulement si la requête transporte un `Authorization: Bearer <api-key>` dont les métadonnées incluent la portée `manage` (ou `admin`). L'exclusion est explicitement déclenchée par chemin via `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`, de sorte que la valeur par défaut pour tout nouveau chemin LOCAL_ONLY reste le bouclage strict. Les demandes non authentifiées et les demandes avec des clés non gérées sont toujours rejetées avec `403 LOCAL_ONLY`.
 
 Les préfixes contournables par défaut sont `/api/mcp/` et `/api/resilience/connections`. Le second est un JSON en lecture seule qui ne génère rien ; il est sur la liste afin que Resilience > Connections se charge sur un tableau de bord distant (instance gérée, tunnel, proxy inverse) pour une session de tableau de bord authentifiée ou une clé `manage`, tandis qu'un appelant distant anonyme obtient toujours `403 LOCAL_ONLY` — également lorsque `requireLogin=false`. Une installation qui a stocké sa propre liste conserve cette liste. `/api/cli-tools/runtime/` et `/api/services/` sont intentionnellement exclus car ils peuvent générer des sous-processus arbitraires (`npm install`, `node`), qui est exactement la classe CVE que le niveau LOCAL_ONLY existe pour empêcher.
 
@@ -71,17 +73,18 @@ Les préfixes contournables par défaut sont `/api/mcp/` et `/api/resilience/con
 
 Quelques chemins LOCAL_ONLY sont exemptés pour `GET`/`HEAD`/`OPTIONS` uniquement, par chemin exact (`LOCAL_ONLY_API_GET_EXEMPTIONS`) : la lecture n'effectue aucune génération, les méthodes d'écriture le font. `GET /api/skills/executions` est l'un d'entre eux — il répertorie les lignes d'exécution stockées (deux lectures SQLite ), donc les compétences > Executions se chargent sur un tableau de bord distant, tandis que `POST /api/skills/executions`, qui exécute une compétence et atteint l'apparition du conteneur sandbox, reste en boucle uniquement. Une lecture exemptée relève du niveau MANAGEMENT.
 
-**#7895 — `mcp:connect` portée étroite :** le `/api/mcp/` carve-out ALSO accepte une clé Bearer contenant la portée étroite `mcp:connect` (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), vérifiée via `hasMcpConnectOrManageScope()` dans `src/server/authz/policies/management.ts`. Ceci est limité à `/api/mcp/` ONLY — `mcp:connect` n'accorde rien sur aucune autre route de gestion (y compris tout autre préfixe de contournement LOCAL_ONLY, si jamais il en ajoute un), et il est délibérément exclu de `MANAGEMENT_API_KEY_SCOPES`. Une clé contenant `manage`/`admin` passe toujours l'exclusion exactement comme avant ; `mcp:connect` est une alternative à privilèges inférieurs pour les appelants distants uniquement MCP qui ne devraient pas avoir besoin d'un accès de gestion étendu.
+**#7895 — `mcp:connect` portée étroite :** le `/api/mcp/` carve-out ALSO accepte une clé Bearer contenant la portée étroite `mcp:connect` (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), vérifiée via `hasMcpConnectOrManageScope()` dans `src/server/authz/policies/management.ts`. Ceci s'étend aux itinéraires de transport MCP ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` dans la politique) — tous les autres itinéraires `/api/mcp/*`, `/api/mcp/restart` inclus, nécessitent `manage`/`admin`. `mcp:connect` n'accorde rien sur aucune autre route de gestion (y compris tout autre préfixe de contournement LOCAL_ONLY, si un jour il en ajoute un), et il est délibérément exclu de `MANAGEMENT_API_KEY_SCOPES`. Une clé contenant `manage`/`admin` passe toujours l'exclusion exactement comme avant ; `mcp:connect` est une alternative à privilèges inférieurs pour les appelants distants uniquement MCP qui ne devraient pas avoir besoin d'un accès de gestion étendu.
 
-| Demande                                            | Chemin                     | Résultat                      |
-| -------------------------------------------------- | -------------------------- | ----------------------------- |
-| Sans bouclage, pas de support                      | `/api/mcp/*`               | 403 LOCAL_ONLY                |
-| Sans bouclage, porteur avec portée `manage`        | `/api/mcp/*`               | Permettre                     |
-| Sans bouclage, porteur avec portée `mcp:connect`   | `/api/mcp/*`               | Permettre                     |
-| Sans bouclage, porteur sans `manage`/`mcp:connect` | `/api/mcp/*`               | 403 LOCAL_ONLY                |
-| Sans bouclage, porteur avec portée `mcp:connect`   | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY                |
-| Sans bouclage, porteur avec portée `manage`        | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY                |
-| Bouclage, porteur any/no                           | n'importe quel LOCAL_ONLY  | Autoriser (passages de porte) |
+| Demande                                            | Chemin                                     | Résultat                      |
+| -------------------------------------------------- | ------------------------------------------ | ----------------------------- |
+| Sans bouclage, pas de support                      | `/api/mcp/*`                               | 403 LOCAL_ONLY                |
+| Sans bouclage, porteur avec portée `manage`        | `/api/mcp/*`                               | Permettre                     |
+| Sans bouclage, porteur avec portée `mcp:connect`   | `/api/mcp/{stream,sse,status,tools}`       | Permettre                     |
+| Sans bouclage, porteur avec portée `mcp:connect`   | autre `/api/mcp/*` (par exemple `restart`) | 403 LOCAL_ONLY                |
+| Sans bouclage, porteur sans `manage`/`mcp:connect` | `/api/mcp/*`                               | 403 LOCAL_ONLY                |
+| Sans bouclage, porteur avec portée `mcp:connect`   | `/api/cli-tools/runtime/*`                 | 403 LOCAL_ONLY                |
+| Sans bouclage, porteur avec portée `manage`        | `/api/cli-tools/runtime/*`                 | 403 LOCAL_ONLY                |
+| Bouclage, porteur any/no                           | n'importe quel LOCAL_ONLY                  | Autoriser (passages de porte) |
 
 #### Conseil et audit des opérateurs
 
@@ -103,6 +106,8 @@ Certaines routes doivent rester accessibles depuis un tableau de bord distant ma
 | Itinéraire                                                       | Sonde ignorée pour les appelants distants                                     |
 | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | Sonde d'exécution CLI (`allowLocalRuntimeProbe`) et apparition de secours CLI |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Découverte du catalogue Rosebud CLI ; un appelant distant reçoit le 403       |
+| `POST /api/v1/images/generations`                                | Génération Rosebud CLI ; un appelant distant reçoit le 403 avant tout travail |
 | `GET /api/headroom/status`                                       | `which headroom` et les sondes python `--version`                             |
 | `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`             |
 | `GET /api/tunnels/cloudflared` (GET-exempt de LOCAL_ONLY)        | recherche `which cloudflared` PATH                                            |
@@ -205,34 +210,32 @@ base de données expirée ne soit pas silencieusement rétrogradée en « refus 
 | `tests/unit/authz/routeGuard.test.ts`        | Tests unitaires des utilitaires de niveau |
 | `tests/unit/authz/management-policy.test.ts` | Tests unitaires de evaluate()             |
 
-## Documentation des niveaux de sécurité dans OpenAPI
+## Documenter les niveaux de sécurité dans OpenAPI
 
-Lors de l’ajout d’une nouvelle route à `docs/openapi.yaml`, appliquez l’extension
-fournisseur correspondante si la route est classifiée par `routeGuard.ts` :
+Lors de l'ajout d'une nouvelle route à `docs/openapi.yaml`, appliquez l'extension du fournisseur correspondante si la route est classée par `routeGuard.ts`:
 
-| Classification de routeGuard.ts               | Annotation YAML                | Application                                             |
-| --------------------------------------------- | ------------------------------ | ------------------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`                     | `x-loopback-only: true`        | Blocage inconditionnel hors loopback                    |
-| `ALWAYS_PROTECTED_API_PATHS`                  | `x-always-protected: true`     | Authentification requise même avec `requireLogin=false` |
-| Route interne d’administration/débogage       | `x-internal: true`             | Masquée de /dashboard/api-endpoints par défaut          |
-| Aucune (publique / authentification standard) | (aucune annotation nécessaire) | Accès standard contrôlé par `requireLogin`              |
+| classement routeGuard.ts                   | annotation YAML                | Application                                                                    |
+| ------------------------------------------ | ------------------------------ | ------------------------------------------------------------------------------ |
+| `LOCAL_ONLY_API_PREFIXES`                  | `x-loopback-only: true`        | Le niveau de localité s’applique sauf exemption                                |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS`            | aucun sur l'opération exonérée | Les méthodes sécurisées (GET/HEAD/OPTIONS) restent accessibles sur ces chemins |
+| `ALWAYS_PROTECTED_API_PATHS`               | `x-always-protected: true`     | Authentification requise même avec `requireLogin=false`                        |
+| Itinéraire admin/debug interne             | `x-internal: true`             | Masqué dans /dashboard/api-endpoints par défaut                                |
+| Aucun (authentification publique/standard) | (aucune annotation nécessaire) | Accès `requireLogin` -controlled standard                                      |
 
 ### Validation
 
-Deux scripts garantissent la cohérence entre les annotations YAML et `routeGuard.ts` :
+Deux scripts assurent la cohérence entre les annotations YAML et `routeGuard.ts`:
 
-- `scripts/check/check-openapi-coverage.mjs` — échoue si la couverture est < 99%
-- `scripts/check/check-openapi-security-tiers.mjs` — échoue si les annotations `x-loopback-only` ou
-  `x-always-protected` divergent des constantes définies à la compilation
+- `scripts/check/check-openapi-coverage.mjs` — échoue si la couverture < de 99 %
+- `scripts/check/check-openapi-security-tiers.mjs` — échoue si les annotations `x-loopback-only` ou `x-always-protected` divergent des constantes de compilation
 
-Les deux scripts s’exécutent dans le hook de précommit et dans la CI.
+Les deux scripts s'exécutent dans le hook de pré-commit et dans CI.
 
-### Règle relative aux faux positifs
+### Règle des faux positifs
 
-Si `x-always-protected` ou `x-loopback-only` est annoté sur une route qui ne figure PAS dans
-la constante de `routeGuard.ts`, le script de couverture échoue. La correction consiste toujours à aligner le
-YAML sur ce que `routeGuard.ts` applique réellement — et non à ajouter des routes à `routeGuard.ts`
-sans également implémenter la logique d’application.
+Un chemin répertorié dans `LOCAL_ONLY_API_GET_EXEMPTIONS` ne doit pas transporter `x-loopback-only` dans ses opérations de méthode sécurisée : le moteur d'exécution les maintient volontairement accessibles (un tableau de bord desservi par un tunnel les interroge), de sorte que l'annotation serait trop réclamée. Le vérificateur applique également cette direction.
+
+Si `x-always-protected` ou `x-loopback-only` est annoté sur une route qui est NOT dans la constante `routeGuard.ts`, le script de couverture échoue. Le correctif consiste toujours à aligner le YAML sur ce que `routeGuard.ts` applique réellement — pour ne pas ajouter de routes à `routeGuard.ts` sans également implémenter la logique d'application.
 
 ---
 

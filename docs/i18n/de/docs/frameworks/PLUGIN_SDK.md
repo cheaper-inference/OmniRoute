@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Ein Hook-Ergebnis ist ein Patch mit einem festen Umfang. `stream` behält immer den Wert bei, mit dem die Anfrage zugelassen wurde, sodass ein Hook einen Anruf nicht zwischen Streaming und Nicht-Streaming umschalten kann. Ein Hook, der `model` ändert, wird erneut anhand der Modellregeln des API Schlüssels überprüft: Ein Modell, das der Schlüssel verwenden darf, wird angewendet, und ein Modell, das der Schlüssel nicht verwenden darf, blockiert die Anforderung mit der Bezeichnung 403 `plugin_block` (die Protokollzeile `plugin_body_patch_denied` zeichnet es auf). Eine Anfrage ohne API Schlüssel oder ein Schlüssel ohne Modellregel ist nicht eingeschränkt. Nachrichten und Sampling-Felder können noch geändert werden.
+
 ### `addMetadata(metadata): PluginResult`
 
 Hängen Sie Metadaten an den Anforderungskontext an.
@@ -171,7 +173,7 @@ Definieren Sie konfigurierbare Einstellungen in `configSchema`:
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Externer API-Schlüssel" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -183,7 +185,11 @@ Feldtypen: `string`, `number`, `boolean`, `select`
 
 Feldoptionen: `default`, `min`, `max`, `enum`, `description`
 
-Konfigurationswerte werden in der Datenbank gespeichert und sind über die Konfigurationsseite des Dashboards zugänglich.
+Konfigurationswerte werden in der Datenbank gespeichert und sind über die Dashboard-Konfigurationsseite zugänglich.
+
+Ein auf der Festplatte installiertes Plugin erhält an jedem Hook seine eigene Konfiguration als `ctx.config` : Die `configSchema` Standardwerte werden durch die gespeicherten Werte überschrieben, die zum Zeitpunkt des Aufrufs gelesen werden. `onResponse` wird als `(ctx, response)` und `onError` als `(ctx, error)` bezeichnet, wobei `error` auf `{ name, message }` reduziert wird; beide Werte sind auch als `ctx.response` und `ctx.error` verfügbar.
+
+Was `onRequest` in `ctx.metadata` schreibt, ob zurückgegeben oder nicht, ist für `onResponse` und `onError` derselben Clientanforderung sichtbar, einschließlich eines Failover-Versuchs, der `onRequest` überspringt. Das Stream-Completion-Ereignis enthält keine Metadaten: Korrelieren Sie es mit `requestId`.
 
 ## Integrierte Ereignisse
 

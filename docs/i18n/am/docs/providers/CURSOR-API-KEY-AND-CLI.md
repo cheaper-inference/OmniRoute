@@ -4,42 +4,22 @@
 
 ---
 
-ያለ IDE ክፍለ-ጊዜ Cursorን ከOmniRoute ጀርባ ለማስቀመጥ ሁለት መንገዶች፦
+ያለ IDE ክፍለ ጊዜ Cursor ከ OmniRoute ጀርባ ለማስቀመጥ ሁለት መንገዶች።
 
-1. **`cursor-api` አቅራቢ** (ካርድ "Cursor API"፣ ተለዋጭ ስም `cua`)፦ የCursor ተጠቃሚ API ቁልፍን (`crsr_…`፣ በ
-   `https://cursor.com/dashboard/api` የሚፈጠር) የሚይዝ API-ቁልፍ
-   አቅራቢ ነው። ከዚያ ማንኛውም የOmniRoute ደንበኛ
-   በ`/v1/chat/completions` በኩል Cursor ሞዴሎችን እንደ `cursor-api/<model>` ወይም
-   `cua/<model>` በተለመዱት የኮታ፣ የመጠባበቂያ እና የምዝግብ ንብርብሮች ያገኛል። የIDE
-   አቅራቢው (`cursor`፣ OAuth/IDE ክፍለ-ጊዜ) ሳይለወጥ ይቆያል።
-2. **የCursor CLI ቀጥታ ማስተላለፊያ**፦ የCursor CLI (`agent`) ወደ OmniRoute እንዲጠቁም ያድርጉ፤ ይህም
-   CLIው የሚያደርገው እያንዳንዱ RPC በOmniRoute API ቁልፍ እንዲረጋገጥ፣ በ
-   `cursor-api` ግንኙነት ማረጋገጫ መረጃ ወደ Cursor እንዲተላለፍ እና በ
-   ምዝግቦች ገጽ ላይ እንዲመዘገብ ያደርጋል።
+1. **`cursor-api` አቅራቢ** (ካርድ "Cursor API"፣ ተለዋጭ `cua`): የ Cursor ተጠቃሚ API ቁልፍን የሚይዝ የኤፒአይ ቁልፍ አቅራቢ (`crsr_…`፣ `https://cursor.com/dashboard/api` ላይ የተፈጠረ)። ማንኛውም OmniRoute ደንበኛ በ `/v1/chat/completions` በኩል እንደ `cursor-api/<model>` ወይም `cua/<model>` በተለመደው ኮታ፣ መመለሻ እና የመመዝገቢያ ንብርብሮች አማካኝነት Cursor ሞዴሎችን ይደርሳል። የ IDE አቅራቢው (`cursor`፣ OAuth/IDE ክፍለ ጊዜ) አልተለወጠም።
+2. **Cursor CLI ማለፊያ** ፦ Cursor CLI (`agent`) በ OmniRoute ላይ ጠቁም ስለዚህ እያንዳንዱ RPC CLI በ OmniRoute API ቁልፍ የተረጋገጠ፣ በ `cursor-api` ግንኙነት ምስክርነት ወደ Cursor ተላልፏል እና በምዝግብ ማስታወሻ ገጹ ላይ ይመዘገባል።
 
-## ቁልፉ ለምን እንደሚለዋወጥ
+## ቁልፉ ለምን ይለዋወጣል
 
-`api2.cursor.sh` ጥሬ `crsr_…` ቁልፍን እንደ Bearer ቶከን አይቀበልም (401)። Cursor
-CLI መጀመሪያ ቁልፉን ወደ `/auth/exchange_user_api_key` POST ያደርግና ከአንድ ሰዓት በኋላ
-የሚያበቃ የክፍለ-ጊዜ JWT ይቀበላል፤ የተመለሰው `refreshToken` ተመሳሳይ
-`exp` ስላለው፣ ማደስ ማለት ቁልፉን እንደገና መለዋወጥ ማለት ነው።
-`open-sse/services/cursorApiKeyAuth.ts` ያንን ልውውጥ ያከናውናል፣ ለእያንዳንዱ ቁልፍ አንድ የክፍለ-ጊዜ
-ቶከን በመሸጎጫ ያስቀምጣል፣ ከማብቂያው አምስት ደቂቃ በፊት እንደገና ይለዋወጣል እና Cursor 401 ሲመልስ በመሸጎጫ የተቀመጠውን
-ቶከን ያስወግዳል። `CursorExecutor` ለ`cursor-api` ግንኙነቶች ወደላይኛው
-ዥረት ከመክፈቱ በፊት ወዲያውኑ ይጠራዋል።
+`api2.cursor.sh` ጥሬ `crsr_…` ቁልፍን እንደ ተሸካሚ ማስመሰያ (401) ውድቅ ያደርጋል። የ Cursor CLI መጀመሪያ የ `/auth/exchange_user_api_key` ቁልፍን POSTs እና ከአንድ ሰአት በኋላ የሚያበቃበትን ክፍለ ጊዜ JWT ይቀበላል። የተመለሰው `refreshToken` ተመሳሳይ `exp` ይይዛል፣ ስለዚህ መንፈስን ማደስ ማለት ቁልፉን እንደገና መለዋወጥ ማለት ነው። `open-sse/services/cursorApiKeyAuth.ts` ያንን ልውውጥ ያደርጋል፣ አንድ ክፍለ ጊዜ ቶከን በአንድ ቁልፍ ይሸፍናል፣ ከማለቁ አምስት ደቂቃ በፊት እንደገና ይለዋወጣል እና Cursor ሲመልስ የተሸጎጠውን ቶከን ይጥላል 401. `CursorExecutor` ለ `cursor-api` ግንኙነቶች የላይኛው ዥረት ከመክፈቱ በፊት ወዲያውኑ ይደውለዋል።
 
-## የ`cursor-api` አቅራቢ
+## `cursor-api` አቅራቢው።
 
-መዝገብ፦ `open-sse/config/providers/registry/cursor/index.ts`
-(`cursor_apiProvider`፣ `authType: "apikey"`፣ ከ`cursor` ጋር ተመሳሳይ `format`፣ `baseUrl` እና
-`models`)። የካታሎግ ካርድ፦
-`src/shared/constants/providers/apikey/specialty-media.ts`። የአስፈጻሚ ካርታ፦
-`open-sse/executors/index.ts` (`"cursor-api"` / `cua` →
-`new CursorExecutor("cursor-api")`)።
+መዝገብ `open-sse/config/providers/registry/cursor/index.ts` (`cursor_apiProvider`፣ `authType: "apikey"`፣ ተመሳሳይ `format`፣ `baseUrl` እና `models` እንደ `cursor`)። ካታሎግ ካርድ `src/shared/constants/providers/apikey/specialty-media.ts`. አስፈፃሚ ካርታ `open-sse/executors/index.ts` (`"cursor-api"` / `cua` → `new CursorExecutor("cursor-api")`)።
 
-ዳሽቦርድ፦ አቅራቢዎች → Cursor API → API ቁልፍ አክል።
+ዳሽቦርድ፡ አቅራቢዎች → Cursor API → API ቁልፍን ያክሉ።
 
-REST፦
+REST:
 
 ```bash
 curl -sS -X POST http://localhost:20128/api/providers \
@@ -47,7 +27,7 @@ curl -sS -X POST http://localhost:20128/api/providers \
   -d '{"provider":"cursor-api","name":"cursor-api-key","apiKey":"crsr_…","priority":1}'
 ```
 
-ከዚያ፦
+ከዚያም፡-
 
 ```bash
 curl -sS http://localhost:20128/v1/chat/completions \
@@ -56,57 +36,46 @@ curl -sS http://localhost:20128/v1/chat/completions \
   -d '{"model":"cursor-api/auto","messages":[{"role":"user","content":"say PONG"}]}'
 ```
 
-ማስታወሻዎች፦
+ማስታወሻዎች፡-
 
-- የ`cursor-api` ሞዴል ዝርዝር ከቋሚው የCursor መዝገብ (የIDE አቅራቢው እንደ መጠባበቂያ
-  የሚጠቀምበት ተመሳሳይ ዝርዝር) ይመጣል፤ በOmniRoute አስተናጋጅ ላይ `cursor-agent` መጫን
-  አያስፈልግም።
-- `POST /api/providers/{id}/refresh-cursor` ለ`cursor` IDE አቅራቢ
-  ብቻ ነው፤ የ`cursor-api` ግንኙነቶች ለማደስ የIDE ክፍለ-ጊዜ የላቸውም።
+- ለ `cursor-api` የሞዴል ዝርዝር የመጣው ከስታቲክ Cursor መዝገብ ቤት ነው (ተመሳሳይ ዝርዝር የ IDE አቅራቢው ተመልሶ ይወድቃል)። በ OmniRoute አስተናጋጅ ላይ ምንም `cursor-agent` መጫን አያስፈልግም።
+- `POST /api/providers/{id}/refresh-cursor` ለ `cursor` IDE አቅራቢ ብቻ ነው; `cursor-api` ግንኙነቶች የሚታደሱበት IDE ክፍለ ጊዜ የላቸውም።
 
-## የመነሻ ሞዴል መታወቂያዎች እና የጥረት ደረጃ
+## ቤተኛ ሞዴል IDs እና ጥረት
 
-ለ`cursor` / `cu` እና `cursor-api` / `cua`፣ የጋራው የClaude ጥረት ደረጃ መደበኛ አድራጊ
-የተጠየቀውን የሞዴል መታወቂያ ሳይለውጥ ይተወዋል። Cursor እንደ `-low` ያለ ቅጥያን
-እንደ እውነተኛ የሞዴል መታወቂያ አካል ሊያሳይ ይችላል፣ እንደ OmniRoute የጥረት ደረጃ ተለዋጭ ስም አይደለም።
-የCursor አስፈጻሚ ከቀጥታ ካታሎጉ ጋር ትክክለኛ የሆነ ግጥሚያን ይጠብቃል፤ ግጥሚያ
-በሌለበት ጊዜ፣ ነባሩ የሞዴል መፍቻው የቅጥያ-ወደ-መለኪያ መጠባበቂያውን ይቆጣጠራል።
+ለ `cursor` / `cu` እና `cursor-api` / `cua`፣የተጋራው Claude-effort normalizer የተጠየቀውን ሞዴል ID ሳይበላሽ ይተወዋል። Cursor እንደ `-low` ያለ ቅጥያ እንደ የእውነተኛ ሞዴል ID አካል፣ እንደ OmniRoute ጥረት ተለዋጭ ስም ሳይሆን ማስተዋወቅ ይችላል። የ Cursor ፈጻሚው ትክክለኛ የቀጥታ ካታሎግ ግጥሚያ ይጠብቃል፤ ተዛማጅ በማይኖርበት ጊዜ አሁን ያለው የሞዴል ፈላጊው ከቅጥያ ወደ መለኪያ ውድቀት ባለቤት ነው።
 
-ይህ ለቀጥታ Claude፣ Claude-ተኳሃኝ ወይም Vertex መስመሮች የጥረት ደረጃ መደበኛ ማድረግን አይለውጥም።
-ተገኝነት አሁንም በተመረጠው የCursor መለያ ካታሎግ እና ፈቃድ ላይ ይመሰረታል።
+ይህ ለቀጥታ Claude፣ Claude-ተኳሃኝ ፣ ወይም Vertex መስመሮች የጥረቶችን መደበኛነት አይለውጠውም። ተገኝነት አሁንም የሚወሰነው በተመረጠው Cursor መለያ ካታሎግ እና ባለመብት ላይ ነው።
 
-## Cursor CLI ማስተላለፊያ
+## የማስመሰያ አጠቃቀም እና የተሸጎጡ ቶከኖች
 
-መስመር፦ `src/app/api/cursor-cli/[...path]/route.ts` →
-`open-sse/handlers/cursorCliProxy.ts`። ቅድመ ቅጥያው `/api/cursor-cli/`
-በ`src/shared/constants/publicApiRoutes.ts` ውስጥ ተመዝግቧል፤ ምክንያቱም ማስተናገጃው
-የራሱን ማረጋገጫ ያስፈጽማል፦
+Cursor ትክክለኛ የቶከን ቆጠራዎችን ሪፖርት ያደርጋል፣ መሸጎጫ ይነበባል እና መሸጎጫ የሚጽፈው ተራውን በሚዘጋው `turn_ended` ማሻሻያ ውስጥ ብቻ ነው፣ እና ያ ማሻሻያ አጠቃላይ ሂደቱን ያከናውናል። በ `tool_calls` ላይ ባለበት ያቆመ እና በተመሳሳይ ዥረት ከቆመበት የቀጠለ ክፍል እንደዚህ ያለ ዝመና የለውም፣ ስለዚህ OmniRoute አጠቃቀሙን ይገምታል `usage.estimated` `true` ነው፣ መጠየቂያው ከጥያቄው ተቆጥሯል፣ እና `prompt_tokens_details.cached_tokens` የቀደመው ክፍል መጠየቂያ ነው፣ በዚህ ክፍል ጥያቄ ተሸፍኗል (የመጀመሪያው ክፍል ምንም የተሸጎጡ ቶከኖች የሉም)። የቀጠለው መታጠፊያ የመጨረሻው ክፍል በተመሳሳይ መንገድ ይገመታል፡ የ Cursor አጠቃላይ ሩጫን ችላ በማለት የራሱን ጥያቄ (`buildCursorUsage` in `open-sse/executors/cursor.ts`) ሪፖርት ያደርጋል። የሩጫው ጠቅላላ ቀደምት ክፍሎች ሪፖርት ካደረጉት የቀነሰ ሂሳብ ቀሪ ሂሳብ እንጂ የዚያ ክፍል መጠየቂያ መጠን አይደለም፣ እና ደንበኞቻቸው አውድቸውን ከ `prompt_tokens` ይወስዳሉ። `cached_tokens` በአንድ ክፍል ላይ በ `estimated: true` እንደ ግምት እንጂ እንደ Cursor ያዙት።
 
-| ዱካ                                                                                                                       | CLIው የሚጠብቀው ማረጋገጫ            | OmniRoute የሚያደርገው                                                                                                                     |
-| ------------------------------------------------------------------------------------------------------------------------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /auth/exchange_user_api_key`                                                                                       | `Bearer <OmniRoute API key>` | ቁልፉን ያረጋግጣል፣ ለ1 ሰዓት የሚያገለግል HS256 JWT (`JWT_SECRET` በመጠቀም የተፈረመ) ያመነጫል እና ይመልሰዋል                                                      |
-| ሌሎች ዱካዎች በሙሉ (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <that JWT>`          | አውጪውን/ተቀባዩን/የማብቂያ ጊዜውን ያረጋግጣል፣ ንቁ የሆነ `cursor-api` ግንኙነት ይመርጣል፣ የAuthorization ራስጌውን በተለወጠው የCursor ቶከን ይተካል እና ምላሹን መልሶ በዥረት ያስተላልፋል |
+## Cursor CLI ማለፊያ
 
-CLIው ከሚቀበለው ማንኛውም ቶከን `exp`ን ዲኮድ ያደርጋል፤ ስለዚህ ግልጽ ያልሆነ
-ቶከን መስጠት ከእያንዳንዱ ጥያቄ በፊት እንደገና እንዲለዋወጥ ያደርገዋል፤ የሚመነጨው JWT ይህንን
-ያስወግዳል። ከOmniRoute የሚመጣ 401 CLIው እንደገና እንዲለዋወጥ ያደርገዋል።
+መንገድ `src/app/api/cursor-cli/[...path]/route.ts` → `open-sse/handlers/cursorCliProxy.ts`. ቅድመ ቅጥያው `/api/cursor-cli/` በ `src/shared/constants/publicApiRoutes.ts` ውስጥ ተመዝግቧል ምክንያቱም ተቆጣጣሪው የራሱን ማረጋገጫ ያስፈጽማል
+
+| መንገድ                                                                                                                   | እውነት CLI ይጠበቃል               | OmniRoute ምን ያደርጋል                                                                                                    |
+| ---------------------------------------------------------------------------------------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/exchange_user_api_key`                                                                                     | `Bearer <OmniRoute API key>` | ቁልፉን ያረጋግጣል፣ 1ሰ HS256 JWT ደቂቃ (በ `JWT_SECRET` የተፈረመ) እና ይመልሳል                                                         |
+| ሁሉም ሌላ መንገድ (`/aiserver.v1.*`፣ `/agent.v1.AgentService/RunSSE`፣ `/aiserver.v1.BidiService/BidiAppend`፣ `/v1/traces`፣…) | `Bearer <that JWT>`          | issuer/audience/expiry ያረጋግጣል፣ ገቢር `cursor-api` ግንኙነትን ይመርጣል፣ የፈቃድ ራስጌውን ለተለዋወጠው Cursor ቶከን ይቀያይራል እና ምላሹን መልሶ ያሰራጫል። |
+
+የሚተላለፉት `/aiserver.v1.*`፣ `/agent.v1.*` እና `/v1/traces` ብቻ ናቸው። ሌላ ማንኛውም መንገድ 404 ይመልሳል እና ወደ Cursor በጭራሽ አይላክም። ግንኙነቱ ከ `cursor-api` ግንኙነቶች የተመረጠ ነው OmniRoute API ቁልፉ እንዲጠቀም ተፈቅዶለታል (የ `allowedConnections` ዝርዝር ፣ እንደ ውይይት); ያለዚያ ዝርዝር ቁልፍ ማንኛቸውንም ሊጠቀም ይችላል።
+
+ዝቃው ከሚቀበለው ከማንኛውም ማስመሰያ `exp` CLI ፣ ስለዚህ ግልጽ ያልሆነ ማስመሰያ መስጠት ከእያንዳንዱ ጥያቄ በፊት እንደገና እንዲለዋወጥ ያደርገዋል። የተቀጨው JWT ያንን ያስወግዳል. አንድ 401 ከ OmniRoute እንደገና CLI ልውውጥ ያደርጋል.
 
 ### ማዋቀር
 
-1. የOmniRoute API ቁልፍ (ዳሽቦርድ → API ቁልፎች) እና የ`cursor-api`
-   ግንኙነት ይፍጠሩ።
-2. CLIው ለወኪሉ ዥረት HTTP/1.1 እንዲጠቀም ያድርጉ። በ
-   `~/.cursor/cli-config.json` ውስጥ፦
+1. የ OmniRoute API ቁልፍ (Dashboard → API ቁልፎች) እና የ `cursor-api` ግንኙነት ይፍጠሩ።
+2. CLI ለወኪሉ ዥረት HTTP/1.1 እንዲጠቀም ይንገሩት። በ `~/.cursor/cli-config.json`:
 
    ```json
    { "network": { "useHttp1ForAgent": true } }
    ```
 
-   ያለዚህ፣ CLIው የወኪሉን ዙር በHTTP/2 በተለየ ሁኔታ
-   ወደተዋቀረ የወኪል አስተናጋጅ ይከፍታል፤ በመጨረሻ ነጥቡ በኩል የሚያልፉትም
-   የቁጥጥር አውታሩ RPCዎች ብቻ ናቸው።
+   ያለዚህ CLI ወኪሉን HTTP/2 ወደ የተለየ የተዋቀረ ወኪል አስተናጋጅ ይከፍታል እና የመቆጣጠሪያ-አውሮፕላኑ RPCs ብቻ በመጨረሻው ነጥብ በኩል ያልፋል።
 
-3. CLIውን ከOmniRoute ጋር ያስኪዱ፦
+3. CLI ከ OmniRoute ጋር ያሂዱ
 
    ```bash
    export CURSOR_API_ENDPOINT=http://localhost:20128/api/cursor-cli
@@ -114,19 +83,19 @@ CLIው ከሚቀበለው ማንኛውም ቶከን `exp`ን ዲኮድ ያደር
    agent -p --trust "Reply with exactly OK"
    ```
 
-እያንዳንዱ የማስተላለፊያ ደረጃ በLogs ውስጥ በአቅራቢ `cursor-api`፣ በጥያቄ ዓይነት `cursor-cli`፣
-በዱካ `/api/cursor-cli/<rpc>` ይመዘገባል፤ እንዲሁም ጥያቄው ለOmniRoute API ቁልፍ እና
-ላገለገለው ግንኙነት ይመደባል።
+እያንዳንዱ ሆፕ በሎግስ ውስጥ እንደ አቅራቢ `cursor-api`፣ የጥያቄ አይነት `cursor-cli`፣ ዱካ `/api/cursor-cli/<rpc>`፣ ለ OmniRoute API ቁልፍ እና ለአገልግሎቱ ያገለገለው ግንኙነት ተወስኗል።
 
-### የውድቀት ሁኔታዎች
+### የብልሽት ሁነታዎች
 
-| ሁኔታ                                            | ለCLIው የሚሰጥ ምላሽ                             |
-| ---------------------------------------------- | ------------------------------------------ |
-| ያልታወቀ የOmniRoute ቁልፍ እና `REQUIRE_API_KEY=true` | በልውውጥ ወቅት 401 `unauthenticated`            |
-| `REQUIRE_API_KEY=false`                        | ስም-አልባ ክፍለ ጊዜ (የ`/v1/*`ን ባህሪ ያንጸባርቃል)      |
-| ጊዜው ያለፈ / የሌላ ምንጭ / የተነካካ የክፍለ ጊዜ JWT          | 401፣ CLIው እንደገና ይለዋወጣል                     |
-| ከልውውጡ በኋላ የOmniRoute API ቁልፉ ተሰርዟል             | በሚቀጥለው RPC ላይ 401                          |
-| ንቁ የ`cursor-api` ግንኙነት የለም                     | 503 `unavailable`                          |
-| Cursor የግንኙነቱን ቁልፍ ውድቅ ያደርጋል                   | 401 `unauthenticated`፣ የተሸጎጠው ክፍለ ጊዜ ይሰረዛል |
-| ወደላይ ያለው አገልግሎት ሊደረስበት አይችልም                   | 502 `unavailable` (የተጣራ መልዕክት)             |
-| `JWT_SECRET` አልተዋቀረም                           | በልውውጥ ወቅት 503                              |
+| ሁኔታ                                           | CLI ምላሽ                                  |
+| --------------------------------------------- | ---------------------------------------- |
+| ያልታወቀ OmniRoute ቁልፍ እና `REQUIRE_API_KEY=true` | ልውውጥ ላይ 401 `unauthenticated`            |
+| `REQUIRE_API_KEY=false`                       | ስም-አልባ ክፍለ ጊዜ (መስተዋት `/v1/*` ባህሪ)        |
+| ጊዜው ያለፈበት/የውጭ/የተበላሸ ክፍለ ጊዜ JWT                | 401፣ CLI እንደገና ተለዋወጠ                     |
+| OmniRoute API ቁልፍ ከተለዋወጠ በኋላ ተሽሯል።            | 401 በሚቀጥለው RPC                           |
+| ምንም ገቢር `cursor-api` ግንኙነት የለም።               | 503 `unavailable`                        |
+| ቁልፍ የሚፈቀደው ሌሎች ግንኙነቶችን ብቻ ነው።                 | 403 `permission_denied`                  |
+| ከተተላለፉ ቅድመ ቅጥያዎች ውጭ ዱካ                        | 404 `unimplemented`                      |
+| Cursor የግንኙነቱን ቁልፍ ውድቅ ያደርጋል                  | 401 `unauthenticated`፣ የተሸጎጠ ክፍለ ጊዜ ወድቋል |
+| ወደላይ የማይደረስ                                   | 502 `unavailable` (የጸዳ መልእክት)            |
+| `JWT_SECRET` አልተዋቀረም።                         | ልውውጥ ላይ 503                              |

@@ -36,7 +36,7 @@ Claude کوڈ بات کرتا ہے۔**Anthropic پیغامات API** اور ما
 | `ANTHROPIC_API_KEY`                          | متبادل: `x-api-key` کے بطور بھیجا گیا۔ اگر دونوں سیٹ ہو جائیں تو `ANTHROPIC_AUTH_TOKEN` جیت جاتا ہے۔ |
 | `ANTHROPIC_MODEL`                            | ایک مخصوص ماڈل کو مجبور کریں ( `/model` چنندہ ڈیفالٹ کو اوور رائیڈ کرتا ہے)                          |
 | `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY` | `1` → مقامی `/model` چننے والا `/v1/models` سے `claude*`/`anthropic*` ماڈلز کی فہرست دیتا ہے         |
-| `CLAUDE_CODE_MAX_OUTPUT_TOKENS`              | کیپ آؤٹ پٹ ٹوکن فی جواب (مثلاً `65536`)                                                              |
+| `CLAUDE_CODE_MAX_OUTPUT_TOKENS`              | کیپ آؤٹ پٹ ٹوکن فی جواب (مثلاً `65536`)                                                               |
 | `CLAUDE_CODE_AUTO_COMPACT_WINDOW`            | آٹو کمپیکشن کے لیے ٹوکن کی حد                                                                        |
 
 > Env vars پڑھی جاتی ہیں۔** ایک بار شروع میں** — Claude کوڈ کو تبدیل کرنے کے بعد دوبارہ شروع کریں۔
@@ -252,15 +252,21 @@ export ANTHROPIC_DEFAULT_HAIKU_MODEL="glm/glm-4.7-flash"
 
 ## خرابی کا سراغ لگانا
 
+### موخر ٹول کی تعریفیں Anthropic کے ذریعے مسترد کر دی گئیں۔
+
+ایک درمیانی گفتگو کا `tool_addition` جو ایک مکمل ٹول ڈیفینیشن رکھتا ہے اس کے لیے Anthropic کے `inline-tools-2026-09-15` بیٹا کی ضرورت ہوتی ہے۔ جب OmniRoute اس بلاک کو آفیشل Anthropic میسجز اینڈ پوائنٹ پر بھیجتا ہے، تو یہ حتمی درخواست پر مطلوبہ بیٹا رکھتا ہے یہاں تک کہ جب کوئی آپریٹر دوسرے بیٹا ٹوکنز کو کنفیگر کرتا ہے۔ یہ مطابقت پذیر کنکشنز پر بھی لاگو ہوتا ہے جو براہ راست Anthropic کے آفیشل اینڈ پوائنٹ کی طرف اشارہ کرتے ہیں۔ درخواست میں پہلے سے ہی اعلان کردہ ٹول کا حوالہ اس کے بجائے کلائنٹ سے بات چیت شدہ `mid-conversation-tool-changes-2026-07-01` بیٹا رکھ سکتا ہے، جو OmniRoute صرف آفیشل Anthropic میسجز اینڈ پوائنٹ کو فارورڈ کرتا ہے۔
+
+فریق ثالث اینتھروپک سے مطابقت رکھنے والے اختتامی پوائنٹس کے لیے، OmniRoute فارورڈز نے `mid-conversation-tool-changes-2026-07-01` کو چھوڑ کر کلائنٹ سے گفت و شنید شدہ بیٹا کی حمایت کی، اور درخواست سے ان لائن ٹولز کی حمایت کا اندازہ نہیں لگایا۔ دستیابی اور معاون فارمیٹس کے لیے [Anthropic کے درمیانی گفتگو کے آلے کی تبدیلیوں کا گائیڈ](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages) دیکھیں۔
+
 **Claude کوڈ گیٹ وے کو نظر انداز کرتا ہے۔** — تصدیق `ANTHROPIC_BASE_URL` پاس ہے۔** کوئی `/v1` نہیں** اور `claude` دوبارہ شروع کریں (env شروع میں ایک بار پڑھا جاتا ہے)۔ `omniroute launch` اسے آپ کے لیے ہینڈل کرتا ہے۔
 
 **`/model` چننے والا خالی ہے / گیٹ وے ماڈل غائب ہے۔** — Claude کوڈ v2.1.219 + اور `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` کی ضرورت ہے۔ صرف `claude*` / `anthropic*` ماڈل IDs چننے والے میں ظاہر ہوتا ہے؛ `ANTHROPIC_MODEL=<id>` کے ساتھ کسی دوسرے ماڈل کو مجبور کریں (یہ وہی ہے جو پروفائلز کرتے ہیں)۔
 
-**`400 Ambiguous model 'claude-…'`** — Claude کوڈ ہمیشہ بھیجتا ہے۔** غیر سابقہ** ماڈل IDs (مثال کے طور پر `claude-opus-4-8`)، لہذا جب Claude کوڈ (`cc/…`) اور Claude (`claude/…`) فراہم کنندگان دونوں منسلک ہوتے ہیں تو ننگی شناخت دو راستوں سے ملتی ہے اور OmniRoute اندازہ لگانے سے انکار کرتا ہے۔ اسے کسی بھی طرح سے درست کریں: `ANTHROPIC_MODEL=cc/claude-opus-4-8` کے ساتھ ایک سابقہ آئی ڈی پن کریں، یا فعال کریں۔** غیر سابقہ Claude ماڈلز کے لیے Claude کوڈ کو ترجیح دیں۔** Claude فراہم کنندہ صفحہ پر — ، یا `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (پہلے سے طے شدہ آف؛ دیکھیں [ماحولیات](../reference/ENVIRONMENT.md) ) — جو اس کے بجائے `claude-*` IDs کو Claude کوڈ کی طرف لے جاتا ہے۔ واضح فراہم کنندہ کے سابقے ہمیشہ جیتتے ہیں۔
+**`400 Ambiguous model 'claude-…'`** — Claude کوڈ ہمیشہ بھیجتا ہے۔** غیر سابقہ** ماڈل IDs (مثال کے طور پر `claude-opus-4-8`)، لہذا جب Claude کوڈ (`cc/…`) اور Claude (`claude/…`) فراہم کنندگان دونوں منسلک ہوتے ہیں تو ننگی شناخت دو راستوں سے ملتی ہے اور OmniRoute اندازہ لگانے سے انکار کرتا ہے۔ اسے کسی بھی طرح سے ٹھیک کریں: `ANTHROPIC_MODEL=cc/claude-opus-4-8` کے ساتھ ایک سابقہ آئی ڈی پن کریں، یا آن کریں۔**Claude کوڈ ڈیفالٹ** — کو Claude کوڈ فراہم کرنے والے صفحہ پر ٹوگل کریں، یا `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (پہلے سے طے شدہ آف؛ دیکھیں [ماحولیات](../reference/ENVIRONMENT.md) ) — جو کہ اس کے بجائے `claude-*` IDs کو Claude کوڈ تک لے جاتا ہے۔ واضح فراہم کنندہ کے سابقے ہمیشہ جیتتے ہیں۔ کسی بھی منسلک نہ ہونے کے ساتھ، ایک ہائفنیٹڈ آئی ڈی جیسے `claude-sonnet-4-6` دوسرے فراہم کنندگان کی فہرست (`claude-sonnet-4.6`) سے بھی میل کھاتا ہے: اسے پیش کرنے والے ایک فعال فراہم کنندہ کو درخواست ملتی ہے، اور جب کئی کرتے ہیں، Anthropic اسے حاصل کرتا ہے اگر یہ ان میں سے ایک ہے ( [کیسے ایک ننگے ماڈل آئی ڈی اپنے فراہم کنندہ کو چنتا ہے](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) )۔
 
 **"آٹو موڈ … یہ سیشن اہل نہیں ہے" (کلاسیفائر کی درخواستوں کو بل کیا گیا ہے)** — آٹو موڈ میں Claude کوڈ سرور سے اپنے ماڈل کی درخواستوں ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ) کے اندر کارروائیوں کا جائزہ لینے کو کہتا ہے۔ اس کے لیے `anthropic-beta` ویلیو `dangerous-tool-use-2026-09-03` اور `safeguards` باڈی فیلڈ کی ضرورت ہے تاکہ Anthropic ایک جوڑے کے طور پر حاصل کیا جا سکے، اور `safeguard_results` کے علاوہ upstream ٹول کا استعمال IDs کو بغیر تبدیلی کے واپس آنے کے لیے۔ OmniRoute ایسا اس وقت کرتا ہے جب درخواست مقامی `claude` فراہم کنندہ یا `anthropic-compatible-*` نوڈ کو بھیجی جاتی ہے، سٹریم یا نہیں (رجعت گارڈ: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`)۔ دوسرے اہداف جائزے کو واپس نہیں کر سکتے ہیں، لہذا Claude کوڈ اپنی درجہ بندی کی درخواستوں پر واپس آتا ہے اور نوٹس دکھاتا ہے:
 
-- ایک غیر اینتھروپک فراہم کنندہ پر ایک ماڈل، یا ایک کامبو جو ایک پر اترتا ہے؛
+- ایک غیر انتھروپک فراہم کنندہ پر ایک ماڈل، یا ایک کامبو جو ایک پر اترتا ہے؛
 - ایک Claude-Code-compatible relay node (`anthropic-compatible-cc-*`)، جو درخواست کے باڈی کو دوبارہ بناتا ہے اور `safeguards` نہیں رکھتا ہے۔
 - ایک پرانا OmniRoute جو اجازت یافتہ بیٹا سے پہلے کا ہے، یا گیٹ وے سیشنز کے لیے Anthropic صفحہ کی فہرست کے نیچے ایک Claude کوڈ ورژن۔
 

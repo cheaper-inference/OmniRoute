@@ -118,7 +118,7 @@ stripAnsi -> filterStderr -> replace -> matchOutput -> حذف/شاملکردن �
 | `rules.filterStderr`         | نرمالسازی پیشوندهای رایج stderr پیش از تطبیق/فیلترکردن               |
 | `rules.replace`              | اعمال جایگزینیهای مرتبشده مبتنی بر عبارت منظم                        |
 | `rules.matchOutput`          | بازگرداندن خلاصهای فشرده وقتی خروجی با یک وضعیت شناختهشده تطبیق دارد |
-| `rules.matchOutput[].unless` | صرفنظر از میانبُر هنگام وجود الگوی خطا/شکست                          |
+| `rules.matchOutput[].unless` | صرفنظر از میانبُر هنگام وجود الگوی خطا/شکست                           |
 | `rules.dropPatterns`         | حذف خطوط مزاحم                                                       |
 | `rules.includePatterns`      | ترجیح خطوط قابلاقدام                                                 |
 | `rules.collapsePatterns`     | ادغام خطوط تکراری منطبق                                              |
@@ -294,25 +294,25 @@ _تقریباً معادل_ (نه یکسان در سطح بایت) را ادغا
 — از جمله `enableGrouping`، `groupingThreshold`، `stripCodeComments` و `preserveDocstrings` —
 از همان محل ذخیرهسازی خوانده و در آن نوشته میشوند و پس از راهاندازی مجدد نیز باقی میمانند.
 
-| کلید                   | پیشفرض  | هدف                                                                          |
-| ---------------------- | ------- | ---------------------------------------------------------------------------- |
+| کلید                   | پیشفرض  | هدف                                                                        |
+| ---------------------- | ------- | -------------------------------------------------------------------------- |
 | `deduplicateThreshold` | `3`     | در سراسر موتور: حداقل تعداد خطوط یکسانِ متوالی برای ادغام (محدودهٔ ۲ تا ۱۰۰) |
 | `enableGrouping`       | `false` | اختیاری: ادغام دنبالههایی از خطوط متوالیِ تقریباً معادل                      |
-| `groupingThreshold`    | `3`     | حداقل تعداد خطوط مشابهِ متوالی که گروهبندی را فعال میکند                     |
-| `stripCodeComments`    | `false` | اختیاری: حذف توضیحات از بلوکهای کد محصورشده (نیازمند `applyToCodeBlocks`)    |
-| `preserveDocstrings`   | `true`  | هنگام حذف توضیحات، بلوکهای JSDoc/`/** … */` را حفظ میکند                     |
+| `groupingThreshold`    | `3`     | حداقل تعداد خطوط مشابهِ متوالی که گروهبندی را فعال میکند                    |
+| `stripCodeComments`    | `false` | اختیاری: حذف توضیحات از بلوکهای کد محصورشده (نیازمند `applyToCodeBlocks`)  |
+| `preserveDocstrings`   | `true`  | هنگام حذف توضیحات، بلوکهای JSDoc/`/** … */` را حفظ میکند                   |
 
 ## API
 
-| مسیر                               | روش  | هدف                                                          |
-| ---------------------------------- | ---- | ------------------------------------------------------------ |
-| `/api/context/rtk/config`          | GET  | خواندن پیکربندی RTK                                          |
-| `/api/context/rtk/config`          | PUT  | بهروزرسانی پیکربندی RTK                                      |
-| `/api/context/rtk/filters`         | GET  | فهرستکردن کاتالوگ فیلترها و اطلاعات تشخیصی بارگذاری          |
+| مسیر                               | روش  | هدف                                                        |
+| ---------------------------------- | ---- | ---------------------------------------------------------- |
+| `/api/context/rtk/config`          | GET  | خواندن پیکربندی RTK                                        |
+| `/api/context/rtk/config`          | PUT  | بهروزرسانی پیکربندی RTK                                    |
+| `/api/context/rtk/filters`         | GET  | فهرستکردن کاتالوگ فیلترها و اطلاعات تشخیصی بارگذاری        |
 | `/api/context/rtk/import`          | POST | اعتبارسنجی یا نصب فایلهای طرحوارهٔ TOML نسخهٔ ۱ مربوط به RTK |
-| `/api/context/rtk/test`            | POST | پیشنمایش فشردهسازی RTK برای یک محتوای متنی                   |
-| `/api/context/rtk/raw-output/[id]` | GET  | خواندن خروجی خامِ نگهداریشده و ویرایششده                     |
-| `/api/compression/preview`         | POST | پیشنمایش هر حالت فشردهسازی                                   |
+| `/api/context/rtk/test`            | POST | پیشنمایش فشردهسازی RTK برای یک محتوای متنی                 |
+| `/api/context/rtk/raw-output/[id]` | GET  | خواندن خروجی خامِ نگهداریشده و ویرایششده                    |
+| `/api/compression/preview`         | POST | پیشنمایش هر حالت فشردهسازی                                 |
 
 محتوای درخواست آزمایش RTK:
 
@@ -363,11 +363,11 @@ _تقریباً معادل_ (نه یکسان در سطح بایت) را ادغا
 
 RTK معمولاً فقط متن فشردهشده را برمیگرداند. برای اشکالزدایی، `rawOutputRetention` میتواند خروجی خامِ سانسورشده را نگه دارد:
 
-| مقدار      | رفتار                                                       |
-| ---------- | ----------------------------------------------------------- |
-| `never`    | خروجی خام را نگه نمیدارد                                    |
+| مقدار      | رفتار                                                      |
+| ---------- | ---------------------------------------------------------- |
+| `never`    | خروجی خام را نگه نمیدارد                                   |
 | `failures` | فقط خروجیهایی را نگه میدارد که احتمالاً مربوط به شکست هستند |
-| `always`   | تمام خروجیهای خام فشردهشده RTK را پس از سانسور نگه میدارد   |
+| `always`   | تمام خروجیهای خام فشردهشده RTK را پس از سانسور نگه میدارد  |
 
 فایلهای نگهداریشده در مسیر زیر نوشته میشوند:
 
@@ -417,61 +417,71 @@ node --import tsx/esm --test \
 
 ---
 
-## سطوح شدت (v3.8.16+)
+## سطوح شدت (نسخه 3.8.16 +)
 
-RTK از **۳ سطح شدت** پشتیبانی میکند که بین **تهاجمی بودن فشردهسازی** و **ایمنی** تعادل برقرار میکنند. این سطح از طریق `config.intensity` در پیکربندی موتور تنظیم میشود.
+RTK پشتیبانی می کند** 3 سطح شدت** که تجارت بین** تهاجمی فشاری** و** ایمنی** . سطح از طریق `config.intensity` در پیکربندی موتور تنظیم می شود.
 
-### ۳ سطح
+### 3 سطح
 
-| سطح                 | آستانه کوتاهسازی | صرفهجویی توکن | ریسک     | مناسب برای                       |
-| ------------------- | ---------------- | ------------- | -------- | -------------------------------- |
-| `minimal`           | 24 خط در هر بخش  | ~20-40%       | بسیار کم | محیط production با context حیاتی |
-| `standard` (پیشفرض) | 24 خط در هر بخش  | ~50-70%       | کم       | جلسات کدنویسی روزانه             |
-| `aggressive`        | 16 خط در هر بخش  | ~70-90%       | متوسط    | جلسات طولانی، حداکثر صرفهجویی    |
+| سطح                 | بودجه خط (`maxLinesPerResult` x) | سر / دم نگه داشته شده است | پس انداز توکن | ریسک    | بهترین برای                   |
+| ------------------- | -------------------------------- | ------------------------- | ------------- | ------- | ----------------------------- |
+| `minimal`           | x1.5 (180 خط در 120 پیش فرض)     | 24 / 24                   | ~20-40%       | خیلی کم | تولید با زمینه انتقادی        |
+| `standard` (پیشفرض) | x1 (120 خط)                      | 24 / 24                   | ~50-70%       | کم      | جلسات کدنویسی روزانه          |
+| `aggressive`        | x0.5 (60 خط)                     | 16 / 16                   | ~70-90%       | متوسط   | جلسات طولانی، حداکثر پس انداز |
 
-### کوتاهسازی کجا اتفاق میافتد
+شدت فقط مقیاس** بودجه line/char** . این یک سوئیچ ایمنی نیست: هر مرحله فیلتر در هر سطح اجرا می شود، بنابراین `minimal` همچنان خطوط مطابق `dropPatterns` فیلتر را حذف می کند و همچنان `includePatterns` خود را اعمال می کند.
 
-آستانه کوتاهسازی روی `lineFilter.ts` اثر میگذارد:
+### جایی که برش اتفاق می افتد
+
+بودجه بر حسب `open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`) محاسبه میشود، بر روی `maxLinesPerResult` / `maxCharsPerResult` در سایت تماس (`index.ts:369-374`) مقیاس میشود و توسط `smartTruncate()` (`engines/rtk/smartTruncate.ts`) اجرا میشود:
 
 ```ts
-// از open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-هم **ابتدا** و هم **انتهای** هر بخش حفظ میشود؛ هنگامی که کوتاهسازی فعال شود، محتوای میانی حذف میشود.
+هر دو** سر** و** دم** از هر بخش حفظ می شود. وقتی کوتاه شدن شروع میشود، محتوای میانی حذف میشود. خطوط شدت و خطوط منطبق با `preserve.*Patterns` فیلتر خارج از آن برشها نگهداری میشوند، و نشانگر `[rtk:truncated N lines]` پس از عبور char بازشماری میشود، بنابراین عدد در متن همیشه با چیزی که از دست رفته مطابقت دارد.
 
-### چه چیزی باقی میماند و چه چیزی حذف میشود
+### آنچه می ماند در مقابل آنچه بریده می شود
 
-| محتوا                    | minimal        | standard       | aggressive     |
-| ------------------------ | -------------- | -------------- | -------------- |
-| خطاها / stack traceها    | ✅ حفظ میشود   | ✅ حفظ میشود   | ✅ حفظ میشود   |
-| تستهای ناموفق            | ✅ حفظ میشود   | ✅ حفظ میشود   | ✅ حفظ میشود   |
-| خطاهای build             | ✅ حفظ میشود   | ✅ حفظ میشود   | ✅ حفظ میشود   |
-| تستهای موفق (پرجزئیات)   | ✅ حفظ میشود   | 🟡 خلاصه میشود | 🟡 خلاصه میشود |
-| خروجی عادی (لاگهای info) | 🟡 خلاصه میشود | 🟡 خلاصه میشود | ❌ حذف میشود   |
-| نوارهای پیشرفت           | 🟡 خلاصه میشود | ❌ حذف میشود   | ❌ حذف میشود   |
-| بنر / ASCII art          | 🟡 خلاصه میشود | ❌ حذف میشود   | ❌ حذف میشود   |
+| محتوا                            | حداقل          | استاندارد      | تهاجمی         |
+| -------------------------------- | -------------- | -------------- | -------------- |
+| خطاها / ردیابی پشته              | ✅ حفظ شده است | ✅ حفظ شده است | ✅ حفظ شده است |
+| شکست های تست                     | ✅ حفظ شده است | ✅ حفظ شده است | ✅ حفظ شده است |
+| خطاهای ساخت                      | ✅ حفظ شده است | ✅ حفظ شده است | ✅ حفظ شده است |
+| قبولی های آزمون (پرمخاطب)        | ✅ حفظ شده است | 🟡 فرو ریخت    | 🟡 فرو ریخت    |
+| خروجی روتین (گزارش های اطلاعاتی) | 🟡 فرو ریخت    | 🟡 فرو ریخت    | ❌ افتاد       |
+| نوارهای پیشرفت                   | 🟡 فرو ریخت    | ❌ افتاد       | ❌ افتاد       |
+| بنر / هنر ASCII                  | 🟡 فرو ریخت    | ❌ افتاد       | ❌ افتاد       |
+
+### گارانتی مراحل خط
+
+- **خطوط نتیجه زنده می مانند.** یک خط وضعیت خروج (`exit code 0` / `exit code 1`)، یک نشانه وضعیت با حروف بزرگ مانند اسکریپتهای ones چاپ شده بر روی یک چک عبوری، و نشانگرهای `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` خود خط لوله از `dropPatterns` مستثنی هستند، همیشه توسط `includePatterns` نگهداری میشوند و هرگز جمع نمیشوند (`severityVocabulary.ts:isOutcomeLine`، از `lineFilter.ts` نامیده میشود). خطوط پرمخاطب در هر آزمون (یک خط در هر آزمون که به `ok` ختم میشود، یا یک خط `PASS` که یک فایل آزمایشی را نامگذاری میکند) هنوز قابل حذف هستند: این همان چیزی است که لیستهای شامل jest/cargo برای آن هستند.
+- **یک فیلتر تنها زمانی می تواند خطوط را حذف کند که فرمان آن تأیید شود.** انتخاب فیلتر نیز به `match.patterns` خود فیلتر برمی گردد و یکی از مواردی که در محتوا مورد بازدید قرار می گیرد اطمینان `0.25` است. بنابراین، مراحل حذف خط (`includePatterns` / `dropPatterns` / `collapsePatterns`) به اطمینان آشکارساز `>= 0.5` یا الگوی `commands` خود فیلتر مطابق با دستور شناسایی شده (`index.ts:258`، `filterLoader.ts:filterMatchesCommand`) نیاز دارد. براساس شواهد ضعیفتر، فیلتر همچنان الگوهای preserve/priority خود را ارائه میکند، فقط نمیتواند چیزی را حذف کند.
+- **نتایج چند فایل در هر فایل حذف می شوند.** نتیجه ابزاری که چندین فایل (`--- path ---`، `=== path ===`، `<file path=...>`) را به هم متصل میکند، به بخشهایی تقسیم میشود و هر کدام هدر خود را بهعلاوه تکهای از محتوای خود، که هرکدام تعداد دراپهای خود را دارند (`smartTruncate.ts:splitFileSegments`) نگه میدارد. کمتر از دو هدر به معنای عدم تقسیم است، بنابراین یک فایل خوانده شده هرگز تغییر شکل نمی دهد.
+- **خواندن غیر پوسته در یک ضربه آشکارساز محتوا محدود نمی شود.** برای ابزارهای سبک `read`/`glob`/`grep` یک طبقهبندی به دو الگوی محتوای همتراز قبل از اعمال سرپوش عمومی line/char (`index.ts:isDocumentLikeRead`) نیاز دارد.
 
 ### انتخاب شدت مناسب
 
 ```
-                  آیا از دست دادن context فاجعهبار است؟
+                  Is losing context catastrophic?
                   │
       ┌───────────┼───────────┐
       │           │           │
-     بله        خیر      مطمئن نیستم
+    YES          NO          NOT SURE
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │     throughput       ابتدا `standard` را
-      │    چقدر حیاتی است؟    امتحان کنید
-      │           │          (در 80% موارد
-      │      ┌────┴────┐      کار میکند)
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
+      │      ┌────┴────┐
       │      │         │
-      │     کم       زیاد
+      │     LOW       HIGH
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -481,7 +491,7 @@ config.intensity === "aggressive" ? 16 : 24,
 
 ### پیکربندی شدت
 
-**برای هر combo** (در پیکربندی combo):
+**هر ترکیب** (در پیکربندی ترکیبی):
 
 ```json
 {
@@ -494,11 +504,9 @@ config.intensity === "aggressive" ? 16 : 24,
 }
 ```
 
-**بهصورت برنامهای**:
+**به صورت برنامه ای** :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) یک
-`CompressionEngine` است و متد `updateConfig` ندارد. بهجای آن، پیکربندی موتور را
-از طریق helper مربوط به registry بهروزرسانی کنید:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) `CompressionEngine` است و روش `updateConfig` ندارد. به جای آن پیکربندی موتور را از طریق کمک رجیستری به روز کنید:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -508,7 +516,7 @@ updateEngineConfig("rtk", { intensity: "aggressive" });
 
 ### بررسی اثر
 
-از **Verify Gate** (به بخش بعد مراجعه کنید) استفاده کنید تا تأیید کنید فیلتر شما در شدت انتخابشده ایمن است:
+استفاده کنید** بررسی گیت** (به زیر مراجعه کنید) تا مطمئن شوید فیلتر شما در شدت انتخابی شما ایمن است:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -521,63 +529,63 @@ if (!result.passed) {
 
 ---
 
-## توسعهٔ فیلتر سفارشی (v3.8.16+)
+## توسعه فیلتر سفارشی (نسخه 3.8.16 +)
 
-دایرکتوری `engines/rtk/filters/` شامل **بیش از 49 فایل JSON فیلتر داخلی** است. میتوانید فیلترهای خود را برای فشردهسازی خروجی ابزارهای سفارشی که تحت پوشش پیشفرضها نیستند، اضافه کنید.
+دایرکتوری `engines/rtk/filters/` شامل** 49 + داخلی فیلتر فایل JSON** . میتوانید ابزار خود را برای فشردهسازی خروجی از ابزارهای سفارشی که توسط پیشفرضها پوشش داده نمیشوند، اضافه کنید.
 
-### شِمای فیلتر (Zod)
+### طرحواره فیلتر (Zod)
 
 ```ts
 {
-  "id": "string",                      // الزامی. شناسهٔ فیلتر (با قالب kebab-case، برای مثال "python-traceback")
-  "label": "string",                   // الزامی. نام خوانای فیلتر
-  "description": "string",             // اختیاری (پیشفرض: ""). توضیحی کوتاه دربارهٔ کاری که فیلتر انجام میدهد
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // اختیاری (0-100، پیشفرض: 50). ترتیب اجرا (مقدار بالاتر = اجرای زودتر)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // نام فرمانهایی که باید مطابقت داده شوند (برای مثال "python"، "pytest")
-    "patterns": ["string"],            // الگوهای Regex برای مطابقت با خروجی
-    "outputTypes": ["string"]          // کلاسهای خروجی شناساییشده (برای مثال "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // اختیاری (پیشفرض: false). حذف کدهای رنگ ANSI
-    "replace": [                       // قواعد جستوجو و جایگزینی (پیشفرض: [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // توقف زودهنگام هنگام مطابقت الگو (پیشفرض: [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // اگر این الگو مطابقت داشت، رد شود
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // خطوطی که باید حفظ شوند (الگوهای Regex، پیشفرض: [])
-    "dropPatterns": ["string"],        // خطوطی که باید حذف شوند (الگوهای Regex، پیشفرض: [])
-    "collapsePatterns": ["string"],    // خطوطی که باید به یک رخداد واحد فروکاسته شوند (پیشفرض: [])
-    "deduplicate": boolean,            // اختیاری (پیشفرض: false). حذف خطوط تکراری
-    "truncateLineAt": number,          // اختیاری (پیشفرض: 0). کوتاهسازی خطوط تا حداکثر تعداد نویسه
-    "maxLines": number,                // اختیاری (پیشفرض: 0). سقف قطعی تعداد کل خطوط
-    "headLines": number,               // اختیاری (پیشفرض: 20). حفظ N خط نخست خروجی منطبق
-    "tailLines": number,               // اختیاری (پیشفرض: 20). حفظ N خط پایانی خروجی منطبق
-    "onEmpty": "string",               // اختیاری (پیشفرض: ""). پیام جایگزین در صورت فیلتر شدن همهٔ خطوط
-    "filterStderr": boolean            // اختیاری (پیشفرض: false). فیلتر کردن خروجی stderr نیز
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // الگوهایی که همیشه باید حفظ شوند (پیشفرض: [])
-    "summaryPatterns": ["string"]      // الگوهای خط خلاصهٔ نهایی (پیشفرض: [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // آزمونهای درونخطی برای راستیآزمایی (پیشفرض: [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // الزامی. نام آزمون
-      "input": "sample output",        // الزامی. متن ورودی نمونه
-      "expected": "expected output",   // الزامی. خروجی فشردهشدهٔ مورد انتظار
-      "command": "optional command"    // اختیاری. زمینهٔ فرمان
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### مثال: فیلتر Traceback پایتون
+### مثال: فیلتر ردیابی پایتون
 
 ```json
 {
@@ -620,34 +628,34 @@ if (!result.passed) {
 }
 ```
 
-### بارگذاری فیلترهای سفارشی
+### بارگیری فیلترهای سفارشی
 
-فایل را در یکی از مکانهای شناختهشده قرار دهید:
+فایل را در مکانی مشخص قرار دهید:
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # سطح کاربر
-<project>/.rtk/filters/my-filter.json      # سطح پروژه
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-فیلترها هنگام راهاندازی، بهطور خودکار از طریق `loadRtkFilters()` در `open-sse/services/compression/engines/rtk/filterLoader.ts` بارگذاری میشوند. بارگذار، فیلترها را از مکانهای زیر پیدا میکند:
+فیلترها به طور خودکار هنگام راه اندازی از طریق `loadRtkFilters()` در `open-sse/services/compression/engines/rtk/filterLoader.ts` بارگیری می شوند. لودر فیلترهایی را از:
 
 - کاتالوگ داخلی: `open-sse/services/compression/engines/rtk/filters/`
 - دایرکتوری کاربر: `~/.omniroute/rtk/filters/`
 - دایرکتوری پروژه: `<project>/.rtk/filters/`
 
-برای بارگذاری برنامهنویسیشدهٔ فیلترها:
+برای بارگیری فیلترها به صورت برنامه ای:
 
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// گزینهها: customFiltersEnabled (بارگذاری فیلترهای کاربر/پروژه، بهصورت پیشفرض فعال)،
-// trustProjectFilters، refresh.
+// Options: customFiltersEnabled (load user/project filters, default on),
+// trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
-### اعتبارسنجی
+### اعتبار سنجی
 
-فیلترها هنگام بارگذاری بر اساس شِمای Zod اعتبارسنجی میشوند. فیلتری با ساختار نامعتبر بارگذاری نمیشود و یک خطا ثبت میکند:
+فیلترها در برابر طرح Zod در بارگذاری تأیید می شوند. یک فیلتر با ساختار بد در بارگیری و ثبت خطا با شکست مواجه می شود:
 
 ```
 RTK_FILTER_LOADER: filter "my-filter" failed validation:
@@ -655,39 +663,39 @@ RTK_FILTER_LOADER: filter "my-filter" failed validation:
   - match.commands: must not be empty
 ```
 
-برای اعتبارسنجی همهٔ فیلترهای نصبشده، `runRtkFilterTests()` را فراخوانی کنید که از `open-sse/services/compression/engines/rtk/verify.ts` صادر میشود.
+برای تأیید اعتبار همه فیلترهای نصب شده، `runRtkFilterTests()` که از `open-sse/services/compression/engines/rtk/verify.ts` صادر می شود تماس بگیرید.
 
-### بهترین شیوهها
+### بهترین شیوه ها
 
-1. **همیشه `tests[]` را لحاظ کنید** — آنها اثبات میکنند که فیلتر شما کار میکند و از پسرفتها جلوگیری میکنند
-2. **برای خروج زودهنگام از `matchOutput` استفاده کنید** — اگر یک خط بهتنهایی گویای همهچیز است، کل بلوک را جایگزین کنید
-3. **`keep` را به `strip` ترجیح دهید** — قواعد صریح «همیشه حفظ شود» از «همیشه حذف شود» ایمنتر هستند
-4. **در هر ۳ سطح شدت آزمایش کنید** — `minimal` باید هیچ تغییری ایجاد نکند و `aggressive` همچنان باید خطاها را حفظ کند
-5. **از فیلد `unless` استفاده کنید** — با شرط «اگر X وجود داشت، فعال نشود» از خروجهای زودهنگام محافظت کنید
+1. **همیشه `tests[]` را شامل شود** — آنها ثابت می کنند که فیلتر شما کار می کند و از رگرسیون جلوگیری می کند
+2. **`matchOutput` برای اتصال کوتاه استفاده کنید** — اگر یک خط داستان را بیان می کند، کل بلوک را جایگزین کنید
+3. **`keep` بر `strip` ترجیح دهید** قوانین صریح — "همیشه حفظ شود" ایمن تر از "همیشه حذف شود" هستند
+4. **تست در هر 3 سطح شدت** — `minimal` فقط بودجه خط را افزایش می دهد، بنابراین فیلتری که بیش از حد حذف می کند به همان اندازه در آنجا قابل مشاهده است. `aggressive` همچنان باید خطاها را حفظ کند
+5. **از فیلد `unless` استفاده کنید** اتصال کوتاه گارد — با "در صورت وجود X فعال نشود"
 
 ---
 
-## بازیابی خروجی خام و دروازهٔ تأیید
+## بازیابی خروجی خام و گیت تأیید
 
-هنگامی که RTK خروجی را بهشدت فشرده میکند، میتوانید برای اشکالزدایی، ممیزی یا بازپخش، **متن اصلی را بازیابی کنید**.
+وقتی RTK خروجی را به شدت فشرده می کند، می توانید** بازیابی متن اصلی** برای اشکال زدایی، ممیزی یا پخش مجدد.
 
-### نحوهٔ عملکرد بازیابی خروجی خام
+### نحوه عملکرد بازیابی خروجی خام
 
 ```
-خروجی اصلی (10K توکن)
+Original output (10K tokens)
         │
         ▼
-فشردهسازی RTK (با rawOutput.enabled=true)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ خروجی فشردهشده (2K توکن)  ──▶ به LLM
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ خروجی اصلی (10K توکن)       ──▶ ذخیرهشده در DB
-                                                  (مرتبط از طریق request_id)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### فعالسازی ذخیرهسازی خروجی خام
+### فعال کردن ذخیره خروجی خام
 
-**برای هر درخواست** (در پیکربندی ترکیبی):
+**هر درخواست** (در پیکربندی ترکیبی):
 
 ```json
 {
@@ -696,43 +704,42 @@ RTK_FILTER_LOADER: filter "my-filter" failed validation:
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // سقف 1MB
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**پیشفرض**: `rawOutput.enabled: false` (باعث صرفهجویی در فضای ذخیرهسازی میشود).
+**پیش فرض** : `rawOutput.enabled: false` (ذخیره سازی را ذخیره می کند).
 
-### هزینهٔ ذخیرهسازی
+### هزینه ذخیره سازی
 
-| بهازای هر درخواست      | سقف 1MB      | سقف 10MB      |
-| ---------------------- | ------------ | ------------- |
-| میانگین خروجی فشردهشده | ~5KB         | ~5KB          |
-| خروجی خام ذخیرهشده     | ~50-500KB    | ~500KB-5MB    |
-| با 1000 درخواست در روز | 50-500MB/day | 500MB-5GB/day |
+| هر درخواست           | درپوش 1 مگابایتی  | درپوش 10 مگابایتی |
+| -------------------- | ----------------- | ----------------- |
+| میانگین خروجی فشرده  | ~ 5 کیلوبایت      | ~ 5 کیلوبایت      |
+| خروجی خام ذخیره شده  | ~ 50-500 کیلوبایت | ~ 500KB-5MB       |
+| با 1000 requests/day | 50-500MB/day      | 500MB-5GB/day     |
 
-> **توصیه**: خروجی خام را فقط برای **جلسات اشکالزدایی** یا **ممیزی نمونهبرداریشده** فعال کنید، نه بهصورت دائمی.
+> **توصیه** : فقط خروجی خام را برای** جلسات رفع اشکال** یا** ممیزی نمونه** ، همیشه روشن نیست.
 
-### بازیابی نسخهٔ اصلی
+### بازیابی نسخه اصلی
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // pointerId از آمار فشردهسازی
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
   console.log("Original output:", raw);
 }
 ```
 
-مقدار `pointerId` پس از فشردهسازی در `CompressionStats.rtkRawOutputPointers[]` بازگردانده میشود.
-برای مشاهدهٔ امضای تابع، به `open-sse/services/compression/engines/rtk/rawOutput.ts:102` مراجعه کنید.
+`pointerId` پس از فشرده سازی در `CompressionStats.rtkRawOutputPointers[]` برگردانده می شود. برای امضای تابع `open-sse/services/compression/engines/rtk/rawOutput.ts:102` مراجعه کنید.
 
-### دروازهٔ تأیید
+### دروازه تأیید
 
-**تأیید فیلتر RTK** (`open-sse/services/compression/engines/rtk/verify.ts`) تمام فیلترها را در برابر `tests[]` آنها اعتبارسنجی میکند و از صحت رفتار در هر 3 سطح شدت اطمینان مییابد.
+را** تأیید فیلتر RTK** (`open-sse/services/compression/engines/rtk/verify.ts`) تمام فیلترها را در برابر `tests[]` آنها اعتبار میدهد و از درستی رفتار در هر 3 سطح شدت اطمینان میدهد.
 
-برای اجرای تأیید، **تابع `runRtkFilterTests()` را فراخوانی کنید**:
+**`runRtkFilterTests()` را صدا کن** برای اجرای راستیآزمایی:
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
@@ -752,26 +759,26 @@ if (!result.passed) {
 }
 ```
 
-**مواردی که اعتبارسنجی میکند**:
+**آنچه را تایید می کند** :
 
-1. هر فیلتر بارگذاری میشود و اعتبارسنجی طرحواره را با موفقیت پشت سر میگذارد
-2. هر ورودی `tests[]` خروجی مورد انتظار را تولید میکند
-3. شدت `minimal` هیچ تغییری ایجاد نمیکند (نسخهٔ اصلی را حفظ میکند و فقط فیلترهای ساختاری را اعمال میکند)
-4. شدت `aggressive` خطاها، شکستهای آزمون و ردگیریهای پشته را حفظ میکند
-5. خروجی فشردهشده هرگز از ورودی اصلی بزرگتر نیست
+1. هر فیلتری اعتبار طرح را بارگیری می کند و از آن عبور می کند
+2. هر ورودی `tests[]` خروجی مورد انتظار را تولید می کند
+3. شدت `minimal` بودجه خط را افزایش می دهد (x1.5) اما همچنان هر مرحله فیلتر را اعمال می کند
+4. شدت `aggressive` خطاها، خطاهای تست و ردپای پشته را حفظ می کند
+5. خروجی فشرده هرگز بزرگتر از ورودی اصلی نیست
 
-- منبع: `open-sse/services/compression/engines/rtk/` (63 فایل، ~70KB)
+- منبع: `open-sse/services/compression/engines/rtk/` (ماژول های موتور به علاوه `filters/`)
 
-- **پیش از ادغام تغییر یک فیلتر** — همیشه از موفقیت آزمونها اطمینان حاصل کنید
-- **پس از ارتقای موتور RTK** — ممکن است طرحواره تغییر کرده باشد
-- **بهصورت دورهای در پایش** — از تغییر ناخواسته در فیکسچرهای آزمون جلوگیری میکند
-- **هنگام افزودن یک خانوادهٔ ابزار/فرمان جدید** — اثبات میکند که فیلتر جدید کار میکند
+- **قبل از ادغام تغییر فیلتر** — همیشه از قبولی تست ها اطمینان حاصل می کند
+- **پس از ارتقاء موتور RTK** طرح — ممکن است تغییر کرده باشد
+- **به صورت دوره ای در نظارت** — در برابر رانش در وسایل تست محافظت می کند
+- **هنگام افزودن یک خانواده جدید tool/command** — ثابت می کند که فیلتر جدید کار می کند
 
 ---
 
 ## همچنین ببینید
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — نمای کلی خط لولهٔ فشردهسازی
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — رجیستری موتور و موتورهای داخلی
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — موتورهای سفارشی، بستههای زبانی و خط لولههای انباشته
-- منبع: `open-sse/services/compression/engines/rtk/` (۶۳ فایل، حدود ۷۰ کیلوبایت)
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — نمای کلی خط لوله فشرده سازی کامل
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — رجیستری موتور و موتورهای توکار
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — موتورهای سفارشی، بسته های زبان، خطوط لوله انباشته
+- منبع: `open-sse/services/compression/engines/rtk/` (ماژول های موتور به علاوه `filters/`)

@@ -23,12 +23,36 @@ Vrsta `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) definira podprte 
 | `proxy.pool.exhausted`    | Vsak član obsega bazena proxy je postavljen na stran                                                                 |
 | `provider.reset_redeemed` | Samodejna uporaba bančnih ponastavitev je unovčila dobroimetje za ponastavitev ali ponastavitev tedenske seje Claude |
 | `provider.exhausted`      | Vsak račun ponudnika se ohladi (največ enkrat na ponudnika vsakih 10 minut)                                          |
+| `connection.auth_failed`  | En račun ni uspel preveriti pristnosti ali potrebuje ponovno avtentikacijo (potrebna je izrecna naročnina)           |
 | `token.refresh_failed`    | Osvežitev žetona OAuth ne uspe za povezavo ponudnika (potrebna je izrecna naročnina)                                 |
 | `test.ping`               | Sintetični dogodek, ki ga uporablja preskusna končna točka                                                           |
 
 Naročnine sprejemajo `"*"` za standardne dogodke. Izrecno dodajte `"token.refresh_failed"`, če želite prejemati opozorila o osvežitvi OAuth, tudi pri naročanju z `"*"`. Opozorila o osvežitvi vsebujejo ponudnika, povezavo ID in fiksno klasifikacijo `refresh_failed`. Poverilnice in podrobnosti o napakah navzgor so izključene.
 
 > Opomba: dispečerska API je povezana, vendar produkcijska klicna mesta za nekatere dogodke, ki niso `test.ping` še vedno pristajajo. Preverite `grep dispatchEvent`, da vidite, katere poti trenutno kličejo dispečer v vaši izdaji.
+
+### `connection.auth_failed`
+
+Poimenuje en račun (povezavo) skupine ponudnikov, ki ni uspel preveriti pristnosti, tako da operater izve za preklicano prijavo, medtem ko usmerjevalnik še naprej služi strankam iz drugih računov. Pošiljata ga dva vira:
+
+- `stage: "request"`: zahteva v živo je prejela razsodbo o avtorizaciji 401/403 za ta račun in usmerjevalnik je šel naprej. Največ enkrat na račun vsakih 10 minut. Zahteva, katere žeton je bil pravočasno osvežen in katere ponovni poskus je uspel, ne pošlje ničesar.
+- `needsReauth: true`: stanje računa je premaknjeno na `expired` (zavrnjen žeton za osvežitev, manjkajoči žeton za osvežitev, preklicana prijava). Poslano enkrat na epizodo, nikoli razdvojeno; `stage` je `"request"`, ko je zahteva v živo parkirala račun, `"refresh"` pa za osvežitve ozadja in preglede stanja. Upokojenega ponudnika ne poročajo.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` je prikazno ime povezave ali njen maskirani e-poštni naslov. `code` je kratka strojna koda (koda napake navzgor ali razred napak OmniRoute); prosto besedilo je izpuščeno. Koristni tovor nikoli ne nosi žetonov, žetonov osveževanja ali odzivnih teles navzgor.
+
+Tako kot `token.refresh_failed` tudi ta dogodek ni zajet v naročnini na `*` : webhook ga prejme samo, ko njegov seznam dogodkov imenuje `connection.auth_failed`.
 
 ## Arhitektura
 

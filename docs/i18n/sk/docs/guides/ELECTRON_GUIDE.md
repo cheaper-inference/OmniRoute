@@ -6,7 +6,7 @@
 
 > **Zdroj pravdy:** pracovný priestor `electron/`
 
-OmniRoute dodáva desktopovú aplikáciu pre rôzne platformy (Windows / macOS / Linux) postavenú na**Electron 41** +** elektron-staviteľ 26.10** . Desktopová aplikácia vytvorí samostatný server Next.js ako podriadený proces, ukáže naň `BrowserWindow` a pridá systémovú lištu, automatickú aktualizáciu, most IPC a tajný bootstrap s nulovou konfiguráciou.
+OmniRoute dodáva desktopovú aplikáciu pre rôzne platformy (Windows / macOS / Linux) postavenú na**Electron 45** +** elektron-staviteľ 26.18** . Desktopová aplikácia vytvorí samostatný server Next.js ako podriadený proces, ukáže naň `BrowserWindow` a pridá systémovú lištu, automatickú aktualizáciu, most IPC a tajný bootstrap s nulovou konfiguráciou.
 
 ## Architektúra
 
@@ -35,11 +35,11 @@ Potvrdené od `electron/package.json`:
 
 | Balíček            | Verzia                                                                |
 | ------------------ | --------------------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                             |
-| `electron-builder` | `^26.15.3`                                                            |
-| `electron-updater` | `^6.8.9`                                                              |
-| `better-sqlite3`   | root `^13.0.2` (Node-API vopred zostaví — bez prebudovania Electron ) |
-| Verzia aplikácie   | `3.8.0`                                                               |
+| `electron`         | `^45.8.2`                                                             |
+| `electron-builder` | `^26.18.0`                                                            |
+| `electron-updater` | `^6.8.11`                                                             |
+| `better-sqlite3`   | root `^13.0.3` (Node-API vopred zostaví — bez prebudovania Electron ) |
+| Verzia aplikácie   | `3.8.56`                                                              |
 | ID aplikácie       | `online.omniroute.desktop`                                            |
 | Názov produktu     | `OmniRoute`                                                           |
 
@@ -236,6 +236,42 @@ Spustite `npm ci --ignore-scripts` v `electron/`. Súbor zámku pracovnej plochy
 | Linux   | AppImage + DEB (x64 + arm64)              |
 
 Nastavenia NSIS : `oneClick: false`, umožňuje používateľovi vybrať inštalačný adresár, vytvára skratky na pracovnej ploche a v ponuke Štart.
+
+### Edícia Microsoft Store
+
+Postavte x64 MSIX na Windows. Po rezervácii aplikácie v Centre partnerov skopírujte názov identity balíka, charakteristický názov vydavateľa a zobrazovaný názov vydavateľa z podrobností o identite aplikácie. S nainštalovanými závislosťami root a Electron spustite tieto príkazy z koreňového adresára repo v PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Zostavenie obchodu vytvorí samostatný balík a zapíše `.msix` do `.build/electron-store/`. Obchod podpíše predložený balík, keď nebol dodaný žiadny podpisový certifikát. Obnovte obrázky dlaždíc po zmene ikony aplikácie pomocou `node scripts/build/generate-appx-tiles.mjs`.
+
+Balíky obchodu povoľujú túto edíciu automaticky. Ak chcete uplatniť obmedzenia obchodu v bežnej zostave pracovnej plochy, nastavte pred spustením `OMNIROUTE_STORE_EDITION=1` alebo `true` v prostredí hlavného procesu Electron. Hlavný proces nastaví vydanie pre jeho vstavaný server. Použite `.env` alebo `server.env` pre tento príznak len vtedy, keď je server spustený samostatne.
+
+Vydanie Store deaktivuje automatické spustenie pracovnej plochy, ovládanie MITM a zachytenia premávky, spravovaný cloudflared tunel (binárne sťahovanie a spustenie) a inštalačný program Tailscale. ngrok a klient Tailscale, ktorý je už nainštalovaný, zostávajú dostupné. Blokuje všetky požiadavky na obslužné nástroje vstavaných služieb pod `/api/services`, preskakuje automatické spustenie vstavaných služieb a označí ich uložené modely za nedostupné. Blokuje tiež mutácie pod `/api/local` (spúšťače miestnych služieb), `/api/vnc-session` a `/api/system/version`.
+
+Vydanie Store blokuje inštalácie doplnkov na trhovisku cez `POST /api/plugins/marketplace/install` a blokuje vyhľadávanie aktualizácií CLIProxyAPI na `/api/version-manager/check-update` pre každú metódu HTTP, ktorú spravuje politika správy, vrátane `GET`. Nainštalované pluginy a pluginy z lokálnych priečinkov zostávajú dostupné. Lokálne hodnoty stavu pre cloudflared a AgentBridge zostávajú dostupné. Vstavané zručnosti `eval_code` a `execute_command` odmietajú požiadavky pred spustením kontajnera karantény.
+
+Obchod Microsoft poskytuje aktualizácie aplikácií. Ovládací panel preskočí vyhľadávania vydania a skryje svoj aktualizačný banner a odkaz na stiahnutie. [Zásady obchodu Microsoft](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+Dashboard tiež skrýva karty partnerov na domovskej stránke (Kimi, Cheaper Inference a OmniCopilot) a prednastavené kódovanie Kimi na stránke Combos.
+
+Vo vydaní Store si automatické vyhľadávanie verzií pre kód Claude, GitHub Copilot CLI a Codex CLI vyžaduje aktívne pripojenie pre príslušného poskytovateľa. Štatistiky poskytovateľa OpenRouter sa obnovujú na požiadanie a zahrievanie katalógu spúšťacích modelov preskočí živé obnovenie AI Horde. Selektor jazyka dashboardu a dokumentácie používa zabalené príznaky a detekcia globálnej predpony npm zakáže oznamovač aktualizácie npm.
+
+#### Vytváranie súboru .msix
+
+Keď je pracovný postup v predvolenej vetve úložiska, otvorte ho** Akcie → Vytvoriť Microsoft Uložiť MSIX → Spustiť pracovný postup** . Skopírujte hodnoty z vašej aplikácie** Produktový manažment → Produktová identita** stránku v Centre partnerov.
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+Po úspešnom spustení stiahnite `omniroute-store-msix` z** Artefakty** . Obsahuje nepodpísaný x64 `.msix` a uchováva sa tri dni.
 
 ## Balená zostava na testovanie dymu
 

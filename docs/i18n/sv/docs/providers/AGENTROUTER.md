@@ -120,24 +120,23 @@ leverantör som helst.
 
 ---
 
-## Information om wire image
+## Trådbildsdetaljer
 
-Som referens skickar den cc-kompatibla bryggan följande med varje request till uppströmsleverantören
-(se `open-sse/services/claudeCodeCompatible.ts`):
+Som referens skickar den cc-kompatibla bryggan följande på varje uppströmsförfrågan (se `open-sse/services/claudeCodeCompatible.ts`):
 
-| Header                                           | Värde                                                                                                                    |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| `Authorization`                                  | `Bearer <api-key>`                                                                                                       |
-| `User-Agent`                                     | `claude-cli/2.1.280 (external, sdk-cli)`                                                                                 |
-| `anthropic-version`                              | `2023-06-01`                                                                                                             |
-| `anthropic-beta`                                 | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                                 |
-| Beta-växling för redact-thinking per anslutning  | Lägger till `redact-thinking-2026-02-12` för uppströmsleverantörer som uttryckligen kräver maskerade tankeströmmar       |
-| Växling för sammanfattat tänkande per anslutning | Lägger till `display: "summarized"` i CC Compatible-förfrågningar om tänkande som inte redan har angett ett visningsläge |
-| `anthropic-dangerous-direct-browser-access`      | `true`                                                                                                                   |
-| `x-app`                                          | `cli`                                                                                                                    |
-| `X-Stainless-*`                                  | Diverse headers från Stainless SDK (språk, paketversion, operativsystem, arkitektur osv.)                                |
+| Rubrik                                         | Värde                                                                                                                   |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `Authorization`                                | `Bearer <api-key>`                                                                                                      |
+| `User-Agent`                                   | `claude-cli/2.1.347 (external, sdk-cli)`                                                                                |
+| `anthropic-version`                            | `2023-06-01`                                                                                                            |
+| `anthropic-beta`                               | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                                |
+| Betaväxling för att redigera per anslutning    | Lägger till `redact-thinking-2026-02-12` för uppströms som specifikt kräver redigerade tankeströmmar                    |
+| Växla för sammanfattad tänkande per anslutning | Lägger till `display: "summarized"` till CC Kompatibla tankeförfrågningar som inte redan har ställt in ett visningsläge |
+| `anthropic-dangerous-direct-browser-access`    | `true`                                                                                                                  |
+| `x-app`                                        | `cli`                                                                                                                   |
+| `X-Stainless-*`                                | Olika rostfria SDK -huvuden (lang, paketversion, OS, arch, etc.)                                                        |
 
-Detta gör att förfrågningar kan passera uppströmsleverantörens WAF/klientvitlista.
+Detta är vad som tillåter förfrågningar att passera uppströms WAF / klient vitlista.
 
 ---
 

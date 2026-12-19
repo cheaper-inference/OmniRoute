@@ -130,9 +130,9 @@ aider, continue.dev, copilot, avante, codecompanion
 
 Для сторонних ретрансляторов Anthropic, которые принимают только трафик «настоящего кода Claude »:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` по умолчанию
 - Переключатель «Включить бета-версию мышления» для каждого соединения добавляет `redact-thinking-2026-02-12` когда CC совместимый восходящий поток специально требует отредактированных потоков мышления.
 - Переключатель «Включить отображение обобщенного мышления» для каждого соединения сохраняет `providerSpecificData.requestDefaults.summarizeThinking` и добавляет `display: "summarized"` к CC Совместимые запросы мышления, для которых еще не установлен режим отображения.
@@ -276,14 +276,16 @@ interface CliFingerprint {
 
 | Переменная          | По умолчанию                                  |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(не установлено; см. примечание ниже)_       |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Используется `open-sse/executors/base.ts::buildHeaders()` посредством динамического поиска.** Увеличьте их, когда поставщики выпустят новые версии CLI** Устаревшие строки — UA начинают отклоняться как устаревшие клиенты.
+
+Kiro создает свою идентичность в `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId хэш идентификатора учетной записи) и применяет `KIRO_USER_AGENT` в `open-sse/executors/kiro.ts` только тогда, когда он называет версию Kiro IDE более новую, чем PIN-код. Чтобы следить за изменением пола версии Kiro, вместо этого установите `KIRO_IDE_VERSION`.
 
 ## Переключатели режима совместимости с CLI (раздел 13 в `.env.example`)
 

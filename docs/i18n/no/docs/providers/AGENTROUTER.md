@@ -120,24 +120,23 @@ leverandør.
 
 ---
 
-## Detaljer om wire image
+## Wire bildedetaljer
 
-Til referanse sender den cc-kompatible broen følgende med hver oppstrømsforespørsel
-(se `open-sse/services/claudeCodeCompatible.ts`):
+For referanse sender den cc-kompatible broen følgende på hver oppstrømsforespørsel (se `open-sse/services/claudeCodeCompatible.ts`):
 
-| Topptekst                                         | Verdi                                                                                                                     |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `Authorization`                                   | `Bearer <api-key>`                                                                                                        |
-| `User-Agent`                                      | `claude-cli/2.1.280 (external, sdk-cli)`                                                                                  |
-| `anthropic-version`                               | `2023-06-01`                                                                                                              |
-| `anthropic-beta`                                  | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                                  |
-| Beta-bryter per tilkobling for skjult resonnering | Legger til `redact-thinking-2026-02-12` for oppstrømstjenester som spesifikt krever skjulte resonneringsstrømmer          |
-| Bryter per tilkobling for oppsummert resonnering  | Legger til `display: "summarized"` i CC Compatible-resonneringsforespørsler som ikke allerede har angitt en visningsmodus |
-| `anthropic-dangerous-direct-browser-access`       | `true`                                                                                                                    |
-| `x-app`                                           | `cli`                                                                                                                     |
-| `X-Stainless-*`                                   | Ulike topptekster fra Stainless SDK (språk, pakkeversjon, operativsystem, arkitektur osv.)                                |
+| Overskrift                                   | Verdi                                                                                                                |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `Authorization`                              | `Bearer <api-key>`                                                                                                   |
+| `User-Agent`                                 | `claude-cli/2.1.347 (external, sdk-cli)`                                                                             |
+| `anthropic-version`                          | `2023-06-01`                                                                                                         |
+| `anthropic-beta`                             | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                             |
+| Redakt-tenkning per tilkobling beta-veksling | Legger til `redact-thinking-2026-02-12` for oppstrømmer som spesifikt krever redigerte tankestrømmer                 |
+| Bytte for oppsummert tenkning per tilkobling | Legger til `display: "summarized"` til CC Kompatible tankeforespørsler som ikke allerede har angitt en visningsmodus |
+| `anthropic-dangerous-direct-browser-access`  | `true`                                                                                                               |
+| `x-app`                                      | `cli`                                                                                                                |
+| `X-Stainless-*`                              | Ulike rustfrie SDK -overskrifter (lang, pakkeversjon, OS, bue, etc.)                                                 |
 
-Dette er det som gjør at forespørsler slipper gjennom den oppstrøms WAF-en / klienttillatelseslisten.
+Dette er det som lar forespørsler passere oppstrøms WAF / klient-hvitelisten.
 
 ---
 

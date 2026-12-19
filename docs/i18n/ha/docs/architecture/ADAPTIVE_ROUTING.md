@@ -247,15 +247,13 @@ Fayiloli: `open-sse/services/routing/otel.ts`
   `OTEL_EXPORTER_OTLP_ENDPOINT`); in ba haka ba, ba za a yi rijistar sink ɗin ba
   kuma babu lambar OTel da za ta gudana.
 
-## 5. Bayyananniyar fahimta
+## 5. Bayyanawa
 
-- `GET /v1/explain/routing` yana mayar da `RoutingEvent`s na baya-bayan nan (ainihin
-  shawarwarin, daga sabo zuwa tsoho) da kuma hoton inganci na kowane provider/model.
-- Tantance izini yana kwaikwayon `/v1/combos` (Bearer API key ko zaman dashboard; ba tare da suna ba a
-  girke-girken gida na mai amfani guda ɗaya da ke da `REQUIRE_API_KEY=false`).
-- Traces na kowane kira a matakin combo suna nan ta hanyar
-  `decisionTrace.ts` da ake da shi (header `X-OmniRoute-Combo-Trace`).
-- Tsaro: events suna ɗauke da metadata na routing kawai, ba sa taɓa ɗaukar prompts/bodies/credentials.
+- `GET /v1/explain/routing` yana dawo da `RoutingEvent` s na baya-bayan nan (ainihin yanke shawara, sabon farkon farko) da hoton ingancin per-provider/model.
+- Auth madubin `/v1/combos` (Maɓallin API mai ɗaukar hoto ko zaman dashboard; wanda ba a san shi ba akan turawa gida mai amfani ɗaya tare da `REQUIRE_API_KEY=false`).
+- Wani abu na mabuɗin API ne na buƙatarsa. Maɓalli na yau da kullun yana karanta abubuwan da suka faru ne kawai. Maɓallin `manage` -scope da zaman dashboard ba tare da maɓalli ba karanta duk abubuwan da suka faru. Maɓallin da ba a sani ba ko da aka soke yana samun 401. Tare da `REQUIRE_API_KEY=false`, karatun da ba a san shi ba yana samun duk abubuwan da suka faru, don haka wannan yanki yana kare abubuwan da ke faruwa kawai lokacin da ake buƙatar maɓallan API.
+- Hanyoyin haɗin-matakin kowane kira suna kasancewa ta hanyar `decisionTrace.ts` data kasance (mai taken `X-OmniRoute-Combo-Trace`).
+- Tsaro: abubuwan da suka faru suna ɗauke da metadata kawai, ba prompts/bodies/credentials.
 
 ## 6. Haɗewar evaluation-plane (shirye-shiryen Future AGI)
 

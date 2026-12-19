@@ -4,56 +4,27 @@
 
 ---
 
-`devin-cli-agentic` omogućuje stvarnom izvršnom okruženju Claude Code da koristi lokalnu Anthropic
-Messages krajnju točku OmniRoutea, dok službeni Devin CLI pruža odgovore modela preko ACP stdio. Ne
-mijenja postojeće pružatelje Anthropic, Claude OAuth, Claude Web ni `devin-cli`.
+`devin-cli-agentic` omogućuje stvarnom vremenu izvođenja Claude koda korištenje OmniRoute-ove lokalne krajnje točke Anthropic poruka dok službeni Devin CLI daje odgovore modela preko ACP stdio. Ne mijenja postojeće Anthropic, Claude OAuth, Claude web ili `devin-cli` pružatelje usluga.
 
-Za pozive alata kojima upravlja klijent usmjeravajte preko `devin-cli-agentic` (alias `dva`),
-pružatelja koji podržava alate u Claudeovu formatu. Naslijeđeni ACP izvršitelj `devin-cli` (`dv`)
-podržava samo tekst: pokreće Devinov sažimatelj bez alata i ne može vratiti pozive alata. Njegovi
-metapodaci modela označeni su u skladu s time kako bi ga kombinirano usmjeravanje koje zahtijeva
-alate izbjegavalo.
+Za pozive alata u vlasništvu klijenta, usmjerite kroz `devin-cli-agentic` (alias `dva`), pružatelja alata sposobnog za Claude format. Naslijeđeni `devin-cli` (`dv`) ACP izvršitelj je samo tekstualni: pokreće Devin-ov alat za sažimanje bez alata i ne može vraćati pozive alata. Njegovi metapodaci modela označeni su u skladu s tim tako da će ga izbjeći kombinirano usmjeravanje potrebno pomoću alata.
 
-> **Trenutačno stanje: Claude Code prikvačen je na `2.1.258`; izvanmrežna provjera i provjera uživo
-> posljednji su put zabilježene na `2.1.220`.** Prikvačena verzija `2.1.220` dovršila je tri izolirana
-> scenarija putem Devin CLI-ja `3000.2.17` i modela `swe-1-7-lightning`; to završno izvođenje uživo
-> dokazalo je poteze `Read`, `Edit` i `Bash` kojima upravlja klijent, uspješne rezultate naredbe
-> `npm test`, otkrivanje projektnih naredbi i vještina, usmjeravanje isključivo kroz Devin te
-> nultu količinu izlaznog prometa prema Claudeu. Prikvačena verzija zatim je podignuta na `2.1.258`
-> (generaciju CLI-ja koju oponaša Claudeov identitet OmniRoutea i prvu liniju koja izvorno isporučuje
-> razinu Fable 5.1). Na novoj prikvačenoj verziji instalacijski sloj i `claude --version` provjereni
-> su na prikvačenoj osnovnoj slici, a paket jediničnih testova mosta, `compose config` i statički
-> dokaz izolacije prolaze — ali izvanmrežni lažni scenarij i paket od tri scenarija uživo još nisu
-> ponovno pokrenuti. Ponovno ih pokrenite (pogledajte „Ažuriranje prikvačenih alata”) prije nego što
-> se oslonite na most s ovom prikvačenom verzijom.
+> **Trenutačni status: prikvačeno Claude kod `2.1.337` i Devin CLI `3000.16.16`; offline i live provjera zadnje snimljeno na `2.1.220`.** `2.1.220` pin dovršio je tri izolirana scenarija kroz Devin CLI `3000.2.17` i model `swe-1-7-lightning`; taj posljednji rad uživo dokazao je okretaje `Read`, `Edit` i `Bash` u vlasništvu klijenta, uspješne `npm test` rezultate, otkrivanje projektnih naredbi i vještina, usmjeravanje samo za Devin i nula Claude izlaza. Igle su zatim podignute na `2.1.258` i kasnije na `2.1.337` sa Devin CLI `3000.16.16` i čvorom `26.15.1`. Ranija lokalna provjera valjanosti na prikvačenoj osnovnoj slici (linux/arm64) pokrivala je slojeve za instalaciju alata, kontrolni zbroj arhive Devin, `claude --version` / `devin --version` i `compose config`; još je u tijeku provjera valjanosti na čvoru `26.15.1`. Izvanmrežni lažni scenarij i paket od tri scenarija uživo nisu ponovno pokretani od `2.1.220`. Ponovno ih pokrenite (pogledajte "Ažuriranje prikvačenih alata") prije nego što se oslonite na most s ovim pribadačama.
 
 ## Arhitektura
 
 ```text
-Claude Code 2.1.258 (izolirani Linux spremnik bez ovlasti korijenskog korisnika)
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic (Claudeov format, pružatelj bez autentifikacije)
-  -> devin acp --agent-type summarizer (službeni ACP stdio, bez Devinovih alata)
-  -> Devin račun u namjenskom volumenu devin-auth
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
-Zadani ACP agent službenog CLI-ja može izvršavati vlastite alate, stoga ga ovaj most ne
-upotrebljava. Pokreće fiksni ACP agent `summarizer`, čiji službeni način rada CLI-ja nema alate,
-i uokviruje serijalizirani Anthropic zahtjev kao trag izvršavanja. Kada je potrebna još jedna
-radnja kojom upravlja Claude, odgovor mora sadržavati točno jednu omotnicu klijentskog alata.
-Svaki ACP `tool_call` ili `tool_call_update` odbija se prije nego što se odgovor može prijaviti
-kao uspješan.
+Službeni CLI-in zadani ACP agent može izvršiti vlastite alate, tako da ga ovaj most ne koristi. Pokreće fiksni `summarizer` ACP agent, čiji službeni CLI način rada nema alate, i uokviruje serijalizirani Anthropic zahtjev kao praćenje izvršenja. Kada je potrebna druga radnja u vlasništvu Claudea, odgovor mora sadržavati točno jednu omotnicu alata klijenta. Svaki ACP `tool_call` ili `tool_call_update` se odbija prije nego što se odgovor može prijaviti kao uspješan.
 
-Serijalizator u `open-sse/executors/devin-agentic/serializer.ts` čuva `system`,
-`text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` i
-alate koje dostavlja Claude Code. Slike i nepoznati blokovi izričito uzrokuju neuspjeh. Veliki
-rezultati alata koriste vidljivu oznaku skraćivanja.
+Serijalizator u `open-sse/executors/devin-agentic/serializer.ts` čuva `system`, `text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` i alate koje pruža Claude kod. Slike i nepoznati blokovi izričito ne uspijevaju. Veliki rezultati alata koriste vidljivi marker skraćivanja.
 
-Parser prihvaća jednu samostalnu omotnicu `<tool>{...}</tool>` po potezu modela. Provjerava
-naziv prema popisu alata u zahtjevu, provjerava argumente prema JSON Schemi tog alata,
-odbija kombiniranje narativa i radnji te dopušta jedan ograničeni pokušaj popravka. Claude Code
-zatim lokalno izvršava dobiveni Anthropic `tool_use` i šalje `tool_result` natrag putem
-OmniRoutea.
+Parser prihvaća jednu samostalnu `<tool>{...}</tool>` omotnicu po okretu modela. Provjerava ime u odnosu na popis alata zahtjeva, potvrđuje argumente u odnosu na JSON shemu tog alata, odbija miješani narrative/actions i dopušta jedan ograničeni popravak. Claude kod zatim lokalno izvršava rezultirajući Anthropic `tool_use` i šalje `tool_result` natrag kroz OmniRoute.
 
 ## Automatsko usmjeravanje
 
@@ -191,15 +162,9 @@ Uklonite cijelo okruženje u vlasništvu mosta, uključujući imenovane volumene
 
 ## Ograničenja
 
-- Most se oslanja na fiksnu ulogu `summarizer` bez alata jer Devin CLI `3000.2.17`
-  ne nudi neutralnog ACP agenta bez alata. Prilagodnik kompenzira međurezultate
-  oblikovane kao sažeci, ali jedan ograničeni pokušaj ispravka ipak može izričito završiti neuspjehom.
-- ACP pozivi uživo mogu vratiti prolazne odgovore `502`/`504`. Testni sustav radi razmake između scenarija;
-  trajni neuspjeh ostaje zatvoren radi sigurnosti i nikada ne odabire drugog pružatelja.
-- ACP kontekst rekonstruira se iz svakog Anthropic zahtjeva; ne postoji afinitet prema
-  procesu/sesiji.
-- Podržan je jedan poziv alata po odgovoru modela; paralelni se pozivi odbijaju.
-- Slike izričito nisu podržane. Mogućnosti vida, izlaz razmišljanja, kontrole razine napora i prozor
-  konteksta od 1M ne oglašavaju se.
-- SSE koristi valjane Anthropic događaje životnog ciklusa, ali se emitira nakon prikupljanja
-  ograničene ACP interakcije; ACP dijelovi ne prosljeđuju se inkrementalno.
+- Most se oslanja na fiksnu `summarizer` ulogu bez alata jer Devin CLI (provjereno na `3000.2.17`) ne izlaže neutralnog ACP agenta bez alata. Adapter kompenzira međuodgovore u obliku sažetka, ali jedan ograničeni popravak može izričito ne uspjeti.
+- ACP pozivi uživo mogu vratiti prolazne `502`/`504` odgovore. Scenariji pojasnih prostora; stalni kvar ostaje fail-closed i nikada ne odabire drugog pružatelja usluga.
+- ACP kontekst se rekonstruira iz svakog Anthropic zahtjeva; nema process/session afiniteta.
+- Podržan je jedan poziv alata po odgovoru modela; paralelni pozivi se odbijaju.
+- Slike izričito nisu podržane. Vizija, rezultati razmišljanja, kontrole napora i 1M kontekstni prozor se ne reklamiraju.
+- SSE koristi važeće događaje životnog ciklusa Anthropic, ali se emitira nakon što se prikupi ograničeni ACP red; ACP komadi se ne prosljeđuju inkrementalno.

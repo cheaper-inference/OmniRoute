@@ -119,9 +119,9 @@ Ti a lo si: awọn bulọọki `system`, gbogbo `messages[].content`, ati `tools
 
 Fun awọn relays Anthropic ẹni-kẹta ti o gba “koodu Claude gidi” ijabọ nikan:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` nipa aiyipada
 - Asopọ-kọọkan “Jeki beta ironupiwada ṣiṣẹ” ṣe afikun `redact-thinking-2026-02-12` nigbati CC Ibamu ni oke ni pataki nilo awọn ṣiṣan ironu tunṣe
 - Asopọ-kọọkan “Jeki ifihan ero akopọ ṣiṣẹ” yipada awọn ile itaja `providerSpecificData.requestDefaults.summarizeThinking` ati ṣafikun `display: "summarized"` si CC Awọn ibeere ironu ibaramu ti ko ṣeto ipo ifihan tẹlẹ
@@ -265,14 +265,16 @@ Gbogbo àwọn endpoint MITM nílò ìfàṣẹsí ìṣàkóso (`requireCliTool
 
 | Ayípadà             | Aiyipada                                      |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(a ko ṣeto; wo akọsilẹ ni isalẹ)_            |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Je nipasẹ `open-sse/executors/base.ts::buildHeaders()` nipasẹ wiwa ìmúdàgba.** Kọlu iwọnyi nigbati awọn olupese ba tu awọn ẹya CLI tuntun silẹ** — stale UA awọn gbolohun ọrọ bẹrẹ nini kọ bi awọn onibara igba atijọ.
+
+Kiro kọ idanimọ rẹ ni `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId a hash ti idanimọ akọọlẹ) ati pe o kan `KIRO_USER_AGENT` ni `open-sse/executors/kiro.ts` nikan nigbati o ba darukọ ẹya Kiro IDE tuntun ju pin. Lati tẹle ijalu ilẹ ti ẹya Kiro, ṣeto `KIRO_IDE_VERSION` dipo.
 
 ## Àwọn Yíyí Ìpo Ìbámu CLI (`.env.example` abala 13)
 

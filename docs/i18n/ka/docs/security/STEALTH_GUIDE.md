@@ -101,7 +101,7 @@ SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 
 ### `claudeCodeCCH.ts` (კლიენტის კონტენტის ჰეში)
 
-სერვერის მხარის მთლიანობა შეამოწმეთ ოფიციალური Claude კოდი CLI გამოითვლება Bun/Zig. OmniRoute ხელახალი დანერგვის საშუალებით `xxhash-wasm`:
+სერვერის მხარის მთლიანობის შემოწმება ოფიციალური Claude კოდი CLI გამოითვლება Bun/Zig. OmniRoute ხელახალი დანერგვის საშუალებით `xxhash-wasm`:
 
 1. სხეულის სერიები `cch=00000;` ჩანაცვლებით
 2. შექმენით ჰეშის ხედი ორი ჩვეულებრივი ტექსტის ჩანაცვლებით, ამ თანმიმდევრობით (`hashView()`):
@@ -118,7 +118,7 @@ SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 
 ### `claudeCodeObfuscation.ts`
 
-აყენებს უნიკოდს** ნულოვანი სიგანის სადურგლო** (`U+200D`) კლიენტის "მგრძნობიარე" სახელების პირველი სიმბოლოს შემდეგ, ასე რომ, ზემორე ფილტრები მათ ვერ აღიქვამენ. ნაგულისხმევი სიტყვების სია:
+აყენებს უნიკოდს** ნულოვანი სიგანის სადურგლო** (`U+200D`) კლიენტის "მგრძნობიარე" სახელების პირველი სიმბოლოს შემდეგ, ასე რომ, ზედა ნაკადის ფილტრებს არ შეუძლიათ მათი აღქმა. ნაგულისხმევი სიტყვების სია:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
@@ -131,9 +131,9 @@ aider, continue.dev, copilot, avante, codecompanion
 
 მესამე მხარის Anthropic რელეებისთვის, რომლებიც იღებენ მხოლოდ "რეალურ Claude Code" ტრაფიკს:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` ნაგულისხმევად
 - თითო კავშირის გადართვა „ჩართეთ რედაქტირებადი აზროვნების ბეტა“ ამატებს `redact-thinking-2026-02-12`, როდესაც CC თავსებადი ზემოთ ნაკადს კონკრეტულად საჭიროებს რედაქტირებულ აზროვნების ნაკადებს
 - თითო კავშირის "ჩართვა შეჯამებული აზროვნების ჩვენების" გადართვა ინახავს `providerSpecificData.requestDefaults.summarizeThinking` და ამატებს `display: "summarized"` CC ში თავსებადი აზროვნების მოთხოვნებს, რომლებსაც ჯერ არ დაუყენებიათ ჩვენების რეჟიმი
@@ -277,14 +277,16 @@ MITM-ის ყველა საბოლოო წერტილი მო�
 
 | ცვლადი              | ნაგულისხმევი                                  |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(დაუყენებელი; იხილეთ შენიშვნა ქვემოთ)_       |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 მოხმარებული `open-sse/executors/base.ts::buildHeaders()` მიერ დინამიური საძიებო საშუალებით.** დაამარცხეთ ისინი, როდესაც პროვაიდერები ავრცელებენ CLI ახალ ვერსიებს** — შემორჩენილი UA სტრიქონები იწყებენ უარყოფას, როგორც მოძველებულ კლიენტებს.
+
+Kiro აშენებს თავის იდენტობას `open-sse/shared/kiroIdentity.ts` ში (`KiroIDE-<version>-<machineId>`, machineId ანგარიშის იდენტიფიკატორის ჰეში) და იყენებს `KIRO_USER_AGENT` `open-sse/executors/kiro.ts` ში მხოლოდ მაშინ, როდესაც ასახელებს Kiro IDE ვერსიას, რომელიც პინზე უფრო ახალ ვერსიას ასახელებს. Kiro ვერსიის იატაკის ნაპირის შესასრულებლად, სანაცვლოდ დააყენეთ `KIRO_IDE_VERSION`.
 
 ## CLI-თან თავსებადობის რეჟიმის გადამრთველები (`.env.example`-ის სექცია 13)
 

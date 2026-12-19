@@ -335,6 +335,12 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 
 OpenRouter仅算作`anthropic/*`模型的缓存提供程序： Claude代码请求保留其`cache_control`断点（最多 4 个），并且防护措施保护前缀，而其他所有OpenRouter系列（`openai/`、 `google/`、 `qwen/`等）保持剥离且不受防护。
 
+#### 前缀稳定性（滚动断点）
+
+提供者通过内容匹配缓存的前缀，而不是通过断点所在的位置—而是断点决定缓存哪个前缀**根本不**。当客户端每次移动其断点时（Claude代码标记倒数第二条消息），在标记块上表现不同的转换会产生一个主体，其早期消息随着标记的前进而变化。然后，提供程序仅匹配仍与— （通常是系统提示符—匹配的最后一个断点，并重新计费之后的所有内容。
+
+Compression therefore has to stay a **pure function of the content**: `cache_control` is metadata that is carried through untouched, never a reason to skip a block. That rule binds the per-message engines; `session-dedup` (content already sent this session), `read-lifecycle` (only after a later read/write touches the same path) and progressive aging (turn distance) are not functions of the message alone, which is why those ids are outside the deterministic memo whitelist (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` compresses a marked `tool_result` exactly like an unmarked one for this reason (regression: `tests/unit/compression/rtk-cache-control-preserve.test.ts`), and the live zone (`liveZone.ts`) enforces the same rule one level up by reusing a frozen, byte-stable prefix and overlaying only the current request's markers.
+
 ### 渐进式老化
 
 长时间的对话会积累许多消息轮次，但较旧的轮次变得不那么相关。 `progressiveAging.ts`模块**根据转弯距离降低消息质量**（从对话结束开始测量的距离）。使用附带的默认值（`verbatim: 2, light: 2, moderate: 3`）：
@@ -382,7 +388,7 @@ const { messages: aged, saved } = applyAging(messages, {
 
 该模式不压缩输入。它将指令块添加到系统提示符中（请参阅下面的注入如何工作），并且为请求选择的任何输入压缩模式仍然会在现在携带该块的主体上运行。在每个级别结束的共享边界子句之前，英语`full`级别如下：
 
-> “像聪明的穴居人一样简洁地回答。删除文章（a/an/the），填充物（just/really/basically/actually/simply），寒暄，对冲。片段OK。简短的同义词（大而不广泛，修复而不实施）。保持所有技术实质，代码，错误， URLs，标识符准确。”
+> “像聪明的穴居人一样简洁地回答。删除文章（a/an/the）、填充物（just/really/basically/actually/simply）、寒暄、对冲。片段OK。简短的同义词（大而不广泛，修复而不实施）。保持所有技术实质、代码、错误、 URLs、标识符准确。”
 
 这尤其适用于：
 
@@ -415,7 +421,7 @@ Caveman输出模式是**选择加入**。打开压缩（`enabled: true`，压缩
 | 简洁的散文                   | `terse-prose`   | 删除filler/articles/hedging；保持技术实质准确。与传统穴居人输出模式相同的文本（引用，未重新输入）。                                                                        | en、pt-BR、es、de、fr、it、ru、zh、ja、id、vi |
 | 更少的代码                   | `less-code`     | YAGNI阶梯：最小的工作变化，没有未请求的抽象。                                                                                                                              | en、pt-BR、es、de、fr、it、ru、zh、ja、id、vi |
 | 马尾辫（懒惰的高级开发人员） | `ponytail`      | “最好的代码是从未编写过的代码”：重用>重写、根本原因>症状、最短工作差异。                                                                                                   | en、pt-BR、es、de、fr、it、ru、zh、ja、id、vi |
-| 我有ADHD （行动优先）        | `i-have-adhd`   | 先行动（command/path/snippet在散文之前），编号有界步骤， ONE具体下一步，无preamble/recap/closers.改编自[ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT)。 | en、pt-BR、es、de、fr、it、ru、zh、ja、id、vi |
+| 我有ADHD （行动第一）        | `i-have-adhd`   | 先行动（command/path/snippet在散文之前），编号有界步骤， ONE具体下一步，无preamble/recap/closers.改编自[ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT)。 | en、pt-BR、es、de、fr、it、ru、zh、ja、id、vi |
 | UI防滑过滤器                 | `antislop-ui`   | 每一种视觉技术都必须通过目的测试（层次结构、同一性、可读性）；没有默认的gradients/glass/glow、上限调色板、没有模板布局。两种防倾斜样式都添加了无死点控制/无制造声明边界。  | en、pt-BR、es、de、fr、it、ru、zh、ja、id、vi |
 | 防倾斜复制和人工过滤         | `antislop-copy` | 具体的文案（无破折号、通用CTAs、流行语、聊天机器人终结者、发明的事实）加上人员规则： WCAG AA对比度、可见焦点、键盘范围、 empty/loading/error状态、移动回流。               | en、pt-BR、es、de、fr、it、ru、zh、ja、id、vi |
 | 简洁的CJK （文言）           | `terse-cjk`     | `full`/`ultra`用文言回答； `lite`只要求简短的回答，不带虚词、寒暄或修饰。                                                                                                  | zh（区域设置门控，见下文）                    |
@@ -454,7 +460,7 @@ Caveman输出模式是**选择加入**。打开压缩（`enabled: true`，压缩
 
 向后兼容：当`outputStyles`为空时，旧的`cavemanOutputMode.enabled`设置映射到`cavemanOutputMode.intensity`处的`terse-prose` 。然后该块以`[OmniRoute Output Styles]`标记开始，旧的`applyCavemanOutputMode()`注入器在其中写入`[OmniRoute Caveman Output Mode]`。在标记下方，文本与 en、pt-BR、es、de、fr、it、ru、id 和 vi 中的遗留注入相匹配；在 ja 和 zh 中，它在边界子句之前带有一个额外的空格。 `terse-prose`翻译为 pt-BR、es、de、fr、it、ru、zh、ja、id 和 vi，因此解析语言为`hu`的请求将获取旧注入器使用匈牙利语文本的英语文本。
 
-输出样式语言选择（`resolveOutputStyleLanguage()` in `outputStyles/apply.ts`）：启用`languageConfig.enabled`时， `autoDetect`对请求的`messages`数组中包含文本（字符串内容或其内容部分的`text` ）的最新用户消息进行采样，并在其上运行 Caveman 引擎的检测器 (`detectCompressionLanguage()`)。对于包含汉字但不包含假名的文本，检测器返回`zh` ；否则，它将返回`it`、 `pt-BR`、 `es`、 `de`、 `fr`、 `ru`、 `ja`、 `hu`和`id`中具有最多提示匹配的一个，而`en`当没有匹配的—文本时，它无法分类得到英语，从不`defaultLanguage`，并且`vi`永远不会被检测到，尽管样式附带`vi`文本。响应API主体保持在`input`中，它没有被采样，所以它得到`defaultLanguage`，然后是英语。当`messages`中没有用户消息包含文本或`autoDetect`关闭时，先应用`defaultLanguage` ，然后应用英语。 `languageConfig.enabled`关闭时，语言为英语—除非压缩组合应用于请求（分配给请求的路由组合的组合，或默认压缩组合chatCore回退到内置堆叠管道）：应用组合将为该请求打开`languageConfig.enabled`并从组合的语言包设置`defaultLanguage` （如果它是组合的包之一，则保存的值，否则组合的第一个包，默认为`en`），而保存的`autoDetect` （默认情况下打开）仍然适用。 Caveman 输入引擎为每个文本部分选择不同的规则包语言— ，并且在自动检测关闭的情况下，在`enabledPacks`上进行门控。
+输出样式语言选择（`resolveOutputStyleLanguage()` in `outputStyles/apply.ts`）：启用`languageConfig.enabled`时， `autoDetect`对请求的`messages`数组中包含文本（字符串内容或其内容部分的`text` ）的最新用户消息进行采样，并在其上运行 Caveman 引擎的检测器 (`detectCompressionLanguage()`)。对于包含汉字且不含假名的文本，检测器返回`zh` ；否则，它将返回`it`、 `pt-BR`、 `es`、 `de`、 `fr`、 `ru`、 `ja`、 `hu`和`id`中具有最多提示匹配的一个，而`en`当没有匹配的—文本时，它无法分类得到英语，从不`defaultLanguage`，并且`vi`永远不会被检测到，尽管样式附带`vi`文本。响应API主体保持在`input`中，它没有被采样，所以它得到`defaultLanguage`，然后是英语。当`messages`中没有用户消息包含文本或`autoDetect`关闭时，先应用`defaultLanguage` ，然后应用英语。 `languageConfig.enabled`关闭时，语言为英语—除非压缩组合应用于请求（分配给请求的路由组合的组合，或默认压缩组合chatCore回退到内置堆叠管道）：应用组合将为该请求打开`languageConfig.enabled`并从组合的语言包设置`defaultLanguage` （如果它是组合的包之一，则保存的值，否则组合的第一个包，默认为`en`），而保存的`autoDetect` （默认情况下打开）仍然适用。 Caveman 输入引擎为每个文本部分选择不同的规则包语言— ，并且在自动检测关闭的情况下，在`enabledPacks`上进行门控。
 
 样式×语言矩阵由`tests/unit/compression/output-styles-i18n-matrix.test.ts`固定：每个目录样式都需要测试的`BASELINE_LANGUAGES`中的一个条目；非语言环境门控的样式必须提供 pt-BR 翻译（语言环境门控`terse-cjk`不受此规则约束），除非它列在`KNOWN_ENGLISH_ONLY`中，它可能只包含根本没有翻译的样式—列出的具有任何翻译的样式无法通过测试；当样式丢失其`BASELINE_LANGUAGES`条目列出的语言时，该样式将无法通过测试。要添加样式，请参阅[EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style) 。
 

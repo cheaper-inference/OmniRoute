@@ -6,9 +6,9 @@
 
 ## Pangkalahatang-ideya
 
-Ang lahat ng ruta ng API sa pamamahala ng OmniRoute ay inuuri sa isa sa tatlong antas ng
-proteksiyon. Hindi nagbabago ang pag-uuri, tinutukoy ito sa `src/server/authz/routeGuard.ts`,
-at sinusuri bago tumakbo ang anumang iba pang sangay ng awtentikasyon.
+Ang lahat ng mga ruta ng OmniRoute management API ay inuri sa isa sa tatlong mga tier ng proteksyon. Ang pag-uuri ay static, tinukoy sa `src/server/authz/routeGuard.ts`, at sinusuri bago tumakbo ang anumang iba pang sangay ng auth.
+
+Sa edisyon Microsoft Store, inilalapat muna ng patakaran sa pamamahala `LOCAL_ONLY`, pagkatapos ay ibinabalik `403 STORE_EDITION_DISABLED` para sa mga pinaghihigpitang ruta. Hinaharangan nito ang bawat paraan sa mga naka-embed na tagapangasiwa ng serbisyo sa ilalim ng `/api/services`, kasama ang status at mga nabasang modelo, at sa CLIProxyAPI update lookup sa ilalim ng `/api/version-manager/check-update`. Bina-block din nito ang mga mutasyon sa ilalim ng `/api/local` (lokal na mga launcher ng serbisyo), `/api/vnc-session`, `/api/system/version` (mga update sa dashboard), at `/api/plugins/marketplace/install`, kasama ng mga pinaghihigpitang MITM, inspeksyon ng trapiko, binary ng tunel, at mga operasyon ng manager ng bersyon. Direktang sinasagot ng pipeline ng pahintulot CORS preflights. Ang mga built-in na kasanayan `eval_code` at `execute_command` ay nagpapatupad ng paghihigpit sa edisyon bago i-invoke ang sandbox runner.
 
 ## Mga tier
 
@@ -73,17 +73,18 @@ Ang default na bypassable prefix ay `/api/mcp/` at `/api/resilience/connections`
 
 Ang ilang mga LOCAL_ONLY path ay exempt para sa `GET`/`HEAD`/`OPTIONS` lamang, sa pamamagitan ng eksaktong path (`LOCAL_ONLY_API_GET_EXEMPTIONS`): ang read ay hindi gumaganap ng spawn, ginagawa ng write method. `GET /api/skills/executions` ay isa sa mga ito — naglilista ito ng mga nakaimbak na row ng execution (dalawang SQLite reads) kaya ang Skills > Executions ay naglo-load sa isang remote dashboard, habang `POST /api/skills/executions`, na nagpapatakbo ng isang skill at umaabot sa sandbox container spawn, ay nananatiling loopback-only. Ang isang exempt read ay bumaba sa MANAGEMENT tier.
 
-**#7895 — `mcp:connect` makitid na saklaw:** ang `/api/mcp/` carve-out ALSO ay tumatanggap ng isang Bearer key na may hawak na makitid `mcp:connect` scope (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), na sinuri sa pamamagitan ng `hasMcpConnectOrManageScope()` sa `src/server/authz/policies/management.ts`. Sinasaklaw ito sa `/api/mcp/` ONLY — `mcp:connect` na walang ibinibigay sa anumang iba pang ruta ng pamamahala (kabilang ang bawat iba pang LOCAL_ONLY bypass prefix, kung may maidagdag man), at sadyang hindi ito kasama sa `MANAGEMENT_API_KEY_SCOPES`. Ang isang susi na may hawak na `manage`/`admin` ay pumasa pa rin sa carve-out nang eksakto tulad ng dati; `mcp:connect` ay isang mababang-pribilehiyo na alternatibo para sa malalayong MCP-lamang na mga tumatawag na hindi dapat nangangailangan ng malawak na access sa pamamahala.
+**#7895 — `mcp:connect` makitid na saklaw:** ang `/api/mcp/` carve-out ALSO ay tumatanggap ng isang Bearer key na may hawak na makitid `mcp:connect` scope (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), na sinuri sa pamamagitan ng `hasMcpConnectOrManageScope()` sa `src/server/authz/policies/management.ts`. Ito ay saklaw sa MCP na mga ruta ng transportasyon ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` sa patakaran) — bawat iba pang ruta `/api/mcp/*`, kasama `/api/mcp/restart`, nangangailangan `manage`/`admin`. Walang ibinibigay ang `mcp:connect` sa anumang iba pang ruta ng pamamahala (kabilang ang bawat isa pang LOCAL_ONLY bypass prefix, kung may maidagdag man), at sadyang hindi ito kasama sa `MANAGEMENT_API_KEY_SCOPES`. Ang isang susi na may hawak na `manage`/`admin` ay pumasa pa rin sa carve-out nang eksakto tulad ng dati; `mcp:connect` ay isang alternatibong mas mababang pribilehiyo para sa mga malayuang tumatawag na MCP lang na hindi dapat nangangailangan ng malawak na access sa pamamahala.
 
-| Kahilingan                                            | Daan                       | Resulta                     |
-| ----------------------------------------------------- | -------------------------- | --------------------------- |
-| Non-loopback, walang Bearer                           | `/api/mcp/*`               | 403 LOCAL_ONLY              |
-| Non-loopback, Bearer na may `manage` scope            | `/api/mcp/*`               | Payagan                     |
-| Non-loopback, Bearer na may `mcp:connect` scope       | `/api/mcp/*`               | Payagan                     |
-| Non-loopback, Bearer na walang `manage`/`mcp:connect` | `/api/mcp/*`               | 403 LOCAL_ONLY              |
-| Non-loopback, Bearer na may `mcp:connect` scope       | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY              |
-| Non-loopback, Bearer na may `manage` scope            | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY              |
-| Loopback, any/no Bearer                               | anumang LOCAL_ONLY         | Payagan (nagdaraan ng gate) |
+| Kahilingan                                            | Daan                                 | Resulta                     |
+| ----------------------------------------------------- | ------------------------------------ | --------------------------- |
+| Non-loopback, walang Bearer                           | `/api/mcp/*`                         | 403 LOCAL_ONLY              |
+| Non-loopback, Bearer na may `manage` scope            | `/api/mcp/*`                         | Payagan                     |
+| Non-loopback, Bearer na may `mcp:connect` scope       | `/api/mcp/{stream,sse,status,tools}` | Payagan                     |
+| Non-loopback, Bearer na may `mcp:connect` scope       | ibang `/api/mcp/*` (hal. `restart`)  | 403 LOCAL_ONLY              |
+| Non-loopback, Bearer na walang `manage`/`mcp:connect` | `/api/mcp/*`                         | 403 LOCAL_ONLY              |
+| Non-loopback, Bearer na may `mcp:connect` scope       | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY              |
+| Non-loopback, Bearer na may `manage` scope            | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY              |
+| Loopback, any/no Bearer                               | anumang LOCAL_ONLY                   | Payagan (nagdaraan ng gate) |
 
 #### Gabay at pag-audit ng operator
 
@@ -102,12 +103,14 @@ Kung nagpapatakbo ka OmniRoute sa likod ng isang reverse proxy o tunnel (nginx, 
 
 Ang ilang mga ruta ay dapat manatiling mapupuntahan mula sa isang malayuang dashboard ngunit magpatakbo ng isang host-side probe (`which <binary>`, `<binary> --version`, `tailscale status --json`) para sa mga lokal na tumatawag. Hindi sila LOCAL_ONLY para sa `GET`; sa halip ay binabasa ng handler ang pinagkakatiwalaang hatol ng peer na may `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) at pinapatakbo lamang ang probe para sa mga `loopback` / `lan` na tumatawag. Ang isang `remote` na tumatawag ay nakakakuha ng parehong hugis ng tugon na binuo mula sa mga hindi nag-spawning na mga pinagmulan (patuloy na estado, mga setting, mga pagsusuri sa fs), na-flag `probed: false`.
 
-| Ruta                                                             | Nilaktawan ang pagsisiyasat para sa mga malalayong tumatawag       |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime probe (`allowLocalRuntimeProbe`) at CLI-fallback spawn |
-| `GET /api/headroom/status`                                       | `which headroom` at ang python `--version` probes                  |
-| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`  |
-| `GET /api/tunnels/cloudflared` (GET-exempt mula sa LOCAL_ONLY)   | `which cloudflared` PATH lookup                                    |
+| Ruta                                                             | Nilaktawan ang pagsisiyasat para sa mga malalayong tumatawag                                        |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime probe (`allowLocalRuntimeProbe`) at CLI-fallback spawn                                  |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Pagkatuklas ng katalogo ng rosebud CLI ; ang isang malayuang tumatawag ay nakakakuha ng 403         |
+| `POST /api/v1/images/generations`                                | Rosebud CLI henerasyon; ang isang malayuang tumatawag ay nakakakuha ng 403 bago ang anumang trabaho |
+| `GET /api/headroom/status`                                       | `which headroom` at ang python `--version` probes                                                   |
+| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`                                   |
+| `GET /api/tunnels/cloudflared` (GET-exempt mula sa LOCAL_ONLY)   | `which cloudflared` PATH lookup                                                                     |
 
 Ang isang bagong nabasang ruta na sumusuri sa host ay sumusunod sa parehong pattern, o na-classify LOCAL_ONLY nang tahasan.
 
@@ -139,7 +142,7 @@ Ang mga rutang ito ay mapanira o hindi maibabalik. Ang pagpapahintulot sa kanila
 
 **Tugon sa paglabag:** `401 Authentication required`
 
-Sinasaklaw `/api/settings/obsidian` `/webdav` na anak nito: itinuturo `POST` ang WebDAV file service — na inihahatid ng custom na layer ng Node bago Next.js, sa labas ng pipeline na ito — sa root na pinili ng tumatawag at nag-e-echo ng mga bagong gawang Basic na kredensyal, pinapaikot `DELETE` ang mga ito, at iniimbak ng magulang na `POST` ang Obsidian REST API token. GHSA-62vw ay naka-mask lamang sa `GET` password na inihayag; ang pagpapalabas ay nasa fail-open tier pa rin (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` ay tinatanggihan din ang isang vault na nasa loob, o naglalaman ng direktoryo ng data.
+Sinasaklaw `/api/settings/obsidian` `/webdav` na anak nito: itinuturo `POST` ang WebDAV file service — na inihahatid ng custom na layer ng Node bago Next.js, sa labas ng pipeline na ito — sa root na pinili ng tumatawag at nag-e-echo ng mga bagong gawang Basic na kredensyal, pinapaikot `DELETE` ang mga ito, at iniimbak ng magulang na `POST` ang Obsidian REST API token. Tinakpan lang GHSA-62vw ang `GET` password na ibinunyag; ang pagpapalabas ay nasa fail-open tier pa rin (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` ay tinatanggihan din ang isang vault na nasa loob, o naglalaman ng direktoryo ng data.
 
 #### Ang mga pag-export at pag-restore ng kredensyal ay operator-only
 
@@ -147,7 +150,7 @@ Ang tier sa itaas ay nagpapasya lamang kung kinakailangan ang _some_ na kredensy
 
 ### Ang bagong-install na bootstrap ay loopback-only na — ng totoong peer, hindi `Host`
 
-Nang walang naka-configure na password sa pamamahala (at walang `INITIAL_PASSWORD`), pinapanatili `isAuthRequired()` sa `src/shared/utils/apiAuth.ts` na bukas ang anonymous na bootstrap** para lamang sa mga loopback na kapantay** . Napagpasyahan ang loopback mula sa mga pinagkakatiwalaang signal ng peer, sa pagkakasunud-sunod: ang token-stamped real TCP peer (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, kung ano ang nakikita ng patakaran), ang sariling `AUTHZ_HEADER_PEER_LOCALITY` verdict ng pipeline (kung ano ang nakikita ng mga humahawak ng ruta, pinagkakatiwalaan lang habang nakatakda ang `OMNIROUTE_PEER_STAMP_TOKEN` ), o isang tunay na socket peer para sa mga direktang tumatawag. `Host` / `nextUrl.hostname` ay hindi kailanman kinokonsulta, at ang unang-password write (`POST /api/settings/require-login`) ay nasa ilalim ng parehong hadlang sa halip na bukas sa bawat network peer (GHSA-7pq4-8pvv-rx7r). `managementPolicy` ay tahasang nagpasa ng sarili nitong `peerContext` na hatol, kaya ang mga header ng kahilingan ng ORIGINAL (pre-strip) ay hindi kailanman magpapasya dito.
+Nang walang naka-configure na password sa pamamahala (at walang `INITIAL_PASSWORD`), pinapanatili `isAuthRequired()` sa `src/shared/utils/apiAuth.ts` na bukas ang anonymous na bootstrap** para lamang sa mga loopback na kapantay** . Napagpasyahan ang loopback mula sa mga pinagkakatiwalaang signal ng peer, sa pagkakasunud-sunod: ang token-stamped real TCP peer (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, kung ano ang nakikita ng patakaran), ang sariling `AUTHZ_HEADER_PEER_LOCALITY` verdict ng pipeline (kung ano ang nakikita ng mga humahawak ng ruta, pinagkakatiwalaan lang habang nakatakda ang `OMNIROUTE_PEER_STAMP_TOKEN` ), o isang tunay na socket peer para sa mga direktang tumatawag. `Host` / `nextUrl.hostname` ay hindi kailanman kinokonsulta, at ang unang-password na isulat (`POST /api/settings/require-login`) ay nasa ilalim ng parehong hadlang sa halip na bukas sa bawat network peer (GHSA-7pq4-8pvv-rx7r). `managementPolicy` ay tahasang nagpapasa ng sarili nitong `peerContext` na hatol, kaya ang mga header ng kahilingan ng ORIGINAL (pre-strip) ay hindi kailanman magpapasya dito.
 
 ### Tier 3 — MANAGEMENT (default)
 
@@ -211,34 +214,32 @@ tahimik na bumaba sa "deny" ang isang expired na DB.
 | `tests/unit/authz/routeGuard.test.ts`        | Mga unit test para sa mga tier helper |
 | `tests/unit/authz/management-policy.test.ts` | Mga unit test para sa evaluate()      |
 
-## Pagdodokumento ng mga Security Tier sa OpenAPI
+## Pagdodokumento ng Mga Tier ng Seguridad sa OpenAPI
 
-Kapag nagdaragdag ng bagong route sa `docs/openapi.yaml`, ilapat ang kaukulang
-vendor extension kung inuri ng `routeGuard.ts` ang route:
+Kapag nagdaragdag ng bagong ruta sa `docs/openapi.yaml`, ilapat ang kaukulang extension ng vendor kung ang ruta ay inuri ayon sa `routeGuard.ts`:
 
-| Klasipikasyon sa routeGuard.ts      | YAML annotation                  | Pagpapatupad                                          |
-| ----------------------------------- | -------------------------------- | ----------------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`           | `x-loopback-only: true`          | Walang kondisyong bina-block mula sa non-loopback     |
-| `ALWAYS_PROTECTED_API_PATHS`        | `x-always-protected: true`       | Kinakailangan ang auth kahit may `requireLogin=false` |
-| Internal na admin/debug route       | `x-internal: true`               | Nakatago sa /dashboard/api-endpoints bilang default   |
-| Wala (pampubliko / karaniwang auth) | (walang annotation na kailangan) | Karaniwang access na kinokontrol ng `requireLogin`    |
+| pag-uuri routeGuard.ts              | YAML anotasyon                 | Pagpapatupad                                                                                  |
+| ----------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`           | `x-loopback-only: true`        | Nalalapat ang tier ng lokalidad maliban kung exempted                                         |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS`     | wala sa exempted na operasyon  | Ang mga ligtas na pamamaraan (GET/HEAD/OPTIONS) ay mananatiling maaabot sa mga landas na iyon |
+| `ALWAYS_PROTECTED_API_PATHS`        | `x-always-protected: true`     | Kinakailangan ang pagpapatunay kahit na may `requireLogin=false`                              |
+| Panloob na ruta admin/debug         | `x-internal: true`             | Nakatago mula sa /dashboard/api-endpoints bilang default                                      |
+| Wala (pampubliko / karaniwang auth) | (hindi kailangan ng anotasyon) | Karaniwang `requireLogin` -controlled access                                                  |
 
 ### Pagpapatunay
 
 Dalawang script ang nagpapatupad ng pagkakapare-pareho sa pagitan ng mga YAML annotation at `routeGuard.ts`:
 
-- `scripts/check/check-openapi-coverage.mjs` — mabibigo kung < 99% ang coverage
-- `scripts/check/check-openapi-security-tiers.mjs` — mabibigo kung naiiba ang mga annotation na `x-loopback-only` o
-  `x-always-protected` sa mga compile-time constant
+- nabigo `scripts/check/check-openapi-coverage.mjs` — kung 99% ang saklaw ng <
+- nabigo ang `scripts/check/check-openapi-security-tiers.mjs` — kung `x-loopback-only` o `x-always-protected` annotation ay mag-iiba mula sa compile-time constants
 
-Parehong tumatakbo ang dalawang script sa pre-commit hook at sa CI.
+Ang parehong mga script ay tumatakbo sa pre-commit hook at sa CI.
 
-### Panuntunan sa False Positive
+### Maling Positibong Panuntunan
 
-Kung inilagay ang annotation na `x-always-protected` o `x-loopback-only` sa isang route na HINDI nasa
-constant ng `routeGuard.ts`, mabibigo ang coverage script. Ang tamang pag-aayos ay palaging ihanay ang
-YAML sa kung ano ang aktuwal na ipinapatupad ng `routeGuard.ts` — hindi ang pagdaragdag ng mga route sa `routeGuard.ts`
-nang hindi rin ipinapatupad ang enforcement logic.
+Ang isang path na nakalista sa `LOCAL_ONLY_API_GET_EXEMPTIONS` ay hindi dapat magdala ng `x-loopback-only` sa mga ligtas na paraan ng operasyon nito: ang runtime ay nagpapanatili sa kanila na maabot nang kusa (isang tunnel-served dashboard ang bumoto sa kanila), kaya ang anotasyon ay ma-overclaim. Ipinapatupad din ng checker ang direksyong ito.
+
+Kung `x-always-protected` o `x-loopback-only` ay naka-annotate sa isang ruta na NOT sa `routeGuard.ts` constant, mabibigo ang coverage script. Ang pag-aayos ay palaging ihanay ang YAML sa kung ano talaga ang ipinapatupad ng `routeGuard.ts` — na huwag magdagdag ng mga ruta sa `routeGuard.ts` nang hindi rin ipinapatupad ang lohika ng pagpapatupad.
 
 ---
 

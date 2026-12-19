@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Koukkutulos on korjaustiedosto, jolla on kiinteä skooppi. `stream` säilyttää aina arvon, jolla pyyntö hyväksyttiin, joten koukku ei voi vaihtaa puhelua suoratoiston ja ei-suoratoiston välillä. Koukku, joka muuttaa `model` tarkistetaan uudelleen API -avaimen mallisääntöjen mukaan: mallia, jota avain voi käyttää, sovelletaan, ja malli, jota avainta ei saa käyttää, estää pyynnön merkinnällä 403 `plugin_block` (lokirivi `plugin_body_patch_denied` tallentaa sen). Pyyntöä, jossa ei ole API -avainta tai avainta, jossa ei ole mallisääntöä, ei rajoiteta. Viestejä ja näytteenottokenttiä voidaan edelleen muuttaa.
+
 ### `addMetadata(metadata): PluginResult`
 
 Liitä metatiedot pyyntökontekstiin.
@@ -164,14 +166,14 @@ Plugin-tietohakemisto on `plugin-data/<plugin-name>` laajennuksen juuren vieress
 
 Lipun laittaminen katkaisee laajennukset, jotka lukevat tiedostoja oman hakemistonsa ulkopuolelta (esimerkiksi ylätason `node_modules` sta ratkaistua moduulia), kirjoittavat mihin tahansa muuhun kuin tietohakemistoonsa tai synnyttävät prosesseja ilmoittamatta `exec`. Vaikka liitännäinen lippu olisi, se säilyttää verkkoyhteyden ja toimii OmniRoute käyttäjänä, joten asenna vain laajennuksia, joiden lähteeseen luotat.
 
-## Määritysskeema
+## Konfigurointikaavio
 
-Määritä mukautettavat asetukset kohdassa `configSchema`:
+Määritä konfiguroitavat asetukset `configSchema`:
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Ulkoisen API:n avain" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -181,9 +183,13 @@ Määritä mukautettavat asetukset kohdassa `configSchema`:
 
 Kenttätyypit: `string`, `number`, `boolean`, `select`
 
-Kentän valinnat: `default`, `min`, `max`, `enum`, `description`
+Kenttävaihtoehdot: `default`, `min`, `max`, `enum`, `description`
 
-Määritysarvot tallennetaan tietokantaan, ja ne ovat käytettävissä hallintapaneelin määrityssivulla.
+Asetusarvot säilyvät tietokannassa ja ovat käytettävissä kojelaudan asetussivun kautta.
+
+Levylle asennettu liitännäinen saa oman konfiguraationsa `ctx.config` :na jokaisessa koukussa: `configSchema` oletusarvot ohitetaan tallennetuilla arvoilla, jotka luetaan puhelun aikana. `onResponse` kutsutaan nimellä `(ctx, response)` ja `onError` nimellä `(ctx, error)`, ja `error` pelkistetään muotoon `{ name, message }`; molemmat arvot ovat saatavilla myös `ctx.response` ja `ctx.error`.
+
+Se, mitä `onRequest` kirjoittaa `ctx.metadata` hen, palautettu tai ei, näkyy saman asiakaspyynnön `onResponse` lle ja `onError`, mukaan lukien vikasietoyritys, joka ohittaa `onRequest`. Suoratoiston päättymistapahtuma ei sisällä metatietoja: korreloi se `requestId`:llä.
 
 ## Sisäänrakennetut tapahtumat
 

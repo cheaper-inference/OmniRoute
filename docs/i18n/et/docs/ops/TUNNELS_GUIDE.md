@@ -124,51 +124,46 @@ Või juhtpaneeli kaudu: **Settings → Tunnels → Cloudflare**.
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` kasutab **`@ngrok/ngrok` SDK-d** (protsessisisene, ilma CLI
-alamprotsessita). Omamoodul imporditakse laisalt esimesel käivitamisel, et
-eelkompileeritud kahendfailideta platvormid ei põhjustaks rakenduse käivitamisel tõrget.
+`src/lib/ngrokTunnel.ts` kasutab**`@ngrok/ngrok` SDK** (protsessis, CLI alamprotsess puudub). Algmoodul imporditakse esimesel käivitamisel laisalt, nii et platvormid, millel pole eelkoostatud binaarfaile, ei riku rakendust alglaadimisel.
 
-### Eeltingimused
+### Eeldused
 
 1. Registreeruge aadressil <https://ngrok.com>.
-2. Kopeerige oma autentimistõend ngroki juhtpaneelilt.
-3. Sisestage see ühel järgmistest viisidest:
-   - `.env`: `NGROK_AUTHTOKEN=<token>`, või
-   - juhtpaneel: **Settings → Tunnels → ngrok**, või
-   - REST-päringu keha (ühekordne): `{"action":"enable","authToken":"<token>"}`.
+2. Kopeerige oma autentik ngrok armatuurlaualt.
+3. Esitage see järgmiselt:
+   - `.env`: `NGROK_AUTHTOKEN=<token>` või
+   - Armatuurlaud:** Seaded → Tunnelid → ngrok** , või
+   - REST body (ühekordne): `{"action":"enable","authToken":"<token>"}`, aktsepteeritakse ainult sellest masinast või selle kohalikust võrgust (loopback või privaatne LAN, mitte kunagi pöördpuhverserveri kaudu). Kaugjuhtpaneel võimaldab luua tunneli serveri `NGROK_AUTHTOKEN`.
 
-Kui kumbagi pole seadistatud, tagastab olek `phase: "needs_auth"`.
+Kui kumbki pole konfigureeritud, tagastab olek `phase: "needs_auth"`.
 
-### Lubamine/keelamine REST-i kaudu
+### Luba / keela REST kaudu
 
 ```bash
-# Luba (kasutab keskkonnast muutujat NGROK_AUTHTOKEN)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# Luba päringusisese tõendiga
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# Olek
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# Keela
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-Vastus sisaldab määratud `publicUrl`-i (nt
-`https://abcd-1234.ngrok-free.app`). Kohandatud domeenid, piirkonnad ja reeglid
-tuleb seadistada ngroki juhtpaneelil — OmniRoute edastab SDK-le ainult kohaliku
-siht-URL-i.
+Vastus sisaldab määratud `publicUrl` (nt `https://abcd-1234.ngrok-free.app`). Kohandatud domeenid, piirkonnad ja poliitikareeglid tuleb konfigureerida ngrok armatuurlaual. — OmniRoute ise edastab ainult kohaliku sihtmärgi URL SDK.
 
 ## 3. Tailscale Funnel
 
@@ -228,24 +223,25 @@ Kui Funnel pole halduskonsoolis lubatud, sisaldab vastus välja
 | --------------- | ------------------------------------------ |
 | `TAILSCALE_BIN` | Alistab `tailscale` kahendfaili asukohatee |
 
-## Lõpp-punktide kokkuvõte
+## Lõpp-punkti kokkuvõte
 
-| Lõpp-punkt                            | Meetod | Keha                                | Autentimine |
-| ------------------------------------- | ------ | ----------------------------------- | ----------- |
-| `/api/tunnels/cloudflared`            | `GET`  | —                                   | haldus      |
-| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | haldus      |
-| `/api/tunnels/ngrok`                  | `GET`  | —                                   | haldus      |
-| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | haldus      |
-| `/api/tunnels/tailscale`              | `GET`  | —                                   | haldus      |
-| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | haldus      |
-| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | haldus      |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | haldus      |
-| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | haldus      |
-| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | haldus      |
-| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | haldus      |
+| Lõpp-punkt                            | meetod | Keha                                | Aut       |
+| ------------------------------------- | ------ | ----------------------------------- | --------- |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | juhtimine |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | juhtimine |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | juhtimine |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | juhtimine |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | juhtimine |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | juhtimine |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | juhtimine |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | juhtimine |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | juhtimine |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | juhtimine |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | juhtimine |
 
-Keskset `/api/settings/tunnels` lõpp-punkti ei ole — iga taustsüsteem on
-sõltumatu.
+Keskne `/api/settings/tunnels` lõpp-punkt — puudub, iga taustaprogramm on sõltumatu.
+
+ngrok `POST` aktsepteerib `authToken` kehas ainult loopbackist või privaatsest LAN; kaughelistaja saab `403` ja lubab tunneli serveri `NGROK_AUTHTOKEN`.
 
 ## OAuthi tagasikutsega seotud kaalutlused
 
@@ -283,37 +279,29 @@ Programmiliseks seireks küsitlege iga taustsüsteemi `GET`-lõpp-punkte. Rohkem
 taustsüsteemi samaaegne käitamine on lubatud; OmniRoute jälgib igaüht
 eraldi.
 
-## Tõrkeotsing
+## Veaotsing
 
-### „cloudflared binaarfaili ei leitud”
+### "Cloudflared binaarfaili ei leitud"
 
-OmniRoute proovib esmakordsel kasutamisel automaatselt installida. Kui installimine on blokeeritud
-(piiratud võrk, puudub juurdepääs GitHubile), laadige `cloudflared` käsitsi alla aadressilt
-<https://github.com/cloudflare/cloudflared/releases> ja määrake
+OmniRoute proovib esimesel kasutamisel automaatselt installida. Kui installimine on blokeeritud (piiratud võrk, GitHub juurdepääs puudub), laadige `cloudflared` käsitsi alla
+<https://github.com/cloudflare/cloudflared/releases> ja seada
 `CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### „ngrok: autentimistõend on nõutav”
+### "ngrok: nõutav autentimine"
 
-`phase: "needs_auth"` tähendab, et autentimistõendit ei leitud. Määrake `NGROK_AUTHTOKEN` failis
-`.env`, seadistage see juhtpaneeli kaudu või edastage `authToken` lubamise POST-päringu
-kehas.
+`phase: "needs_auth"` tähendab, et autentimist ei leitud. Seadistage `NGROK_AUTHTOKEN` parameetris `.env`, konfigureerige see armatuurlaua kaudu või edastage sellest masinast või selle kohalikust võrgust `authToken` lubatavas POST kehas.
 
-### „tailscale: Funnel pole lubatud”
+### "tailscale: lehter pole lubatud"
 
-Kui lubamise vastus sisaldab `funnelNotEnabled: true`, on Funnel teie
-tailneti jaoks keelatud. Avage tagastatud `enableUrl` (või halduskonsooli funktsioonide
-leht) ja lülitage Funnel sisse.
+Kui lubamisvastus sisaldab `funnelNotEnabled: true`, on lehter teie tagavõrgu jaoks keelatud. Avage tagastatud `enableUrl` (või administraatorikonsooli funktsioonileht) ja lülitage lehter sisse.
 
-### Tunneli URL-i muutumine rikub OAuthi
+### Tunneli URL muutused katkestavad OAuth
 
-Kasutage reserveeritud domeeniga ngrokki või Tailscale Funnelit (mõlemad on sõlmepõhiselt stabiilsed).
-Cloudflare Quick Tunnelid on olemuselt ajutised ega ole soovitatavad
-pikaajaliseks OAuthi tagasikutsete kasutamiseks.
+Kasutage ngrok reserveeritud domeeni või Tailscale -lehtriga (mõlemad stabiilsed sõlme kohta). Cloudflare kiirtunnelid on disainilt lühiajalised ja neid ei soovitata pikaajaliste OAuth tagasihelistamiste jaoks.
 
-### Tailscale’i kasutamisel Linuxis/macOS-is puudub luba
+### Tailscale jaoks Linux/macOS luba keelatud
 
-`tailscaled` vajab juurkasutaja õigusi. Edastage asjakohasele POST-lõpp-punktile `sudoPassword`
-või käivitage deemon ise (`sudo systemctl start tailscaled`).
+`tailscaled` vajab juurt. Sisestage `sudoPassword` asjakohasele POST lõpp-punktile või käivitage deemon ise (`sudo systemctl start tailscaled`).
 
 ## Vaata ka
 

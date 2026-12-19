@@ -381,6 +381,12 @@ Kešatmiņu apzinoša saspiešana ir** vienmēr ieslēgts** — nav nepieciešam
 
 OpenRouter tiek uzskatīts par kešatmiņas nodrošinātāju tikai `anthropic/*` modeļiem: Claude koda pieprasījumos tiek saglabāti `cache_control` pārtraukuma punkti (ne vairāk kā 4), un aizsargs aizsargā prefiksu, savukārt katra pārējā OpenRouter saime (`openai/`, `google/`, `qwen/`, …) paliek noņemta un neapsargāta.
 
+#### Prefiksa stabilitāte (slīdošie pārtraukuma punkti)
+
+Pakalpojumu sniedzējs saskaņo kešatmiņā saglabāto prefiksu pēc satura, nevis pēc pārtraukuma punkta atrašanās vietas —, bet pārtraukuma punkts nosaka, kurš prefikss tiek saglabāts kešatmiņā.** vispār** . Kad klients pārvieto savu pārtraukuma punktu katrā pagriezienā (Claude kods iezīmē otro līdz pēdējam ziņojumu), transformācija, kas iezīmētā blokā darbojas atšķirīgi, rada pamattekstu, kura agrīnie ziņojumi mainās, marķierim virzoties uz priekšu. Pēc tam pakalpojumu sniedzējs saskaņo tikai līdz pēdējam pārtraukuma punktam, kas joprojām atbilst — parasti sistēmas uzvedne — un atkārtoti izraksta visu pēc tā.
+
+Tāpēc kompresijai ir jāpaliek a** satura tīrā funkcija** : `cache_control` ir metadati, kas tiek pārnesti neskarti, nekad nav iemesls izlaist bloku. Šis noteikums ir saistošs katra ziņojuma dzinējiem; `session-dedup` (saturs jau ir nosūtīts šajā sesijā), `read-lifecycle` (tikai pēc tam, kad vēlāk read/write pieskaras tam pašam ceļam) un progresīvā novecošana (pagrieziena attālums) nav tikai ziņojuma funkcijas, tāpēc šie ID ir ārpus deterministiskā piezīmju baltā saraksta (`open-sse/services/compression/resultMemo.ts:59`). Šī iemesla dēļ `open-sse/services/compression/engines/rtk/index.ts` saspiež atzīmēto `tool_result` tieši tāpat kā neatzīmētu (regresija: `tests/unit/compression/rtk-cache-control-preserve.test.ts`), un tiešā zona (`liveZone.ts`) ievieš to pašu noteikumu par vienu līmeni uz augšu, atkārtoti izmantojot iesaldētu, baitu stabilu prefiksu un pārklājot tikai pašreizējā pieprasījuma marķierus.
+
 ### Progresīvā novecošana
 
 Garās sarunās uzkrājas daudzi ziņojumu pagriezieni, bet vecāki pagriezieni kļūst mazāk aktuāli. `progressiveAging.ts` modulis** degradē ziņojumus pēc pagrieziena attāluma** (attālums mērīts no sarunas beigām). Ar piegādātajiem noklusējuma iestatījumiem (`verbatim: 2, light: 2, moderate: 3`):
@@ -468,7 +474,7 @@ Iepriekš redzamais Caveman izvades režīms ir** mantotais viena stila ceļš**
 
 Katrs stils nodrošina trīs intensitātes līmeņus — `lite`, `full`, `ultra` —, un katrs līmenis beidzas ar koplietojamo robežu klauzulu (`SHARED_BOUNDARIES` in `outputMode.ts`), kas precīzi saglabā kodu blokus, failu ceļus, komandas, kļūdas un URLs. `terse-prose` un `terse-cjk` līmeņa teksti pievieno šim sarakstam identifikatorus.
 
-`terse-cjk` ir lokalizēts ar `zh` divās vietās. Lapā Saspiešanas iestatījumi ir norādīta rinda tikai tad, ja informācijas paneļa UI valoda ir ķīniešu (`zh-CN` vai `zh-TW`), un `applyOutputStyles()` to ievada tikai tad, ja pieprasījuma atrisinātā valoda (skatiet tālāk sadaļu Valodas atlase) ir `zh`. Paslēpjot rindu, saglabātā `terse-cjk` atlase netiek notīrīta: iestatījumi API pieņem jebkuru stila ID, un, saglabājot citus stilus lapā, tas tiek saglabāts. Pēc pieprasījuma `applyOutputStyles()` valodas pārbaude ir vienīgā lokalizācijas vārti.
+`terse-cjk` ir lokalizēts ar `zh` divās vietās. Lapā Saspiešanas iestatījumi ir norādīta rinda tikai tad, ja informācijas paneļa UI valoda ir ķīniešu (`zh-CN` vai `zh-TW`), un `applyOutputStyles()` to ievada tikai tad, ja pieprasījuma atrisinātā valoda (skatiet tālāk sadaļu Valodas atlase) ir `zh`. Paslēpjot rindu, saglabātā `terse-cjk` atlase netiek notīrīta: iestatījumos API tiek pieņemts jebkurš stila ID, un, saglabājot citus stilus lapā, tas tiek saglabāts. Pēc pieprasījuma `applyOutputStyles()` valodas pārbaude ir vienīgā lokalizācijas vārti.
 
 #### Kā darbojas injekcija
 
@@ -522,7 +528,7 @@ Rīka rezultāta saspiešana ir agresīvā dzinēja 1. darbība (`compressAggre
 
 ### Stacked Pipeline
 
-Darbojas stacked režīms** vairākus dzinējus pēc kārtas** — parasti RTK vispirms (60–90% ietaupījums no instrumenta izvades), pēc tam Caveman uz atlikušo tekstu (~ 46% ievades ietaupījums). Sastādīts, tas ir** 78–95% piemērotais diapazons** (skatiet iepriekš sadaļu Upstream Savings Math): `1 - (1 - 0.60..0.90) × (1 - 0.46)` vidējie ≈ 89%.
+Darbojas stacked režīms** vairākus dzinējus pēc kārtas** — parasti RTK vispirms (60–90% ietaupījums no instrumenta izvades), pēc tam Caveman uz atlikušo tekstu (~ 46% ievades ietaupījums). Sastāvā, tas ir** 78–95% piemērotais diapazons** (skatiet iepriekš sadaļu Upstream Savings Math): `1 - (1 - 0.60..0.90) × (1 - 0.46)` vidējie ≈ 89%.
 
 #### Kā tas darbojas
 

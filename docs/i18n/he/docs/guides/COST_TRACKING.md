@@ -51,18 +51,18 @@ OmniRoute מייחס עלות בדולר ארה״ב לכל בקשה שהושלמ
 
 **סנכרון LiteLLM** הוא מצטרף, מושבת כברירת מחדל. משתני הסביבה שלו (ראה [`.env.example`](../../.env.example) ) הם:
 
-| Env var                 | בְּרִירַת מֶחדָל | מַטָרָה                                                 |
-| ----------------------- | ---------------- | ------------------------------------------------------- |
-| `PRICING_SYNC_ENABLED`  | `false`          | אפשר סנכרון תמחור LiteLLM ברקע.                         |
-| `PRICING_SYNC_INTERVAL` | `86400`          | מרווח סנכרון בשניות (יומי).                             |
-| `PRICING_SYNC_SOURCES`  | `litellm`        | בחירת מקור עבור סנכרון זה בלבד; כרגע רק `litellm` נתמך. |
+| Env var                 | בְּרִירַת מֶחדָל | מַטָרָה                                                    |
+| ----------------------- | ---------- | ------------------------------------------------------- |
+| `PRICING_SYNC_ENABLED`  | `false`    | אפשר סנכרון תמחור LiteLLM ברקע.                         |
+| `PRICING_SYNC_INTERVAL` | `86400`    | מרווח סנכרון בשניות (יומי).                             |
+| `PRICING_SYNC_SOURCES`  | `litellm`  | בחירת מקור עבור סנכרון זה בלבד; כרגע רק `litellm` נתמך. |
 
 **models.dev Sync** נפרד מהסנכרון LiteLLM והוא מושבת גם כברירת מחדל. הפעל אותו בהגדרות (models.dev sync) או השתמש במשתנים הבאים:
 
-| Env var                    | בְּרִירַת מֶחדָל | מַטָרָה                                                                                                               |
-| -------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `MODELS_DEV_SYNC_ENABLED`  | _(לא מוגדר)_     | ביטול הגדרה פועל בעקבות הלחצן 'הגדרות'; `1/true/on/yes` כופה על ו- `0/false/off/no` כופה (גם אם ההגדרות מאפשרות זאת). |
-| `MODELS_DEV_SYNC_INTERVAL` | `86400`          | מרווח סנכרון models.dev המוגדר כברירת מחדל בשניות (יומי).                                                             |
+| Env var                    | בְּרִירַת מֶחדָל   | מַטָרָה                                                                                                                  |
+| -------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `MODELS_DEV_SYNC_ENABLED`  | _(לא מוגדר)_ | ביטול הגדרה פועל בעקבות הלחצן 'הגדרות'; `1/true/on/yes` כופה על ו- `0/false/off/no` כופה (גם אם ההגדרות מאפשרות זאת). |
+| `MODELS_DEV_SYNC_INTERVAL` | `86400`      | מרווח סנכרון models.dev המוגדר כברירת מחדל בשניות (יומי).                                                             |
 
 `PRICING_SYNC_SOURCES` עושה זאת** לֹא** אפשר models.dev; הוא שולט רק בסינכרון LiteLLM. מחיקת עקיפה של משתמש אינה מנקה אף מרחב שמות מסונכרן; שכבת התמחור הזמינה הבאה הופכת יעילה. עבור דגם ללא מחיר, בדוק גם את הגדרות הסנכרון וגם את ה- `sourceMap` לפני הוספת עקיפה ידנית.
 
@@ -85,10 +85,10 @@ OmniRoute מייחס עלות בדולר ארה״ב לכל בקשה שהושלמ
 - העלות לכל בקשה מחושבת עם השלמת הבקשה. צריכת מכסה משותפת מתוכננת בתיקת לולאת האירועים הבאה דרך [`src/lib/quota/spendRecorder.ts`](../../src/lib/quota/spendRecorder.ts).
 - ההוצאה על מפתחות ה-API מאוחסנת ונשטפת באצוות על ידי ה- [`SpendBatchWriter`](../../src/lib/spend/batchWriter.ts) (ברירת מחדל של מרווח שטיפה של 60 שניות, מאגר של 1,000 כניסות). ניתן לכוונון באמצעות:
 
-  | Env var                             | בְּרִירַת מֶחדָל | מַטָרָה                             |
-  | ----------------------------------- | ---------------- | ----------------------------------- |
-  | `OMNIROUTE_SPEND_FLUSH_INTERVAL_MS` | `60000`          | מרווח שטיפה באלפיות שניות.          |
-  | `OMNIROUTE_SPEND_MAX_BUFFER_SIZE`   | `1000`           | מקסימום כניסות מאוחסנות לפני ההדחה. |
+  | Env var                             | בְּרִירַת מֶחדָל | מַטָרָה                                |
+  | ----------------------------------- | ---------- | ----------------------------------- |
+  | `OMNIROUTE_SPEND_FLUSH_INTERVAL_MS` | `60000`    | מרווח שטיפה באלפיות שניות.          |
+  | `OMNIROUTE_SPEND_MAX_BUFFER_SIZE`   | `1000`     | מקסימום כניסות מאוחסנות לפני ההדחה. |
 
 העלויות מעדיפות חיוב מדויק שדווח על ידי ספק (`provider_cost_usd`), ולאחר מכן תמונת מצב של בקשה במחיר קטלוגי (`calculated_cost_usd`), ואז תמחור אסימון מהקטלוג הנוכחי. עלויות מאוחסנות אינן מחויבות שוב באמצעות ספירת האסימונים שלהן. שורות מדור קודם עם אסימון בלבד עדיין משתנות כאשר המחיר הקטלוגי שלהן משתנה.
 
@@ -164,28 +164,28 @@ OmniRoute מייחס עלות בדולר ארה״ב לכל בקשה שהושלמ
 
 ### ניתוח שימוש ועלויות
 
-| שִׁיטָה | נקודת קצה                | מַטָרָה                                                                                                                                                 |
-| ------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`   | `/api/usage/analytics`   | אנליטיקה מלאה cost/usage : סיכום, מגמה יומית, לפי provider/model/API key/account/tier. שאילתה: `range`, `startDate`, `endDate`, `apiKeyIds`, `presets`. |
-| `GET`   | `/api/usage/utilization` | ניצול מכסה לכל ספק לאורך זמן. שאילתה: `range` (`1h`/`24h`/`7d`/`30d`), `provider`.                                                                      |
-| `GET`   | `/api/usage/history`     | שורות היסטוריית שימוש גולמי.                                                                                                                            |
-| `GET`   | `/api/usage/call-logs`   | יומני שיחות לפי בקשה (דגם, אסימונים, עלות, חביון, סטטוס).                                                                                               |
-| `GET`   | `/api/usage/quota`       | סטטוס מכסת ספקים.                                                                                                                                       |
-| `GET`   | `/api/usage/proxy-logs`  | יומני בקשת פרוקסי.                                                                                                                                      |
+| שִׁיטָה  | נקודת קצה                | מַטָרָה                                                                                                                                                    |
+| ----- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET` | `/api/usage/analytics`   | אנליטיקה מלאה cost/usage : סיכום, מגמה יומית, לפי provider/model/API key/account/tier. שאילתה: `range`, `startDate`, `endDate`, `apiKeyIds`, `presets`. |
+| `GET` | `/api/usage/utilization` | ניצול מכסה לכל ספק לאורך זמן. שאילתה: `range` (`1h`/`24h`/`7d`/`30d`), `provider`.                                                                      |
+| `GET` | `/api/usage/history`     | שורות היסטוריית שימוש גולמי.                                                                                                                            |
+| `GET` | `/api/usage/call-logs`   | יומני שיחות לפי בקשה (דגם, אסימונים, עלות, חביון, סטטוס).                                                                                               |
+| `GET` | `/api/usage/quota`       | סטטוס מכסת ספקים.                                                                                                                                       |
+| `GET` | `/api/usage/proxy-logs`  | יומני בקשת פרוקסי.                                                                                                                                      |
 
 ### תקציבים
 
-| שִׁיטָה | נקודת קצה                | מַטָרָה                                                                      |
-| ------- | ------------------------ | ---------------------------------------------------------------------------- |
-| `GET`   | `/api/usage/budget`      | סיכום עלות בדיקת תקציב + עבור מפתח API אחד (נדרשת פרמטר שאילתת `apiKeyId` ). |
-| `POST`  | `/api/usage/budget`      | הגדר daily/weekly/monthly USD מגבלות + סף אזהרה עבור מפתח API.               |
-| `GET`   | `/api/usage/budget/bulk` | סיכומי תקציב בכמות גדולה על פני מפתחות API.                                  |
+| שִׁיטָה   | נקודת קצה                | מַטָרָה                                                                         |
+| ------ | ------------------------ | ---------------------------------------------------------------------------- |
+| `GET`  | `/api/usage/budget`      | סיכום עלות בדיקת תקציב + עבור מפתח API אחד (נדרשת פרמטר שאילתת `apiKeyId` ). |
+| `POST` | `/api/usage/budget`      | הגדר daily/weekly/monthly USD מגבלות + סף אזהרה עבור מפתח API.               |
+| `GET`  | `/api/usage/budget/bulk` | סיכומי תקציב בכמות גדולה על פני מפתחות API.                                  |
 
 > התקציב API הוא בהיקף לפי** מפתח API** (`apiKeyId`). הגבולות המוחזרים על ידי `GET /api/usage/budget` כוללים `dailyLimitUsd`, `weeklyLimitUsd`, `monthlyLimitUsd`, a `warningThreshold` והסיכומים הרצים (`totalCostToday`, `totalCostMonth`, ...).
 
 ### תמחור
 
-| שִׁיטָה  | נקודת קצה               | מַטָרָה                                                                                                                   |
+| שִׁיטָה     | נקודת קצה               | מַטָרָה                                                                                                                      |
 | -------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `GET`    | `/api/pricing`          | תמחור ארבע שכבות מוזג (משתמש, models.dev, LiteLLM, ברירות מחדל). `?includeSources=1` מחזיר את `pricing` + `sourceMap`.    |
 | `PATCH`  | `/api/pricing`          | ביטול תמחור עבור `{ provider: { model: { input, output, cached, … } } }`.                                                 |
@@ -198,49 +198,50 @@ OmniRoute מייחס עלות בדולר ארה״ב לכל בקשה שהושלמ
 
 ### נקודות קצה אחרות הרלוונטיות לעלות
 
-| שִׁיטָה | נקודת קצה                     | מַטָרָה                                                  |
-| ------- | ----------------------------- | -------------------------------------------------------- |
-| `GET`   | `/api/free-tier/summary`      | סכומי אסימון של דגם חינם, בשימוש החודש ושאר הקצבה בחינם. |
-| `GET`   | `/api/quota/pools/[id]/usage` | שימוש למאגר מכסות משותף.                                 |
+| שִׁיטָה  | נקודת קצה                     | מַטָרָה                                                     |
+| ----- | ----------------------------- | -------------------------------------------------------- |
+| `GET` | `/api/free-tier/summary`      | סכומי אסימון של דגם חינם, בשימוש החודש ושאר הקצבה בחינם. |
+| `GET` | `/api/quota/pools/[id]/usage` | שימוש למאגר מכסות משותף.                                 |
 
 ---
 
 ## CLI
 
-ממשק שורת הפקודה של OmniRoute מספק פקודות לעלויות, שימוש ותמחור (הרשומות בקובץ
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)).
+ה- CLI של OmniRoute חושף פקודות עלות, שימוש ותמחור (רשומות ב- [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
 
 ### `omniroute cost`
 
-דוח עלויות מצטבר מ-`/api/usage/analytics`.
+דוח עלויות מצטבר מ- `/api/usage/analytics`.
 
 ```bash
-omniroute cost                          # 30 הימים האחרונים, מקובצים לפי ספק
-omniroute cost --period 7d              # 7 הימים האחרונים
-omniroute cost --group-by model         # קיבוץ לפי provider | model | combo | api-key | day
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-עמודות: קבוצה, בקשות, אסימוני קלט/פלט, עלות (USD) ואחוז מהסכום הכולל. שורת סיכום כוללת
-מודפסת בסוף (אלא אם משתמשים ב-`--quiet` או ב-`--output json`).
+עמודות: קבוצה, בקשות, אסימונים in/out, עלות (USD) ו-% מהסך הכל. שורת סה"כ מודפסת בסוף (מודחקת עם `--quiet` או `--output json`).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # סיכום עלויות לפי ספק
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# תקציבים
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+הפעל `omniroute usage agy` במחשב שבו אתה נכנס ל- Antigravity CLI. הוא מעביר [את דוח מכסת הילידים](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) מ- `agy usage`. גם `--json` וגם `--output json` מחזירים את תגובת JSON המקורית. הדוח שייך לחשבון המחובר לאותו CLI מקומי. עבור יתרות אשראי שנרכשו, פתח את [חלונית `/credits`](https://antigravity.google/docs/cli/commands/credits/) המקורית. השימוש באשראי הוא הסכמה. הפעל [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) בהגדרות Antigravity CLI עבור חשבון אישי כשיר לבזבז זיכויים לאחר שמכסת התוכנית שלך תיגמר.
 
 ### `omniroute pricing`
 
@@ -253,8 +254,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show` קוראת את `GET /api/pricing/defaults`. כדי לערוך מחירים של מודלים
-> בודדים במקום זאת, השתמשו בדף **תמחור** בלוח הבקרה או ב-`PATCH /api/pricing`.
+> `pricing defaults show` קורא `GET /api/pricing/defaults`. כדי לערוך במקום מחירי דגמים בודדים, השתמש ב-** תמחור** דף לוח המחוונים או `PATCH /api/pricing`.
 
 ---
 

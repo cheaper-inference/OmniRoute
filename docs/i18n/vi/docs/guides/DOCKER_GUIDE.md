@@ -229,34 +229,34 @@ Các biến môi trường liên quan:
 docker compose up -d --scale redis=0
 ```
 
-## Compose cho môi trường production
+## Soạn sản xuất
 
-Để chạy một bản snapshot production độc lập song song với môi trường dev, hãy sử dụng `docker-compose.prod.yml`.
+Để có ảnh chụp nhanh sản xuất riêng biệt chạy cùng với nhà phát triển, hãy sử dụng `docker-compose.prod.yml`.
 
-| Chi tiết                | Giá trị                                                                                          |
-| ----------------------- | ------------------------------------------------------------------------------------------------ |
-| Tệp                     | `docker-compose.prod.yml`                                                                        |
-| Cổng dashboard mặc định | `PROD_DASHBOARD_PORT=20130` (được ánh xạ tới `${DASHBOARD_PORT:-20128}` nội bộ)                  |
-| Cổng API mặc định       | `PROD_API_PORT=20131`                                                                            |
-| Image                   | `omniroute:prod` (được build từ target `runner-cli`)                                             |
-| Container Redis         | `omniroute-redis-prod` (`redis:8.6.2`, volume `redis-prod-data` chuyên dụng)                     |
-| Volume dữ liệu          | `omniroute-prod-data` (có tên, được duy trì qua các lần build lại)                               |
-| Kiểm tra tình trạng     | `node healthcheck.mjs` + `redis-cli ping`, với `depends_on` được ràng buộc theo tình trạng Redis |
+| Chi tiết                      | Giá trị                                                                              |
+| ----------------------------- | ------------------------------------------------------------------------------------ |
+| Tài liệu                      | `docker-compose.prod.yml`                                                            |
+| Cổng bảng điều khiển mặc định | `PROD_DASHBOARD_PORT=20130` (ánh xạ tới `${DASHBOARD_PORT:-20128}` nội bộ)           |
+| Cổng API mặc định             | `PROD_API_PORT=20131`                                                                |
+| Hình ảnh                      | `omniroute:prod` (được xây dựng từ mục tiêu `runner-cli` )                           |
+| thùng chứa Redis              | `omniroute-redis-prod` (`redis:8.8.5`, âm lượng `redis-prod-data` chuyên dụng)       |
+| Khối lượng dữ liệu            | `omniroute-prod-data` (được đặt tên, tồn tại qua các lần xây dựng lại)               |
+| Kiểm tra sức khỏe             | `node healthcheck.mjs` + `redis-cli ping`, với `depends_on` kiểm soát sức khỏe Redis |
 
 Cách sử dụng:
 
 ```bash
-# Build và khởi động stack production
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Theo dõi log theo thời gian thực
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Dừng và gỡ bỏ (giữ lại các volume)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Stack production chạy song song với compose dev (tên container, cổng và volume khác nhau), vì vậy bạn có thể tiếp tục lặp lại quá trình phát triển cục bộ trong khi môi trường production vẫn hoạt động.
+Ngăn xếp sản phẩm chạy song song với soạn thảo của nhà phát triển (các tên vùng chứa, cổng và ổ đĩa khác nhau), vì vậy bạn có thể tiếp tục lặp lại cục bộ trong khi quá trình sản xuất vẫn tiếp tục.
 
 ## Các giai đoạn của Dockerfile
 
@@ -440,7 +440,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy đặt tiêu đề chuyển tiếp tiêu chuẩn cho vùng chứa ngược dòng. OmniRoute sử dụng `NEXT_PUBLIC_BASE_URL` làm nguồn gốc công khai chuẩn cho lệnh gọi lại OAuth và các liên kết công khai được tạo; Việc ghi bảng thông tin đã xác thực sử dụng các yêu cầu có cùng nguồn gốc cộng với tính năng bảo vệ CSRF theo phiên. Chỉ bật `OMNIROUTE_TRUST_PROXY` cho các triển khai nâng cao mà bạn cố tình muốn OmniRoute lấy nguồn gốc công khai từ các tiêu đề được chuyển tiếp đáng tin cậy thay vì cấu hình rõ ràng.
+Caddy đặt tiêu đề chuyển tiếp tiêu chuẩn cho vùng chứa ngược dòng. OmniRoute sử dụng `NEXT_PUBLIC_BASE_URL` làm nguồn gốc công khai chuẩn cho lệnh gọi lại OAuth và các liên kết công khai được tạo; Việc ghi bảng thông tin đã xác thực sử dụng các yêu cầu có cùng nguồn gốc cộng với tính năng bảo vệ CSRF theo phiên. Chỉ bật `OMNIROUTE_TRUST_PROXY` cho các triển khai nâng cao khi bạn cố tình muốn OmniRoute lấy nguồn gốc công khai từ các tiêu đề được chuyển tiếp đáng tin cậy thay vì cấu hình rõ ràng.
 
 ## Cloudflare Quick Tunnel
 

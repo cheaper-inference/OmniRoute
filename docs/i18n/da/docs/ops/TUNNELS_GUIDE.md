@@ -125,29 +125,29 @@ Eller via kontrolpanelet: **Indstillinger → Tunneler → Cloudflare**.
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` bruger **`@ngrok/ngrok`-SDK'et** (i processen, ingen CLI-underproces). Det oprindelige modul importeres først ved første start, så platforme uden prækompilerede binære filer ikke får appen til at fejle under opstart.
+`src/lib/ngrokTunnel.ts` bruger**`@ngrok/ngrok` SDK** (igangværende, ingen CLI underproces). Det oprindelige modul importeres dovent ved første start, så platforme uden forudbyggede binære filer ikke bryder appen ved opstart.
 
 ### Forudsætninger
 
-1. Opret en konto på <https://ngrok.com>.
-2. Kopiér dit authtoken fra ngrok-kontrolpanelet.
-3. Angiv det enten via:
+1. Tilmeld dig på <https://ngrok.com>.
+2. Kopiér dit godkendelsestoken fra ngrok dashboardet.
+3. Giv det enten via:
    - `.env`: `NGROK_AUTHTOKEN=<token>`, eller
-   - Kontrolpanel: **Indstillinger → Tunneler → ngrok**, eller
-   - REST-body (engangsbrug): `{"action":"enable","authToken":"<token>"}`.
+   - Dashboard:** Indstillinger → Tunnels → ngrok** , eller
+   - REST body (one-shot): `{"action":"enable","authToken":"<token>"}`, accepteret kun fra denne maskine eller dens lokale netværk (loopback eller privat LAN, aldrig gennem en omvendt proxy). Et fjernbetjeningspanel aktiverer tunnelen med serverens `NGROK_AUTHTOKEN`.
 
-Hvis ingen af delene er konfigureret, returnerer status `phase: "needs_auth"`.
+Hvis ingen af dem er konfigureret, returnerer status `phase: "needs_auth"`.
 
-### Aktivér/deaktivér via REST
+### Aktiver/deaktiver via REST
 
 ```bash
-# Aktivér (bruger NGROK_AUTHTOKEN fra miljøet)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# Aktivér med indlejret token
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
@@ -157,14 +157,14 @@ curl -X POST http://localhost:20128/api/tunnels/ngrok \
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# Deaktivér
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-Svaret indeholder den tildelte `publicUrl` (f.eks. `https://abcd-1234.ngrok-free.app`). Brugerdefinerede domæner, regioner og politikregler skal konfigureres i ngrok-kontrolpanelet — OmniRoute videresender kun den lokale destinations-URL til SDK'et.
+Svaret inkluderer den tildelte `publicUrl` (f.eks. `https://abcd-1234.ngrok-free.app`). Brugerdefinerede domæner, regioner og politikregler skal konfigureres i ngrok dashboardet. — OmniRoute selv videresender kun det lokale mål URL til SDK.
 
 ## 3. Tailscale Funnel
 
@@ -214,24 +214,25 @@ Hvis Funnel ikke er aktiveret i administrationskonsollen, indeholder svaret `fun
 | --------------- | ----------------------------------------------- |
 | `TAILSCALE_BIN` | Tilsidesæt stien til den binære `tailscale`-fil |
 
-## Oversigt over endpoints
+## Slutpunktsoversigt
 
-| Endpoint                              | Metode | Body                                | Godkendelse    |
-| ------------------------------------- | ------ | ----------------------------------- | -------------- |
-| `/api/tunnels/cloudflared`            | `GET`  | —                                   | administration |
-| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | administration |
-| `/api/tunnels/ngrok`                  | `GET`  | —                                   | administration |
-| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | administration |
-| `/api/tunnels/tailscale`              | `GET`  | —                                   | administration |
-| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | administration |
-| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | administration |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | administration |
-| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | administration |
-| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | administration |
-| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | administration |
+| Slutpunkt                             | Metode | Legeme                              | Auth    |
+| ------------------------------------- | ------ | ----------------------------------- | ------- |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | ledelse |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | ledelse |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | ledelse |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | ledelse |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | ledelse |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | ledelse |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | ledelse |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | ledelse |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | ledelse |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | ledelse |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | ledelse |
 
-Der findes ikke et centralt `/api/settings/tunnels`-endpoint — hver backend er
-uafhængig.
+Der er ikke noget centralt `/api/settings/tunnels` -endepunkt — hver backend er uafhængig.
+
+ngrok `POST` accepterer kun en `authToken` i kroppen fra loopback eller den private LAN; en fjernopkalder får `403` og aktiverer tunnelen med serverens `NGROK_AUTHTOKEN`.
 
 ## Overvejelser vedrørende OAuth-callback
 
@@ -272,36 +273,27 @@ OmniRoute sporer hver af dem uafhængigt.
 
 ## Fejlfinding
 
-### "cloudflared-binærfilen blev ikke fundet"
+### "Cloudflared binær ikke fundet"
 
-OmniRoute forsøger at installere den automatisk ved første brug. Hvis
-installationen blokeres (begrænset netværk, ingen adgang til GitHub), skal du
-downloade `cloudflared` manuelt fra
-<https://github.com/cloudflare/cloudflared/releases> og indstille
+OmniRoute forsøger at installere automatisk ved første brug. Hvis installationen er blokeret (begrænset netværk, ingen GitHub adgang), download `cloudflared` manuelt fra
+<https://github.com/cloudflare/cloudflared/releases> og sæt
 `CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### "ngrok: authtoken er påkrævet"
+### "ngrok: authtoken påkrævet"
 
-`phase: "needs_auth"` betyder, at der ikke blev fundet en authtoken. Indstil
-`NGROK_AUTHTOKEN` i `.env`, konfigurer den via dashboardet, eller angiv
-`authToken` i enable-POST-bodyen.
+`phase: "needs_auth"` betyder, at der ikke blev fundet nogen godkendelse. Indstil `NGROK_AUTHTOKEN` i `.env`, konfigurer det via dashboardet, eller send `authToken` fra denne maskine eller dens lokale netværk i enable POST legemet.
 
-### "tailscale: funnel er ikke aktiveret"
+### "tailscale: tragt ikke aktiveret"
 
-Når enable-svaret indeholder `funnelNotEnabled: true`, er Funnel deaktiveret for
-dit tailnet. Åbn den returnerede `enableUrl` (eller funktionssiden i
-administrationskonsollen), og slå Funnel til.
+Når aktiveringssvaret inkluderer `funnelNotEnabled: true`, er Funnel deaktiveret for dit tailnet. Åbn den returnerede `enableUrl` (eller funktionssiden for administrationskonsollen), og slå Funnel til.
 
-### Ændringer af tunnel-URL'en får OAuth til at holde op med at virke
+### Tunnel URL ændringer bryder OAuth
 
-Brug ngrok med et reserveret domæne eller Tailscale Funnel (begge er stabile pr.
-node). Cloudflare Quick Tunnels er midlertidige af design og anbefales ikke til
-længerevarende OAuth-callbacks.
+Brug ngrok med et reserveret domæne eller Tailscale Funnel (begge stabile pr. node). Cloudflare Quick Tunnels er flygtige af design og anbefales ikke til langvarige OAuth tilbagekald.
 
-### Adgang nægtet på Linux/macOS for Tailscale
+### Tilladelse nægtet på Linux/macOS for Tailscale
 
-`tailscaled` kræver root-rettigheder. Angiv `sudoPassword` til det relevante
-POST-endpoint, eller kør selv dæmonen (`sudo systemctl start tailscaled`).
+`tailscaled` har brug for root. Angiv `sudoPassword` til det relevante POST slutpunkt, eller kør selv dæmonen (`sudo systemctl start tailscaled`).
 
 ## Se også
 

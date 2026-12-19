@@ -143,66 +143,66 @@ Katso protokollan tiedot tiedostosta [A2A-SERVER.md](./A2A-SERVER.md).
 
 ---
 
-## Katalogi — 45 taitotunnistetta
+## Luettelo — 45 Skill IDs
 
-### API-taidot (23)
+### API taidot (23)
 
-| ID                     | Alue            | Aloituspiste                               |
-| :--------------------- | :-------------- | :----------------------------------------- |
-| `omni-auth`            | auth            | Todennuksen ja istuntojen hallinta         |
-| `omni-providers`       | providers       | Palveluntarjoajayhteyksien hallinta        |
-| `omni-models`          | models          | Mallikatalogi ja ominaisuudet              |
-| `omni-combos-routing`  | combos-routing  | Yhdistelmäreititysstrategiat               |
-| `omni-api-keys`        | api-keys        | API-avainten hallinta                      |
-| `omni-usage-logs`      | usage-logs      | Käyttö- ja kustannuslokit                  |
-| `omni-budget`          | budget          | Budjettirajoitukset                        |
-| `omni-settings`        | settings        | Yleiset asetukset                          |
-| `omni-proxies`         | proxies         | Välityspalvelinpoolin hallinta             |
-| `omni-cache`           | cache           | Semanttinen välimuisti + kehotevälimuisti  |
-| `omni-compression`     | compression     | Kontekstin pakkausmoottorit                |
-| `omni-context-rtk`     | context-rtk     | RTK-pakkaus                                |
-| `omni-resilience`      | resilience      | Katkaisijat + jäähdytysajat                |
-| `omni-cli-tools`       | cli-tools       | CLI-työkalujen REST-välityspalvelin        |
-| `omni-tunnels`         | tunnels         | Tunnelien hallinta                         |
-| `omni-sync-cloud`      | sync-cloud      | Pilvisynkronointi                          |
-| `omni-db-backups`      | db-backups      | Tietokannan varmuuskopiot                  |
-| `omni-webhooks`        | webhooks        | Webhook-tapahtumien välittäjä              |
-| `omni-mcp`             | mcp             | MCP-palvelin (110 työkalua, 3 siirtotapaa) |
-| `omni-agents-a2a`      | agents-a2a      | A2A-agenttiprotokolla                      |
-| `omni-version-manager` | version-manager | Versioiden ja päivitysten hallinta         |
-| `omni-inference`       | inference       | Suora päättely / täydennykset              |
+| ID                     | Alue              | Sisääntulopiste                           |
+| :--------------------- | :---------------- | :---------------------------------------- |
+| `omni-auth`            | tod               | Auth + -istunnon hallinta                 |
+| `omni-providers`       | tarjoajat         | Palveluntarjoajan yhteydenhallinta        |
+| `omni-models`          | mallit            | Malliluettelo ja ominaisuudet             |
+| `omni-combos-routing`  | combo-reititys    | Yhdistetyt reititysstrategiat             |
+| `omni-api-keys`        | api-avaimet       | API avainten hallinta                     |
+| `omni-usage-logs`      | käyttölokit       | Käyttö- ja kustannuslokit                 |
+| `omni-budget`          | budjetti          | Budjettivartijat                          |
+| `omni-settings`        | asetukset         | Globaalit asetukset                       |
+| `omni-proxies`         | välityspalvelimet | Välityspalvelimen hallinta                |
+| `omni-cache`           | välimuisti        | Semanttinen + -kehotevälimuisti           |
+| `omni-compression`     | puristus          | Kontekstikompressiomoottorit              |
+| `omni-context-rtk`     | konteksti-rtk     | RTK -pakkaus                              |
+| `omni-resilience`      | joustavuutta      | Katkaisijat + cooldowns                   |
+| `omni-cli-tools`       | cli-työkalut      | CLI työkalut REST -välityspalvelin        |
+| `omni-tunnels`         | tunnelit          | Tunnelin hallinta                         |
+| `omni-sync-cloud`      | synkronointipilvi | Pilven synkronointi                       |
+| `omni-db-backups`      | db-varmuuskopiot  | Tietokannan varmuuskopiot                 |
+| `omni-webhooks`        | webhookit         | Webhook-tapahtuman välittäjä              |
+| `omni-mcp`             | mcp               | MCP palvelin (110 työkalua, 3 kuljetusta) |
+| `omni-agents-a2a`      | agents-a2a        | A2A agenttiprotokolla                     |
+| `omni-version-manager` | versionhallinta   | Versio- ja päivityshallinta               |
+| `omni-inference`       | päättely          | Suora päätelmä / täydennykset             |
 
-### CLI-taidot (21)
+### CLI taidot (21)
 
-| ID                    | Alue               | CLI-komennon juuri      |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | Alue                  | CLI komentojuuri        |
+| :-------------------- | :-------------------- | :---------------------- |
+| `cli-serve`           | cli-palvelu           | `omniroute serve`       |
+| `cli-health`          | kli-terveys           | `omniroute health`      |
+| `cli-providers`       | cli-palveluntarjoajat | `omniroute providers`   |
+| `cli-keys`            | napsautusnäppäimiä    | `omniroute keys`        |
+| `cli-models`          | cli-malleja           | `omniroute models`      |
+| `cli-chat`            | cli-chat              | `omniroute chat`        |
+| `cli-routing`         | cli-reititys          | `omniroute combo`       |
+| `cli-resilience`      | kliininen sietokyky   | `omniroute resilience`  |
+| `cli-compression`     | cli-kompressio        | `omniroute compression` |
+| `cli-contexts`        | kliin kontekstit      | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-kustannus-käyttö  | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp               | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a               | `omniroute a2a`         |
+| `cli-tunnel`          | cli-tunneli           | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-backup-sync       | `omniroute backup`      |
+| `cli-policy-audit`    | cli-policy-audit      | `omniroute policy`      |
+| `cli-batches`         | cli-erät              | `omniroute batches`     |
+| `cli-eval`            | kliininen             | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-plugins-taidot    | `omniroute plugin`      |
+| `cli-setup`           | cli-asetukset         | `omniroute setup`       |
+| `cli-skill-collector` | cli-asetukset         | `omniroute skills`      |
 
 ### Määritystyönkulku (1)
 
-| Tunnus             | Alue             | Aloituskohta                      |
-| :----------------- | :--------------- | :-------------------------------- |
-| `config-codex-cli` | config-codex-cli | Codex CLI:n määrityksen työnkulku |
+| ID                 | Alue             | Sisääntulopiste                  |
+| :----------------- | :--------------- | :------------------------------- |
+| `config-codex-cli` | config-codex-cli | Codex CLI -määrityksen työnkulku |
 
 ---
 

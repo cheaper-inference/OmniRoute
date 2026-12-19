@@ -23,12 +23,36 @@ Iru `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) n ṣalaye awọn i
 | `proxy.pool.exhausted`    | Gbogbo ọmọ ẹgbẹ ti aaye adagun aṣoju aṣoju ti ṣeto si apakan                                |
 | `provider.reset_redeemed` | Awọn atunto ile-ifowo lo ni aifọwọyi ṣe irapada kirẹditi atunto tabi atunto igba ọsẹ Claude |
 | `provider.exhausted`      | Gbogbo akọọlẹ ti olupese kan n tutu (ni pupọ julọ lẹẹkan fun olupese ni gbogbo iṣẹju 10)    |
+| `connection.auth_failed`  | Akọọlẹ kan kuna ìfàṣẹsí tabi nilo ìfàṣẹsí-àtúnṣe (ṣe alabapin ti o fojuhan nilo)            |
 | `token.refresh_failed`    | Isọdọtun ami OAuth kuna fun asopọ olupese (ṣiṣe alabapin ti o fojuhan nilo)                 |
-| `test.ping`               | Iṣẹlẹ sintetiki lo nipasẹ aaye ipari idanwo                                                 |
+| `test.ping`               | Iṣẹlẹ sintetiki ti a lo nipasẹ aaye ipari idanwo                                            |
 
-Awọn ṣiṣe alabapin gba `"*"` fun awọn iṣẹlẹ boṣewa. Ṣafikun `"token.refresh_failed"` ni gbangba lati gba awọn itaniji sọtun OAuth, pẹlu nigba ṣiṣe alabapin pẹlu `"*"`. Awọn itaniji sọtun n gbe olupese, asopọ ID ati iyasọtọ `refresh_failed` ti o wa titi. Awọn iwe-ẹri ati awọn alaye aṣiṣe ti oke ni a yọkuro.
+Awọn iforukọsilẹ gba `"*"` fun awọn iṣẹlẹ boṣewa. Ṣafikun `"token.refresh_failed"` ni ṣoki lati gba awọn itaniji sọtun OAuth, pẹlu nigba ṣiṣe alabapin pẹlu `"*"`. Awọn itaniji sọtun n gbe olupese, asopọ ID ati iyasọtọ `refresh_failed` ti o wa titi. Awọn iwe-ẹri ati awọn alaye aṣiṣe ti oke ni a yọkuro.
 
 > Akiyesi: API dispatcher ti wa ni ti firanṣẹ, ṣugbọn awọn aaye ipe ti iṣelọpọ fun diẹ ninu awọn iṣẹlẹ ti kii ṣe `test.ping` tun wa ni ibalẹ. Ṣayẹwo `grep dispatchEvent` lati rii iru awọn ipa-ọna ti o pe olufiranṣẹ lọwọlọwọ ninu itusilẹ rẹ.
+
+### `connection.auth_failed`
+
+Darukọ akọọlẹ kan (asopọ) ti adagun olupese kan ti o kuna ijẹrisi, nitorinaa oniṣẹ kan kọ ẹkọ nipa iwọle fagile lakoko ti olulana n tọju awọn alabara ṣiṣẹ lati awọn akọọlẹ miiran. Awọn orisun meji firanṣẹ:
+
+- `stage: "request"`: ibeere ifiwe kan ni idajo 401/403 auth fun akọọlẹ yii ati pe olulana naa tẹsiwaju. Ni pupọ julọ lẹẹkan fun akọọlẹ ni gbogbo iṣẹju mẹwa 10. Ìbéèrè tí àmì ìtura bá lákòókò tí ó sì ṣàṣeyọrí rẹ̀ kò fi ohunkóhun ránṣẹ́.
+- `needsReauth: true`: ipo akọọlẹ naa ti gbe lọ si `expired` (aami isọdọtun ti a kọ silẹ, ami isọdọtun ti nsọnu, iwọle ti fagile). Rán ni kete ti fun isele, kò deduped; `stage` jẹ `"request"` nigbati ibeere ifiwe kan duro si akọọlẹ naa ati `"refresh"` fun awọn isọdọtun abẹlẹ ati awọn sọwedowo ilera. Olupese ti o ti fẹhinti ko ṣe ijabọ.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` jẹ orukọ ifihan asopọ, tabi imeeli ti o boju-boju. `code` jẹ koodu ẹrọ kukuru (koodu aṣiṣe ti oke tabi kilasi aṣiṣe OmniRoute); free ọrọ silẹ. Ẹru isanwo ko gbe awọn ami ami, awọn ami isọdọtun tabi awọn ara idahun ti oke.
+
+Bii `token.refresh_failed`, iṣẹlẹ yii ko ni aabo nipasẹ ṣiṣe alabapin `*` : webhook kan gba a nikan nigbati atokọ iṣẹlẹ rẹ ni orukọ `connection.auth_failed`.
 
 ## Faaji
 

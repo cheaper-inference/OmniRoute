@@ -51,7 +51,7 @@ I likhet med listene ovenfor, endrer den bare annonse:
 
 ## Lean katalog (`leanCatalog`)
 
-En tredje opt-in boolean, `false` som standard, for klienter som kveles på en lang `/v1/models` liste full av syntetiske varianter (#9418, #13562). Én bryter gjelder kun for den offentlige oppføringen:
+En opt-in boolean, `false` som standard, for klienter som kveler på en lang `/v1/models` liste full av syntetiske varianter (#9418, #13562). Én bryter gjelder kun for den offentlige oppføringen:
 
 - `hideAutoCombos` — de innebygde `auto/*` kombinasjonene annonseres ikke;
 - `hideNoThinkVariants` — `no-think/*` -speilene er ikke annonsert;
@@ -61,3 +61,11 @@ En tredje opt-in boolean, `false` som standard, for klienter som kveles på en l
 Dine egne kombinasjoner forblir på listen. Slå den inn** Innstillinger → Ruting → Modeller API liste** , eller med `PATCH /api/settings {"leanCatalog": true}`.
 
 I likhet med de andre listene på denne siden endrer den bare reklame: hver skjulte id rutes fortsatt når den sendes eksplisitt, og dashbordkatalogen (`GET /api/models/catalog`) er ikke begrenset.
+
+## Leverandør i modellnavn (`catalogProviderInName`)
+
+En opt-in boolean, `false` som standard, for klienter som bare viser en modells `name` og derfor ikke kan fortelle hvilken leverandør en rad ruter til (#20369, #4516). Når det er `true`, slutter hver leverandørrads `name` i den offentlige oppføringen med ` · <Provider>`, for eksempel `Claude Haiku 5.5 · OpenRouter`. Denne etiketten trenger `MODEL_CATALOG_INCLUDE_NAMES` flagget for å være aktivert, som er standard. Når det flagget er deaktivert, fjerner oppføringen `name` fra hver rad, slik at suffikset ikke vises selv når `catalogProviderInName` er sant.
+
+Slå den inn** Innstillinger → Ruting → Modeller API liste** , eller med `PATCH /api/settings {"catalogProviderInName": true}`.
+
+Innstillingen endrer visningsnavn samtidig som modellen IDs, ruting og katalogfiltre bevares. Den kan aktiveres uavhengig av `leanCatalog`.

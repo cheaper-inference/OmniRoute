@@ -40,13 +40,13 @@ web-cookie ឯកទេសទាំងប្រាំខាងក្រោម។
 ប្រូហ្វាល់ + OS + ប្រូកស៊ីដែលបានដោះស្រាយ ខណៈដែលសំណើនីមួយៗប្រើ `cookieMode: "ephemeral"`។ ដូច្នេះ គណនី និង
 សំណើនានាចែករំលែកការតភ្ជាប់នៅកម្រិត transport ប៉ុន្តែមិនដែលចែករំលែកសម័យ wreq ឬ cookie jar ឡើយ។
 
-| អ្នកផ្តល់  | ប្រូហ្វាល់    | OS ដែលបានក្លែងធ្វើ | គោលការណ៍ Stream EOF                 |
-| ---------- | ------------- | ------------------ | ----------------------------------- |
-| Claude     | `chrome_146`  | Linux              | រួមបញ្ចូល `[DONE]`                  |
-| Perplexity | `firefox_151` | macOS              | រួមបញ្ចូល `event: end_of_stream`    |
-| Grok       | `chrome_146`  | Linux              | មិនរួមបញ្ចូល `[DONE]`               |
-| Notion     | `chrome_146`  | Windows            | រួមបញ្ចូល `[DONE]`                  |
-| LMArena    | `chrome_146`  | Windows            | គ្មាន sentinel; បិទនៅពេល native EOF |
+| អ្នកផ្តល់     | ប្រូហ្វាល់        | OS ដែលបានក្លែងធ្វើ | គោលការណ៍ Stream EOF                |
+| ---------- | ------------- | ---------------- | --------------------------------- |
+| Claude     | `chrome_146`  | Linux            | រួមបញ្ចូល `[DONE]`                   |
+| Perplexity | `firefox_151` | macOS            | រួមបញ្ចូល `event: end_of_stream`     |
+| Grok       | `chrome_146`  | Linux            | មិនរួមបញ្ចូល `[DONE]`                 |
+| Notion     | `chrome_146`  | Windows          | រួមបញ្ចូល `[DONE]`                   |
+| LMArena    | `chrome_146`  | Windows          | គ្មាន sentinel; បិទនៅពេល native EOF |
 
 - ការស្ទ្រីមប្រើប្រាស់ `ReadableStream` របស់ response ដើមដោយផ្ទាល់ ដោយមិនបង្កើតឯកសារបណ្តោះអាសន្ន ឬ sidecar
   ឡើយ។
@@ -98,7 +98,7 @@ SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
    - រាល់ការផ្គូផ្គង `/"max_tokens":\d+,|,?"max_tokens":\d+/g` ត្រូវបានដកចេញ — ត្រឹមតែតម្លៃលេខ នៅជម្រៅណាមួយ។
 3. `xxhash64(view_bytes, seed) & 0xFFFFF`
 4. Zero-padded 5-char អក្សរតូច hex
-5. ជំនួស `cch=00000;` ដោយប្រើនិមិត្តសញ្ញាដែលបានគណនា
+5. ជំនួស `cch=00000;` ជាមួយសញ្ញាសម្ងាត់ដែលបានគណនា
 
 ថេរ៖
 
@@ -120,9 +120,9 @@ aider, continue.dev, copilot, avante, codecompanion
 
 សម្រាប់ការបញ្ជូនត Anthropic ភាគីទីបីដែលទទួលយកតែចរាចរណ៍ "កូដ Claude ពិតប្រាកដ"៖
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` តាមលំនាំដើម
 - បិទ/បើក "បើកដំណើរការ redact-thinking beta" ក្នុងមួយការតភ្ជាប់បន្ថែម `redact-thinking-2026-02-12` នៅពេលដែល CC Compatible upstream ជាពិសេសទាមទារស្ទ្រីមការគិតឡើងវិញ
 - បិទ/បើក "ការបង្ហាញការគិតសង្ខេប" ក្នុងមួយការតភ្ជាប់រក្សាទុក `providerSpecificData.requestDefaults.summarizeThinking` និងបន្ថែម `display: "summarized"` ទៅ CC សំណើការគិតដែលត្រូវគ្នាដែលមិនបានកំណត់របៀបបង្ហាញ
@@ -180,10 +180,10 @@ Please submit an appeal to continue using this product.
 
 **ចំណុចប្រទាក់ API ដែលត្រូវបានអនុញ្ញាតសម្រាប់ម៉ូដែល Gemini ។** Google ផ្តល់នូវការចូលដំណើរការតាមកម្មវិធីទៅ Gemini តាមរយៈ APIs របស់វា ដែល OmniRoute គាំទ្រជាអ្នកផ្តល់ API-key ធម្មតា៖
 
-| លេខសម្គាល់អ្នកផ្តល់សេវា | ឈ្មោះផ្ទាំងគ្រប់គ្រង       | លិខិតសម្គាល់                                                            |
-| ----------------------- | -------------------------- | ----------------------------------------------------------------------- |
-| `gemini`                | Gemini (Google AI Studio ) | Gemini API key ពី Google AI Studio (មានកម្រិតឥតគិតថ្លៃ)                 |
-| `vertex`                | Vertex AI                  | គណនីសេវាកម្ម JSON, OAuth access token ឬ Vertex Express API key (Gemini) |
+| លេខសម្គាល់អ្នកផ្តល់សេវា | ឈ្មោះផ្ទាំងគ្រប់គ្រង             | លិខិតសម្គាល់                                                              |
+| ------------------ | -------------------------- | --------------------------------------------------------------------- |
+| `gemini`           | Gemini (Google AI Studio ) | Gemini API key ពី Google AI Studio (មានកម្រិតឥតគិតថ្លៃ)                    |
+| `vertex`           | Vertex AI                  | គណនីសេវាកម្ម JSON, OAuth access token ឬ Vertex Express API key (Gemini) |
 
 អ្នកផ្តល់សេវាទាំងនេះប្រើបញ្ហា Google អត្តសញ្ញាណសម្រាប់ការចូលប្រើ API មិនដូចវគ្គផលិតផល Antigravity ទេ។ ពួកគេមិនធ្វើឱ្យរាល់ការប្រើប្រាស់អនុលោមភាព ឬដកចេញនូវហានិភ័យនៃការអនុវត្តនោះទេ៖ នីមួយៗត្រូវបានគ្រប់គ្រងដោយលក្ខខណ្ឌផ្ទាល់ខ្លួន ដែលប្រតិបត្តិករត្រូវពិនិត្យមើលការដាក់ពង្រាយរបស់ពួកគេ។ ឧទាហរណ៍ [លក្ខខណ្ឌនៃសេវាកម្មបន្ថែម Gemini API](https://ai.google.dev/gemini-api/terms) អនុញ្ញាតតែសេវាកម្មបង់ប្រាក់នៅពេលដែលអតិថិជន API ត្រូវបានដាក់ឱ្យប្រើប្រាស់សម្រាប់អ្នកប្រើប្រាស់នៅក្នុងតំបន់សេដ្ឋកិច្ចអ៊ឺរ៉ុប ស្វីស ឬចក្រភពអង់គ្លេស ហើយខ្លឹមសារដែលបានផ្ញើទៅកាន់សេវាកម្មដែលមិនបង់ប្រាក់អាចនឹងត្រូវបានប្រើប្រាស់ដើម្បីកែលម្អផលិតផលរបស់ Google។ Vertex AI ស្ថិតនៅក្រោមលក្ខខណ្ឌ Google Cloud ជំនួសវិញ ( [លក្ខខណ្ឌជាក់លាក់នៃសេវាកម្ម](https://cloud.google.com/terms/service-terms) ) ។ តម្លៃ និងកូតាអនុវត្តតាមលក្ខខណ្ឌ API ទាំងនោះជាជាងការជាវ Antigravity ។
 
@@ -218,13 +218,13 @@ interface CliFingerprint {
 
 សម្រាប់ CLI ដែល binary របស់វាមិនអាចប្តូរទិសតាមរយៈ `OPENAI_BASE_URL` បាន OmniRoute ដំណើរការ proxy មូលដ្ឋានដែលបញ្ចប់ TLS។ Endpoint ស្ថិតនៅក្រោម `src/app/api/cli-tools/antigravity-mitm/`។
 
-| វិធីសាស្ត្រ | Endpoint                                | គោលបំណង                                                  |
-| ----------- | --------------------------------------- | -------------------------------------------------------- |
-| GET         | `/api/cli-tools/antigravity-mitm`       | ស្ថានភាព — កំពុងដំណើរការ, pid, dnsConfigured, certExists |
-| POST        | `/api/cli-tools/antigravity-mitm`       | ចាប់ផ្តើម MITM (តម្រូវឱ្យមាន `apiKey` + `sudoPassword`)  |
-| DELETE      | `/api/cli-tools/antigravity-mitm`       | បញ្ឈប់ MITM                                              |
-| GET         | `/api/cli-tools/antigravity-mitm/alias` | រាយបញ្ជីឈ្មោះក្លែងក្លាយរបស់ម៉ូដែល                        |
-| PUT         | `/api/cli-tools/antigravity-mitm/alias` | រក្សាទុកឈ្មោះក្លែងក្លាយរបស់ម៉ូដែលសម្រាប់ឧបករណ៍មួយ        |
+| វិធីសាស្ត្រ | Endpoint                                | គោលបំណង                                               |
+| ------- | --------------------------------------- | ---------------------------------------------------- |
+| GET     | `/api/cli-tools/antigravity-mitm`       | ស្ថានភាព — កំពុងដំណើរការ, pid, dnsConfigured, certExists |
+| POST    | `/api/cli-tools/antigravity-mitm`       | ចាប់ផ្តើម MITM (តម្រូវឱ្យមាន `apiKey` + `sudoPassword`)   |
+| DELETE  | `/api/cli-tools/antigravity-mitm`       | បញ្ឈប់ MITM                                            |
+| GET     | `/api/cli-tools/antigravity-mitm/alias` | រាយបញ្ជីឈ្មោះក្លែងក្លាយរបស់ម៉ូដែល                            |
+| PUT     | `/api/cli-tools/antigravity-mitm/alias` | រក្សាទុកឈ្មោះក្លែងក្លាយរបស់ម៉ូដែលសម្រាប់ឧបករណ៍មួយ                |
 
 Host គោលដៅដែលត្រូវបានស្ទាក់ចាប់៖ **`daily-cloudcode-pa.googleapis.com`** (upstream របស់ Antigravity)។
 
@@ -240,12 +240,12 @@ Host គោលដៅដែលត្រូវបានស្ទាក់ចាប
 
 `getLinuxCertConfig()` ពិនិត្យតាមបញ្ជីអាទិភាព ហើយជ្រើសរើស directory ដំបូងដែលមានស្រាប់៖
 
-| គ្រួសារ Distro           | Directory                                   | ពាក្យបញ្ជាធ្វើបច្ចុប្បន្នភាព |
-| ------------------------ | ------------------------------------------- | ---------------------------- |
-| Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates`     |
-| Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`            |
-| Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`            |
-| openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates`     |
+| គ្រួសារ Distro             | Directory                                   | ពាក្យបញ្ជាធ្វើបច្ចុប្បន្នភាព    |
+| ------------------------ | ------------------------------------------- | ------------------------ |
+| Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
+| Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
+| Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
+| openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
 ឈ្មោះឯកសារវិញ្ញាបនបត្រ៖ `omniroute-mitm.crt`។ ផ្គូផ្គងស្នាមម្រាមដៃតាមរយៈ `getCertFingerprint()` (SHA-1 នៃ DER)។
 
@@ -262,30 +262,32 @@ MITM endpoint ទាំងអស់តម្រូវឱ្យមានការ
 
 ## ភ្នាក់ងារអ្នកប្រើប្រាស់បដិសេធ — env vars (`.env.example` ផ្នែកទី 12)
 
-| អថេរ                | លំនាំដើម                                      |
+| អថេរ                | លំនាំដើម                                        |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(មិនកំណត់; សូមមើលចំណាំខាងក្រោម)_                    |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 ប្រើប្រាស់ដោយ `open-sse/executors/base.ts::buildHeaders()` តាមរយៈការស្វែងរកថាមវន្ត។** ប៉ះទង្គិចទាំងនេះនៅពេលអ្នកផ្តល់សេវាចេញផ្សាយកំណែ CLI ថ្មី។** — stale UA strings ចាប់ផ្តើមត្រូវបានបដិសេធជាអតិថិជនដែលហួសសម័យ។
 
+Kiro បង្កើតអត្តសញ្ញាណរបស់វានៅក្នុង `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId a hash នៃការកំណត់អត្តសញ្ញាណគណនី) ហើយអនុវត្ត `KIRO_USER_AGENT` ក្នុង `open-sse/executors/kiro.ts` តែនៅពេលដែលវាដាក់ឈ្មោះកំណែ Kiro IDE ថ្មីជាងម្ជុល។ ដើម្បីធ្វើតាមកំណែ Kiro ជាន់ក្រោម សូមកំណត់ `KIRO_IDE_VERSION` ជំនួសវិញ។
+
 ## កុងតាក់របៀបភាពត្រូវគ្នាជាមួយ CLI (`.env.example` ផ្នែកទី 13)
 
-| អថេរ                       | ឥទ្ធិពល                          |
-| -------------------------- | -------------------------------- |
+| អថេរ                       | ឥទ្ធិពល                         |
+| -------------------------- | ----------------------------- |
 | `CLI_COMPAT_CODEX=1`       | ស្នាមសម្គាល់ Codex               |
 | `CLI_COMPAT_CLAUDE=1`      | ស្នាមសម្គាល់ claude-cli          |
 | `CLI_COMPAT_GITHUB=1`      | ស្នាមសម្គាល់ GitHub Copilot Chat |
 | `CLI_COMPAT_ANTIGRAVITY=1` | ស្នាមសម្គាល់ Antigravity         |
-| `CLI_COMPAT_KIRO=1`        | Kiro                             |
-| `CLI_COMPAT_CURSOR=1`      | Cursor                           |
-| `CLI_COMPAT_KIMI_CODING=1` | Kimi Coding                      |
-| `CLI_COMPAT_KILOCODE=1`    | KiloCode                         |
-| `CLI_COMPAT_CLINE=1`       | Cline                            |
+| `CLI_COMPAT_KIRO=1`        | Kiro                          |
+| `CLI_COMPAT_CURSOR=1`      | Cursor                        |
+| `CLI_COMPAT_KIMI_CODING=1` | Kimi Coding                   |
+| `CLI_COMPAT_KILOCODE=1`    | KiloCode                      |
+| `CLI_COMPAT_CLINE=1`       | Cline                         |
 | `CLI_COMPAT_ALL=1`         | បើកប្រើទាំងអស់ខាងលើ              |
 
 IP របស់អ្នកផ្តល់សេវា **តែងតែត្រូវបានរក្សាទុក** — កុងតាក់នេះគ្រាន់តែកែទម្រង់រូបភាពសំណើនៅលើបណ្ដាញប៉ុណ្ណោះ វាមិនប្ដូរច្រកចេញ IP ទេ។

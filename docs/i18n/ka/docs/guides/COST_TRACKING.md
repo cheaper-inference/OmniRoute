@@ -207,41 +207,41 @@ OmniRoute თითოეულ დასრულებულ მოთხო�
 
 ## CLI
 
-OmniRoute-ის CLI გთავაზობთ ღირებულების, გამოყენებისა და ფასების ბრძანებებს (რეგისტრირებულია
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)-ში).
+OmniRoute ს CLI ასახავს ხარჯების, გამოყენების და ფასების ბრძანებებს (რეგისტრირებული [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ში).
 
 ### `omniroute cost`
 
-ღირებულების ანგარიში, აგრეგირებული `/api/usage/analytics`-დან.
+ხარჯების ანგარიში აგრეგირებული `/api/usage/analytics` დან.
 
 ```bash
-omniroute cost                          # ბოლო 30 დღე, დაჯგუფებული პროვაიდერის მიხედვით
-omniroute cost --period 7d              # ბოლო 7 დღე
-omniroute cost --group-by model         # დაჯგუფება: provider | model | combo | api-key | day
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-სვეტები: ჯგუფი, მოთხოვნები, შემავალი/გამავალი ტოკენები, ღირებულება (USD) და საერთო
-ღირებულების %. საბოლოოდ იბეჭდება ჯამური შედეგის სტრიქონი (ითიშება `--quiet`-ით ან
-`--output json`-ით).
+სვეტები: ჯგუფი, მოთხოვნები, ნიშნები in/out, ღირებულება (USD) და მთლიანი პროცენტი. გრანდიოზული ჯამური ხაზი იბეჭდება ბოლოს (ჩახშობილი `--quiet` ან `--output json`).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # ღირებულების შეჯამება თითოეული პროვაიდერისთვის
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# ბიუჯეტები
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+გაუშვით `omniroute usage agy` მანქანაზე, სადაც შედიხართ Antigravity CLI ში. ის აგზავნის [მშობლიურ კვოტის ანგარიშს](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) `agy usage` დან. ორივე `--json` და `--output json` აბრუნებს მშობლიურ JSON პასუხს. ანგარიში ეკუთვნის ანგარიშს, რომელიც შესულია ადგილობრივ CLI ში. შეძენილი საკრედიტო ნაშთებისთვის გახსენით მშობლიური [`/credits` პანელი](https://antigravity.google/docs/cli/commands/credits/). კრედიტის გამოყენება შესაძლებელია. ჩართეთ [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) Antigravity CLI პარამეტრებში დაშვებული პირადი ანგარიშისთვის, რათა დახარჯოთ კრედიტები თქვენი გეგმის კვოტის ამოწურვის შემდეგ.
 
 ### `omniroute pricing`
 
@@ -254,8 +254,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show` კითხულობს `GET /api/pricing/defaults`-ს. ცალკეული მოდელების
-> ფასების შესაცვლელად გამოიყენეთ მართვის პანელის **Pricing** გვერდი ან `PATCH /api/pricing`.
+> `pricing defaults show` კითხულობს `GET /api/pricing/defaults`. სანაცვლოდ ინდივიდუალური მოდელის ფასების შესაცვლელად გამოიყენეთ** ფასი** დაფის გვერდი ან `PATCH /api/pricing`.
 
 ---
 

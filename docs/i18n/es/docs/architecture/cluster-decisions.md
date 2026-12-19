@@ -23,41 +23,41 @@ Los dos perfiles aquí descritos son **opciones de escalado horizontal para desp
 
 ## Los dos perfiles
 
-### `memory` — Sidecar de memoria vectorial Qdrant
+### `memory` — Qdrant Sidecar de memoria vectorial
 
-**Cuándo activarlo:**
+**Cuándo encender:**
 
-- > 1 millón de embeddings por despliegue (sqlite-vec comienza a ralentizarse a escala).
-- Un despliegue con varias réplicas que necesita un estado vectorial compartido entre `omniroute-1/2/3`.
-- Ya dispones de un clúster Qdrant externo (Qdrant Cloud, local).
-
-**Qué añade:**
-
-| Servicio | Imagen                  | Puertos     | Notas                                                    |
-| -------- | ----------------------- | ----------- | -------------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | Índice HNSW; volumen persistente `omniroute_qdrant_data` |
-
-**Activación:** establece `qdrantEnabled = true` en la interfaz de Configuración **o** define la variable de entorno `QDRANT_HOST=qdrant`. Consulta [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) para conocer las reglas de precedencia (tabla de configuración → variable de entorno → valor predeterminado).
-
-**Variables de entorno:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (consulta las líneas 1672-1683 de `.env.example`).
-
-### `bifrost` — Sidecar del enrutador de nivel 1 Bifrost
-
-**Cuándo activarlo:**
-
-- Ejecutas ≥3 réplicas de `omniroute` y quieres centralizar la rotación de proveedores en un único proceso de Go.
-- Quieres una única superficie de auditoría/registro para las solicitudes a proveedores ascendentes de todas las réplicas.
-- Quieres escalar horizontalmente la capa de enrutamiento de nivel 1 con independencia de las réplicas de OmniRoute.
+- > 1 millón de incorporaciones por implementación (sqlite-vec comienza a ralentizarse a escala).
+- Implementación de múltiples réplicas que necesita un estado de vector compartido en `omniroute-1/2/3`.
+- Ya tiene un clúster Qdrant externo (Qdrant Cloud, local).
 
 **Qué añade:**
 
-| Servicio  | Imagen                            | Puertos | Notas                                                                                        |
-| --------- | --------------------------------- | ------- | -------------------------------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`  | Enrutador de nivel 1 basado en Go; volumen de registros persistente `omniroute_bifrost_logs` |
+| Servicio | Imagen                  | Puertos     | Notas                                                     |
+| -------- | ----------------------- | ----------- | --------------------------------------------------------- |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | índice HNSW ; volumen persistente `omniroute_qdrant_data` |
 
-**Activación:** establece `BIFROST_BASE_URL=http://bifrost:8080` en `.env.example`. La ruta existente del proxy sidecar en [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (añadida en el PR #4381) lo detectará automáticamente.
+**Activación:** voltear `qdrantEnabled = true` en Configuración UI** o** establecer entorno `QDRANT_HOST=qdrant`. Consulte [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) para conocer las reglas de precedencia (tabla de configuración → env var → default).
 
-**Variables de entorno:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (consulta las líneas 1685-1695 de `.env.example`).
+**Variables ambientales:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (ver líneas `.env.example` 1672-1683).
+
+### `bifrost` — Bifrost Tier-1 Enrutador Sidecar
+
+**Cuándo encender:**
+
+- Ejecuta réplicas ≥ 3 `omniroute` y desea que la rotación de proveedores esté centralizada en un único proceso de Go.
+- Desea una única superficie audit/logging para las solicitudes de proveedores ascendentes en todas las réplicas.
+- Desea un escalado horizontal de la capa de enrutamiento Tier-1 independiente de las réplicas OmniRoute.
+
+**Qué añade:**
+
+| Servicio  | Imagen                            | Puertos | Notas                                                                                     |
+| --------- | --------------------------------- | ------- | ----------------------------------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`  | Enrutador Tier-1 basado en Go; volumen de registros persistentes `omniroute_bifrost_logs` |
+
+**Activación:** establezca `BIFROST_BASE_URL=http://bifrost:8080` en `.env.example`. La ruta proxy sidecar existente en [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (agregada en PR #4381) lo recogerá automáticamente.
+
+**Variables ambientales:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (ver líneas `.env.example` 1685-1695).
 
 ## Lo que este PR explícitamente NO hace
 

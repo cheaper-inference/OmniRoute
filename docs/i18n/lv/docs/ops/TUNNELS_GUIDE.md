@@ -124,52 +124,46 @@ Vai informācijas panelī: **Iestatījumi → Tuneļi → Cloudflare**.
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` izmanto **`@ngrok/ngrok` SDK** (procesā, bez CLI
-apakšprocesa). Vietējais modulis tiek importēts atlikti pirmās palaišanas laikā,
-lai platformās bez iepriekš kompilētiem binārajiem failiem lietotnes palaišana
-neizraisītu kļūmi.
+`src/lib/ngrokTunnel.ts` izmanto**`@ngrok/ngrok` SDK** (procesā, bez CLI apakšprocesa). Vietējais modulis tiek slinki importēts pirmajā palaišanas reizē, tāpēc platformas bez iepriekš iebūvētiem binārajiem failiem neizjauc lietotni sāknēšanas laikā.
 
-### Priekšnosacījumi
+### Priekšnoteikumi
 
 1. Reģistrējieties vietnē <https://ngrok.com>.
-2. Nokopējiet savu autentifikācijas pilnvaru no ngrok informācijas paneļa.
-3. Norādiet to kādā no šiem veidiem:
-   - `.env`: `NGROK_AUTHTOKEN=<token>`, vai
-   - informācijas panelī: **Settings → Tunnels → ngrok**, vai
-   - REST pamattekstā (vienreizēji): `{"action":"enable","authToken":"<token>"}`.
+2. Kopējiet savu autentifikācijas kodu no ngrok informācijas paneļa.
+3. Nodrošiniet to, izmantojot:
+   - `.env`: `NGROK_AUTHTOKEN=<token>` vai
+   - Informācijas panelis:** Iestatījumi → Tuneļi → ngrok** , vai
+   - REST body (vienreizējs): `{"action":"enable","authToken":"<token>"}`, tiek pieņemts tikai no šīs iekārtas vai tās lokālā tīkla (atgriezeniskā cilpa vai privātais LAN, nekad ar reverso starpniekserveri). Attālais informācijas panelis iespējo tuneli ar servera `NGROK_AUTHTOKEN`.
 
-Ja nav konfigurēta neviena no iespējām, statuss atgriež `phase: "needs_auth"`.
+Ja neviens no tiem nav konfigurēts, statuss atgriež `phase: "needs_auth"`.
 
-### Iespējošana/atspējošana, izmantojot REST
+### Iespējot / atspējot, izmantojot REST
 
 ```bash
-# Iespējot (izmanto NGROK_AUTHTOKEN no vides)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# Iespējot ar iekļautu pilnvaru
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# Statuss
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# Atspējot
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-Atbildē ir iekļauts piešķirtais `publicUrl` (piemēram,
-`https://abcd-1234.ngrok-free.app`). Pielāgoti domēni, reģioni un politiku
-kārtulas ir jākonfigurē ngrok informācijas panelī — OmniRoute tikai pārsūta
-lokālā mērķa URL uz SDK.
+Atbilde ietver piešķirto `publicUrl` (piemēram, `https://abcd-1234.ngrok-free.app`). Pielāgotie domēni, reģioni un politikas kārtulas ir jākonfigurē ngrok informācijas panelī. — OmniRoute pati pārsūta tikai vietējo mērķa URL uz SDK.
 
 ## 3. Tailscale Funnel
 
@@ -231,24 +225,25 @@ Ja Funnel nav iespējots administrēšanas konsolē, atbildē tiek iekļauts
 | --------------- | ---------------------------------------- |
 | `TAILSCALE_BIN` | Pārrakstīt `tailscale` binārā faila ceļu |
 
-## Galapunktu kopsavilkums
+## Rezultātu kopsavilkums
 
-| Galapunkts                            | Metode | Saturs                              | Autentifikācija |
-| ------------------------------------- | ------ | ----------------------------------- | --------------- |
-| `/api/tunnels/cloudflared`            | `GET`  | —                                   | pārvaldība      |
-| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | pārvaldība      |
-| `/api/tunnels/ngrok`                  | `GET`  | —                                   | pārvaldība      |
-| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | pārvaldība      |
-| `/api/tunnels/tailscale`              | `GET`  | —                                   | pārvaldība      |
-| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | pārvaldība      |
-| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | pārvaldība      |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | pārvaldība      |
-| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | pārvaldība      |
-| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | pārvaldība      |
-| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | pārvaldība      |
+| Galapunkts                            | Metode | Ķermenis                            | Auth   |
+| ------------------------------------- | ------ | ----------------------------------- | ------ |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | vadība |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | vadība |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | vadība |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | vadība |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | vadība |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | vadība |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | vadība |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | vadība |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | vadība |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | vadība |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | vadība |
 
-Nav centrāla `/api/settings/tunnels` galapunkta — katra aizmugursistēma ir
-neatkarīga.
+Nav centrālā `/api/settings/tunnels` beigu punkta — katra aizmugursistēma ir neatkarīga.
+
+ngrok `POST` pieņem `authToken` pamattekstā tikai no loopback vai privātā LAN; attālais zvanītājs saņem `403` un iespējo tuneli ar servera `NGROK_AUTHTOKEN`.
 
 ## OAuth atzvanīšanas apsvērumi
 
@@ -288,35 +283,27 @@ neatkarīgi.
 
 ## Problēmu novēršana
 
-### "cloudflared binārais fails nav atrasts"
+### "cloudflared binārs nav atrasts"
 
-OmniRoute pirmajā lietošanas reizē mēģina to instalēt automātiski. Ja instalēšana ir bloķēta
-(ierobežots tīkls, nav piekļuves GitHub), manuāli lejupielādējiet `cloudflared` no
-<https://github.com/cloudflare/cloudflared/releases> un iestatiet
+OmniRoute mēģina automātiski instalēt pirmajā lietošanas reizē. Ja instalēšana ir bloķēta (ierobežots tīkls, bez GitHub piekļuves), lejupielādējiet `cloudflared` manuāli no
+<https://github.com/cloudflare/cloudflared/releases> un iestatīt
 `CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### "ngrok: nepieciešams authtoken"
+### "ngrok: nepieciešama autentifikācija"
 
-`phase: "needs_auth"` nozīmē, ka neviens authtoken netika atrasts. Iestatiet `NGROK_AUTHTOKEN` failā
-`.env`, konfigurējiet to informācijas panelī vai nododiet `authToken` iespējošanas POST
-pieprasījuma saturā.
+`phase: "needs_auth"` nozīmē, ka autentifikācija netika atrasta. Iestatiet `NGROK_AUTHTOKEN` `.env`, konfigurējiet to, izmantojot informācijas paneli, vai no šīs iekārtas vai tās lokālā tīkla ievadiet `authToken` iespējot POST pamattekstā.
 
-### "tailscale: funnel nav iespējots"
+### "astes mērogs: piltuve nav iespējota"
 
-Ja iespējošanas atbilde ietver `funnelNotEnabled: true`, Funnel jūsu
-tailnet tīklā ir atspējots. Atveriet atgriezto `enableUrl` (vai administrēšanas konsoles funkcijas
-lapu) un ieslēdziet Funnel.
+Ja iespējošanas atbildē ir iekļauts `funnelNotEnabled: true`, piltuve jūsu gala tīklam ir atspējota. Atveriet atgriezto `enableUrl` (vai administratora konsoles līdzekļu lapu) un ieslēdziet piltuvi.
 
-### Tuneļa vietrāža URL izmaiņas pārtrauc OAuth darbību
+### Tuneļa URL izmaiņas pārtraukums OAuth
 
-Izmantojiet ngrok ar rezervētu domēnu vai Tailscale Funnel (abi ir stabili katram mezglam).
-Cloudflare Quick Tunnels pēc konstrukcijas ir īslaicīgi un nav ieteicami
-ilglaicīgām OAuth atzvanīšanām.
+Izmantojiet ngrok ar rezervētu domēnu vai Tailscale piltuvi (abi stabili katrā mezglā). Cloudflare ātrie tuneļi pēc konstrukcijas ir īslaicīgi un nav ieteicami ilgstošiem OAuth atzvaniem.
 
-### Tailscale piekļuve liegta Linux/macOS vidē
+### Linux/macOS Tailscale atļauja liegta
 
-`tailscaled` ir nepieciešamas root tiesības. Nododiet `sudoPassword` attiecīgajam POST galapunktam
-vai palaidiet dēmonu pats (`sudo systemctl start tailscaled`).
+`tailscaled` vajag sakni. Nodrošiniet `sudoPassword` attiecīgajam POST galapunktam vai palaidiet dēmonu pats (`sudo systemctl start tailscaled`).
 
 ## Skatiet arī
 

@@ -25,39 +25,39 @@ Ang dalawang profile na ito ay mga **opsyon sa scale-out para sa mga deployment 
 
 ### `memory` — Qdrant Vector Memory Sidecar
 
-**Kailan ito dapat i-on:**
+**Kailan i-flip:**
 
-- > 1M embedding bawat deployment (nagsisimulang bumagal ang sqlite-vec sa malaking scale).
+- > 1M embeddings bawat deployment (nagsisimulang bumagal ang sqlite-vec sa laki).
 - Multi-replica deployment na nangangailangan ng nakabahaging vector state sa `omniroute-1/2/3`.
 - Mayroon ka nang external na Qdrant cluster (Qdrant Cloud, on-prem).
 
-**Ano ang idinaragdag nito:**
+**Ano ang idinagdag nito:**
 
-| Service  | Image                   | Mga Port    | Mga Tala                                                 |
-| -------- | ----------------------- | ----------- | -------------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | HNSW index; persistent volume na `omniroute_qdrant_data` |
+| Serbisyo | Imahe                   | Mga daungan | Mga Tala                                               |
+| -------- | ----------------------- | ----------- | ------------------------------------------------------ |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW index; patuloy na dami ng `omniroute_qdrant_data` |
 
-**Pag-activate:** itakda ang `qdrantEnabled = true` sa Settings UI **o** itakda ang `QDRANT_HOST=qdrant` env. Tingnan ang [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) para sa mga panuntunan sa precedence (settings table → env var → default).
+**Pag-activate:** i-flip `qdrantEnabled = true` sa Mga Setting UI** o** itakda ang `QDRANT_HOST=qdrant` env. Tingnan ang [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) para sa mga panuntunan sa pangunguna (talahanayan ng mga setting → env var → default).
 
-**Mga env var:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (tingnan ang mga linya 1672-1683 ng `.env.example`).
+**Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (tingnan ang mga linya `.env.example` 1672-1683).
 
 ### `bifrost` — Bifrost Tier-1 Router Sidecar
 
-**Kailan ito dapat i-on:**
+**Kailan i-flip:**
 
-- Nagpapatakbo ka ng ≥3 `omniroute` replica at nais mong isentralisa ang provider rotation sa iisang Go process.
-- Nais mo ng iisang audit/logging surface para sa mga request sa upstream provider mula sa lahat ng replica.
-- Nais mong i-horizontal scale ang Tier-1 routing layer nang hiwalay sa mga OmniRoute replica.
+- Nagpapatakbo ka ng ≥ 3 `omniroute` na mga replika at nais na sentralisado ang pag-ikot ng provider sa isang proseso ng Go.
+- Gusto mo ng iisang audit/logging surface para sa mga kahilingan ng upstream-provider sa lahat ng replika.
+- Gusto mo ng pahalang na pag-scale ng Tier-1 routing layer na independiyente sa mga replika OmniRoute.
 
-**Ano ang idinaragdag nito:**
+**Ano ang idinagdag nito:**
 
-| Service   | Image                             | Mga Port | Mga Tala                                                                      |
-| --------- | --------------------------------- | -------- | ----------------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`   | Go-based na Tier-1 router; persistent logs volume na `omniroute_bifrost_logs` |
+| Serbisyo  | Imahe                             | Mga daungan | Mga Tala                                                                |
+| --------- | --------------------------------- | ----------- | ----------------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`      | Go-based Tier-1 router; persistent logs volume `omniroute_bifrost_logs` |
 
-**Pag-activate:** itakda ang `BIFROST_BASE_URL=http://bifrost:8080` sa `.env.example`. Awtomatikong gagamitin ito ng kasalukuyang sidecar proxy route sa [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (idinagdag sa PR #4381).
+**Pag-activate:** itakda `BIFROST_BASE_URL=http://bifrost:8080` sa `.env.example`. Awtomatikong kukunin ito ng kasalukuyang sidecar proxy route sa [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (idinagdag sa PR #4381).
 
-**Mga env var:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (tingnan ang mga linya 1685-1695 ng `.env.example`).
+**Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (tingnan ang mga linya `.env.example` 1685-1695).
 
 ## Ano ang tahasang HINDI ginagawa ng PR na ito
 

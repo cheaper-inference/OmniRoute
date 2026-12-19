@@ -606,28 +606,29 @@ post_install() {
 
 ### Aplinkos kintamieji
 
-| Kintamasis                              | Numatytoji                      | Aprašymas                                                                                                                                                      |
-| --------------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | _(automatiškai sugeneruota)_    | JWT pasirašymo paslaptis — automatiškai sugeneruota pirmą kartą paleidus ir išliko iki `server.env`; aiškiai nustatyti, kai duomenų katalogas yra trumpalaikis |
-| `INITIAL_PASSWORD`                      | _(nustatyta)_                   | Pirmasis prisijungimo slaptažodis. npm/source diegimas prasideda `CHANGEME`: pakeiskite jį. Atšaukta: priėmimo vedlys                                          |
-| `DATA_DIR`                              | `~/.omniroute`                  | Duomenų katalogas (db, naudojimas, žurnalai)                                                                                                                   |
-| `PORT`                                  | numatytosios sistemos           | Aptarnavimo prievadas (`20128` pavyzdžiuose)                                                                                                                   |
-| `HOSTNAME`                              | numatytosios sistemos           | Susieti pagrindinį kompiuterį (Docker numatytasis `0.0.0.0`)                                                                                                   |
-| `NODE_ENV`                              | vykdymo laikas pagal nutylėjimą | Nustatyti `production` diegimui                                                                                                                                |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`        | Viešas bazinis URL pateiktas prietaisų skydelyje ir rodomas serveryje (pakeičia seną `BASE_URL`)                                                               |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`         | Debesų sinchronizavimo pabaigos taško bazė URL (pakeičia seną `CLOUD_URL`)                                                                                     |
-| `API_KEY_SECRET`                        | _(automatiškai sugeneruota)_    | HMAC paslaptis sugeneruotiems API raktams — automatiškai sugeneruojama pirmą kartą ir išliko `server.env`                                                      |
-| `REQUIRE_API_KEY`                       | `false`                         | Įgalinkite nešiklio API klavišą `/v1/*`                                                                                                                        |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                         | Leiskite autentifikuotiems prietaisų skydelio naudotojams pareikalavus atskleisti visas išsaugotas API raktų reikšmes                                          |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                            | Talpykloje saugomų teikėjo apribojimų duomenų atnaujinimo dažnis serverio pusėje; UI atnaujinimo mygtukai vis tiek suaktyvina rankinį sinchronizavimą          |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                         | Išjungti automatines SQLite momentines nuotraukas prieš writes/import/restore; rankinės atsarginės kopijos vis dar veikia                                      |
-| `APP_LOG_TO_FILE`                       | `true`                          | Įgalina programos ir audito žurnalo išvestį į diską                                                                                                            |
-| `AUTH_COOKIE_SECURE`                    | `false`                         | Priverstinis `Secure` autentifikavimo slapukas (už HTTPS atvirkštinio tarpinio serverio)                                                                       |
-| `CLOUDFLARED_BIN`                       | nenustatyta                     | Naudokite esamą `cloudflared` dvejetainį failą, o ne valdomą atsisiuntimą                                                                                      |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                         | Valdomų greitųjų tunelių transportavimas (`http2`, `quic` arba `auto`)                                                                                         |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                           | Node.js krūvos riba MB                                                                                                                                         |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                            | Maksimalus greitas talpyklos įrašas                                                                                                                            |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                           | Maksimalus semantinės talpyklos įrašų skaičius                                                                                                                 |
+| Kintamasis                                     | Numatytoji                                       | Aprašymas                                                                                                                                                      |
+| ---------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                   | _(automatiškai sugeneruotas)_                    | JWT pasirašymo paslaptis — automatiškai sugeneruota pirmą kartą paleidus ir išliko iki `server.env`; aiškiai nustatyti, kai duomenų katalogas yra trumpalaikis |
+| `INITIAL_PASSWORD`                             | _(nustatyta)_                                    | Pirmasis prisijungimo slaptažodis. npm/source diegimas prasideda `CHANGEME`: pakeiskite jį. Atšaukta: priėmimo vedlys                                          |
+| `DATA_DIR`                                     | `~/.omniroute`                                   | Duomenų katalogas (db, naudojimas, žurnalai)                                                                                                                   |
+| `PORT`                                         | numatytosios sistemos                            | Aptarnavimo prievadas (`20128` pavyzdžiuose)                                                                                                                   |
+| `HOSTNAME`                                     | numatytosios sistemos                            | Susieti pagrindinį kompiuterį (Docker numatytasis `0.0.0.0`)                                                                                                   |
+| `NODE_ENV`                                     | vykdymo laikas pagal nutylėjimą                  | Nustatyti `production` diegimui                                                                                                                                |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                         | Viešas bazinis URL pateiktas prietaisų skydelyje ir rodomas serveryje (pakeičia seną `BASE_URL`)                                                               |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                          | Debesų sinchronizavimo pabaigos taško bazė URL (pakeičia seną `CLOUD_URL`)                                                                                     |
+| `API_KEY_SECRET`                               | _(automatiškai sugeneruotas)_                    | HMAC paslaptis sugeneruotiems API raktams — automatiškai sugeneruojama pirmą kartą ir išliko `server.env`                                                      |
+| `REQUIRE_API_KEY`                              | `false`                                          | Įgalinkite nešiklio API klavišą `/v1/*`                                                                                                                        |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                          | Leiskite autentifikuotiems prietaisų skydelio naudotojams pareikalavus atskleisti visas išsaugotas API raktų reikšmes                                          |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                             | Talpykloje saugomų teikėjo apribojimų duomenų atnaujinimo dažnis serverio pusėje; UI atnaujinimo mygtukai vis tiek suaktyvina rankinį sinchronizavimą          |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _(seka `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`)_ | Talpyklos teikėjo serverio atnaujinimo dažnis Apriboja API rakto (ne OAuth) ryšių duomenis; išjungtas seka OAuth intervalą                                     |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                          | Išjungti automatines SQLite momentines nuotraukas prieš writes/import/restore; rankinės atsarginės kopijos vis dar veikia                                      |
+| `APP_LOG_TO_FILE`                              | `true`                                           | Įgalina programos ir audito žurnalo išvestį į diską                                                                                                            |
+| `AUTH_COOKIE_SECURE`                           | `false`                                          | Priverstinis `Secure` autentifikavimo slapukas (už HTTPS atvirkštinio tarpinio serverio)                                                                       |
+| `CLOUDFLARED_BIN`                              | nenustatyta                                      | Naudokite esamą `cloudflared` dvejetainį failą, o ne valdomą atsisiuntimą                                                                                      |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                          | Valdomų greitųjų tunelių transportavimas (`http2`, `quic` arba `auto`)                                                                                         |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                            | Node.js krūvos riba MB                                                                                                                                         |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                             | Maksimalus greitas talpyklos įrašas                                                                                                                            |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                            | Maksimalus semantinės talpyklos įrašų skaičius                                                                                                                 |
 
 Visą aplinkos kintamojo nuorodą rasite [README](../README.md).
 
@@ -664,7 +665,7 @@ Visą aplinkos kintamojo nuorodą rasite [README](../README.md).
 
 **xAI (`xai/`)** — Grok gimtoji: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — ES priglobta: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral pasitraukia Codestral 2026-12-31; OmniRoute atmeta jį su 410 nuo tos datos)
+**Mistral (`mistral/`)** — ES priglobta: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (išeina į pensiją 2027-04-30; naudoti `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral pasitraukia Codestral 2026-12-31; OmniRoute atmeta jį su 410 nuo tos datos)
 
 **sumišimas (`pplx/`)** — išplėstinė paieška: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
@@ -686,9 +687,9 @@ Visą aplinkos kintamojo nuorodą rasite [README](../README.md).
 
 #### Vertex AI su programos numatytaisiais kredencialais
 
-ADC pagal numatytuosius nustatymus yra išjungtas. Pirmiausia serveryje nustatykite `OMNIROUTE_VERTEX_ADC=true` : tai leidžia berakčiui „Vertex“ ryšiui naudoti paties OmniRoute pagrindinio kompiuterio Google Cloud“ tapatybę.
+ADC pagal numatytuosius nustatymus yra išjungtas. Pirmiausia nustatykite `OMNIROUTE_VERTEX_ADC=true` serveryje: tai leidžia berakčiui „Vertex“ ryšiui naudoti paties OmniRoute pagrindinio kompiuterio Google Cloud“ tapatybę.
 
-Vietiniam OmniRoute serveriui paleiskite šias komandas kaip serverį valdantis vartotojas:
+Vietiniame OmniRoute serveryje vykdykite šias komandas kaip serverį valdantis vartotojas:
 
 ```bash
 gcloud auth application-default login
@@ -701,7 +702,7 @@ Pateiktas API raktas arba paslaugos paskyros kredencialas turi pirmenybę. Kai l
 
 Ryšio projektas turi viršenybę prieš `GOOGLE_CLOUD_PROJECT` ir `GCLOUD_PROJECT`. Jei nenustatyta, paslaugos paskyros failas arba Google Cloud Runtime“ gali pateikti savo projektą. „gcloud“ vartotojo ADC failas gali nustatyti kvotos projektą atskirai nuo „Vertex“ išteklių projekto. Žr. [Google Cloud ADC sąrankos vadovą](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) ir [REST kvotos projekto reikalavimus](https://docs.cloud.google.com/docs/authentication/rest).
 
-**Kiti suderinami tiekėjai** (pasirinkta): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (per `aws-bedrock`), `azure-ai`, `openrouter` (praėjimo katalogas), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai` `reka` `nous-research`, `volcengine`, `ai21` `gigachat` Kiekvienas iš jų turi savo modelių sąrašą `providerRegistry.ts` ir gali būti automatiškai sinchronizuojamas, kai teikėjas atskleidžia `/models` galinį tašką.
+**Kiti suderinami teikėjai** (pasirinkta): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (per `aws-bedrock`), `azure-ai`, `openrouter` (praėjimo katalogas), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai` `nous-research` `reka`, `volcengine`, `ai21` `gigachat` Kiekvienas iš jų turi savo modelių sąrašą `providerRegistry.ts` ir gali būti automatiškai sinchronizuojamas, kai teikėjas atskleidžia `/models` galinį tašką.
 
 **Pastaba dėl modelio IDs:** OmniRoute naudoja savąjį teikėjo IDs (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Kai kurios IDs apima taškuotas versijas, nes taip jų tikisi prieš srovę esantis API. Jei modelis nepateiktas aukščiau, paleiskite `omniroute models --search <term>` arba paspauskite `GET /api/models/catalog`, kad patvirtintumėte prieinamumą.
 
@@ -731,6 +732,12 @@ Pastabos:
 
 - OpenRouter ir OpenAI/Anthropic-compatible teikėjai valdomi iš** Galimi modeliai** tik. Neautomatinis įtraukimas, importavimas ir automatinis sinchronizavimas visa žemė tame pačiame galimų modelių sąraše, todėl nėra atskiros skilties „Custom Models“ tiems teikėjams.
 - The** Individualūs modeliai** skyrius yra skirtas teikėjams, kurie neatskleidžia valdomų galimų modelių importo.
+
+### Integruotas Anthropic su tinkintu Messages galutiniu tašku
+
+Norėdami išsiųsti įmontuotą**Anthropic** API rakto ryšys per šliuzą, redaguokite ryšį, pasirinkite** Išplėstinė: nepaisyti bazinio URL** , ir įveskite visą šliuzo Messages galinį tašką, pavyzdžiui `https://gateway.example/v1/messages?deployment=blue`. OmniRoute naudoja tą URL užklausoms ir ryšio tikrinimui. Jis prideda `beta=true` tik tada, kai užklausoje nėra `beta` parametro, o likusi užklausos dalis paliekama taip, kaip parašyta, todėl pasirašytas URL veikia toliau. URL, kuris neanalizuoja arba nėra `http` ar `https`, užklausos neįvykdo, o ne grįžta į `api.anthropic.com`.
+
+Galutinis taškas taikomas tik API klavišams. Šio ryšio Claude OAuth raktas (`sk-ant-oat…`) išlaiko paties Anthropic galinį tašką. Sąrankos prieigos raktai priklauso Claude kodo teikėjui, žr. [Claude kodas su `claude setup-token` prieigos raktu](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
 
 ### Pasirinktiniai su OpenAI suderinami teikėjai
 
@@ -797,7 +804,7 @@ OMNIROUTE_PEER_MAX_HOPS=4
 
 Tik užklausos, išsiųstos aiškiai įtrauktam lygiaverčiui URL sąrašui, gauna `X-OmniRoute-Peer-Trace` antraštę. Šliuzas atmeta kartotinį ID egzempliorių arba išnaudotą šuolio biudžetą su HTTP `508 Loop Detected`; paprasti tiekėjai negauna lygiaverčių metaduomenų.
 
-Bendradarbiavimo grandinė nėra duomenų bazės replikacija ar pagrindinio kompiuterio perkėlimas. Kiekvienas šliuzas išlaiko nepriklausomą SQLite būseną, talpyklas, tarifų skaitiklius ir seansus. Norėdami nustatyti active/passive arba active/active pasiekiamumą, naudokite patikrintą atvirkštinio tarpinio serverio arba kliento perjungimą ir niekada nejunkite vienos SQLite duomenų bazės į kelis veikiančius OmniRoute egzempliorius.
+Bendradarbiavimo grandinė nėra duomenų bazės replikacija arba pagrindinio kompiuterio perkėlimas. Kiekvienas šliuzas išlaiko nepriklausomą SQLite būseną, talpyklas, tarifų skaitiklius ir seansus. Norėdami nustatyti active/passive arba active/active pasiekiamumą, naudokite patikrintą atvirkštinio tarpinio serverio arba kliento perjungimą ir niekada nejunkite vienos SQLite duomenų bazės į kelis veikiančius OmniRoute egzempliorius.
 
 ### Dedikuotų paslaugų teikėjų maršrutai
 
@@ -1177,8 +1184,8 @@ Konfigūruokite derinį balansavimą** Prietaisų skydelis → Combos → Create
 | strategija                | Aprašymas                                                                          |
 | ------------------------- | ---------------------------------------------------------------------------------- |
 | **Round-Robin**           | Paeiliui sukasi per modelius                                                       |
-| **Pirmenybė**             | Visada bando pirmąjį modelį; grįžta tik klaidos atveju                             |
-| **Atsitiktinis**          | Kiekvienai užklausai iš derinio pasirenka atsitiktinį modelį                       |
+| **Pirmenybė**             | Visada bando pirmąjį modelį; grįžta tik dėl klaidos                                |
+| **Atsitiktinis**          | Kiekvienai užklausai iš kombinacijos pasirenka atsitiktinį modelį                  |
 | **Svertinis**             | Maršrutai proporcingai pagrįsti priskirtais svoriais kiekvienam modeliui           |
 | **Mažiausiai naudotas**   | Maršrutai į modelį su mažiausiai naujausių užklausų (naudojama kombinuota metrika) |
 | **Optimizuotas sąnaudas** | Maršrutai į pigiausią turimą modelį (naudoja kainų lentelę)                        |
@@ -1208,19 +1215,19 @@ Prieiga per** Prietaisų skydelis → Health** . Sistemos būklės apžvalga rea
 
 ---
 
-## 🤖 Automatinis maršruto parinkimas (be konfigūravimo)
+## 🤖 automatinis maršruto parinkimas (nulinės konfigūracijos)
 
-„OmniRoute“ turi **vertinimu pagrįstą automatinį maršruto parinktuvą**, kuris kiekvienai užklausai parenka geriausią modelį iš visų prijungtų teikėjų — nereikia prižiūrėti jokių derinių. Tiesiog siųskite užklausą su vienu iš `auto/*` prefiksų, o „OmniRoute“ dinamiškai sudarys virtualų derinį, įvertindama kandidatus pagal delsą, kainą, sėkmės rodiklį, konteksto atitiktį, modelio tinkamumą užduočiai, naujausias triktis, kvotą ir grandinės pertraukiklio būseną.
+OmniRoute laivai su a** balais valdomas automatinis maršrutizatorius** kuri parenka geriausią modelį kiekvienai užklausai kiekvienam prijungtam tiekėjui — nereikia priežiūros. Tiesiog išsiųskite užklausą su vienu iš `auto/*` priešdėlių ir OmniRoute greitai surinks virtualų kombinaciją, įvertindamas kandidatus pagal delsą, kainą, sėkmės rodiklį, konteksto atitikimą, modelio tinkamumą užduočiai, naujausius gedimus, kvotą ir grandinės pertraukiklio būseną.
 
-| Prefiksas      | Optimizuojama pagal                                                                                                |
-| -------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `auto`         | Subalansuotas numatytasis variantas (delsa × kaina × sėkmės rodiklis)                                              |
-| `auto/coding`  | Programavimo užduotys: pirmenybė teikiama Claude, GPT-5, GLM, Kimi, Qwen Coder ir DeepSeek programuotojų modeliams |
-| `auto/cheap`   | Mažiausia $/token kaina, priimtina didesnė delsa                                                                   |
-| `auto/fast`    | Mažiausia delsa, neatsižvelgiama į kainą                                                                           |
-| `auto/offline` | Tik vietiniai teikėjai (Ollama, vLLM, llama.cpp) — naudinga nuo tinklo izoliuotoms sistemoms                       |
-| `auto/smart`   | Pirmiausia samprotavimo kokybė (Opus, GPT-5 xhigh, R1, GLM 5.1 reasoning)                                          |
-| `auto/lkgp`    | „Paskutinis žinomas geras teikėjas“ — naudojamas paskutinis sėkmingas teikėjas, o jam netinkant taikomos taisyklės |
+| Priešdėlis     | Optimizuoja                                                                                                                                                 |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`         | Subalansuotas numatytasis laikas (delsavimas × kaina × sėkmės rodiklis)                                                                                     |
+| `auto/coding`  | Kodavimo užduotys: teikia pirmenybę Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek koduotojams                                                              |
+| `auto/cheap`   | Mažiausias $/žetonas, priima didesnę delsą                                                                                                                  |
+| `auto/fast`    | Mažiausia delsa, nepaisoma išlaidų                                                                                                                          |
+| `auto/offline` | Pirmenybė teikiama kvotai ir tarifo ribinei erdvei (`offline-friendly` pakuotė). Ne tik vietinis: užklausos vis tiek siunčiamos jūsų prijungtiems teikėjams |
+| `auto/smart`   | Pirmiausia samprotavimo kokybė (Opus, GPT-5 xhigh, R1, GLM 5.1 samprotavimas)                                                                               |
+| `auto/lkgp`    | „Paskutinis žinomas geras teikėjas“ — prie paskutinio sėkmingo teikėjo, tada grįžta prie taisyklių                                                          |
 
 Pavyzdys:
 
@@ -1235,7 +1242,7 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-Automatinis maršruto parinktuvas išsamiai aprašytas dokumente [AUTO-COMBO.md](../routing/AUTO-COMBO.md), įskaitant vertinimo svorių derinimą, teikėjų įtraukimą į juodąjį sąrašą ir maršruto parinkimo sprendimų peržiūrą skiltyje **Valdymo skydelis → Auto Combo**.
+Automatinis maršruto parinktuvas yra visiškai aprašytas [AUTO-COMBO.md](../routing/AUTO-COMBO.md) —, įskaitant tai, kaip suderinti balų svorius, juodojo sąrašo teikėjus ir patikrinti maršruto sprendimus** Prietaisų skydelis → Auto Combo** .
 
 ---
 

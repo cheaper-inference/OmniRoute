@@ -6,17 +6,17 @@
 
 OmniRoute מפרסם npm + Docker artifacts. שערים אלה מספקים סריקת מקור, מלאי (SBOM) וסריקת CVE, כולם OSS, מחוברים לזרימות עבודה של שחרור.** מייעץ-ראשון** posture — שהם מדווחים עכשיו, קדם לחסימה לאחר השחרור הירוק הראשון.
 
-| שַׁעַר              | כְּלִי                                                                         | אֵיפֹה                                    | בלוקים?            | תְפוּקָה                                   |
+| שַׁעַר                 | כְּלִי                                                                            | אֵיפֹה                                      | בלוקים?            | תְפוּקָה                                      |
 | ------------------- | ------------------------------------------------------------------------------ | ----------------------------------------- | ------------------ | ------------------------------------------ |
 | מקור SLSA (npm)     | `npm --provenance` (OIDC)                                                      | `npm-publish.yml`                         | רק אם הפרסום נכשל  | תג npmjs / `npm audit signatures`          |
 | SBOM npm            | `@cyclonedx/cyclonedx-npm`                                                     | `npm-publish.yml`                         | רק אם הדור נכשל    | שחרר את חפץ + נכס                          |
-| תמונת SBOM          | `anchore/sbom-action` (סיפט)                                                   | `docker-publish.yml` (מיזוג)              | מְיָעֵץ            | CycloneDX                                  |
+| תמונת SBOM          | `anchore/sbom-action` (סיפט)                                                   | `docker-publish.yml` (מיזוג)              | מְיָעֵץ               | זרימת עבודה CycloneDX artifact             |
 | אישור תמונה SBOM    | BuildKit via `docker/build-push-action` (`sbom: generator=…`, סורק סיפט מוצמד) | `docker-publish.yml` (מבנה, כל 4 הגרסאות) | רק אם הבנייה נכשלת | SPDX SBOM מצורף לאינדקס התמונה ברישום      |
 | אישור תמונת מקור    | BuildKit via `docker/build-push-action` (`provenance: mode=max`)               | `docker-publish.yml` (מבנה, כל 4 הגרסאות) | רק אם הבנייה נכשלת | מקור SLSA המצורף לאינדקס התמונה ברישום     |
-| Trivy CVE (SARIF)   | `aquasecurity/trivy-action`                                                    | `docker-publish.yml` (מיזוג)              | מְיָעֵץ            | SARIF (HIGH+CRITICAL) → לשונית אבטחה       |
+| Trivy CVE (SARIF)   | `aquasecurity/trivy-action`                                                    | `docker-publish.yml` (מיזוג)              | מְיָעֵץ               | SARIF (HIGH+CRITICAL) → לשונית אבטחה       |
 | שער CRITICAL טריווי | `aquasecurity/trivy-action`                                                    | `docker-publish.yml` (מיזוג)              | **חסימה**          | `exit-code: '1'` על CRITICAL שניתן לתקן    |
 | וכו vulnCount       | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                 | `ci.yml` (`quality-extended`)             | **חסימה**          | ratchets `metrics.vulnCount` (כיוון: למטה) |
-| כרטיס ניקוד OpenSSF | `ossf/scorecard-action`                                                        | `scorecard.yml` (קרון)                    | מְיָעֵץ            | SARIF → Security +                         |
+| כרטיס ניקוד OpenSSF | `ossf/scorecard-action`                                                        | `scorecard.yml` (קרון)                    | מְיָעֵץ               | SARIF → Security +                         |
 
 גם `audit:deps` וגם `check:vuln-ratchet` מדלגים על העצות המכוסות על ידי ערך שנבדק ופג תוקפו ב- `config/quality/dependency-audit-exceptions.json` (נתיבים ל-dev בלבד, עצות מפורטות ולא קריטיות בלבד). ראה `docs/architecture/QUALITY_GATES.md` → "חריגים ייעוץ תלות".
 
@@ -24,7 +24,7 @@ OmniRoute מפרסם npm + Docker artifacts. שערים אלה מספקים סר
 
 ## אימות עדויות תמונה
 
-ה- SPDX SBOM המאושר מכסה את שלב התמונה הסופי, שהוא ברירת המחדל של BuildKit. עבודת `merge` עדיין משתמשת ב- `anchore/sbom-action` כדי לפרסם CycloneDX SBOM משלים כפריט הפעלת זרימת עבודה עבור גרסאות אחרות מאשר `main`.
+ה- SPDX SBOM המאושר מכסה את שלב התמונה הסופי, שהוא ברירת המחדל של BuildKit. עבודת `merge` עדיין משתמשת ב- `anchore/sbom-action` כדי לפרסם CycloneDX SBOM משלים כפריט של הפעלת זרימת עבודה עבור גרסאות אחרות מאשר `main`. זה לא מצורף ל- GitHub Release: לעבודה יש רק `contents: read`, אז העלאת השחרור של הפעולה כבויה.
 
 החלף `<version>` בגרסה שפורסמה הכוללת אישורים והפעל את הפקודות הללו.
 

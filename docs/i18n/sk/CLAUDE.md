@@ -6,25 +6,8 @@
 
 @AGENTS.md
 
-**Všetky pravidlá projektu žijú v [`AGENTS.md`](AGENTS.md)** — jediný zdroj pravdy pre každého asistenta AI ; vyššie uvedený import ho už načítava. Pravidlá projektu sem znova nepridávajte. Všetko nižšie platí ONLY na Claude Kód — prevádzkové vylepšenia pravidiel už definovaných v `AGENTS.md`.
-
-## Izolácia pracovného stromu — Claude Špecifiká kódu
-
-- Potvrďte základnú vetvu u operátora cez `AskUserQuestion` (Hard Rule #19), pokiaľ vám to už nepovedal.
-- Vytvorte pracovný strom pomocou `scripts/dev/new-worktree.sh <branch> <confirmed-base>` (pristane pod `.claude/worktrees/`, prepojí `node_modules` a skopíruje `.husky/_`), potom zavolajte `EnterWorktree` s jeho `path`. Vždy prejdite základom: bez neho skript vyberie najvyššie `release/*`, čo nemusí byť to, ktoré operátor potvrdil. Pracovný strom, ktorý `EnterWorktree` vytvorí sám, nemá ani pevné články, ani háčiky, takže v ňom nebeží žiadna predbežná brána.
+Pravidlá zdieľaného prispievateľa fungujú v [AGENTS.md](AGENTS.md) a načítavajú sa vyššie uvedeným importom.
 
 ## Subagenty a git
 
-Každý podagent, ktorý sa dotkne git (nástroj agenta alebo skript pracovného toku), dostane doslovný zákaz #22 a `git stash` vo svojej výzve — zaznamenané opakovanie incidentu so skrýšou prišlo cez podagenta.
-
-## Plánovanie artefaktov prepíše cestu superschopností —
-
-Superschopnosti oznamujú predvolené hodnoty pod `docs/superpowers/plans/`, `docs/superpowers/specs/` a `docs/research/`. Pred zápisom prepíšte každý na jeho ekvivalent `_tasks/` v `AGENTS.md` → „Plánovanie a výskum artefaktov“ a potvrďte ho pomocou `git -C _tasks …`, nikdy nie v hlavnom repo.
-
-## Scratch súbory — `_artifacts/`, nie `/tmp`
-
-Tento projekt prepíše zápisník relácie relácie (`/tmp/claude-*/…`). Zapisujte dočasné súbory exporty —, generované zipsy, jednorazové prechodné výstupy — až `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/`: gitignorovaná koreňová cesta `_*`, takže operátor nájde a odstráni všetky škrabance na jednom mieste. Odolné plány, špecifikácie, výskum a odovzdania idú namiesto toho do `_tasks/` (tvrdé pravidlo #23).
-
-## Červená základňa
-
-Ak chcete vypustiť nahromadený červený stav (základná špička + červená PRs), použite zručnosť `/sweep-reds`.
+Pri prideľovaní práce Git podagentovi zahrňte zákaz #22 `git stash`.

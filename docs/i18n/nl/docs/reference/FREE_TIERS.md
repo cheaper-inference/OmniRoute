@@ -16,13 +16,13 @@ Deze cijfers beschrijven afzonderlijke accounts van derden en deelnamevoorwaarde
 
 | Metrisch                                            | Tokens / maand          | Betekenis                                                                                                                                                                                                                                                                      |
 | --------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Gedocumenteerde terugkerende subsidie (stabiel)** | **~ 111M**              | Gratis niveau** zwembaden** (catalogus per model), elke gedeelde pool telde** eenmaal** . De live bron achter `/api/free-tier/summary` en de Free-Tier Budget-pagina van het dashboard.** Gebruik dit nummer.**                                                                |
-| **+ eerste maand met aanmeldingskredieten**         | **~ 111M**              | Stabiele + eenmalige aanmeldingscredits, afgetrokken per account.** Alleen eerste maand** — komt niet terug.** Vandaag is het gelijk aan het stabiele cijfer:** Geen enkel aanmeldingskrediet in de catalogus heeft een openbaar tokenbedrag, dus er wordt er geen toegevoegd. |
+| **Gedocumenteerde terugkerende subsidie (stabiel)** | **~ 135M**              | Gratis niveau** zwembaden** (catalogus per model), elke gedeelde pool telde** eenmaal** . De live bron achter `/api/free-tier/summary` en de Free-Tier Budget-pagina van het dashboard.** Gebruik dit nummer.**                                                                |
+| **+ eerste maand met aanmeldingskredieten**         | **~ 266M**              | Stabiele + eenmalige aanmeldingscredits, afgetrokken per account.** Alleen eerste maand** — komt niet terug.** Vandaag is het gelijk aan het stabiele cijfer:** Geen enkel aanmeldingskrediet in de catalogus heeft een openbaar tokenbedrag, dus er wordt er geen toegevoegd. |
 | **+ permanent gratis, geen gepubliceerde cap**      | _niet-kwantificeerbaar_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — echte terugkerende toegang, rate/concurrency-limited,** geen tokenlimiet om te tellen** . Opgesomd, nooit opgeteld (ze op `RPM×24/7` tellen is de inflatie die we afwijzen).            |
 | **+ -boost voor het ontgrendelen van stortingen**   | **+~ 24M**              | Een eenmalige** $ 10** OpenRouter top-up verhoogt zijn gratis pool van 50 → 1000 req/day. Wordt afzonderlijk gerapporteerd, zodat het vaste aantal nooit wordt verhoogd.                                                                                                       |
-| **+ achter een regionale identiteitscontrole**      | **+~ 7M**               | `modelscope` (Alibaba Cloud binding + vasteland-China echte naamverificatie). Echte terugkerende quota, weergegeven als `gatedRecurringTokens` / `gatedProviders` en op het dashboard. Nooit samengevat in de kop: +~ 7M achter regionale identiteitsverificatie.              |
+| **+ achter een regionale identiteitscontrole**      | **+~ 12M**              | `modelscope` (Alibaba Cloud binding + vasteland-China echte naamverificatie). Echte terugkerende quota, weergegeven als `gatedRecurringTokens` / `gatedProviders` en op het dashboard. Nooit samengevat in de kop: +~ 12 miljoen achter regionale identiteitsverificatie.      |
 
-**Eerlijke kop:** _OmniRoute-catalogi**~ 111 miljoen gratis tokens** een maand die u daadwerkelijk kunt gebruiken, uit 26 pools met een gepubliceerd quotum, plus een lange reeks permanent gratis aanbieders zonder limiet. RTK + Caveman-compressie (15-95% tokenbesparing) gaat nog verder._
+**Eerlijke kop:** _OmniRoute-catalogi**~ 135M gratis tokens** een maand die u daadwerkelijk kunt gebruiken, uit 34 pools met een gepubliceerd quotum, plus een lange reeks permanent gratis aanbieders zonder limiet. RTK + Caveman-compressie (15-95% tokenbesparing) gaat nog verder._
 
 > _Historische aantekeningen. Onderstaande figuren beschrijven de catalogus destijds; het zijn niet de cijfers van vandaag._
 >
@@ -44,7 +44,7 @@ Grootste** gedocumenteerd** bijdragen aan het werkelijke cijfer van vandaag: `gr
 
 ## Correctie, november 2026
 
-Tot deze release zeiden deze pagina en de README 1,62 miljard gratis tokens per maand. Dat was verkeerd. Vier pools droegen 93% ervan, en alle vier waren bij de aanbieder veranderd terwijl onze catalogus hetzelfde bleef. Het echte cijfer van vandaag is ~ 111 miljoen gratis tokens per maand. In de tabel staat wat er bij elke aanbieder is veranderd, naast wat er fout is gegaan.
+Tot deze release zeiden deze pagina en de README 1,62 miljard gratis tokens per maand. Dat was verkeerd. Vier pools droegen 93% ervan, en alle vier waren bij de aanbieder veranderd terwijl onze catalogus hetzelfde bleef. Het echte cijfer van vandaag is ~ 135 miljoen gratis tokens per maand. In de tabel staat wat er bij elke aanbieder is veranderd, naast wat er fout is gegaan.
 
 | Wat is er veranderd bij de aanbieder (datum, bron)                                                                                                | Wat we verkeerd hebben gedaan (wat, sinds wanneer)                                                                        |
 | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -73,7 +73,7 @@ Een rij telt mee voor de vrije cijfers als dit allemaal geldt:
 
 Wat elke publieke telling betekent:
 
-- **Aanbieders met gratis toegang** (50 vandaag: 47 met API sleutel, 2 zonder sleutel, 1 via een toolaccount): aanbieders met minimaal één catalogusregel die gratis toegang geeft, door hoe je deze bereikt.
+- **Aanbieders met gratis toegang** (78 vandaag: 75 met API sleutel, 1 zonder sleutel, 2 via een toolaccount): aanbieders met minimaal één catalogusregel die gratis toegang geeft, door hoe je deze bereikt.
 - **Catalogusrijen met gratis toegang** (214 vandaag): één rij per aanbieder en model.
 - **Pools met een gepubliceerd quotum** (12 vandaag): de gedeelde quota achter het werkelijke cijfer, elk één keer geteld.
 - **Verschillende gratis modellen** (185 vandaag): de rijen gegroepeerd op model ID.
@@ -85,25 +85,26 @@ Elke telling wordt gecatalogiseerd, niet per oproep getest: er staat wat de cata
 
 Drie cijfers komen uit dezelfde catalogus, gecontroleerd op 23-11-2026:
 
-- **Het echte cijfer, ~ 111 miljoen gratis tokens per maand.** Elk gedeeld quotum wordt één keer geteld, dus vijf modellen achter één dagelijkse vergoeding zijn één vergoeding. Hier kan één account bij elke aanbieder daadwerkelijk gebruik van maken. Inschrijftegoeden voegen daar vandaag niets aan toe.
-- **Het grote cijfer, ~ 11,7B, rij voor rij opgeteld** , inclusief beëindigde aanbiedingen. Dit is de manier waarop andere catalogi tellen. Bijna alles is geschiedenis: 94,5% bestaat uit aanbiedingen die niet meer bestaan. De README markeert dit cijfer met een asterisk. De voetnoot geeft het rijsomlabel, het echte cijfer en een link naar deze sectie.
-- **De live-catalogus, ~ 650M opgeteld per live-rij** : hetzelfde rij-voor-rij-bedrag zonder de beëindigde aanbiedingen.
+- **Het echte cijfer, ~ 135 miljoen gratis tokens per maand.** Elk gedeeld quotum wordt één keer geteld, dus vijf modellen achter één dagelijkse vergoeding zijn één vergoeding. Hier kan één account bij elke aanbieder daadwerkelijk gebruik van maken. Inschrijftegoeden voegen daar vandaag niets aan toe.
+- **Het grote cijfer, ~ 11,8B, rij voor rij opgeteld** , inclusief beëindigde aanbiedingen. Dit is de manier waarop andere catalogi tellen. Bijna alles is geschiedenis: 94,2% van aanbiedingen die niet meer bestaan. De README markeert dit cijfer met een asterisk. De voetnoot geeft het rijsomlabel, het echte cijfer en een link naar deze sectie.
+- **De live-catalogus, ~ 680M opgeteld per live-rij** : hetzelfde rij-voor-rij-bedrag zonder de beëindigde aanbiedingen.
 
 De rij-voor-rij-methode (`row-sum-v1`) volgt vier regels:
 
 1. Elke vermelde rij wordt toegevoegd zoals deze is, zonder de rijen samen te voegen die één pool delen.
 2. Alleen quota's die in tokens zijn gepubliceerd, worden toegevoegd. Een quotum gepubliceerd in verzoeken, credits of neuronen telt als nul (`FREE_QUOTA_UNIT` in `open-sse/config/freeModelCatalog.ts`).
 3. Inschrijfkredieten, stortingsbonussen en uitgeschakelde rijen (`enabled: false`) worden weggelaten.
-4. Het grote cijfer voegt het grootboek van beëindigde aanbiedingen (`open-sse/config/freeModelCatalog.retired.data.ts`) toe aan het laatste quotum van elke vermelde rij. Alleen rijen zijn met pensioen gegaan sinds `RETIRED_LEDGER_SINCE` erin is gekomen, en elke rij valt 12 maanden nadat deze is geëindigd uit.
+4. Het grote cijfer voegt het grootboek van beëindigde aanbiedingen (`open-sse/config/freeModelCatalog.retired.data.ts`) toe aan het laatste quotum van elke vermelde rij. Alleen rijen zijn met pensioen gegaan sinds `RETIRED_LEDGER_SINCE` erin is gekomen, en elke rij verdwijnt 12 maanden nadat deze is geëindigd.
 
-Als de manier van tellen per rij niet meer gebruikelijk is, of als de beheerder dit besluit, verlaat het grote cijfer elke pagina en blijft alleen het echte cijfer over.
+Als de rij-voor-rij manier van tellen niet meer gebruikelijk is, of als de beheerder dit besluit, verlaat het grote cijfer elke pagina en blijft alleen het echte cijfer over.
 
-## Verwijderd / geen gratis niveau
+## Verwijderd / geen gratis laag
 
 Aanbieders waarvan het gratis aanbod is afgelopen of niet kon worden bevestigd. Ze blijven in het register bij `hasFree: false` (of worden uit de gratis catalogus verwijderd) en tellen nooit mee in een gratis cijfer. Dit is niet de lijst met aanbieders die op verzoek uit OmniRoute zijn verwijderd (`docs/reference/REMOVED_PROVIDERS.md`).
 
 | Aanbieder                | Sinds      | Waarom                                                                                              | Bron                                             |
 | ------------------------ | ---------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `logfare`                | 2026-12-17 | Bedrijf stilgelegd (site en API donker); aanbieder volledig verwijderd                              | logfare.ai                                       |
 | `mistral`                | 2026-11-23 | De gratis modus omvat niet langer API toegang                                                       | docs.mistral.ai (gebruikslimieten)               |
 | `nara`                   | 2026-11-23 | Het gratis abonnement bevat geen modellen                                                           | `router.bynara.id/api/plans`                     |
 | `llm7`                   | 2026-11-23 | Geen enkele officiële pagina publiceert een gratis quotum                                           | website van de aanbieder                         |
@@ -204,7 +205,7 @@ gehandhaafd.
 ## Methodologie en kanttekeningen
 
 - Cijfers zijn** bovengrens schattingen** van de gedocumenteerde free-tier-limieten van elke provider, laatst gecontroleerd** 23-11-2026** voor elke rij met een quotum. Gratis niveaus veranderen voortdurend — verifiëren opnieuw voordat u op een cijfer vertrouwt.
-- **Waar een inzending eigenlijk voor instaat.** Geen enkele vermelding heeft een betrouwbaarheidsbeoordeling per rij, en de API dient geen — behandelt elk cijfer hierboven als een schatting van dezelfde, onuitgesproken kwaliteit. Twee feiten zijn verschillend, omdat ze met de hand worden samengesteld in plaats van afgeleid: 89 inzendingen bevatten een onafhankelijk gedocumenteerde harde stop (39 daarvan zijn de xKiro rijen, die allemaal één dagelijkse hoeveelheid delen), en 41 inzendingen bevatten een snelle training-onthulling. `hardStopGuaranteed` wordt alleen ingesteld als de eigen voorwaarden van de aanbieder zeggen dat het overschrijden van de gratis vergoeding het verzoek weigert in plaats van u stilletjes te gaan factureren, met de bron in een opmerking naast de invoer; het wordt nooit standaard ingesteld op `true`, en een invoer die niemand heeft geverifieerd blijft uitgeschakeld. Een ontbrekende hard-stop-vlag betekent dus "niet vastgesteld", niet "waarvan bekend is dat deze u in rekening brengt".**STRICT modus** (de opt-in `freeAccessPolicy=strict` routing guard) vertrouwt alleen vermeldingen die de vlag dragen; elk ander gratis niveau wordt uitgesloten als `no-hard-stop` (zie `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Wanneer de bewaker een pool filtert, rapporteert het voor de operator zichtbare logboek zowel het aantal uitsluitingen als `no-hard-stop` aandeel ervan.
+- **Waar een inzending eigenlijk voor instaat.** Geen enkele vermelding heeft een betrouwbaarheidsbeoordeling per rij, en de API dient geen — behandelt elk cijfer hierboven als een schatting van dezelfde, onuitgesproken kwaliteit. Twee feiten zijn verschillend, omdat ze met de hand worden samengesteld in plaats van afgeleid: 89 inzendingen bevatten een onafhankelijk gedocumenteerde harde stop (39 daarvan zijn de xKiro rijen, die allemaal één dagelijkse vergoeding delen), en 64 inzendingen bevatten een snelle training-onthulling. `hardStopGuaranteed` wordt alleen ingesteld als de eigen voorwaarden van de aanbieder zeggen dat het overschrijden van de gratis vergoeding het verzoek weigert in plaats van u stilletjes te gaan factureren, met de bron in een opmerking naast de invoer; het wordt nooit standaard ingesteld op `true`, en een invoer die niemand heeft geverifieerd blijft uitgeschakeld. Een ontbrekende hard-stop-vlag betekent dus "niet vastgesteld", niet "waarvan bekend is dat deze u in rekening brengt".**STRICT modus** (de opt-in `freeAccessPolicy=strict` routing guard) vertrouwt alleen vermeldingen die de vlag dragen; elk ander gratis niveau wordt uitgesloten als `no-hard-stop` (zie `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Wanneer de bewaker een pool filtert, rapporteert het voor de operator zichtbare logboek zowel het aantal uitsluitingen als `no-hard-stop` aandeel ervan.
 - `estMonthlyFreeTokens` = alleen terugkerende maandelijkse tokens.** Eenmalige aanmeldingscredits worden niet herhaald** en tellen als 0. Beëindigde niveaus zijn ook 0.
 - Dagelijkse tokenlimiet → `monthly = daily × 30`. Alleen RPD heeft → `RPD × ~800 output tokens × 30` gedocumenteerd. Alleen RPM/TPM (geen dagelijkse limiet) →** niet afgedekt** (zie hieronder).
 - **Gratis toegang, maar geen gepubliceerde tokenlimiet** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): dit zijn rate/concurrency-limited. We classificeren ze `recurring-uncapped` en** som ze nooit op** — vermenigvuldigen met `RPM × 24/7 × 30d` zou een fantasieplafond opleveren (de inflatie die wij afwijzen). NVIDIA's API is uitsluitend bedoeld voor proefgebruik; zie het ToS voorbehoud hieronder.
@@ -220,7 +221,7 @@ De meeste cijfers over 'gratis tokens per maand' in deze ruimte zijn sommen van 
 
 - **Elk gedeeld zwembad wordt één keer geteld.** Vijf modellen achter één vergoeding zijn één vergoeding, niet vijf. Hoe we dezelfde catalogus rij voor rij lezen, en waarom we deze afdrukken, vindt u in [Hoe we tellen](#how-we-count).
 - **Daglimieten worden omgerekend, tarieven niet.** Een gedocumenteerde tokens/day limiet wordt `× 30`; een gedocumenteerde requests/day limiet wordt `RPD × ~800 tokens × 30`; een provider die alleen verzoeken per minuut publiceert** Nee** maandcijfer en wordt vermeld als _uncapped_, nooit opgeteld. Het vermenigvuldigen van een rentelimiet met 24/7 is de inflatie die we weigeren.
-- **Quota achter een regionale identiteitscontrole worden apart weergegeven** (`+~7M behind regional identity verification`), omdat de meeste lezers ze niet kunnen gebruiken.
+- **Quota achter een regionale identiteitscontrole worden apart weergegeven** (+~ 12 miljoen achter regionale identiteitsverificatie), omdat de meeste lezers ze niet kunnen gebruiken.
 - **Aanmeldingskredieten gelden alleen voor de eerste maand** en gerapporteerd als een tweede cijfer, nooit opgegaan in het vaste aantal.
 - **Wat de documentencontrole doet.** `npm run check:docs-counts` (releasemodus) herberekent het echte cijfer, het cijfer voor de eerste maand en de twee rij-voor-rij-sommen uit de catalogus, en mislukt wanneer de README, deze pagina of de Free Tiers Guide een andere waarde afdrukt of het grote getal afdrukt zonder het label en de echte. De budgetkaart wordt bij vrijgave opnieuw getekend op basis van dezelfde feiten.
 
@@ -331,7 +332,7 @@ De meeste cijfers over 'gratis tokens per maand' in deze ruimte zijn sommen van 
 
 ---
 
-## Free-tier per provider (catalogus gecontroleerd op 04-12-2026)
+## Gratis niveau per provider (catalogus gecontroleerd op 16-12-2026)
 
 > Gegenereerd op basis van de catalogus per model (`open-sse/config/freeModelCatalog.data.ts`) door de afgeleide vernieuwing. Om een rij te wijzigen, wijzigt u de catalogus; bewerkingen hier worden overschreven. Rijen met een openbaar maandelijks tokentotaal komen eerst, het hoogste totaal eerst. Dan komen de onbeperkte aanbiedingen met het hoogste krediet voor de eerste maand, terugkerende aanbiedingen zonder openbaar maandtotaal van aanbieder ID, aanbiedingen met terugkerende kredieten van aanbieder ID, inschrijftegoeden met het hoogste krediet voor de eerste maand en sleutelloze aanbiedingen van aanbieder ID. Gelijke bedragen worden besteld door aanbieder ID, met ontbrekende credits als laatste. `uncapped*` betekent terugkerende gratis toegang zonder een gepubliceerde tokenlimiet en draagt geen maandelijkse tokens bij aan het publieke totaal. `not counted` betekent dat een terugkerende aanbieding geen positief maandelijks quotum in de catalogus heeft. `not counted` gevolgd door (`avoid`) markeert terugkerende quota die zijn uitgesloten door hun ToS -oordeel. `behind a … check` betekent dat elk gratis record voor de provider is beveiligd, waarbij de eerste toepasselijke poort wordt weergegeven. `—` betekent dat de catalogus geen openbaar tokenbedrag voor die cel heeft. Aanbieders waarvan de aanbieding is geëindigd, bevinden zich in [het niveau Verwijderd/geen gratis](#removed--no-free-tier).
 
@@ -339,6 +340,7 @@ De meeste cijfers over 'gratis tokens per maand' in deze ruimte zijn sommen van 
 | ---------------- | -------------------- | ---------------------------------------- | -------------------- | --------------- | -------- |
 | `groq`           | terugkerend          | ~ 24M (4 doppen per model)               | —                    | voorzichtigheid | 4        |
 | `cloudflare-ai`  | terugkerend          | ~ 23M                                    | —                    | voorzichtigheid | 6        |
+| `dreamprompting` | terugkerend          | ~ 15M                                    | —                    | voorzichtigheid | 1        |
 | `xkiro`          | terugkerend          | ~ 15M                                    | —                    | voorzichtigheid | 38       |
 | `plugsky`        | terugkerend          | ~ 7,5M                                   | —                    | voorzichtigheid | 2        |
 | `zylo-api`       | terugkerend          | ~ 6M                                     | —                    | voorzichtigheid | 10       |
@@ -346,11 +348,16 @@ De meeste cijfers over 'gratis tokens per maand' in deze ruimte zijn sommen van 
 | `routeway`       | terugkerend          | ~ 4,8M                                   | —                    | voorzichtigheid | 7        |
 | `gitlawb`        | terugkerend          | ~ 3,6M                                   | —                    | OK              | 1        |
 | `onomeo`         | terugkerend          | ~ 3,5M                                   | —                    | voorzichtigheid | 6        |
+| `jamaibase`      | terugkerend          | ~ 3M                                     | —                    | ambigu          | 1        |
 | `meldport`       | terugkerend          | ~ 3M                                     | —                    | voorzichtigheid | 6        |
 | `dgrid`          | terugkerend          | ~ 2,4M                                   | —                    | voorzichtigheid | 1        |
 | `naga-ac`        | terugkerend          | ~ 2,4M                                   | —                    | voorzichtigheid | 13       |
+| `bee-heossi`     | terugkerend          | ~ 2M                                     | —                    | voorzichtigheid | 1        |
 | `lucidity`       | terugkerend          | ~ 1,9M                                   | —                    | voorzichtigheid | 8        |
+| `synap`          | terugkerend          | ~ 1,5M                                   | —                    | voorzichtigheid | 1        |
 | `bazaarlink`     | terugkerend          | ~ 1,4M                                   | —                    | voorzichtigheid | 1        |
+| `hanzo`          | terugkerend          | ~ 1,2M                                   | —                    | voorzichtigheid | 1        |
+| `inferbase`      | terugkerend          | ~ 1,2M                                   | —                    | voorzichtigheid | 1        |
 | `kenari`         | terugkerend          | ~ 1,2M                                   | —                    | voorzichtigheid | 15       |
 | `kiosapi`        | terugkerend          | ~ 1,2M                                   | —                    | voorzichtigheid | 3        |
 | `meganova-ai`    | terugkerend          | ~ 1,2M                                   | —                    | voorzichtigheid | 8        |
@@ -360,28 +367,52 @@ De meeste cijfers over 'gratis tokens per maand' in deze ruimte zijn sommen van 
 | `free-ai`        | terugkerend          | ~ 800K                                   | —                    | OK              | 10       |
 | `sambanova`      | terugkerend          | ~ 480K                                   | —                    | voorzichtigheid | 2        |
 | `morph`          | terugkerend          | ~ 160K                                   | —                    | OK              | 2        |
+| `rewind`         | terugkerend          | ~ 150K                                   | —                    | voorzichtigheid | 1        |
+| `miapi`          | terugkerend          | ~ 80K                                    | —                    | voorzichtigheid | 1        |
+| `agy`            | niet afgedekt        | onbeperkt\*                              | —                    | voorkomen       | 4        |
+| `aihubmix`       | niet afgedekt        | onbeperkt\*                              | —                    | voorzichtigheid | 1        |
+| `anyapi`         | niet afgedekt        | onbeperkt\*                              | —                    | voorzichtigheid | 3        |
+| `bigmodel`       | niet afgedekt        | achter een telefooncontrole              | —                    | voorzichtigheid | 6        |
+| `empiriolabs`    | niet afgedekt        | onbeperkt\*                              | —                    | voorzichtigheid | 3        |
 | `gemini`         | niet afgedekt        | onbeperkt\*                              | —                    | voorzichtigheid | 4        |
 | `gizmo`          | niet afgedekt        | achter een regiocontrole                 | —                    | voorzichtigheid | 6        |
-| `glm`            | niet afgedekt        | onbeperkt\*                              | —                    | OK              | 2        |
 | `iflytek`        | niet afgedekt        | onbeperkt\*                              | —                    | voorkomen       | 1        |
+| `infron`         | niet afgedekt        | onbeperkt\*                              | —                    | voorzichtigheid | 1        |
 | `kilo-gateway`   | niet afgedekt        | onbeperkt\*                              | —                    | voorzichtigheid | 4        |
+| `kilocode`       | niet afgedekt        | onbeperkt\*                              | —                    | voorzichtigheid | 12       |
+| `llm-kiwi`       | niet afgedekt        | onbeperkt\*                              | —                    | voorzichtigheid | 1        |
+| `merkium`        | niet afgedekt        | onbeperkt\*                              | —                    | OK              | 7        |
+| `mixlayer`       | niet afgedekt        | onbeperkt\*                              | —                    | OK              | 1        |
 | `nlpcloud`       | niet afgedekt        | onbeperkt\*                              | —                    | voorkomen       | 1        |
-| `nvidia`         | niet afgedekt        | onbeperkt\*                              | —                    | voorzichtigheid | 1        |
+| `nvidia`         | niet afgedekt        | onbeperkt\*                              | —                    | voorzichtigheid | 7        |
+| `opper`          | niet afgedekt        | onbeperkt\*                              | —                    | OK              | 4        |
 | `sealion`        | niet afgedekt        | onbeperkt\*                              | —                    | OK              | 5        |
+| `siliconflow-cn` | niet afgedekt        | achter een KYC cheque                    | —                    | voorzichtigheid | 2        |
 | `sparkdesk`      | niet afgedekt        | onbeperkt\*                              | —                    | voorzichtigheid | 1        |
 | `tokenharbor`    | niet afgedekt        | onbeperkt\*                              | —                    | voorzichtigheid | 2        |
+| `typhoon`        | niet afgedekt        | onbeperkt\*                              | —                    | voorzichtigheid | 1        |
+| `zai`            | niet afgedekt        | onbeperkt\*                              | —                    | voorzichtigheid | 3        |
+| `zro`            | niet afgedekt        | onbeperkt\*                              | —                    | OK              | 1        |
 | `aion`           | terugkerend          | achter een kaartcontrole                 | —                    | OK              | 6        |
+| `gigachat`       | terugkerend          | achter een telefooncontrole              | —                    | voorzichtigheid | 2        |
+| `gonka-broker`   | terugkerend          | achter een telefooncontrole              | —                    | OK              | 3        |
 | `kiro`           | terugkerend          | niet meegeteld (`avoid`)                 | —                    | voorkomen       | 7        |
 | `modelscope`     | terugkerend          | achter een regionale identiteitscontrole | —                    | voorzichtigheid | 2        |
+| `nabh-cloud`     | terugkerend          | niet geteld                              | —                    | voorzichtigheid | 1        |
 | `nara`           | terugkerend          | achter een Telegram cheque               | —                    | voorzichtigheid | 1        |
 | `navy`           | terugkerend          | achter een Discord cheque                | —                    | voorzichtigheid | 5        |
 | `t3-web`         | terugkerend          | niet meegeteld (`avoid`)                 | —                    | voorkomen       | 23       |
 | `bytez`          | krediet (aanbevolen) | —                                        | —                    | ambigu          | 1        |
+| `dahl`           | inschrijftegoed      | —                                        | 100M                 | voorzichtigheid | 3        |
+| `regolo`         | inschrijftegoed      | —                                        | 30M                  | OK              | 1        |
+| `gonkarouter`    | inschrijftegoed      | —                                        | 1M                   | voorzichtigheid | 3        |
 | `agentrouter`    | inschrijftegoed      | —                                        | —                    | voorzichtigheid | 1        |
 | `ai21`           | inschrijftegoed      | —                                        | —                    | voorkomen       | 2        |
-| `baichuan`       | inschrijftegoed      | —                                        | —                    | ambigu          | 1        |
+| `alibaba`        | inschrijftegoed      | —                                        | —                    | voorzichtigheid | 2        |
+| `alibaba-cn`     | inschrijftegoed      | —                                        | —                    | voorzichtigheid | 3        |
 | `byteplus`       | inschrijftegoed      | —                                        | —                    | voorzichtigheid | 14       |
 | `cerebras`       | inschrijftegoed      | —                                        | —                    | voorzichtigheid | 1        |
+| `crazyrouter`    | inschrijftegoed      | —                                        | —                    | voorzichtigheid | 1        |
 | `doubao`         | inschrijftegoed      | —                                        | —                    | ambigu          | 3        |
 | `freemodel-dev`  | inschrijftegoed      | —                                        | —                    | onbekend        | 4        |
 | `monsterapi`     | inschrijftegoed      | —                                        | —                    | ambigu          | 1        |
@@ -390,11 +421,9 @@ De meeste cijfers over 'gratis tokens per maand' in deze ruimte zijn sommen van 
 | `scaleway`       | inschrijftegoed      | —                                        | —                    | OK              | 3        |
 | `sensenova`      | inschrijftegoed      | —                                        | —                    | voorzichtigheid | 1        |
 | `vertex`         | inschrijftegoed      | —                                        | —                    | voorzichtigheid | 5        |
-| `agy`            | sleutelloos          | —                                        | —                    | voorkomen       | 3        |
-| `aihorde`        | sleutelloos          | —                                        | —                    | OK              | 3        |
+| `aihorde`        | sleutelloos          | —                                        | —                    | OK              | 2        |
 | `duckduckgo-web` | sleutelloos          | —                                        | —                    | voorkomen       | 6        |
 | `muse-spark-web` | sleutelloos          | —                                        | —                    | voorkomen       | 3        |
-| `ovhcloud`       | sleutelloos          | —                                        | —                    | OK              | 5        |
 
 ---
 
@@ -442,6 +471,7 @@ De meeste cijfers over 'gratis tokens per maand' in deze ruimte zijn sommen van 
 - **`jina-reader`** — Onze verzonden freeNote was "(geen)", wat onjuist is. Jina Reader heeft sinds de lancering een openbaar gedocumenteerd gratis niveau: sleutelloze toegang voor 20 RPM plus een eenmalige tokentoekenning van 10 miljoen met een gratis API sleutel. …
 - **`kiro`** — Catalogus verzonden freeNote "(geen)" — maar Kiro heeft een gedocumenteerde, eeuwigdurende gratis laag van 50 credits/month. De gratis laag bestond sinds de publieke lancering van Kiro(prijzen geformaliseerd ~ oktober 2025). Dit is een…
 - **`llm7`** — -snelheidslimieten zijn verhoogd ten opzichte van de verzonden freeNote (20 RPM / 100 req/hr → 40 RPM / 200 req/hr). De claim "geen aanmelding vereist" is nu verouderd — een gratis token van token.llm7.io is nu vereist (wel...
+- **`logfare`** — Logfare werd gesloten op 17 december 2026: op de startpagina staat "Logfare is afgesloten" en dat "op 17 december 2026 de site en de API donker werden", en `GET /v1/models` retourneert nu een enkel `logfare/shut-down` tombstone-model. De aanbieder is geweest** volledig verwijderd** uit de catalogus (register, API-sleutelinvoer, ontdekkingsset en gratis modelcatalogus); het voorvoegsel blijft in `RUNTIME_RETIRED_PROVIDER_IDS` als een grafsteen, zodat oude pinnen niet worden gesloten in plaats van terug te vallen naar een combo via achtervoegsel of naar een vervangend aangepast knooppunt — dat overeenkomt met het precedent voor dode service-verwijdering (`phind`). Dit is geen verwijdering door een operator, dus er is geen `REMOVED_PROVIDERS.md` invoer.
 - **`longcat`** — De publieke preview/beta eindigde en de Flash-modellen werden buiten gebruik gesteld; alleen de GA `LongCat-2.0` blijft over. De gratis laag is a** eenmalige tokentoekenning van 10 miljoen** ontgrendeld na accountaanmelding +**KYC -verificatie** — wel** niet** dagelijks of maandelijks opnieuw instellen. Naast de subsidie is het een pay-as-you-go-regeling.
 - **`mistral`** — De geleverde freeNote ("Gratis experimentlaag: beperkte toegang tot alle modellen") is richtinggevend correct, maar ingetogen. De huidige realiteit voegt specifieke gedocumenteerde limieten toe: 2 RPM, 500K TPM, 1B tokens/...
 - **`monsterapi`** — Op de verzonden freeNote staat "Gratis credits voor gedecentraliseerde GPU inferentie", wat gedeeltelijk accuraat is. — Er zijn eenmalige proefcredits bij aanmelding. De terugkerende gratis laag heeft echter 0 credits/month…
@@ -449,7 +479,7 @@ De meeste cijfers over 'gratis tokens per maand' in deze ruimte zijn sommen van 
 - **`muse-spark-web`** — De geleverde freeNote ("Gratis met login — Meta AI platform met Llama modellen") is in grote lijnen accuraat wat betreft login-vereisten en toegang tot Llama model. Er werd geen aanscherping van de vrije laag waargenomen; het r…
 - **`nlpcloud`** — Op de verzonden freeNote staat "Proeftegoeden voor nieuwe accounts", wat een eenmalige proefperiode impliceert. In werkelijkheid is de gratis laag van NLP Cloud een terugkerend maandelijks gratis abonnement (10.000 requests/month), geen proefkrediet…
 - **`nomic`** — Op onze verzonden freeNote staat "Gratis Nomic Embed API" zonder enige kwalificatie, wat voortdurende gratis toegang impliceert. De realiteit is een eenmalig proefkrediet van 1 miljoen tokens, — nadat dat tokenbudget is verbruikt, betaalde abonnementen...
-- **`nous-research`** — Opnieuw gecontroleerd op 15-10-2026: het [Nous Portal Free-abonnement](https://portal.nousresearch.com/) biedt gratis modellen met $ 0 maandelijks tegoed, maar biedt geen gratis toegang voor Hermes-4-405B of Hermes-4-70B. Beide niet-geverifieerde inzendingen zijn uitgesloten van de verzonden gratis catalogus. Dit bewijst niet dat Nous geen vrije modellen heeft.
+- **`nous-research`** — Opnieuw gecontroleerd op 15-10-2026: het [Nous Portal Free-abonnement](https://portal.nousresearch.com/) biedt gratis modellen met $ 0 maandelijks tegoed, maar biedt geen gratis toegang voor Hermes-4-405B of Hermes-4-70B. Beide niet-geverifieerde inzendingen zijn uitgesloten van de gratis verzonden catalogus. Dit bewijst niet dat Nous geen vrije modellen heeft. Sinds #19562 leest de alleen gratis import de live-modellenlijst van Nous op dezelfde manier als die van SiliconFlow(#17028): een model waarvan de live-id eindigt op `:free` wordt geïmporteerd als gratis, en een expliciet betaalde vlag of een positieve prijs in dezelfde invoer spreekt er een veto over uit. Hermes-4 is alleen gratis als Nous' eigen modellenlijst dit zo aangeeft.
 - **`nvidia`** — De twee actieve vrije-cataloguseindpunten (Gemma 4 31B en Nemotron 3.5 Super VL) zijn geclassificeerd als `recurring-uncapped`: [NVIDIA's FAQ](https://docs.api.nvidia.com/nim/docs/product) verleent ontwikkelaarsprogramma-leden gratis API toegang voor prototyping, en hun modelpagina's adverteren voor gratis eindpunten. Een account en API sleutel zijn vereist. De [aankondiging van de catalogustarieflimiet](https://build.nvidia.com/search) publiceert maximaal 40 RPM en 10.000 requests/day, afhankelijk van model- en verkeersbeperking; het publiceert geen numerieke tokentoelage. Nul token/credit -bedragen betekenen ongekwantificeerde toegang, geen onbeperkte doorvoer of een factureringsgarantie. Beperkingen voor proefgebruik blijven bestaan (`tos: caution`); de proefvoorwaarden kunnen credits toestaan. De verouderde `openai/gpt-oss-120b` legacy-rij wordt afzonderlijk afgehandeld in [#18443](https://github.com/cheaper-inference/OmniRoute/pull/18443) en is uitgesloten van de twee actieve modellen hierboven.
 - **`ollama-cloud`** — opnieuw gecontroleerd op 09-11-2026 (#19334): Ollama beëindigde zijn gratis laag en schakelde alle cloudmodellen over naar betalen per token (https://ollama.com/pricing). Verwijderd uit de free-tier catalogus.
 - **`openrouter`** — RPD verscherpt van 200 naar 50 voor nulkredietrekeningen (RPM onveranderd op 20). De catalogusnotitie was accuraat op RPM, maar overschatte de RPD met 4x voor het basisniveau zonder credits.** Runtime-tracking (#6842)** : dit is niet langer slechts een statische opmerking — `open-sse/services/openrouterQuotaFetcher.ts` peilt `/api/v1/key` + `/api/v1/credits` voor per-sleutel krediet cap/remaining/reset en daily/weekly/monthly USD uitgaven, en `open-sse/services/openrouterFreeWindow.ts` volgt lokaal de `:free` -model 50-of-1000-per-dag + 20 RPM vensters zoals hierboven beschreven (gecorrigeerd uit `X-RateLimit-*` antwoord headers op 429s), opgedoken in Dashboard → Provider Quota.
@@ -467,7 +497,7 @@ De meeste cijfers over 'gratis tokens per maand' in deze ruimte zijn sommen van 
 - **`stepfun`** — De verzonden freeNote "Gratis Step-2 modellen" is verouderd. Step-2 LLM gratis toegang wordt niet langer aangeboden; het platform is overgestapt naar Step 3.x-modellen op basis van betaald per token zonder gratis LLM laag. Alleen…
 - **`t3-web`** — De verzonden freeNote is in grote lijnen accuraat (beperkte modeltoegang, Pro ontgrendelt 50 + -modellen voor $8/month), maar mist twee belangrijke updates: (1) de gratis laag wordt nu dagelijks gereset in plaats van maandelijks (gewijzigd rond ...
 - **`tavily-search`** — Catalog levert freeNote "(geen)" wat geen gratis niveau impliceert, maar Tavily biedt in feite een gedocumenteerd terugkerend gratis niveau van 1.000 credits/month zonder dat er een creditcard vereist is. Dit is een aanzienlijk verschil…
-- **`tencent`** — Komt grotendeels overeen met — de verzonden freeNote ("Gratis Hunyuan Lite-modellen") is nauwkeurig. Hunyuan-lite is sinds mei 2024 permanent gratis en blijft dat vanaf 2026. De catalogusaantekening onderschrijft de details…
+- **`tencent`** — Komt grotendeels overeen met — de verzonden freeNote ("Gratis Hunyuan Lite-modellen") is nauwkeurig. Hunyuan-lite is sinds mei 2024 permanent gratis en blijft dat vanaf 2026. De catalogusaantekening onderstreept de details…
 - **`together`** — Op de verzonden notitie staat "$25 signup credits + 3 permanent gratis modellen" maar Together vereist nu een minimale aankoop van $5 credits en biedt geen gratis proefperiode. Het inschrijftegoed van $ 25 is verwijderd uit de catalogus (#12526). De aanbieder host nog steeds ~ 80 permanent gratis modellen, maar de ToS (Artikel 4.3(d)) verbiedt expliciet het overdragen, distribueren, doorverkopen of aanbieden van de Diensten.
 - **`uncloseai`** — komt grotendeels overeen met — nog steeds voor altijd gratis zonder aanmelding. De ToS (terms-of-use.html) verduidelijkt echter dat op IP gebaseerde beperking bestaat voor overmatig gebruik en verbiedt het bouwen van concurrerende ML diensten zonder een ...
 - **`veoaifree-web`** — De verzonden freeNote vermeldt "6 requests/hour", maar een dergelijke expliciete limiet is momenteel nergens op veoaifree.com gedocumenteerd. De site claimt onbeperkt gratis genereren zonder inloggen. De genoemde modellen…

@@ -609,28 +609,29 @@ post_install() {
 
 ### Mga variable ng kapaligiran
 
-| Variable                                | Default                  | Paglalarawan                                                                                                                                                 |
-| --------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `JWT_SECRET`                            | _(auto-generated)_       | JWT signing secret — awtomatikong nabuo sa unang pagtakbo at nagpatuloy sa `server.env`; itakda ito nang tahasan kapag ang direktoryo ng data ay panandalian |
-| `INITIAL_PASSWORD`                      | _(unset)_                | Unang password sa pag-login. Ang mga pag-install ng npm/source ay nagsisimula sa `CHANGEME`: palitan ito. Hindi nakatakda: onboarding wizard                 |
-| `DATA_DIR`                              | `~/.omniroute`           | Direktoryo ng data (db, paggamit, mga log)                                                                                                                   |
-| `PORT`                                  | default na framework     | Port ng serbisyo (`20128` sa mga halimbawa)                                                                                                                  |
-| `HOSTNAME`                              | default na framework     | Bind host (Docker defaults to `0.0.0.0`)                                                                                                                     |
-| `NODE_ENV`                              | default na runtime       | Itakda ang `production` para sa pag-deploy                                                                                                                   |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128` | Ang pampublikong base URL ay lumabas sa dashboard at nakalantad sa server (pinapalitan ang legacy `BASE_URL`)                                                |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`  | Cloud sync endpoint base URL (pinapalitan ang legacy `CLOUD_URL`)                                                                                            |
-| `API_KEY_SECRET`                        | _(auto-generated)_       | HMAC secret para sa mga nabuong API key na awtomatikong nabuo ang — sa unang pagtakbo at nagpatuloy sa `server.env`                                          |
-| `REQUIRE_API_KEY`                       | `false`                  | Ipatupad ang Bearer API key sa `/v1/*`                                                                                                                       |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                  | Pahintulutan ang mga na-authenticate na user ng dashboard na ipakita ang buong nakaimbak na API key value on demand                                          |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                     | Server-side refresh cadence para sa naka-cache na data ng Mga Limitasyon ng Provider; Ang mga UI refresh button ay nagti-trigger pa rin ng manual sync       |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                  | Huwag paganahin ang mga awtomatikong SQLite snapshot bago writes/import/restore; gumagana pa rin ang mga manual backup                                       |
-| `APP_LOG_TO_FILE`                       | `true`                   | Pinapagana ang application at audit log output sa disk                                                                                                       |
-| `AUTH_COOKIE_SECURE`                    | `false`                  | Pilitin ang `Secure` auth cookie (sa likod ng HTTPS reverse proxy)                                                                                           |
-| `CLOUDFLARED_BIN`                       | hindi nakatakda          | Gumamit ng kasalukuyang `cloudflared` binary sa halip na pinamamahalaang pag-download                                                                        |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                  | Transport para sa pinamamahalaang Quick Tunnels (`http2`, `quic`, o `auto`)                                                                                  |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                    | Node.js heap na limitasyon sa MB                                                                                                                             |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                     | Max prompt cache entry                                                                                                                                       |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                    | Max semantic cache na mga entry                                                                                                                              |
+| Variable                                       | Default                                                | Paglalarawan                                                                                                                                                  |
+| ---------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                   | _(auto-generated)_                                     | JWT signing secret — awtomatikong nabuo sa unang pagtakbo at nagpatuloy sa `server.env`; itakda ito nang tahasan kapag ang direktoryo ng data ay panandalian  |
+| `INITIAL_PASSWORD`                             | _(unset)_                                              | Unang password sa pag-login. Ang mga pag-install ng npm/source ay nagsisimula sa `CHANGEME`: palitan ito. Hindi nakatakda: onboarding wizard                  |
+| `DATA_DIR`                                     | `~/.omniroute`                                         | Direktoryo ng data (db, paggamit, mga log)                                                                                                                    |
+| `PORT`                                         | default na framework                                   | Port ng serbisyo (`20128` sa mga halimbawa)                                                                                                                   |
+| `HOSTNAME`                                     | default na framework                                   | Bind host (Docker defaults to `0.0.0.0`)                                                                                                                      |
+| `NODE_ENV`                                     | default na runtime                                     | Itakda ang `production` para sa pag-deploy                                                                                                                    |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                               | Ang pampublikong base URL ay lumabas sa dashboard at nakalantad sa server (pinapalitan ang legacy `BASE_URL`)                                                 |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                                | Cloud sync endpoint base URL (pinapalitan ang legacy na `CLOUD_URL`)                                                                                          |
+| `API_KEY_SECRET`                               | _(auto-generated)_                                     | HMAC secret para sa mga nabuong API key na awtomatikong nabuo ang — sa unang pagtakbo at nagpatuloy sa `server.env`                                           |
+| `REQUIRE_API_KEY`                              | `false`                                                | Ipatupad ang Bearer API key sa `/v1/*`                                                                                                                        |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                                | Pahintulutan ang mga na-authenticate na user ng dashboard na ipakita ang buong nakaimbak na API key value on demand                                           |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                                   | Server-side refresh cadence para sa naka-cache na data ng Mga Limitasyon ng Provider; Ang mga UI refresh button ay nagti-trigger pa rin ng manual sync        |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _(sinusundan `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`)_ | Server-side refresh cadence para sa naka-cache na data ng Provider Limits sa API-key (non-OAuth) na mga koneksyon; ang unset ay sumusunod sa pagitan ng OAuth |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                                | Huwag paganahin ang mga awtomatikong SQLite snapshot bago writes/import/restore; gumagana pa rin ang mga manual backup                                        |
+| `APP_LOG_TO_FILE`                              | `true`                                                 | Pinapagana ang application at audit log output sa disk                                                                                                        |
+| `AUTH_COOKIE_SECURE`                           | `false`                                                | Pilitin ang `Secure` auth cookie (sa likod ng HTTPS reverse proxy)                                                                                            |
+| `CLOUDFLARED_BIN`                              | hindi nakatakda                                        | Gumamit ng kasalukuyang `cloudflared` binary sa halip na pinamamahalaang pag-download                                                                         |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                                | Transport para sa pinamamahalaang Quick Tunnels (`http2`, `quic`, o `auto`)                                                                                   |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                                  | Node.js heap na limitasyon sa MB                                                                                                                              |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                                   | Max prompt cache entry                                                                                                                                        |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                                  | Max semantic cache na mga entry                                                                                                                               |
 
 Para sa buong environment variable reference, tingnan ang [README](../README.md).
 
@@ -667,7 +668,7 @@ Para sa buong environment variable reference, tingnan ang [README](../README.md)
 
 **xAI (`xai/`)** — Grok native: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — EU-hosted: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral retires Codestral on 2026-12-31; OmniRoute rejected it with 410 from that date)
+**Mistral (`mistral/`)** — EU-hosted: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (retire 2027-04-30; use `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral retires Codestral on 2026-12-31; OmniRoute rejects it with 410 from that date)
 
 **Pagkalito (`pplx/`)** — Search-augmented: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
@@ -689,7 +690,7 @@ Para sa buong environment variable reference, tingnan ang [README](../README.md)
 
 #### Vertex AI na may Default na Kredensyal ng Application
 
-Naka-off ADC bilang default. Itakda muna `OMNIROUTE_VERTEX_ADC=true` sa server: hinahayaan nito ang isang walang key na koneksyon sa Vertex na gamitin ang sariling Google Cloud na pagkakakilanlan ng OmniRoute host.
+Naka-off ADC bilang default. Itakda muna `OMNIROUTE_VERTEX_ADC=true` sa server: hinahayaan nito ang walang key na koneksyon sa Vertex na gamitin ang sariling Google Cloud na pagkakakilanlan ng OmniRoute host.
 
 Para sa isang lokal na OmniRoute server, patakbuhin ang mga command na ito bilang user na nagpapatakbo ng server:
 
@@ -734,6 +735,12 @@ Mga Tala:
 
 - Ang mga nagbibigay ng OpenRouter at OpenAI/Anthropic-compatible ay pinamamahalaan mula sa** Mga Magagamit na Modelo** lamang. Manu-manong pagdaragdag, pag-import, at pag-auto-sync ng lahat ng lupain sa parehong listahan ng available na modelo, kaya walang hiwalay na seksyon ng Mga Custom na Modelo para sa mga provider na iyon.
 - Ang** Mga Custom na Modelo** Ang seksyon ay inilaan para sa mga provider na hindi naglalantad ng mga pinamamahalaang pag-import ng mga available na modelo.
+
+### Built-in na Anthropic na may custom na Messages endpoint
+
+Upang magpadala ng built-in**Anthropic** API-key na koneksyon sa pamamagitan ng gateway, i-edit ang koneksyon, pumili** Advanced: i-override ang base URL** , at ilagay ang kumpletong Messages endpoint ng gateway, halimbawa `https://gateway.example/v1/messages?deployment=blue`. Ginagamit OmniRoute ang URL na iyon para sa mga kahilingan at para sa pagsusuri ng koneksyon. Nagdaragdag lamang ito ng `beta=true` kapag walang `beta` parameter ang query at iniiwan ang natitirang query bilang nakasulat, kaya patuloy na gumagana ang isang nilagdaang URL. Ang isang URL na hindi nag-parse, o na hindi `http` o `https`, ay nabigo sa kahilingan sa halip na bumalik sa `api.anthropic.com`.
+
+Nalalapat lang ang endpoint sa mga API key. Ang isang Claude OAuth token (`sk-ant-oat…`) sa koneksyon na ito ay nagpapanatili ng sariling endpoint ni Anthropic. Ang mga token ng setup ay nabibilang sa provider ng Claude Code, tingnan [ang Claude Code na may `claude setup-token` token](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
 
 ### Custom na OpenAI-Compatible Provider
 
@@ -800,7 +807,7 @@ OMNIROUTE_PEER_MAX_HOPS=4
 
 Ang mga kahilingan lang na ipinadala sa isang tahasang pinahihintulutang peer URL ang makakatanggap ng `X-OmniRoute-Peer-Trace` header. Tinatanggihan ng gateway ang paulit-ulit na instance ID o naubos na hop budget na may HTTP `508 Loop Detected`; Ang mga ordinaryong upstream provider ay hindi tumatanggap ng peer metadata.
 
-Ang peer chaining ay hindi database replication o host failover. Ang bawat gateway ay nagpapanatili ng independiyenteng estado SQLite, mga cache, mga tagabilang ng rate, at mga session. Gumamit ng reverse proxy na sinusuri sa kalusugan o failover ng kliyente para sa availability active/passive o active/active, at huwag na huwag mag-mount ng isang database SQLite sa maraming mga tumatakbong OmniRoute instance.
+Ang peer chaining ay hindi pagtitiklop ng database o host failover. Ang bawat gateway ay nagpapanatili ng independiyenteng estado SQLite, mga cache, mga counter ng rate, at mga session. Gumamit ng reverse proxy na sinusuri sa kalusugan o failover ng kliyente para sa availability active/passive o active/active, at huwag na huwag mag-mount ng isang database SQLite sa maraming mga tumatakbong OmniRoute instance.
 
 ### Nakalaang Mga Ruta ng Provider
 
@@ -887,7 +894,7 @@ I-access sa pamamagitan ng** Tagasalin ng Dashboard →** . I-debug at i-visuali
 
 ### Mga Istratehiya sa Pagruruta
 
-I-configure sa pamamagitan ng** Dashboard → Mga Setting → Pagruruta** . Inilalantad ng dashboard ang anim na pinakaginagamit na mga diskarte; Ang mga combo at ang auto-router ay panloob na sumusuporta sa isang mas malawak na hanay.
+I-configure sa pamamagitan ng** Dashboard → Mga Setting → Pagruruta** . Inilalantad ng dashboard ang anim na pinakaginagamit na estratehiya; Ang mga combo at ang auto-router ay panloob na sumusuporta sa isang mas malawak na hanay.
 
 **Mga diskarte na nakikita sa dashboard (pagruruta sa antas ng account):**
 
@@ -910,7 +917,7 @@ I-configure sa pamamagitan ng** Dashboard → Mga Setting → Pagruruta** . Inil
 - `least-used` at `cost-optimized`
 - `auto` — score-driven sa lahat ng kandidato
 - `lkgp` (Huling Kilalang Mabuting Provider) — pin sa huling matagumpay na provider, pagkatapos ay bumabalik sa mga panuntunan
-- Sinusubukan ng `context-optimized` — ang modelo na may pinakamalaking kilalang window ng konteksto muna
+- Sinubukan muna ng `context-optimized` — ang modelo na may pinakamalaking kilalang window ng konteksto
 - `context-relay` — priority order at isang handoff summary kapag lumipat ang pag-uusap sa ibang account
 
 #### External Sticky Session Header
@@ -1028,7 +1035,7 @@ Ipinapatupad ng OmniRoute ang pagiging matatag sa antas ng provider na may liman
    - **Gumamit ng Upstream Retry Hint** Pinarangalan — ang makapangyarihang `Retry-After` o i-reset ang mga pahiwatig kapag ibinigay
    - **Max Backoff Steps** — Maximum exponential backoff level para sa mga paulit-ulit na pagkabigo
 
-3. **Tagapagbigay ng Circuit Breaker** — Sinusubaybayan ang mga end-to-end na pagkabigo ng provider, minarkahan ang isang provider na nasira sa na-configure na threshold ng babala, at binubuksan ang breaker kapag naabot ang na-configure na threshold ng pagkabigo:
+3. **Tagapagbigay ng Circuit Breaker** — Sinusubaybayan ang mga end-to-end na pagkabigo ng provider, minarkahan ang isang provider na pinababa sa na-configure na threshold ng babala, at binubuksan ang breaker kapag naabot ang na-configure na threshold ng pagkabigo:
    - **Degradation Threshold** — Magkasunod na pagkabigo ng provider bago ipasok `DEGRADED`
    - **Threshold ng Pagkabigo** — Magkasunod na pagkabigo ng provider bago ipasok `OPEN`
    - **I-reset ang Timeout** — Time window bago muling masuri ang provider
@@ -1041,7 +1048,7 @@ Ipinapatupad ng OmniRoute ang pagiging matatag sa antas ng provider na may liman
 
    Ang provider breaker runtime state ay ipinapakita sa** Dashboard → Health** lamang.
 
-4. **Hintayin ang Cooldown** — Kung ang bawat koneksyon ng kandidato ay lumalamig na, OmniRoute ay maaaring maghintay para sa pinakamaagang cooldown at muling subukan ang parehong kahilingan ng kliyente nang awtomatiko.
+4. **Hintayin ang Cooldown** — Kung lumalamig na ang bawat koneksyon ng kandidato, maaaring maghintay OmniRoute para sa pinakamaagang cooldown at awtomatikong subukan ang parehong kahilingan ng kliyente.
 
 5. **Awtomatikong Pagtukoy sa Limitasyon ng Rate** — Kapag ibinalik ng mga upstream provider ang tahasang mga window ng paghihintay, ang mga pahiwatig na iyon ay na-override ang cooldown ng lokal na koneksyon kapag pinagana ang setting.
 
@@ -1073,7 +1080,7 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 **Pagpapatunay ng Import:** Ang na-import na file ay napatunayan para sa integridad (SQLite pragma check), kinakailangang mga talahanayan (`provider_connections`, `provider_nodes`, `combos`, `api_keys`), at laki (max 100MB).
 
-**Mga API key ng system:** ang parehong mga pag-download ay nag-iiwan ng sikreto ng mga API key na pagmamay-ari ng system (mga key na ginagawa at ginagamit lamang ng isang feature ng server sa loob ng server). Ang `.sqlite` file at ang archive ay may hawak na hindi lihim na marker, kaya pagkatapos mag-import ng na-download na file ay hindi na magagamit ang mga key na iyon (`required_api_key_unavailable`) at ang tampok na nagmamay-ari sa mga ito ay kailangang magbigkis ng bagong key. Ang pagpapanumbalik ng isang backup ng server sa pamamagitan ng id (`POST /api/db-backups`) ay nagpapanatili sa kanila. Ang mga ordinaryong API key ay na-export tulad ng dati.
+**Mga API key ng system:** ang parehong mga pag-download ay nag-iiwan ng sikreto ng mga API key na pagmamay-ari ng system (mga key na ginagawa at ginagamit lamang ng isang feature ng server sa loob ng server). Ang `.sqlite` file at ang archive ay may hawak na hindi lihim na marker, kaya pagkatapos mag-import ng na-download na file ay hindi na magagamit ang mga key na iyon (`required_api_key_unavailable`) at ang tampok na nagmamay-ari sa mga ito ay kailangang magbigkis ng bagong key. Ang pagpapanumbalik ng backup ng server sa pamamagitan ng id (`POST /api/db-backups`) ay nagpapanatili sa kanila. Ang mga ordinaryong API key ay na-export tulad ng dati.
 
 **Mga Kaso ng Paggamit:**
 
@@ -1094,7 +1101,7 @@ Ang pahina ng mga setting ay nakaayos sa** 7 tab** para sa madaling pag-navigate
 | **AI**        | Pag-iisip ng badyet (passthrough / auto-strip / custom / adaptive — tingnan ang [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), global system prompt, prompt cache stats |
 | **Seguridad** | Login/Password settings, IP Access Control, API auth para sa `/models`, Provider Blocking, prompt-injection guard                                                      |
 | **Pagruruta** | Pandaigdigang diskarte sa pagruruta (Fill First / Round Robin / P2C / Random / Least Used / Cost Optimized), wildcard model alias, fallback chain, combo default       |
-| **Katatagan** | Humiling ng queue, cooldown ng koneksyon, config ng provider breaker, at pag-uugali ng wait-for-cooldown                                                               |
+| **Katatagan** | Humiling ng queue, cooldown ng koneksyon, config ng provider breaker, at wait-for-cooldown na gawi                                                                     |
 | **Advanced**  | Pangkalahatang configuration ng proxy (HTTP/SOCKS5), mga override ng proxy ng bawat provider                                                                           |
 
 Hindi na duplicate ng General ang read-only na pag-log at mga tala sa cache. Ang pagpapanatili ng database at mga setting ng pag-optimize ay nananatili sa pamamagitan ng `/api/settings/database`; Ang manual cache clearing ay gumagamit ng `DELETE /api/cache`. Ang request at proxy log row caps ay kinokontrol ng `CALL_LOGS_TABLE_MAX_ROWS` at `PROXY_LOGS_TABLE_MAX_ROWS`.
@@ -1120,7 +1127,7 @@ curl -X POST http://localhost:20128/api/usage/budget \
 curl http://localhost:20128/api/usage/budget
 ```
 
-**Pagsubaybay sa Gastos:** Ang bawat kahilingan ay nagla-log ng paggamit ng token at kinakalkula ang gastos gamit ang talahanayan ng pagpepresyo. Tingnan ang mga breakdown sa** Dashboard → Paggamit** ng provider, modelo, at API key.
+**Pagsubaybay sa Gastos:** Ang bawat kahilingan ay nag-log ng paggamit ng token at kinakalkula ang gastos gamit ang talahanayan ng pagpepresyo. Tingnan ang mga breakdown sa** Dashboard → Paggamit** ng provider, modelo, at API key.
 
 ---
 
@@ -1182,7 +1189,7 @@ I-configure ang per-combo balancing in** Dashboard → Combos → Create/Edit �
 | **Round-Robin**            | Umiikot sa mga modelo nang sunud-sunod                                                                   |
 | **Priyoridad**             | Palaging sinusubukan ang unang modelo; bumabalik lamang sa pagkakamali                                   |
 | **Random**                 | Pumipili ng random na modelo mula sa combo para sa bawat kahilingan                                      |
-| **Natimbang**              | Mga rutang proporsyonal batay sa mga itinalagang timbang sa bawat modelo                                 |
+| **Natimbang**              | Mga rutang proporsyonal batay sa mga nakatalagang timbang sa bawat modelo                                |
 | **Hindi gaanong nagamit**  | Mga ruta patungo sa modelo na may pinakakaunting mga kamakailang kahilingan (gumagamit ng combo metrics) |
 | **Na-optimize ang Gastos** | Mga ruta patungo sa pinakamurang available na modelo (gumagamit ng talahanayan ng pagpepresyo)           |
 
@@ -1211,19 +1218,19 @@ I-access sa pamamagitan ng** Dashboard → Health** . Real-time na pangkalahatan
 
 ---
 
-## 🤖 Awtomatikong Pagruruta (Walang configuration)
+## 🤖 Auto-Routing (Zero-config)
 
-Kasama sa OmniRoute ang isang **awtomatikong router na nakabatay sa score** na pumipili ng pinakamahusay na modelo para sa bawat kahilingan mula sa lahat ng nakakonektang provider — walang combo na kailangang imantini. Ipadala lang ang kahilingan gamit ang isa sa mga prefix na `auto/*`, at bubuo ang OmniRoute ng virtual na combo habang tumatakbo, na nagbibigay ng score sa mga kandidato batay sa latency, gastos, success rate, pagiging angkop sa context, pagiging angkop ng modelo sa gawain, mga kamakailang pagkabigo, quota, at estado ng circuit breaker.
+OmniRoute ships na may a** score-driven na auto-router** na pumipili ng pinakamahusay na modelo para sa bawat kahilingan sa bawat konektadong provider — walang combo na papanatilihin. Ipadala lang ang kahilingan gamit ang isa sa mga `auto/*` prefix at OmniRoute ay bubuo ng virtual na combo sa mabilisang pag-iskor ng mga kandidato sa latency, gastos, rate ng tagumpay, context fit, model fitness para sa gawain, kamakailang mga pagkabigo, quota, at circuit-breaker state.
 
-| Prefix         | Ino-optimize para sa                                                                                                           |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `auto`         | Balanseng default (latency × gastos × success rate)                                                                            |
-| `auto/coding`  | Mga gawain sa coding: inuuna ang Claude, GPT-5, GLM, Kimi, Qwen Coder, at mga coder ng DeepSeek                                |
-| `auto/cheap`   | Pinakamababang $/token, tumatanggap ng mas mataas na latency                                                                   |
-| `auto/fast`    | Pinakamababang latency, hindi isinasaalang-alang ang gastos                                                                    |
-| `auto/offline` | Mga local-only na provider (Ollama, vLLM, llama.cpp) — kapaki-pakinabang para sa mga air-gapped na setup                       |
-| `auto/smart`   | Inuuna ang kalidad ng reasoning (Opus, GPT-5 xhigh, R1, GLM 5.1 reasoning)                                                     |
-| `auto/lkgp`    | "Huling Kilalang Mahusay na Provider" — nananatili sa huling matagumpay na provider, pagkatapos ay bumabalik sa mga panuntunan |
+| Prefix         | Nag-optimize para sa                                                                                                                                                 |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`         | Balanseng default (latency × cost × success rate)                                                                                                                    |
+| `auto/coding`  | Mga gawain sa pag-coding: mas pinipili Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek coder                                                                          |
+| `auto/cheap`   | Pinakamababang $/token, tumatanggap ng mas mataas na latency                                                                                                         |
+| `auto/fast`    | Pinakamababang latency, binabalewala ang gastos                                                                                                                      |
+| `auto/offline` | Pinapaboran ang quota at rate-limit headroom (`offline-friendly` pack). Hindi lokal-lamang: ang mga kahilingan ay napupunta pa rin sa iyong mga konektadong provider |
+| `auto/smart`   | Pangangatwiran muna (Opus, GPT-5 xhigh, R1, GLM 5.1 na pangangatwiran)                                                                                               |
+| `auto/lkgp`    | "Huling Kilalang Mabuting Provider" — pins sa huling matagumpay na provider, pagkatapos ay bumabalik sa mga panuntunan                                               |
 
 Halimbawa:
 
@@ -1238,7 +1245,7 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-Ganap na inilalarawan ang awtomatikong router sa [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — kabilang ang kung paano isaayos ang mga scoring weight, i-blacklist ang mga provider, at siyasatin ang mga desisyon sa pagruruta sa **Dashboard → Auto Combo**.
+Ang auto-router ay ganap na inilalarawan sa [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — kabilang ang kung paano ibagay ang mga timbang ng pagmamarka, mga provider ng blacklist, at suriin ang mga desisyon sa pagruruta sa** Dashboard → Auto Combo** .
 
 ---
 

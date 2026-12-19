@@ -120,24 +120,23 @@ nhà cung cấp nào khác.
 
 ---
 
-## Chi tiết wire image
+## Chi tiết hình ảnh dây
 
-Để tham khảo, cầu nối tương thích cc gửi các thông tin sau trong mỗi yêu cầu đến upstream
-(xem `open-sse/services/claudeCodeCompatible.ts`):
+Để tham khảo, cầu tương thích cc sẽ gửi thông tin sau trên mỗi yêu cầu ngược dòng (xem `open-sse/services/claudeCodeCompatible.ts`):
 
-| Header                                            | Giá trị                                                                                            |
-| ------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `Authorization`                                   | `Bearer <api-key>`                                                                                 |
-| `User-Agent`                                      | `claude-cli/2.1.280 (external, sdk-cli)`                                                           |
-| `anthropic-version`                               | `2023-06-01`                                                                                       |
-| `anthropic-beta`                                  | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                           |
-| Nút bật/tắt beta redact-thinking cho từng kết nối | Thêm `redact-thinking-2026-02-12` cho các upstream yêu cầu cụ thể luồng suy luận đã được che đi    |
-| Nút bật/tắt suy luận tóm tắt cho từng kết nối     | Thêm `display: "summarized"` vào các yêu cầu suy luận CC Compatible chưa thiết lập chế độ hiển thị |
-| `anthropic-dangerous-direct-browser-access`       | `true`                                                                                             |
-| `x-app`                                           | `cli`                                                                                              |
-| `X-Stainless-*`                                   | Các header SDK Stainless khác nhau (ngôn ngữ, phiên bản gói, hệ điều hành, kiến trúc, v.v.)        |
+| tiêu đề                                             | Giá trị                                                                                                         |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `Authorization`                                     | `Bearer <api-key>`                                                                                              |
+| `User-Agent`                                        | `claude-cli/2.1.347 (external, sdk-cli)`                                                                        |
+| `anthropic-version`                                 | `2023-06-01`                                                                                                    |
+| `anthropic-beta`                                    | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                        |
+| Chuyển đổi beta tư duy sắp xếp lại trên mỗi kết nối | Thêm `redact-thinking-2026-02-12` cho các luồng ngược dòng đặc biệt yêu cầu các luồng suy nghĩ được sắp xếp lại |
+| Chuyển đổi tư duy tóm tắt trên mỗi kết nối          | Thêm `display: "summarized"` vào CC Các yêu cầu tư duy tương thích chưa đặt chế độ hiển thị                     |
+| `anthropic-dangerous-direct-browser-access`         | `true`                                                                                                          |
+| `x-app`                                             | `cli`                                                                                                           |
+| `X-Stainless-*`                                     | Các tiêu đề SDK không gỉ khác nhau (lang, phiên bản gói, OS, vòm, v.v.)                                         |
 
-Đây là yếu tố cho phép các yêu cầu vượt qua WAF / danh sách cho phép ứng dụng khách của upstream.
+Đây là những gì cho phép các yêu cầu vượt qua danh sách trắng WAF / client ngược dòng.
 
 ---
 

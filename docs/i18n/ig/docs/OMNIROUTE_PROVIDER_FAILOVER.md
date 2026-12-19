@@ -20,6 +20,16 @@ Amụma ndị na-eweta obe na-adịghị mma na-enye ohere ruo mbọ atọ nke n
   - Arịrịọ etinyere na njikọ (`x-omniroute-connection`) na-anọ na ya.
   - Agaghị ebugharị id (`provider/model`) prefixed na onye na-eweta ọzọ.
 
+## Kedu otu id nlereanya efu si ahọrọ onye na-eweta ya
+
+Ihe ngosi ngosi na-enweghị prefix `provider/` na-aga na onye na-ere ihe nke ya ebe OmniRoute nwere ike ịkọ. Iwu ndị a na-ebi na `resolveModelByProviderInference` (`open-sse/services/model.ts`), na ha na-akpọ naanị Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic na Gemini. Enweghị iwu na-akpọ onye na-enye nkwado aha; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` na-ada ma mmadụ mee ya.
+
+- Ihe id dị na katalọgụ OpenAI, dị ka `gpt-5.5`, na-aga OpenAI ọbụlagodi na ị nweghị njikọ OpenAI. Ewepu bu Codex. Site na njikọ Codex na-arụ ọrụ, ụdị ndabara Codex CLI, dị ka `gpt-5.5`, gaa na Codex ọbụlagodi mgbe ejikọrọ OpenAI, na ids ndị ọzọ ma katalọgụ na-aga na Codex mgbe ejikọtaghị OpenAI.
+- Claude Code na-enweta ids `claude-*` naanị mgbe ịgbanyere ya**Claude Koodu ndabara** gbanwee na ibe Claude Code na-eweta. Agbanyụrụ ya na ndabara.
+- Koodu Claude nke emechiri emechi, dị ka `claude-sonnet-4-6`, dabarakwa n'ụdị katalọgụ ndị ọzọ ejiri (`claude-sonnet-4.6`). Ọ bụrụ na otu onye na-eweta ọrụ na-eje ozi ụdị nwere ntụpọ, ọ na-enweta arịrịọ ahụ. Ọ bụrụ na ọtụtụ eme ma Anthropic bụ otu n'ime ha, Anthropic na-enweta ya. Ma ọ bụghị ya, id enweghị mgbagwoju anya ma chọrọ prefix.
+- Mgbe enweghị iwu na-emetụta, onye ọrụ izizi na-arụ ọrụ n'usoro katalọgụ na-eje ozi id: usoro nke katalọgụ ụdị arụnyere OmniRoute, emesia ndị na-eweta nke ndepụta ụdị synced nwere id. Ndị ọzọ na-enye ọrụ na-ejere ya ozi na-aghọ ebumnuche ọdịda (lee n'elu). Ebe ọtụtụ ndị na-eme ntuli aka na enweghị onye na-arụsi ọrụ ike, arịrịọ ahụ ada ada dị ka ihe mgbagwoju anya.
+- A `provider/model` prefix na-emeri mgbe niile.
+
 Steeti sekit bụ `closed`, `open`, na `half_open`. A cooldown na-ahazi ihe nyocha nwere oke; nyocha nke na-aga nke ọma na-emechi sekit ma nyocha dara ada meghee ya.
 
 Ọdịda nke onye na-eweta na-agbaba n'ime ọnụ ụzọ ámá. Hụ [Mgbe OmniRoute n'onwe ya enweghị ike iru](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) maka omume ndị ahịa n'oge ọpụpụ ọnụ ụzọ.

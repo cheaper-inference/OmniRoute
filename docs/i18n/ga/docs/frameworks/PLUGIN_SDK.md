@@ -38,7 +38,7 @@ Feidhm mhonarcha a chruthaíonn réad Breiseán le réamhshocruithe.
 - `enabled` (boolean, roghnach, réamhshocraithe: fíor) — Tosaigh cumasaithe?
 - `onRequest` (feidhm, roghnach) — Ritheann sé roimh an láimhseálaí comhrá
 - `onResponse` (feidhm, roghnach) — Ritheann tar éis an láimhseálaí comhrá
-- `onError` (feidhm, roghnach) — Ritheann sé ar earráid láimhseálaí
+- `onError` (feidhm, roghnach) — Ritheann sé ar earráid láimhseála
 
 ### `blockRequest(response?): BlockingHookResult`
 
@@ -61,6 +61,8 @@ onRequest: (ctx) => {
   return modifyBody({ ...ctx.body, temperature: 0.7 });
 };
 ```
+
+Is paiste é toradh hook le raon feidhme seasta. Coinníonn `stream` an luach a glacadh leis an iarratas i gcónaí, mar sin ní féidir le hook glao a athrú idir sruthú agus neamhshruthú. Déantar dubhán a athraíonn `model` a sheiceáil arís i gcoinne rialacha samhail na heochrach API : cuirtear múnla a fhéadfaidh an eochair a úsáid i bhfeidhm, agus múnla nach féidir leis an eochair úsáid a bhaint as bloic leis an iarratas lipéadaithe 403 `plugin_block` (taifeadann an loglíne `plugin_body_patch_denied` é). Níl srian ar iarratas gan eochair API, nó eochair gan riail mhúnla. Is féidir teachtaireachtaí agus réimsí samplála a athrú fós.
 
 ### `addMetadata(metadata): PluginResult`
 
@@ -166,12 +168,12 @@ Ag casadh an bhratach ar breiseán sosanna a léann comhaid lasmuigh dá eolaire
 
 ## Scéimre Cumraíochta
 
-Sainigh socruithe inchumraithe in `configSchema`:
+Sainmhínigh socruithe inchumraithe i `configSchema`:
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Eochair API sheachtrach" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -179,11 +181,15 @@ Sainigh socruithe inchumraithe in `configSchema`:
 }
 ```
 
-Cineálacha réimsí: `string`, `number`, `boolean`, `select`
+Cineálacha réimse: `string`, `number`, `boolean`, `select`
 
-Roghanna réimsí: `default`, `min`, `max`, `enum`, `description`
+Roghanna réimse: `default`, `min`, `max`, `enum`, `description`
 
-Coimeádtar luachanna cumraíochta sa bhunachar sonraí agus tá siad inrochtana trí leathanach cumraíochta an deais.
+Tá luachanna cumraíochta fós sa bhunachar sonraí agus is féidir iad a rochtain ar leathanach cumraíochta an deais.
+
+Faigheann breiseán diosca-suiteáilte a chumraíocht féin mar `ctx.config` ar gach crúca: na mainneachtainí `configSchema` sáraithe ag na luachanna sábháilte, léite ag am glaonna. tugtar `onResponse` air mar `(ctx, response)` agus `onError` mar `(ctx, error)`, agus `error` laghdaithe go `{ name, message }`; tá an dá luach ar fáil freisin mar `ctx.response` agus `ctx.error`.
+
+An méid a scríobhann `onRequest` chuig `ctx.metadata`, a sheoltar ar ais nó nach bhfuil , tá sé le feiceáil ag `onResponse` agus `onError` den iarratas céanna ón gcliant, lena n-áirítear iarracht theipeann a scipeann `onRequest`. Níl aon mheiteashonraí ag baint leis an teagmhas críochnaithe srutha: déan é a chomhghaolú le `requestId`.
 
 ## Imeachtaí Insuite
 

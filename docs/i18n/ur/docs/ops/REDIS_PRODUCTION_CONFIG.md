@@ -85,7 +85,7 @@ const redis = new Redis(REDIS_URL, {
 **کلیدی تجارت:**
 
 - `maxRetriesPerRequest: null` + `retryStrategy` — پروڈکشن کے لیے ترجیح دی گئی ہے لہذا عارضی Redis دوبارہ شروع ہر درخواست کو فوری طور پر ناکام نہیں کرتا ہے۔ `checkRateLimit()` میں ان میموری فال بیک ناکامی کے راستے کو جذب کر لیتا ہے۔
-- `lazyConnect: true` — سرور کے کنکشن کو قبول کرنا شروع کرنے سے پہلے Redis کے اوپر ہونے پر ابتدائی انحصار سے گریز کرتا ہے۔
+- `lazyConnect: true` — سرور کے کنکشن قبول کرنا شروع کرنے سے پہلے Redis اوپر ہونے پر ابتدائی انحصار سے گریز کرتا ہے۔
 - `enableAutoPipelining: true` — سمورتی شرح کی حد کی جانچ کے لیے راؤنڈ ٹرپس کو کم کرتا ہے۔ ایک ہی کنکشن پر > 50 RPS پر فائدہ مند۔
 
 ### 2. Redis سرور کنفیگریشن (`redis.conf`)
@@ -110,15 +110,15 @@ hz 10                                # default; 100 for latency‑sensitive
 activedefrag yes                     # auto‑defragment when fragmentation >10%
 ```
 
-**`maxmemory-policy allkeys-lru` کے لیے تجارت:** میموری کے دباؤ کے تحت Auth کیشے کے اندراجات کو بے دخل کیا جا سکتا ہے۔ یہ محفوظ ہے — `setCachedApiKey` ہمیشہ مس ہونے پر دوبارہ آباد ہوتا ہے، اور SQLite فال بیک مستند ہے۔ شرح محدود کرنے والا Lua اسکرپٹ چھوٹی کلیدیں بناتا ہے جو کہ ڈیزائن کے لحاظ سے قلیل مدتی ہوتی ہیں۔
+**`maxmemory-policy allkeys-lru` کے لیے تجارت:** میموری کے دباؤ کے تحت Auth کیشے کے اندراجات کو بے دخل کیا جا سکتا ہے۔ یہ محفوظ ہے — `setCachedApiKey` ہمیشہ مس ہونے پر دوبارہ آباد ہوتا ہے، اور SQLite فال بیک مستند ہے۔ شرح محدود کرنے والا Lua اسکرپٹ چھوٹی چابیاں بناتا ہے جو کہ ڈیزائن کے لحاظ سے قلیل مدتی ہوتی ہیں۔
 
 ### 3. Docker کمپوز سیٹنگز
 
-پروڈ کمپوز (`docker-compose.prod.yml`) `redis:8.6.2-alpine` استعمال کرتا ہے۔ شامل کریں:
+پروڈ کمپوز (`docker-compose.prod.yml`) `redis:8.8.5-alpine` استعمال کرتا ہے۔ شامل کریں:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -141,9 +141,9 @@ redis:
 
 ### 4. ملٹی-انسٹینس / اسکیلنگ کے تحفظات
 
-**تمام نقلوں کے لیے سنگل Redis** — شرح محدود Lua اسکرپٹ ایک واحد مستند کلیدی جگہ پر منحصر ہے۔ نقل کے پیچھے متعدد Redis مثالیں جوہری صلاحیت کھو دیں گی اور بجٹ کو دوگنا کر دے گا۔ تمام ایپلیکیشن کی نقلوں کے لیے ایک واحد Redis (یا فیل اوور کے ساتھ Redis سینٹینیل کلسٹر) استعمال کریں۔
+**تمام نقلوں کے لیے سنگل Redis** — شرح محدود Lua اسکرپٹ ایک واحد مستند کلیدی جگہ پر منحصر ہے۔ نقل کے پیچھے متعدد Redis مثالیں جوہری صلاحیت کھو دیں گی اور بجٹ دوگنا ہو جائے گا۔ تمام ایپلیکیشن کی نقلوں کے لیے ایک واحد Redis (یا فیل اوور کے ساتھ Redis سینٹینیل کلسٹر) استعمال کریں۔
 
-**کنکشن کی تعداد:** ہر درخواست کی نقل کھلتی ہے۔** 2 TCP کنکشن** Redis کو (ریٹ محدود کرنے والا کلائنٹ + کوٹا اسٹور کلائنٹ)۔ 10 replicas → 20 کنکشنز پر، پہلے سے طے شدہ Redis مثال کی 10k کنکشن کی حد کے اندر۔
+**کنکشن کی تعداد:** ہر درخواست کی نقل کھلتی ہے۔** 2 TCP کنکشن** ٹو Redis (ریٹ محدود کلائنٹ + کوٹا اسٹور کلائنٹ)۔ 10 replicas → 20 کنکشنز پر، پہلے سے طے شدہ Redis مثال کی 10k کنکشن کی حد کے اندر۔
 
 ### 5. نگرانی
 
@@ -166,7 +166,7 @@ redis:
 
 ### 6. Redis-Compatible سرورز
 
-یہاں استعمال ہونے والے کسی بھی سرور کو Lua اسکرپٹس چلانا چاہیے: ریٹ محدود کرنے والا ایک `EVAL` ہے۔ Lua کے بغیر سرور پر، `checkRateLimit()` `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` کو لاگ کرتا ہے اور ہر عمل کو شمار کرتا ہے، لہذا ہر ایک نقل اپنے طور پر حد کو نافذ کرتی ہے۔ آپٹ ان شیئرڈ سیشن ایفینیٹی اسٹور (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) `EVAL` کے ساتھ پنوں کو بھی پڑھتا اور اپ ڈیٹ کرتا ہے۔ Lua کے بغیر یہ `[SESSION_AFFINITY] Redis error; falling back to SQLite.` لاگ کرتا ہے اور ہر ایک نقل اپنے اپنے پن رکھتا ہے۔ دوسرے کام کے بوجھ سادہ کمانڈز استعمال کرتے ہیں (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, ہیشز اور سیٹ) اور سیمنٹک کیشے کا Redis بیک اینڈ کوئی `FT.*` کمانڈ نہیں بھیجتا ہے۔
+یہاں استعمال ہونے والے کسی بھی سرور کو Lua اسکرپٹس چلانا چاہیے: ریٹ محدود کرنے والا ایک `EVAL` ہے۔ Lua کے بغیر سرور پر، `checkRateLimit()` `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` کو لاگ کرتا ہے اور ہر عمل کو شمار کرتا ہے، لہذا ہر ایک نقل اپنے طور پر حد کو نافذ کرتی ہے۔ آپٹ ان شیئرڈ سیشن ایفینیٹی اسٹور (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) `EVAL` کے ساتھ پنوں کو بھی پڑھتا اور اپ ڈیٹ کرتا ہے۔ Lua کے بغیر یہ `[SESSION_AFFINITY] Redis error; falling back to SQLite.` لاگ کرتا ہے اور ہر ایک نقل اپنی اپنی پن رکھتی ہے۔ دوسرے کام کے بوجھ سادہ کمانڈز استعمال کرتے ہیں (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, ہیشز اور سیٹ) اور سیمنٹک کیشے کا Redis بیک اینڈ کوئی `FT.*` کمانڈ نہیں بھیجتا ہے۔
 
 اس کی Lua امیج (`kividb/kividb:v1.2.0-lua`) کے ساتھ OmniRoute 3.8.52: KiviDB 1.2.0 کے ساتھ تجربہ کیا گیا۔ ریٹ محدود کرنے والا (بشمول کاؤنٹرز کو شیئر کرنے کا دوسرا عمل)، auth کیش، کوٹا اسٹور، وارم اپ سرکٹ بریکر، سیمنٹک کیش اسٹور، اور چیٹ ہینڈلر کے ذریعے `/v1/chat/completions` درخواست نے 19 میں سے 18 چیک پاس کیے جو Redis 8.10.3 پر پاس ہوتے ہیں۔ ایک جو مختلف ہے: `INCRBYFLOAT` `0.1 + 0.2` `0.30000000000000004` کے طور پر اسٹور کرتا ہے جہاں Redis `0.3` اسٹور کرتا ہے ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) )۔ کوٹہ اسٹور دونوں کو `parseFloat` کے ساتھ پارس کرتا ہے، لیکن آخری ہندسوں میں دونوں نمبر مختلف ہوتے ہیں، اس لیے ایک موازنہ جو بالکل کوٹہ کی حد پر آتا ہے مختلف طریقے سے سامنے آسکتا ہے۔ سیشن وابستگی اسٹور اس رن کا حصہ نہیں تھا۔ ( [سیٹ اپ](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md) ، [نتائج](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
 
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Auth cache — Redis→SQLite فال بیک                            |
 | `src/lib/quota/redisQuotaStore.ts` | اختیاری کوٹہ اسٹور کے لیے علیحدہ Redis کلائنٹ                |
 | `src/lib/quota/storeFactory.ts`    | `sqlite` اور `redis` کوٹہ ڈرائیوروں کے درمیان سوئچ کرتا ہے۔  |
-| `docker-compose.prod.yml`          | Prod Redis کنٹینر (تصویر `redis:8.6.2-alpine`)               |
+| `docker-compose.prod.yml`          | Prod Redis کنٹینر (تصویر `redis:8.8.5-alpine`)               |
 | `.env.example`                     | Redis env vars دستاویزات                                     |
 | `src/app/api/local/redis/`         | دیو کنٹینر آرکیسٹریشن کے لیے API روٹس                        |
 | `bin/cli/commands/redis.mjs`       | CLI ڈیو کنٹینر آرکیسٹریشن کے لیے حکم دیتا ہے۔                |

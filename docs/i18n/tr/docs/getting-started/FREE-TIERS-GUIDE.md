@@ -22,14 +22,13 @@ OmniRoute, yapılandırılmış bağlantıları tek bir uç noktada **birleştir
 
 Bu sağlayıcıların denetlenen katalogda yinelenen, anahtarsız veya sınırı olmayan bir serbest erişim yolu vardır. "Sınırsız", yayınlanmış token sınırının olmadığı anlamına gelir; oran, eş zamanlılık, hesap, bölgesel ve politika sınırları hâlâ geçerli olabilir:
 
-| sağlayıcı         | Modeller                                                                            | Kota                                                                                                                              | Nasıl Bağlanılır                                                                        |
-| ----------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 ve diğerleri                            | Denetlenen katalog, 25.000 jetonluk paylaşılan aylık havuzu tahmin ediyor                                                         | OAuth/account akışı; ToS katalogda `avoid` işaretledi                                   |
-| **Tozlaşma**      | Güncel anahtarsız model seti; bazı eski modeller üretilmiyor veya anahtar gerekiyor | Anahtarsız; yayınlanmış jeton sınırı yok                                                                                          | Anahtarsız modeller için sağlayıcı kimlik bilgisi yok                                   |
-| **Günlük ücreti** | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 ve daha fazlası         | Ücretsiz API anahtarı (oran sınırı yok, kart yok);** her istek günlüğe kaydedilir** araştırma için ( logfare.ai/consent vazgeçin) | logfare.ai/register anında anahtar; ToS/privacy ve logfare.ai/tos ve logfare.ai/privacy |
-| **Cloudflare AI** | İşçi AI kataloğu                                                                    | Denetlenen havuz, yayınlanan kullanım birimlerinden ~ 23 milyon tokens/month tahmin ediyor (katalog 2026/11/2026 denetlendi)      | Cloudflare hesabı ve API kimlik bilgileri                                               |
-| **Gemini**        | Gemini Flash ailesi                                                                 | Değişken project/model oranı limitleri; başlığa hiçbir sabit aylık jeton hibesi dahil edilmiyor                                   | Google AI Studio API anahtarı; projenin aktif limitlerini kontrol edin                  |
-| **Groq**          | Llama, GPT-OSS ve Qwen modelleri                                                    | Denetlenen havuz tahminleri ~ 24 milyon tokens/month (model başına 4 sınır, katalog denetlendi 2026/11/23)                        | Groq API anahtarı; oran sınırları geçerlidir                                            |
+| sağlayıcı         | Modeller                                                                            | Kota                                                                                                                         | Nasıl Bağlanılır                                                       |
+| ----------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 ve diğerleri                            | Denetlenen katalog, 25.000 jetonluk paylaşılan aylık havuzu tahmin ediyor                                                    | OAuth/account akışı; ToS katalogda `avoid` işaretledi                  |
+| **Tozlaşma**      | Güncel anahtarsız model seti; bazı eski modeller üretilmiyor veya anahtar gerekiyor | Anahtarsız; yayınlanmış jeton sınırı yok                                                                                     | Anahtarsız modeller için sağlayıcı kimlik bilgisi yok                  |
+| **Cloudflare AI** | İşçi AI kataloğu                                                                    | Denetlenen havuz, yayınlanan kullanım birimlerinden ~ 23 milyon tokens/month tahmin ediyor (katalog 2026/11/2026 denetlendi) | Cloudflare hesabı ve API kimlik bilgileri                              |
+| **Gemini**        | Gemini Flash ailesi                                                                 | Değişken project/model oranı limitleri; başlığa hiçbir sabit aylık jeton hibesi dahil edilmiyor                              | Google AI Studio API anahtarı; projenin aktif limitlerini kontrol edin |
+| **Groq**          | Llama, GPT-OSS ve Qwen modelleri                                                    | Denetlenen havuz tahminleri ~ 24 milyon tokens/month (model başına 4 sınır, katalog denetimi 2026/11/23)                     | Groq API anahtarı; oran sınırları geçerlidir                           |
 
 ### Kayıt Hibeleri ve Sağlayıcıya Özel Krediler
 
@@ -46,12 +45,12 @@ Bu sağlayıcılar, uygunluk kurallarına tabi olarak kayıt hibeleri veya promo
 
 Bu sağlayıcılar var** ücretsiz katmanlar** belirli sınırlamalarla:
 
-| sağlayıcı                        | Serbest Limit                                                                                 | Modeller                      | En İyisi |
-| -------------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------- | -------- |
-| **GitHub Modelleri**             | Denetlenen paylaşılan havuz tahminleri ~ 18 milyon tokens/month                               | Geniş model değerlendirmesi   |
-| **Sarılma Yüz**                  | Küçük yinelenen aylık havuz                                                                   | Deneyler ve model çeşitliliği |
-| **OpenRouter ücretsiz modeller** | Paylaşılan istekle sınırlı havuz; isteğe bağlı tek seferlik yükleme yinelenen ödeneği artırır | Geniş yedek katalog           |
-| **AI Horde**                     | Anahtarsız topluluk kapasitesi; kullanılabilirlik değişir                                     | Fırsatçı dağıtılmış çıkarım   |
+| sağlayıcı                        | Serbest Limit                                                                                  | Modeller                      | En İyisi |
+| -------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------- | -------- |
+| **GitHub Modelleri**             | Denetlenen paylaşılan havuz tahminleri ~ 18 milyon tokens/month                                | Geniş model değerlendirmesi   |
+| **Sarılma Yüz**                  | Küçük yinelenen aylık havuz                                                                    | Deneyler ve model çeşitliliği |
+| **OpenRouter ücretsiz modeller** | Paylaşılan istekle sınırlı havuz; isteğe bağlı tek seferlik yükleme, yinelenen ödeneği artırır | Geniş yedek katalog           |
+| **AI Horde**                     | Anahtarsız topluluk kapasitesi; kullanılabilirlik değişir                                      | Fırsatçı dağıtılmış çıkarım   |
 
 ---
 

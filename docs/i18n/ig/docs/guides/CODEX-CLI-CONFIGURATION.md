@@ -475,12 +475,12 @@ N'ime session mmekọrịta:
 
 Ihe ndabara OmniRoute abụọ nwere ike mebie nnọkọ Codex CLI ọtụtụ awa. Ọ bụghịkwa Codex CLI ntọala — ha abụọ bi n'akụkụ OmniRoute. Ndị ọrụ na-akwaga nhazi site na proxies dị elu nke na-atụnye akaụntụ ma gbanyụọ nkwụsị ọrụ na-adakarị ma kwubie OmniRoute "enweghị ike ịkwado ogologo oge."
 
-| Mgbaàmà                                                                        | O yikarịrị ka ọ kpatara ya                                                          | Mkpọchi                  |
-| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- | ------------------------ |
-| Oge na-aga n'ihu na-agbanwe akaụntụ / cache ozugbo na-efunahụ n'etiti ntụgharị | Affinity TTL bụ `0` (nwere nkwarụ)                                                  | `sessionAffinityTtlMs`   |
-| Njikọ na-anwụ n'etiti echiche na-enweghị ọsọ ọsọ na-eche ndị ahịa ihu          | Stream nche nche na-adịghị arụ ọrụ gbara ka nkeji iri gachara na-enweghị mkpụkọ elu | `STREAM_IDLE_TIMEOUT_MS` |
+| Mgbaàmà                                                                        | O yikarịrị ka ọ kpatara ya                                                     | Mkpọchi                  |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ------------------------ |
+| Oge na-aga n'ihu na-agbanwe akaụntụ / cache ozugbo na-efunahụ n'etiti ntụgharị | Affinity TTL bụ `0` (nwere nkwarụ)                                             | `sessionAffinityTtlMs`   |
+| Njikọ na-anwụ n'etiti echiche na-enweghị ọsọ ọsọ na-eche ndị ahịa ihu          | Stream nche na-adịghị arụ ọrụ gbapụrụ ka nkeji iri gachara na-enweghị mịrị elu | `STREAM_IDLE_TIMEOUT_MS` |
 
-Mkparịta ụka ndị emetụtara: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (ogologo ọrụ na-adaba), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) ( gịnị kpatara mmekọ na-apụ apụ). Ndepụta: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
+Mkparịta ụka ndị emetụtara: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (ọrụ dị ogologo na-agbada), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) ( gịnị kpatara mmekọ na-adịghị mma). Ndepụta: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
 
 ### 1. Oge mmekọ — pinye otu mkparịta ụka n'otu akaụntụ
 
@@ -491,11 +491,13 @@ Mkparịta ụka ndị emetụtara: [#7126](https://github.com/cheaper-inference
 - Dashboard →** Ntọala → Routing** →** Mmekọrịta nnọkọ** →** Affinity TTL (sekọnd)** (`ComboDefaultsTab`)
 - Ma ọ bụ ntọala PATCH nwere `sessionAffinityTtlMs` in** millisekọnd** (Zod nso `0`–`86_400_000`, ntụgharị ruo awa 24)
 
-> A kpọgharịrị aha ya na #7274 site na Codex-naanị `codexSessionAffinityTtlMs`. A ka na-anabata igodo ihe nketa ka ọ bụrụ utu aha-agụ naanị; nhazi ọhụrụ kwesịrị iji `sessionAffinityTtlMs`. Mmekọrịta ugbu a na-emetụta** nke ọ bụla** onye na-eweta ozugbo TTL dị n'elu `0`, ọ bụghị naanị Codex — hụ [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Mmekọrịta Oge.
+> A kpọgharịrị aha ya na #7274 site na Codex-naanị `codexSessionAffinityTtlMs`. A ka na-anabata igodo ihe nketa dị ka utu aha-agụ naanị; nhazi ọhụrụ kwesịrị iji `sessionAffinityTtlMs`. Mmekọrịta ugbu a na-emetụta** nke ọ bụla** onye na-eweta ozugbo TTL dị n'elu `0`, ọ bụghị naanị Codex — hụ [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Mmekọrịta Oge.
+
+> **Qoder na ndị na-enye ndị ọzọ.** Ntọala ahụ bụ zuru ụwa ọnụ na a na-edobe pin n'otu onye na-eweta ya, yabụ TTL n'elu `0` na-edokwa otu akaụntụ Qoder maka otu nnọkọ. OmniRoute na-ewere igodo nnọkọ site na nkụnye eji isi mee (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), site na ahụ (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), ma ọ bụ ihe ọzọ site na hash nke ozi onye ọrụ mbụ. Site na TTL na `0` (nke ndabara), combo nwere ike izipu ntụgharị ọ bụla gaa na akaụntụ Qoder dị iche, ntụgharị na-aga na akaụntụ ọzọ na-atụfu cache ozugbo nke nke mbụ. Na njem PAT OmniRoute na-amalite usoro `qodercli` ọhụrụ maka arịrịọ ọ bụla, yabụ mmekọrịta na-edobe akaụntụ ahụ mana ọ bụghị nnọkọ ndị ahịa Qoder. Hụ [Qoder na ntuziaka ndị na-enye onyinye](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **Kedu ihe na-agbaji ma ọ nọrọ na 0**
 
-Ntụgharị ọ bụla nke mkparịta ụka Codex nwere ọtụtụ ntụgharị na-emeri onwe ya site na atụmatụ combo na-arụ ọrụ ma nwee ike ịdaba na a** akaụntụ dị iche iche kwa ntụgharị** . Nke ahụ na-agbaji nnọkọ elu / cache ozugbo. OmniRoute na-enyocha Codex nnọkọ nkụnye eji isi mee (`x-codex-session-id` / `x-session-id` / `x-omniroute-session`) na mpaghara ahụ dị ka `prompt_cache_key` / `session_id` mgbe TTL karịrị `0` (`extractSessionAffinityKey` na `src/sse/services/auth.ts`).
+Ntụgharị ọ bụla nke mkparịta ụka Codex nwere ọtụtụ ntụgharị na-emeri onwe ya site na atụmatụ combo na-arụ ọrụ ma nwee ike ịdaba na a** akaụntụ dị iche iche kwa ntụgharị** . Nke ahụ na-agbaji nnọkọ n'elu elu / cache ozugbo. OmniRoute na-enyocha Codex nnọkọ nkụnye eji isi mee (`x-codex-session-id` / `x-session-id` / `x-omniroute-session`) na mpaghara ahụ dị ka `prompt_cache_key` / `session_id` mgbe TTL karịrị `0` (`extractSessionAffinityKey` na `src/sse/services/auth.ts`).
 
 **Akwadoro maka otu ọrụ ọtụtụ awa**
 
@@ -571,7 +573,7 @@ Mgbe onye nche na-abaghị uru gbara ọkụ, OmniRoute na-edekọ ahịrị d�
 [STREAM] Idle timeout: no data from codex for 600000ms (model: cx/gpt-5.5)
 ```
 
-Grep maka `Idle timeout: no data from` (ma ọ bụ koodu `stream_idle_timeout` / aha njehie `StreamIdleTimeoutError`). Akụkụ ndị na-enye ọrụ bụ OmniRoute ọ bụla ejiri mee ihe maka arịrịọ ahụ (`codex`, id onye na-eweta ọrụ ọzọ, ma ọ bụ `provider` ma ọ bụrụ na amabeghị) — ọ bụghị mgbe niile ka ọ bụ eriri nkịtị `codex`.
+Grep maka `Idle timeout: no data from` (ma ọ bụ koodu `stream_idle_timeout` / aha njehie `StreamIdleTimeoutError`). Akụkụ ndị na-eweta bụ OmniRoute ọ bụla ejiri mee ihe maka arịrịọ ahụ (`codex`, id onye na-eweta ọrụ ọzọ, ma ọ bụ `provider` ma ọ bụrụ na amabeghị) — ọ bụghị mgbe niile ka ọ bụ eriri nkịtị `codex`.
 
 ---
 

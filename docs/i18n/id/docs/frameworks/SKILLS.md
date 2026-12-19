@@ -36,41 +36,40 @@ Untuk katalog Keahlian Agen, generator, alat MCP, dan keterampilan A2A, lihat [d
 
 ## Konsep
 
-### Sumber Skill
+### Sumber Keterampilan
 
-Tiga sumber skill hadir berdampingan dalam registri yang sama:
+Tiga sumber keterampilan hidup berdampingan dalam registri yang sama:
 
-1. **Skill bawaan** (`src/lib/skills/builtins.ts`) — disertakan bersama OmniRoute. Mencakup kasus penggunaan umum:
+1. **Keterampilan bawaan** (`src/lib/skills/builtins.ts`) — dikirimkan bersama OmniRoute. Tutupi kasus-kasus umum:
    - `file_read`, `file_write` — ruang kerja sandbox per kunci API di bawah `<DATA_DIR>/skills/workspaces/<hashed-key>/`
-   - `http_request` — HTTP keluar melalui `safeOutboundFetch` dengan `guard: "public-only"`
-   - `web_search` — penyedia pencarian yang dapat diganti dengan caching (`executeWebSearch`)
-   - `eval_code` — eksekusi `node` atau `python` dalam sandbox Docker
-   - `execute_command` — perintah shell dalam sandbox Docker
-   - `browser` — scaffolding berbasis Playwright, dinonaktifkan secara default (`builtin/browser.ts`)
-2. **SkillsMP** (Marketplace OmniRoute) — diambil dari `https://skillsmp.com/api/v1/skills/search`. Memerlukan `skillsmpApiKey` di Pengaturan.
-3. **SkillsSH** (katalog komunitas `skills.sh`) — diambil dari `https://skills.sh/api/search`. Tidak memerlukan autentikasi; konten SKILL.md diambil dari GitHub raw.
+   - `http_request` — keluar HTTP melalui `safeOutboundFetch` dengan `guard: "public-only"`
+   - `web_search` — penyedia pencarian pluggable dengan caching (`executeWebSearch`)
+   - `eval_code` — Eksekusi `node` atau `python` dengan sandbox Docker
+   - `execute_command` — Perintah shell dengan kotak pasir Docker
+2. **SkillsMP** ( OmniRoute Marketplace) — diambil dari `https://skillsmp.com/api/v1/skills/search`. Membutuhkan `skillsmpApiKey` di Pengaturan.
+3. **SkillsSH** (katalog komunitas `skills.sh` ) — diambil dari `https://skills.sh/api/search`. Tidak diperlukan autentikasi; konten SKILL.md diambil dari GitHub mentah.
 
-Satu "penyedia aktif" mengontrol katalog yang digunakan dashboard untuk melakukan instalasi (`src/lib/skills/providerSettings.ts`). Ganti penyedia tersebut melalui **Pengaturan → Memori & Skill**. Default: `skillsmp`.
+Satu "penyedia aktif" mengontrol dari katalog mana dasbor dipasang (`src/lib/skills/providerSettings.ts`). Ganti ke bawah** Pengaturan → Memori & Keterampilan** . Bawaan: `skillsmp`.
 
-### Identitas Skill
+### Identitas Keterampilan
 
-Skill diberi kunci berdasarkan `name@version` dalam registri di memori (`src/lib/skills/registry.ts`). Versi harus berupa semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` memahami batasan `^`, `~`, `>`, `>=`, `<`, `<=`, `==`, dan pencocokan persis.
+Keterampilan dikunci oleh `name@version` di registri dalam memori (`src/lib/skills/registry.ts`). Versi harus semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` memahami `^`, `~`, `>`, `>=`, `<`, `<=`, `==`, dan batasan pencocokan tepat.
 
-### Mode Skill
+### Modus Keterampilan
 
-Setiap skill memiliki mode runtime yang mengontrol kapan skill tersebut disuntikkan:
+Setiap skill memiliki mode runtime yang mengontrol kapan disuntikkan:
 
-| Mode   | Perilaku                                                                                         |
-| ------ | ------------------------------------------------------------------------------------------------ |
-| `on`   | Selalu disuntikkan sebagai definisi alat                                                         |
-| `off`  | Tidak pernah disuntikkan dan tidak pernah dapat dieksekusi                                       |
-| `auto` | Dinilai berdasarkan permintaan masuk; hanya disuntikkan jika skor ≥ `AUTO_MIN_SCORE` (default 3) |
+| Mode   | Perilaku                                                                                                |
+| ------ | ------------------------------------------------------------------------------------------------------- |
+| `on`   | Selalu disuntikkan sebagai definisi alat                                                                |
+| `off`  | Tidak pernah disuntikkan, tidak pernah dapat dieksekusi                                                 |
+| `auto` | Mencetak gol terhadap permintaan yang masuk; disuntikkan hanya jika skor ≥ `AUTO_MIN_SCORE` (default 3) |
 
-`auto` adalah default untuk skill yang diinstal dari marketplace. `enabled=true` dan `mode="off"` secara bersamaan berarti "terdaftar tetapi tidak aktif" — mengalihkan `enabled` melalui kolom lama juga memperbarui `mode` agar alur kode lama tetap konsisten (`src/app/api/skills/[id]/route.ts`).
+`auto` adalah default untuk keterampilan yang dipasang di pasar. `enabled=true` dan `mode="off"` bersama-sama berarti "terdaftar tetapi tidak aktif" — beralih `enabled` melalui kolom lama juga meningkatkan `mode` sehingga jalur kode lama tetap konsisten (`src/app/api/skills/[id]/route.ts`).
 
 ### Status (eksekusi)
 
-Eksekusi skill dilacak dalam tabel `skill_executions` dengan status berikut (`src/lib/skills/types.ts`):
+Eksekusi keterampilan dilacak di tabel `skill_executions` dengan status berikut (`src/lib/skills/types.ts`):
 
 ```ts
 enum SkillStatus {
@@ -82,46 +81,46 @@ enum SkillStatus {
 }
 ```
 
-### Cache Registri
+### Tembolok Registri
 
-`SkillRegistry` adalah singleton dengan cache TTL 60 detik (`registry.ts:14`). `loadFromDatabase()` bersifat idempoten dan menghapus duplikasi panggilan bersamaan melalui `pendingLoad`. Setiap operasi tulis (`register`/`unregister`/`unregisterById`) membatalkan cache. Cari versi melalui `getSkillVersions(name)` dan `resolveVersion(name, constraint)`.
+`SkillRegistry` adalah singleton dengan cache TTL 60 detik (`registry.ts:14`). `loadFromDatabase()` idempoten dan menghapus panggilan bersamaan melalui `pendingLoad`. Setiap penulisan (`register`/`unregister`/`unregisterById`) akan membuat cache tidak valid. Cari versi melalui `getSkillVersions(name)` dan `resolveVersion(name, constraint)`.
 
-### Penyuntikan yang Mempertimbangkan Penyedia
+### Injeksi Sadar Penyedia
 
-`injectSkills()` dalam `src/lib/skills/injection.ts` adalah titik masuk yang mengubah skill terdaftar menjadi definisi alat khusus penyedia:
+`injectSkills()` di `src/lib/skills/injection.ts` adalah titik masuk yang mengubah keterampilan terdaftar menjadi definisi alat khusus penyedia:
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-Nama alat dikodekan sebagai `name@version` agar handler dapat memilih versi yang tepat saat model memanggilnya kembali.
+Nama alat dikodekan sebagai `name@version` sehingga pawang dapat memilih versi yang tepat ketika model memanggilnya kembali.
 
-### Penilaian AUTO
+### AUTO Penilaian
 
-Saat `mode="auto"`, setiap kandidat skill dinilai berdasarkan konteks permintaan (`scoreAutoSkill()` di `injection.ts`):
+Ketika `mode="auto"`, setiap keterampilan kandidat diberi skor berdasarkan konteks permintaan (`scoreAutoSkill()` di `injection.ts`):
 
-| Sinyal                                                       | Poin         |
-| ------------------------------------------------------------ | ------------ |
-| Nama skill muncul persis dalam konteks                       | +6           |
-| Setiap token nama cocok dengan token konteks                 | +2           |
-| Setiap substring tag cocok dengan konteks                    | +3           |
-| Setiap token deskripsi cocok dengan konteks                  | +1           |
-| Alasan latar belakang cocok dengan token nama                | +2 per token |
-| Alasan latar belakang cocok dengan tag                       | +2 per token |
-| Petunjuk penyedia dalam tag cocok dengan penyedia permintaan | +2 / −2      |
+| Sinyal                                                       | Poin          |
+| ------------------------------------------------------------ | ------------- |
+| Nama keterampilan muncul kata demi kata dalam konteks        | +6            |
+| Setiap token nama cocok dengan token konteks                 | +2            |
+| Setiap substring tag cocok dengan konteks                    | +3            |
+| Setiap token deskripsi cocok dengan konteks                  | +1            |
+| Alasan latar belakang cocok dengan token nama                | + 2 per token |
+| Alasan latar belakang cocok dengan tag                       | + 2 per token |
+| Petunjuk penyedia dalam tag cocok dengan penyedia permintaan | +2 / −2       |
 
-Sebanyak `AUTO_MAX_SKILLS = 5` skill teratas dengan `score >= AUTO_MIN_SCORE = 3` akan diinjeksi. Jika nilainya sama, urutan ditentukan berdasarkan `installCount` (menurun), lalu nama sesuai urutan alfabetis (`injection.ts:225-235`).
+Keterampilan `AUTO_MAX_SKILLS = 5` terbaik dengan `score >= AUTO_MIN_SCORE = 3` disuntikkan. Ikatan diputus oleh `installCount` (desc), lalu nama alfabet (`injection.ts:225-235`).
 
-### Intersepsi Pemanggilan Alat
+### Intersepsi Panggilan Alat
 
-`handleToolCallExecution()` di `src/lib/skills/interception.ts` dipanggil oleh handler chat setelah upstream mengembalikan respons yang memanggil alat:
+`handleToolCallExecution()` di `src/lib/skills/interception.ts` dipanggil oleh pengendali obrolan setelah upstream mengembalikan respons pemanggilan alat:
 
 1. `extractToolCalls()` membaca bentuk khusus penyedia (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
-2. Alias alat bawaan (misalnya `omniroute_web_search` → `web_search`) diselesaikan terlebih dahulu. Handler bawaan dijalankan secara inline.
-3. Semua yang lain dirutekan melalui `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
-4. Hasil disisipkan kembali ke dalam respons — item `tool_results`, `function_call_output`, atau blok `tool_result` Anthropic sesuai kebutuhan.
+2. Alias alat bawaan (misalnya `omniroute_web_search` → `web_search`) diselesaikan terlebih dahulu. Pengendali bawaan dijalankan secara inline.
+3. Ada lagi yang dirutekan `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
+4. Hasil disambung kembali ke respons — `tool_results`, item `function_call_output`, atau blok Anthropic `tool_result` yang sesuai.
 
-`customSkillExecutionEnabled` dalam konteks eksekusi dapat diatur ke `false` untuk hanya mengizinkan intersepsi bawaan (digunakan oleh jalur permintaan yang secara eksplisit menonaktifkan handler buatan pengguna).
+`customSkillExecutionEnabled` dalam konteks eksekusi dapat disetel ke `false` untuk hanya mengizinkan intersepsi bawaan (digunakan oleh jalur permintaan yang secara eksplisit menonaktifkan penangan yang ditentukan pengguna).
 
 ---
 
@@ -183,12 +182,6 @@ Gambar yang diizinkan secara default: `alpine:3.20`, `node:22-alpine`, `python:3
 
 ---
 
-## Hybrid Executor (pratinjau)
-
-`src/lib/skills/hybrid.ts` mendefinisikan `HybridExecutor` yang memilih antara eksekusi `direct` (dalam proses) dan `sandbox` untuk setiap pemanggilan, dengan jalur percobaan ulang `autoUpgrade` ketika terjadi kesalahan batas waktu/memori. Implementasi `directExecutor` / `sandboxRunner` yang terhubung masih berupa stub (`executeDirect`, `executeInSandbox` mengembalikan objek placeholder) — perlakukan modul ini sebagai kontrak yang masih dalam pengembangan. Eksekusi sebenarnya masih dilakukan melalui `skillExecutor` + `SandboxRunner`.
-
----
-
 ## Penyimpanan
 
 Skema tersedia dalam dua migrasi:
@@ -238,7 +231,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-String `handlerCode` adalah a** pencarian nama handler** — bukan kode yang dapat dieksekusi. Pelaksana memetakannya melalui `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Penginstalan Marketplace menyimpan teks SKILL.md di bidang ini sebagai dokumentasi dan mengeksekusi rute melalui panggilan alat yang dihasilkan model. Sumber yang disediakan pengguna secara sewenang-wenang tidak akan dievaluasi.
+String `handlerCode` adalah a** pencarian nama handler** — bukan kode yang dapat dieksekusi. Pelaksana memetakannya melalui `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`). Penginstalan Marketplace menyimpan teks `SKILL.md` di bidang ini: ketika model memanggil alat tersebut, OmniRoute mengembalikan teks tersebut sebagai hasil alat, hingga 32.000 karakter dan dengan pemberitahuan ketika teks tersebut terpotong. Sumber yang disediakan pengguna secara sewenang-wenang tidak dievaluasi, dan tidak ada kode dari pasar yang dieksekusi.
 
 ---
 
@@ -257,21 +250,15 @@ Lihat [MCP-SERVER.md](./MCP-SERVER.md) untuk penyiapan transport dan penetapan c
 
 ---
 
-## Integrasi A2A
+## Menambahkan Keterampilan Bawaan Baru
 
-`src/lib/skills/a2a.ts` mengekspor deskriptor skill A2A `memory_aware_routing` dan helper `registerA2ASkill(registry)`. Skill A2A kustom berada di `src/lib/a2a/skills/` dan diteruskan melalui `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`). Lihat [A2A-SERVER.md](./A2A-SERVER.md) untuk siklus hidup tugas selengkapnya.
-
----
-
-## Menambahkan Skill Bawaan Baru
-
-1. **Definisikan handler** di `src/lib/skills/builtins.ts` (atau file sejawat di bawah `src/lib/skills/builtin/`). Tanda tangan: `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **Jalur kode dalam sandbox?** Panggil `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Gunakan `normalizeImage()` terhadap daftar yang diizinkan.
-3. **Jalur sistem berkas?** Selalu teruskan melalui `resolveWorkspacePath(input, context)` sebelum mengakses disk.
-4. **Panggilan jaringan?** Gunakan `safeOutboundFetch` dengan `guard: "public-only"`; sanitasi header melalui `sanitizeHeaders()`.
-5. **Daftarkan** dengan menambahkan entri ke `builtinSkills` (atau memanggil pola `registerBrowserSkill(executor)` saat proses dimulai).
-6. **Hubungkan alias alat bawaan** (opsional) di `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) jika model upstream menghasilkan nama yang berbeda.
-7. **Pengujian** di `src/lib/skills/__tests__/` (Vitest).
+1. **Tentukan pengendalinya** di `src/lib/skills/builtins.ts`. Tanda tangan: `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **Jalur kode dalam kotak pasir?** Hubungi `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Gunakan `normalizeImage()` terhadap daftar yang diizinkan.
+3. **Jalur sistem file?** Selalu melewati `resolveWorkspacePath(input, context)` sebelum menyentuh disk.
+4. **Panggilan jaringan?** Gunakan `safeOutboundFetch` dengan `guard: "public-only"`; membersihkan header melalui `sanitizeHeaders()`.
+5. **Daftar** dengan menambahkan entri ke `builtinSkills`.
+6. **Alias alat bawaan kawat** (opsional) di `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) jika model upstream menggunakan nama yang berbeda.
+7. **Tes** di `src/lib/skills/__tests__/` (Vitest).
 
 ---
 
@@ -297,44 +284,43 @@ Lihat [MCP-SERVER.md](./MCP-SERVER.md) untuk penyiapan transport dan penetapan c
 
 ---
 
-## Siklus Hidup Eksekusi (v3.8.16+)
+## Siklus Hidup Eksekusi (v3.8.16 +)
 
-`SkillExecutor` (`src/lib/skills/executor.ts`) adalah sebuah **singleton** yang mengelola setiap pemanggilan skill. Memahami siklus hidupnya sangat penting untuk men-debug timeout, percobaan ulang, dan status eksekusi.
+`SkillExecutor` (`src/lib/skills/executor.ts`) adalah a** lajang** yang mengelola setiap pemanggilan keterampilan. Memahami siklus hidupnya sangat penting untuk waktu tunggu debug, percobaan ulang, dan status eksekusi.
 
 ### Siklus Hidup 5 Tahap
 
 ```
-   execute() dipanggil
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← masuk antrean, belum dimulai (baris DB dibuat)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ mulai handler
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← handler dipanggil dengan timeout
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (tidak ada jalur lain — dihentikan oleh induk)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   Baris DB diperbarui dengan status, output, durationMs
+   DB row updated with status, output, durationMs
 ```
 
-### Konfigurasi Default
+### Konfigurasi Bawaan
 
-| Pengaturan   | Default          | Dapat dikonfigurasi melalui          |
-| ------------ | ---------------- | ------------------------------------ |
-| `timeout`    | `30000` (30 dtk) | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`              | `skillExecutor.setMaxRetries(count)` |
+| Pengaturan | Bawaan         | Dapat dikonfigurasi melalui    |
+| ---------- | -------------- | ------------------------------ |
+| `timeout`  | `30000` (30an) | `skillExecutor.setTimeout(ms)` |
 
-> **Penting**: Executor ini merupakan singleton — memanggil `setTimeout()` akan memengaruhi semua pemanggilan berikutnya secara global. Timeout per skill saat ini belum didukung; jika Anda memerlukan timeout yang berbeda untuk setiap skill, jalankan proses terpisah atau fork executor tersebut.
+> **Penting** : Pelaksana adalah pemanggilan — tunggal `setTimeout()` mempengaruhi semua pemanggilan berikutnya secara global. Batas waktu per keterampilan saat ini tidak didukung; jika Anda memerlukan waktu tunggu yang berbeda per keterampilan, kirimkan proses terpisah atau potong pelaksananya.
 
 ### Nilai Status
 
@@ -342,45 +328,45 @@ Dari `src/lib/skills/types.ts`:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // Masuk antrean, belum dimulai
-  RUNNING = "running", // Handler dipanggil
-  SUCCESS = "success", // Handler mengembalikan output yang valid
-  ERROR = "error", // Handler melempar pengecualian
-  TIMEOUT = "timeout", // Melampaui timeout executor
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **Catatan**: Status `TIMEOUT` didefinisikan dalam enum, tetapi **sebenarnya tidak ditulis ke DB** oleh implementasi executor saat ini — timeout ditampilkan sebagai `ERROR` dengan pesan `"Skill execution timed out"`. Enum status tersebut disediakan untuk penggunaan pada masa mendatang.
+> **Catatan** : Status `TIMEOUT` didefinisikan dalam enum tetapi** tidak sebenarnya ditulis ke DB** oleh implementasi pelaksana saat ini, batas waktu — muncul sebagai `ERROR` dengan pesan `"Skill execution timed out"`. Status enum dicadangkan untuk penggunaan di masa mendatang.
 
 ### Memeriksa Eksekusi
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// Dapatkan eksekusi tertentu berdasarkan ID
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
-  console.log(`${exec.skillName}: ${exec.status} dalam ${exec.durationMs}ms`);
+  console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// Cantumkan eksekusi terbaru untuk sebuah kunci API
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// Hitung jumlah total eksekusi
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### Perilaku Percobaan Ulang
+### Coba lagi Perilaku
 
-Pengaturan `maxRetries` disimpan, tetapi **saat ini tidak digunakan** oleh metode `execute()` milik executor — metode tersebut hanya melakukan satu kali percobaan. Nilai `maxRetries` diekspos untuk implementasi pada masa mendatang dan untuk hook yang perlu membacanya.
+Pelaksana tidak mencoba lagi. Metode `execute()` -nya melakukan satu upaya. `maxRetries` masih merupakan bidang konfigurasi keterampilan (`SkillConfigSchema` di `src/lib/skills/schemas.ts`, default `3`), tetapi pelaksana tidak membacanya.
 
-Untuk saat ini, percobaan ulang harus diimplementasikan di dalam handler skill itu sendiri. Skill bawaan didaftarkan ke executor (misalnya `registerBuiltinSkills(executor)` / `registerBrowserSkill(executor)` di `src/lib/skills/builtin/`); handler apa pun yang Anda daftarkan dapat membungkus loop percobaan ulangnya sendiri:
+Untuk saat ini, percobaan ulang harus diterapkan di dalam pengendali keterampilan itu sendiri. Keterampilan bawaan didaftarkan terhadap pelaksana (misalnya `registerBuiltinSkills(executor)`); penangan mana pun yang Anda daftarkan dapat membungkus loop percobaan ulangnya sendiri:
 
 ```ts
-// di dalam handler skill
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -436,38 +422,23 @@ dokumen ini; tidak ada ambang batas bilangan pecahan bergaya `0.6` dan tidak ada
 
 ---
 
-## Katalog Skill Bawaan
+## Katalog Keterampilan Bawaan
 
-OmniRoute dilengkapi dengan sekumpulan skill bawaan yang telah dikurasi di `src/lib/skills/builtin/`. Skill yang paling umum:
-
-### Skill Otomatisasi Browser
-
-Skill browser (`src/lib/skills/builtin/browser.ts`) menyediakan otomatisasi browser headless melalui Playwright/Puppeteer. **Skill ini telah diimplementasikan, tetapi tidak disertakan dalam katalog skill default** — untuk menggunakannya, instal plugin ekstensi browser secara terpisah.
-
-```ts
-// Aktifkan di konfigurasi Anda
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // Selalu mewajibkan pemanggilan eksplisit
-  allowedSkills: ["browser"],
-  timeout: 60000, // 60 detik untuk pemuatan halaman
-  maxRetries: 1,
-};
-```
+OmniRoute dikirimkan dengan serangkaian keterampilan bawaan (`src/lib/skills/builtins.ts`). Yang paling umum:
 
 ### Kategori Bawaan Lainnya
 
-| Kategori      | Skill                                       | Mode   |
-| ------------- | ------------------------------------------- | ------ |
-| I/O File      | `file_read`, `file_write`                   | AUTO   |
-| HTTP          | `http_request`                              | AUTO   |
-| Pencarian     | `web_search`                                | AUTO   |
-| Eksekusi Kode | `eval_code` (JavaScript/Python terisolasi)  | HYBRID |
-| Sistem        | `execute_command` (eksekusi CLI terisolasi) | MANUAL |
+| Kategori       | Keterampilan                                       | Mode   |
+| -------------- | -------------------------------------------------- | ------ |
+| File I/O       | `file_read`, `file_write`                          | AUTO   |
+| HTTP           | `http_request`                                     | AUTO   |
+| Mencari        | `web_search`                                       | AUTO   |
+| Kode Eksekutif | `eval_code` (kotak pasir JavaScript/Python)        | HYBRID |
+| Sistem         | `execute_command` (eksekusi CLI dalam kotak pasir) | MANUAL |
 
-### Menambahkan Skill Kustom
+### Menambahkan Keterampilan Khusus
 
-Lihat [SDK Plugin & Integrasi Skill](./PLUGIN_SDK.md) untuk mengetahui cara menambahkan skill kustom melalui sistem plugin.
+Lihat [Plugin SDK & Integrasi Keterampilan](./PLUGIN_SDK.md) untuk mengetahui cara menambahkan keterampilan khusus melalui sistem plugin.
 
 ---
 

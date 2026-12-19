@@ -10,7 +10,7 @@ foilsíonn OmniRoute npm + Docker artifacts. Soláthraíonn na geataí seo buná
 | ----------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------ | ------------------------------------------------------ |
 | foinse SLSA (npm)       | `npm --provenance` (OIDC)                                                             | `npm-publish.yml`                              | ach amháin má theipeann ar fhoilsiú  | suaitheantas npmjs / `npm audit signatures`            |
 | SBOM npm                | `@cyclonedx/cyclonedx-npm`                                                            | `npm-publish.yml`                              | ach amháin má theipeann ar ghiniúint | Sócmhainn a scaoileadh + déantán                       |
-| íomhá SBOM              | `anchore/sbom-action` (syft)                                                          | `docker-publish.yml` (cumasc)                  | comhairleach                         | déantán CycloneDX                                      |
+| íomhá SBOM              | `anchore/sbom-action` (syft)                                                          | `docker-publish.yml` (cumasc)                  | comhairleach                         | Déantán rith sreabhadh oibre CycloneDX                 |
 | deimhniú íomhá SBOM     | BuildKit trí `docker/build-push-action` (`sbom: generator=…`, scanóir syft pinnáilte) | `docker-publish.yml` (tóg, na 4 leagan ar fad) | ach amháin má theipeann ar thógáil   | SPDX SBOM ceangailte leis an innéacs íomhánna sa chlár |
 | Fianú íomhá tionscnaimh | BuildKit trí `docker/build-push-action` (`provenance: mode=max`)                      | `docker-publish.yml` (tóg, na 4 leagan ar fad) | ach amháin má theipeann ar thógáil   | SLSA foinse ceangailte leis an innéacs íomhá sa chlár  |
 | trivy CVE (SARIF)       | `aquasecurity/trivy-action`                                                           | `docker-publish.yml` (cumasc)                  | comhairleach                         | SARIF (HIGH+CRITICAL) → cluaisín slándála              |
@@ -24,7 +24,7 @@ Déanann `audit:deps` agus `check:vuln-ratchet` an dá chomhairle a chumhdaítea
 
 ## Fianuithe íomhá á bhfíorú
 
-Clúdaíonn an SPDX SBOM deimhnithe céim na híomhá deiridh, arb é an réamhshocraithe BuildKit. Úsáideann an post `merge` fós `anchore/sbom-action` chun CycloneDX SBOM comhlántach a fhoilsiú mar dhéantán sreafa oibre le haghaidh leaganacha seachas `main`.
+Clúdaíonn an SPDX SBOM deimhnithe céim na híomhá deiridh, arb é an réamhshocraithe BuildKit. Úsáideann an post `merge` fós `anchore/sbom-action` chun CycloneDX SBOM comhlántach a fhoilsiú mar dhéantán sreafa oibre le haghaidh leaganacha seachas `main`. Níl sé ceangailte leis an GitHub Release: níl ach `contents: read` ag an bpost, mar sin tá uaslódáil scaoileadh an ghnímh múchta.
 
 Cuir leagan foilsithe in ionad `<version>` a chuimsíonn fianuithe agus rith na horduithe seo.
 

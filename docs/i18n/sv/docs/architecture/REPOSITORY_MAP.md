@@ -487,12 +487,11 @@ Gateinventering och policyer: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `ci/toolchain.json`                      | CI verktygskedja versioner                                                                                           |
 | `quality/quality-baseline.json`          | Multimetrisk spärrbaslinje (täckning, varningar, duplicering, …)                                                     |
 | `quality/*-baseline.json`                | Frysta baslinjer för individuella grindar (komplexitet, duplicering, filstorlek, typkontrollskivor, testupptäckt, …) |
-| `quality/*-allowlist.json`               | Gategodkännandelistor (beroenden, licenser, AI attribution, tester för glömda syskon, …)                             |
-| `quality/eslint-suppressions.json`       | Frysta ESLint -undertryckningar tillämpas av `npm run lint`                                                          |
+| `quality/*-allowlist.json`               | Gate-tillståndslistor (beroenden, licenser, AI attribution, tester för glömda syskon, …)                             |
+| `quality/eslint-suppressions.json`       | Frysta ESLint -dämpningar tillämpas av `npm run lint`                                                                |
 | `quality/gate-manifest.json`             | Gatemanifest kontrollerat av `scripts/quality/gate-manifest.mjs`                                                     |
 | `quality/vitest-exclusions.json`         | Karantäninventering för `vitest.quarantine.config.ts`                                                                |
-| `quality/skill-templates/`               | Kanoniska SKILL.md mallar kontrolleras av `scripts/quality/check-skill-contract.mjs`                                 |
-| `quality/release-acceptance.schema.json` | Bevisschema för release-acceptans — se [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                  |
+| `quality/release-acceptance.schema.json` | Release-acceptans bevisschema — se [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                      |
 | `release/`                               | Ändringsloggavstämningar och wreq-js inbyggda manifest, licensinventering och meddelanden                            |
 
 ## `changelog.d/` — ändringsloggfragment

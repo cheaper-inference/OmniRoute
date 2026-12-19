@@ -123,9 +123,9 @@ aider, continue.dev, copilot, avante, codecompanion
 
 Για ρελέ Anthropic τρίτων που δέχονται μόνο κίνηση "πραγματικού κώδικα Claude ":
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` από προεπιλογή
 - Η εναλλαγή "Enable redact-thinking beta" ανά σύνδεση προσθέτει `redact-thinking-2026-02-12` όταν ένα CC Compatible upstream απαιτεί ειδικά ροές σκέψης με επεξεργασία
 - Η εναλλαγή ανά σύνδεση "Ενεργοποίηση εμφάνισης συνοπτικής σκέψης" αποθηκεύει `providerSpecificData.requestDefaults.summarizeThinking` και προσθέτει `display: "summarized"` στο CC Συμβατά αιτήματα σκέψης που δεν έχουν ήδη ορίσει λειτουργία εμφάνισης
@@ -269,14 +269,16 @@ interface CliFingerprint {
 
 | Μεταβλητός          | Αθέτηση                                       |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(αποκαθορισμένο, βλέπε σημείωση παρακάτω)_   |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Καταναλώνεται από `open-sse/executors/base.ts::buildHeaders()` μέσω δυναμικής αναζήτησης.** Ενισχύστε τα όταν οι πάροχοι κυκλοφορούν νέες εκδόσεις CLI** — μπαγιάτικες συμβολοσειρές UA αρχίζουν να απορρίπτονται ως απαρχαιωμένοι πελάτες.
+
+Kiro δημιουργεί την ταυτότητά του σε `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, το machineId ένα κατακερματισμό του αναγνωριστικού λογαριασμού) και εφαρμόζει `KIRO_USER_AGENT` στο `open-sse/executors/kiro.ts` μόνο όταν ονομάζει μια έκδοση Kiro IDE νεότερη από την καρφίτσα. Για να ακολουθήσετε μια έκδοση Kiro -δάπεδο, ρυθμίστε `KIRO_IDE_VERSION`.
 
 ## Διακόπτες λειτουργίας συμβατότητας CLI (`.env.example` ενότητα 13)
 

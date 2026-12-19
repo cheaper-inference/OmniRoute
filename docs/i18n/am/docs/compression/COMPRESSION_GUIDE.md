@@ -369,13 +369,19 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 
 OpenRouter እንደ መሸጎጫ አቅራቢ የሚቆጠረው ለ `anthropic/*` ሞዴሎች ብቻ ነው Claude ኮድ ጥያቄዎች `cache_control` መግቻ ነጥቦቻቸውን (ቢበዛ 4) ይጠብቃሉ እና ጠባቂው ቅድመ ቅጥያውን ይጠብቃል፣ ሁሉም ሌሎች OpenRouter ቤተሰብ (`openai/`፣ `google/`፣ `qwen/`፣ …) ተራቁተው እና ሳይጠበቁ ይቆያሉ።
 
+#### ቅድመ ቅጥያ መረጋጋት (የሚሽከረከሩ ክፍተቶች)
+
+አቅራቢው የተሸጎጠ ቅድመ ቅጥያ በይዘት ይመሳሰላል፣ መግቻ ነጥቡ በተቀመጠበት — ሳይሆን መግቻ ነጥቡ የትኛው ቅድመ ቅጥያ እንደተሸጎጠ ይወስናል።** ፈጽሞ** . አንድ ደንበኛ በየማዞሪያው መቋረጫ ነጥቡን ሲያንቀሳቅስ (Claude ኮድ ከሁለተኛ ወደ መጨረሻው መልእክት ይጠቁማል) ምልክት በተደረገበት ብሎክ ላይ የተለየ ባህሪ ያለው ለውጥ ጠቋሚው እየገፋ ሲሄድ ቀደምት መልእክቶቹ የሚለወጡ አካልን ይፈጥራል። አቅራቢው የሚዛመደው እስከ መጨረሻው መግቻ ነጥብ ድረስ ብቻ ነው አሁንም — ጋር የሚዛመደው ብዙውን ጊዜ ስርዓቱ — ይጠይቃል እና ከዚያ በኋላ ሁሉንም ነገር እንደገና ያስከፍላል።
+
+መጨናነቅ ስለዚህ መቆየት አለበት ሀ** የይዘቱ ንጹህ ተግባር** `cache_control` ባልተዳሰሰው በኩል የሚወሰድ ሜታዳታ ነው፣ ብሎክን ለመዝለል በፍፁም አይደለም። ያ ደንብ የመልእክት ሞተሮችን ያገናኛል; `session-dedup` (ይህ ክፍለ ጊዜ አስቀድሞ የተላከ ይዘት)፣ `read-lifecycle` (ከቆይታ በኋላ read/write ያንኑ መንገድ ከነካ በኋላ) እና ተራማጅ እርጅና (የመዞር ርቀት) የመልእክቱ ተግባራት ብቻ አይደሉም፣ ለዚህም ነው እነዚያ መታወቂያዎች ከመወሰኛ ማስታወሻ ደብተር (`open-sse/services/compression/resultMemo.ts:59`) ውጭ የሆኑት። `open-sse/services/compression/engines/rtk/index.ts` ምልክት የተደረገበትን `tool_result` በዚህ ምክንያት ልክ እንደሌላ ምልክት ጨምቆ (regression: `tests/unit/compression/rtk-cache-control-preserve.test.ts`)፣ እና የቀጥታ ዞን (`liveZone.ts`) የቀዘቀዘ፣ ባይት-መረጋጋት ቅድመ ቅጥያ እንደገና በመጠቀም እና የአሁኑን የጥያቄ አመልካቾችን ብቻ በመደራረብ አንድ ደረጃ ላይ ያስፈጽማል።
+
 ### ፕሮግረሲቭ እርጅና
 
 ረጅም ንግግሮች ብዙ የመልእክት ማዞሪያዎችን ይሰበስባሉ፣ ነገር ግን የቆዩ ተራዎች ብዙም ተዛማጅ ይሆናሉ። የ `progressiveAging.ts` ሞጁል** መልእክቶችን በተራ ርቀት ዝቅ ያደርጋል** (ከንግግሩ መጨረሻ የሚለካው ርቀት)። በተላኩ ነባሪዎች (`verbatim: 2, light: 2, moderate: 3`):
 
 - **የመጨረሻዎቹ 2 መዞሪያዎች (ርቀት ≤ 2)** በቃላት ተጠብቆ ቆይቷል
 - **ርቀት 3** ዋሻማን መጭመቅ (መሙያ መወገድ)
-- **ርቀት 4 +** : ረዳት መልእክቶች ተጠቃለዋል; የተጠቃሚ መልእክቶች ወደ መጀመሪያው መስመር ተቀንሰዋል፣ በ120 ቁምፊዎች ተሸፍነዋል። ሌሎች ሚናዎች አልተነኩም. የስርዓት መጠየቂያዎች፣ ቀድሞ ያረጁ መልእክቶች እና የቅርብ ጊዜ የተጠቃሚዎች መልእክት ርቀቱ ምንም ይሁን ምን ሁልጊዜ በቃል ይቀመጣሉ። ምንም ነገር በትክክል አልተጣለም፣ እና የ `light` ባንድ በተላኩ ነባሪዎች (`light` `verbatim` ጋር እኩል ነው) የማይደረስ ነው።
+- **ርቀት 4 +** : ረዳት መልእክቶች ተጠቃለዋል; የተጠቃሚ መልእክቶች ወደ መጀመሪያው መስመር ተቀንሰዋል፣ በ120 ቁምፊዎች ተሸፍነዋል። ሌሎች ሚናዎች አልተነኩም. የስርዓት መጠየቂያዎች፣ ቀድሞ ያረጁ መልእክቶች እና የቅርብ ጊዜ የተጠቃሚ መልእክት ርቀቱ ምንም ይሁን ምን ሁል ጊዜ በቃል ይቀመጣሉ። ምንም ነገር በትክክል አልተጣለም፣ እና የ `light` ባንድ በተላኩ ነባሪዎች (`light` `verbatim` ጋር እኩል ነው) የማይደረስ ነው።
 
 #### የኮድ ምሳሌ
 
@@ -488,7 +494,7 @@ On a body with a non-empty `messages` array, the idempotency check runs before t
 
 Back-compat `outputStyles` ባዶ ሳለ፣ የድሮው `cavemanOutputMode.enabled` ካርታ ወደ `terse-prose` በ `cavemanOutputMode.intensity` ያዘጋጃል። ከዚያም እገዳው በ `[OmniRoute Output Styles]` ማርከር ይጀምራል፣ የትሩፋት `applyCavemanOutputMode()` ኢንጀክተር `[OmniRoute Caveman Output Mode]` በፃፈበት። ከጠቋሚው በታች፣ ጽሑፉ በ en፣ pt-BR፣ es፣ de, fr, it, ru, id እና vi ውስጥ ካለው የርስት መርፌ ጋር ይዛመዳል፤ በጃ እና zh ከድንበር አንቀፅ በፊት አንድ ተጨማሪ ቦታ ይይዛል። `terse-prose` ወደ pt-BR, es, de, fr, it, ru, zh, ja, id እና vi ይተረጎማል, ስለዚህ የተፈታ ቋንቋ `hu` የሆነ ጥያቄ የቅርስ ኢንጀክተሩ የሃንጋሪውን የተጠቀመበት የእንግሊዝኛ ጽሑፍ ያገኛል።
 
-የውጤት አይነት የቋንቋ ምርጫ (`resolveOutputStyleLanguage()` in `outputStyles/apply.ts`): `languageConfig.enabled` ሲበራ፣ `autoDetect` በጥያቄው `messages` ድርድር ውስጥ የቅርብ ጊዜውን የተጠቃሚ መልእክት ናሙና ያሳያል (የሕብረቁምፊ ይዘት ወይም የይዘቱ ክፍሎቹ `text` ) እና በላዩ ላይ የ Caveman ሞተር መፈለጊያ (`detectCompressionLanguage()`) ያስኬዳል። ፈላጊው ከሃን ቁምፊዎች ጋር ለጽሑፍ `zh` ይመልሳል እና ምንም ካና የለም; ያለበለዚያ የትኛውንም `it`፣ `pt-BR`፣ `es`፣ `de`፣ `fr`፣ `ru`፣ `ja`፣ `hu` እና `id` በጣም ፍንጭ ያለው ይመልሳል ፣ እና `en` ምንም ተዛማጅ — ጽሑፍ ካልመድበው እንግሊዘኛ ያገኛል ፣ በጭራሽ `defaultLanguage`፣ እና `vi` በጭራሽ አይታወቅም ምንም እንኳን የስታይል መርከብ `vi` ጽሑፍ። ምላሾች API አካል ተራውን በ `input` ይጠብቃል፣ ይህም ለናሙና አልተወሰደም፣ ስለዚህ `defaultLanguage` ያገኛል፣ ከዚያም እንግሊዝኛ። በ `messages` ውስጥ ምንም የተጠቃሚ መልእክት ጽሑፍ ከሌለው ወይም `autoDetect` ጠፍቶ ከሆነ `defaultLanguage` ይተገበራል ፣ ከዚያ እንግሊዝኛ። `languageConfig.enabled` ጠፍቶ፣ ቋንቋው እንግሊዘኛ — ነው የማመቂያ ጥምር ለጥያቄው እስካልተተገበረ ድረስ (ለጥያቄው ማዘዋወር ጥምር የተመደበ ጥምር፣ ወይም ነባሪው መጭመቂያ ኮምቦ chatCore አብሮ በተሰራው ለተደራራቢ ቧንቧው ተመልሶ ይወድቃል)፡ ጥምር መተግበር ለጥያቄው `languageConfig.enabled` ያበራና `defaultLanguage` ከጥምርው የዋጋ ጥቅል ያዘጋጃል (በሌላ መልኩ አንዱ የተቀመጠ የቋንቋ ጥቅል ከሆነ) የ combo የመጀመሪያ ጥቅል፣ ወደ `en` ነባሪ የሆነ፣ የተቀመጠ `autoDetect` (በነባሪ) አሁንም ተፈጻሚ ይሆናል። የ Caveman ግቤት ሞተር የደንብ-ጥቅል ቋንቋውን በተለየ መልኩ — በጽሑፍ ክፍል ይመርጣል እና በራስ-አግኝቶ ጠፍቷል፣ `enabledPacks` ላይ ይዘጋል።
+የውጤት አይነት የቋንቋ ምርጫ (`resolveOutputStyleLanguage()` in `outputStyles/apply.ts`): `languageConfig.enabled` ሲበራ፣ `autoDetect` በጥያቄው `messages` ድርድር ውስጥ የቅርብ ጊዜውን የተጠቃሚ መልእክት ናሙና ያሳያል (የሕብረቁምፊ ይዘት ወይም የይዘቱ ክፍሎቹ `text` ) እና በላዩ ላይ የ Caveman ሞተር መፈለጊያ (`detectCompressionLanguage()`) ያስኬዳል። ፈላጊው ከሃን ቁምፊዎች ጋር ለጽሑፍ `zh` ይመልሳል እና ምንም ካና የለም; ያለበለዚያ የትኛውንም `it`፣ `pt-BR`፣ `es`፣ `de`፣ `fr`፣ `ru`፣ `ja`፣ `hu` እና `id` በጣም ፍንጭ ያለው ይመልሳል ፣ እና `en` ምንም ተዛማጅ — ጽሑፍ ካልመድበው እንግሊዘኛ ያገኛል ፣ በጭራሽ `defaultLanguage`፣ እና `vi` በጭራሽ አይታወቅም ምንም እንኳን የስታይል መርከብ `vi` ጽሑፍ። ምላሾች API አካል ተራውን በ `input` ይጠብቃል፣ ይህም ለናሙና አልተወሰደም፣ ስለዚህ `defaultLanguage` ያገኛል፣ ከዚያም እንግሊዝኛ። በ `messages` ውስጥ ምንም የተጠቃሚ መልእክት ጽሑፍ ከሌለው ወይም `autoDetect` ጠፍቶ ከሆነ `defaultLanguage` ይተገበራል ፣ ከዚያ እንግሊዝኛ። `languageConfig.enabled` ጠፍቶ፣ ቋንቋው እንግሊዘኛ — ነው የማመቂያ ጥምር ለጥያቄው እስካልተተገበረ ድረስ (ለጥያቄው ማዘዋወር ጥምር የተመደበ ጥምር፣ ወይም ነባሪው መጭመቂያ ኮምቦ chatCore አብሮ በተሰራው ለተደራራቢ ቧንቧው ተመልሶ ይወድቃል)፡ ጥምር መተግበር ለጥያቄው `languageConfig.enabled` ያበራና `defaultLanguage` ከጥምርው የዋጋ ጥቅል ያዘጋጃል (በሌላ መልኩ አንዱ የተቀመጠ የቋንቋ ጥቅል ከሆነ) የ combo የመጀመሪያ ጥቅል፣ ወደ `en` ነባሪ የሆነ፣ የተቀመጠ `autoDetect` (በነባሪ) አሁንም ተፈጻሚ ይሆናል። የ Caveman ግቤት ሞተር የደንብ-ጥቅል ቋንቋውን በተለየ መልኩ — በእያንዳንዱ የጽሑፍ ክፍል ይመርጣል እና በራስ-አግኝቶ በ `enabledPacks` ላይ ይከፈታል።
 
 × ቋንቋ ማትሪክስ በ `tests/unit/compression/output-styles-i18n-matrix.test.ts` ተሰክቷል፡ እያንዳንዱ ካታሎግ ዘይቤ በፈተናው `BASELINE_LANGUAGES` ውስጥ መግባት ያስፈልገዋል። የአካባቢ-ጋቴድ ያልሆነ ዘይቤ pt-BR ትርጉም መላክ አለበት (አካባቢያዊ-gated `terse-cjk` ከዚህ ህግ ነፃ ነው) በ `KNOWN_ENGLISH_ONLY` ውስጥ ካልተዘረዘረ በስተቀር፣ ምንም አይነት ትርጉም የሌላቸው ቅጦች ብቻ ሊይዝ ይችላል — ምንም አይነት ትርጉም ያለው የተዘረዘረ ዘይቤ ፈተናውን ወድቋል። እና አንድ ስታይል `BASELINE_LANGUAGES` መግቢያው የዘረዘረውን ቋንቋ ሲያጣ ፈተናውን ይወድቃል። ቅጥ ለመጨመር [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style) ን ይመልከቱ።
 

@@ -4,22 +4,21 @@
 
 ---
 
-## Gambaran Keseluruhan
+## Gambaran keseluruhan
 
-Semua laluan API pengurusan OmniRoute dikelaskan dalam salah satu daripada tiga
-peringkat perlindungan. Pengelasan ini bersifat statik, ditakrifkan dalam
-`src/server/authz/routeGuard.ts`, dan dinilai sebelum mana-mana cabang pengesahan
-lain dijalankan.
+Semua laluan API pengurusan OmniRoute dikelaskan kepada satu daripada tiga peringkat perlindungan. Pengelasan adalah statik, ditakrifkan dalam `src/server/authz/routeGuard.ts`, dan dinilai sebelum mana-mana cawangan auth lain dijalankan.
+
+Dalam edisi Kedai Microsoft, dasar pengurusan menggunakan `LOCAL_ONLY` dahulu, kemudian mengembalikan `403 STORE_EDITION_DISABLED` untuk laluan terhad. Ia menyekat setiap kaedah pada pengendali perkhidmatan terbenam di bawah `/api/services`, termasuk status dan bacaan model, dan pada carian kemas kini CLIProxyAPI di bawah `/api/version-manager/check-update`. Ia juga menyekat mutasi di bawah `/api/local` (pelancar perkhidmatan tempatan), `/api/vnc-session`, `/api/system/version` (kemas kini papan pemuka) dan `/api/plugins/marketplace/install`, bersama-sama MITM terhad, pemeriksaan trafik, binari terowong dan operasi pengurus versi. Saluran paip kebenaran menjawab prapenerbangan CORS secara langsung. Kemahiran terbina dalam `eval_code` dan `execute_command` menguatkuasakan sekatan edisi sebelum menggunakan pelari kotak pasir.
 
 ## peringkat
 
 ### Tahap 1 — LOCAL_ONLY
 
-**Dikuatkuasakan oleh:** cek hos gelung balik `isLocalOnlyPath(path)` →** Pintasan:** Tiada secara lalai. Ukiran sempit untuk laluan dalam `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` apabila permintaan membawa kunci API yang sah dengan skop `manage` (lihat [Ukiran keluar skop Urus](#manage-scope-carve-out) ).
+**Dikuatkuasakan oleh:** semak hos gelung balik `isLocalOnlyPath(path)` →** Pintasan:** Tiada secara lalai. Ukiran sempit untuk laluan dalam `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` apabila permintaan membawa kunci API yang sah dengan skop `manage` (lihat [Ukiran keluar skop Urus](#manage-scope-carve-out) ).
 
 Laluan ini menghasilkan proses anak atau melaksanakan kod masa jalan. Mendedahkan mereka kepada trafik bukan gelung balik akan membolehkan penyerang yang memperoleh JWT yang sah (cth, melalui terowong Cloudflared/Ngrok ) mencetuskan proses pemijahan — kelas CVE yang diketahui ( [GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj) ).
 
-**Apa itu GHSA-fhh6-4qxv-rpqj (kelas serangan):** pelayan management/agent mendedahkan titik akhir yang melancarkan subproses (`npm install`, `node`, pelayar, proksi, `git`, `tar`, …). Jika titik akhir itu boleh dicapai dari — luar hos kerana pengendali meletakkan OmniRoute di belakang terowong nginx/Cloudflare/Tailscale dan JWT bocor, atau pengesahan tersalah konfigurasi — penyerang menukar "panggil API" kepada "jalankan arahan pada hos" (pelaksanaan kod jauh). OmniRoute menutup ini dengan menguatkuasakan a** hos loopback semak tanpa syarat, sebelum sebarang semakan pengesahan** , pada setiap laluan yang mampu bertelur: token yang bocor di atas terowong masih tidak dapat mencapai bibit.
+**Apakah GHSA-fhh6-4qxv-rpqj (kelas serangan):** pelayan management/agent mendedahkan titik akhir yang melancarkan subproses (`npm install`, `node`, pelayar, proksi, `git`, `tar`, …). Jika titik akhir itu boleh dicapai dari — luar hos kerana pengendali meletakkan OmniRoute di belakang terowong nginx/Cloudflare/Tailscale dan JWT bocor, atau pengesahan tersalah konfigurasi — penyerang menukar "panggil API" kepada "jalankan arahan pada hos" (pelaksanaan kod jauh). OmniRoute menutup ini dengan menguatkuasakan a** hos loopback semak tanpa syarat, sebelum sebarang semakan pengesahan** , pada setiap laluan yang mampu bertelur: token yang bocor di atas terowong masih tidak dapat mencapai bibit.
 
 **Set LOCAL_ONLY penuh.** Sumber berwibawa ialah `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` dalam `src/server/authz/routeGuard.ts`; jadual di bawah mencerminkan keadaan semasa. Gerbang `check-route-guard-membership` menyenaraikan setiap `route.ts` di bawah awalan berkebolehan bertelur dan gagal CI jika ada yang tidak dikelaskan tempatan sahaja.
 
@@ -74,17 +73,18 @@ Awalan boleh pintas lalai ialah `/api/mcp/` dan `/api/resilience/connections`. Y
 
 Beberapa laluan LOCAL_ONLY dikecualikan untuk `GET`/`HEAD`/`OPTIONS` sahaja, mengikut laluan tepat (`LOCAL_ONLY_API_GET_EXEMPTIONS`): bacaan tidak melakukan spawn, kaedah tulis lakukan. `GET /api/skills/executions` ialah salah satu daripadanya — ia menyenaraikan baris pelaksanaan yang disimpan (dua bacaan SQLite ) jadi Latihan > Kemahiran dimuatkan pada papan pemuka jauh, manakala `POST /api/skills/executions`, yang menjalankan kemahiran dan mencapai benih bekas kotak pasir, kekal gelung balik sahaja. Bacaan terkecuali jatuh ke peringkat MANAGEMENT.
 
-**#7895 — `mcp:connect` skop sempit:** `/api/mcp/` ukiran ALSO menerima kunci Pembawa yang memegang skop `mcp:connect` sempit (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), diperiksa melalui `hasMcpConnectOrManageScope()` dalam `src/server/authz/policies/management.ts`. Ini adalah skop kepada `/api/mcp/` ONLY — `mcp:connect` tidak memberikan apa-apa pada mana-mana laluan pengurusan lain (termasuk setiap awalan pintasan LOCAL_ONLY lain, sekiranya satu ditambahkan), dan ia sengaja dikecualikan daripada `MANAGEMENT_API_KEY_SCOPES`. Kunci pemegang `manage`/`admin` masih melepasi ukiran sama seperti sebelumnya; `mcp:connect` ialah alternatif keistimewaan yang lebih rendah untuk pemanggil jauh MCP sahaja yang tidak sepatutnya memerlukan akses pengurusan yang luas.
+**#7895 — `mcp:connect` skop sempit:** `/api/mcp/` ukiran ALSO menerima kunci Pembawa yang memegang skop `mcp:connect` sempit (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), diperiksa melalui `hasMcpConnectOrManageScope()` dalam `src/server/authz/policies/management.ts`. Ini diskop kepada laluan pengangkutan MCP ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` dalam polisi) — setiap laluan `/api/mcp/*` lain, termasuk `/api/mcp/restart`, memerlukan `manage`/`admin`. `mcp:connect` tidak memberikan apa-apa pada mana-mana laluan pengurusan lain (termasuk setiap awalan pintasan LOCAL_ONLY yang lain, sekiranya satu ditambahkan), dan ia sengaja dikecualikan daripada `MANAGEMENT_API_KEY_SCOPES`. Kunci pemegang `manage`/`admin` masih melepasi ukiran sama seperti sebelumnya; `mcp:connect` ialah alternatif keistimewaan yang lebih rendah untuk pemanggil jauh MCP sahaja yang tidak sepatutnya memerlukan akses pengurusan yang luas.
 
-| Permintaan                                         | Laluan                     | Hasilnya                      |
-| -------------------------------------------------- | -------------------------- | ----------------------------- |
-| Bukan gelung balik, tiada Pembawa                  | `/api/mcp/*`               | 403 LOCAL_ONLY                |
-| Non-loopback, Pembawa dengan skop `manage`         | `/api/mcp/*`               | benarkan                      |
-| Non-loopback, Pembawa dengan skop `mcp:connect`    | `/api/mcp/*`               | benarkan                      |
-| Non-loopback, Pembawa tanpa `manage`/`mcp:connect` | `/api/mcp/*`               | 403 LOCAL_ONLY                |
-| Non-loopback, Pembawa dengan skop `mcp:connect`    | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY                |
-| Non-loopback, Pembawa dengan skop `manage`         | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY                |
-| Loopback, any/no Bearer                            | mana- LOCAL_ONLY           | Benarkan (laluan pintu masuk) |
+| Permintaan                                         | Laluan                               | Hasilnya                      |
+| -------------------------------------------------- | ------------------------------------ | ----------------------------- |
+| Bukan gelung balik, tiada Pembawa                  | `/api/mcp/*`                         | 403 LOCAL_ONLY                |
+| Bukan gelung, Pembawa dengan skop `manage`         | `/api/mcp/*`                         | benarkan                      |
+| Bukan gelung, Pembawa dengan skop `mcp:connect`    | `/api/mcp/{stream,sse,status,tools}` | benarkan                      |
+| Bukan gelung, Pembawa dengan skop `mcp:connect`    | `/api/mcp/*` lain (cth `restart`)    | 403 LOCAL_ONLY                |
+| Non-loopback, Pembawa tanpa `manage`/`mcp:connect` | `/api/mcp/*`                         | 403 LOCAL_ONLY                |
+| Bukan gelung, Pembawa dengan skop `mcp:connect`    | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY                |
+| Bukan gelung, Pembawa dengan skop `manage`         | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY                |
+| Loopback, any/no Bearer                            | mana- LOCAL_ONLY                     | Benarkan (laluan pintu masuk) |
 
 #### Bimbingan & pengauditan operator
 
@@ -103,12 +103,14 @@ Jika anda menjalankan OmniRoute di belakang proksi atau terowong terbalik (nginx
 
 Sesetengah laluan mesti kekal boleh dicapai dari papan pemuka jauh tetapi menjalankan siasatan sisi hos (`which <binary>`, `<binary> --version`, `tailscale status --json`) untuk pemanggil tempatan. Mereka bukan LOCAL_ONLY untuk `GET`; sebaliknya pengendali membaca keputusan rakan sebaya yang dipercayai dengan `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) dan hanya menjalankan siasatan untuk pemanggil `loopback` / `lan`. Pemanggil `remote` mendapat bentuk respons yang sama yang dibina daripada sumber tidak bertelur (keadaan berterusan, tetapan, semakan fs), `probed: false` yang dibenderakan.
 
-| Laluan                                                                     | Siasatan dilangkau untuk pemanggil jauh                             |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `POST /api/providers/{id}/test`, `/api/providers/test-batch`               | CLI runtime probe (`allowLocalRuntimeProbe`) dan CLI-fallback spawn |
-| `GET /api/headroom/status`                                                 | `which headroom` dan kuar `--version` python                        |
-| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check`           | `which tailscale`, `tailscale status/funnel --json`, `which brew`   |
-| `GET /api/tunnels/cloudflared` (DAPATKAN pengecualian daripada LOCAL_ONLY) | `which cloudflared` PATH carian                                     |
+| Laluan                                                                     | Siasatan dilangkau untuk pemanggil jauh                                  |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `POST /api/providers/{id}/test`, `/api/providers/test-batch`               | CLI runtime probe (`allowLocalRuntimeProbe`) dan CLI-fallback spawn      |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`                   | Penemuan katalog rosebud CLI ; pemanggil jauh mendapat 403               |
+| `POST /api/v1/images/generations`                                          | Generasi CLI rosebud; pemanggil jauh mendapat 403 sebelum sebarang kerja |
+| `GET /api/headroom/status`                                                 | `which headroom` dan kuar `--version` python                             |
+| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check`           | `which tailscale`, `tailscale status/funnel --json`, `which brew`        |
+| `GET /api/tunnels/cloudflared` (DAPATKAN pengecualian daripada LOCAL_ONLY) | `which cloudflared` PATH carian                                          |
 
 Laluan baca baharu yang menyiasat hos mengikut corak yang sama, atau diklasifikasikan secara langsung sebagai LOCAL_ONLY.
 
@@ -144,11 +146,11 @@ Laluan ini merosakkan atau tidak dapat dipulihkan. Membenarkan mereka dalam pema
 
 #### Eksport dan pemulihan kelayakan adalah pengendali sahaja
 
-Peringkat di atas hanya memutuskan sama ada _beberapa_ kelayakan diperlukan. Laluan yang memuat turun bukti kelayakan yang disimpan menambah semakan kedua dalam pengendali: `GET /api/settings/export-json` (sambungan pembekal yang dinyahsulit dan kekunci API mentah), `GET /api/db-backups/export` (fail SQLite ) dan `GET /api/db-backups/exportAll` (arkib penuh) panggil `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`). Ia menerima sesi papan pemuka, subjek CLI setempat atau contoh dengan log masuk dilumpuhkan dan menjawab `403` kepada kekunci API mana-mana skop (termasuk `manage` dan `admin`) dan kepada token akses `oma_`. Rakan sejawat yang merosakkan mempunyai sempadan yang sama: `POST /api/db-backups/import` ( `.sqlite` dimuat naik, termasuk `dryRun=true` ), `POST /api/db-backups` (memulihkan sandaran yang disimpan oleh id) dan `POST /api/settings/import-json` (memulihkan JSON lama) menggantikan pangkalan data langsung atau keseluruhan set settings/connections/API-key, jadi bukti kelayakan mesin tidak boleh mencetuskannya sama ada. Memusnahkan titik pemulihan mempunyai sempadan yang sama: `DELETE /api/db-backups` (pembersihan — kekalkan N terkini / jatuh lebih lama daripada D hari) dan `PATCH /api/db-backups` (tetapan pengekalan), kerana pengekalan berterusan adalah perkara yang `cleanupDbBackups()` terpakai selepas setiap sandaran automatik (`src/lib/db/backup.ts`), jadi bukti kelayakan mesin yang boleh menjimatkan `keepLatest: 1` akan memangkas segala-galanya pada syot kilat seterusnya. Menyenaraikan dan mencipta sandaran (`GET`/`PUT /api/db-backups`) mengekalkan pengesahan pengurusan biasa. Pengeluaran token penyegerakan (`POST /api/sync/tokens`) menggunakan pembantu yang sama, serta token perkhidmatan dalaman loopback yang dipercayai.
+Peringkat di atas hanya memutuskan sama ada _beberapa_ kelayakan diperlukan. Laluan yang memuat turun bukti kelayakan yang disimpan menambah semakan kedua dalam pengendali: `GET /api/settings/export-json` (sambungan pembekal yang dinyahsulit dan kekunci API mentah), `GET /api/db-backups/export` (fail SQLite ) dan `GET /api/db-backups/exportAll` (arkib penuh) panggil `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`). Ia menerima sesi papan pemuka, subjek CLI setempat atau contoh dengan log masuk dilumpuhkan dan menjawab `403` kepada kekunci API mana-mana skop (termasuk `manage` dan `admin`) dan kepada token akses `oma_`. Rakan sejawat yang merosakkan mempunyai sempadan yang sama: `POST /api/db-backups/import` ( `.sqlite` dimuat naik, termasuk `dryRun=true` ), `POST /api/db-backups` (memulihkan sandaran yang disimpan oleh id) dan `POST /api/settings/import-json` (memulihkan JSON lama) menggantikan pangkalan data langsung atau keseluruhan set settings/connections/API-key, jadi bukti kelayakan mesin tidak boleh mencetuskannya sama ada. Memusnahkan titik pemulihan mempunyai sempadan yang sama: `DELETE /api/db-backups` (pembersihan — kekalkan N terkini / jatuh lebih lama daripada D hari) dan `PATCH /api/db-backups` (tetapan pengekalan), kerana pengekalan berterusan adalah perkara yang `cleanupDbBackups()` terpakai selepas setiap sandaran automatik (`src/lib/db/backup.ts`), jadi bukti kelayakan mesin yang boleh menjimatkan `keepLatest: 1` akan memangkas segala-galanya pada syot kilat seterusnya. Menyenaraikan dan membuat sandaran (`GET`/`PUT /api/db-backups`) mengekalkan pengesahan pengurusan biasa. Pengeluaran token penyegerakan (`POST /api/sync/tokens`) menggunakan pembantu yang sama, serta token perkhidmatan dalaman gelung balik yang dipercayai.
 
 ### Tali but pemasangan baharu ialah — gelung balik sahaja oleh rakan setara sebenar, bukan `Host`
 
-Tanpa kata laluan pengurusan yang dikonfigurasikan (dan tiada `INITIAL_PASSWORD`), `isAuthRequired()` dalam `src/shared/utils/apiAuth.ts` memastikan bootstrap tanpa nama terbuka** hanya untuk rakan sebaya loopback** . Loopback diputuskan daripada isyarat rakan yang dipercayai, mengikut urutan: rakan TCP sebenar bercop token (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, perkara yang dilihat oleh polisi), keputusan `AUTHZ_HEADER_PEER_LOCALITY` saluran paip itu sendiri (apa yang dilihat pengendali laluan, dipercayai hanya semasa `OMNIROUTE_PEER_STAMP_TOKEN` ditetapkan), atau rakan soket sebenar untuk pemanggil langsung. `Host` / `nextUrl.hostname` tidak pernah dirujuk dan tulis kata laluan pertama (`POST /api/settings/require-login`) berada di bawah kekangan yang sama dan bukannya terbuka kepada setiap rakan rangkaian (GHSA-7pq4-8pvv-rx7r). `managementPolicy` melepaskan keputusan `peerContext` sendiri secara eksplisit, jadi pengepala permintaan ORIGINAL (pra-strip) tidak pernah memutuskannya.
+Tanpa kata laluan pengurusan yang dikonfigurasikan (dan tiada `INITIAL_PASSWORD`), `isAuthRequired()` dalam `src/shared/utils/apiAuth.ts` memastikan bootstrap tanpa nama terbuka** hanya untuk rakan sebaya loopback** . Loopback diputuskan daripada isyarat rakan yang dipercayai, mengikut urutan: rakan TCP sebenar bercop token (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, perkara yang dilihat oleh polisi), keputusan `AUTHZ_HEADER_PEER_LOCALITY` saluran paip itu sendiri (apa yang dilihat pengendali laluan, dipercayai hanya semasa `OMNIROUTE_PEER_STAMP_TOKEN` ditetapkan), atau rakan soket sebenar untuk pemanggil langsung. `Host` / `nextUrl.hostname` tidak pernah dirujuk, dan tulis kata laluan pertama (`POST /api/settings/require-login`) berada di bawah kekangan yang sama dan bukannya terbuka kepada setiap rakan rangkaian (GHSA-7pq4-8pvv-rx7r). `managementPolicy` melepaskan keputusan `peerContext` sendiri secara eksplisit, jadi pengepala permintaan ORIGINAL (pra-strip) tidak pernah memutuskannya.
 
 ### Peringkat 3 — MANAGEMENT (lalai)
 
@@ -212,34 +214,32 @@ DB yang telah luput tidak diturunkan taraf secara senyap kepada "tolak".
 | `tests/unit/authz/routeGuard.test.ts`        | Ujian unit untuk pembantu peringkat |
 | `tests/unit/authz/management-policy.test.ts` | Ujian unit untuk evaluate()         |
 
-## Mendokumentasikan Peringkat Keselamatan dalam OpenAPI
+## Mendokumentasikan Tahap Keselamatan dalam OpenAPI
 
-Apabila menambah laluan baharu pada `docs/openapi.yaml`, gunakan sambungan vendor yang sepadan
-jika laluan tersebut dikelaskan oleh `routeGuard.ts`:
+Apabila menambah laluan baharu pada `docs/openapi.yaml`, gunakan sambungan vendor yang sepadan jika laluan itu dikelaskan oleh `routeGuard.ts`:
 
-| Pengelasan routeGuard.ts             | Anotasi YAML               | Penguatkuasaan                                               |
-| ------------------------------------ | -------------------------- | ------------------------------------------------------------ |
-| `LOCAL_ONLY_API_PREFIXES`            | `x-loopback-only: true`    | Disekat tanpa syarat daripada akses bukan gelung balik       |
-| `ALWAYS_PROTECTED_API_PATHS`         | `x-always-protected: true` | Pengesahan diperlukan walaupun `requireLogin=false`          |
-| Laluan pentadbir/nyahpepijat dalaman | `x-internal: true`         | Disembunyikan daripada /dashboard/api-endpoints secara lalai |
-| Tiada (awam / pengesahan standard)   | (tiada anotasi diperlukan) | Akses standard yang dikawal oleh `requireLogin`              |
+| klasifikasi routeGuard.ts          | anotasi YAML                         | Penguatkuasaan                                                           |
+| ---------------------------------- | ------------------------------------ | ------------------------------------------------------------------------ |
+| `LOCAL_ONLY_API_PREFIXES`          | `x-loopback-only: true`              | Peringkat lokaliti terpakai melainkan dikecualikan                       |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS`    | tiada pada operasi yang dikecualikan | Kaedah selamat (GET/HEAD/OPTIONS) kekal boleh dicapai di laluan tersebut |
+| `ALWAYS_PROTECTED_API_PATHS`       | `x-always-protected: true`           | Pengesahan diperlukan walaupun dengan `requireLogin=false`               |
+| Laluan admin/debug dalaman         | `x-internal: true`                   | Tersembunyi daripada /dashboard/api-endpoints secara lalai               |
+| Tiada (pengesahan awam / standard) | (tiada anotasi diperlukan)           | Akses `requireLogin` -controlled standard                                |
 
 ### Pengesahan
 
-Dua skrip menguatkuasakan ketekalan antara anotasi YAML dengan `routeGuard.ts`:
+Dua skrip menguatkuasakan konsistensi antara anotasi YAML dan `routeGuard.ts`:
 
-- `scripts/check/check-openapi-coverage.mjs` — gagal jika liputan < 99%
-- `scripts/check/check-openapi-security-tiers.mjs` — gagal jika anotasi `x-loopback-only` atau
-  `x-always-protected` menyimpang daripada pemalar masa kompilasi
+- `scripts/check/check-openapi-coverage.mjs` — gagal jika perlindungan < 99%
+- `scripts/check/check-openapi-security-tiers.mjs` — gagal jika anotasi `x-loopback-only` atau `x-always-protected` menyimpang daripada pemalar masa kompilasi
 
-Kedua-dua skrip dijalankan dalam pencangkuk prakomit dan dalam CI.
+Kedua-dua skrip dijalankan dalam cangkuk prakomit dan dalam CI.
 
 ### Peraturan Positif Palsu
 
-Jika `x-always-protected` atau `x-loopback-only` dianotasikan pada laluan yang TIADA dalam
-pemalar `routeGuard.ts`, skrip liputan akan gagal. Penyelesaiannya sentiasa dengan menyelaraskan
-YAML kepada perkara yang benar-benar dikuatkuasakan oleh `routeGuard.ts` — bukan dengan menambahkan laluan pada `routeGuard.ts`
-tanpa turut melaksanakan logik penguatkuasaan.
+Laluan yang disenaraikan dalam `LOCAL_ONLY_API_GET_EXEMPTIONS` tidak boleh membawa `x-loopback-only` pada operasi kaedah selamatnya: masa jalan memastikan laluan itu boleh dicapai dengan sengaja (papan pemuka yang disediakan terowong meninjau mereka), jadi anotasi akan dituntut berlebihan. Pemeriksa menguatkuasakan arahan ini juga.
+
+Jika `x-always-protected` atau `x-loopback-only` dianotasi pada laluan yang NOT dalam pemalar `routeGuard.ts`, skrip liputan gagal. Penyelesaiannya adalah sentiasa menyelaraskan YAML kepada perkara yang sebenarnya dikuatkuasakan — `routeGuard.ts` untuk tidak menambah laluan ke `routeGuard.ts` tanpa juga melaksanakan logik penguatkuasaan.
 
 ---
 

@@ -10,7 +10,7 @@ OmniRoute publică artefacte npm + Docker. Aceste porți oferă proveniență, i
 | --------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------ | --------------------------------------------------------- |
 | proveniența SLSA (npm)            | `npm --provenance` (OIDC)                                                         | `npm-publish.yml`                                        | numai dacă publicarea eșuează  | insigna npmjs / `npm audit signatures`                    |
 | SBOM npm                          | `@cyclonedx/cyclonedx-npm`                                                        | `npm-publish.yml`                                        | numai dacă generația eșuează   | Eliberați artefactul + material                           |
-| SBOM                              | `anchore/sbom-action` (syft)                                                      | `docker-publish.yml` (imbinare)                          | consultativ                    | artefact CycloneDX                                        |
+| SBOM                              | `anchore/sbom-action` (syft)                                                      | `docker-publish.yml` (imbinare)                          | consultativ                    | CycloneDX workflow run artefact                           |
 | atestarea imaginii SBOM           | BuildKit prin `docker/build-push-action` (`sbom: generator=…`, scaner syft fixat) | `docker-publish.yml` (construire, toate cele 4 variante) | numai dacă construcția eșuează | SPDX SBOM atașat la indexul imaginii din registru         |
 | Atestarea imaginii de proveniență | BuildKit prin `docker/build-push-action` (`provenance: mode=max`)                 | `docker-publish.yml` (construire, toate cele 4 variante) | numai dacă construcția eșuează | proveniența SLSA atașată la indexul imaginii din registru |
 | Trivy CVE (SARIF)                 | `aquasecurity/trivy-action`                                                       | `docker-publish.yml` (imbinare)                          | consultativ                    | SARIF (HIGH+CRITICAL) → Fila Securitate                   |
@@ -24,7 +24,7 @@ Imaginea pe care o folosește CVE ratchet** doi pasi** în `docker-publish.yml`:
 
 ## Verificarea atestărilor de imagine
 
-SPDX SBOM atestat acoperă stadiul final al imaginii, care este implicit BuildKit. Lucrarea `merge` încă folosește `anchore/sbom-action` pentru a publica un CycloneDX SBOM complementar ca artefact de rulare a fluxului de lucru pentru alte versiuni decât `main`.
+SPDX SBOM atestat acoperă stadiul final al imaginii, care este implicit BuildKit. Lucrarea `merge` încă folosește `anchore/sbom-action` pentru a publica un CycloneDX SBOM complementar ca artefact de rulare a fluxului de lucru pentru alte versiuni decât `main`. Nu este atașat la lansarea GitHub : lucrarea are doar `contents: read`, deci încărcarea versiunii acțiunii este dezactivată.
 
 Înlocuiți `<version>` cu o versiune publicată care include atestări și rulați aceste comenzi.
 

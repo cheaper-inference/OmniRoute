@@ -4,54 +4,27 @@
 
 ---
 
-`devin-cli-agentic` yana ba ainihin muhallin tafiyar da Claude Code damar amfani da maƙurar
-Anthropic Messages ta gida ta OmniRoute, yayin da Devin CLI na hukuma ke samar da amsoshin samfuri ta ACP stdio. Ba ya
-gyara masu samarwa na Anthropic, Claude OAuth, Claude Web, ko `devin-cli` da suke akwai.
+`devin-cli-agentic` yana barin ainihin lokacin aiki na lambar Claude ta yi amfani da ƙarshen saƙon Anthropic na gida na OmniRoute yayin da jami'in Devin CLI ke ba da amsoshi samfurin akan tashar ACP. Ba ya canza Anthropic, Claude OAuth, Claude gizo, ko masu samar da `devin-cli`.
 
-Don kiran kayan aiki mallakar abokin ciniki, bi ta `devin-cli-agentic` (laƙabi `dva`), wato
-mai samarwa mai iya amfani da kayan aiki a tsarin Claude. Tsohon mai aiwatar da ACP na `devin-cli` (`dv`)
-rubutu-kawai ne: yana gudanar da mai taƙaita bayanai na Devin wanda ba ya da kayan aiki kuma ba zai iya mayar da kiran kayan aiki ba. An yi wa
-metadata na samfurinsa alama daidai da haka domin sarrafa haɗin da ke buƙatar kayan aiki ya kauce masa.
+Don kiran kayan aiki mallakar abokin ciniki, hanya ta hanyar `devin-cli-agentic` (alias `dva`), mai ba da kayan aiki na Claude-format. Mai aiwatarwa na gadon `devin-cli` (`dv`) ACP rubutu ne kawai: yana gudanar da taƙaitaccen bayanin kayan aikin Devin kuma ba zai iya dawo da kiran kayan aiki ba. Metadata samfurin sa ana yiwa alama daidai don haka hanyar haɗa kayan aiki da ake buƙata zata guje shi.
 
-> **Matsayi na yanzu: an ƙayyade Claude Code `2.1.258`; an yi rikodin ingantawar offline da kai-tsaye na ƙarshe
-> a kan `2.1.220`.** Ƙayyadadden `2.1.220` ya kammala yanayi guda uku da aka ware ta Devin CLI
-> `3000.2.17` da samfurin `swe-1-7-lightning`; wannan gwajin kai-tsaye na ƙarshe ya tabbatar da zagayen `Read`,
-> `Edit`, da `Bash` mallakar abokin ciniki, sakamakon `npm test` mai nasara, gano umarnin aikin da ƙwarewa,
-> sarrafawa ta Devin kawai, da rashin fitar bayanai zuwa Claude kwata-kwata. Daga nan aka ɗaga ƙayyadadden zuwa `2.1.258`
-> (ƙarni na CLI da asalin Claude na OmniRoute ke kwaikwaya, kuma layi na farko da ya zo
-> da matakin Fable 5.1 kai-tsaye). A sabon ƙayyadadden, an tabbatar da shimfiɗar girkawa da `claude --version`
-> a kan base image ɗin da aka ƙayyade, kuma jerin gwaje-gwajen unit na gada, `compose config`, da
-> tabbataccen gwajin warewa na tsaye sun yi nasara — amma har yanzu ba a sake gudanar da yanayin kwaikwayo na offline da
-> jerin yanayi uku na kai-tsaye ba. Sake gudanar da su (duba "Sabunta kayan aikin da aka ƙayyade") kafin dogaro da
-> gadar tare da wannan ƙayyadadden.
+> **Halin halin yanzu: lamba Claude Code `2.1.337` da Devin CLI `3000.16.16`; Ingantattun layi da kai tsaye an yi rikodin ƙarshe akan `2.1.220`.** Fin ɗin `2.1.220` ya kammala keɓance yanayi guda uku ta hanyar Devin CLI `3000.2.17` da samfurin `swe-1-7-lightning`; Gudun rayuwa ta ƙarshe ta tabbatar da `Read`, `Edit`, da `Bash` na abokin ciniki, sakamakon `npm test` mai nasara, umarnin aiki da gano gwaninta, hanyar Devin-kawai, da sifili Claude egress. Daga nan aka ɗaga fil ɗin zuwa `2.1.258` daga baya kuma zuwa `2.1.337` tare da Devin CLI `3000.16.16` da Node `26.15.1`. Tun da farko tabbatarwar gida akan hoton tushe da aka liƙa (linux/arm64) ya rufe yadudduka da aka shigar da kayan aiki, Devin archive checksum, `claude --version` / `devin --version`, da `compose config`; tabbatarwa akan Node `26.15.1` har yanzu yana kan jiran. Yanayin izgili na kan layi da kuma babban dakin kallo uku ba a sake gudana ba tun `2.1.220`. Sake gudanar da su (duba "Mai sabunta kayan aiki") kafin dogara ga gada tare da waɗannan fil.
 
-## Tsarin gine-gine
+## Gine-gine
 
 ```text
-Claude Code 2.1.258 (akwatin Linux da aka ware mai amfani marar root)
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic (mai samarwa a tsarin Claude, ba tare da tantancewa ba)
-  -> devin acp --agent-type summarizer (ACP stdio na hukuma, babu kayan aikin Devin)
-  -> Asusun Devin a cikin keɓaɓɓen volume na devin-auth
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
-Tsohon wakilin ACP na CLI na hukuma zai iya aiwatar da nasa kayan aikin, don haka wannan gada ba ta amfani da
-shi. Tana fara tabbataccen wakilin ACP na `summarizer`, wanda yanayin CLI ɗinsa na hukuma ba shi da kayan aiki, sannan
-ta tsara buƙatar Anthropic da aka serialized a matsayin tarihin aiwatarwa. Idan ana buƙatar wani aiki
-mallakar Claude, dole ne amsar ta ƙunshi envelope guda ɗaya tak na kayan aikin abokin ciniki. Duk wani
-`tool_call` ko `tool_call_update` na ACP za a ƙi shi kafin a iya bayar da rahoton amsa a matsayin
-mai nasara.
+Tsohuwar ACP CLI hukuma na iya aiwatar da nasa kayan aikin, don haka wannan gada ba ta amfani da ita. Yana fara ƙayyadadden wakilin `summarizer` ACP, wanda yanayin CLI na hukuma ba shi da kayan aiki, kuma yana tsara buƙatar Anthropic da aka jera a matsayin alamar aiwatarwa. Lokacin da ake buƙatar wani aikin mallakar Claude, dole ne martani ya ƙunshi ambulaf ɗin kayan aikin abokin ciniki guda ɗaya. Duk wani ACP `tool_call` ko `tool_call_update` an ƙi shi kafin a ba da rahoton amsa da nasara.
 
-Serializer da ke `open-sse/executors/devin-agentic/serializer.ts` yana kiyaye `system`,
-`text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice`, da
-kayan aikin da Claude Code ya samar. Hotuna da tubalan da ba a sani ba suna haifar da gazawa a bayyane. Manyan sakamakon kayan aiki
-suna amfani da alamar yanke bayanai da ake iya gani.
+Serializer a cikin `open-sse/executors/devin-agentic/serializer.ts` yana adana `system`, `text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice`, da kayan aikin da Claude Code ke bayarwa. Hotuna da tubalan da ba a san su ba sun gaza a sarari. Manyan sakamakon kayan aiki suna amfani da alamar guntuwar da ake gani.
 
-Parser yana karɓar envelope guda ɗaya mai zaman kansa na `<tool>{...}</tool>` a kowane zagayen samfuri. Yana tantance
-sunan da jerin kayan aikin buƙatar, yana tabbatar da arguments bisa JSON Schema na wannan kayan aikin,
-yana ƙin haɗa bayani da ayyuka, kuma yana ba da damar gyara guda ɗaya mai iyaka. Daga nan Claude Code
-zai aiwatar da sakamakon Anthropic `tool_use` a cikin gida kuma ya aika da `tool_result` ɗin baya ta
-OmniRoute.
+Mai parser yana karɓar ambulaf ɗin `<tool>{...}</tool>` guda ɗaya na kowane juyi. Yana bincika sunan akan jerin kayan aikin buƙatun, yana tabbatar da gardama game da tsarin JSON na kayan aikin, yana ƙin haɗaɗɗen narrative/actions, kuma yana ba da izinin gyara mai iyaka guda ɗaya. Lambar Claude sannan ta aiwatar da sakamakon Anthropic `tool_use` a cikin gida kuma ta aika da `tool_result` ta baya ta hanyar OmniRoute.
 
 ## Sarrafawa ta atomatik
 
@@ -187,17 +160,11 @@ Cire dukkan muhallin mallakar bridge, har da volumes masu suna:
 ./scripts/devin-bridge/clean --all
 ```
 
-## Iyakoki
+## Iyaka
 
-- Bridge ɗin yana dogara da ƙayyadadden matsayin `summarizer` marar kayan aiki saboda Devin CLI `3000.2.17`
-  ba ya samar da wakilin ACP tsaka-tsaki marar kayan aiki. Adapter ɗin yana daidaita martanoni na
-  tsaka-tsaki masu sigar taƙaitawa, amma yunƙurin gyara guda ɗaya mai iyaka har yanzu yana iya gaza a bayyane.
-- Kiran ACP na kai-tsaye na iya dawo da martanin wucin gadi na `502`/`504`. Harness ɗin yana ba wa yanayin gwaje-gwajen tazara;
-  gazawa mai ɗorewa tana ci gaba da rufewa idan an gaza kuma ba ta taɓa zaɓar wani provider ba.
-- Ana sake gina context na ACP daga kowace buƙatar Anthropic; babu alaƙar dindindin da
-  process/session.
-- Ana tallafa wa kiran kayan aiki guda ɗaya a kowace amsar model; ana ƙin kira masu gudana a layi ɗaya.
-- Ba a tallafa wa hotuna a bayyane. Ba a tallata vision, fitowar thinking, sarrafa effort, da
-  context window na 1M.
-- SSE yana amfani da ingantattun events na tsarin rayuwar Anthropic amma ana fitar da su bayan an
-  tattara ACP turn mai iyaka; ba a tura chunks na ACP ɗaya bayan ɗaya yayin isowarsu.
+- Gadar ta dogara da ƙayyadaddun kayan aikin `summarizer` saboda Devin CLI (duba `3000.2.17`) baya fallasa maƙasudin tsaka-tsaki ACP. Adaftan yana ramawa ga amsoshi masu siffa ta taƙaitaccen bayani, amma gyara ɗaya mai iyaka har yanzu yana iya gazawa a sarari.
+- Kiran ACP kai tsaye na iya mayar da martanin `502`/`504` na wucin gadi. Abubuwan da ake amfani da su a sararin samaniya; gazawar ci gaba ya kasance a rufe-rufe kuma baya zaɓar wani mai bada sabis.
+- an sake gina mahallin ACP daga kowace buƙatun Anthropic ; babu zumuncin process/session.
+- Ana tallafawa kiran kayan aiki ɗaya ta kowane amsa samfurin; an ƙi kiran layi ɗaya.
+- Hotuna a bayyane ba su da tallafi. Ba a tallata hangen nesa, fitarwar tunani, sarrafa ƙoƙarin, da taga mahallin 1M.
+- SSE yana amfani da ingantattun al'amuran zagayowar rayuwa Anthropic amma ana fitar dashi bayan an tattara juzu'in ACP mai iyaka; Ba a ƙara tura guntun ACP a ƙara.

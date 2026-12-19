@@ -47,61 +47,47 @@ OmniRoute uddelegerer aldrig beslutningen: adapteren fastlåser modelbegrænsnin
 mest restriktive omfang, så værtsmiljøets indstillinger kun kan indsnævre listen over tilladte modeller og aldrig
 udvide den ud over OmniRoutes dokumenterede målinger.
 
-## Engineregister
+## Motorregister
 
-Registeret findes i `open-sse/services/compression/engines/registry.ts`. Engines eksponerer en fælles
-kontrakt:
+Registret bor i `open-sse/services/compression/engines/registry.ts`. Motorer afslører en delt kontrakt:
 
-- `id`: stabilt engine-id såsom `caveman` eller `rtk`
-- `apply(text, config)`: ældre eksekveringssti, der bruges af stablede pipelines
-- `compress(input, config)`: primær eksekveringssti, der returnerer tekst + statistik
-- `getConfigSchema()`: returnerer den JSON-Schema-lignende struktur for en gyldig konfiguration
+- `id`: stabilt motor-id såsom `caveman` eller `rtk`
+- `apply(text, config)`: ældre eksekveringssti brugt af stablede pipelines
+- `compress(input, config)`: primær udførelsessti, der returnerer tekst + -statistik
+- `getConfigSchema()`: returnerer den JSON-skema-lignende form af gyldig konfiguration
 - `validateConfig(config)`: returnerer `{ valid, errors[] }`
 
-Registrering bruger `registerCompressionEngine(engine)` (eller `registerEngine` i avancerede tilfælde),
-som kalder `assertValidEngine()` og `validateConfig(defaultConfig)` før godkendelse.
-Brug `unregisterCompressionEngine(id)` til at fjerne en engine under kørsel.
+Registrering bruger `registerCompressionEngine(engine)` (eller `registerEngine` for avancerede tilfælde), som kalder `assertValidEngine()` og `validateConfig(defaultConfig)` før accept. Brug `unregisterCompressionEngine(id)` til at fjerne en motor under drift.
 
-`strategySelector.ts` registrerer de indbyggede engines, før komprimeringen kører. Dette gør det muligt for forhåndsvisning,
-kørselskomprimering, stablet tilstand, tests og fremtidige engines at bruge den samme eksekveringssti.
+`strategySelector.ts` registrerer de indbyggede motorer, før kompressionen kører. Dette lader forhåndsvisning, runtime-komprimering, stablet tilstand, tests og fremtidige motorer bruge den samme eksekveringssti.
 
-### Komprimering af MCP-beskrivelser (relateret)
+### MCP beskrivelse komprimering (relateret)
 
-Et separat register komprimerer beskrivelsesmetadata for MCP-værktøjer på registerniveau — se
-`open-sse/mcp-server/descriptionCompressor.ts` og [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Det genbruger
-Caveman-regler, men arbejder på værktøjsmetadata og ikke request-payloads.
+Et separat register komprimerer metadata MCP -værktøjsbeskrivelse på registreringsniveau — se `open-sse/mcp-server/descriptionCompressor.ts` og [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Det genbruger Caveman-regler, men opererer på værktøjsmetadata, ikke anmodningsnyttelast.
 
-### Yderligere indbyggede engines
+### Ekstra indbyggede motorer
 
-Ud over Caveman, RTK og LLMLingua-2 indeholder registeret flere specialiserede tabsfri /
-strukturelle engines (der bruges af stablede pipelines, playgrounden og tests):
+Ud over Caveman, RTK og LLMLingua-2 sender registreringsdatabasen adskillige specialiserede tabsfrie/strukturelle motorer (brugt af stablede rørledninger, legepladsen og tests):
 
-| Engine        | Id              | Hvad den gør                                                                                                                                                                  |
-| ------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): erstatter store sammenhængende tekstblokke med indholdsadresserede referencer, så gentagne/store blokke sendes én gang og derefter refereres. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): tabsfri tabelbaseret komprimering af homogene JSON-array-payloads til en kolonnebaseret `[N rows]`-form.                                              |
-| ionizer       | `ionizer`       | Sampling af rækker fra begyndelsen, midten og slutningen af meget store homogene blokke, hvor den udeladte midte gemmes som en CCR-indholdsadresseret reference.              |
-| session-dedup | `session-dedup` | Indholdsadresseret deduplikering på tværs af ture (inspireret af TokenMizer): udelader tekst, der allerede er set i tidligere ture i samme session.                           |
+| Motor           | Id               | Hvad den gør                                                                                                                                                                                                       |
+| --------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| CCR             | `ccr`            | Content-Compress-Retrieve (H4): erstatter store sammenhængende tekstblokke med indholdsadresserede referencer, så repeated/large blokke sendes én gang og refereres derefter.                                      |
+| frihøjde        | `headroom`       | SmartCrusher (H3 + N5): tabsfri tabelkomprimering af homogene JSON-array-nyttelaster til en søjleformet `[N rows]` form.                                                                                           |
+| ionisator       | `ionizer`        | Head/middle/tail række prøvetagning for meget store homogene blokke, lagring af den eliderede midte som en CCR indholdsadresseret reference.                                                                       |
+| session-dedup   | `session-dedup`  | Indholdsadresseret cross-turn deduplication (TokenMizer-inspireret): fjerner tekst, der allerede er set i tidligere vendinger i samme session.                                                                     |
+| læse-livscyklus | `read-lifecycle` | Opt-in, standard fra. Skjuler et læseværktøjsresultat til en kort stub, når en strengt senere Read/Write rører den samme sti. Lossy og semantisk: den omskriver en besked en tidligere tur, der allerede er sendt. |
 
-**CCR-instruktion til retrieve-protokollen (#8033):** Første gang CCR erstatter ≥1 blok i en
-request, tilføjer enginen en enkelt, idempotent `system`-meddelelse først (som begynder med
-`[CCR protocol]`-sentinellen), der lærer kalderen kontrakten mellem markør og værktøj: hvad en
-`[CCR retrieve hash=<24hex> chars=N]`-markør betyder, at hashen skal kopieres ordret
-(alle 24 hex-tegn — fejl i kopierede hashes er den sandsynlige årsag til fejlmeddelelsen "block not found"),
-og at en `[dedup:ref sha=...]`-markør betyder "se tilbage i historikken", ikke "kald
-værktøjet". Noten indsættes **kun, når kalderens annoncerede `tools[]` beviser, at den
-rent faktisk kan nå `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` i
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — en almindelig
-OpenAI-kompatibel kalder uden dette værktøj modtager aldrig en instruktion om at kalde noget,
-den ikke kan nå. Idempotens håndhæves ved at scanne meddelelseshistorikken efter sentinellen
-før indsættelse, så requests med flere ture (som afspiller tidligere meddelelser igen) ikke ophober
-noten én gang pr. tur.
+**CCR retrieve-protokol instruktion (#8033):** første gang CCR erstatter ≥ 1 blok i en anmodning, sætter motoren en enkelt, idempotent `system` -meddelelse (førende med `[CCR protocol]` vagtposten), der lærer den, der ringer, markøren → værktøjskontrakten: hvad en `[CCR retrieve hash=<24hex> chars=N]` markør betyder, at hashen skal kopieres ordret (alle 24 hex-tegn — fejlkopier er sandsynligt årsagen til, at der ikke er fundet en fejl-kopi) `[dedup:ref sha=...]` markør betyder "se tilbage i historien", ikke "kald værktøjet". Sedlen er sprøjtet ind** kun når opkalderens annoncerede `tools[]` beviser, at den faktisk kan nå `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — en almindelig OpenAI-kompatibel opkalder uden det værktøj modtager aldrig en instruktion om at kalde noget, den ikke kan nå. Idempotens håndhæves ved at scanne beskedhistorikken for vagtposten før indsprøjtning, så multi-turn-anmodninger (som afspiller tidligere beskeder) stables ikke sedlen én gang pr.
+
+### Relevans
+
+Indstillingen `compressToolResults` step er som standard slået fra. Denne tabsgivende opt-in scorer kun tekst- OpenAI chat- og Anthropic værktøjsresultater på mindst 1.000 tegn i forhold til den seneste brugertur med tekst. Det holder resultater markeret som fejl og output, der ligner kildekode, intakt. Tomme linjer, Markdown-overskrifter, inline-kode, indhegnede kodeblokke og linjer med tal, stier, URLs, fejlpræfikser, stakrammer eller `key=value` -par bevares uden for tegnbudgettet.
 
 ## Hulemand
 
 Caveman-tilstand fokuserer på semantisk kondensering af normal prosa:
 
-- bevarer kodeblokke, URLs, JSON, stier og strukturerede data
+- bevarer indhegnede kodeblokke, URLs, JSON, stier og strukturerede data; uafskærmet flerlinjekode er kun beskyttet, når et stort flertal af dens linjer ligner kode (`caveman.ts:241`)
 - fjerner fyldstof, afdækning, gentagen kontekst og verbose bindende frasering
 - understøtter sprogbevidste filregelpakker i `open-sse/services/compression/rules/`
 - forbliver tilgængelig gennem de ældre tilstande `standard`, `aggressive` og `ultra`
@@ -115,12 +101,15 @@ Caveman upstream rapporterer `~75%` færre output-tokens, `65%` gennemsnitlige o
 RTK tilstand fokuserer på kommando- og værktøjsoutput:
 
 - registrerer outputklasser såsom `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go tests, TypeScript/Vite/Webpack builds, ESLint, npm audit/installs, Docker logs, shell `find`/`grep`, stack traces og generiske logfiler
-- anvender 49 JSON -filtre fra `open-sse/services/compression/engines/rtk/filters/`
+- anvender de indbyggede JSON -filtre fra `open-sse/services/compression/engines/rtk/filters/` (kør `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` for optællingen)
 - understøtter den deklarative pipeline i RTK-stil: ANSI stripping, replace, match-output kortslutning, strip/keep linjer, per-line trunkering, head/tail/max-line trunkering og on-empty fallback
 - understøtter trust-gated projektfiltre i `.rtk/filters.json` og globale filtre i `DATA_DIR/rtk/filters.json`
 - stripper ANSI sekvenser, fremskridtsstøj, gentagne linjer og uhensigtsmæssig kedelplade
 - bevarer handlingsbare fejl, advarsler, oversigter, ændrede filer og halekontekst
-- kan valgfrit beholde redigeret rå output for recovery/debugging gennem autentificerede administrationsruter
+- bevarer køreresultatlinjer (`VET_OK`, `exit code 0`, `SUCCESS`, dets egne `[rtk:...]` markører) gennem linjestadierne: kun `error`/`fail` stil diagnostik blev beskyttet før, så en inkluderende liste, der matchede en `warning:` linje slettede det eneste bevis på at kørslen bestod
+- kører kun et filters linjesletningstrin (`includePatterns` / `dropPatterns` / `collapsePatterns`) når kommandoen er bekræftet (detektorkonfidens `>= 0.5` eller filterets eget kommandomønster matchet), fordi filtervalg også falder tilbage til indholdsregexes, og et indholdshit er konfidens `0.25`: `cat README.md` kom tilbage, da de to filter matchede `* bullet` `git-branch` linjerne
+- eliminerer et værktøjsresultat, der sammenkæder flere filer pr. fil (`--- path ---`, `=== path ===`, `<file path=...>`), så filer i midten beholder deres overskrift og indhold i stedet for at forsvinde bag en hel-blob head/tail cut
+- kan eventuelt beholde redigeret rå output for recovery/debugging gennem autentificerede administrationsruter
 
 Instrumentbrættets overflade er `Dashboard -> Context & Cache -> RTK`.
 
@@ -428,7 +417,7 @@ præfikser osv.).
 
 ## Validering
 
-De fokuserede porte for dette område er:
+De fokuserede porte til dette område er:
 
 ```bash
 node --import tsx/esm --test tests/unit/compression/rtk-*.test.ts tests/unit/compression/pipeline-integration.test.ts tests/unit/compression/context-compression-api.test.ts

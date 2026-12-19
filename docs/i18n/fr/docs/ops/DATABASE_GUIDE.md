@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Chiffrement des données au repos
+## Chiffrement au repos
 
-Les champs sensibles (clés d’API, jetons OAuth, chaînes de connexion) sont chiffrés au repos à l’aide d’**AES-256-GCM**.
+Les champs sensibles (clés API, jetons OAuth, chaînes de connexion) sont chiffrés au repos à l'aide de**AES-256-GCM** .
 
-### Fonctionnement
+### Comment ça marche
 
 ```ts
-// src/lib/db/encryption.ts (version simplifiée)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Emplacements concernés
+### Où il est utilisé
 
-- `provider_connections.api_key` — chiffré au niveau de l’application
-- `provider_connections.access_token`, `refresh_token`, `id_token` — chiffrés au niveau de l’application
-- Entrées `key_value` avec `namespace = "secrets"` — chiffrées au niveau de l’application
-- `proxy_registry.auth` — chiffré au niveau de l’application (le cas échéant)
+- `provider_connections.api_key` — chiffré au niveau de l'application
+- `provider_connections.access_token`, `refresh_token`, `id_token` — chiffré au niveau de l'application
+- entrées `key_value` avec `namespace = "secrets"` — chiffrées au niveau de l'application
+- `proxy_registry.password` — chiffré au niveau de l'application
+- `webhooks.secret` — chiffré au niveau de l'application (la clé avec laquelle la signature du webhook est créée)
 
-### Clé de chiffrement
+Les mots de passe proxy et les secrets des webhooks sont cryptés lorsqu'ils sont enregistrés avec `STORAGE_ENCRYPTION_KEY` set. Les lignes enregistrées avant la définition de la clé ne sont pas réécrites au démarrage : elles restent en texte brut jusqu'à ce qu'elles soient modifiées et enregistrées à nouveau, et elles continuent de fonctionner entre-temps. Pour chiffrer une ancienne ligne, ouvrez le proxy ou le webhook dans le tableau de bord et enregistrez-le à nouveau.
 
-La clé de chiffrement est dérivée d’une **phrase secrète** (définie via la variable d’environnement `STORAGE_ENCRYPTION_KEY`) et d’un **sel** (stocké dans la base de données). Les deux sont nécessaires pour déchiffrer les données.
+### Clé de cryptage
+
+La clé de chiffrement est dérivée d'un** phrase secrète** (défini via `STORAGE_ENCRYPTION_KEY` env var) et un** sel** (stocké dans le DB). Les deux sont nécessaires pour décrypter les données.
 
 ```bash
-# Générer une phrase secrète sécurisée
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Définir dans .env
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Critique** : perdre la clé de chiffrement signifie perdre l’accès à toutes les données chiffrées. **Sauvegardez la clé séparément de la base de données**.
+> **Critique** : Perdre la clé de cryptage signifie perdre l'accès à toutes les données cryptées.** Sauvegarder la clé séparément de la base de données** .
 
-### Données NON chiffrées
+### Qu'est-ce que NOT crypté
 
-Pour des raisons de performances, les éléments suivants sont stockés en texte brut :
+Pour des raisons de performances, les éléments suivants sont stockés en texte brut :
 
 - Noms d’affichage des fournisseurs
 - Définitions des modèles (déjà publiques)
 - Règles de routage
-- Données d’utilisation (aucune donnée à caractère personnel)
+- Enregistrements d'utilisation (pas PII)
 
 ---
 

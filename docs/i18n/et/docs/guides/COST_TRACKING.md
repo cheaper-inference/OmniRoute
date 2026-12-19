@@ -206,40 +206,41 @@ Kõik need nõuavad haldamise autentimist (loopback/JWT, `requireManagementAuth`
 
 ## CLI
 
-OmniRoute'i CLI pakub kulu-, kasutus- ja hinnakujunduskäske (registreeritud failis
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)).
+OmniRouteCLI paljastab kulu-, kasutus- ja hinnakäsud (registreeritud [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
 
 ### `omniroute cost`
 
-Kuluaruanne, mis on koondatud lõpp-punktist `/api/usage/analytics`.
+`/api/usage/analytics` koondatud kuluaruanne.
 
 ```bash
-omniroute cost                          # viimased 30 päeva, rühmitatud teenusepakkuja järgi
-omniroute cost --period 7d              # viimased 7 päeva
-omniroute cost --group-by model         # rühmitamine: provider | model | combo | api-key | day
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-Veerud: rühm, päringud, sisend-/väljundtokenid, kulu (USD) ja protsent kogusummast. Lõpus
-kuvatakse koondsumma rida (seda ei kuvata parameetriga `--quiet` või `--output json`).
+Veerud: rühm, taotlused, märgid in/out, kulu (USD) ja % kogusummast. Lõppu prinditakse suur summarida (surutakse `--quiet` või `--output json` abil).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # teenusepakkujate kulude kokkuvõte
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Eelarved
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+Käivitage `omniroute usage agy` masinas, kus logite sisse teenusesse Antigravity CLI. See edastab [algkvoodi aruande](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) `agy usage`. Nii `--json` kui ka `--output json` tagastavad loomuliku JSON vastuse. Aruanne kuulub sellesse kohalikku CLI sse sisse logitud kontole. Ostetud krediidisaldode vaatamiseks avage omapaneel [`/credits`](https://antigravity.google/docs/cli/commands/credits/). Krediidi kasutamine on vabatahtlik. Lubage [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) Antigravity CLI seadetes sobiliku isikliku konto jaoks, et kulutada krediiti pärast plaani kvoodi lõppemist.
 
 ### `omniroute pricing`
 
@@ -252,8 +253,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show` loeb `GET /api/pricing/defaults`. Üksikute mudelite
-> hindade muutmiseks kasutage selle asemel juhtpaneeli lehte **Hinnakujundus** või käsku `PATCH /api/pricing`.
+> `pricing defaults show` loeb `GET /api/pricing/defaults`. Selle asemel üksikute mudelite hindade muutmiseks kasutage** Hinnakujundus** armatuurlaua leht või `PATCH /api/pricing`.
 
 ---
 

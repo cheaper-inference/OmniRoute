@@ -250,14 +250,11 @@ Datoteke: `open-sse/services/routing/otel.ts`
 
 ## 5. Objašnjivost
 
-- `GET /v1/explain/routing` vraća nedavne `RoutingEvent` događaje (stvarne
-  odluke, prvo najnovije) i snimku kvalitete po pružatelju/modelu.
-- Autentifikacija je istovjetna kao za `/v1/combos` (Bearer API ključ ili sesija
-  nadzorne ploče; anoniman pristup na lokalnim implementacijama za jednog korisnika
-  uz `REQUIRE_API_KEY=false`).
-- Tragovi na razini kombinacije za svaki pojedinačni poziv i dalje su dostupni putem postojećeg
-  `decisionTrace.ts` (zaglavlje `X-OmniRoute-Combo-Trace`).
-- Sigurnost: događaji sadrže samo metapodatke o usmjeravanju, nikad upite/tijela/vjerodajnice.
+- `GET /v1/explain/routing` vraća nedavne `RoutingEvent` s (stvarne odluke, prvo najnovije) i snimku kvalitete per-provider/model.
+- Auth zrcali `/v1/combos` (nositeljski API ključ ili sesija nadzorne ploče; anonimno na lokalnim implementacijama za jednog korisnika sa `REQUIRE_API_KEY=false`).
+- Događaj pripada API ključu svog zahtjeva. Obični ključ čita samo vlastite događaje. Ključ `manage` -scope i sesija nadzorne ploče bez ključa čitaju sve događaje. Nepoznati ili opozvani ključ dobiva 401. Uz `REQUIRE_API_KEY=false`, anonimno čitanje dobiva sve događaje, tako da ovaj opseg štiti događaje samo kada su potrebni API ključevi.
+- Tragovi na kombiniranoj razini po pozivu ostaju dostupni putem postojećeg `decisionTrace.ts` (zaglavlje `X-OmniRoute-Combo-Trace`).
+- Sigurnost: događaji nose samo metapodatke o usmjeravanju, nikad prompts/bodies/credentials.
 
 ## 6. Integracija evaluacijske ravnine (spremnost za Future AGI)
 

@@ -473,7 +473,7 @@ I en interaktiv økt:
 
 ## Langvarige oppgaver
 
-To OmniRoute standardinnstillinger kan i stillhet sabotere flertimers Codex CLI økter. En Codex CLI innstilling — er heller ikke live på OmniRoute siden. Brukere som migrerer en konfigurasjon fra oppstrøms proxyer som fester kontoer og deaktiverer inaktive cutoffs, treffer ofte begge deler og konkluderer med OmniRoute "kan ikke opprettholde en lang økt."
+To OmniRoute standardverdier kan i stillhet sabotere flertimers Codex CLI økter. En Codex CLI innstilling — er heller ikke live på OmniRoute siden. Brukere som migrerer en konfigurasjon fra oppstrøms proxyer som fester kontoer og deaktiverer inaktive cutoffs, treffer ofte begge deler og konkluderer med OmniRoute "kan ikke opprettholde en lang økt."
 
 | Symptom                                                                            | Sannsynlig årsak                                                  | Knott                    |
 | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------ |
@@ -492,6 +492,8 @@ Relaterte diskusjoner: [#7126](https://github.com/cheaper-inference/OmniRoute/di
 - Eller PATCH -innstillinger med `sessionAffinityTtlMs` inn** millisekunder** (Zod range `0`–`86_400_000`, dvs. opptil 24 timer)
 
 > Omdøpt i #7274 fra Codex-only `codexSessionAffinityTtlMs`. Den eldre nøkkelen er fortsatt akseptert som et skrivebeskyttet alias; nye konfigurasjoner bør bruke `sessionAffinityTtlMs`. Affinitet gjelder nå for** noen** leverandør når TTL er over `0`, ikke bare Codex — se [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Session affinitet.
+
+> **Qoder og andre leverandører.** Innstillingen er global og pinnen beholdes per leverandør, så en TTL over `0` holder også én Qoder konto for én økt. OmniRoute tar øktnøkkelen fra en sesjonsoverskrift (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), fra body (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), ellers fra en hash av den første brukermeldingen. Med TTL på `0` (standard), kan en kombinasjon sende hver tur til en annen Qoder konto, og en tur som flytter til en annen konto mister promptbufferen til den første. På PAT -transporten starter OmniRoute en ny `qodercli` -prosess for hver forespørsel, så affinitet beholder kontoen, men ikke en Qoder klientøkt. Se [Qoder i leverandørveiledningen](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **Hva bryter når den holder seg på 0**
 

@@ -143,46 +143,46 @@ Tingnan ang [A2A-SERVER.md](./A2A-SERVER.md) para sa mga detalye ng protocol.
 
 ---
 
-## Catalog — 45 Skill ID
+## Catalog — 45 Kasanayan IDs
 
-### Mga API Skill (23)
+### API Skills (23)
 
-| ID                     | Area            | Entry Point                          |
-| :--------------------- | :-------------- | :----------------------------------- |
-| `omni-auth`            | auth            | Pamamahala ng pagpapatunay + session |
-| `omni-providers`       | providers       | Pamamahala ng koneksyon sa provider  |
-| `omni-models`          | models          | Catalog at mga kakayahan ng model    |
-| `omni-combos-routing`  | combos-routing  | Mga estratehiya sa combo routing     |
-| `omni-api-keys`        | api-keys        | Pamamahala ng API key                |
-| `omni-usage-logs`      | usage-logs      | Mga log ng paggamit at gastos        |
-| `omni-budget`          | budget          | Mga pananggalang sa badyet           |
-| `omni-settings`        | settings        | Mga pangkalahatang setting           |
-| `omni-proxies`         | proxies         | Pamamahala ng proxy pool             |
-| `omni-cache`           | cache           | Semantic + prompt cache              |
-| `omni-compression`     | compression     | Mga engine ng context compression    |
-| `omni-context-rtk`     | context-rtk     | RTK compression                      |
-| `omni-resilience`      | resilience      | Mga circuit breaker + cooldown       |
-| `omni-cli-tools`       | cli-tools       | REST proxy ng mga CLI tool           |
-| `omni-tunnels`         | tunnels         | Pamamahala ng tunnel                 |
-| `omni-sync-cloud`      | sync-cloud      | Cloud sync                           |
-| `omni-db-backups`      | db-backups      | Mga backup ng database               |
-| `omni-webhooks`        | webhooks        | Tagapamahagi ng webhook event        |
-| `omni-mcp`             | mcp             | MCP server (110 tool, 3 transport)   |
-| `omni-agents-a2a`      | agents-a2a      | A2A agent protocol                   |
-| `omni-version-manager` | version-manager | Pamamahala ng bersyon at update      |
-| `omni-inference`       | inference       | Direktang inference / mga completion |
+| ID                     | Lugar                   | Entry Point                            |
+| :--------------------- | :---------------------- | :------------------------------------- |
+| `omni-auth`            | auth                    | Awth + session management              |
+| `omni-providers`       | provider                | Pamamahala ng koneksyon ng provider    |
+| `omni-models`          | mga modelo              | Katalogo ng modelo at mga kakayahan    |
+| `omni-combos-routing`  | combos-routing          | Mga diskarte sa pagruruta ng combo     |
+| `omni-api-keys`        | mga api-key             | API key na pamamahala                  |
+| `omni-usage-logs`      | mga log ng paggamit     | Mga log ng paggamit at gastos          |
+| `omni-budget`          | badyet                  | Mga nagbabantay sa badyet              |
+| `omni-settings`        | mga setting             | Mga pandaigdigang setting              |
+| `omni-proxies`         | mga proxy               | Pamamahala ng proxy pool               |
+| `omni-cache`           | cache                   | Semantic + prompt cache                |
+| `omni-compression`     | compression             | Mga makina ng compression ng konteksto |
+| `omni-context-rtk`     | konteksto-rtk           | RTK compression                        |
+| `omni-resilience`      | katatagan               | Ang mga circuit breaker + mga cooldown |
+| `omni-cli-tools`       | cli-tools               | CLI tool REST proxy                    |
+| `omni-tunnels`         | mga lagusan             | Pamamahala ng tunel                    |
+| `omni-sync-cloud`      | sync-cloud              | Cloud sync                             |
+| `omni-db-backups`      | db-backup               | Mga backup ng database                 |
+| `omni-webhooks`        | mga webhook             | Dispatcher ng kaganapan sa Webhook     |
+| `omni-mcp`             | mcp                     | MCP server (110 tool, 3 transports)    |
+| `omni-agents-a2a`      | agents-a2a              | protocol ng ahente A2A                 |
+| `omni-version-manager` | tagapamahala ng bersyon | Pamamahala ng bersyon at pag-update    |
+| `omni-inference`       | hinuha                  | Direktang hinuha / pagkumpleto         |
 
-### Mga CLI Skill (21)
+### CLI Skills (21)
 
-| ID                    | Area               | Pangunahing CLI Command |
+| ID                    | Lugar              | CLI Command Root        |
 | :-------------------- | :----------------- | :---------------------- |
 | `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
+| `cli-health`          | cli-kalusugan      | `omniroute health`      |
+| `cli-providers`       | cli-provider       | `omniroute providers`   |
+| `cli-keys`            | mga cli-key        | `omniroute keys`        |
+| `cli-models`          | cli-modelo         | `omniroute models`      |
 | `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
+| `cli-routing`         | cli-routing        | `omniroute combo`       |
 | `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
 | `cli-compression`     | cli-compression    | `omniroute compression` |
 | `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
@@ -192,17 +192,17 @@ Tingnan ang [A2A-SERVER.md](./A2A-SERVER.md) para sa mga detalye ng protocol.
 | `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
 | `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
 | `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
+| `cli-batches`         | cli-batch          | `omniroute batches`     |
 | `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
+| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugin`      |
 | `cli-setup`           | cli-setup          | `omniroute setup`       |
 | `cli-skill-collector` | cli-setup          | `omniroute skills`      |
 
-### Workflow ng configuration (1)
+### Configuration workflow (1)
 
-| ID                 | Saklaw           | Entry Point                       |
-| :----------------- | :--------------- | :-------------------------------- |
-| `config-codex-cli` | config-codex-cli | Daloy ng pagsasaayos ng Codex CLI |
+| ID                 | Lugar            | Entry Point                      |
+| :----------------- | :--------------- | :------------------------------- |
+| `config-codex-cli` | config-codex-cli | Codex CLI configuration workflow |
 
 ---
 

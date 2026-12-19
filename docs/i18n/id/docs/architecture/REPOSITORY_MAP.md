@@ -480,7 +480,7 @@ Inventaris dan kebijakan gerbang: [QUALITY_GATES.md](QUALITY_GATES.md).
 
 | Jalur                                    | Tujuan                                                                                                                                        |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `i18n.json` / `i18n-schema.json`         | Lokal yang didukung (sumber jumlah lokal) dan skemanya                                                                                        |
+| `i18n.json` / `i18n-schema.json`         | Lokal yang didukung (sumber penghitungan lokal) dan skemanya                                                                                  |
 | `payloadRules.json`                      | Aturan muatan hulu (`open-sse/services/payloadRules.ts`)                                                                                      |
 | `cli-tools-manifest.json`                | Manifes alat CLI yang dapat diintegrasikan (`bin/cli/cli-manifest.mjs`)                                                                       |
 | `alibaba-free-tier-allowlist.json`       | daftar model tingkat gratis Alibaba yang diizinkan                                                                                            |
@@ -491,7 +491,6 @@ Inventaris dan kebijakan gerbang: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Penindasan ESLint beku diterapkan oleh `npm run lint`                                                                                         |
 | `quality/gate-manifest.json`             | Manifes gerbang diperiksa oleh `scripts/quality/gate-manifest.mjs`                                                                            |
 | `quality/vitest-exclusions.json`         | Inventaris karantina untuk `vitest.quarantine.config.ts`                                                                                      |
-| `quality/skill-templates/`               | Templat SKILL.md kanonik diperiksa oleh `scripts/quality/check-skill-contract.mjs`                                                            |
 | `quality/release-acceptance.schema.json` | Skema bukti penerimaan rilis — lihat [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                             |
 | `release/`                               | Rekonsiliasi changelog dan manifes asli wreq-js, inventaris lisensi, dan pemberitahuan                                                        |
 

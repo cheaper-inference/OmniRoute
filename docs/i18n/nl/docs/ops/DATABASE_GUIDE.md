@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Versleuteling van opgeslagen gegevens
+## Versleuteling in rust
 
-Gevoelige velden (API-sleutels, OAuth-tokens, verbindingsreeksen) worden bij opslag versleuteld met **AES-256-GCM**.
+Gevoelige velden (API sleutels, OAuth tokens, verbindingsreeksen) worden in rust gecodeerd met behulp van**AES-256-GCM** .
 
 ### Hoe het werkt
 
 ```ts
-// src/lib/db/encryption.ts (vereenvoudigd)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -343,32 +343,35 @@ return { encrypted, iv, authTag };
 ### Waar het wordt gebruikt
 
 - `provider_connections.api_key` — versleuteld op applicatieniveau
-- `provider_connections.access_token`, `refresh_token`, `id_token` — versleuteld op applicatieniveau
-- `key_value`-items met `namespace = "secrets"` — versleuteld op applicatieniveau
-- `proxy_registry.auth` — versleuteld op applicatieniveau (indien aanwezig)
+- `provider_connections.access_token`, `refresh_token`, `id_token` — gecodeerd op applicatieniveau
+- `key_value` vermeldingen met `namespace = "secrets"` — gecodeerd op applicatieniveau
+- `proxy_registry.password` — versleuteld op applicatieniveau
+- `webhooks.secret` — versleuteld op applicatieniveau (de sleutel waarmee de webhook-handtekening is gemaakt)
 
-### Versleutelingssleutel
+Proxywachtwoorden en webhookgeheimen worden gecodeerd wanneer ze worden opgeslagen met `STORAGE_ENCRYPTION_KEY` set. Rijen die zijn opgeslagen voordat de sleutel werd ingesteld, worden bij het opstarten niet herschreven: ze blijven platte tekst totdat ze worden bewerkt en opnieuw opgeslagen, en blijven in de tussentijd werken. Om een oude rij te versleutelen, opent u de proxy of webhook in het dashboard en slaat u deze opnieuw op.
 
-De versleutelingssleutel wordt afgeleid van een **wachtwoordzin** (ingesteld via de omgevingsvariabele `STORAGE_ENCRYPTION_KEY`) en een **salt** (opgeslagen in de database). Beide zijn vereist om gegevens te ontsleutelen.
+### Encryptiesleutel
+
+De encryptiesleutel is afgeleid van a** wachtwoordzin** (ingesteld via `STORAGE_ENCRYPTION_KEY` env var) en a** zout** (opgeslagen in de DB). Beide zijn nodig om gegevens te decoderen.
 
 ```bash
-# Genereer een veilige wachtwoordzin
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Stel deze in .env in
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Kritiek**: Als de versleutelingssleutel verloren gaat, gaat ook de toegang tot alle versleutelde gegevens verloren. **Maak een back-up van de sleutel, afzonderlijk van de database**.
+> **Kritisch** : Als u de coderingssleutel verliest, verliest u de toegang tot alle gecodeerde gegevens.** Maak een back-up van de sleutel afzonderlijk van de database** .
 
-### Wat NIET wordt versleuteld
+### Wat is NOT gecodeerd
 
-Om prestatieredenen worden de volgende gegevens als platte tekst opgeslagen:
+Om prestatieredenen worden de volgende gegevens in leesbare tekst opgeslagen:
 
 - Weergavenamen van providers
-- Modeldefinities (reeds openbaar)
-- Routeringsregels
-- Gebruiksregistraties (geen persoonsgegevens)
+- Modeldefinities (al openbaar)
+- Routingregels
+- Verbruiksregistraties (geen PII)
 
 ---
 

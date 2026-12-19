@@ -106,11 +106,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Налаштування створення Docker
 
-Prod compose (`docker-compose.prod.yml`) використовує `redis:8.6.2-alpine`. додати:
+Prod compose (`docker-compose.prod.yml`) використовує `redis:8.8.5-alpine`. додати:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -152,9 +152,9 @@ redis:
 
 Ключові показники, на які варто звернути увагу:
 
-- **Вигнані ключі / сек** — якщо постійно не дорівнює нулю, збільшити `maxmemory`
+- **Виселені ключі / сек** — якщо постійно не дорівнює нулю, збільшити `maxmemory`
 - **Заблоковані клієнти** — відмінний від нуля передбачає повільні сценарії Lua або високу конкуренцію
-- **Відхилені підключення** — обмеження з'єднання досягнуто; рідко при 20 підключеннях
+- **Відхилені підключення** — ліміт підключення; рідко при 20 підключеннях
 
 ### 6. Redis-сумісні сервери
 
@@ -189,7 +189,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Резервний кеш автентифікації — Redis→SQLite                                          |
 | `src/lib/quota/redisQuotaStore.ts` | Окремий клієнт Redis для додаткового зберігання квот                                 |
 | `src/lib/quota/storeFactory.ts`    | Перемикання між драйверами квот `sqlite` та `redis`                                  |
-| `docker-compose.prod.yml`          | Контейнер Prod Redis (зображення `redis:8.6.2-alpine`)                               |
+| `docker-compose.prod.yml`          | Контейнер Prod Redis (зображення `redis:8.8.5-alpine`)                               |
 | `.env.example`                     | Redis env vars документація                                                          |
 | `src/app/api/local/redis/`         | маршрути API для оркестровки контейнера розробника                                   |
 | `bin/cli/commands/redis.mjs`       | Команди CLI для оркестровки контейнера розробника                                    |

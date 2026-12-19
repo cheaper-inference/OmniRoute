@@ -229,34 +229,34 @@ Související proměnné prostředí:
 docker compose up -d --scale redis=0
 ```
 
-## Produkční Compose
+## Výroba Compose
 
-Pro izolovaný produkční snapshot běžící souběžně s vývojovým prostředím použijte `docker-compose.prod.yml`.
+Pro izolovaný produkční snímek běžící vedle dev použijte `docker-compose.prod.yml`.
 
-| Podrobnost                   | Hodnota                                                                                   |
-| ---------------------------- | ----------------------------------------------------------------------------------------- |
-| Soubor                       | `docker-compose.prod.yml`                                                                 |
-| Výchozí port řídicího panelu | `PROD_DASHBOARD_PORT=20130` (mapováno na interní `${DASHBOARD_PORT:-20128}`)              |
-| Výchozí port API             | `PROD_API_PORT=20131`                                                                     |
-| Image                        | `omniroute:prod` (sestavený z cíle `runner-cli`)                                          |
-| Kontejner Redis              | `omniroute-redis-prod` (`redis:8.6.2`, vyhrazený svazek `redis-prod-data`)                |
-| Datový svazek                | `omniroute-prod-data` (pojmenovaný, zachovaný i po opětovném sestavení)                   |
-| Kontroly stavu               | `node healthcheck.mjs` + `redis-cli ping`, přičemž `depends_on` je podmíněno stavem Redis |
+| Detail                     | Hodnota                                                                           |
+| -------------------------- | --------------------------------------------------------------------------------- |
+| Soubor                     | `docker-compose.prod.yml`                                                         |
+| Výchozí port palubní desky | `PROD_DASHBOARD_PORT=20130` (mapováno na interní `${DASHBOARD_PORT:-20128}`)      |
+| Výchozí port API           | `PROD_API_PORT=20131`                                                             |
+| Obraz                      | `omniroute:prod` (postaveno z cíle `runner-cli` )                                 |
+| Redis kontejner            | `omniroute-redis-prod` (`redis:8.8.5`, vyhrazená hlasitost `redis-prod-data` )    |
+| Objem dat                  | `omniroute-prod-data` (pojmenovaný, přetrvává přes přestavby)                     |
+| zdravotní prohlídky        | `node healthcheck.mjs` + `redis-cli ping`, se `depends_on` bránou na zdraví Redis |
 
-Použití:
+Jak používat:
 
 ```bash
-# Sestavení a spuštění produkčního stacku
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Průběžné zobrazení protokolů
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Ukončení stacku (svazky budou zachovány)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Produkční stack běží souběžně s vývojovým prostředím compose (používá jiné názvy kontejnerů, porty a svazky), takže můžete pokračovat v lokálním vývoji, zatímco produkční prostředí zůstane spuštěné.
+Zásobník produktů běží paralelně s dev compose (různé názvy kontejnerů, porty a svazky), takže můžete pokračovat v iteraci lokálně, zatímco produkce zůstává v provozu.
 
 ## Fáze dockerfile
 

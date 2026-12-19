@@ -328,9 +328,9 @@ Vissa leverantörer (som Anthropic med snabb cachelagring) stöder** snabb cachn
 #### Hur det fungerar
 
 1. **Upptäck cachingkontext** — Söker igenom förfrågningstexten efter `cache_control` -markörer
-2. **Identifiera caching-leverantörer** — Kontrollerar om målleverantören stöder cachelagring
+2. **Identifiera caching-leverantörer** — Kontrollerar om målleverantören stöder cachning
 3. **Justera strategi** — Nedgraderar `aggressive`/`ultra` till `standard` för cache-leverantörer
-4. **Hoppa över systemprompten** — Systemuppmaningar cachelagras vanligtvis, så komprimera dem inte
+4. **Hoppa över systemprompten** — Systemuppmaningar är vanligtvis cachade, så komprimera dem inte
 
 Strategihjälparen returnerar också en `deterministicOnly` flagga, men planbyggaren förbrukar bara strategin — ingenting nedströms läser flaggan idag.
 
@@ -359,7 +359,13 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 
 Cache-medveten komprimering är** alltid på** — behövs ingen konfiguration. Den startar när komprimering är på och målleverantören stöder snabb cachelagring (Anthropic, OpenAI, etc.); explicita `cache_control` markörer krävs inte — en caching-leverantör ensam utlöser nedgraderingen, och markörer ensamma gör det aldrig (markördetektering matar cache-telemetri, inte strategibeslutet).
 
-OpenRouter räknas som en caching-leverantör endast för `anthropic/*` -modeller: Claude -kodförfrågningar behåller sina `cache_control` brytpunkter (högst fyra) och guarden skyddar prefixet, medan alla andra OpenRouter familjer (`openai/`, `google/`, `qwen/`, ...) förblir avskalade och obevakade.
+OpenRouter räknas som en caching-leverantör endast för `anthropic/*` -modeller: Claude kodförfrågningar behåller sina `cache_control` brytpunkter (högst fyra) och guarden skyddar prefixet, medan alla andra OpenRouter familjer (`openai/`, `google/`, `qwen/`, ...) förblir avskalade och obevakade.
+
+#### Prefixstabilitet (rullande brytpunkter)
+
+En leverantör matchar ett cachat prefix efter innehåll, inte efter var brytpunkten sitter — men brytpunkten bestämmer vilket prefix som cachelagras** alls** . När en klient flyttar sin brytpunkt varje tur (Claude koden markerar det näst sista meddelandet), producerar en transformation som beter sig annorlunda på ett markerat block en kropp vars tidiga meddelanden ändras när markören avancerar. Leverantören matchar sedan endast upp till den sista brytpunkten som fortfarande matchar — vanligtvis uppmanar systemet — och återfakturerar allt efter det.
+
+Kompression måste därför stanna a** innehållets rena funktion** : `cache_control` är metadata som förs igenom orörd, aldrig en anledning att hoppa över ett block. Den regeln binder motorerna per meddelande; `session-dedup` (innehåll som redan har skickats den här sessionen), `read-lifecycle` (först efter att en senare read/write berör samma väg) och progressivt åldrande (svängavstånd) är inte bara funktioner för meddelandet, vilket är anledningen till att dessa ID är utanför den deterministiska memo-vitlistan (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` komprimerar en markerad `tool_result` exakt som en omarkerad av denna anledning (regression: `tests/unit/compression/rtk-cache-control-preserve.test.ts`), och livezonen (`liveZone.ts`) tillämpar samma regel en nivå upp genom att återanvända ett fryst, byte-stabilt prefix och överlagra endast den aktuella begärans markörer.
 
 ### Progressivt åldrande
 
@@ -402,7 +408,7 @@ Progressivt åldrande är** alltid på** för `aggressive` läge — är det ste
 
 ### Caveman Output Mode
 
-Caveman utgångsläge lägger till** systemprompt instruktioner** som frågar själva modellen om kortfattad utdata — `lite` -nivån ber om kortfattade svar som håller hela meningar, `full` ber den att "svara kortfattat som smart grottman", och `ultra` ber om telegrafisk utdata; instruktioner bara frågar, de kan inte garantera det. Förfrågningar tar emot dem via `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`): `open-sse/handlers/chatCore.ts` löser först valet med back-compat shim (`resolveOutputStyleSelection()` in `open-sse/services/compression/outputStyles/backCompat.ts`), som, medan `outputStyles` är tom, mappar en aktiverad `cavemanOutputMode` till `terse-prose` -utgångsstilen vid `cavemanOutputMode.intensity` (se Back-compat nedan); ett icke-tomt `outputStyles` -val används som det är, och `cavemanOutputMode.enabled` och `intensity` har då ingen effekt, medan dess `autoClarity` växling fortfarande gäller. `outputMode.ts` innehåller instruktionstexterna (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), innehållsförbikopplingen och placeringshjälpen som injektionen använder; sin egen `applyCavemanOutputMode()` injektor har ingen produktionsanropare.
+Caveman utgångsläge lägger till** instruktioner för systemprompten** som frågar själva modellen om kortfattad utdata — `lite` -nivån ber om kortfattade svar som håller hela meningar, `full` ber den att "svara kortfattat som smart grottman", och `ultra` ber om telegrafisk utdata; instruktioner bara frågar, de kan inte garantera det. Förfrågningar tar emot dem genom `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`): `open-sse/handlers/chatCore.ts` löser först valet med back-compat shim (`resolveOutputStyleSelection()` in `open-sse/services/compression/outputStyles/backCompat.ts`), som, medan `outputStyles` är tom, mappar en aktiverad `cavemanOutputMode` till `terse-prose` -utgångsstilen vid `cavemanOutputMode.intensity` (se Back-compat nedan); ett icke-tomt `outputStyles` -val används som det är, och `cavemanOutputMode.enabled` och `intensity` har då ingen effekt, medan dess `autoClarity` växling fortfarande gäller. `outputMode.ts` innehåller instruktionstexterna (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), innehållsförbikopplingen och placeringshjälpen som injektionen använder; sin egen `applyCavemanOutputMode()` injektor har ingen produktionsanropare.
 
 #### Hur det fungerar
 
@@ -502,7 +508,7 @@ Verktygsresultatkompression är steg 1 i den aggressiva motorn (`compressAggress
 
 ### Staplad rörledning
 
-Det staplade läget körs** flera motorer i följd** — vanligtvis RTK först (60-90 % besparing på verktygsutgång), sedan Caveman på den återstående texten (~ 46 % ingångsbesparing). Sammansatt, det är** 78–95 % kvalificerat intervall** (se Upstream Savings Math ovan): `1 - (1 - 0.60..0.90) × (1 - 0.46)` är i genomsnitt ≈ 89%.
+Det staplade läget körs** flera motorer i följd** — vanligtvis RTK först (60-90 % besparing på verktygsutmatning), sedan Caveman på den återstående texten (~ 46 % ingångsbesparing). Sammansatt, det är** 78–95 % kvalificerat intervall** (se Upstream Savings Math ovan): `1 - (1 - 0.60..0.90) × (1 - 0.46)` är i genomsnitt ≈ 89%.
 
 #### Hur det fungerar
 

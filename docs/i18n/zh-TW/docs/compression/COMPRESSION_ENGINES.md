@@ -37,91 +37,75 @@ OmniRoute 壓縮以引擎契約為核心。每種模式可以直接執行單一�
 
 該套件從其環境配置中解析自己的模型範圍和設定檔。OmniRoute 從不委派決策：轉接器將模型閘門固定到套件最嚴格的範圍，因此主機環境設定只能縮小允許列表，而不能將其擴大超出 OmniRoute 測量的收據。
 
-## 引擎登錄檔
+## 引擎註冊表
 
-登錄檔位於 `open-sse/services/compression/engines/registry.ts`。引擎公開一套共用契約：
+註冊表位於`open-sse/services/compression/engines/registry.ts`。引擎公開共享合約：
 
-- `id`：穩定的引擎 ID，例如 `caveman` 或 `rtk`
-- `apply(text, config)`：堆疊管線使用的舊版執行路徑
-- `compress(input, config)`：主要執行路徑，回傳文字與統計資料
-- `getConfigSchema()`：回傳有效設定的類 JSON Schema 結構
-- `validateConfig(config)`：回傳 `{ valid, errors[] }`
+- `id`：穩定的引擎 ID，例如`caveman`或`rtk`
+- `apply(text, config)`：堆疊管道使用的遺留執行路徑
+- `compress(input, config)`：傳回文字+ stats 的主執行路徑
+- `getConfigSchema()`：傳回有效配置的類似 JSON 模式的形狀
+- `validateConfig(config)`：返回`{ valid, errors[] }`
 
-註冊使用 `registerCompressionEngine(engine)`（進階情況則使用 `registerEngine`），其會先呼叫 `assertValidEngine()` 和 `validateConfig(defaultConfig)`，然後才接受引擎。
-使用 `unregisterCompressionEngine(id)` 可在執行階段移除引擎。
+註冊使用`registerCompressionEngine(engine)` （或高級情況下的`registerEngine` ），它在接受之前呼叫`assertValidEngine()`和`validateConfig(defaultConfig)` 。使用`unregisterCompressionEngine(id)`在運行時刪除引擎。
 
-`strategySelector.ts` 會在壓縮執行前註冊內建引擎。如此一來，預覽、執行階段壓縮、堆疊模式、測試及未來的引擎皆可使用相同的執行路徑。
+`strategySelector.ts`在壓縮運轉之前註冊內建引擎。這使得預覽、運行時壓縮、堆疊模式、測試和未來的引擎可以使用相同的執行路徑。
 
-### MCP 描述壓縮（相關）
+### MCP描述壓縮（相關）
 
-另一個獨立的登錄檔會在登錄檔層級壓縮 MCP 工具描述中繼資料——請參閱
-`open-sse/mcp-server/descriptionCompressor.ts` 和 [MCP-SERVER.md](../frameworks/MCP-SERVER.md)。它會重複使用
-Caveman 規則，但作用於工具中繼資料，而非請求承載資料。
+單獨的註冊表在註冊表層級壓縮MCP工具描述元資料—請參閱`open-sse/mcp-server/descriptionCompressor.ts`和[MCP-SERVER.md](../frameworks/MCP-SERVER.md) 。它重複使用穴居人規則，但對工具元資料進行操作，而不是請求有效負載。
 
-### 其他內建引擎
+### 額外的內置引擎
 
-除了 Caveman、RTK 和 LLMLingua-2 之外，登錄檔還隨附數個專門的無損／
-結構化引擎（由堆疊管線、playground 和測試使用）：
+除了 Caveman、 RTK和LLMLingua-2之外，註冊中心還提供了幾個專門的無損/結構引擎（由堆疊管道、遊樂場和測試使用）：
 
-| 引擎          | ID              | 功能                                                                                                                |
-| ------------- | --------------- | ------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve（H4）：以內容定址參照取代大型連續文字區塊，使重複／大型區塊僅傳送一次，之後均以參照表示。 |
-| headroom      | `headroom`      | SmartCrusher（H3 + N5）：將同質 JSON 陣列承載資料無損地壓縮為欄式 `[N rows]` 格式。                                 |
-| ionizer       | `ionizer`       | 對非常大型的同質區塊進行首／中／尾資料列取樣，並將省略的中間部分儲存為 CCR 內容定址參照。                           |
-| session-dedup | `session-dedup` | 跨輪次的內容定址去重（靈感來自 TokenMizer）：省略同一工作階段先前輪次中已出現的文字。                               |
+| 引擎             | ID               | 它的作用                                                                                                                     |
+| ---------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| CCR              | `ccr`            | 內容壓縮檢索 (H4)：用內容尋址引用取代大的連續文字區塊，因此repeated/large區塊發送一次並隨後引用。                            |
+| 淨空             | `headroom`       | SmartCrusher (H3 + N5)：將同質 JSON 陣列有效負載無損表格壓縮為柱狀`[N rows]`形式。                                           |
+| 離子產生器       | `ionizer`        | Head/middle/tail對非常大的同質區塊進行行採樣，將刪除的中間儲存為CCR內容尋址引用。                                            |
+| 會話重複資料刪除 | `session-dedup`  | 內容尋址的跨回合重複資料刪除（受 TokenMizer 啟發）：刪除在同一會話的早期回合中已經看到的文字。                               |
+| 讀取生命週期     | `read-lifecycle` | 選擇加入，預設為關閉。一旦嚴格稍後的Read/Write觸及相同路徑，將讀取工具結果折疊為短存根。有損和語義：它重寫了先前發送的訊息。 |
 
-**CCR 擷取協定指示（#8033）：** 當 CCR 第一次在請求中取代 ≥1 個區塊時，
-引擎會在前方加上一則具冪等性的 `system` 訊息（以
-`[CCR protocol]` 哨兵標記開頭），向呼叫端說明標記 → 工具契約：何謂
-`[CCR retrieve hash=<24hex> chars=N]` 標記、雜湊值必須逐字複製
-（全部 24 個十六進位字元——誤抄雜湊值很可能是「找不到區塊」
-問題的原因），以及 `[dedup:ref sha=...]` 標記意指「回頭查看歷史記錄」，而非「呼叫
-工具」。只有當呼叫端宣告的 `tools[]` 證明它確實可存取
-`omniroute_ccr_retrieve` 時，才會注入此提示（請參閱
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts` 中的
-`callerSupportsCcrRetrieve()`）——無法使用該工具的一般
-OpenAI 相容呼叫端，絕不會收到要求呼叫其無法存取之工具的指示。
-注入前會掃描訊息歷史記錄以尋找該哨兵標記，藉此確保冪等性，
-因此多輪請求（會重播先前訊息）不會每輪都重複堆疊此提示。
+**CCR檢索協定指令 (#8033):** CCR第一次替換請求中的≥ 1 區塊時，引擎會在前面加上一個冪等`system`訊息（以`[CCR protocol]`哨兵開頭），向呼叫者傳授標記→工具合約： `[CCR retrieve hash=<24hex> chars=N]`標記的意思是什麼，必須逐字複製雜湊值（所有 24個十六進製字元—錯誤複製的雜湊值可能是“未找到區塊”遺漏的原因），而`[dedup:ref sha=...]`標記的含義是“回頭看”在歷史中”，而不是“呼叫工具”。註解被注入**只有當呼叫者通告的`tools[]`證明它確實可以到達`omniroute_ccr_retrieve`** （ `open-sse/services/compression/engines/ccr/protocolInstruction.ts`中的`callerSupportsCcrRetrieve()` ） —沒有該工具的普通 OpenAI 相容呼叫者永遠不會收到呼叫其無法到達的內容的指令。冪等性是透過在註入之前掃描哨兵的訊息歷史記錄來強制執行的，因此多輪請求（重播先前的訊息）不會每輪堆疊一次註解。
 
-## Caveman
+### 關聯
 
-Caveman 模式著重於一般散文的語意濃縮：
+預設情況下， `compressToolResults`步驟設定為關閉。這種有損選擇加入對純文字OpenAI聊天和Anthropic工具結果的得分至少為 1,000 個字符，與最新的用戶文字輪流相比。它保留標記為錯誤的結果和看起來像原始碼完整的輸出。空白行、Markdown 標題、內聯程式碼、隔離程式碼區塊以及帶有數字、路徑、 URLs、錯誤前綴、堆疊幀或`key=value`對的行都保留在字元預算之外。
 
-- 保留程式碼區塊、URL、JSON、路徑及結構化資料
-- 移除贅詞、保留語氣、重複脈絡及冗長的連接措辭
-- 支援位於 `open-sse/services/compression/rules/` 的語言感知檔案規則套件
-- 仍可透過舊版的 `standard`、`aggressive` 及 `ultra` 模式使用
+## 穴居人
 
-儀表板中的位置為 `Dashboard -> Context & Cache -> Caveman`。
+穴居人模式著重於普通散文的語意濃縮：
 
-Caveman 上游報告指出，其輸出 token 可減少 `~75%`，基準測試中的平均輸出節省量為 `65%`，
-範圍介於 `22-87%`，另有一項輸入壓縮工具可節省 `~46%`。OmniRoute 在記錄堆疊式提示詞／上下文
-節省量時，採用 Caveman 的輸入端數據；Caveman 輸出模式仍是獨立的回應行為功能。
+- 保留受隔離的程式碼區塊、 URLs、 JSON、路徑和結構化資料；只有當絕大多數行看起來像程式碼（`caveman.ts:241`）時，不受防護的多行程式碼才會受到保護
+- 刪除填充詞、對沖詞、重複的上下文和冗長的連接短語
+- 支援`open-sse/services/compression/rules/`中的語言感知檔案規則包
+- 透過舊版`standard`、 `aggressive`和`ultra`模式仍然可用
+
+儀表板表面是`Dashboard -> Context & Cache -> Caveman`。
+
+Caveman 上游報告了`~75%`更少的輸出令牌、 `65%`在具有`22-87%`範圍的基準中平均輸出節省以及`~46%`輸入壓縮工具。 OmniRoute在記錄堆積的prompt/context儲蓄時使用 Caveman 輸入端編號；穴居人輸出模式仍然是一個單獨的回應行為特徵。
 
 ## RTK
 
-RTK 模式著重於命令及工具輸出：
+RTK模式著重於指令和工具輸出：
 
-- 偵測 `git status`、`git branch`、`git diff`、Vitest/Jest/Pytest、
-  Cargo/Go 測試、TypeScript/Vite/Webpack 建置、ESLint、npm 稽核／安裝、Docker 日誌、
-  shell `find`/`grep`、堆疊追蹤及一般日誌等輸出類別
-- 套用來自 `open-sse/services/compression/engines/rtk/filters/` 的 49 個 JSON 篩選器
-- 支援 RTK 風格的宣告式管線：移除 ANSI、取代、符合輸出時短路、
-  移除／保留行、逐行截斷、開頭／結尾／最大行數截斷，以及空輸出時的備援
-- 支援 `.rtk/filters.json` 中受信任閘門控管的專案篩選器，以及
-  `DATA_DIR/rtk/filters.json` 中的全域篩選器
-- 移除 ANSI 序列、進度雜訊、重複行及無用的樣板文字
-- 保留可採取行動的失敗、警告、摘要、已變更檔案及結尾脈絡
-- 可選擇保留經遮蔽的原始輸出，以便透過經驗證的管理路由進行復原／偵錯
+- 偵測輸出類，例如`git status`、 `git branch`、 `git diff`、 Vitest/Jest/Pytest、 Cargo/Go測試、 TypeScript/Vite/Webpack建置、 ESLint、 npm audit/installs、 Docker日誌、shell `find`/`grep`、堆疊追蹤和通用日誌
+- 應用來自`open-sse/services/compression/engines/rtk/filters/`的內建JSON過濾器（運行`ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l`進行計數）
+- 支援 RTK 風格的聲明式管道： ANSI剝離、替換、匹配輸出短路、 strip/keep行、每行截斷、 head/tail/max-line截斷和空回退
+- 支援`.rtk/filters.json`中的信任閘控項目過濾器和`DATA_DIR/rtk/filters.json`中的全域過濾器
+- 移除ANSI序列、進度噪音、重複行和無用的樣板文件
+- 保留可操作的故障、警告、摘要、更改的文件和尾部上下文
+- 透過行階段保留運行結果行（`VET_OK`、 `exit code 0`、 `SUCCESS`、其自己的`[rtk:...]`標記）：之前僅保護`error`/`fail`樣式診斷，因此與一個`warning:`行匹配的包含列表刪除了運行通過的唯一證據
+- 只有當命令被確認（檢測器置信度`>= 0.5`或過濾器自己的命令模式匹配）時才運行過濾器的行刪除階段（`includePatterns` / `dropPatterns` / `collapsePatterns`），因為過濾器選擇也會回退到內容正則表達式，並且`* bullet`內容命中是置信度`0.25`： `cat README.md`作為與`git-branch`
+- 省略了每個檔案連接多個檔案的工具結果（`--- path ---`、 `=== path ===`、 `<file path=...>`），因此中間的檔案保留其標頭和內容，而不是消失在整個 blob head/tail剪切後面
+- 可以選擇透過經過驗證的管理路由保留recovery/debugging的經過編輯的原始輸出
 
-儀表板中的位置為 `Dashboard -> Context & Cache -> RTK`。
+儀表板表面是`Dashboard -> Context & Cache -> RTK`。
 
-自訂篩選器、信任、驗證及原始輸出復原的操作詳細資訊，請參閱
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md)。
+自訂過濾器、信任、驗證和原始輸出恢復的操作詳細資訊位於[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md)中。
 
-RTK 上游報告指出，命令輸出壓縮可節省 `60-90%`。其 README 範例顯示，一段
-30 分鐘的 Claude Code 工作階段可從 `~118,000` 個 token 降至 `~23,900`，即節省 `79.7%`。
+RTK上游報告`60-90%`用於命令輸出壓縮的節省。其README範例顯示了從`~118,000`令牌到`~23,900`或已儲存的`79.7%` 30 分鐘Claude程式碼會話。
 
 ## LLMLingua-2 （語意剪枝）
 

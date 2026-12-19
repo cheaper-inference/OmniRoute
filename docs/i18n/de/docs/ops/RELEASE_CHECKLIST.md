@@ -34,7 +34,7 @@ npm run test:e2e           # optional, aber empfohlen
 
 ## npm Trusted Publishing (Standard seit v3.8.51) — auf Anfrage bereitgestellt, direkt als Fallback
 
-`npm-publish.yml` veröffentlicht über** npm Trusted Publishing (OIDC)** Standardmäßig: Der `stage-npm` Job (von Github gehostet) tauscht das ID-Token von GitHub gegen einen kurzlebigen NPM-Anmeldedatensatz für diesen Lauf aus — Kein langlebiger NPM-Token in den Repository-Geheimnissen, keine 2FA-Eingabeaufforderung, Herkunft angehängt. Das ist die Umgehung der NPM-Sanktionen, da Token, die 2FA überspringen, zurückgezogen werden; Es stellt den vollautomatischen Ablauf wieder her, den das Projekt bis Version 3.8.48 hatte, und behält dabei die WS1-Garantie bei (ein durchgesickertes Token kann nicht alleine veröffentlicht werden, — es gibt kein Token).
+`npm-publish.yml` veröffentlicht über** npm Trusted Publishing (OIDC)** Standardmäßig: Der `stage-npm` Job (von Github gehostet) tauscht das ID-Token von GitHub gegen einen kurzlebigen NPM-Anmeldedatensatz für diesen Lauf aus — Kein langlebiger NPM-Token in den Repository-Geheimnissen, keine 2FA-Eingabeaufforderung, Herkunft angehängt. Das ist die Umgehung der NPM-Sanktionen, da Token, die 2FA überspringen, zurückgezogen werden; Es stellt den vollautomatischen Ablauf wieder her, den das Projekt bis Version 3.8.48 hatte, und behält dabei die WS1-Garantie bei (ein durchgesickertes Token kann nicht allein veröffentlicht werden, — es gibt kein Token).
 
 **Einmalige Einrichtung (Inhaber):** npmjs.com → -Paket `omniroute` → -Einstellungen → _Trusted Publisher_ → GitHub: Eigentümer `diegosouzapw`, Repo `OmniRoute`, Workflow `npm-publish.yml` (Umgebung: keine). Bis dies der Fall ist, schlägt der automatische Schritt mit `ENEEDAUTH` fehl: erneutes Versenden mit `publish_mode=staged` (unten) oder `direct`.
 
@@ -59,9 +59,19 @@ Der npm-publish-Workflow veröffentlicht nicht mehr direkt: Er startet den gepac
 
 **Docker Hub `latest` (erforderlich bei jeder stabilen SemVer Veröffentlichung):** Der `docker-publish` Workflow muss taggen** beide** `X.Y.Z` und, wenn `should-promote-latest.sh` zustimmt, ist dies der höchste stabile SemVer, `:latest` mit dem** gleiche Zusammenfassung** . Nach dem Job: Der Hub `latest` -Digest entspricht dem neuen SemVer -Digest und `last_updated` wird verschoben. Belassen Sie `:latest` nicht auf einem älteren Build, während in den Versionshinweisen Korrekturen erwähnt werden, die nur auf Git vorhanden sind. Verfassen Sie Schnellstarts mit `:latest`; GitOps sollte `X.Y.Z` weiterhin pinnen. Siehe [Docker Release-Kanäle](../guides/DOCKER_GUIDE.md#release-channels) und #10317.
 
-**Docker Hub-Organisations-Repository (`cheaperinference/omniroute`):** Docker Hub kann ein Repository nicht zwischen Namespaces verschieben, daher behält `diegosouzapw/omniroute` seinen Pull-Verlauf und jede Veröffentlichung bei, und der `mirror-org-dockerhub` Job von `docker-publish` kopiert jede veröffentlichte Version (und `:latest` wenn sie hochgestuft wird) von `ghcr.io/cheaper-inference/omniroute` in das Organisations-Repository. Es benötigt die `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` -Geheimnisse; Ohne sie bleibt der Job grün mit der Warnung „Docker Hub org Mirror übersprungen“ und die anderen Registrys veröffentlichen normal. Um dort später eine freigegebene Version zu veröffentlichen, führen Sie Folgendes aus:** Aktionen → Docker Image in den Docker Hub org → Run-Workflow spiegeln** mit `version=X.Y.Z` (und `promote_latest` für die höchste stabile Version): Es kopiert die vorhandenen Images, kein Neuaufbau. Die Docker Hub-Übersicht dieses Repositorys wird von Hand festgelegt: Der API, der sie bearbeitet, lehnt Organisationszugriffstoken ab.
+**Docker Hub-Organisations-Repository (`cheaperinference/omniroute`):** Docker Hub kann ein Repository nicht zwischen Namespaces verschieben, daher behält `diegosouzapw/omniroute` seinen Pull-Verlauf und jede Veröffentlichung bei, und der `mirror-org-dockerhub` Job von `docker-publish` kopiert jede veröffentlichte Version (und `:latest` wenn sie hochgestuft wird) von `ghcr.io/cheaper-inference/omniroute` in das Organisations-Repository. Es benötigt die `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` -Geheimnisse; Ohne sie bleibt der Job grün mit der Warnung „Docker Hub org Mirror übersprungen“ und die anderen Registrys veröffentlichen normal. Um dort später eine freigegebene Version zu veröffentlichen, führen Sie Folgendes aus:** Aktionen → Docker Image in den Docker Hub org → Run-Workflow spiegeln** mit `version=X.Y.Z` (und `promote_latest` für die höchste stabile Version): Es kopiert die vorhandenen Images, kein Neuaufbau. Die Docker Hub-Übersicht dieses Repositorys wird von Hand festgelegt: Der API, der sie bearbeitet, lehnt Organisationszugriffstoken ab. Fügen Sie den Inhalt von `deploy/dockerhub/README.md` ein, derselben Datei, die der Veröffentlichungsworkflow an `diegosouzapw/omniroute` sendet.
 
 Der gleiche Workflow kopiert auch jede Version bis zum 30.06.2027 in das alte GHCR Paket `ghcr.io/diegosouzapw/omniroute`, sodass Installationen, die noch daran angeheftet sind, weiterhin aktualisiert werden. Sein Index trägt die Beschreibung „nach `ghcr.io/cheaper-inference/omniroute` verschoben“. Es benötigt das `GHCR_LEGACY_TOKEN` Geheimnis (ein klassisches persönliches Zugriffstoken von `diegosouzapw` mit `write:packages`); Ohne diese Funktion wird der Job mit der Warnung „Legacy GHCR Mirror übersprungen“ übersprungen.
+
+### Kandidatenbild für eine eingefrorene Veröffentlichung
+
+`docker-publish` überspringt Pushvorgänge zu einem Release-Zweig, sobald dieser nicht mehr der Standardzweig ist. Vor dem Taggen manuell ausführen**Docker Kandidatenbild** wobei `ref` auf den eingefrorenen Release-Zweig oder den vollständigen Commit SHA eingestellt ist. Der Workflow erstellt das Image, testet Login und Passkeys und behält das Image standardmäßig als dreitägiges Ausführungsartefakt bei, ohne es zu veröffentlichen.
+
+### DigitalOcean Marketplace-Bild
+
+Sobald der Workflow den Standardzweig erreicht, kann der [DigitalOcean Marketplace-Bildworkflow](../../.github/workflows/digitalocean-marketplace.yml) erfolgreich sein** Auf Docker Hub veröffentlichen** Führen Sie einen Stable-Tag aus. Die Repository-Variable `DO_MARKETPLACE_AUTO` ist standardmäßig nur dann auf manuellen Versand eingestellt, wenn sie nicht gesetzt oder `off`. Verwenden Sie `build` für den Schnappschuss und HTTPS -Rauchtest oder `submit`, um auch den getesteten Schnappschuss zur Überprüfung zu senden. Automatische Ausführungen überspringen Versionen mit einem vorhandenen Snapshot.
+
+Versenden Sie manuell mit der Release-Version, um sie neu zu erstellen. Die Standard- `submit=false` -Builds und Smoke-Tests; `submit=true` reicht auch ein. Beide Trigger erfordern passende Digests für das Release-Tag und `cheaperinference/omniroute:latest`. Anmeldeinformationen und Eintragsüberprüfung finden Sie im [Bildkit](../../deploy/digitalocean/README.md).
 
 ## Hotfix-Schnellspur (Label `hotfix`)
 
@@ -93,7 +103,7 @@ Matrix automatisch und ohne Label.
 - [ ] Alle offenen Linear/issue Elemente für diese Version werden geschlossen oder auf den nächsten Meilenstein verschoben
 - [ ] CI grün auf `release/vX.Y.0` Zweig
 - [ ] Keine `TODO(release)` -Markierungen im Code: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker Basisimage auf dem neuesten Stand (derzeit `node:24.15.0-trixie-slim`)
+- [ ] Docker `runtime-os` Basis-Image auf dem neuesten Stand (derzeit `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`)
 
 ### Version und Änderungsprotokoll
 
@@ -135,7 +145,7 @@ Husky-Hooks leben in `.husky/` und werden automatisch bei Git-Operationen ausgef
 
 - **vorab festlegen:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
 - **Vorschub:** schnelle deterministische Tore — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (aktiviert am 13.06.2026). Schließt absichtlich `test:unit` aus (langsam; abgedeckt durch den CI `test-unit` Job).
-  - Führen Sie `npm run test:unit` manuell aus, bevor Sie Release-Zweige pushen.
+  - Führen Sie `npm run test:unit` manuell aus, bevor Sie Release-Zweige verschieben.
 
 Wenn ein Hook fehlschlägt: Beheben Sie das zugrunde liegende Problem und umgehen Sie es nicht mit `--no-verify`.
 
@@ -231,7 +241,7 @@ Führen Sie NOT `npm run build` aus, gefolgt von einem separaten `npm run build:
 - [ ] `npm run build:release` ist erfolgreich und `dist/BUILD_SHA` == `git rev-parse --short HEAD`
 - [ ] `npm run check:pack-artifact` reinigt — ohne `app.__qa_backup`, `scripts/scratch`, `package-lock.json` oder andere lokale Rückstände
 - [ ] `dist/server.js` existiert nach dem Build
-- [ ] Optionaler lokaler gepackter Laufzeitrauch: `npm run dev:candidate -- validate` nach `npm run dev:candidate -- build` bootet den gepackten Tarball auf einem isolierten `DATA_DIR` und überprüft `/api/health` + `/v1/models` (siehe [Beitrag Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
+- [ ] Optionaler lokaler gepackter Laufzeitrauch: `npm run dev:candidate -- validate` nach `npm run dev:candidate -- build` bootet den gepackten Tarball auf einem isolierten `DATA_DIR` und prüft `/api/health` + `/v1/models` (siehe [Beitrag Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
 ### Markieren und Freigeben
 

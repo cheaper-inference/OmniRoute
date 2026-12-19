@@ -6,7 +6,7 @@
 
 > **Fuente de la verdad:** espacio de trabajo `electron/`
 
-OmniRoute incluye una aplicación de escritorio multiplataforma (Windows / macOS / Linux) integrada en**Electron 41** +** constructor de electrones 26.10** . La aplicación de escritorio genera el servidor independiente Next.js como un proceso secundario, le apunta con un `BrowserWindow` y agrega una bandeja del sistema, un actualizador automático, un puente IPC y un arranque secreto de configuración cero.
+OmniRoute incluye una aplicación de escritorio multiplataforma (Windows / macOS / Linux) integrada en**Electron 45** +** constructor de electrones 26.18** . La aplicación de escritorio genera el servidor independiente Next.js como un proceso secundario, le apunta con un `BrowserWindow` y agrega una bandeja del sistema, un actualizador automático, un puente IPC y un arranque secreto de configuración cero.
 
 ## Arquitectura
 
@@ -35,11 +35,11 @@ Confirmado de `electron/package.json`:
 
 | Paquete                         | Versión                                                                      |
 | ------------------------------- | ---------------------------------------------------------------------------- |
-| `electron`                      | `^43.4.1`                                                                    |
-| `electron-builder`              | `^26.15.3`                                                                   |
-| `electron-updater`              | `^6.8.9`                                                                     |
-| `better-sqlite3`                | root `^13.0.2` (precompilaciones de Node-API — sin reconstrucción Electron ) |
-| Versión de la aplicación        | `3.8.0`                                                                      |
+| `electron`                      | `^45.8.2`                                                                    |
+| `electron-builder`              | `^26.18.0`                                                                   |
+| `electron-updater`              | `^6.8.11`                                                                    |
+| `better-sqlite3`                | root `^13.0.3` (precompilaciones de Node-API — sin reconstrucción Electron ) |
+| Versión de la aplicación        | `3.8.56`                                                                     |
 | Identificación de la aplicación | `online.omniroute.desktop`                                                   |
 | Nombre del producto             | `OmniRoute`                                                                  |
 
@@ -236,6 +236,42 @@ Ejecute `npm ci --ignore-scripts` en `electron/`. El archivo de bloqueo del escr
 | Linux   | AppImage + DEB (x64 + arm64)                  |
 
 Configuración NSIS : `oneClick: false`, permite al usuario elegir el directorio de instalación, crea accesos directos al escritorio y al menú Inicio.
+
+### edición de la tienda Microsoft
+
+Construya el MSIX x64 en Windows. Después de reservar la aplicación en el Centro de partners, copie el nombre de identidad del paquete, el nombre distinguido del editor y el nombre para mostrar del editor de los detalles de identidad de la aplicación. Con las dependencias root y Electron instaladas, ejecute estos comandos desde la raíz del repositorio en PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+La compilación de la Tienda prepara el paquete independiente y escribe `.msix` en `.build/electron-store/`. La Tienda firma el paquete enviado cuando no se proporcionó ningún certificado de firma. Regenere las imágenes de los mosaicos después de cambiar el ícono de la aplicación con `node scripts/build/generate-appx-tiles.mjs`.
+
+Los paquetes de la tienda habilitan esta edición automáticamente. Para ejercer las restricciones de almacenamiento en una compilación de escritorio normal, configure `OMNIROUTE_STORE_EDITION=1` o `true` en el entorno del proceso principal Electron antes del lanzamiento. El proceso principal establece la edición de su servidor integrado. Utilice `.env` o `server.env` para este indicador sólo cuando ejecute el servidor por sí solo.
+
+La edición Store deshabilita el inicio automático del escritorio, MITM y los controles de intercepción de tráfico, el túnel administrado en la nube (descarga e inicio binario) y el instalador Tailscale. ngrok y un cliente Tailscale que ya está instalado permanecen disponibles. Bloquea todas las solicitudes a los controladores de servicios integrados en `/api/services`, omite el inicio automático del servicio integrado y marca sus modelos almacenados como no disponibles. También bloquea mutaciones en `/api/local` (lanzadores de servicios locales), `/api/vnc-session` y `/api/system/version`.
+
+La edición Store bloquea las instalaciones del mercado de complementos a través de `POST /api/plugins/marketplace/install` y bloquea la búsqueda de actualizaciones CLIProxyAPI en `/api/version-manager/check-update` para cada método HTTP manejado por la política de administración, incluido `GET`. Los complementos instalados y los complementos de las carpetas locales permanecen disponibles. Las lecturas de estado local para cloudflared y AgentBridge siguen estando disponibles. Las habilidades integradas `eval_code` y `execute_command` rechazan solicitudes antes de iniciar un contenedor sandbox.
+
+La tienda Microsoft ofrece actualizaciones de aplicaciones. El panel omite las búsquedas de versiones y oculta el banner de actualización y el enlace de descarga. [Políticas de la tienda Microsoft](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+El panel también oculta las tarjetas de socios en la página de inicio (Kimi, Cheaper Inference y OmniCopilot) y el ajuste preestablecido de codificación Kimi en la página Combos.
+
+En la edición Store, las búsquedas automáticas de versiones de Claude Code, GitHub Copilot CLI y Codex CLI requieren una conexión activa para el proveedor correspondiente. Las estadísticas del proveedor de OpenRouter se actualizan a pedido y el calentamiento del catálogo de modelos de inicio omite la actualización en vivo AI Horde. Los selectores de idioma del panel y de la documentación utilizan indicadores empaquetados, y la detección de prefijo global de npm deshabilita el notificador de actualizaciones de npm.
+
+#### Construyendo el .msix
+
+Una vez que el flujo de trabajo esté en la rama predeterminada del repositorio, abra** Acciones → Construir Microsoft Almacenar MSIX → Ejecutar flujo de trabajo** . Copie los valores de su aplicación.** Gestión de productos → Identidad del producto** página en el Centro de socios.
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+Después de que la ejecución sea exitosa, descargue `omniroute-store-msix` desde** Artefactos** . Contiene el `.msix` x64 sin firmar y se conserva durante tres días.
 
 ## Construcción empaquetada de prueba de humo
 

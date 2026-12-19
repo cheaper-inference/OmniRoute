@@ -349,7 +349,7 @@ Modul `cachingAware.ts` menyelesaikannya dengan** mengesan konteks caching** dan
 #### Bagaimana ia berfungsi
 
 1. **Kesan konteks caching** — Mengimbas badan permintaan untuk penanda `cache_control`
-2. **Kenal pasti pembekal caching** — Semak sama ada pembekal sasaran menyokong caching
+2. **Kenal pasti penyedia caching** — Semak sama ada pembekal sasaran menyokong caching
 3. **Laraskan strategi** — Menurunkan `aggressive`/`ultra` kepada `standard` untuk penyedia caching
 4. **Langkau gesaan sistem** Gesaan Sistem — biasanya dicache, jadi jangan mampatkannya
 
@@ -381,6 +381,12 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 Mampatan sedar cache adalah** sentiasa hidup** — tiada konfigurasi diperlukan. Ia bermula apabila pemampatan dihidupkan dan pembekal sasaran menyokong caching segera (Anthropic, OpenAI, dsb.); penanda `cache_control` eksplisit tidak diperlukan — penyedia caching sahaja mencetuskan penurunan taraf, dan penanda sahaja tidak pernah melakukannya (pengesanan penanda suapan telemetri cache, bukan keputusan strategi).
 
 OpenRouter dikira sebagai penyedia caching hanya untuk model `anthropic/*` : Permintaan Kod Claude mengekalkan titik putus `cache_control` mereka (paling banyak 4) dan pengawal melindungi awalan, manakala setiap keluarga OpenRouter yang lain (`openai/`, `google/`, `qwen/`, …) kekal dilucutkan dan tidak dikawal.
+
+#### Kestabilan awalan (titik putus bergolek)
+
+Pembekal memadankan awalan cache mengikut kandungan, bukan mengikut tempat titik putus terletak — tetapi titik putus menentukan awalan mana yang dicache** sama sekali** . Apabila pelanggan mengalihkan titik putusnya setiap pusingan ( Kod Claude menandakan mesej kedua hingga terakhir), transformasi yang berkelakuan berbeza pada blok yang ditanda menghasilkan badan yang mesej awalnya berubah apabila penanda maju. Pembekal kemudian memadankan hanya sehingga titik putus terakhir yang masih sepadan dengan — biasanya sistem menggesa — dan mengebil semula segala-galanya selepas itu.
+
+Compression therefore has to stay a **pure function of the content**: `cache_control` is metadata that is carried through untouched, never a reason to skip a block. That rule binds the per-message engines; `session-dedup` (content already sent this session), `read-lifecycle` (only after a later read/write touches the same path) and progressive aging (turn distance) are not functions of the message alone, which is why those ids are outside the deterministic memo whitelist (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` compresses a marked `tool_result` exactly like an unmarked one for this reason (regression: `tests/unit/compression/rtk-cache-control-preserve.test.ts`), and the live zone (`liveZone.ts`) enforces the same rule one level up by reusing a frozen, byte-stable prefix and overlaying only the current request's markers.
 
 ### Penuaan Progresif
 

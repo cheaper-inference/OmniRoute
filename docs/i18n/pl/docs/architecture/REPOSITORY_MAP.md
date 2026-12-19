@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-Ścieżki lokalne, wygenerowane lub prywatne (wszystkie gitignorowane, nigdy nie zatwierdzane, nie opisywane dalej):
+Ścieżki lokalne, wygenerowane lub prywatne (wszystkie gitiggnorowane, nigdy nie zatwierdzane, nie opisane dalej):
 
 ```
 node_modules/            # npm dependencies
@@ -491,7 +491,6 @@ Inwentarz i zasady bramy: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Zamrożone tłumienia ESLint zastosowane przez `npm run lint`                                                                            |
 | `quality/gate-manifest.json`             | Manifest bramy sprawdzony przez `scripts/quality/gate-manifest.mjs`                                                                    |
 | `quality/vitest-exclusions.json`         | Zapasy kwarantanny dla `vitest.quarantine.config.ts`                                                                                   |
-| `quality/skill-templates/`               | Kanoniczne szablony SKILL.md sprawdzone przez `scripts/quality/check-skill-contract.mjs`                                               |
 | `quality/release-acceptance.schema.json` | Schemat dowodów akceptacji wydania — patrz [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                |
 | `release/`                               | Uzgodnienia dziennika zmian i natywny manifest wreq-js, spis licencji i powiadomienia                                                  |
 

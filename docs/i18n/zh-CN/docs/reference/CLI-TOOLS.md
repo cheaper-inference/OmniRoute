@@ -50,19 +50,19 @@ omniroute setup-codex        omniroute setup-claude       omniroute setup-openco
 omniroute setup-cline        omniroute setup-kilo         omniroute setup-continue
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
-omniroute setup-5dive        omniroute setup-zed
-omniroute setup-whycodes
+omniroute setup-5dive        omniroute setup-zed          omniroute setup-whycodes
+omniroute setup-omp
 ```
 
-每个都接受`--remote <url> --api-key <key>` （针对远程OmniRoute配置本地工具）、 `--dry-run` （无需编写即可预览）和`--port`。没有模型自动发现的工具（Cline、 Kilo、 Roo、 Goose、 Aider、 Qwen、 5dive、 WhyCodes）采用`--model <id>` （以及用于非交互式运行的`--yes` ）。 `setup-5dive`是不在`$HOME`下编写的一个配方：它通过在舰队主机上写入 root 拥有的身份验证配置文件来配置 5dive 代理舰队，因此它通过`sudo`重新执行，并且没有自己的远程模式。要在注入正确的环境且根本不编写配置的情况下启动CLI ，请使用通用`omniroute run <target>`启动器（claude、codex、aider、goose、opencode、qwen、gemini、whycodes - 目标和别名来自`bin/cli/cli-manifest.mjs`）；旧版每个工具启动器`omniroute launch` （Claude代码）和`omniroute launch-codex` （Codex）仍然可用。 Gemini CLI仅启动：它是`omniroute run`目标，但没有`setup-*`/`configure`配方。
+每个都接受`--remote <url> --api-key <key>` （针对远程OmniRoute配置本地工具）、 `--dry-run` （无需编写即可预览）和`--port`。没有模型自动发现的工具（Cline、 Kilo、 Roo、 Goose、 Aider、 Qwen、 5dive、 WhyCodes）采用`--model <id>` （以及用于非交互式运行的`--yes` ）。 `setup-5dive`是不在`$HOME`下编写的一个配方：它通过在舰队主机上写入 root 拥有的身份验证配置文件来配置 5dive 代理舰队，因此它通过`sudo`重新执行，并且没有自己的远程模式。要在注入正确的环境且根本不编写配置的情况下启动CLI ，请使用通用`omniroute run <target>`启动器（claude、codex、aider、goose、opencode、qwen、gemini、whycodes、omp —目标和别名来自`bin/cli/cli-manifest.mjs`）；旧版每个工具启动器`omniroute launch` (Claude Code) 和`omniroute launch-codex` (Codex) 仍然可用。 Gemini CLI仅启动：它是`omniroute run`目标，但没有`setup-*`/`configure`配方。
 
-> **完整参考：**主表——每个命令写入的内容、每个标志、本地与远程以及哪些工具需要`/v1`后缀——位于**[CLI集成](../guides/CLI-INTEGRATIONS.md)**。
+> **完整参考：**主表—每个命令写入的内容、每个标志、本地与远程以及哪些工具需要`/v1`后缀—位于其中**[CLI集成](../guides/CLI-INTEGRATIONS.md)**。
 
 ### 在容器内运行它们
 
-在OmniRoute容器内执行的`setup-*`命令会写入容器自己的 home，主机CLI不会读取该 home，并且该命令会随容器一起消失。 OmniRoute检测到这一点并使用指令而不是写入退出`2` 。有两种受支持的方法 — 在主机上安装CLI ，在容器上安装`omniroute connect` ，或者绑定挂载配置目录并设置`CLI_CONFIG_HOME` （撰写`host`配置文件）。每个`setup-*`命令，加上`omniroute configure`和`omniroute config set`，在配置容器自己的CLIs时接受`--allow-container-write`是您实际的意思； `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true`对服务器做同样的事情。请参阅[Docker指南→配置主机CLI工具](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker)。
+在OmniRoute容器内执行的`setup-*`命令会写入容器自己的 home，主机CLI不会读取该 home，并且该命令会随容器一起消失。 OmniRoute检测到这一点并使用指令而不是写入退出`2` 。转发—两种受支持方法是在主机上安装CLI ，将`omniroute connect`安装到容器，或者绑定挂载配置目录并设置`CLI_CONFIG_HOME` （撰写`host`配置文件）。每个`setup-*`命令，加上`omniroute configure`和`omniroute config set`，在配置容器自己的CLIs时接受`--allow-container-write`是您实际的意思； `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true`对服务器做同样的事情。请参阅[Docker指南→配置主机CLI工具](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker)。
 
-仪表板的**应用端点**(`POST /api/cli-tools/apply`) 强制执行相同的保护：在容器中，目标未从主机答案绑定安装的写入**`422`**使用`containerEphemeralTarget: true`，安全错误文本，以及 - 对于具有主机配方的工具（claude、codex、opencode、cline、kilo、 continue） - 在主机上运行的`hostSetupCommand` （例如`omniroute setup-opencode`）；什么也没写。 `dryRun: true`继续在容器模式下工作，并返回经过编辑的预览+目标路径，而无需接触磁盘。预览内容不是要复制或导入的带有凭据的配置。应用主机上的原始tool/base URL/API key/model输入，或使用指示的主机端设置命令。请参阅预览标头和请求合约的[CLI配置安全性](../security/CLI-CONFIGURATION.md)。这种行为是故意的，并且由`tests/unit/api/cli-tools/apply-container-guard.test.ts`进行回归保护——永远不要通过删除保护来“修复”422。
+仪表板的**应用端点**(`POST /api/cli-tools/apply`) 强制执行相同的保护：在容器中，目标未从主机答案绑定安装的写入**`422`**使用`containerEphemeralTarget: true`，安全错误文本和— ，用于具有主机配方（claude、codex、opencode、cline、kilo、Continue）的工具— a `hostSetupCommand` （例如`omniroute setup-opencode`）在主机上运行；什么也没写。 `dryRun: true`继续在容器模式下工作，并返回经过编辑的预览+目标路径，而无需接触磁盘。预览内容不是要复制或导入的带有凭据的配置。应用主机上的原始tool/base URL/API key/model输入，或使用指示的主机端设置命令。请参阅预览标头和请求契约的[CLI配置安全性](../security/CLI-CONFIGURATION.md)。此行为是`tests/unit/api/cli-tools/apply-container-guard.test.ts`故意且回归防护的， —永远不会通过删除防护来“修复”422。
 
 ---
 
@@ -337,6 +337,9 @@ cargo install smelt  # Rust-based
 # Pi coding agent
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
+# Oh My Pi (omp)
+npm install -g @oh-my-pi/pi-coding-agent
+
 # jcode
 # see https://github.com/1jehuang/jcode for install
 ```
@@ -443,6 +446,64 @@ EOF
 **测试：** `opencode`
 
 > 使用`opencode run "your prompt" --model omniroute/claude-sonnet-4-5-thinking --variant high`发送思维变体。
+
+---
+
+#### 哦我的派 (omp)
+
+[Oh My Pi](https://github.com/can1357/oh-my-pi)是一个终端编码代理，可以从`~/.omp/agent/models.yml`读取与 OpenAI 兼容的自定义提供程序。自动化配方是`omniroute setup-omp` （也可通过`omniroute configure omp`访问，它首先添加每个角色模型选择器）。它在`~/.omp/agent/`下写入两个文件：
+
+- `models.yml` —一个带有`api: openai-completions`、 `baseUrl` `providers.omniroute`块，包括`/v1`、 `authHeader: true`、 `apiKey: OMNIROUTE_API_KEY` （环境变量NAME —键值永远不会落在磁盘上）和结构化发现配置，因此目录模型会自动出现。现有的提供者被保留，遗留的`models.json`被迁移到`models.yml` （永远不会被破坏），不可解析的`models.yml`被拒绝而不是被覆盖。
+- `config.yml` —可选`modelRoles`合并。仅写入您选择的角色；未选择的角色和不相关的设置键保持不变。
+
+**安装**（选择一个；来自[oh-my-pi](https://github.com/can1357/oh-my-pi)的官方方法）：
+
+```bash
+# macOS / Linux
+curl -fsSL https://omp.sh/install | sh
+
+# Homebrew
+brew install can1357/tap/omp
+
+# bun (recommended) or npm
+bun install -g @oh-my-pi/pi-coding-agent
+npm install -g @oh-my-pi/pi-coding-agent
+
+# Windows (PowerShell)
+irm https://omp.sh/install.ps1 | iex
+```
+
+十个角色以及如何固定每个角色（值是`omniroute/<id>` ，带有可选的`:thinking`后缀； `@alias`引用被接受并在YAML中引用）：
+
+| 角色      | 将其固定为                              |
+| --------- | --------------------------------------- |
+| `default` | `--model <id>` （或`--role default=…`） |
+| `smol`    | `--role smol=<id>`                      |
+| `slow`    | `--role slow=<id>`                      |
+| `vision`  | `--role vision=<id>`                    |
+| `plan`    | `--role plan=<id>`                      |
+| `memory`  | `--role memory=<id>`                    |
+| `commit`  | `--role commit=<id>`                    |
+| `tiny`    | `--role tiny=<id>`                      |
+| `task`    | `--role task=<id>`                      |
+| `advisor` | `--role advisor=<id>`                   |
+
+`--roles-all`在一次传递中将`--model`选择分配给每个角色。 `--dry-run`预览两个文件，无需写入；每次覆盖之前都会写入`models.yml` （以及角色合并到其中时的`config.yml` ）的带时间戳的备份（`--no-backup`选择退出）。
+
+**核实：**
+
+```bash
+omniroute setup-omp --dry-run --model <id>          # preview, writes nothing
+omp models omniroute                                # list discovered OmniRoute models
+```
+
+**测试：** `omp -p "reply with the single word OK"` （或`omniroute run omp --model glm/glm-5.2 -- -p "reply OK"`用于针对一次性隔离OMP主目录的无写启动）。
+
+**故障排除：**
+
+- **静默后备：**如果`models.yml`无效，omp 保留其内置提供程序，不会出现错误— run `omp models omniroute`；空列表意味着OmniRoute提供程序未加载。重新运行`omniroute setup-omp`进行修复。
+- `omniroute run omp`不写入任何持久的内容：它实现临时隔离的OMP主目录（退出时删除）并从子环境中清除冲突的`OPENAI_*` / `ANTHROPIC_*`变量。
+- **奥普看到了什么：** discovery 一对一镜像OmniRoute的`/v1/models` ，因此`/model`选择器列出服务器枚举—的每个模型，包括image/no-auth目录和组合别名。目录省略`max_output_tokens` （例如`grok-cli`）的组合和提供程序显示 omp 的最大输出和思考层的默认值。使用`omp models find <pattern>`缩小列表并显式固定角色；如果您手动添加一个，则仍然会尊重每个提供者精心策划的`models:`覆盖。
 
 ---
 
@@ -592,195 +653,178 @@ kiro-cli status
 
 ---
 
-## 10. 内部 OmniRoute CLI
+## 10.内部OmniRoute CLI
 
-`omniroute` 二进制文件提供用于服务器生命周期、设置、诊断和提供者管理的命令。入口点：`bin/omniroute.mjs`。
+`omniroute`二进制文件提供用于服务器生命周期、设置、诊断和提供程序管理的命令。入口点： `bin/omniroute.mjs`。
 
 ```bash
-omniroute                              # 启动服务器（默认端口 20128）
-omniroute setup                        # 交互式设置向导
-omniroute doctor                       # 检查配置、数据库、端口和运行时
-omniroute providers list               # 已配置的提供者连接
-omniroute providers test-all           # 测试每个活跃连接
-omniroute reset-password               # 重置管理员密码
-omniroute logs                         # 实时输出请求日志
-omniroute health                       # 详细运行状况（断路器、缓存、内存）
-omniroute --version                    # 输出版本
-omniroute --help                       # 显示所有命令
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
-### 设置与初始化
+### 设置和初始化
 
 ```bash
-omniroute setup                        # 交互式设置向导
-omniroute setup --non-interactive      # CI/自动化模式（读取环境变量和标志）
-omniroute setup --password '<value>'   # 直接设置管理员密码
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # 一次性添加并测试提供者
+  --test-provider                      # Add and test a provider in one shot
 ```
 
 非交互式设置可识别的环境变量：
 
-| 变量                | 用途                                                          |
-| ------------------- | ------------------------------------------------------------- |
-| `OMNIROUTE_API_KEY` | 提供者 API 密钥（通过 Commander `.env()` 绑定到 `--api-key`） |
-| `DATA_DIR`          | 覆盖 OmniRoute 数据目录                                       |
+| 瓦尔                | 目的                                                       |
+| ------------------- | ---------------------------------------------------------- |
+| `OMNIROUTE_API_KEY` | 提供者API密钥（通过 Commander `.env()`绑定到`--api-key` ） |
+| `DATA_DIR`          | 覆盖OmniRoute数据目录                                      |
 
-所有其他非交互式输入均作为标志传递，而非环境变量：
-`--password`、`--provider`、`--provider-name`、`--provider-base-url`、`--default-model`
-（请参阅上面的 `omniroute setup` 选项）。
+所有其他非交互式输入都作为标志传递，而不是环境变量： `--password`、 `--provider`、 `--provider-name`、 `--provider-base-url`、 `--default-model` （请参阅上面的`omniroute setup`选项）。
 
 ### 诊断
 
 ```bash
-omniroute doctor                       # 检查配置、数据库、端口、运行时、内存和存活状态
-omniroute doctor --json                # 机器可读的 JSON
-omniroute doctor --no-liveness         # 跳过 HTTP 运行状况探测
-omniroute doctor --host 0.0.0.0        # 覆盖存活状态检查主机
-omniroute doctor --liveness-url <url>  # 覆盖完整的运行状况端点 URL
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-doctor 会运行以下检查：`Config`、`Database`、`Storage/encryption`、
-`Port availability`、`Node runtime`、`Native binary`（better-sqlite3）、
-`Memory` 和 `Server liveness`。如果任何检查结果为 `fail`，则以非零状态码退出。
+医生运行以下检查： `Config`、 `Database`、 `Storage/encryption`、 `Port availability`、 `Node runtime`、 `Native binary` (better-sqlite3)、 `Memory`和`Server liveness`。如果任何检查为`fail`，则它会以非零值退出。
 
-### 提供者管理
+### 供应商管理
 
 ```bash
-omniroute providers available                       # OmniRoute 提供者目录
-omniroute providers available --search openai       # 按 ID/名称/别名/类别筛选目录
-omniroute providers available --category api-key    # 按类别筛选（api-key、oauth、free 等）
-omniroute providers available --json                # 机器可读的 JSON
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # 已配置的提供者连接
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # 测试一个已配置的连接
-omniroute providers test-all                        # 测试每个活跃连接
-omniroute providers validate                        # 仅本地结构验证
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # 现有 OAuth 流程
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` 以 API 为优先，因此可针对活跃的本地或远程上下文运行。凭据输入应使用
-`--credential-stdin` 或 `--credential-env`；`--dry-run --json` 仅报告
-经过脱敏处理的存在性/结构信息。`providers available` 读取 OmniRoute 目录；
-`providers list/test/test-all/validate` 保留其本地 SQLite 行为，
-无需服务器处于运行状态。
+`providers add/import/auth/edit/remove`是 API 优先的，因此适用于活动的本地或远程上下文。凭证输入应使用`--credential-stdin`或`--credential-env`； `--dry-run --json`仅报告经过编辑的presence/shape. `providers available`读取OmniRoute目录； `providers list/test/test-all/validate`保留其本地SQLite行为，并且不需要服务器运行。
 
-对于自定义的 OpenAI 兼容或 Anthropic 兼容节点，请将凭据附加到
-`omniroute nodes add` 返回的节点 ID，使用 `omniroute keys add "$NODE_ID" --stdin`。
-这要求服务器正在运行，并且活跃上下文具有管理身份验证。
-CLI 使用 `POST /api/providers`，该接口会验证节点，并将其端点
-设置复制到连接中。如果节点缺失、授权失败或服务器不可用，
-则会返回错误，且不会创建本地后备凭据。
+对于自定义 OpenAI 兼容或 Anthropic 兼容节点，使用`omniroute keys add "$NODE_ID" --stdin`将凭证附加到`omniroute nodes add`返回的节点ID 。这需要活动上下文的正在运行的服务器和管理身份验证。 CLI使用`POST /api/providers`来验证节点并将其端点设置复制到连接中。缺少节点、授权失败或服务器不可用会返回错误，而不创建本地回退凭据。
 
-`nodes add --base-url` 用于设置节点端点；它不同于
-`OMNIROUTE_BASE_URL` 中的服务器地址。对于 OpenAPI 文件，请使用
-`omniroute openapi dump --format json --out ./openapi.json`；全局 `--output`
-用于选择 CLI 显示格式，而不是指定目标文件名。
+`nodes add --base-url`设置节点端点；它与`OMNIROUTE_BASE_URL`中的服务器地址不同。对于OpenAPI文件，使用`omniroute openapi dump --format json --out ./openapi.json`；全局`--output`选择CLI显示格式，而不是目标文件名。
 
 ### 恢复与重置
 
 ```bash
-omniroute reset-password                # 重置管理员密码（也可使用：omniroute-reset-password）
-omniroute reset-encrypted-columns       # 显示警告并对加密凭据重置执行试运行
-omniroute reset-encrypted-columns --force  # 实际将 SQLite 中的加密凭据置空
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
-### 凭据导出（⚠ 请谨慎处理）
+### 凭证导出（⚠谨慎处理）
 
 ```bash
-omniroute auth export                                 # 显示警告和确认关卡——不访问数据库
-omniroute auth export --force                          # 将所有连接的已解密凭据以 JSON 形式导出到标准输出
-omniroute auth export --force --id <id>                 # 仅导出匹配的连接
-omniroute auth export --force --format env               # 输出 OMNIROUTE_<PROVIDER>_<FIELD>=<value> 格式的行
-omniroute auth export --force --out creds.json           # 写入文件（创建时使用 0600 权限）
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` **仅限本地使用**（直接读取 SQLite，不通过 HTTP 路由），并且会有意打印/写入
-**明文** `apiKey`/`accessToken`/`refreshToken`/`idToken` 值——这是功能特性，并非
-错误。如果未指定 `--force`，则不会从数据库读取任何内容，也不会解密任何内容。在输出任何明文之前，始终会先向 stderr
-打印警告横幅。需要设置 `STORAGE_ENCRYPTION_KEY`。
-如果某个字段解密失败（密钥已失效、密文损坏），则会报告为
-`<field>DecryptFailed: true`，而不是中止整个导出过程或泄露底层错误。
+`auth export`是**仅限本地**（直接SQLite读取，无HTTP路线）和故意prints/writes**明文**`apiKey`/`accessToken`/`refreshToken`/`idToken`值—是功能，而不是错误。如果没有`--force`，则不会从数据库中读取任何内容，也不会解密任何内容。在发出任何纯文本之前，始终会打印 stderr 警告横幅。需要设置`STORAGE_ENCRYPTION_KEY` 。无法解密的字段（过时的密钥、损坏的密文）将报告为`<field>DecryptFailed: true`而不是中止整个导出或泄漏潜在错误。
 
 ### 其他子命令
 
-除非另有说明，否则这些命令均假定 OmniRoute 服务器正在运行：
+除非另有说明，这些假定OmniRoute服务器正在运行：
 
 ```bash
-omniroute status                       # 全面的运行时状态
-omniroute logs                         # 流式传输请求日志（--json、--search、--follow）
-omniroute config list                  # 显示已配置的 CLI 工具
+omniroute status                       # Comprehensive runtime status
+omniroute logs                         # Stream request logs (--json, --search, --follow)
+omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code back to its own provider; works with OmniRoute stopped
+omniroute config disconnect codex      # Same for Codex
+omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
+omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # 列出可用的提供者（providers list 的别名）
-omniroute provider add                 # 在工具上将 OmniRoute 注册为提供者
-omniroute keys add | list | remove     # 管理 API 密钥
-omniroute models [provider]            # 列出模型（--json、--search）
+omniroute provider list                # List available providers (alias of providers list)
+omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute keys add | list | remove     # Manage API keys
+omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
 
-omniroute backup                       # 创建配置和数据库的快照
-omniroute restore                      # 从之前的快照恢复
+omniroute backup                       # Snapshot config + DB
+omniroute restore                      # Restore from a previous snapshot
 
-omniroute health                       # 详细的运行状况（断路器、缓存、内存）
-omniroute quota                        # 提供者配额使用情况
-omniroute cache                        # 缓存状态
-omniroute cache clear                  # 清除语义缓存和签名缓存
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute quota                        # Provider quota usage
+omniroute cache                        # Cache status
+omniroute cache clear                  # Clear semantic + signature caches
 
-omniroute mcp status | restart         # MCP 服务器状态/重启
-omniroute a2a status | card            # A2A 服务器状态/智能体卡片
+omniroute mcp status | restart         # MCP server status / restart
+omniroute a2a status | card            # A2A server status / agent card
 
-omniroute tunnel list | create | stop  # 管理隧道（cloudflare/tailscale/ngrok）
-omniroute env show | get <k> | set <k> <v>  # 检查/设置环境变量（临时）
+omniroute tunnel list | create | stop  # Manage tunnels (cloudflare/tailscale/ngrok)
+omniroute env show | get <k> | set <k> <v>  # Inspect / set env vars (temporary)
 
-omniroute test                         # 提供者连接冒烟测试
-omniroute update                       # 检查更新
-omniroute completion                   # 生成 shell 补全脚本
+omniroute test                         # Provider connectivity smoke test
+omniroute update                       # Check for updates
+omniroute completion                   # Generate shell completion
 ```
 
 ### 常用标志
 
-| 标志                | 说明                                         |
-| ------------------- | -------------------------------------------- |
-| `--no-open`         | 启动时不自动打开浏览器                       |
-| `--port <n>`        | 覆盖 API 端口（默认值为 20128）              |
-| `--mcp`             | 通过 stdio 作为 MCP 服务器运行（用于 IDE）   |
-| `--non-interactive` | CI 模式（不显示提示；从环境变量/标志读取）   |
-| `--json`            | 机器可读的 JSON 输出（doctor、providers 等） |
-| `--help`, `-h`      | 显示特定于命令的帮助                         |
-| `--version`, `-v`   | 打印已安装的版本                             |
+| 旗帜                | 描述                                     |
+| ------------------- | ---------------------------------------- |
+| `--no-open`         | 不要在启动时自动打开浏览器               |
+| `--port <n>`        | 覆盖API端口（默认20128）                 |
+| `--mcp`             | 通过 stdio 作为MCP服务器运行（对于IDEs） |
+| `--non-interactive` | CI模式（无提示；从env/flags读取）        |
+| `--json`            | 机器可读的JSON输出（医生、提供者等）     |
+| `--help`, `-h`      | 显示命令特定的帮助                       |
+| `--version`, `-v`   | 打印安装的版本                           |
 
 ---
 
-## 可用的 API 端点
+## 可用的API端点
 
-| 端点                       | 描述                         | 用途                    |
-| -------------------------- | ---------------------------- | ----------------------- |
-| `/v1/chat/completions`     | 标准聊天（所有提供者）       | 所有现代工具            |
-| `/v1/responses`            | Responses API（OpenAI 格式） | Codex、智能体工作流     |
-| `/v1/completions`          | 旧版文本补全                 | 使用 `prompt:` 的旧工具 |
-| `/v1/embeddings`           | 文本嵌入                     | RAG、搜索               |
-| `/v1/images/generations`   | 图像生成                     | GPT-Image、Flux 等      |
-| `/v1/audio/speech`         | 文本转语音                   | ElevenLabs、OpenAI TTS  |
-| `/v1/audio/transcriptions` | 语音转文本                   | Deepgram、AssemblyAI    |
+| 端点                       | 描述                   | 用于                   |
+| -------------------------- | ---------------------- | ---------------------- |
+| `/v1/chat/completions`     | 标准聊天（所有提供者） | 所有现代工具           |
+| `/v1/responses`            | 回复API （OpenAI格式） | Codex工作流程          |
+| `/v1/completions`          | 旧版文本补全           | 使用`prompt:`旧工具    |
+| `/v1/embeddings`           | 文本嵌入               | RAG                    |
+| `/v1/images/generations`   | 图像生成               | GPT-图像、通量等       |
+| `/v1/audio/speech`         | 文字转语音             | ElevenLabs, OpenAI TTS |
+| `/v1/audio/transcriptions` | 语音转文字             | 深度图， AssemblyAI    |
 
-包含已令牌化 OmniRoute URL、可直接粘贴使用的示例：
+带有标记化OmniRoute URL可立即粘贴示例：
 
 ```txt
-令牌示例：sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token example: sk-your-omniroute-api-key
 
-标准 OpenAI 基础地址：http://localhost:20128/v1
-VS Code 模型：http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-VS Code 聊天：http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-VS Code Responses：http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-Ollama 标签：http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-Ollama 聊天：http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+Standard OpenAI base: http://localhost:20128/v1
+VS Code models: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code responses: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama tags: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---

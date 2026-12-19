@@ -4,52 +4,27 @@
 
 ---
 
-`devin-cli-agentic` حقیقی Claude Code رَن ٹائم کو OmniRoute کا مقامی Anthropic
-Messages endpoint استعمال کرنے دیتا ہے، جبکہ سرکاری Devin CLI ماڈل کے جوابات ACP stdio کے ذریعے فراہم کرتا ہے۔ یہ
-موجودہ Anthropic، Claude OAuth، Claude Web، یا `devin-cli` providers میں ترمیم نہیں کرتا۔
+`devin-cli-agentic` حقیقی Claude کوڈ رن ٹائم کو OmniRoute کے مقامی Anthropic پیغامات کے اختتامی نقطہ کو استعمال کرنے دیتا ہے جبکہ آفیشل Devin CLI ACP stdio پر ماڈل کے جوابات فراہم کرتا ہے۔ یہ موجودہ Anthropic، Claude OAuth، Claude ویب، یا `devin-cli` فراہم کنندگان میں ترمیم نہیں کرتا ہے۔
 
-کلائنٹ کی ملکیت والی tool calls کے لیے، Claude-format کے tool-capable provider
-`devin-cli-agentic` (عرف `dva`) کے ذریعے route کریں۔ پرانا `devin-cli` (`dv`) ACP executor
-صرف متن تک محدود ہے: یہ Devin کا no-tools summarizer چلاتا ہے اور tool calls واپس نہیں کر سکتا۔ اس کا model
-metadata اسی کے مطابق نشان زد ہے، تاکہ tool-required combo routing اس سے گریز کرے۔
+کلائنٹ کی ملکیت والے ٹول کالز کے لیے، `devin-cli-agentic` (عرف `dva`) کے ذریعے روٹ کریں، کلاڈ فارمیٹ ٹول کے قابل فراہم کنندہ۔ لیگیسی `devin-cli` (`dv`) ACP ایگزیکیوٹر صرف ٹیکسٹ ہے: یہ Devin کا نو ٹولز سمریزر چلاتا ہے اور ٹول کالز واپس نہیں کر سکتا۔ اس کے ماڈل میٹا ڈیٹا کو اس کے مطابق نشان زد کیا گیا ہے لہذا ٹول کی ضرورت والی کومبو روٹنگ اس سے بچ جائے گی۔
 
-> **موجودہ حیثیت: Claude Code `2.1.258` پر pinned ہے؛ offline اور live validation آخری بار
-> `2.1.220` پر ریکارڈ کی گئی تھی۔** `2.1.220` pin نے Devin CLI
-> `3000.2.17` اور model `swe-1-7-lightning` کے ذریعے تین الگ تھلگ scenarios مکمل کیے؛ اس آخری live run نے کلائنٹ کی ملکیت والی `Read`،
-> `Edit`، اور `Bash` turns، کامیاب `npm test` نتائج، project command اور skill
-> discovery، صرف Devin کے ذریعے routing، اور Claude کی جانب صفر egress ثابت کیا۔ اس کے بعد pin کو `2.1.258`
-> تک بڑھا دیا گیا (یہ وہ CLI generation ہے جس کی OmniRoute کی Claude identity نقل کرتی ہے، اور پہلی release line ہے جو
-> Fable 5.1 tier کو مقامی طور پر شامل کرتی ہے)۔ نئی pin پر pinned base image میں install layer اور `claude --version`
-> کی تصدیق کی گئی، اور bridge unit suite، `compose config` اور
-> static isolation proof کامیاب ہیں — لیکن offline mock scenario اور live three-scenario
-> suite ابھی دوبارہ نہیں چلائے گئے۔ اس pin کے ساتھ bridge پر انحصار کرنے سے پہلے انہیں دوبارہ چلائیں
-> (دیکھیے "Pinned tools کو اپ ڈیٹ کرنا")۔
+> **موجودہ حیثیت: پن کیا ہوا Claude کوڈ `2.1.337` اور Devin CLI `3000.16.16`; آف لائن اور لائیو توثیق آخری بار `2.1.220` پر ریکارڈ کی گئی۔** `2.1.220` پن نے Devin CLI `3000.2.17` اور ماڈل `swe-1-7-lightning` کے ذریعے تین الگ تھلگ منظرناموں کو مکمل کیا۔ اس فائنل لائیو رن نے کلائنٹ کی ملکیت `Read`، `Edit`، اور `Bash` موڑ، کامیاب `npm test` نتائج، پروجیکٹ کمانڈ اور مہارت کی دریافت، صرف ڈیوین روٹنگ، اور صفر Claude ایگریس کو ثابت کیا۔ پنوں کو پھر `2.1.258` اور بعد میں Devin CLI `3000.16.16` اور Node `26.15.1` کے ساتھ `2.1.337` تک بڑھایا گیا۔ پِنڈ بیس امیج (linux/arm64) پر پہلے کی مقامی توثیق میں ٹول انسٹال لیئرز، Devin آرکائیو چیکسم، `claude --version` / `devin --version`، اور `compose config` کا احاطہ کیا گیا تھا۔ نوڈ `26.15.1` پر توثیق ابھی باقی ہے۔ آف لائن فرضی منظر نامے اور لائیو تھری سیناریو سوٹ کو `2.1.220` کے بعد سے دوبارہ نہیں چلایا گیا ہے۔ ان پنوں کے ساتھ پل پر بھروسہ کرنے سے پہلے انہیں دوبارہ چلائیں ("پنڈ ٹولز کو اپ ڈیٹ کرنا" دیکھیں)۔
 
-## فنِ تعمیر
+## فن تعمیر
 
 ```text
-Claude Code 2.1.258 (الگ تھلگ non-root Linux container)
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic (Claude-format، no-auth provider)
-  -> devin acp --agent-type summarizer (سرکاری ACP stdio، کوئی Devin tools نہیں)
-  -> مخصوص devin-auth volume میں Devin account
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
-سرکاری CLI کا default ACP agent اپنے tools خود چلا سکتا ہے، اس لیے یہ bridge اسے استعمال نہیں کرتا۔
-یہ مقررہ `summarizer` ACP agent شروع کرتا ہے، جس کے سرکاری CLI mode میں کوئی tools نہیں ہوتے، اور
-serialized Anthropic request کو execution trace کی صورت میں ترتیب دیتا ہے۔ جب Claude کی ملکیت والا کوئی اور
-action درکار ہو، تو response میں لازماً بالکل ایک client tool envelope ہونا چاہیے۔ کسی بھی ACP
-`tool_call` یا `tool_call_update` کو response کے کامیاب قرار دیے جانے سے پہلے مسترد کر دیا جاتا ہے۔
+آفیشل CLI کا ڈیفالٹ ACP ایجنٹ اپنے ٹولز کو چلا سکتا ہے، اس لیے یہ پل اسے استعمال نہیں کرتا ہے۔ یہ فکسڈ `summarizer` ACP ایجنٹ کو شروع کرتا ہے، جس کے آفیشل CLI موڈ میں کوئی ٹولز نہیں ہوتے ہیں، اور سیریلائزڈ Anthropic درخواست کو ایک ایگزیکیوشن ٹریس کے طور پر فریم کرتا ہے۔ جب Claude کی ملکیت میں کسی اور کارروائی کی ضرورت ہوتی ہے، جواب میں کلائنٹ کے ٹول کا بالکل ایک لفافہ ہونا چاہیے۔ کسی بھی ACP `tool_call` یا `tool_call_update` کو رد کر دیا جاتا ہے اس سے پہلے کہ جواب کو کامیاب قرار دیا جائے۔
 
-`open-sse/executors/devin-agentic/serializer.ts` میں موجود serializer، `system`،
-`text`، `tool_use`، `tool_result`، `thinking`، `redacted_thinking`، `tool_choice`، اور Claude Code کی جانب سے
-فراہم کردہ tools کو محفوظ رکھتا ہے۔ Images اور نامعلوم blocks واضح طور پر ناکام ہو جاتے ہیں۔ بڑے tool results
-ایک نمایاں truncation marker استعمال کرتے ہیں۔
+`open-sse/executors/devin-agentic/serializer.ts` میں سیریلائزر `system`، `text`، `tool_use`، `tool_result`، `thinking`، `redacted_thinking`، `tool_choice`، اور Claude کوڈ کے ذریعے فراہم کردہ ٹولز کو محفوظ کرتا ہے۔ تصاویر اور نامعلوم بلاکس واضح طور پر ناکام ہوجاتے ہیں۔ بڑے ٹول کے نتائج ایک مرئی تراش مارکر کا استعمال کرتے ہیں۔
 
-Parser ہر model turn میں ایک الگ `<tool>{...}</tool>` envelope قبول کرتا ہے۔ یہ
-request کی tool list کے مقابلے میں نام کی جانچ کرتا ہے، اس tool کے JSON Schema کے مطابق arguments کی توثیق کرتا ہے،
-مخلوط narrative/actions کو مسترد کرتا ہے، اور ایک محدود repair کی اجازت دیتا ہے۔ اس کے بعد Claude Code نتیجے میں ملنے والے
-Anthropic `tool_use` کو مقامی طور پر چلاتا ہے اور `tool_result` کو OmniRoute کے ذریعے واپس بھیجتا ہے۔
+تجزیہ کار فی ماڈل موڑ پر ایک اسٹینڈ اسٹون `<tool>{...}</tool>` لفافہ قبول کرتا ہے۔ یہ درخواست کے ٹول لسٹ کے خلاف نام کو چیک کرتا ہے، اس ٹول کے JSON اسکیما کے خلاف دلائل کی توثیق کرتا ہے، مخلوط narrative/actions مسترد کرتا ہے، اور ایک باؤنڈڈ مرمت کی اجازت دیتا ہے۔ Claude کوڈ پھر نتیجے میں Anthropic `tool_use` مقامی طور پر انجام دیتا ہے اور OmniRoute کے ذریعے `tool_result` واپس بھیجتا ہے۔
 
 ## خودکار routing
 
@@ -187,15 +162,9 @@ ENABLE_LIVE_DEVIN_TESTS=1 ./scripts/devin-bridge/test-live-devin
 
 ## حدود
 
-- برج فکسڈ، بغیر ٹولز والے `summarizer` رول پر انحصار کرتا ہے کیونکہ Devin CLI `3000.2.17`
-  کوئی غیر جانب دار، بغیر ٹولز والا ACP ایجنٹ فراہم نہیں کرتا۔ اڈاپٹر خلاصے جیسی
-  درمیانی ریسپانسز کی تلافی کرتا ہے، لیکن ایک محدود مرمت پھر بھی واضح طور پر ناکام ہو سکتی ہے۔
-- لائیو ACP کالز عارضی `502`/`504` ریسپانسز واپس کر سکتی ہیں۔ ہارنس منظرناموں کے درمیان وقفہ رکھتا ہے؛
-  مسلسل ناکامی بدستور fail-closed رہتی ہے اور کبھی کسی دوسرے پرووائیڈر کو منتخب نہیں کرتی۔
-- ACP کانٹیکسٹ ہر Anthropic ریکویسٹ سے دوبارہ تشکیل دیا جاتا ہے؛ کوئی پروسیس/سیشن
-  وابستگی نہیں ہے۔
-- ہر ماڈل ریسپانس میں ایک ٹول کال سپورٹ کی جاتی ہے؛ متوازی کالز مسترد کر دی جاتی ہیں۔
-- امیجز واضح طور پر غیر تعاون یافتہ ہیں۔ وژن، تھنکنگ آؤٹ پٹ، ایفورٹ کنٹرولز، اور 1M
-  کانٹیکسٹ ونڈو کی تشہیر نہیں کی جاتی۔
-- SSE درست Anthropic لائف سائیکل ایونٹس استعمال کرتا ہے، لیکن اسے محدود ACP ٹرن
-  جمع ہونے کے بعد خارج کیا جاتا ہے؛ ACP چنکس بتدریج فارورڈ نہیں کیے جاتے۔
+- پل فکسڈ no-tools `summarizer` رول پر انحصار کرتا ہے کیونکہ Devin CLI ( `3000.2.17` پر چیک کیا گیا) غیر جانبدار no-tools ACP ایجنٹ کو بے نقاب نہیں کرتا ہے۔ اڈاپٹر خلاصہ کے سائز کے درمیانی ردعمل کی تلافی کرتا ہے، لیکن ایک پابند مرمت اب بھی واضح طور پر ناکام ہو سکتی ہے۔
+- لائیو ACP کالز عارضی `502`/`504` جوابات واپس کر سکتی ہیں۔ استعمال کی جگہوں کے منظرنامے؛ مسلسل ناکامی فیل بند رہتی ہے اور کبھی بھی دوسرے فراہم کنندہ کا انتخاب نہیں کرتی ہے۔
+- ہر Anthropic درخواست سے ACP سیاق و سباق کی تشکیل نو کی جاتی ہے۔ کوئی process/session تعلق نہیں ہے۔
+- ایک ٹول کال فی ماڈل کے جواب کی حمایت کرتا ہے۔ متوازی کالوں کو مسترد کر دیا گیا ہے۔
+- تصاویر واضح طور پر غیر تعاون یافتہ ہیں۔ وژن، سوچ کی پیداوار، کوشش کے کنٹرول، اور 1M سیاق و سباق کی ونڈو کی تشہیر نہیں کی جاتی ہے۔
+- SSE درست Anthropic لائف سائیکل ایونٹس کا استعمال کرتا ہے لیکن باؤنڈڈ ACP ٹرن جمع ہونے کے بعد خارج ہوتا ہے۔ ACP ٹکڑوں کو بتدریج فارورڈ نہیں کیا جاتا ہے۔

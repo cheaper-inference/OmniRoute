@@ -99,7 +99,7 @@ SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 
 ### `claudeCodeCCH.ts` (کلائنٹ کا مواد ہیش)
 
-سرور کی طرف سے سالمیت `xxhash-wasm` کے ساتھ Bun/Zig. OmniRoute reimplements کے ذریعے آفیشل Claude کوڈ CLI کمپیوٹ کو چیک کریں:
+سرور کی طرف سے سالمیت `xxhash-wasm` کے ساتھ Bun/Zig. OmniRoute reimplements کے ذریعے سرکاری Claude کوڈ CLI کمپیوٹ کو چیک کریں:
 
 1. `cch=00000;` پلیس ہولڈر کے ساتھ باڈی کو سیریلائز کریں۔
 2. اس ترتیب میں دو سادہ متن کی تبدیلی کے ساتھ ہیش ویو بنائیں (`hashView()`):
@@ -129,9 +129,9 @@ aider, continue.dev, copilot, avante, codecompanion
 
 فریق ثالث کے Anthropic ریلے کے لیے جو صرف "اصلی Claude کوڈ" ٹریفک کو قبول کرتے ہیں:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` بطور ڈیفالٹ
 - فی کنکشن "ریڈیکٹ-تھنکنگ بیٹا کو فعال کریں" ٹوگل `redact-thinking-2026-02-12` شامل کرتا ہے جب CC مطابقت پذیر اپ اسٹریم کو خاص طور پر redacted سوچ کے سلسلے کی ضرورت ہوتی ہے۔
 - فی کنکشن "اختصاری سوچ ڈسپلے کو فعال کریں" ٹوگل اسٹورز `providerSpecificData.requestDefaults.summarizeThinking` اور `display: "summarized"` کو CC میں شامل کرتا ہے ہم آہنگ سوچ کی درخواستیں جنہوں نے پہلے سے ڈسپلے موڈ سیٹ نہیں کیا تھا۔
@@ -275,14 +275,16 @@ interface CliFingerprint {
 
 | متغیر               | طے شدہ                                        |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(غیر سیٹ؛ نیچے نوٹ دیکھیں)_                  |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 متحرک تلاش کے ذریعے `open-sse/executors/base.ts::buildHeaders()` کے ذریعے استعمال کیا جاتا ہے۔** جب فراہم کنندگان نئے CLI ورژن جاری کرتے ہیں تو ان کو ٹکرائیں۔** — stale UA سٹرنگز پرانے کلائنٹس کے طور پر مسترد ہونے لگتی ہیں۔
+
+Kiro اپنی شناخت `open-sse/shared/kiroIdentity.ts` میں بناتا ہے (`KiroIDE-<version>-<machineId>`، اکاؤنٹ کے شناخت کنندہ کا machineId ایک ہیش) اور `KIRO_USER_AGENT` `open-sse/executors/kiro.ts` میں صرف اس وقت لاگو کرتا ہے جب یہ پن سے نئے Kiro IDE ورژن کا نام دیتا ہے۔ Kiro ورژن فلور ٹکرانے کے لیے، اس کے بجائے `KIRO_IDE_VERSION` سیٹ کریں۔
 
 ## CLI مطابقت موڈ ٹوگلز (`.env.example` سیکشن 13)
 

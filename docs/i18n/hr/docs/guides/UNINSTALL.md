@@ -10,15 +10,33 @@ Ovaj vodič pokriva kako čisto ukloniti OmniRoute iz vašeg sustava.
 
 ## Vrati konfiguraciju klijenta
 
-Program za deinstalaciju zaustavlja OmniRoute proces kojim upravlja PM2, ako postoji, i ostavlja konfiguraciju klijenta na mjestu. Klijenti koji i dalje upućuju na OmniRoute gube vezu nakon što ona prestane. Potpuno uklanjanje također briše direktorij podataka, `~/.omniroute` prema zadanim postavkama, zajedno sa sigurnosnim kopijama konfiguracije klijenta.
+Program za deinstalaciju zaustavlja OmniRoute proces kojim upravlja PM2, ako postoji, i ostavlja konfiguraciju klijenta na mjestu. Klijenti koji i dalje upućuju na OmniRoute gube vezu nakon što ona prestane. Potpuno uklanjanje briše direktorij podataka koji koristi OmniRoute (pogledajte [Imenici podataka](#data-directories) ). Prvo kopira sigurnosne kopije konfiguracije klijenta iz `<DATA_DIR>/backups/<tool>/` u mapu pokraj njega, kao što je `~/.omniroute-client-backups-<timestamp>`, i ispisuje tu stazu. Ne obnavlja ih. Kopija može sadržavati API ključeve i tokene i samo je vaš korisnik može čitati; izbrišite ga kada vam više ne treba.
 
-### 1. Koristite nadzornu ploču dok OmniRoute radi
+### 1. Koristite CLI, čak i kada je OmniRoute zaustavljen
+
+Za Claude kod i Codex pokrenite naredbu na stroju na kojem se pokreće klijent:
+
+```bash
+omniroute config disconnect claude
+omniroute config disconnect codex
+```
+
+Naredba ne treba pristupnik. Uređuje konfiguracijsku datoteku klijenta i zadržava sve druge postavke onakvima kakve jesu:
+
+- Claude kod: `env` ključevi navedeni u koraku 3 vraćaju se na vrijednosti koje su imali u najnovijoj sigurnosnoj kopiji snimljenoj prije primjene OmniRoute. Ključevi koje sigurnosna kopija nema uklanjaju se.
+- Codex: `model_provider`, `model` i `model_context_window` vraćaju se istim putem, a `[model_providers.omniroute]` se uklanja. Ako je OmniRoute napisao `OPENAI_API_KEY` u `~/.codex/auth.json`, ključ se uklanja. ChatGPT tokeni za prijavu ostaju.
+
+Prije pisanja, naredba sigurnosno kopira datoteku u `<DATA_DIR>/backups/<tool>/`. Nakon toga klijent šalje svoje zahtjeve izravno svom pružatelju usluga, na vaš vlastiti račun, izvan OmniRoute-ovih proračuna, ključnih pravila i zapisa zahtjeva. Za povratak pokrenite `omniroute config reconnect claude` ili `omniroute config reconnect codex`. Kopira OmniRoute postavke natrag iz najnovije sigurnosne kopije napravljene dok je klijent bio povezan. Ponovno pokretanje bilo koje naredbe ne mijenja ništa.
+
+Nadzorna ploča čuva pet sigurnosnih kopija po datoteci. Nakon mnogo rundi primjene i ponovnog postavljanja, sigurnosna kopija prije OmniRoute može nestati, a `disconnect` tada uklanja postavke OmniRoute umjesto vraćanja starijih vrijednosti. Ako je `auth.json` držao vaš vlastiti `OPENAI_API_KEY` prije nego ste spojili Codex, dodajte ga natrag ručno.
+
+### 2. Koristite nadzornu ploču dok OmniRoute radi
 
 Otvoriti**CLI kod** (`/dashboard/cli-code`) na nadzornoj ploči i pronađite**Claude kod** kartica.** primijeniti** piše u datoteku postavki Claude koda OmniRoute hosta, `~/.claude/settings.json` prema zadanim postavkama. Ako imate sigurnosnu kopiju od prije primjene OmniRoute postavki, otvorite** Sigurnosne kopije** i obnoviti ga. U suprotnom odaberite** Resetiraj** za uklanjanje postavki pristupnika iz `env`. Primijeni i ponovno postavi sigurnosnu kopiju postojeće datoteke. Sigurnosne kopije pohranjuju se pod `<DATA_DIR>/backups`.
 
-Ako `CLI_ALLOW_CONFIG_WRITES=false` ili nadzorna ploča nisu dostupni, vratite datoteku ručno. Ako se OmniRoute izvodi u Docker, a klijent radi na glavnom računalu, vratite konfiguraciju glavnog računala. Datoteke u nemontiranom početnom spremniku nemaju utjecaja na glavnog klijenta.
+Ako `CLI_ALLOW_CONFIG_WRITES=false` ili nadzorna ploča nisu dostupni, upotrijebite CLI iz koraka 1 ili vratite datoteku ručno. Ako se OmniRoute izvodi u Docker, a klijent radi na glavnom računalu, vratite konfiguraciju glavnog računala. Datoteke u nemontiranom početnom spremniku nemaju utjecaja na glavnog klijenta.
 
-### 2. Ručno vratite preostale promjene
+### 3. Vratite preostale promjene ručno
 
 Za Claude kod provjerite `~/.claude/settings.json`, `settings.json` u `CLAUDE_CONFIG_DIR` ako je postavljen i `.claude/settings.json` projekta. Resetiranje uklanja sljedeće ključeve iz `env`. Uklonite vrijednosti koje ste dodali za OmniRoute ili vratite svoje prethodne vrijednosti.
 
@@ -30,7 +48,7 @@ Reset ostavlja `ANTHROPIC_MODEL` u `env` i postavke `model` i `apiKeyHelper` naj
 
 Za Codex, vratite prethodnog pružatelja i model u `~/.codex/config.toml` ako sadrži `model_provider = "omniroute"`. Uklonite `[model_providers.omniroute]` ako je dodan za ovaj pristupnik. Vratite ili uklonite `openai_base_url` ako pokazuje na OmniRoute. Za OpenAI-kompatibilne klijente, vratite ili obrišite `OPENAI_BASE_URL` gdje god ga postavite za OmniRoute.
 
-### 3. Provjerite radi li klijent sa zaustavljenim OmniRoute
+### 4. Provjerite radi li klijent sa zaustavljenim OmniRoute
 
 Provjerite zadane postavke Claude koda i trenutno okruženje ljuske.
 
@@ -53,31 +71,37 @@ Claude kod bi trebao odgovoriti korištenjem obnovljene konfiguracije. Ako i dal
 
 > Prvo [vratite konfiguraciju klijenta](#revert-client-configuration), dok OmniRoute još radi.
 
-OmniRoute nudi dvije ugrađene skripte za čisto uklanjanje:
+Globalna npm instalacija ima naredbu `omniroute uninstall` (v3.8.56 +). Briše `omniroute` PM2 proces, ako postoji, i uklanja globalni npm paket. Iz provjere izvora pokreće se isti program za deinstalaciju kao `npm run uninstall` i `npm run uninstall:full`. `npm run uninstall` preskače globalni paket, pa ga uklonite pomoću `npm uninstall -g omniroute`.
 
 ### Čuvajte svoje podatke
 
 ```bash
+omniroute uninstall
+# from a source checkout:
 npm run uninstall
 ```
 
-Ovo uklanja OmniRoute aplikaciju, ali** čuva** vaša baza podataka, konfiguracije, API ključevi i postavke pružatelja usluga u `~/.omniroute/`. Koristite ovo ako planirate kasnije ponovno instalirati i želite zadržati svoje postavke.
+Ovo uklanja OmniRoute aplikaciju, ali** čuva** svoju bazu podataka, konfiguracije, API ključeve i postavke pružatelja usluga u direktoriju podataka i ispisuje gdje se taj direktorij nalazi. Koristite ovo ako planirate kasnije ponovno instalirati i želite zadržati svoje postavke.
 
 ### Potpuno uklanjanje
 
 ```bash
+omniroute uninstall --full
+# from a source checkout:
 npm run uninstall:full
 ```
+
+`omniroute uninstall --full` pita prije nego što izbriše direktorij podataka. Dodajte `--yes` da biste preskočili pitanje; bez terminala, kao u skripti, naredba se zaustavlja osim ako se ne zada `--yes`. Program za deinstalaciju odbija izbrisati korijen datotečnog sustava, matični direktorij ili direktorij koji ga sadrži ( `DATA_DIR` postavljen na `/` ili `$HOME`, na primjer) i zaustavlja se prije nego što išta promijeni.
 
 Ovo uklanja aplikaciju** i trajno briše** svi podaci:
 
 - Baza podataka (`storage.sqlite`)
 - Konfiguracije pružatelja usluga i API ključevi
-- Sigurnosne kopije datoteka
+- Sigurnosne kopije baze podataka (sigurnosne kopije konfiguracije klijenta prvo se kopiraju, kao što je opisano u [Vraćanje konfiguracije klijenta](#revert-client-configuration) )
 - Log datoteke
-- Sve datoteke u direktoriju `~/.omniroute/`
+- Sve ostale datoteke u podatkovnom imeniku. Program za deinstalaciju ga pronalazi na isti način kao i aplikacija (pogledajte [Imenike podataka](#data-directories) ).
 
-> ⚠️** Upozorenje:** `npm run uninstall:full` je nepovratan. Sve vaše veze pružatelja usluga, kombinacije, API ključevi i povijest korištenja bit će trajno izbrisani.
+> ⚠️** Upozorenje:** `omniroute uninstall --full` i `npm run uninstall:full` su nepovratni. Sve vaše veze s pružateljem usluga, kombinacije, API ključevi i povijest korištenja bit će trajno izbrisani.
 
 ---
 
@@ -86,6 +110,8 @@ Ovo uklanja aplikaciju** i trajno briše** svi podaci:
 > Prvo [vratite konfiguraciju klijenta](#revert-client-configuration), dok OmniRoute još radi.
 
 ### NPM Globalna instalacija
+
+`omniroute uninstall --full` radi oba koraka u nastavku i čuva sigurnosne kopije konfiguracije klijenta (pogledajte [Potpuno uklanjanje](#full-removal) ). Ručno:
 
 ```bash
 # Remove the global package
@@ -157,28 +183,28 @@ rm -rf ~/.omniroute
 
 ---
 
-## Direktoriji s podacima
+## Imenici podataka
 
-OmniRoute pohranjuje podatke na sljedećim lokacijama prema zadanim postavkama:
+OmniRoute prema zadanim postavkama pohranjuje podatke na sljedećim lokacijama:
 
-| Platforma      | Zadana putanja                  | Zamjena                         |
-| -------------- | ------------------------------- | ------------------------------- |
-| Linux          | `~/.omniroute/`                 | `DATA_DIR` env varijabla        |
-| macOS          | `~/.omniroute/`                 | `DATA_DIR` env varijabla        |
-| Windows        | `%APPDATA%/omniroute/`          | `DATA_DIR` env varijabla        |
-| Docker         | `/app/data/` (montirani volume) | `DATA_DIR` env varijabla        |
-| Sukladno s XDG | `$XDG_CONFIG_HOME/omniroute/`   | `XDG_CONFIG_HOME` env varijabla |
+| Platforma    | Zadana staza                     | Nadjačavanje              |
+| ------------ | -------------------------------- | ------------------------- |
+| Linux        | `~/.omniroute/`                  | `DATA_DIR` env var        |
+| macOS        | `~/.omniroute/`                  | `DATA_DIR` env var        |
+| Windows      | `%APPDATA%/omniroute/`           | `DATA_DIR` env var        |
+| Docker       | `/app/data/` (montirani volumen) | `DATA_DIR` env var        |
+| XDG-sukladan | `$XDG_CONFIG_HOME/omniroute/`    | `XDG_CONFIG_HOME` env var |
 
-### Datoteke u direktoriju s podacima
+### Datoteke u direktoriju podataka
 
-| Datoteka/Direktorij  | Opis                                                               |
-| -------------------- | ------------------------------------------------------------------ |
-| `storage.sqlite`     | Glavna baza podataka (dobavljači, kombinacije, postavke, ključevi) |
-| `storage.sqlite-wal` | SQLite write-ahead log (privremeno)                                |
-| `storage.sqlite-shm` | SQLite shared memory (privremeno)                                  |
-| `call_logs/`         | Arhive tereta zahtjeva                                             |
-| `backups/`           | Automatske sigurnosne kopije baze podataka                         |
-| `log.txt`            | Naslijeđeni zapisnik zahtjeva (neobavezno)                         |
+| File/Directory       | Opis                                                                       |
+| -------------------- | -------------------------------------------------------------------------- |
+| `storage.sqlite`     | Glavna baza podataka (pružatelji usluga, kombinacije, postavke, ključevi)  |
+| `storage.sqlite-wal` | SQLite dnevnik pisanja unaprijed (privremeno)                              |
+| `storage.sqlite-shm` | SQLite dijeljena memorija (privremeno)                                     |
+| `call_logs/`         | Zatražite arhive nosivosti                                                 |
+| `backups/`           | Sigurnosne kopije baze podataka i sigurnosne kopije konfiguracije klijenta |
+| `log.txt`            | Naslijeđeni zapisnik zahtjeva (neobavezno)                                 |
 
 ---
 

@@ -491,7 +491,6 @@ scripts/
 | `quality/eslint-suppressions.json`       | გაყინული ESLint ჩახშობა გამოიყენება `npm run lint` მიერ                                                                                    |
 | `quality/gate-manifest.json`             | კარიბჭის მანიფესტი შემოწმებულია `scripts/quality/gate-manifest.mjs` მიერ                                                                   |
 | `quality/vitest-exclusions.json`         | საკარანტინო ინვენტარი `vitest.quarantine.config.ts` სთვის                                                                                  |
-| `quality/skill-templates/`               | კანონიკური SKILL.md შაბლონები შემოწმებულია `scripts/quality/check-skill-contract.mjs` მიერ                                                 |
 | `quality/release-acceptance.schema.json` | გათავისუფლება-მიღების მტკიცებულების სქემა — იხილეთ [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                            |
 | `release/`                               | Changelog-ის შეჯერება და wreq-js მშობლიური მანიფესტი, ლიცენზიის ინვენტარი და შენიშვნები                                                    |
 

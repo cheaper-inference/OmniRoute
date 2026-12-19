@@ -151,33 +151,33 @@ Pri modeloch bez cenových údajov používa OmniRoute ako náhradné riešenie 
 
 ---
 
-## Agregácia podľa rozsahu dátumov
+## Agregácia rozsahu dátumov
 
-Modul `usageAnalytics.ts` vypočítava widgety ovládacieho panela z nespracovaných údajov o využití. Podporuje 7 časových rozsahov:
+Modul `usageAnalytics.ts` vypočítava widgety dashboardu z nespracovaných údajov o používaní. Podporuje 7 časových rozsahov:
 
-| Rozsah   | Obdobie                             | Prípad použitia                       |
-| -------- | ----------------------------------- | ------------------------------------- |
-| `1d`     | Posledných 24 hodín                 | Detekcia hodinových nárastov nákladov |
-| `7d`     | Posledných 7 dní                    | Týždenný prehľad                      |
-| `30d`    | Posledných 30 dní                   | Mesačná fakturácia                    |
-| `90d`    | Posledných 90 dní                   | Štvrťročná analýza                    |
-| `ytd`    | Od 1. januára aktuálneho roka       | Sledovanie ročného rozpočtu           |
-| `all`    | Celé obdobie                        | Štatistiky za celé obdobie            |
-| `custom` | Používateľom určený začiatok/koniec | Audity, ad hoc dotazy                 |
+| Rozsah   | okno                              | Prípad použitia                      |
+| -------- | --------------------------------- | ------------------------------------ |
+| `1d`     | Posledných 24 hodín               | Detekcia nárastu hodinových nákladov |
+| `7d`     | Posledných 7 dní                  | Týždenný prehľad                     |
+| `30d`    | Posledných 30 dní                 | Mesačné vyúčtovanie                  |
+| `90d`    | Posledných 90 dní                 | Štvrťročná analýza                   |
+| `ytd`    | Od 1. januára bežného roka        | Sledovanie ročného rozpočtu          |
+| `all`    | Celý čas                          | Celoživotné štatistiky               |
+| `custom` | Používateľom definované start/end | Audity, ad-hoc dopyty                |
 
-### Vypočítavané widgety ovládacieho panela
+### Vypočítané widgety palubnej dosky
 
-Pre ľubovoľný rozsah dátumov analytická vrstva vypočítava:
+Pre akýkoľvek rozsah dátumov vrstva analýzy vypočíta:
 
-| Widget                             | Popis                                                                               |
-| ---------------------------------- | ----------------------------------------------------------------------------------- |
-| **Súhrnné karty**                  | Celkový počet požiadaviek, celkové náklady, celkový počet tokenov, miera úspešnosti |
-| **Graf denného trendu**            | Náklady + tokeny za deň, skladané podľa modelu                                      |
-| **Teplotná mapa aktivity**         | Mriežka hodina dňa × deň v týždni, farba = počet požiadaviek                        |
-| **Rozdelenie podľa modelu**        | Koláčový graf nákladov podľa modelu                                                 |
-| **Rozdelenie podľa poskytovateľa** | Stĺpcový graf požiadaviek podľa poskytovateľa                                       |
-| **Najvyužívanejšie kľúče API**     | Tabuľka 10 kľúčov s najvyššími nákladmi                                             |
-| **Analýza chýb**                   | Miera chybovosti v čase, najčastejšie triedy chýb                                   |
+| Widget                     | Popis                                                                            |
+| -------------------------- | -------------------------------------------------------------------------------- |
+| **Súhrnné karty**          | Celkový počet žiadostí, celkové náklady, celkový počet tokenov, miera úspešnosti |
+| **Denný trendový graf**    | Náklady na tokeny + za deň, zostavené podľa modelu                               |
+| **Teplotná mapa aktivity** | Mriežka hodín dňa × dňa v týždni, počet žiadostí o farebné =                     |
+| **Rozdelenie modelu**      | Koláčový graf nákladov podľa modelu                                              |
+| **Rozpad poskytovateľa**   | Stĺpcový graf požiadaviek podľa poskytovateľa                                    |
+| **Horné klávesy API**      | Tabuľka 10 najlepších kľúčov podľa ceny                                          |
+| **Analýza chýb**           | Chybovosť v priebehu času, najvyššie chybové triedy                              |
 
 ### Programový prístup
 
@@ -185,39 +185,39 @@ Pre ľubovoľný rozsah dátumov analytická vrstva vypočítava:
 import { computeAnalytics } from "@/lib/usageAnalytics";
 
 const analytics = await computeAnalytics(
-  history,              // záznamy histórie využitia
-  "7d",                 // časový rozsah: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
-  connectionMap,        // mapa pripojení poskytovateľov (connectionId → názov účtu)
+  history,              // usage history records
+  "7d",                 // time range: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
+  connectionMap,        // provider connection map (connectionId → account name)
   {
-    startDate: "2025-01-01",  // voliteľné: pre rozsah "custom"
-    endDate: "2025-06-01",   // voliteľné: pre rozsah "custom"
+    startDate: "2025-01-01",  // optional: for "custom" range
+    endDate: "2025-06-01",   // optional: for "custom" range
   }
 );
 
-console.log(analytics.summary.totalCost);   // 12.34 (centy)
+console.log(analytics.summary.totalCost);   // 12.34 (cents)
 console.log(analytics.byModel[0]);           // { model, cost, requests, promptTokens, completionTokens }
 
 ---
 
-## Vynucovanie kvót
+## Quota Enforcement
 
-Kvóta pre jednotlivé kľúče API sa vynucuje na dvoch miestach:
+Per-API-key quota is enforced in two places:
 
-1. **Mäkký limit** (`quotaWarnAt`): upozornenie na ovládacom paneli, keď využitie prekročí prahovú hodnotu
-2. **Tvrdý limit** (`quotaLimit`): po prekročení sa požiadavka odmietne so stavom HTTP 429
+1. **Soft limit** (`quotaWarnAt`): dashboard warning when usage exceeds threshold
+2. **Hard limit** (`quotaLimit`): request rejected with HTTP 429 when exceeded
 
-### Konfigurácia
+### Configuration
 
 ```ts
-// Pre jednotlivý kľúč API
+// Per API key
 await updateApiKey(keyId, {
-  quotaWarnAt: 5_00,    // $5.00 — zobraziť upozornenie
-  quotaLimit: 10_00,    // $10.00 — úplné zastavenie
+  quotaWarnAt: 5_00,    // $5.00 — show warning
+  quotaLimit: 10_00,    // $10.00 — hard stop
   quotaWindow: "month", // "day" | "week" | "month" | "all"
 });
 ````
 
-### Postup vynucovania
+### Tok presadzovania
 
 ```
 Request ──▶ quotaCheck()
@@ -228,30 +228,55 @@ Request ──▶ quotaCheck()
                                    with Retry-After header
 ```
 
-### Snímky kvót
+### Snímky kvóty
 
-Tabuľka `quotaSnapshots` uchováva **historický stav kvót** na analýzu trendov:
+predajne stolov `quotaSnapshots`** historický stav kvóty** pre analýzu trendov:
 
 | Pole | Popis |
 | ----------- | -------------------------------- | ------ | ------- |
-| `apiKeyId` | Sledovaný kľúč |
-| `window` | "day" | "week" | "month" |
-| `used` | Náklady spotrebované v tomto období (centy) |
-| `limit` | Limit (centy) |
-| `resetAt` | Kedy sa obdobie obnoví |
-| `createdAt` | Kedy bola snímka vytvorená |
+| `apiKeyId` | Kľúč, ktorý sa sleduje |
+| `window` | "deň" | "týždeň" | "mesiac" |
+| `used` | Náklady použité v tomto okne (centy) |
+| `limit` | limit (centy) |
+| `resetAt` | Keď sa okno resetuje |
+| `createdAt` | Keď bola urobená snímka |
 
-Snímky sa vytvárajú **pri každej požiadavke**, ktorej náklady sú > 0, a používajú sa na:
+Urobia sa snímky** na každú žiadosť** ktorý používa cenu > 0 a používa sa na:
 
-- Vykreslenie ukazovateľa čerpania kvóty na ovládacom paneli
-- Zobrazenie grafov trendu kvóty za 30 dní
-- Spustenie upozornení, keď sa využitie blíži k limitu
+- Vykreslite indikátor priebehu kvóty na informačnom paneli
+- Zobrazte grafy trendu kvót za 30 dní
+- Spustiť upozornenia, keď sa využitie priblíži k limitu
+
+---
+
+## Kvóta tokenového plánu SenseNova
+
+Zostatok plánu tokenov SenseNova je odhalený iba konzolou SenseNova, ktorá odmietne inferenčný kľúč API. Na jeho prečítanie potrebuje OmniRoute obnovovací token z prihlásenia do konzoly (`signin.sensecore.cn`) uloženého na pripojení. Bez neho sa pre pripojenie nezobrazí žiadna kvóta.
+
+**Aké spojenia:** vstavaný poskytovateľ `sensenova` a vlastné pripojenia kompatibilné s OpenAI alebo Anthropic, ktorých hostiteľom `providerSpecificData.baseUrl` je `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`).
+
+**Uloženie tokenu:** neexistuje na to pole na palubnej doske. Napíšte ho cez pripojenie poskytovateľa API, ktoré vyžaduje autentizáciu správy ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) a zlúči `providerSpecificData` s už uloženými kľúčmi:
+
+```bash
+curl -X PUT http://localhost:20128/api/providers/<connection-id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
+```
+
+`sensenovaRefreshToken` a `sensenovaAccessToken` sú uvedené v `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), takže sú v pokoji zašifrované a odstránené z odpovedí poskytovateľa API.
+
+**Čo bude ďalej** (`open-sse/services/sensenovaQuotaFetcher.ts`):
+
+- Čítačka kvót vymení obnovovací token na `https://signin.sensecore.cn/oauth2/token` za prístupový token konzoly (asi 3 hodiny alebo `expires_in`, ktoré konzola vráti) a zapíše otočené `sensenovaRefreshToken`, `sensenovaAccessToken` a `sensenovaAccessTokenExpiresAt` späť do pripojenia.
+- Konzola otáča obnovovací token pri každej výmene a zneplatní predchádzajúci, takže neukladajte ten istý token na dvoch pripojeniach alebo dvoch inštanciách OmniRoute.
+- Zostatok pochádza z `https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage`; predvolený fond účtu sa vykazuje ako dve okná, `5h` a `7d`.
 
 ---
 
 ## REST API
 
-### Zoznam záznamov o využití
+### Zoznam záznamov o používaní
 
 ```bash
 GET /api/usage?range=7d&limit=100
@@ -259,7 +284,7 @@ GET /api/usage?apiKeyId=key-123&range=30d
 GET /api/usage?provider=openai&range=1d
 ```
 
-Odpoveď:
+odpoveď:
 
 ```json
 {
@@ -283,13 +308,13 @@ Odpoveď:
 }
 ```
 
-### Získanie analytického súhrnu
+### Získajte súhrn služby Analytics
 
 ```bash
 GET /api/usage/analytics?range=7d&groupBy=model
 ```
 
-Odpoveď:
+odpoveď:
 
 ```json
 {
@@ -311,26 +336,26 @@ Odpoveď:
 }
 ```
 
-### Dotazovanie na analytické údaje o využití
+### Analýza používania dopytov
 
-Údaje o využití sú dostupné prostredníctvom prehľadového panela alebo nástrojov MCP, nie priamo cez koncové body REST na export. Dostupné analytické údaje:
+K údajom o používaní sa pristupuje cez dashboard alebo nástroje MCP, nie cez koncové body priameho exportu REST. Dostupné analýzy:
 
-- **`/api/usage/analytics`** — agregované metriky využitia (zoskupenie podľa modelu, poskytovateľa, kľúča)
-- **`/api/usage/quota`** — aktuálny stav kvóty pre každý kľúč API
-- **`/api/usage/history`** — záznamy histórie požiadaviek
+- **`/api/usage/analytics`** agregované metriky používania — (skupina podľa modelu, poskytovateľa, kľúča)
+- **`/api/usage/quota`** — aktuálny stav kvóty na kľúč API
+- **`/api/usage/history`** protokoly histórie požiadaviek —
 
 ---
 
 ## Nástroje MCP
 
-Dva nástroje MCP sprístupňujú údaje o využití agentom (pozrite si `open-sse/mcp-server/tools/`):
+Dva nástroje MCP sprístupňujú údaje o používaní agentom (pozri `open-sse/mcp-server/tools/`):
 
-| Nástroj                 | Popis                                                  |
-| ----------------------- | ------------------------------------------------------ |
-| `omniroute_cost_report` | Generuje prehľad nákladov podľa kľúčov za dané obdobie |
-| `omniroute_check_quota` | Vracia aktuálny stav kvóty pre kľúč API                |
+| Nástroj                 | Popis                                             |
+| ----------------------- | ------------------------------------------------- |
+| `omniroute_cost_report` | Generuje prehľad nákladov na kľúč za dané obdobie |
+| `omniroute_check_quota` | Vráti aktuálny stav kvóty pre kľúč API            |
 
-Príklad volania agentom:
+Príklad vyvolania agenta:
 
 ```json
 {
@@ -341,67 +366,68 @@ Príklad volania agentom:
 
 ---
 
-## Uchovávanie a čistenie údajov
+## Uchovávanie a čistenie
 
-Objem údajov o využití rastie približne o 1–10 KB na požiadavku. Pri veľkom rozsahu to môže byť významné.
+Údaje o využití rastú ~ až 10 kB na žiadosť. V mierke to môže byť významné.
 
 ### Nastavenia uchovávania
 
-Uchovávanie histórie využitia sa konfiguruje v nastaveniach databázy v používateľskom rozhraní alebo prostredníctvom `/api/settings/database`.
+Uchovávanie histórie používania sa konfiguruje cez Nastavenia databázy v UI alebo cez `/api/settings/database`.
 
-Predvolene sa história využitia uchováva **90 dní**.
+V predvolenom nastavení sa história používania uchováva pre** 90 dní** .
 
-### Čistenie
+### Upratovanie
 
-Staré záznamy sa odstraňujú pomocou `src/lib/db/cleanup.ts`:
+Staré záznamy vyčistí `src/lib/db/cleanup.ts`:
 
-- Spúšťa sa procesom cron na pozadí
-- Odstraňuje záznamy z `usage_history`, ktoré sú staršie než doba uchovávania nakonfigurovaná v nastavení `usageHistory`
+- Spúšťané procesom cron na pozadí
+- Odstráni záznamy zo `usage_history` staršie ako nakonfigurované nastavenie uchovávania `usageHistory`
+- Ponecháva riadky na spustený týždenný limit USD na kľúč alebo limit tokenov input/output, aj keď je nastavenie uchovávania kratšie ako okno tohto limitu
 
-### Odhad úložného priestoru
+### Odhad skladovania
 
-| Frekvencia požiadaviek  | Úložisko na 30 dní | Úložisko na 90 dní |
-| ----------------------- | ------------------ | ------------------ |
-| 100 požiadaviek/deň     | ~3MB               | ~9MB               |
-| 1,000 požiadaviek/deň   | ~30MB              | ~90MB              |
-| 10,000 požiadaviek/deň  | ~300MB             | ~900MB             |
-| 100,000 požiadaviek/deň | ~3GB               | ~9GB               |
+| Sadzba žiadosti | 30-dňové skladovanie | 90-dňové skladovanie |
+| --------------- | -------------------- | -------------------- |
+| 100 req/day     | ~ 3 MB               | ~ 9 MB               |
+| 1,000 req/day   | ~ 30 MB              | ~ 90 MB              |
+| 10,000 req/day  | ~ 300 MB             | ~ 900 MB             |
+| 100,000 req/day | ~ 3 GB               | ~ 9 GB               |
 
-Pri veľmi vysokej prevádzke zvážte:
+V prípade veľmi vysokej návštevnosti zvážte:
 
-- Skrátenie doby uchovávania v nastaveniach databázy
-- Používanie `aggregated_metrics` namiesto nespracovaných záznamov (iba na analytické účely)
+- Skrátenie doby uchovávania prostredníctvom nastavení databázy
+- Použitie `aggregated_metrics` namiesto nespracovaných záznamov (iba na analýzu)
 
 ---
 
 ## Tipy na optimalizáciu nákladov
 
-### 1. Používajte správny model
+### 1. Použite správny model
 
 ```bash
-# Rýchla odpoveď — použite lacný a rýchly model
+# Quick answer — use cheap + fast
 curl -d '{"model":"auto/fast","messages":[...]}'
 
-# Zložitá úloha — uprednostnite kvalitu
+# Complex task — use quality
 curl -d '{"model":"auto/smart","messages":[...]}'
 ```
 
-### 2. Zapnite ukladanie do vyrovnávacej pamäte
+### 2. Povoľte ukladanie do vyrovnávacej pamäte
 
-Ukladanie promptov do vyrovnávacej pamäte od Anthropic šetrí **90% nákladov pri opakovanom kontexte**:
+Anthropic rýchle ukladanie do vyrovnávacej pamäte** 90 % pri opakovanom kontexte** :
 
 ```ts
-// Ukladanie do vyrovnávacej pamäte je automatické — stačí zahrnúť rovnaký rozsiahly systémový prompt
+// The caching is automatic — just include the same large system prompt
 const response = await openai.chat({
   model: "claude-sonnet-4-5",
-  system: longSystemPrompt, // Automaticky sa uloží do vyrovnávacej pamäte
+  system: longSystemPrompt, // Will be cached automatically
   messages: [{ role: "user", content: "..." }],
 });
 ```
 
-### 3. Používajte kompresiu
+### 3. Použite kompresiu
 
-Kompresia RTK + Caveman šetrí **15-95% nákladov pri reláciách s intenzívnym využívaním nástrojov**:
+RTK + Caveman kompresia šetrí** 15 – 95 % pri reláciách náročných na náradie** :
 
 ```ts
 const config = {
@@ -412,17 +438,17 @@ const config = {
 };
 ```
 
-### 4. Nastavte kvóty pre jednotlivé kľúče
+### 4. Nastavte kvóty na kľúč
 
-Vždy nastavte `quotaLimit`, aby ste zabránili nekontrolovanému rastu nákladov:
+Vždy nastavte `quotaLimit`, aby ste predišli neúmyselným nákladom:
 
 ```ts
-await updateApiKey(keyId, { quotaLimit: 10_00 }); // Limit 10 USD/mesiac
+await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 ```
 
-### 5. Kontrolujte najväčších spotrebiteľov
+### 5. Audit top spotrebiteľov
 
-Pomocou ovládacieho panela alebo **`/api/usage/analytics`** zoskupte údaje podľa kľúča API a zoraďte ich podľa nákladov:
+Použite palubnú dosku resp**`/api/usage/analytics`** zoskupiť podľa kľúča API a zoradiť podľa ceny:
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -432,30 +458,30 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ## Riešenie problémov
 
-### "Náklady sú vyššie, než sa očakávalo"
+### „Náklady sú vyššie, ako sa očakávalo“
 
-1. Skontrolujte **`/api/usage/analytics?groupBy=model`** — nájdite drahý model
-2. Skontrolujte **`/api/usage/analytics?groupBy=apiKey`** — nájdite najväčšieho spotrebiteľa
-3. Overte, či sú cenové údaje aktuálne: `POST /api/pricing/sync`
+1. Skontrolujte**`/api/usage/analytics?groupBy=model`** — nájsť drahý model
+2. Skontrolujte**`/api/usage/analytics?groupBy=apiKey`** — nájsť ťažkého spotrebiteľa
+3. Overte aktuálnosť údajov o cenách: `POST /api/pricing/sync`
 
-### "Chýbajúce záznamy"
+### "Chýbajú záznamy"
 
-- Skontrolujte nastavenia uchovávania údajov v databáze v časti Ovládací panel → Databáza → Čistenie — staré záznamy odstraňuje pravidelná úloha čistenia (`src/lib/db/cleanup.ts`)
-- Skontrolujte chyby v `src/lib/db/usage*.ts` — zlyhania zápisu do databázy sa zaznamenávajú do protokolu, ale nezobrazujú sa
-- Overte, či požiadavka skutočne dorazila do `chatCore` — skontrolujte smerovanie kombinácií
+- Skontrolujte nastavenia uchovávania DB v informačnom paneli → Databáza → Čistenie — staré záznamy sú odstránené úlohou pravidelného čistenia (`src/lib/db/cleanup.ts`)
+- Skontrolujte chyby v `src/lib/db/usage*.ts` — DB zlyhania zápisu sa zaprotokolujú, ale neobjavia sa
+- Overte, či požiadavka skutočne dosiahla `chatCore` — check combo routing
 
-### "Kvóta sa neuplatňuje"
+### "Kvóta sa nevynucuje"
 
-- Skontrolujte nastavenie `quotaLimit` daného kľúča
-- Overte, či je `quotaWindow` nastavené správne
-- Vyhľadajte záznamy `quotaSnapshots` — mali by sa vytvárať pri každej požiadavke
+- Skontrolujte nastavenie `quotaLimit` kľúča
+- Skontrolujte, či je `quotaWindow` správne nastavené
+- Vyhľadajte záznamy `quotaSnapshots` —, ktoré by mali byť vytvorené pri každej požiadavke
 
 ---
 
-## Pozrite si tiež
+## Pozri tiež
 
-- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Schéma tabuliek využitia
-- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — Premenné prostredia na synchronizáciu cien
-- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Ako `auto/fast`, `auto/cheap` znižujú náklady
-- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Kompletná referencia pre `/api/usage/*`
+- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Schéma pre tabuľky použitia
+- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — cenová synchronizácia env vars
+- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Ako `auto/fast`, `auto/cheap` znížiť náklady
+- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Úplná referencia `/api/usage/*`
 - Zdroj: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`

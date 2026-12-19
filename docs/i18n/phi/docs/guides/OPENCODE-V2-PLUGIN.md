@@ -122,9 +122,15 @@ Itakda ang `"geminiSanitization": false` upang i-off ito.
 | Walang ipinapakitang OmniRoute model ang Picker   | Walang nalutas na key (tingnan ang babala sa pagsisimula), o hindi maabot ang gateway                                                       |
 | Raw model id, walang combos, walang pricing       | Tinanggihan ng mga endpoint ng pamamahala ang token — set `managementReadToken`                                                             |
 | Maikli o walang laman `freeOnly` catalog          | Walang token ng pamamahala o tinanggihang token — ang nagbasa ng linya ng buod ng pag-refresh ( bilang ng `unmatched-free` ) sa log ng host |
-| Isang session ang naka-pin sa `opencode-<id>/...` | Inilathala ng v1 plugin ang `opencode-<id>`; Ini-publish ng v2 `<id>` bare, kaya muling piliin ang modelo sa ilalim `<id>/...`              |
+| Isang session ang naka-pin sa `opencode-<id>/...` | Inilathala ng v1 plugin ang `opencode-<id>`; Ang v2 ay nag-publish ng `<id>` bare, kaya muling piliin ang modelo sa ilalim `<id>/...`       |
 
-Ang mga variable ng kapaligiran ay dapat maabot ang proseso ng opencode server: kapag ang host ay tumatakbo bilang isang serbisyo, ang shell na nagpapatakbo `opencode models` at ang kapaligiran ng server ay iba, kaya i-export ang key kung saan ito binabasa ng server.
+Ang mga variable ng kapaligiran ay dapat maabot ang proseso ng opencode server: kapag ang host ay tumatakbo bilang isang serbisyo, ang shell na nagpapatakbo `opencode models` at ang kapaligiran ng server ay iba, kaya i-export ang susi kung saan ito binabasa ng server.
+
+### PDF attachment sa Codex OAuth na mga modelo
+
+Ginagamit ng OpenCode v2 ang input modalities na ina-advertise ng iyong OmniRoute gateway. Ang direktang koneksyon OpenAI ay may sariling katalogo, kaya ang parehong pangalan ng modelo ay maaaring magpakita ng iba't ibang mga kakayahan. Pinipili ng `cx/` prefix OmniRoute's Codex OAuth provider, hindi ang direktang OpenAI API.
+
+Kung ang isang `cx/` entry sa `GET /v1/models` ng iyong gateway ay naglilista lamang ng `text` at `image` sa `input_modalities`, ang plugin ay hindi nag-a-advertise ng PDF input para sa entry na iyon. Ang isang flag ng attachment ng imahe ay hindi nagpapahiwatig ng suporta PDF. Kung ang gateway ay nakalista na ng `pdf` ngunit OpenCode ay hindi, payagan ang plugin na i-refresh ang naka-cache na catalog nito at pagkatapos ay i-restart OpenCode kung ang picker ay lipas pa rin. Ang pagbabago sa mga modalidad ng pag-input lamang ay maaaring mag-update ng naka-cache na catalog nang hindi nagti-trigger ng reload sa tumatakbong host. Kung ang gateway ay hindi nakalista `pdf`, ni isang pag-refresh o pag-restart ay hindi magdaragdag nito. Gumamit ng ruta na tahasang nag-a-advertise ng PDF input kapag kailangan mo PDF attachment.
 
 ## Tingnan din
 

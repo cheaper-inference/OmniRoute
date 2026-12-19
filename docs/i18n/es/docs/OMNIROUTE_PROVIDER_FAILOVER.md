@@ -20,6 +20,16 @@ La política predeterminada entre proveedores permite hasta tres intentos de pro
   - Una solicitud anclada a una conexión (`x-omniroute-connection`) permanece en ella.
   - Una identificación con prefijo (`provider/model`) nunca se redirige a otro proveedor.
 
+## Cómo una identificación de modelo simple elige a su proveedor
+
+Una identificación de modelo sin un prefijo `provider/` va al propio proveedor del modelo, donde OmniRoute puede saberlo. Las reglas viven en `resolveModelByProviderInference` (`open-sse/services/model.ts`) y solo nombran Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic y Gemini. Ninguna regla nombra a un proveedor patrocinador; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` falla si uno lo hace.
+
+- Una identificación en el catálogo de OpenAI, como `gpt-5.5`, va a OpenAI incluso cuando no tiene conexión OpenAI. La excepción es Codex. Con una conexión Codex activa, los modelos predeterminados de Codex CLI, como `gpt-5.5`, van a Codex incluso cuando OpenAI también está conectado, y otros identificadores que ambos catálogos comparten van a Codex cuando OpenAI no está conectado.
+- El código Claude obtiene ID de `claude-*` desnudos solo cuando enciendes el** Código Claude predeterminado** alternar en la página del proveedor de código Claude. Está desactivado de forma predeterminada.
+- Los identificadores con guiones de Claude Code, como `claude-sonnet-4-6`, también coinciden con la forma de puntos que utilizan otros catálogos (`claude-sonnet-4.6`). Si un proveedor activo entrega el formulario con puntos, recibe la solicitud. Si varios lo hacen y Anthropic es uno de ellos, Anthropic lo consigue. De lo contrario, la identificación es ambigua y necesita un prefijo.
+- Cuando no se aplica ninguna regla, el primer proveedor activo en el orden del catálogo proporciona la identificación: el orden del catálogo de modelos integrado de OmniRoute, luego los proveedores cuya lista de modelos sincronizados tiene la identificación. Los otros proveedores activos que lo atienden se convierten en objetivos de conmutación por error (ver arriba). Con varios candidatos y ninguno activo, la solicitud fracasa por ser ambigua.
+- Un prefijo `provider/model` siempre gana.
+
 Los estados del circuito son `closed`, `open` y `half_open`. Un tiempo de reutilización programa una sonda limitada; una sonda exitosa cierra el circuito y una sonda fallida lo vuelve a abrir.
 
 La conmutación por error del proveedor se ejecuta dentro de la puerta de enlace. Consulte [Cuando no se puede acceder al propio OmniRoute](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) para conocer el comportamiento del cliente durante una interrupción de la puerta de enlace.

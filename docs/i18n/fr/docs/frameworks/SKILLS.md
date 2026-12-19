@@ -36,37 +36,36 @@ Pour le catalogue de compétences d'agent, le générateur, les outils MCP et la
 
 ## Concepts
 
-### Sources des compétences
+### Sources de compétences
 
-Trois sources de compétences coexistent dans le même registre :
+Trois sources de compétences cohabitent dans un même registre :
 
-1. **Compétences intégrées** (`src/lib/skills/builtins.ts`) — fournies avec OmniRoute. Elles couvrent les cas courants :
-   - `file_read`, `file_write` — espace de travail en bac à sable propre à chaque clé API sous `<DATA_DIR>/skills/workspaces/<hashed-key>/`
-   - `http_request` — requêtes HTTP sortantes via `safeOutboundFetch` avec `guard: "public-only"`
-   - `web_search` — fournisseur de recherche interchangeable avec mise en cache (`executeWebSearch`)
-   - `eval_code` — exécution de `node` ou `python` dans un bac à sable Docker
-   - `execute_command` — commande shell exécutée dans un bac à sable Docker
-   - `browser` — infrastructure reposant sur Playwright, désactivée par défaut (`builtin/browser.ts`)
-2. **SkillsMP** (la marketplace OmniRoute) — récupérées depuis `https://skillsmp.com/api/v1/skills/search`. Nécessite `skillsmpApiKey` dans les paramètres.
-3. **SkillsSH** (catalogue communautaire `skills.sh`) — récupérées depuis `https://skills.sh/api/search`. Aucune authentification requise ; le contenu SKILL.md est récupéré depuis les fichiers bruts de GitHub.
+1. **Compétences intégrées** (`src/lib/skills/builtins.ts`) — livré avec OmniRoute. Couvrez les cas courants :
+   - `file_read`, `file_write` — espace de travail sandbox par clé API sous `<DATA_DIR>/skills/workspaces/<hashed-key>/`
+   - `http_request` — sortant HTTP via `safeOutboundFetch` avec `guard: "public-only"`
+   - `web_search` — fournisseur de recherche enfichable avec mise en cache (`executeWebSearch`)
+   - `eval_code` — Exécution `node` ou `python` dans un bac à sable Docker
+   - `execute_command` — Commande shell Docker-sandbox
+2. **SkillsMP** (le marché OmniRoute ) — récupéré sur `https://skillsmp.com/api/v1/skills/search`. Nécessite `skillsmpApiKey` dans les paramètres.
+3. **SkillsSH** (catalogue de la communauté `skills.sh` ) — récupéré de `https://skills.sh/api/search`. Aucune authentification nécessaire ; contenu SKILL.md extrait de GitHub raw.
 
-Un unique « fournisseur actif » détermine le catalogue depuis lequel le tableau de bord effectue les installations (`src/lib/skills/providerSettings.ts`). Changez-le sous **Paramètres → Mémoire et compétences**. Valeur par défaut : `skillsmp`.
+Un seul « fournisseur actif » contrôle à partir duquel le catalogue des installations du tableau de bord (`src/lib/skills/providerSettings.ts`). Basculez-le sous** Paramètres → Mémoire et compétences** . Par défaut : `skillsmp`.
 
 ### Identité des compétences
 
-Les compétences sont indexées par `name@version` dans le registre en mémoire (`src/lib/skills/registry.ts`). La version doit respecter semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` prend en charge les contraintes `^`, `~`, `>`, `>=`, `<`, `<=`, `==` et les correspondances exactes.
+Les compétences sont saisies par `name@version` dans le registre en mémoire (`src/lib/skills/registry.ts`). La version doit être semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` comprend `^`, `~`, `>`, `>=`, `<`, `<=`, `==` et les contraintes de correspondance exacte.
 
-### Mode des compétences
+### Mode Compétence
 
-Chaque compétence possède un mode d’exécution qui détermine quand elle est injectée :
+Chaque compétence dispose d'un mode d'exécution qui contrôle le moment où elle est injectée :
 
-| Mode   | Comportement                                                                                                  |
-| ------ | ------------------------------------------------------------------------------------------------------------- |
-| `on`   | Toujours injectée sous forme de définition d’outil                                                            |
-| `off`  | Jamais injectée, jamais exécutable                                                                            |
-| `auto` | Évaluée par rapport à la requête entrante ; injectée uniquement si le score ≥ `AUTO_MIN_SCORE` (3 par défaut) |
+| Mode   | Comportement                                                                                           |
+| ------ | ------------------------------------------------------------------------------------------------------ |
+| `on`   | Toujours injecté comme définition d'outil                                                              |
+| `off`  | Jamais injecté, jamais exécutable                                                                      |
+| `auto` | Noté par rapport à la demande entrante ; injecté uniquement si score ≥ `AUTO_MIN_SCORE` (par défaut 3) |
 
-`auto` est le mode par défaut des compétences installées depuis la marketplace. La combinaison `enabled=true` et `mode="off"` signifie « enregistrée mais inactive » — basculer `enabled` via l’ancienne colonne met également à jour `mode` afin que les anciens chemins de code restent cohérents (`src/app/api/skills/[id]/route.ts`).
+`auto` est la valeur par défaut pour les compétences installées sur la place de marché. `enabled=true` et `mode="off"` signifient ensemble "enregistré mais inactif". — basculer `enabled` via la colonne héritée supprime également `mode` afin que les anciens chemins de code restent cohérents (`src/app/api/skills/[id]/route.ts`).
 
 ### Statut (exécutions)
 
@@ -82,46 +81,46 @@ enum SkillStatus {
 }
 ```
 
-### Cache du registre
+### Cache de registre
 
-`SkillRegistry` est un singleton doté d’un cache avec une durée de vie de 60 secondes (`registry.ts:14`). `loadFromDatabase()` est idempotente et déduplique les appels simultanés via `pendingLoad`. Toute écriture (`register`/`unregister`/`unregisterById`) invalide le cache. Recherchez les versions au moyen de `getSkillVersions(name)` et `resolveVersion(name, constraint)`.
+`SkillRegistry` est un singleton avec un cache TTL de 60 secondes (`registry.ts:14`). `loadFromDatabase()` est idempotent et dédupe les appels simultanés via `pendingLoad`. Toute écriture (`register`/`unregister`/`unregisterById`) invalide le cache. Recherchez les versions via `getSkillVersions(name)` et `resolveVersion(name, constraint)`.
 
-### Injection adaptée au fournisseur
+### Injection consciente du fournisseur
 
-`injectSkills()` dans `src/lib/skills/injection.ts` est le point d’entrée qui transforme les compétences enregistrées en définitions d’outils propres à chaque fournisseur :
+`injectSkills()` dans `src/lib/skills/injection.ts` est le point d'entrée qui transforme les compétences enregistrées en définitions d'outils spécifiques au fournisseur :
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-Le nom de l'outil est encodé sous la forme `name@version` afin que le gestionnaire puisse sélectionner la bonne version lorsque le modèle le rappelle.
+Le nom de l'outil est codé en `name@version` afin que le gestionnaire puisse choisir la bonne version lorsque le modèle la rappelle.
 
-### Évaluation AUTO
+### Notation AUTO
 
-Lorsque `mode="auto"`, chaque compétence candidate est évaluée par rapport au contexte de la requête (`scoreAutoSkill()` dans `injection.ts`) :
+Lorsque `mode="auto"`, chaque compétence du candidat est notée par rapport au contexte de la demande (`scoreAutoSkill()` dans `injection.ts`) :
 
-| Signal                                                                                  | Points       |
-| --------------------------------------------------------------------------------------- | ------------ |
-| Le nom de la compétence apparaît tel quel dans le contexte                              | +6           |
-| Chaque jeton du nom correspond à un jeton du contexte                                   | +2           |
-| Chaque sous-chaîne d'une étiquette correspond au contexte                               | +3           |
-| Chaque jeton de la description correspond au contexte                                   | +1           |
-| Le motif d'arrière-plan correspond à un jeton du nom                                    | +2 par jeton |
-| Le motif d'arrière-plan correspond à une étiquette                                      | +2 par jeton |
-| L'indication du fournisseur dans les étiquettes correspond au fournisseur de la requête | +2 / −2      |
+| Signal                                                                           | Points        |
+| -------------------------------------------------------------------------------- | ------------- |
+| Le nom de la compétence apparaît textuellement dans son contexte                 | +6            |
+| Chaque jeton de nom correspond à un jeton de contexte                            | +2            |
+| Chaque sous-chaîne de balise correspond au contexte                              | +3            |
+| Chaque jeton de description correspond au contexte                               | +1            |
+| La raison d'arrière-plan correspond à un jeton de nom                            | 2 + par jeton |
+| La raison de l'arrière-plan correspond à une balise                              | 2 + par jeton |
+| L'indice du fournisseur dans les balises correspond au fournisseur de la demande | +2 / −2       |
 
-Les `AUTO_MAX_SKILLS = 5` meilleures compétences ayant un `score >= AUTO_MIN_SCORE = 3` sont injectées. Les égalités sont départagées par `installCount` (ordre décroissant), puis par nom alphabétique (`injection.ts:225-235`).
+Les meilleures compétences `AUTO_MAX_SKILLS = 5` avec `score >= AUTO_MIN_SCORE = 3` sont injectées. Les égalités sont rompues par `installCount` (desc), puis par nom alphabétique (`injection.ts:225-235`).
 
-### Interception des appels d'outils
+### Interception d'appel d'outil
 
-`handleToolCallExecution()` dans `src/lib/skills/interception.ts` est invoquée par le gestionnaire de discussion après que le fournisseur en amont a renvoyé une réponse contenant un appel d'outil :
+`handleToolCallExecution()` dans `src/lib/skills/interception.ts` est invoqué par le gestionnaire de discussion après que l'amont ait renvoyé une réponse d'appel d'outil :
 
-1. `extractToolCalls()` lit les structures propres à chaque fournisseur (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
-2. Les alias d'outils intégrés (par exemple, `omniroute_web_search` → `web_search`) sont d'abord résolus. Les gestionnaires intégrés s'exécutent directement.
-3. Tout le reste est acheminé via `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
-4. Les résultats sont réinsérés dans la réponse — éléments `tool_results`, éléments `function_call_output` ou blocs Anthropic `tool_result`, selon le cas.
+1. `extractToolCalls()` lit les formes spécifiques au fournisseur (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
+2. Les alias d'outils intégrés (par exemple `omniroute_web_search` → `web_search`) sont résolus en premier. Les gestionnaires intégrés fonctionnent en ligne.
+3. Tout le reste passe par `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
+4. Les résultats sont réintégrés dans la réponse — `tool_results`, les éléments `function_call_output` ou les blocs Anthropic `tool_result`, selon le cas.
 
-`customSkillExecutionEnabled` dans le contexte d'exécution peut être défini sur `false` afin de n'autoriser que l'interception intégrée (utilisé par les chemins de requête qui désactivent explicitement les gestionnaires définis par l'utilisateur).
+`customSkillExecutionEnabled` dans le contexte d'exécution peut être défini sur `false` pour autoriser uniquement l'interception intégrée (utilisée par les chemins de requête qui désactivent explicitement les gestionnaires définis par l'utilisateur).
 
 ---
 
@@ -183,12 +182,6 @@ Images autorisées par défaut : `alpine:3.20`, `node:22-alpine`, `python:3.12-a
 
 ---
 
-## Exécuteur hybride (aperçu)
-
-`src/lib/skills/hybrid.ts` définit un `HybridExecutor` qui choisit entre une exécution `direct` (dans le processus) et `sandbox` pour chaque appel, avec un mécanisme de nouvelle tentative `autoUpgrade` en cas d’expiration du délai ou d’erreur de mémoire. Les implémentations intégrées `directExecutor` / `sandboxRunner` sont des stubs (`executeDirect`, `executeInSandbox` renvoient des objets temporaires) — considérez ce module comme un contrat en cours de construction. L’exécution réelle passe toujours par `skillExecutor` + `SandboxRunner`.
-
----
-
 ## Stockage
 
 Le schéma est défini dans deux migrations :
@@ -238,7 +231,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-La chaîne `handlerCode` est un** recherche du nom du gestionnaire** — n'est pas un code exécutable. L'exécuteur le mappe via `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Les installations Marketplace stockent le texte SKILL.md dans ce champ en tant que documentation et acheminent l'exécution via des appels d'outils générés par le modèle. La source arbitraire fournie par l'utilisateur n'est pas évaluée.
+La chaîne `handlerCode` est un** recherche du nom du gestionnaire** — n'est pas un code exécutable. L'exécuteur le mappe via `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`). Les installations Marketplace stockent le texte `SKILL.md` dans ce champ à la place : lorsque le modèle appelle un tel outil, OmniRoute renvoie ce texte comme résultat de l'outil, jusqu'à 32 000 caractères et avec une notification lorsqu'il a été tronqué. La source arbitraire fournie par l'utilisateur n'est pas évaluée et aucun code provenant d'un marché n'est exécuté.
 
 ---
 
@@ -257,21 +250,15 @@ Consultez [MCP-SERVER.md](./MCP-SERVER.md) pour la configuration du transport et
 
 ---
 
-## Intégration A2A
-
-`src/lib/skills/a2a.ts` exporte le descripteur de compétence A2A `memory_aware_routing` et une fonction utilitaire `registerA2ASkill(registry)`. Les compétences A2A personnalisées se trouvent dans `src/lib/a2a/skills/` et sont distribuées via `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`). Consultez [A2A-SERVER.md](./A2A-SERVER.md) pour connaître le cycle de vie complet des tâches.
-
----
-
 ## Ajout d'une nouvelle compétence intégrée
 
-1. **Définissez le gestionnaire** dans `src/lib/skills/builtins.ts` (ou dans un fichier voisin sous `src/lib/skills/builtin/`). Signature : `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **Chemin d'exécution en bac à sable ?** Appelez `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Utilisez `normalizeImage()` avec la liste d'autorisation.
-3. **Chemin du système de fichiers ?** Faites-le toujours passer par `resolveWorkspacePath(input, context)` avant d'accéder au disque.
-4. **Appel réseau ?** Utilisez `safeOutboundFetch` avec `guard: "public-only"` ; assainissez les en-têtes via `sanitizeHeaders()`.
-5. **Enregistrez-la** en ajoutant l'entrée à `builtinSkills` (ou en appelant une fonction de type `registerBrowserSkill(executor)` au démarrage).
-6. **Configurez les alias des outils intégrés** (facultatif) dans `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) si le modèle en amont émet un nom différent.
-7. **Tests** dans `src/lib/skills/__tests__/` (Vitest).
+1. **Définir le gestionnaire** en `src/lib/skills/builtins.ts`. Signature : `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **Chemin de code en bac à sable ?** Appelez `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Utilisez `normalizeImage()` contre la liste verte.
+3. **Chemin du système de fichiers ?** Passez toujours par `resolveWorkspacePath(input, context)` avant de toucher le disque.
+4. **Appel réseau ?** Utiliser `safeOutboundFetch` avec `guard: "public-only"`; désinfecter les en-têtes via `sanitizeHeaders()`.
+5. **Registre** en ajoutant l'entrée à `builtinSkills`.
+6. **Alias d’outils intégrés de fil** (facultatif) dans `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) si le modèle en amont émet un nom différent.
+7. **Essais** dans `src/lib/skills/__tests__/` (Vitest).
 
 ---
 
@@ -297,93 +284,89 @@ Consultez [MCP-SERVER.md](./MCP-SERVER.md) pour la configuration du transport et
 
 ---
 
-## Cycle de vie de l’exécution (v3.8.16+)
+## Cycle de vie d'exécution (v3.8.16 +)
 
-Le `SkillExecutor` (`src/lib/skills/executor.ts`) est un **singleton** qui gère chaque invocation de compétence. Comprendre son cycle de vie est essentiel pour déboguer les délais d’expiration, les nouvelles tentatives et l’état d’exécution.
+Le `SkillExecutor` (`src/lib/skills/executor.ts`) est un** singleton** qui gère chaque invocation de compétences. Comprendre son cycle de vie est essentiel pour le débogage des délais d'attente, des tentatives et de l'état d'exécution.
 
 ### Le cycle de vie en 5 étapes
 
 ```
-   execute() appelé
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← en file d’attente, pas encore démarré (ligne créée en BDD)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ démarrage du gestionnaire
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← gestionnaire invoqué avec un délai d’expiration
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (aucun autre chemin — arrêté par le parent)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   Ligne de BDD mise à jour avec le statut, la sortie et durationMs
+   DB row updated with status, output, durationMs
 ```
 
 ### Configuration par défaut
 
-| Paramètre    | Valeur par défaut | Configurable via                     |
-| ------------ | ----------------- | ------------------------------------ |
-| `timeout`    | `30000` (30 s)    | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`               | `skillExecutor.setMaxRetries(count)` |
+| Paramètre | Défaut        | Configurable via               |
+| --------- | ------------- | ------------------------------ |
+| `timeout` | `30000` (30s) | `skillExecutor.setTimeout(ms)` |
 
-> **Important** : l’exécuteur est un singleton — appeler `setTimeout()` affecte globalement toutes les invocations suivantes. Les délais d’expiration propres à chaque compétence ne sont actuellement pas pris en charge ; si vous avez besoin de délais différents selon la compétence, lancez des processus séparés ou créez un fork de l’exécuteur.
+> **Important** : L'exécuteur est un singleton — appelant `setTimeout()` qui affecte globalement tous les invocations ultérieures. Les délais d'expiration par compétence ne sont actuellement pas pris en charge ; si vous avez besoin de délais d'attente différents par compétence, soumettez des processus distincts ou créez l'exécuteur testamentaire.
 
-### Valeurs de statut
+### Valeurs d'état
 
-Depuis `src/lib/skills/types.ts` :
+De `src/lib/skills/types.ts`:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // En file d’attente, pas encore démarré
-  RUNNING = "running", // Gestionnaire invoqué
-  SUCCESS = "success", // Le gestionnaire a renvoyé une sortie valide
-  ERROR = "error", // Le gestionnaire a levé une exception
-  TIMEOUT = "timeout", // Dépassement du délai d’expiration de l’exécuteur
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **Remarque** : le statut `TIMEOUT` est défini dans l’énumération, mais n’est **pas réellement écrit dans la BDD** par l’implémentation actuelle de l’exécuteur — les délais d’expiration apparaissent comme `ERROR` avec le message `"Skill execution timed out"`. Le statut de l’énumération est réservé à un usage futur.
+> **Note** : Le statut `TIMEOUT` est défini dans l'énumération mais est** pas réellement écrit sur le DB** par l'implémentation actuelle de l'exécuteur, les délais d'attente — apparaissent sous la forme `ERROR` avec le message `"Skill execution timed out"`. L'énumération de statut est réservée pour une utilisation future.
 
 ### Inspection des exécutions
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// Obtenir une exécution spécifique par son ID
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
   console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// Répertorier les exécutions récentes pour une clé d’API
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// Compter le nombre total d’exécutions
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### Comportement des nouvelles tentatives
+### Comportement de nouvelle tentative
 
-Le paramètre `maxRetries` est stocké, mais n’est **pas actuellement utilisé** par la méthode `execute()` de l’exécuteur — celle-ci n’effectue qu’une seule tentative. La valeur `maxRetries` est exposée en vue d’une implémentation future et pour les hooks qui souhaitent la lire.
+L'exécuteur ne réessaye pas. Sa méthode `execute()` effectue une seule tentative. `maxRetries` est toujours un champ de la configuration des compétences (`SkillConfigSchema` dans `src/lib/skills/schemas.ts`, `3` par défaut ), mais l'exécuteur ne le lit pas.
 
-Pour le moment, les nouvelles tentatives doivent être implémentées dans le gestionnaire de la compétence lui-même. Les compétences
-intégrées sont enregistrées auprès de l’exécuteur (par exemple, `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` dans `src/lib/skills/builtin/`) ; tout gestionnaire
-que vous enregistrez peut encapsuler sa propre boucle de nouvelles tentatives :
+Pour l’instant, les nouvelles tentatives doivent être implémentées dans le gestionnaire de compétences lui-même. Les compétences intégrées sont enregistrées auprès de l'exécuteur testamentaire (par exemple `registerBuiltinSkills(executor)`); quel que soit le gestionnaire que vous enregistrez, il peut encapsuler sa propre boucle de nouvelle tentative :
 
 ```ts
-// dans un gestionnaire de compétence
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -439,38 +422,23 @@ document ; il n’existe aucun seuil décimal de type `0.6` ni aucune évaluatio
 
 ---
 
-## Catalogue des compétences intégrées
+## Catalogue de compétences intégré
 
-OmniRoute est fourni avec un ensemble sélectionné de compétences intégrées dans `src/lib/skills/builtin/`. Les plus courantes sont les suivantes :
-
-### Compétence d’automatisation du navigateur
-
-La compétence de navigateur (`src/lib/skills/builtin/browser.ts`) fournit une automatisation de navigateur sans interface graphique via Playwright/Puppeteer. **Elle est implémentée, mais ne figure pas dans le catalogue de compétences par défaut** — pour l’utiliser, installez séparément le plugin d’extension de navigateur.
-
-```ts
-// À activer dans votre configuration
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // Toujours exiger une invocation explicite
-  allowedSkills: ["browser"],
-  timeout: 60000, // 60 s pour le chargement des pages
-  maxRetries: 1,
-};
-```
+OmniRoute est livré avec un ensemble organisé de compétences intégrées (`src/lib/skills/builtins.ts`). Les plus courants :
 
 ### Autres catégories intégrées
 
 | Catégorie         | Compétences                                      | Mode   |
 | ----------------- | ------------------------------------------------ | ------ |
-| E/S de fichiers   | `file_read`, `file_write`                        | AUTO   |
+| Fichier I/O       | `file_read`, `file_write`                        | AUTO   |
 | HTTP              | `http_request`                                   | AUTO   |
 | Recherche         | `web_search`                                     | AUTO   |
-| Exécution de code | `eval_code` (JavaScript/Python en bac à sable)   | HYBRID |
+| Exécution de code | `eval_code` ( JavaScript/Python en bac à sable)  | HYBRID |
 | Système           | `execute_command` (exécution CLI en bac à sable) | MANUAL |
 
-### Ajout d’une compétence personnalisée
+### Ajout d'une compétence personnalisée
 
-Consultez [SDK de plugin et intégration des compétences](./PLUGIN_SDK.md) pour savoir comment ajouter une compétence personnalisée via le système de plugins.
+Consultez le [plugin SDK & Skills Integration](./PLUGIN_SDK.md) pour savoir comment ajouter une compétence personnalisée via le système de plugin.
 
 ---
 

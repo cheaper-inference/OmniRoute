@@ -133,34 +133,34 @@ OmniRoute, üst sağlayıcıya bir istek gönderdiğinde her seviyeyi sırayla k
 
 ---
 
-## Proxy Kayıt Defteri (CRUD)
+## Vekil Kayıt Defteri (CRUD)
 
-Proxy kayıt defteri, tüm proxy'lerinizi depolayan bir SQLite tablosudur (`proxy_registry`). Her proxy aşağıdaki alanlara sahiptir:
+Proxy kaydı, tüm proxy'lerinizi saklayan bir SQLite tablosudur (`proxy_registry`). Her proxy şunları içerir:
 
-| Alan       | Tür     | Açıklama                                               |
-| ---------- | ------- | ------------------------------------------------------ |
-| `id`       | UUID    | Benzersiz tanımlayıcı                                  |
-| `name`     | String  | İnsan tarafından okunabilir etiket                     |
-| `type`     | String  | Protokol: `http`, `https`, `socks5`                    |
-| `host`     | String  | Proxy ana bilgisayar adı veya IP adresi                |
-| `port`     | Integer | Bağlantı noktası numarası                              |
-| `username` | String  | Kimlik doğrulama kullanıcı adı (beklemede şifrelenmiş) |
-| `password` | String  | Kimlik doğrulama parolası (beklemede şifrelenmiş)      |
-| `region`   | String  | Coğrafi bölge etiketi                                  |
-| `notes`    | String  | Serbest metin notları                                  |
-| `status`   | String  | `active` veya `inactive`                               |
-| `source`   | String  | `manual` veya `oneproxy`                               |
+| Alan       | Tip     | Tanım                                                         |
+| ---------- | ------- | ------------------------------------------------------------- |
+| `id`       | UUID    | Benzersiz tanımlayıcı                                         |
+| `name`     | Sicim   | İnsan tarafından okunabilen etiket                            |
+| `type`     | Sicim   | Protokol: `http`, `https`, `socks5`                           |
+| `host`     | Sicim   | Proxy ana bilgisayar adı veya IP                              |
+| `port`     | Tamsayı | Bağlantı noktası numarası                                     |
+| `username` | Sicim   | Kimlik doğrulama kullanıcı adı (beklemedeyken şifrelenmiştir) |
+| `password` | Sicim   | Kimlik doğrulama şifresi (beklemedeyken şifrelenir)           |
+| `region`   | Sicim   | Coğrafi bölge etiketi                                         |
+| `notes`    | Sicim   | Serbest metinli notlar                                        |
+| `status`   | Sicim   | `active` veya `inactive`                                      |
+| `source`   | Sicim   | `manual` veya `oneproxy`                                      |
 
 ### Proxy Oluşturma
 
-**Kontrol Paneli Üzerinden:**
+**Kontrol Paneli aracılığıyla:**
 
-1. **Ayarlar → Proxy** bölümüne gidin
-2. **Proxy Ekle** seçeneğine tıklayın
-3. Tür, ana bilgisayar, bağlantı noktası ve isteğe bağlı kimlik doğrulama bilgilerini doldurun
-4. Kaydedin
+1. Git** Ayarlar → Proxy'si**
+2. Tıklamak** Proxy Ekle**
+3. Tür, ana bilgisayar, bağlantı noktası ve isteğe bağlı kimlik doğrulama bilgilerini girin
+4. Kaydetmek
 
-**API Üzerinden:**
+**API aracılığıyla:**
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies \
@@ -188,15 +188,19 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Not:** Açıkça boş olmayan yeni değerler göndermediğiniz sürece kimlik bilgileri korunur. `username`/`password` için boş dizeler gönderildiğinde depolanan değerler korunur.
+HTTP, HTTPS ve SOCKS5 için, saklanan kimlik bilgilerini saklamak amacıyla `username` ve `password` çıkarın. Açık bir boş dize bu alanı temizler.
 
-### Proxy Silme
+### Aktarmayı düzenleme
+
+Cloudflare, Vercel ve Deno için ana bilgisayarı yalnızca aynı geçiş için güvenilir bir uç noktayla değiştirin. OmniRoute bu geçişin kimlik bilgilerini yapılandırılmış ana bilgisayara gönderir. Sıradan düzenlemeler, şifrelenmiş gösterimi de dahil olmak üzere onu korur. Kontrol paneli, operatör notlarını ayrı ayrı düzenler. Boş veya boş notlar yalnızca o metni temizler. 1000 karakter sınırı her türlü özel meta veriyi içerir. Arka uçları değiştirmek için ayrı bir giriş oluşturun.
+
+### Proxy'yi Silme
 
 ```bash
-# Proxy herhangi bir kapsama atanmışsa başarısız olur
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Zorla silme (atamaları da kaldırır)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
@@ -206,26 +210,26 @@ curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&f
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### Proxy'leri Kapsamlara Atama
+### Kapsamlara Proxy Atama
 
 ```bash
-# Global kapsama ata
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Belirli bir sağlayıcıya ata
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Belirli bir bağlantıya/anahtara ata
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### Etkin Proxy'yi Çözümleme
+### Etkili Proxy Çözümü
 
 Belirli bir bağlantı için hangi proxy'nin kullanılacağını kontrol edin:
 
@@ -233,11 +237,11 @@ Belirli bir bağlantı için hangi proxy'nin kullanılacağını kontrol edin:
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-Çözümlenen proxy'yi seviyesi (`account`, `provider` veya `global`) ve kaynağıyla birlikte döndürür.
+Çözümlenen proxy'yi düzeyi (`account`, `provider` veya `global`) ve kaynağıyla birlikte döndürür.
 
 ### Toplu Atama
 
-Tek bir proxy'yi aynı anda birden fazla sağlayıcıya veya bağlantıya atayın:
+Bir proxy'yi aynı anda birden fazla sağlayıcıya veya bağlantıya atayın:
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
@@ -249,25 +253,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### İçe/Dışa Aktarma
+### Import/Export
 
-Proxy'ler **Yedekleme/Geri Yükleme** sistemine dahildir. OmniRoute yapılandırmanızı dışa aktardığınızda:
+Proxy'ler dahildir**Backup/Restore** sistem. OmniRoute yapılandırmanızı dışa aktardığınızda:
 
-1. **Kontrol Paneli → Ayarlar → Yedekleme** bölümüne gidin
-2. **Dışa Aktar** seçeneğine tıklayın — proxy kayıt defteri ve atamalar dahil edilir
-3. Geri yüklemek için **İçe Aktar** seçeneğine tıklayın ve yedekleme dosyasını yükleyin
+1. Git** Kontrol Paneli → Ayarları → Yedekleme**
+2. Tıklamak** İhracat** — proxy kaydı ve atamaları dahildir
+3. Geri yüklemek için tıklayın** İçe aktarmak** ve yedekleme dosyasını yükleyin
 
-Proxy kayıt defteri ayrıca **host+port değerlerine göre upsert** işlemini destekler — zaten mevcut olan bir proxy'yi (aynı ana bilgisayar ve bağlantı noktasıyla) içe aktarırsanız kopya oluşturmak yerine mevcut proxy'yi günceller.
+Proxy kayıt defteri de destekler** ana bilgisayar + bağlantı noktası tarafından yükseltildi** —, zaten var olan bir proxy'yi (aynı ana bilgisayar ve bağlantı noktası) içe aktarırsanız, bir kopya oluşturmak yerine güncellenir.
 
-### Eski Sistemden Geçiş
+### Eski Taşıma
 
-Proxy'leri daha eski bir sürümde (registry öncesi) yapılandırdıysanız OmniRoute bunları otomatik olarak taşır:
+Proxy'leri daha eski bir sürümde (ön kayıt) yapılandırdıysanız OmniRoute bunları otomatik olarak taşır:
 
 ```
-Eski key_value deposu → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-Bu işlem, yükseltmeden sonraki ilk başlatmada bir kez gerçekleşir. Yeniden çalıştırmak için `migrateLegacyProxyConfigToRegistry({ force: true })` kullanın.
+Bu, yükseltmeden sonraki ilk açılışta bir kez gerçekleşir. Yeniden çalıştırmak için `migrateLegacyProxyConfigToRegistry({ force: true })` kullanın.
 
 ---
 

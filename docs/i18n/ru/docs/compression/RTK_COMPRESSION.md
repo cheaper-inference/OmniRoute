@@ -402,72 +402,81 @@ node --import tsx/esm --test \
 
 ---
 
-## Уровни интенсивности (v3.8.16+)
+## Уровни интенсивности (v3.8.16 +)
 
-RTK поддерживает **3 уровня интенсивности**, представляющих компромисс между **агрессивностью сжатия** и **безопасностью**. Уровень задаётся через `config.intensity` в конфигурации движка.
+RTK поддерживает** 3 уровня интенсивности** этот компромисс между** агрессивность сжатия** и** безопасность** . Уровень выставляется через `config.intensity` в конфиге движка.
 
-### Три уровня
+### 3 уровня
 
-| Уровень                   | Порог усечения      | Экономия токенов | Риск         | Для чего подходит                     |
-| ------------------------- | ------------------- | ---------------- | ------------ | ------------------------------------- |
-| `minimal`                 | 24 строки на секцию | ~20-40%          | Очень низкий | Продакшн с критическим контекстом     |
-| `standard` (по умолчанию) | 24 строки на секцию | ~50-70%          | Низкий       | Повседневные сессии разработки        |
-| `aggressive`              | 16 строк на секцию  | ~70-90%          | Средний      | Длинные сессии, максимальная экономия |
+| Уровень                   | Строковый бюджет (`maxLinesPerResult` x) | Голова/хвост сохранены | Экономия токенов | Риск         | Лучшее для                               |
+| ------------------------- | ---------------------------------------- | ---------------------- | ---------------- | ------------ | ---------------------------------------- |
+| `minimal`                 | x1.5 (180 строк при 120 по умолчанию)    | 24 / 24                | ~20-40%          | Очень низкий | Производство с критическим контекстом    |
+| `standard` (по умолчанию) | x1 (120 строк)                           | 24 / 24                | ~50-70%          | Низкий       | Ежедневные сеансы кодирования            |
+| `aggressive`              | х0,5 (60 строк)                          | 16 / 16                | ~70-90%          | Середина     | Длительные сеансы, максимальная экономия |
+
+Интенсивность масштабирует только** бюджет line/char** . Это не предохранительный переключатель: каждый этап фильтра выполняется на каждом уровне, поэтому `minimal` по-прежнему удаляет строки, соответствующие фильтру `dropPatterns`, и по-прежнему применяет свой `includePatterns`.
 
 ### Где происходит усечение
 
-Порог усечения затрагивает `lineFilter.ts`:
+Бюджет вычисляется в `open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`), масштабируется до `maxLinesPerResult` / `maxCharsPerResult` на месте вызова (`index.ts:369-374`) и применяется с помощью `smartTruncate()` (`engines/rtk/smartTruncate.ts`):
 
 ```ts
-// Из open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-Сохраняются и **начало**, и **конец** каждой секции; содержимое середины отбрасывается при срабатывании усечения.
+Оба** голова** и** хвост** каждого раздела сохраняются; среднее содержимое удаляется, когда начинается усечение. Строки серьезности и строки, соответствующие `preserve.*Patterns` фильтра, сохраняются за пределами этих фрагментов, а маркер `[rtk:truncated N lines]` пересчитывается после передачи символов, поэтому число в тексте всегда соответствует отсутствующему.
 
-### Что остаётся, а что отсекается
+### То, что остается, и то, что вырезается
 
-| Содержимое                 | minimal          | standard         | aggressive       |
-| -------------------------- | ---------------- | ---------------- | ---------------- |
-| Ошибки / стек-трейсы       | ✅ сохраняются   | ✅ сохраняются   | ✅ сохраняются   |
-| Падения тестов             | ✅ сохраняются   | ✅ сохраняются   | ✅ сохраняются   |
-| Ошибки сборки              | ✅ сохраняются   | ✅ сохраняются   | ✅ сохраняются   |
-| Успешные тесты (подробно)  | ✅ сохраняются   | 🟡 сворачиваются | 🟡 сворачиваются |
-| Рутинный вывод (инфо-логи) | 🟡 сворачивается | 🟡 сворачивается | ❌ отбрасывается |
-| Индикаторы прогресса       | 🟡 сворачиваются | ❌ отбрасываются | ❌ отбрасываются |
-| Баннеры / ASCII-арт        | 🟡 сворачиваются | ❌ отбрасываются | ❌ отбрасываются |
+| Содержание                                | минимальный  | стандартный  | агрессивный  |
+| ----------------------------------------- | ------------ | ------------ | ------------ |
+| Ошибки/трассировки стека                  | ✅ сохранена | ✅ сохранена | ✅ сохранена |
+| Неудачные тесты                           | ✅ сохранена | ✅ сохранена | ✅ сохранена |
+| Ошибки сборки                             | ✅ сохранена | ✅ сохранена | ✅ сохранена |
+| Тест пройден (подробно)                   | ✅ сохранена | 🟡 рухнул    | 🟡 рухнул    |
+| Регулярный вывод (информационные журналы) | 🟡 рухнул    | 🟡 рухнул    | ❌ удален    |
+| Индикаторы выполнения                     | 🟡 рухнул    | ❌ удален    | ❌ удален    |
+| Баннер / ASCII art                        | 🟡 рухнул    | ❌ удален    | ❌ удален    |
 
-### Выбор подходящей интенсивности
+### Гарантии на линейные этапы
+
+- **Линии результатов сохраняются.** Строка состояния выхода (`exit code 0` / `exit code 1`), токен статуса в верхнем регистре, такой как те, которые сценарии печатают при прохождении проверки, а также собственные маркеры `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` конвейера освобождаются от `dropPatterns`, всегда сохраняются `includePatterns` и никогда не сворачиваются (`severityVocabulary.ts:isOutcomeLine`, вызывается из `lineFilter.ts`). Подробные строки для каждого теста (строка для каждого теста, заканчивающаяся на `ok` или строка `PASS`, называющая тестовый файл) по-прежнему можно удалять: для этого и нужны списки включения jest/cargo.
+- **Фильтр может удалять строки только после подтверждения его команды.** Выбор фильтра также возвращается к собственному `match.patterns` фильтра, и одно попадание в контент — это доверие `0.25`. Поэтому этапы удаления строк (`includePatterns` / `dropPatterns` / `collapsePatterns`) требуют достоверности детектора `>= 0.5` или собственного шаблона `commands` фильтра, соответствующего обнаруженной команде (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`). При более слабых доказательствах фильтр все еще вносит свои шаблоны preserve/priority, он просто не может ничего удалить.
+- **Результаты для нескольких файлов исключаются для каждого файла.** Результат инструмента, который объединяет несколько файлов (`--- path ---`, `=== path ===`, `<file path=...>`), разбивается на сегменты, и каждый из них сохраняет свой собственный заголовок плюс фрагмент собственного содержимого, каждый со своим собственным счетчиком отбрасываний (`smartTruncate.ts:splitFileSegments`). Меньше двух заголовков означает отсутствие разделения, поэтому чтение одного файла никогда не изменяется.
+- **Чтение без оболочки не ограничивается одним попаданием в детектор контента.** Для инструментов стиля `read`/`glob`/`grep` классификация требует наличия двух выровненных шаблонов контента, прежде чем будет применено общее ограничение line/char (`index.ts:isDocumentLikeRead`).
+
+### Выбор правильной интенсивности
 
 ```
-              Катастрофична ли потеря контекста?
-                            │
-        ┌───────────────────┼───────────────────┐
-        │                   │                   │
-       ДА                  НЕТ             НЕ УВЕРЕН
-        │                   │                   │
-        ▼                   │                   │
-     minimal                │                   │
-        │                   │                   │
-        │                   ▼                   ▼
-        │        Насколько критична    Сначала попробуйте
-        │        пропускная            `standard`
-        │        способность?          (работает в 80%
-        │                   │           случаев)
-        │           ┌───────┴───────┐
-        │           │               │
-        │        НИЗКАЯ          ВЫСОКАЯ
-        │           │               │
-        │           ▼               ▼
-        │       standard        aggressive
-        │           │               │
-        └───────────┴───────────────┘
+                  Is losing context catastrophic?
+                  │
+      ┌───────────┼───────────┐
+      │           │           │
+    YES          NO          NOT SURE
+      │           │           │
+      ▼           │           │
+   minimal        │           │
+      │           │           │
+      │           ▼           ▼
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
+      │      ┌────┴────┐
+      │      │         │
+      │     LOW       HIGH
+      │      │         │
+      │      ▼         ▼
+      │   standard   aggressive
+      │      │         │
+      └──────┴─────────┘
 ```
 
 ### Настройка интенсивности
 
-**Для отдельного комбо** (в конфигурации комбо):
+**За комбо** (в комбинированной конфигурации):
 
 ```json
 {
@@ -480,11 +489,9 @@ config.intensity === "aggressive" ? 16 : 24,
 }
 ```
 
-**Программно**:
+**Программно** :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) является
-`CompressionEngine` и не имеет метода `updateConfig`. Вместо этого обновляйте
-конфигурацию движка через вспомогательную функцию реестра:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) — это `CompressionEngine` и не имеет метода `updateConfig`. Вместо этого обновите конфигурацию движка через помощник реестра:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -492,9 +499,9 @@ import { updateEngineConfig } from "@omniroute/open-sse/services/compression/eng
 updateEngineConfig("rtk", { intensity: "aggressive" });
 ```
 
-### Проверка результата
+### Проверка эффекта
 
-Используйте **Verify Gate** (см. ниже), чтобы убедиться, что ваш фильтр безопасен при выбранной интенсивности:
+Используйте** Проверить ворота** (см. ниже), чтобы убедиться, что ваш фильтр безопасен при выбранной вами интенсивности:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -507,63 +514,63 @@ if (!result.passed) {
 
 ---
 
-## Разработка пользовательских фильтров (v3.8.16+)
+## Разработка пользовательских фильтров (v3.8.16 +)
 
-Каталог `engines/rtk/filters/` содержит **более 49 встроенных JSON-файлов фильтров**. Вы можете добавлять собственные фильтры для сжатия вывода пользовательских инструментов, не поддерживаемых по умолчанию.
+Каталог `engines/rtk/filters/` содержит** 49 встроенных фильтров + для файлов JSON** . Вы можете добавить свои собственные, чтобы сжимать выходные данные пользовательских инструментов, не предусмотренных настройками по умолчанию.
 
 ### Схема фильтра (Zod)
 
 ```ts
 {
-  "id": "string",                      // Обязательно. Идентификатор фильтра (kebab-case, например, "python-traceback")
-  "label": "string",                   // Обязательно. Понятное человеку название фильтра
-  "description": "string",             // Необязательно (по умолчанию: ""). Краткое описание назначения фильтра
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // Необязательно (0–100, по умолчанию: 50). Порядок выполнения (чем выше, тем раньше)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // Имена команд для сопоставления (например, "python", "pytest")
-    "patterns": ["string"],            // Регулярные выражения для сопоставления с выводом
-    "outputTypes": ["string"]          // Обнаруженные классы вывода (например, "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // Необязательно (по умолчанию: false). Удалять цветовые ANSI-коды
-    "replace": [                       // Правила поиска и замены (по умолчанию: [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // Немедленно завершить обработку при совпадении с шаблоном (по умолчанию: [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // Пропустить, если этот шаблон совпадает
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // Строки, которые нужно сохранить (регулярные выражения, по умолчанию: [])
-    "dropPatterns": ["string"],        // Строки, которые нужно удалить (регулярные выражения, по умолчанию: [])
-    "collapsePatterns": ["string"],    // Строки, которые нужно свернуть до одного вхождения (по умолчанию: [])
-    "deduplicate": boolean,            // Необязательно (по умолчанию: false). Удалять повторяющиеся строки
-    "truncateLineAt": number,          // Необязательно (по умолчанию: 0). Обрезать строки до максимального количества символов
-    "maxLines": number,                // Необязательно (по умолчанию: 0). Жёсткое ограничение общего количества строк
-    "headLines": number,               // Необязательно (по умолчанию: 20). Сохранять первые N строк совпавшего вывода
-    "tailLines": number,               // Необязательно (по умолчанию: 20). Сохранять последние N строк совпавшего вывода
-    "onEmpty": "string",               // Необязательно (по умолчанию: ""). Резервное сообщение, если все строки отфильтрованы
-    "filterStderr": boolean            // Необязательно (по умолчанию: false). Также фильтровать вывод stderr
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // Шаблоны, которые всегда должны сохраняться (по умолчанию: [])
-    "summaryPatterns": ["string"]      // Шаблоны итоговой строки (по умолчанию: [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // Встроенные тесты для проверки (по умолчанию: [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // Обязательно. Название теста
-      "input": "sample output",        // Обязательно. Пример входного текста
-      "expected": "expected output",   // Обязательно. Ожидаемый сжатый вывод
-      "command": "optional command"    // Необязательно. Контекст команды
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### Пример: фильтр трассировки Python
+### Пример: фильтр обратной трассировки Python
 
 ```json
 {
@@ -608,17 +615,17 @@ if (!result.passed) {
 
 ### Загрузка пользовательских фильтров
 
-Поместите файл в одно из распознаваемых расположений:
+Поместите файл в известное место:
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # Пользовательский уровень
-<project>/.rtk/filters/my-filter.json      # Уровень проекта
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-Фильтры автоматически загружаются при запуске с помощью `loadRtkFilters()` из `open-sse/services/compression/engines/rtk/filterLoader.ts`. Загрузчик обнаруживает фильтры в следующих расположениях:
+Фильтры загружаются автоматически при запуске через `loadRtkFilters()` в `open-sse/services/compression/engines/rtk/filterLoader.ts`. Загрузчик обнаруживает фильтры из:
 
 - Встроенный каталог: `open-sse/services/compression/engines/rtk/filters/`
-- Пользовательский каталог: `~/.omniroute/rtk/filters/`
+- Каталог пользователя: `~/.omniroute/rtk/filters/`
 - Каталог проекта: `<project>/.rtk/filters/`
 
 Чтобы загрузить фильтры программно:
@@ -626,14 +633,14 @@ if (!result.passed) {
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// Параметры: customFiltersEnabled (загрузка пользовательских фильтров и фильтров проекта, включена по умолчанию),
+// Options: customFiltersEnabled (load user/project filters, default on),
 // trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
-### Проверка
+### Валидация
 
-При загрузке фильтры проверяются на соответствие схеме Zod. Фильтр с некорректной структурой не будет загружен, а ошибка будет записана в журнал:
+Фильтры проверяются на соответствие схеме Zod при загрузке. Фильтр с плохой структурой не сможет загрузить и зарегистрировать ошибку:
 
 ```
 RTK_FILTER_LOADER: filter "my-filter" failed validation:
@@ -641,39 +648,39 @@ RTK_FILTER_LOADER: filter "my-filter" failed validation:
   - match.commands: must not be empty
 ```
 
-Чтобы проверить все установленные фильтры, вызовите `runRtkFilterTests()`, экспортируемую из `open-sse/services/compression/engines/rtk/verify.ts`.
+Чтобы проверить все установленные фильтры, вызовите `runRtkFilterTests()`, который экспортируется из `open-sse/services/compression/engines/rtk/verify.ts`.
 
-### Рекомендации
+### Лучшие практики
 
-1. **Всегда включайте `tests[]`** — они подтверждают, что ваш фильтр работает, и предотвращают регрессии
-2. **Используйте `matchOutput` для коротких замыканий** — если одной строки достаточно, чтобы передать суть, замените ею весь блок
-3. **Предпочитайте `keep` вместо `strip`** — явные правила «всегда сохранять» безопаснее, чем «всегда удалять»
-4. **Тестируйте на всех 3 уровнях интенсивности** — `minimal` не должен ничего менять, а `aggressive` всё равно должен сохранять ошибки
-5. **Используйте поле `unless`** — защищайте короткие замыкания условием «не срабатывать, если присутствует X»
+1. **Всегда включать `tests[]`** — они доказывают, что ваш фильтр работает и предотвращает регрессию
+2. **Используйте `matchOutput` для устранения коротких замыканий** — если одна строка рассказывает историю, замените весь блок
+3. **Предпочитайте `keep` а не `strip`** явные правила — «всегда сохранять» безопаснее, чем «всегда удалять»
+4. **Тестируйте на всех 3 уровнях интенсивности.** — `minimal` только расширяет бюджет строки, поэтому фильтр, удаляющий слишком много, там одинаково заметен; `aggressive` все равно должен сохранять ошибки
+5. **Используйте поле `unless`** — Guard замыкает накоротко с помощью «не срабатывать, если X присутствует»
 
 ---
 
-## Восстановление необработанного вывода и проверочный шлюз
+## Восстановление необработанного вывода и проверка шлюза
 
-Когда RTK агрессивно сжимает вывод, вы можете **восстановить исходный текст** для отладки, аудита или повторного воспроизведения.
+Когда RTK агрессивно сжимает выходные данные, вы можете** восстановить исходный текст** для отладки, аудита или воспроизведения.
 
-### Как работает восстановление необработанного вывода
+### Как работает восстановление необработанных данных
 
 ```
-Исходный вывод (10K токенов)
+Original output (10K tokens)
         │
         ▼
-Сжатие RTK (с rawOutput.enabled=true)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ Сжатый вывод (2K токенов)      ──▶ в LLM
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ Исходный вывод (10K токенов)   ──▶ сохраняется в БД
-                                                  (связан через request_id)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### Включение хранения необработанного вывода
+### Включение хранилища необработанных выходных данных
 
-**Для отдельного запроса** (в конфигурации combo):
+**По запросу** (в комбинированной конфигурации):
 
 ```json
 {
@@ -682,82 +689,81 @@ RTK_FILTER_LOADER: filter "my-filter" failed validation:
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // Ограничение в 1 МБ
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**По умолчанию**: `rawOutput.enabled: false` (экономит место в хранилище).
+**По умолчанию** : `rawOutput.enabled: false` (экономит место).
 
-### Затраты на хранение
+### Стоимость хранения
 
-| На один запрос             | Ограничение 1 МБ | Ограничение 10 МБ |
-| -------------------------- | ---------------- | ----------------- |
-| Средний сжатый вывод       | ~5 КБ            | ~5 КБ             |
-| Сохранённый исходный вывод | ~50–500 КБ       | ~500 КБ–5 МБ      |
-| При 1000 запросах в день   | 50–500 МБ/день   | 500 МБ–5 ГБ/день  |
+| По запросу                    | ограничение 1 МБ | ограничение 10 МБ |
+| ----------------------------- | ---------------- | ----------------- |
+| Средний сжатый результат      | ~ 5 КБ           | ~ 5 КБ            |
+| Необработанный вывод сохранен | ~ 50–500 КБ      | ~ 500 КБ-5 МБ     |
+| С 1000 requests/day           | 50-500MB/day     | 500MB-5GB/day     |
 
-> **Рекомендация**: включайте необработанный вывод только для **сеансов отладки** или **выборочного аудита**, а не на постоянной основе.
+> **Рекомендация** : Включить необработанный вывод только для** сеансы отладки** или** выборочный аудит** , не всегда включен.
 
-### Восстановление исходного вывода
+### Восстановление оригинала
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // pointerId из статистики сжатия
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
-  console.log("Исходный вывод:", raw);
+  console.log("Original output:", raw);
 }
 ```
 
-`pointerId` возвращается в `CompressionStats.rtkRawOutputPointers[]` после сжатия.
-Сигнатуру функции см. в `open-sse/services/compression/engines/rtk/rawOutput.ts:102`.
+`pointerId` возвращается в `CompressionStats.rtkRawOutputPointers[]` после сжатия. См. `open-sse/services/compression/engines/rtk/rawOutput.ts:102` для сигнатуры функции.
 
-### Проверочный шлюз
+### Проверочные ворота
 
-**Проверка фильтров RTK** (`open-sse/services/compression/engines/rtk/verify.ts`) проверяет все фильтры на соответствие их `tests[]` и корректность поведения на всех 3 уровнях интенсивности.
+**Проверка фильтра RTK** (`open-sse/services/compression/engines/rtk/verify.ts`) проверяет все фильтры на соответствие их `tests[]` и обеспечивает правильное поведение на всех трех уровнях интенсивности.
 
-**Вызовите `runRtkFilterTests()`**, чтобы запустить проверку:
+**Позвоните в `runRtkFilterTests()`** чтобы запустить проверку:
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
 
 const result = runRtkFilterTests();
-console.log(`Пройдено: ${result.outcomes.filter((o) => o.passed).length}`);
-console.log(`Не пройдено: ${result.outcomes.filter((o) => !o.passed).length}`);
+console.log(`Passed: ${result.outcomes.filter((o) => o.passed).length}`);
+console.log(`Failed: ${result.outcomes.filter((o) => !o.passed).length}`);
 if (!result.passed) {
-  console.error("Фильтры не прошли проверку");
+  console.error("Filters failed verification");
   result.outcomes
     .filter((o) => !o.passed)
     .forEach((o) => {
       console.error(
-        `  - ${o.filterId} / ${o.testName}: ожидалось "${o.expected}", получено "${o.actual}"`
+        `  - ${o.filterId} / ${o.testName}: expected "${o.expected}", got "${o.actual}"`
       );
     });
 }
 ```
 
-**Что проверяется**:
+**Что он подтверждает** :
 
-1. Каждый фильтр загружается и проходит проверку схемы
-2. Каждая запись `tests[]` формирует ожидаемый вывод
-3. Интенсивность `minimal` ничего не изменяет (сохраняет исходные данные, применяя только структурные фильтры)
-4. Интенсивность `aggressive` сохраняет ошибки, сбои тестов и трассировки стека
-5. Сжатый вывод никогда не превышает по размеру исходные входные данные
+1. Каждый фильтр загружается и проходит проверку схемы.
+2. Каждая запись `tests[]` дает ожидаемый результат.
+3. Интенсивность `minimal` увеличивает бюджет строки (в 1,5 раза), но по-прежнему применяет каждый этап фильтра.
+4. `aggressive` Intensity сохраняет ошибки, неудачные тесты и трассировки стека.
+5. Сжатый вывод никогда не превышает исходный ввод
 
-- Исходный код: `open-sse/services/compression/engines/rtk/` (63 файла, ~70 КБ)
+- Источник: `open-sse/services/compression/engines/rtk/` (модули двигателя плюс `filters/`)
 
-- **Перед слиянием изменения фильтра** — всегда проверяйте, что тесты проходят
-- **После обновления движка RTK** — схема могла измениться
-- **Периодически при мониторинге** — защищает от рассинхронизации тестовых фикстур
-- **При добавлении нового семейства инструментов/команд** — подтверждает работоспособность нового фильтра
+- **Перед объединением изменения фильтра** — всегда гарантирует прохождение тестов
+- **После обновления движка RTK** Схема — могла измениться
+- **Периодически в мониторинге** — защищает от смещения тестовых приспособлений
+- **При добавлении нового семейства tool/command** — доказывает, что новый фильтр работает
 
 ---
 
 ## См. также
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Полный обзор конвейера сжатия
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Реестр движков и встроенные движки
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Пользовательские движки, языковые пакеты, составные конвейеры
-- Исходный код: `open-sse/services/compression/engines/rtk/` (63 файла, ~70 КБ)
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Обзор конвейера полного сжатия
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) Реестр — Engine и встроенные механизмы
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Пользовательские механизмы, языковые пакеты, составные конвейеры
+- Источник: `open-sse/services/compression/engines/rtk/` (модули двигателя плюс `filters/`)

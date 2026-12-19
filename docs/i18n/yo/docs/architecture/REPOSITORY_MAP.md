@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-Agbegbe, ti ipilẹṣẹ tabi awọn ipa ọna ikọkọ (gbogbo awọn ti a kọ silẹ, ko ṣe adehun, ko ṣe apejuwe siwaju):
+Agbegbe, ti ipilẹṣẹ tabi awọn ipa ọna ikọkọ (gbogbo awọn gitignored, ko ṣe adehun, ko ṣe apejuwe siwaju):
 
 ```
 node_modules/            # npm dependencies
@@ -491,7 +491,6 @@ Oja ẹnu-ọna ati awọn ilana: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Awọn ipanu ESLint tio tutunini ti a lo nipasẹ `npm run lint`                                                         |
 | `quality/gate-manifest.json`             | Ifihan ẹnu-ọna ti a ṣayẹwo nipasẹ `scripts/quality/gate-manifest.mjs`                                                |
 | `quality/vitest-exclusions.json`         | Oja iyasọtọ fun `vitest.quarantine.config.ts`                                                                        |
-| `quality/skill-templates/`               | Awọn awoṣe SKILL.md Canonical ti ṣayẹwo nipasẹ `scripts/quality/check-skill-contract.mjs`                            |
 | `quality/release-acceptance.schema.json` | Itusilẹ-gbigba ẹri ero — wo [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                             |
 | `release/`                               | Changelog reconciliations ati awọn wreq-js abinibi farahan, iwe-ašẹ oja ati awọn akiyesi                             |
 

@@ -4,9 +4,9 @@
 
 ---
 
-> Máy chủ Model Context Protocol với 110 công cụ cho các thao tác định tuyến, bộ nhớ đệm, nén, bộ nhớ, kỹ năng, proxy, pool, Radar và nguồn ngữ cảnh.
+> Máy chủ Giao thức ngữ cảnh mô hình với 129 công cụ trên các hoạt động định tuyến, bộ đệm, nén, bộ nhớ, kỹ năng, proxy, nhóm, Radar và nguồn ngữ cảnh.
 >
-> Nguồn chuẩn: `open-sse/mcp-server/server.ts` tính toán **110 công cụ duy nhất** bằng `countUniqueMcpTools()`: 45 định nghĩa chính thức (bao gồm sáu công cụ vòng đời CCR, bộ ba kỹ năng tác nhân, `omniroute_radar_catalog` và `omniroute_x_search`), cùng với bộ nhớ (3), kỹ năng (4), kỹ năng GitHub (3), pool (6), trò chơi hóa (8), plugin (8), Notion (6), Obsidian (22), kho dữ liệu cục bộ (3) và hai công cụ nén chỉ dành cho RTK.
+> Nguồn sự thật: `open-sse/mcp-server/server.ts` tính toán** 110 công cụ độc đáo** với `countUniqueMcpTools()`: 45 định nghĩa chuẩn (bao gồm sáu công cụ vòng đời CCR, bộ ba kỹ năng tác nhân, `omniroute_radar_catalog` và `omniroute_x_search`), cộng với bộ nhớ (3), kỹ năng (4), kỹ năng GitHub (3), nhóm (6), gamification (8), plugin (8), Notion (6), Obsidian (22), kho dữ liệu cục bộ (3) và hai công cụ nén chỉ dành cho RTK.
 
 ## Cài đặt
 
@@ -51,6 +51,8 @@ Vận chuyển HTTP đang hoạt động (`sse` hoặc `streamable-http`) đư�
 
 ### Truy cập từ xa (bỏ qua phạm vi quản lý)
 
+[Công cụ trò chơi và tài sản Rosebud](../providers/ROSEBUD.md) yêu cầu thông tin xác thực quản lý và người gọi địa phương hoặc LAN. hạn chế kết nối khóa API cũng được áp dụng.
+
 `/api/mcp/*` nằm trong cấp LOCAL_ONLY (`src/server/authz/routeGuard.ts`). Bộ bảo vệ tuyến nhận ra vòng lặp ngược và các mạng LAN riêng tư đáng tin cậy. Các máy khách khác có thể tiếp cận các phương tiện vận chuyển khi tính năng bỏ qua `/api/mcp/` đã định cấu hình được bật và chúng hiển thị `Authorization: Bearer <api-key>` với `mcp:connect`, `manage` hoặc `admin`. Phiên bảng điều khiển được xác thực cũng có thể đáp ứng việc bỏ qua này.
 
 Đối với máy khách chỉ MCP từ xa, hãy cấp cho `mcp:connect` cộng với phạm vi công cụ mà nó cần; ví dụ: `mcp:connect` và `read:health` cho phép kết nối và gọi `omniroute_get_health`. Chỉ riêng phạm vi kết nối không cho phép vận hành công cụ. Kiểm tra phạm vi công cụ là bắt buộc đối với các khóa HTTP/SSE không có `manage` hoặc `admin`, bất kể `OMNIROUTE_MCP_ENFORCE_SCOPES`.
@@ -69,7 +71,7 @@ curl -i \
   https://your-public-host.example/api/mcp/stream
 ```
 
-Một máy khách bên ngoài không thể đáp ứng được tính năng bỏ qua được kích hoạt sẽ trả về `403 LOCAL_ONLY`. Việc vô hiệu hóa `localOnlyManageScopeBypassEnabled` hoặc xóa tiền tố `/api/mcp/` sẽ vô hiệu hóa quyền truy cập tuyến bên ngoài đó ngay cả đối với khóa quản lý. Tiền tố anh em `/api/cli-tools/runtime/*` được cố ý không thể bỏ qua — hãy xem [Route Guard Tiers — Khắc phục phạm vi quản lý](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
+Một máy khách bên ngoài không thể đáp ứng tính năng bỏ qua được kích hoạt sẽ trả về `403 LOCAL_ONLY`. Việc vô hiệu hóa `localOnlyManageScopeBypassEnabled` hoặc xóa tiền tố `/api/mcp/` sẽ vô hiệu hóa quyền truy cập tuyến bên ngoài đó ngay cả đối với khóa quản lý. Tiền tố anh em `/api/cli-tools/runtime/*` được cố ý không thể bỏ qua — hãy xem [Route Guard Tiers — Khắc phục phạm vi quản lý](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
 
 ### Xác thực nguồn gốc
 
@@ -430,30 +432,30 @@ Các registry công cụ, prompt và tài nguyên MCP có thể nén phần mô 
 
 ---
 
-## Giảm số lượng công cụ (F4.3)
+## Công cụ Giảm số lượng (F4.3)
 
-Việc nén mô tả giúp thu nhỏ siêu dữ liệu của từng công cụ; **giảm số lượng công cụ** tiến thêm một bước bằng cách giảm _số lượng_ công cụ được công bố. Việc quảng bá ít công cụ hơn trong manifest `tools/list` làm giảm chi phí token trên mỗi yêu cầu mà mô hình của máy khách phải trả cho danh mục công cụ (nén "lớp 5"). Phần triển khai là một bộ lọc thuần túy, không trạng thái trong `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), được tích hợp vào vòng lặp đăng ký trong `createMcpServer()` (`open-sse/mcp-server/server.ts`).
+Nén mô tả sẽ thu nhỏ siêu dữ liệu của từng công cụ;** giảm số lượng công cụ** tiến thêm một bước nữa bằng cách giảm bớt _bao nhiêu_ công cụ được công bố. Việc quảng cáo ít công cụ hơn trong tệp kê khai `tools/list` sẽ cắt giảm chi phí mã thông báo cho mỗi yêu cầu mà mô hình của khách hàng phải trả cho danh mục công cụ (nén "lớp 5"). Việc triển khai là một bộ lọc thuần túy, không trạng thái trong `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), được nối vào vòng đăng ký trong `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Tùy chọn bật, mặc định tắt.** Bộ lọc chỉ chạy khi có ít nhất một trong hai biến môi trường được thiết lập; khi không có biến nào được thiết lập, toàn bộ 110 công cụ được công bố mà không thay đổi.
+**Chọn tham gia, tắt theo mặc định.** Bộ lọc chỉ chạy khi ít nhất một trong hai biến môi trường được đặt; không được thiết lập, tất cả 129 công cụ đều được công bố không thay đổi.
 
-| Biến             | Chế độ                                                                                                                        |
-| :--------------- | :---------------------------------------------------------------------------------------------------------------------------- |
-| `MCP_TOOL_DENY`  | Danh sách chặn — tên công cụ được phân tách bằng dấu phẩy và luôn bị loại khỏi `tools/list`                                   |
-| `MCP_TOOL_ALLOW` | Danh sách cho phép — tên công cụ được phân tách bằng dấu phẩy; chỉ các công cụ này được giữ lại, mọi công cụ khác đều bị loại |
+| Biến             | Cách thức                                                                                                             |
+| :--------------- | :-------------------------------------------------------------------------------------------------------------------- |
+| `MCP_TOOL_DENY`  | Danh sách đen các tên công cụ được phân tách bằng dấu phẩy — luôn bị loại khỏi `tools/list`                           |
+| `MCP_TOOL_ALLOW` | Cho phép liệt kê tên công cụ được phân tách bằng dấu phẩy — ; chỉ những thứ này sống sót, mọi thứ khác đều bị loại bỏ |
 
-`deny` được ưu tiên hơn `allow`. Các tên được phân tách bằng dấu phẩy, khoảng trắng ở đầu và cuối được loại bỏ, đồng thời các mục trống bị bỏ qua. Ví dụ:
+`deny` được ưu tiên hơn `allow`. Tên được phân tách bằng dấu phẩy, được cắt bớt và các mục trống sẽ bị bỏ qua. Ví dụ:
 
 ```bash
-# Loại hai công cụ khỏi danh mục
+# Drop two tools from the catalog
 MCP_TOOL_DENY="omniroute_get_health,omniroute_list_combos" omniroute --mcp
 
-# Chỉ công bố các công cụ định tuyến + hạn ngạch (chế độ danh sách cho phép)
+# Announce only the routing + quota tools (allow-list mode)
 MCP_TOOL_ALLOW="omniroute_route_request,omniroute_check_quota" omniroute --mcp
 ```
 
-**Cách loại bỏ các công cụ đã lọc:** quá trình đăng ký luôn thành công; sau đó, một công cụ bị hồ sơ từ chối sẽ được gọi `.disable()` trên handle MCP SDK, vì vậy công cụ đó không bao giờ xuất hiện trong `tools/list` nhưng phần kết nối vẫn nguyên vẹn (bật/tắt rõ ràng, không cần đăng ký lại). Trình phân tích cú pháp hồ sơ là `readMcpToolProfileFromEnv(process.env)`, trả về `null` (không lọc) khi cả hai biến đều trống.
+**Cách loại bỏ các công cụ đã lọc:** đăng ký luôn thành công; Sau đó, một công cụ mà hồ sơ từ chối sẽ là `.disable()` d trên tay cầm MCP SDK, vì vậy nó không bao giờ xuất hiện trong `tools/list` nhưng hệ thống dây điện vẫn nguyên vẹn (sạch enable/disable, không đăng ký lại). Trình phân tích cú pháp hồ sơ là `readMcpToolProfileFromEnv(process.env)`, trả về `null` (không lọc) khi cả hai bình đều trống.
 
-Cấu trúc `ToolProfile` phong phú hơn phía sau `reduceToolManifest` cũng hỗ trợ lọc theo phần giao của phạm vi (`allowScopes`, với đối sánh ký tự đại diện kiểu `read:*`) và giới hạn `maxTools` có tính xác định, nhưng hai tùy chọn này cần manifest đầy đủ tại thời điểm đăng ký và hiện **không** được cung cấp thông qua các biến môi trường (một hook ở cấp `tools/list` là hạng mục tiếp theo đang được theo dõi). Có thể dùng `estimateManifestTokens()` để so sánh chi phí token của manifest trước và sau khi rút gọn.
+Hình dạng `ToolProfile` phong phú hơn đằng sau `reduceToolManifest` cũng hỗ trợ lọc giao lộ phạm vi (`allowScopes`, với kết hợp ký tự đại diện `read:*` -style ) và giới hạn `maxTools` xác định, nhưng hai nút đó cần có bảng kê khai đầy đủ tại thời điểm đăng ký và được** không** được hiển thị thông qua các biến môi trường ngày nay (móc `tools/list` -level là phần tiếp theo được theo dõi). `estimateManifestTokens()` có sẵn để so sánh chi phí mã thông báo kê khai trước và sau khi giảm.
 
 ---
 

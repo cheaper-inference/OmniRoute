@@ -4,146 +4,148 @@
 
 ---
 
-> **Ukratko**: Pružatelj je veza s AI uslugom (kao što su OpenAI, Anthropic ili Google). Za upotrebu OmniRoutea potreban vam je barem jedan pružatelj.
+> **TL;DR** : Davatelj je veza sa AI uslugom (poput OpenAI, Anthropic, Google). Za korištenje OmniRoute potreban vam je barem jedan pružatelj usluga.
 
 ---
 
-## Što je pružatelj usluge?
+## Što je pružatelj usluga?
 
-Zamislite pružatelja usluge kao **mobilnog operatera**. Baš kao što vam je za pozive potreban mobilni operater, za korištenje AI modela potreban vam je pružatelj AI usluge. OmniRoute je poput telefona koji radi sa **svim operaterima** — možete se automatski prebacivati između njih.
+Razmislite o pružatelju usluga poput** telefonski operater** . Baš kao što vam je potreban mobilni operater za upućivanje poziva, potreban vam je AI pružatelj usluga za korištenje AI modela. OmniRoute je poput telefona koji radi sa** svi prijevoznici** — možete se automatski prebacivati između njih.
 
 ### Vrste pružatelja usluga
 
-| Vrsta           | Što predstavlja                  | Primjeri                        | Trošak                    |
-| --------------- | -------------------------------- | ------------------------------- | ------------------------- |
-| **Besplatno**   | Plaćanje nije potrebno           | Kiro, Pollinations              | $0                        |
-| **API ključ**   | Potreban vam je API ključ        | OpenAI, Anthropic, Google       | Plaćanje prema korištenju |
-| **OAuth**       | Prijava putem vašeg računa       | Claude Code, GitHub Copilot     | Pretplata                 |
-| **Web kolačić** | Koristi sesiju vašeg preglednika | ChatGPT Web (Codex), Gemini Web | $0 (koristi vaš račun)    |
+| Tip             | Što je to                        | Primjeri                        | trošak                 |
+| --------------- | -------------------------------- | ------------------------------- | ---------------------- |
+| **Besplatno**   | Nije potrebno plaćanje           | Kiro, Oprašivanja               | $0                     |
+| **ključ API**   | Trebate API ključ                | OpenAI, Anthropic, Google       | Plaćanje po upotrebi   |
+| **OAuth**       | Prijavite se svojim računom      | Claude kod, GitHub Copilot      | Pretplata              |
+| **Web kolačić** | Koristi sesiju vašeg preglednika | ChatGPT Web (Codex), Gemini Web | $0 (koristi vaš račun) |
 
-### Pružatelji koji koriste web-kolačiće
+### Dobavljači web-kolačića
 
-Pogledajte **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** za opće upute za postavljanje, ograničenja, rješavanje problema i smjernice za autentifikaciju specifične za pojedinog pružatelja usluge.
+Vidjeti** [WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** za opće upute za postavljanje, ograničenja, rješavanje problema i smjernice za autentifikaciju specifične za davatelja usluga.
 ---
 
-## Brzi početak: povežite svojeg prvog pružatelja usluge
+## Kimi API kompatibilnost
 
-### Neobavezno postavljanje besplatnih pružatelja pri prvom pokretanju
+Otvorena platforma Moonshot API koristi pružatelja ID i prefiks modela `kimi`, na primjer `kimi/k3`. Postojeći `moonshot/...` zahtjevi i dalje rade. Kimi Code, Kimi Code API ključ i Kimi Web ostaju zasebne integracije.
 
-Čarobnjak za prvo pokretanje nudi zasebnu karticu **Postavi besplatne pružatelje**. Trenutačni
-popis prihvatljivih pružatelja izvodi iz OmniRouteova registra pružatelja koji ne zahtijevaju autentifikaciju, a zatim vam omogućuje da pregledate i poništite odabir svakog
-pružatelja prije potvrde. OmniRoute prikazuje upozorenje pružatelja i poveznicu na njegovu stranicu
-kako biste najprije mogli pregledati uvjete treće strane, pravila privatnosti, dostupnost i ograničenja broja zahtjeva.
+Prilikom nadogradnje, migracija `20261115232030_canonical_kimi_provider` čuva vezu IDs, vjerodajnice i prilagođenu bazu URLs dok spaja spremljene postavke API pružatelja usluga, ciljeve usmjeravanja, pravila pristupa i proračune pružatelja usluga. Povijesna upotreba i zapisnici poziva čuvaju svoja zabilježena imena. Eksplicitne Kimi postavke pobjeđuju u običnim sukobima; ručna nadjačavanja modela zadržavaju prioritet. Proračuni tokena pružatelja zadržavaju potrošeno korištenje i strože omogućeno ograničenje. Pravila modela tokena čuvaju točne nizove opsega, IDs, ograničenja, rasporede, brojače i resetiraju dnevnike neovisno. Nekompatibilni omogućeni rasporedi poništavanja pružatelja usluga, proturječni aktivni Kimi kvotni prozori ili sukob izbornika Chaos koji bi proširio odabir računa atomski zaustavljaju migraciju; riješite te sukobe prije ponovnog pokušaja nadogradnje. Nečitljivo naslijeđe JSON ostaje sačuvano. Pohranjeno nadjačavanje Chaosa pod nazivom `kimi` ili `moonshot` također zaustavlja migraciju kada veza ID odgovara tom imenu, a druga veza prije nadogradnje koristi isto sirovo ime pružatelja, uključujući onemogućena nadjačavanja i neaktivne veze; preimenujte vezu u sukobu ili riješite poništavanje prije ponovnog pokušaja.
 
-Ova je radnja neobavezna: dovršavanje čarobnjaka nikada ne stvara veze s besplatnim pružateljima bez vašeg znanja.
-Stvara samo pružatelje koji još nedostaju, ne mijenja postojeće prilagođene veze
-te zasebno izvještava o stvorenim, već konfiguriranim i neuspješnim pružateljima. Nakon djelomičnog rezultata možete
-sigurno ponovno pokušati samo s neuspješnima.
+Otkrivanje modela koristi URL bazu odabrane veze, uključujući CN krajnje točke. I stream i nonstream klijenti koriste uzvodni SSE; nonstream klijenti primaju međuspremnik JSON.
 
-### Opcija A: besplatni pružatelj (bez kreditne kartice)
+## Brzi početak: Povežite svog prvog davatelja usluga
 
-1. Otvorite nadzornu ploču na adresi `http://localhost:20128`
-2. Idite na **Pružatelji** → **Dodaj pružatelja**
-3. Odaberite jednog od ovih besplatnih pružatelja:
-   - **Kiro AI** — Besplatni modeli Claude (nije potrebna autentifikacija)
-   - **Pollinations** — Besplatni GPT-5, Claude, Gemini (nije potreban ključ)
-   - **LongCat** — 10 milijuna besplatnih tokena (jednokratna dodjela, potreban račun i KYC)
-   - **Cloudflare AI** — Više od 50 modela, 10 tisuća neurona dnevno
-   - **MLX Gemma 26B** — Lokalni model za Apple Silicon (~38,5 tokena/s, ~15,9 GB RAM-a)
-   - **MLX Qwen 3.8 27B** — Lokalni model za Apple Silicon (~9,1 tokena/s, ~13,1 GB RAM-a)
-4. Kliknite **Poveži**
-5. Gotovo! Sada imate besplatan pristup umjetnoj inteligenciji.
+### Neobavezna postavka besplatnog pružatelja usluge prvog pokretanja
 
-### Opcija B: pružatelj s API ključem (uz plaćanje)
+Čarobnjak za prvo pokretanje nudi eksplicitnu** Postavite besplatne pružatelje usluga** kartica. Izvodi trenutni popis prihvatljivih iz OmniRoute registra pružatelja bez autentifikacije, a zatim vam omogućuje pregled i poništavanje odabira svakog pružatelja prije potvrde. OmniRoute prikazuje davateljevu obavijest o oprezu i poveznicu na njegovu stranicu tako da prvo možete pregledati uvjete, privatnost, dostupnost i ograničenja trećih strana.
 
-1. Nabavite API ključ s web-stranice pružatelja:
+Ova radnja nije obavezna: završetak čarobnjaka nikada ne stvara tiho veze besplatnih pružatelja usluga. Stvara samo pružatelje koji još uvijek nedostaju, ostavlja postojeće prilagođene veze netaknutima i pojedinačno izvješćuje o kreiranim, već konfiguriranim i neispravnim pružateljima. Možete sigurno ponoviti samo neuspjele nakon djelomičnog rezultata.
+
+### Opcija A: besplatni davatelj (bez kreditne kartice)
+
+1. Otvorite nadzornu ploču na `http://localhost:20128`
+2. Idi na** Pružatelji usluga** →** Dodaj davatelja usluga**
+3. Odaberite jednog od ovih besplatnih pružatelja usluga:
+   - **Kiro AI** — besplatni Claude modeli (autorizacija nije potrebna)
+   - **Oprašivanja** — Besplatno GPT-5, Claude, Gemini (nije potreban ključ)
+   - **LongCat** — 10 milijuna tokena besplatno (jednokratna potpora, potreban je račun + KYC)
+   - **Cloudflare AI** — 50 + modeli, 10K neurons/day
+   - **MLX Gemma 26B** — lokalni Apple Silicon model (~ 38.5 tok/s, ~ 15.9GB RAM)
+   - **MLX Qwen 3.8 27B** — Lokalni model Apple Silicon (~ 9.1 tok/s, ~ 13.1GB RAM)
+4. Klik** Poveži se**
+5. Gotovo! Sada imate besplatan AI pristup.
+
+### Opcija B: pružatelj API ključa (plaća se)
+
+1. Nabavite API ključ s web stranice pružatelja:
    - **OpenAI**: https://platform.openai.com/api-keys
    - **Anthropic**: https://console.anthropic.com/
    - **Google**: https://aistudio.google.com/apikey
    - **DeepSeek**: https://platform.deepseek.com/
    - **Groq**: https://console.groq.com/
-2. Otvorite nadzornu ploču na adresi `http://localhost:20128`
-3. Idite na **Pružatelji** → **Dodaj pružatelja**
-4. Odaberite svojeg pružatelja
+2. Otvorite nadzornu ploču na `http://localhost:20128`
+3. Idi na** Pružatelji usluga** →** Dodaj davatelja usluga**
+4. Odaberite svog pružatelja usluga
 5. Zalijepite svoj API ključ
-6. Kliknite **Poveži**
-7. Gotovo! Sada imate pristup modelima tog pružatelja.
+6. Klik** Poveži se**
+7. Gotovo! Sada imate pristup modelima tog pružatelja usluga.
 
-### Opcija C: pružatelj s OAuth autentifikacijom (pretplata)
+### Opcija C: pružatelj OAuth (pretplata)
 
-1. Otvorite nadzornu ploču na adresi `http://localhost:20128`
-2. Idite na **Pružatelji** → **Dodaj pružatelja**
-3. Odaberite svojeg pružatelja (npr. Claude Code, GitHub Copilot)
-4. Kliknite **Poveži putem OAuth-a**
+1. Otvorite nadzornu ploču na `http://localhost:20128`
+2. Idi na** Pružatelji usluga** →** Dodaj davatelja usluga**
+3. Odaberite svog pružatelja usluga (npr. Claude kod, GitHub Copilot)
+4. Klik** Povežite se sa OAuth**
 5. Prijavite se svojim računom
-6. Gotovo! Sada imate pristup modelima iz svoje pretplate.
+6. Gotovo! Sada imate pristup svojim modelima pretplate.
 
 ### Opcija D: lokalni MLX modeli (Apple Silicon)
 
-Za Mac računala s čipom Apple Silicon i objedinjenom memorijom OmniRoute podržava povezivanje s lokalnim MLX modelima koji se izvode putem `mlx-lm.server` kao uobičajeni lokalni pružatelji kompatibilni s OpenAI-jem.
+Za Apple Silicon Macove s objedinjenom memorijom, OmniRoute podržava povezivanje s lokalnim MLX modelima koji rade putem `mlx-lm.server` kao uobičajeni lokalni pružatelji kompatibilni s OpenAI-om.
 
 #### Preduvjeti
 
-- **Mac s čipom Apple Silicon** (M1/M2/M3/M4), preporučuje se 24 GB ili više objedinjene memorije
-- Upravitelj paketa **uv**: `curl -LsSf https://astral.sh/uv/install.sh | sh`
-- **mlx-lm**: `uv pip install mlx-lm`
+- **Apple Silicon Mac** (M1/M2/M3/M4) s preporučenom objedinjenom memorijom od 24 GB +
+- **uv** upravitelj paketa: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+- **mlx-lm** : `uv pip install mlx-lm`
 
 #### Brzi početak
 
-1. **Instalirajte ovisnosti**:
+1. **Instalirajte ovisnosti** :
 
    ```bash
-   # Instalirajte uv ako još nije instaliran
+   # Install uv if not already installed
    curl -LsSf https://astral.sh/uv/install.sh | sh
 
-   # Instalirajte mlx-lm
+   # Install mlx-lm
    uv pip install mlx-lm
    ```
 
-2. **Ručno pokrenite MLX poslužitelje** (u zasebnim terminalima):
+2. **Pokrenite MLX poslužitelje ručno** (u posebnim terminalima):
 
-   ```bash
-   # Terminal 1: Gemma 4 26B A4B IT-QAT (priključak 11435)
+```bash
+   # Terminal 1: Gemma 4 26B A4B IT-QAT (port 11435)
    uv run mlx_lm.server --model mlx-community/gemma-4-26B-A4B-it-qat-q4_0-mlx-aligned --port 11435 --host 127.0.0.1
 
-   # Terminal 2: Qwen 3.8 27B MLX Mixed (priključak 11436)
+   # Terminal 2: Qwen 3.8 27B MLX Mixed (port 11436)
    uv run mlx_lm.server --model maglun/Qwen3.8-27B-MLX-Mixed-3.80bpw --port 11436 --host 127.0.0.1
-   ```
+```
 
-3. **Povežite se na nadzornoj ploči OmniRoutea**:
-   - Idite na **Pružatelji** → **Dodaj pružatelja**
-   - Odaberite **MLX Gemma 26B** ili **MLX Qwen 3.8 27B**
-   - Kliknite **Poveži** (API ključ nije potreban)
+3. **Povežite se na OmniRoute nadzornoj ploči** :
+   - Idi na** Pružatelji usluga** →** Dodaj davatelja usluga**
+   - Odaberite**MLX Gemma 26B** ili**MLX Qwen 3,8 27B**
+   - Klik** Poveži se** (nije potreban API ključ)
 
-4. **Upotrebljavajte s OpenCodeom**:
+4. **Koristite sa OpenCode** :
    ```bash
-   # Konfigurirajte OpenCode za upotrebu OmniRoutea
+   # Configure OpenCode to use OmniRoute
    opencode config set api.base_url http://localhost:20128/v1
    opencode config set api.key <your-omniroute-api-key>
 
-   # Upotrebljavajte MLX modele
+   # Use MLX models
    opencode run --model mlx-gemma/gemma-4-26b
    opencode run --model mlx-qwen/qwen3.8-27b
    ```
 
 #### Upravljanje memorijom
 
-**Važno**: S 24 GB objedinjene memorije istodobno se može izvoditi samo **jedan veliki MLX model**.
+**Važno** : Samo s objedinjenom memorijom od 24 GB** jedan veliki MLX model može raditi odjednom** .
 
-- Gemma 26B: ~15,9 GB vršne potrošnje memorije
-- Qwen 3.8 27B: ~13,1 GB vršne potrošnje memorije
+- Gemma 26B: ~ 15,9 GB maksimalne memorije
+- Qwen 3.8 27B: ~ 13,1 GB maksimalne memorije
 
-Time morate upravljati ručno:
+Ovim morate upravljati ručno:
 
-- Izvodite samo jedan MLX poslužitelj odjednom ili
-- Izvodite ih na zasebnim računalima ili
-- Zaustavite jedan prije pokretanja drugog
+- Pokrenite samo jedan MLX poslužitelj u isto vrijeme, ili
+- Pokrenite oba na zasebnim strojevima, ili
+- Zaustavite jedno prije nego započnete drugo
 
-OmniRoute ne upravlja automatski procesima MLX poslužitelja — samo usmjerava zahtjeve prema krajnjim točkama kompatibilnima s OpenAI-jem koje konfigurirate.
+OmniRoute ne upravlja automatski procesima poslužitelja MLX — on samo usmjerava zahtjeve na OpenAI-kompatibilne krajnje točke koje konfigurirate.
 
 #### Podrška za pozivanje alata
 
-Oba modela podržavaju pozivanje alata kompatibilno s OpenAI-jem. Testirajte pomoću:
+Oba modela podržavaju pozivanje alata kompatibilnog s OpenAI-om. Testirajte s:
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -156,214 +158,193 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-#### Otklanjanje poteškoća
+#### Rješavanje problema
 
-| Problem                     | Rješenje                                                                                          |
-| --------------------------- | ------------------------------------------------------------------------------------------------- |
-| Poslužitelj se ne pokreće   | Provjerite `uv run mlx_lm.server --help` i potvrdite ID-ove modela                                |
-| Nedostatak memorije         | Osigurajte da se izvodi samo jedan model; zatvorite druge aplikacije; provjerite Activity Monitor |
-| Veza je odbijena            | Provjerite radi li poslužitelj na ispravnom priključku (11435/11436)                              |
-| Spori odgovori              | Prvi zahtjev učitava model u memoriju (~30-60 s); sljedeći su zahtjevi brzi                       |
-| Pozivanje alata ne uspijeva | Provjerite podržava li model alate; provjerite zapise OmniRoutea radi pogrešaka pri prevođenju    |
+| Izdati                       | Otopina                                                                                      |
+| ---------------------------- | -------------------------------------------------------------------------------------------- |
+| Server se ne pokreće         | Provjerite `uv run mlx_lm.server --help` i potvrdite model IDs                               |
+| Ponestalo memorije           | Osigurajte rad samo jednog modela; zatvorite druge aplikacije; provjerite Monitor aktivnosti |
+| Veza odbijena                | Provjerite radi li poslužitelj na ispravnom priključku (11435/11436)                         |
+| Spori odgovori               | Prvi zahtjev učitava model u memoriju (~ 30-60s); naknadni zahtjevi su brzi                  |
+| Pozivanje alata nije uspjelo | Osigurajte da model podržava alate; provjerite OmniRoute zapisnike za greške u prijevodu     |
 
 ---
 
 ## Najbolji besplatni pružatelji usluga
 
-Ovi pružatelji usluga nude **besplatan pristup** bez kreditne kartice:
+Ovi pružatelji usluga nude** slobodan pristup** bez kreditne kartice:
 
-| Pružatelj usluga  | Besplatna kvota               | Modeli                                   | Kako se povezati              |
-| ----------------- | ----------------------------- | ---------------------------------------- | ----------------------------- |
-| **Kiro AI**       | 50 kredita mjesečno           | Claude Sonnet 4.5, Haiku 4.5, Opus 4.6   | Autentifikacija nije potrebna |
-| **Pollinations**  | Ključ nije potreban           | GPT-5, Claude, Gemini, DeepSeek, Llama 4 | Autentifikacija nije potrebna |
-| **LongCat**       | Jednokratno 10M               | LongCat-2.0                              | API ključ + KYC               |
-| **Cloudflare AI** | 10K neurona dnevno            | Više od 50 modela                        | Autentifikacija nije potrebna |
-| **NVIDIA NIM**    | ~40 RPM                       | 129 modela                               | Potreban je API ključ         |
-| **Cerebras**      | Kredit od $5 pri registraciji | GLM 4.7, GPT-OSS 120B                    | API ključ + kartica           |
+| Davatelj          | Besplatna kvota            | Modeli                                   | Kako se povezati           |
+| ----------------- | -------------------------- | ---------------------------------------- | -------------------------- |
+| **Kiro AI**       | 50 credits/month           | Claude Sonet 4,5, Haiku 4,5, Opus 4,6    | Nije potrebna autorizacija |
+| **Oprašivanja**   | Ključ nije potreban        | GPT-5, Claude, Gemini, DeepSeek, Llama 4 | Nije potrebna autorizacija |
+| **LongCat**       | 10 milijuna jednokratno    | LongCat-2.0                              | API ključ + KYC            |
+| **Cloudflare AI** | 10 tisuća neurons/day      | 50 + modela                              | Nije potrebna autorizacija |
+| **NVIDIA NIM**    | ~40 RPM                    | 129 modela                               | potreban API ključ         |
+| **Cerebras**      | Kredit za prijavu od 5 USD | GLM 4.7, GPT-OSS 120B                    | API ključ + kartica        |
 
-**Savjet**: Povežite više besplatnih pružatelja usluga za **neograničenu besplatnu umjetnu inteligenciju** s automatskim prebacivanjem na zamjensku opciju!
-
----
-
-## Najbolji pružatelji koji se plaćaju
-
-Ovi pružatelji nude **visokokvalitetne modele** uz API ključeve:
-
-| Pružatelj     | Najbolji modeli             | Cijena                 | Besplatna razina                 |
-| ------------- | --------------------------- | ---------------------- | -------------------------------- |
-| **OpenAI**    | GPT-5, GPT-4o               | $2.50-$10/1M tokena    | $5 besplatnih kredita            |
-| **Anthropic** | Claude Opus 4.6, Sonnet 4.6 | $3-$15/1M tokena       | $5 besplatnih kredita            |
-| **Google**    | Gemini 2.5 Pro, Flash       | $0.075-$1.25/1M tokena | 1,500 besplatnih zahtjeva dnevno |
-| **DeepSeek**  | DeepSeek V4                 | $0.14-$0.28/1M tokena  | 5M besplatnih tokena             |
-| **Groq**      | Llama 4, Mixtral            | $0.05-$0.27/1M tokena  | 30 RPM besplatno                 |
-| **xAI**       | Grok 3                      | $0.30-$0.60/1M tokena  | —                                |
+**Savjet** : Povežite više besplatnih pružatelja usluga za** neograničeni besplatni AI** s automatskim vraćanjem!
 
 ---
 
-## Kako povezati pružatelja (korak po korak)
+## Najbolje plaćeni pružatelji usluga
 
-### 1. korak: Otvorite nadzornu ploču
+Ovi pružatelji usluga nude** visokokvalitetni modeli** sa API tipkama:
 
-U pregledniku otvorite `http://localhost:20128`.
+| Davatelj      | Najbolji modeli            | trošak                 | Besplatna razina             |
+| ------------- | -------------------------- | ---------------------- | ---------------------------- |
+| **OpenAI**    | GPT-5, GPT-4o              | $2,50-$10/1M tokeni    | $5 besplatnih kredita        |
+| **Anthropic** | Claude Opus 4,6, Sonet 4,6 | $3-$15/1M tokeni       | $5 besplatnih kredita        |
+| **Google**    | Gemini 2.5 Pro, Flash      | $0,075-$1.25/1M tokeni | 1500 req/day besplatno       |
+| **DeepSeek**  | DeepSeek V4                | $0,14-$0.28/1M tokeni  | 5 milijuna besplatnih tokena |
+| **Groq**      | Llama 4, Mixtral           | $0,05-$0.27/1M tokeni  | 30 RPM besplatno             |
+| **xAI**       | Grok 3                     | $0,30-$0.60/1M tokeni  | —                            |
 
-### 2. korak: Otvorite pružatelje
+---
 
-Kliknite **Pružatelji** na bočnoj traci.
+## Kako spojiti davatelja usluga (korak po korak)
 
-### 3. korak: Kliknite Dodaj pružatelja
+### Korak 1: Otvorite nadzornu ploču
 
-Kliknite gumb **+ Dodaj pružatelja**.
+Idite na `http://localhost:20128` u svom pregledniku.
 
-### 4. korak: Odaberite pružatelja
+### Korak 2: Idite na Providers
 
-Pregledajte popis ili potražite svojeg pružatelja. Kliknite ga.
+Klik** Pružatelji usluga** u bočnoj traci.
 
-### 5. korak: Unesite vjerodajnice
+### Korak 3: Kliknite Dodaj davatelja usluga
 
-- **Besplatni pružatelji**: Vjerodajnice nisu potrebne — samo kliknite **Poveži**
-- **Pružatelji s API ključem**: Zalijepite svoj API ključ
-- **OAuth pružatelji**: Kliknite **Poveži putem OAutha** i prijavite se
+Kliknite na**+ Dodaj pružatelja usluga** dugme.
 
-### 6. korak: Testirajte vezu
+### Korak 4: Odaberite svog davatelja usluga
 
-Kliknite **Testiraj vezu** kako biste provjerili radi li.
+Pregledajte popis ili potražite svog davatelja usluga. Kliknite na njega.
 
-### 7. korak: Gotovo!
+### Korak 5: Unesite vjerodajnice
 
-Vaš je pružatelj sada povezan. Možete ga upotrebljavati uz `model: "auto"` ili izravno navesti pružatelja.
+- **Besplatni pružatelji usluga** : Nisu potrebne vjerodajnice — samo kliknite** Poveži se**
+- **API ključni pružatelji** : Zalijepite svoj API ključ
+- **OAuth pružatelji usluga** : Kliknite** Povežite se sa OAuth** i prijavite se
+
+### Korak 6: Testirajte vezu
+
+Klik** Testirajte vezu** da provjerite radi li.
+
+### Korak 7: Gotovo!
+
+Vaš je pružatelj sada povezan. Možete ga koristiti sa `model: "auto"` ili izravno odrediti davatelja.
 
 ---
 
 ## Korištenje više pružatelja usluga
 
-OmniRoute najbolje radi s **više pružatelja usluga**. To vam omogućuje:
+OmniRoute najbolje radi sa** više pružatelja usluga** . Ovo vam daje:
 
-- **Automatski prijelaz na alternativu** — Ako jedan pružatelj usluge zakaže, OmniRoute pokušava sa sljedećim
-- **Optimizaciju troškova** — OmniRoute odabire najjeftinijeg pružatelja usluge za svaki zahtjev
-- **Optimizaciju brzine** — OmniRoute odabire najbržeg pružatelja usluge za svaki zahtjev
-- **Optimizaciju kvalitete** — OmniRoute odabire najboljeg pružatelja usluge za svaki zadatak
+- **Automatski povrat** — Ako jedan pružatelj ne uspije, OmniRoute pokušava sljedeći
+- **Optimizacija troškova** — OmniRoute bira najjeftinijeg pružatelja usluga za svaki zahtjev
+- **Optimizacija brzine** — OmniRoute odabire najbržeg pružatelja usluga za svaki zahtjev
+- **Optimizacija kvalitete** — OmniRoute bira najboljeg pružatelja usluga za svaki zadatak
 
-### Preporučena konfiguracija
+### Preporučeno postavljanje
 
-Povežite barem **3 pružatelja usluga** za najbolje iskustvo:
+Povežite se barem** 3 pružatelja usluga** za najbolje iskustvo:
 
-1. **Jedan besplatni pružatelj usluge** (Kiro ili Pollinations) — Uvijek dostupan
-2. **Jedan brzi pružatelj usluge** (Groq, Cerebras) — Za brze odgovore
-3. **Jedan kvalitetni pružatelj usluge** (OpenAI, Anthropic, Google) — Za složene zadatke
+1. **Jedan besplatni pružatelj usluga** (Kiro ili oprašivanja) — Uvijek dostupno
+2. **Jedan brzi pružatelj usluga** (Groq, Cerebras) — Za brze odgovore
+3. **Jedan pružatelj kvalitete** (OpenAI, Anthropic, Google) — Za složene zadatke
 
-Zatim upotrijebite `model: "auto"` i OmniRoute će automatski odabrati najboljeg pružatelja usluge za svaki zahtjev.
+Zatim upotrijebite `model: "auto"` i OmniRoute će automatski odabrati najbolji za svaki zahtjev.
 
 ---
 
-## Postavljanje specifično za pružatelja
+## Postavljanje specifično za pružatelja usluga
 
 ### OpenAI
 
 1. Nabavite API ključ: https://platform.openai.com/api-keys
-2. U OmniRouteu: Pružatelji → Dodaj pružatelja → OpenAI
-3. Zalijepite API ključ → Poveži
+2. U OmniRoute: Pružatelji → Dodaj Pružatelj → OpenAI
+3. Zalijepi API ključ → Connect
 
 ### Anthropic
 
 1. Nabavite API ključ: https://console.anthropic.com/
-2. U OmniRouteu: Pružatelji → Dodaj pružatelja → Anthropic
-3. Zalijepite API ključ → Poveži
+2. U OmniRoute: Pružatelji → Dodaj Pružatelj → Anthropic
+3. Zalijepi API ključ → Connect
 
 ### Google (Gemini)
 
 1. Nabavite API ključ: https://aistudio.google.com/apikey
-2. U OmniRouteu: Pružatelji → Dodaj pružatelja → Gemini
-3. Zalijepite API ključ → Poveži
+2. U OmniRoute: Pružatelji → Dodaj Pružatelj → Gemini
+3. Zalijepi API ključ → Connect
 
 ### DeepSeek
 
 1. Nabavite API ključ: https://platform.deepseek.com/
-2. U OmniRouteu: Pružatelji → Dodaj pružatelja → DeepSeek
-3. Zalijepite API ključ → Poveži
+2. U OmniRoute: Pružatelji → Dodaj Pružatelj → DeepSeek
+3. Zalijepi API ključ → Connect
 
 ### Qoder: odaberite prijenos vjerodajnica
 
-Qoder zahtijeva vjerodajnice. Njegova dva načina prijenosa imaju različite mogućnosti; sam naziv modela
-ne određuje što određena veza može učiniti.
+Qoder zahtijeva vjerodajnice. Njegova dva transporta imaju različite mogućnosti; samo ime modela ne identificira što određena veza može učiniti.
 
-| Vjerodajnica                                | Prijenos u OmniRouteu                                      | Pozivanje alata od strane pozivatelja             | Strujanje                                                           |
-| ------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------- |
-| PAT koji počinje s `pt-`                    | Lokalni proces `qodercli` na OmniRoute hostu               | Nije podržano                                     | Međuspremnički: SSE se šalje tek nakon što CLI vrati cijeli odgovor |
-| Pristupni token koji nije PAT ili API ključ | HTTP krajnja točka kompatibilna s OpenAI-jem na DashScopeu | Prosljeđuje se, ovisno o nadređenom modelu/ključu | Nadređeni HTTP/SSE put                                              |
+| Uvjerenje                            | OmniRoute prijevoz                               | Pozivanje alata pozivatelja         | Streaming                                                     |
+| ------------------------------------ | ------------------------------------------------ | ----------------------------------- | ------------------------------------------------------------- |
+| PAT koji počinje sa `pt-`            | Lokalni `qodercli` proces na OmniRoute hostu     | Nepodržano                          | Buffered: SSE se emitira tek nakon što CLI vrati puni odgovor |
+| Ne-PAT pristupni token ili API ključ | DashScope OpenAI-kompatibilna HTTP krajnja točka | Prošlo, podložno uzvodnom model/key | Uzvodno HTTP/SSE put                                          |
 
-Za PAT instalirajte Qoder CLI na istom hostu ili u istom spremniku kao OmniRoute. Izvršna datoteka
-mora biti dostupna kao `qodercli` ili postavite `CLI_QODER_BIN` na njezinu izvršnu putanju. CLI
-instaliran samo na Docker hostu nije automatski prisutan u spremniku. Ako binarne datoteke
-nedostaju, prikazuje se izričita pogreška koja vas upućuje na instalaciju ili postavljanje putanje.
+Za PAT, instalirajte Qoder CLI na isti host ili spremnik kao OmniRoute. Izvršna datoteka mora biti vidljiva kao `qodercli` ili postaviti `CLI_QODER_BIN` na svoju izvršnu putanju. CLI instaliran samo na Docker glavnom računalu nije automatski prisutan u spremniku. Binarne datoteke koje nedostaju stvaraju eksplicitnu pogrešku koja vas usmjerava na postavku instalacije ili staze.
 
-Put razgovora za PAT ima vremensko ograničenje procesa od 45 sekundi. Razgovor se pretvara u jedan
-prompt i CLI se poziva u nestrujećem načinu ispisa. Zahtjev za `stream: true` mijenja
-ovojnicu odgovora u SSE; ne omogućuje postupnu isporuku tokena iz nadređenog sustava.
-Provjera valjanosti putem CLI-ja i izlistavanje modela upotrebljavaju zasebno vremensko ograničenje od 20 sekundi. To su trenutačne zadane
-vrijednosti u kodu, a ne postavke koje se mogu konfigurirati na nadzornoj ploči.
+Putanja PAT chata ima prekid procesa od 45 sekundi. Svodi razgovor u upit i poziva CLI u načinu ispisa bez strujanja. Zahtjev za `stream: true` mijenja omotnicu odgovora u SSE; ne pruža inkrementalnu uzvodnu isporuku tokena. CLI validation/model popis koristi odvojeno vremensko ograničenje od 20 sekundi. Ovo su trenutne zadane postavke koda, a ne konfigurabilne postavke nadzorne ploče.
 
-Upotrebljavajte PAT veze za običan razgovor. Zahtjevi agenata koji sadrže `tools` ili zastarjele `functions`
-isključuju PAT račune tijekom odabira vjerodajnica, uključujući fiksirane kombinirane ciljeve. Mješoviti
-skup Qoder računa i dalje može odabrati svoj HTTP račun. Izravni pozivi izvršitelju PAT-a također izričito ne uspijevaju
-prije pokretanja CLI-ja, umjesto da prešutno odbace definicije alata. Ovo
-ograničenje odnosi se na alate koje šalje pozivatelj API-ja, a ne na interne alate koje bi Qoder
-CLI mogao sam upotrebljavati. HTTP ključ ne jamči da svaki model podržava alate; i dalje se primjenjuju uobičajene
-provjere mogućnosti modela.
+Koristite PAT veze za običan chat. Zahtjevi agenta koji nose `tools` ili naslijeđeni `functions` isključuju PAT račune tijekom odabira vjerodajnica, uključujući prikvačene kombinirane ciljeve. Mješoviti Qoder skup i dalje može odabrati svoj HTTP račun. Izravni pozivi PAT izvršitelju također ne uspijevaju eksplicitno prije pokretanja CLI umjesto tihog ispuštanja definicija alata. Ovo se ograničenje odnosi na alate koje nudi API pozivatelj, a ne na interne alate koje bi Qoder CLI mogao sam koristiti. HTTP ključ ne jamči da svaki model podržava alate; i dalje se primjenjuju uobičajene provjere sposobnosti modela.
 
-OAuth putem preglednika dostupan je samo kada administrator konfigurira svih pet postavki:
-`QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`,
-`QODER_OAUTH_CLIENT_ID` i `QODER_OAUTH_CLIENT_SECRET`. Njihove su zadane vrijednosti prazne; na
-nekonfiguriranoj instalaciji treba upotrijebiti podržani uvoz vjerodajnica umjesto pretpostavke
-da je tijek prijave putem preglednika spreman.
+Preglednik OAuth dostupan je samo kada administrator konfigurira svih pet postavki: `QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`, `QODER_OAUTH_CLIENT_ID` i `QODER_OAUTH_CLIENT_SECRET`. Zadano su prazne; nekonfigurirana instalacija trebala bi koristiti podržani uvoz vjerodajnica umjesto pretpostavke da je tijek prijave u pregledniku spreman.
 
-Reference implementacije: [Qoder izvršitelj](../../open-sse/executors/qoder.ts),
-[CLI okruženje za izvođenje](../../open-sse/services/qoderCli.ts) i
-[OAuth konfiguracija](../../src/lib/oauth/constants/oauth.ts). Postupno PAT strujanje
-i podesivo vremensko ograničenje zasebna su poboljšanja; ovo ponašanje ne jamči njihovu dostupnost.
+Reference implementacije: [Qoder izvršitelj](../../open-sse/executors/qoder.ts), [CLI runtime](../../open-sse/services/qoderCli.ts) i [OAuth konfiguracija](../../src/lib/oauth/constants/oauth.ts). Inkrementalni PAT streaming i konfigurabilno vremensko ograničenje su zasebna poboljšanja; ovo im ponašanje ne obećava.
 
 ### Groq
 
 1. Nabavite API ključ: https://console.groq.com/
-2. U OmniRouteu: Pružatelji → Dodaj pružatelja → Groq
-3. Zalijepite API ključ → Poveži
+2. U OmniRoute: Pružatelji → Dodaj Pružatelj → Groq
+3. Zalijepi API ključ → Connect
 
 ---
 
-## Česta pitanja
+## Uobičajena pitanja
 
-### "Moram li platiti za korištenje OmniRoutea?"
+### "Trebam li platiti za korištenje OmniRoute?"
 
-**Ne!** OmniRoute je besplatan i otvorenog koda. Možete koristiti besplatne pružatelje usluga (Kiro, Pollinations) bez ikakvog plaćanja. Plaćate samo ako odlučite koristiti pružatelje usluga koji se plaćaju.
+**Ne!** OmniRoute je besplatan i otvorenog koda. Možete koristiti besplatne pružatelje usluga (Kiro, Pollinations) bez ikakvog plaćanja. Plaćate samo ako odaberete korištenje plaćenih pružatelja usluga.
 
-### "S kojim bih pružateljem usluga trebao započeti?"
+### "S kojim davateljem usluga trebam započeti?"
 
-Započnite s **Kiro AI** — besplatan je, ne zahtijeva API ključ i omogućuje vam pristup modelima Claude. Zatim po potrebi dodajte druge pružatelje usluga.
+Počnite s**Kiro AI** — je besplatan, ne zahtijeva API ključ i daje vam pristup Claude modelima. Zatim po potrebi dodajte više pružatelja usluga.
 
-### "Mogu li istodobno koristiti više pružatelja usluga?"
+### "Mogu li koristiti više pružatelja usluga odjednom?"
 
-**Da!** Upravo je to glavna svrha OmniRoutea. Povežite više pružatelja usluga i upotrijebite `model: "auto"` kako bi OmniRoute odabrao najboljeg za svaki zahtjev.
+**Da!** To je cijela poanta OmniRoute. Povežite više davatelja usluga i koristite `model: "auto"` kako bi OmniRoute odabrao najboljeg za svaki zahtjev.
 
-### "Što ako pružatelj usluga postane nedostupan?"
+### "Što ako davatelj usluga padne?"
 
-OmniRoute automatski preskače neuspješne pružatelje usluga i pokušava sa sljedećim. Ne morate ništa učiniti.
+OmniRoute automatski preskače neuspješne pružatelje i pokušava sa sljedećim. Ne trebate ništa učiniti.
 
-### "Kako mogu prekinuti vezu s pružateljem usluga?"
+### "Kako mogu odspojiti davatelja?"
 
-Idite na Providers → kliknite pružatelja usluga → kliknite **Disconnect**.
+Idite na Providers → kliknite na providera → kliknite** Prekini vezu** .
 
 ### "Mogu li koristiti svoje postojeće API ključeve?"
 
-**Da!** Ako već imate API ključeve za OpenAI, Anthropic, Google itd., možete ih koristiti u OmniRouteu. Samo ih zalijepite prilikom povezivanja pružatelja usluga.
+**Da!** Ako već imate API ključeve za OpenAI, Anthropic, Google itd., možete ih koristiti u OmniRoute. Samo ih zalijepite prilikom povezivanja davatelja usluga.
 
 ---
 
-## Što slijedi?
+## Što je sljedeće?
 
-- **[Vodič za automatsko kombiniranje](./AUTO-COMBO-GUIDE.md)** — Prepustite OmniRouteu da odabere najbolji AI za vas
-- **[Vodič za besplatne pakete](./FREE-TIERS-GUIDE.md)** — Dobijte besplatan AI bez kreditne kartice
-- **[Otklanjanje poteškoća](../guides/TROUBLESHOOTING.md)** — Riješite uobičajene probleme
-- **[Referenca pružatelja usluga](../reference/PROVIDER_REFERENCE.md)** — Potpuni popis od 226 pružatelja usluga
+- **[Vodič za automatsku kombinaciju](./AUTO-COMBO-GUIDE.md)** — Neka OmniRoute izabere najbolji AI za vas
+- **[Besplatni vodič za razine](./FREE-TIERS-GUIDE.md)** — Dobijte besplatni AI bez kreditne kartice
+- **[Rješavanje problema](../guides/TROUBLESHOOTING.md)** — Riješite uobičajene probleme
+- **[Referenca davatelja usluga](../reference/PROVIDER_REFERENCE.md)** — Potpuni popis od 226 pružatelja usluga
 
-## Slike u Cursoru
+## Cursor slike
 
-Slike plana Cursor upotrebljavaju `IMAGE_PROVIDERS.cursor` (`cursor-agent-image`). Pogledajte [CURSOR_IMAGE.md](../providers/CURSOR_IMAGE.md).
+slike plana Cursor koriste `IMAGE_PROVIDERS.cursor` (`cursor-agent-image`). Vidi [CURSOR_IMAGE.md](../providers/CURSOR_IMAGE.md).

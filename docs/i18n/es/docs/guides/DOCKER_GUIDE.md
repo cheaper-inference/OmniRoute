@@ -229,34 +229,34 @@ Variables de entorno relacionadas:
 docker compose up -d --scale redis=0
 ```
 
-## Compose de producción
+## Producción componer
 
-Para ejecutar una instantánea de producción aislada junto al entorno de desarrollo, use `docker-compose.prod.yml`.
+Para una instantánea de producción aislada que se ejecuta junto con el desarrollador, use `docker-compose.prod.yml`.
 
-| Detalle                         | Valor                                                                                       |
-| ------------------------------- | ------------------------------------------------------------------------------------------- |
-| Archivo                         | `docker-compose.prod.yml`                                                                   |
-| Puerto predeterminado del panel | `PROD_DASHBOARD_PORT=20130` (asignado al puerto interno `${DASHBOARD_PORT:-20128}`)         |
-| Puerto predeterminado de la API | `PROD_API_PORT=20131`                                                                       |
-| Imagen                          | `omniroute:prod` (creada desde el objetivo `runner-cli`)                                    |
-| Contenedor de Redis             | `omniroute-redis-prod` (`redis:8.6.2`, volumen dedicado `redis-prod-data`)                  |
-| Volumen de datos                | `omniroute-prod-data` (con nombre y persistente entre reconstrucciones)                     |
-| Comprobaciones de estado        | `node healthcheck.mjs` + `redis-cli ping`, con `depends_on` condicionado al estado de Redis |
+| Detalle                         | Valor                                                                               |
+| ------------------------------- | ----------------------------------------------------------------------------------- |
+| Archivo                         | `docker-compose.prod.yml`                                                           |
+| Puerto predeterminado del panel | `PROD_DASHBOARD_PORT=20130` (asignado a `${DASHBOARD_PORT:-20128}` interno)         |
+| Puerto API predeterminado       | `PROD_API_PORT=20131`                                                               |
+| Imagen                          | `omniroute:prod` (construido a partir del objetivo `runner-cli` )                   |
+| contenedor Redis                | `omniroute-redis-prod` (`redis:8.8.5`, volumen `redis-prod-data` dedicado)          |
+| Volumen de datos                | `omniroute-prod-data` (nombrado, persistido a lo largo de las reconstrucciones)     |
+| Controles de salud              | `node healthcheck.mjs` + `redis-cli ping`, con `depends_on` cerrado en Redis Health |
 
-Cómo usarlo:
+Cómo utilizar:
 
 ```bash
-# Compilar e iniciar la pila de producción
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Transmitir los registros
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Detener y eliminar la pila (conservar los volúmenes)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-La pila de producción se ejecuta en paralelo con el Compose de desarrollo (con nombres de contenedores, puertos y volúmenes diferentes), por lo que puede seguir realizando iteraciones localmente mientras producción permanece en ejecución.
+La pila de producción se ejecuta en paralelo con la composición de desarrollo (diferentes nombres de contenedores, puertos y volúmenes), por lo que puede seguir iterando localmente mientras la producción permanece activa.
 
 ## Etapas del archivo Docker
 

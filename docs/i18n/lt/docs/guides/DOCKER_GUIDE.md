@@ -229,34 +229,34 @@ Susiję aplinkos kintamieji:
 docker compose up -d --scale redis=0
 ```
 
-## Gamybinė Compose konfigūracija
+## Produkcija Sukurti
 
-Norėdami kartu su kūrimo aplinka paleisti izoliuotą gamybinę momentinę kopiją, naudokite `docker-compose.prod.yml`.
+Jei norite sukurti atskirą gamybos momentinę nuotrauką, veikiančią kartu su dev, naudokite `docker-compose.prod.yml`.
 
-| Išsami informacija                     | Reikšmė                                                                               |
-| -------------------------------------- | ------------------------------------------------------------------------------------- |
-| Failas                                 | `docker-compose.prod.yml`                                                             |
-| Numatytasis valdymo skydelio prievadas | `PROD_DASHBOARD_PORT=20130` (susietas su vidiniu `${DASHBOARD_PORT:-20128}`)          |
-| Numatytasis API prievadas              | `PROD_API_PORT=20131`                                                                 |
-| Atvaizdas                              | `omniroute:prod` (sukurtas iš `runner-cli` tikslo)                                    |
-| Redis konteineris                      | `omniroute-redis-prod` (`redis:8.6.2`, atskiras `redis-prod-data` tomas)              |
-| Duomenų tomas                          | `omniroute-prod-data` (vardinis, išsaugomas tarp pakartotinių komponavimų)            |
-| Veikimo patikros                       | `node healthcheck.mjs` + `redis-cli ping`, o `depends_on` priklauso nuo Redis būsenos |
+| Detalė                                   | Vertė                                                                        |
+| ---------------------------------------- | ---------------------------------------------------------------------------- |
+| Failas                                   | `docker-compose.prod.yml`                                                    |
+| Numatytasis prietaisų skydelio prievadas | `PROD_DASHBOARD_PORT=20130` (priskirtas vidiniam `${DASHBOARD_PORT:-20128}`) |
+| Numatytasis API prievadas                | `PROD_API_PORT=20131`                                                        |
+| Vaizdas                                  | `omniroute:prod` (sukurta iš `runner-cli` taikinio)                          |
+| Redis konteineris                        | `omniroute-redis-prod` (`redis:8.8.5`, skirtas `redis-prod-data` tomas)      |
+| Duomenų apimtis                          | `omniroute-prod-data` (pavadintas, išliko per visą perstatymą)               |
+| Sveikatos patikrinimai                   | `node healthcheck.mjs` + `redis-cli ping`, su `depends_on` su Redis sveikata |
 
-Naudojimas:
+Kaip naudoti:
 
 ```bash
-# Sukurti ir paleisti gamybinį rinkinį
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Tiesiogiai stebėti žurnalus
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Sustabdyti ir pašalinti (išsaugant tomus)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Gamybinis rinkinys veikia lygiagrečiai su kūrimo compose konfigūracija (naudojami skirtingi konteinerių pavadinimai, prievadai ir tomai), todėl galite toliau vykdyti vietinį kūrimą, kol gamybinė aplinka lieka paleista.
+Gamybos rinkinys veikia lygiagrečiai su kūrėjo kūrimu (skirtingi konteinerių pavadinimai, prievadai ir apimtis), todėl galite tęsti kartojimą vietoje, kol gamyba nenutrūksta.
 
 ## Dockerfile etapai
 

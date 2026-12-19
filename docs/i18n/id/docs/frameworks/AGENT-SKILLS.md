@@ -143,66 +143,66 @@ Lihat [A2A-SERVER.md](./A2A-SERVER.md) untuk detail protokol.
 
 ---
 
-## Katalog — 45 ID Keterampilan
+## Katalog — 45 Keterampilan IDs
 
 ### Keterampilan API (23)
 
-| ID                     | Area            | Titik Masuk                       |
-| :--------------------- | :-------------- | :-------------------------------- |
-| `omni-auth`            | auth            | Manajemen autentikasi + sesi      |
-| `omni-providers`       | providers       | Manajemen koneksi penyedia        |
-| `omni-models`          | models          | Katalog dan kemampuan model       |
-| `omni-combos-routing`  | combos-routing  | Strategi perutean kombo           |
-| `omni-api-keys`        | api-keys        | Manajemen kunci API               |
-| `omni-usage-logs`      | usage-logs      | Log penggunaan dan biaya          |
-| `omni-budget`          | budget          | Pengaman anggaran                 |
-| `omni-settings`        | settings        | Pengaturan global                 |
-| `omni-proxies`         | proxies         | Manajemen kumpulan proksi         |
-| `omni-cache`           | cache           | Singgahan semantik + prompt       |
-| `omni-compression`     | compression     | Mesin kompresi konteks            |
-| `omni-context-rtk`     | context-rtk     | Kompresi RTK                      |
-| `omni-resilience`      | resilience      | Pemutus sirkuit + masa jeda       |
-| `omni-cli-tools`       | cli-tools       | Proksi REST alat CLI              |
-| `omni-tunnels`         | tunnels         | Manajemen terowongan              |
-| `omni-sync-cloud`      | sync-cloud      | Sinkronisasi cloud                |
-| `omni-db-backups`      | db-backups      | Cadangan basis data               |
-| `omni-webhooks`        | webhooks        | Pengirim kejadian webhook         |
-| `omni-mcp`             | mcp             | Server MCP (110 alat, 3 transpor) |
-| `omni-agents-a2a`      | agents-a2a      | Protokol agen A2A                 |
-| `omni-version-manager` | version-manager | Manajemen versi dan pembaruan     |
-| `omni-inference`       | inference       | Inferensi langsung / penyelesaian |
+| ID                     | Daerah             | Titik Masuk                           |
+| :--------------------- | :----------------- | :------------------------------------ |
+| `omni-auth`            | autentik           | Manajemen sesi autentikasi +          |
+| `omni-providers`       | penyedia           | Manajemen koneksi penyedia            |
+| `omni-models`          | model              | Katalog model dan kemampuannya        |
+| `omni-combos-routing`  | perutean kombo     | Strategi perutean kombo               |
+| `omni-api-keys`        | kunci api          | manajemen kunci API                   |
+| `omni-usage-logs`      | log penggunaan     | Log penggunaan dan biaya              |
+| `omni-budget`          | anggaran           | Penjaga anggaran                      |
+| `omni-settings`        | pengaturan         | Pengaturan global                     |
+| `omni-proxies`         | proxy              | Manajemen kumpulan proxy              |
+| `omni-cache`           | cache              | Cache prompt + semantik               |
+| `omni-compression`     | kompresi           | Mesin kompresi konteks                |
+| `omni-context-rtk`     | konteks-rtk        | kompresi RTK                          |
+| `omni-resilience`      | ketangguhan        | Cooldown pemutus sirkuit +            |
+| `omni-cli-tools`       | alat-cli           | alat CLI proksi REST                  |
+| `omni-tunnels`         | terowongan         | Manajemen terowongan                  |
+| `omni-sync-cloud`      | sinkronisasi-cloud | Sinkronisasi awan                     |
+| `omni-db-backups`      | db-backup          | Pencadangan basis data                |
+| `omni-webhooks`        | webhook            | Operator acara webhook                |
+| `omni-mcp`             | mcp                | server MCP (110 alat, 3 transportasi) |
+| `omni-agents-a2a`      | agents-a2a         | protokol agen A2A                     |
+| `omni-version-manager` | manajer versi      | Manajemen versi dan pembaruan         |
+| `omni-inference`       | kesimpulan         | Inferensi/penyelesaian langsung       |
 
 ### Keterampilan CLI (21)
 
-| ID                    | Area               | Perintah Utama CLI      |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | Daerah                    | CLI Perintah Root       |
+| :-------------------- | :------------------------ | :---------------------- |
+| `cli-serve`           | layanan-cli               | `omniroute serve`       |
+| `cli-health`          | kesehatan-kli             | `omniroute health`      |
+| `cli-providers`       | penyedia klien            | `omniroute providers`   |
+| `cli-keys`            | tombol klik               | `omniroute keys`        |
+| `cli-models`          | model-cli                 | `omniroute models`      |
+| `cli-chat`            | cli-chat                  | `omniroute chat`        |
+| `cli-routing`         | perutean klien            | `omniroute combo`       |
+| `cli-resilience`      | ketahanan iklim           | `omniroute resilience`  |
+| `cli-compression`     | kompresi-cli              | `omniroute compression` |
+| `cli-contexts`        | konteks-cli               | `omniroute contexts`    |
+| `cli-cost-usage`      | penggunaan biaya-cli      | `omniroute cost`        |
+| `cli-mcp`             | klien-mcp                 | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a                   | `omniroute a2a`         |
+| `cli-tunnel`          | terowongan klien          | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-cadangan-sinkronisasi | `omniroute backup`      |
+| `cli-policy-audit`    | audit kebijakan-kli       | `omniroute policy`      |
+| `cli-batches`         | cli-batch                 | `omniroute batches`     |
+| `cli-eval`            | evaluasi iklim            | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-plugin-keterampilan   | `omniroute plugin`      |
+| `cli-setup`           | pengaturan-cli            | `omniroute setup`       |
+| `cli-skill-collector` | pengaturan-cli            | `omniroute skills`      |
 
 ### Alur kerja konfigurasi (1)
 
-| ID                 | Area             | Titik Masuk                      |
+| ID                 | Daerah           | Titik Masuk                      |
 | :----------------- | :--------------- | :------------------------------- |
-| `config-codex-cli` | config-codex-cli | Alur kerja konfigurasi Codex CLI |
+| `config-codex-cli` | config-codex-cli | alur kerja konfigurasi Codex CLI |
 
 ---
 

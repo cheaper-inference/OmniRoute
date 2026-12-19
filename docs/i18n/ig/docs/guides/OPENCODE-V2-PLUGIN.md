@@ -117,14 +117,20 @@ Tọọ `"geminiSanitization": false` iji gbanyụọ ya.
 
 ## Nchọpụta nsogbu
 
-| Mgbaàmà                                      | Ihe kpatara ya                                                                                                           |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Picker egosighi ụdị OmniRoute ọ bụla         | Enweghị igodo edozira (lelee ịdọ aka ná ntị mmalite), ma ọ bụ enweghị ike irute ọnụ ụzọ ámá ahụ                          |
-| ids ụdị raw, enweghị combos, enweghị ọnụahịa | Ebe njedebe njikwa jụrụ akara — setịpụrụ `managementReadToken`                                                           |
-| Katalọgụ `freeOnly` dị mkpụmkpụ ma ọ bụ efu  | Enweghị akara njikwa ma ọ bụ akara jụrụ ajụ — gụrụ ahịrị nchịkọta ume ọhụrụ (ọnụọgụ `unmatched-free` ) na ndekọ nnabata  |
-| Oge etinyere na `opencode-<id>/...`          | Ihe mgbakwunye v1 bipụtara `opencode-<id>`; v2 na-ebipụta `<id>` bare, yabụ họrọgharịa ihe nlereanya n'okpuru `<id>/...` |
+| Mgbaàmà                                      | Ihe kpatara ya                                                                                                            |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Picker egosighi ụdị OmniRoute ọ bụla         | Enweghị igodo edozira (lelee ịdọ aka ná ntị mmalite), ma ọ bụ enweghị ike irute ọnụ ụzọ ámá ahụ                           |
+| ids ụdị raw, enweghị combos, enweghị ọnụahịa | Ebe njedebe njikwa jụrụ akara — setịpụrụ `managementReadToken`                                                            |
+| Katalọgụ `freeOnly` dị mkpụmkpụ ma ọ bụ efu  | Enweghị akara njikwa ma ọ bụ akara jụrụ ajụ — gụrụ ahịrị nchịkọta ume ọhụrụ (ọnụọgụ `unmatched-free` ) na ndekọ ndị ọbịa. |
+| Oge etinyere na `opencode-<id>/...`          | Ihe mgbakwunye v1 bipụtara `opencode-<id>`; v2 na-ebipụta `<id>` bare, yabụ họrọgharịa ihe nlereanya n'okpuru `<id>/...`  |
 
-Ndị mgbanwe gburugburu ebe obibi ga-erurịrị usoro ihe nkesa opencode: mgbe onye ọbịa na-agba ọsọ dị ka ọrụ, shei na-agba `opencode models` na ebe ihe nkesa dị iche iche, ya mere mbupụ igodo ebe ihe nkesa na-agụ ya.
+Ndị mgbanwe gburugburu ebe obibi ga-erurịrị usoro ihe nkesa opencode: mgbe onye ọbịa na-agba ọsọ dị ka ọrụ, shei nke na-agba `opencode models` na ebe ihe nkesa dị iche iche, ya mere mbupụ igodo ebe ihe nkesa na-agụ ya.
+
+### mgbakwunye PDF na ụdị Codex OAuth
+
+OpenCode v2 na-eji usoro ntinye nke ọnụ ụzọ OmniRoute gị kpọsara. Njikọ OpenAI kpọmkwem nwere katalọgụ nke ya, yabụ otu aha ụdị ahụ nwere ike igosi ike dị iche iche. Prefix `cx/` na-ahọrọ onye na-eweta OmniRoute's Codex OAuth, ọ bụghị OpenAI API kpọmkwem.
+
+Ọ bụrụ na ntinye `cx/` na `GET /v1/models` ọnụ ụzọ ámá gị depụtara naanị `text` na `image` na `input_modalities`, ngwa mgbakwunye anaghị akpọsa ntinye PDF maka ntinye ahụ. Ọkọlọtọ mgbakwunye onyonyo anaghị egosi nkwado PDF. Ọ bụrụ na ọnụ ụzọ ámá ahụ edepụtalarị `pdf` mana OpenCode adịghị, kwe ka ngwa mgbakwunye weghachi katalọgụ cache ya wee malitegharịa OpenCode ma ọ bụrụ na onye nhọpụta ahụ ka dị nká. Mgbanwe na usoro ntinye naanị nwere ike imelite katalọgụ echekwara na-enweghị ịkpalite ibugharị na onye na-agba ọsọ. Ọ bụrụ na ọnụ ụzọ ámá anaghị edepụta `pdf`, ọbụghị ume ọhụrụ ma ọ bụ ịmalitegharịa agaghị agbakwunye ya. Jiri ụzọ na-akpọsa ntinye PDF nke ọma mgbe ịchọrọ mgbakwunye PDF.
 
 ## Hụkwa
 

@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 ضبط در `open-sse/handlers/chatCore.ts` (دو سایت، در دو سایت تماس `cacheReasoningFromAssistantMessage` ) اتفاق می افتد. پخش مجدد در `open-sse/translator/index.ts` بعد از اجبار طرحواره اما قبل از ارسال اتفاق می افتد.
 
-ورودیهای تماس ابزار تحت `buildToolCallCacheKey()` ذخیره میشوند، خلاصهای از دامنه درخواست و شناسه تماس ابزار، بنابراین همان شناسهای که توسط کلید API یا جلسه دیگری استفاده میشود، ورودی را انتخاب نمیکند. دامنه از `buildReasoningCacheScope()` می آید: شناسه کلید API ، به علاوه کلید نشست زمانی که درخواست یکی دارد. بنابراین ستون `tool_call_id` و داشبورد این خلاصه را برای آن ورودی ها نشان می دهد.
+ورودیهای تماس ابزار تحت `buildToolCallCacheKey()`، خلاصهای از محدوده درخواست، ارائهدهنده و مدل، و شناسه تماس ابزار ذخیره میشوند، بنابراین همان شناسهای که توسط کلید API ، جلسه یا هدف دیگری استفاده میشود، ورودی را انتخاب یا بازنویسی نمیکند. دامنه از `buildReasoningCacheScope()` می آید: شناسه کلید API ، به علاوه کلید نشست زمانی که درخواست یکی دارد. بنابراین، ستون `tool_call_id` و داشبورد این خلاصه را برای آن ورودیها نشان میدهند. ضبط و پخش مجدد هر دو از هویت provider/model درخواستی استفاده می کنند، قبل از اینکه نام مستعار چرخه حیات یا عادی سازی متغیر تلاش مدل بالادستی را تغییر دهند، بنابراین هر دو طرف یک ورودی را کلید زده و تأیید می کنند.
 
-نوبتهای دستیار ساده (غیر ابزاری) به طور متفاوت کلید میخورد: `buildAssistantMessageCacheKey()` محدوده جلسه را به اضافه رونوشت با فرمت OpenAI نرمال شده تا آن نوبت هضم میکند، زیرا DeepSeek نیاز به استدلال _every_ قبل از حضور `tools` دارد. برای اهداف Responses-API (به عنوان مثال `opencode-go/deepseek-v4-flash`، مسیریابی به `/responses`) بدنه بالادست `input` حمل می کند، نه `messages`، بنابراین `translateRequest()` (`open-sse/translator/index.ts`) رونوشت محوری را که از طریق یک گزینه برگشت هضم شده گزارش می کند و سایت های ضبط همان رونوشت را هضم می کنند. پاس بازپخش Responses در محور OpenAI برای هر فرمت منبع اجرا میشود، بنابراین مشتریان پیامهای Anthropic (پاسخهای Claude → OpenAI → ) نیز دوباره پخش میشوند.
+نوبتهای دستیار ساده (غیر ابزاری) به طور متفاوتی کلید میخورند: `buildAssistantMessageCacheKey()` محدوده جلسه، ارائهدهنده و مدل، بهعلاوه رونوشت عادی شده با فرمت OpenAI را تا آن نوبت، هضم میکند، زیرا DeepSeek به استدلال هر نوبت قبل از حضور `tools` نیاز دارد. برای اهداف Responses-API (به عنوان مثال `opencode-go/deepseek-v4-flash`، مسیریابی به `/responses`) بدنه بالادست `input` حمل می کند، نه `messages`، بنابراین `translateRequest()` (`open-sse/translator/index.ts`) رونوشت محوری را که از طریق یک گزینه برگشت هضم شده گزارش می کند و سایت های ضبط همان رونوشت را هضم می کنند. پاس بازپخش Responses در محور OpenAI برای هر فرمت منبع اجرا میشود، بنابراین مشتریان پیامهای Anthropic (پاسخهای Claude → OpenAI → ) نیز دوباره پخش میشوند.
 
 ## ذخیره سازی — Hybrid Memory + SQLite
 
@@ -157,9 +157,10 @@ CREATE TABLE IF NOT EXISTS reasoning_cache (
 ## یادداشت های عملیاتی
 
 - **پاکسازی:** `cleanupReasoningCache()` ورودی های حافظه منقضی شده را پاک می کند و `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')` را اجرا می کند. کارکنان چک به صورت دوره ای با این تماس می گیرند.
-- **بازیابی تصادف:** پس از راه اندازی مجدد، حافظه خالی است اما DB همچنان ورودی های منقضی نشده را نگه می دارد. اولین جستجو برای `tool_call_id` داده شده یک ضربه DB است. جستجوهای بعدی بازدیدهای حافظه هستند.
+- **بازیابی تصادف:** پس از راه اندازی مجدد، حافظه خالی است اما DB همچنان ورودی های منقضی نشده را نگه می دارد. اولین جستجو برای یک `tool_call_id` داده شده یک ضربه DB است. جستجوهای بعدی بازدیدهای حافظه هستند.
+- **یادداشت ارتقا:** ورودیها قبل از تغییر فضای نام provider/model از خلاصه قبلی استفاده میکنند و دیگر مطابقت ندارند. آنها در SQLite می مانند تا زمانی که 2 ساعت TTL آنها منقضی شود و سپس پاکسازی می شوند.
 - **بدون استدلال، بدون حافظه پنهان:** `cacheReasoningFromAssistantMessage` زمانی `0` را برمیگرداند که پیام دستیار فیلد `reasoning_content` / `reasoning` نداشته باشد، بنابراین پاسخهای غیرمتفکر هزینهای ندارند.
-- **نوشتن نیز دردار است:** هر دو سایت تماس در `chatCore.ts` (غیر استریم و استریم) فقط زمانی `cacheReasoningFromAssistantMessage()` را فراخوانی میکنند که `requiresReasoningReplay(provider, model)` `true` — باشد همان محمول بررسیهای جانبی خوانده شده. نصبهایی که هرگز ارائهدهنده پخش مجدد را لمس نمیکنند، هزینه نوشتن، بهروزرسانی ایندکس و try/catch را در هر پاسخ مبتنی بر استدلال متوقف میکنند.
+- **نوشتن نیز دردار است:** هر دو سایت تماس در `chatCore.ts` (غیر استریم و استریم) فقط زمانی `cacheReasoningFromAssistantMessage()` را فراخوانی میکنند که `requiresReasoningReplay(provider, model)` `true` — باشد همان محمول بررسیهای طرف خوانده شده. نصبهایی که هرگز ارائهدهنده پخش مجدد را لمس نمیکنند، هزینه نوشتن، بهروزرسانی فهرست و try/catch را در هر پاسخ مبتنی بر استدلال پرداخت نمیکنند.
 - **ارائه دهندگان غیر دقیق:** وقتی `requiresReasoningReplay` `false` است و قالب هدف OpenAI است، مترجم** نوارها** هر فیلد `reasoning_content` از پیام های خروجی — OpenAI Chat Completions آن را نمی پذیرد.
 
 ## مالکیت با استدلال غیرشفاف

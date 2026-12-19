@@ -20,7 +20,7 @@ Når en IDE agent (f.eks. GitHub Copilot, Cursor, Claude Code) foretager et API 
 
 Det betyder, at du kan:
 
-- **Omdiriger enhver agent til enhver udbyder** : Copilot taler med OpenAI? Omdiriger det til Anthropic Claude, Gemini, eller en af OmniRoute's 541 udbydere.
+- **Omdiriger enhver agent til enhver udbyder** : Copilot taler med OpenAI? Omdiriger den til Anthropic Claude, Gemini, eller en af OmniRoute's 541 udbydere.
 - **Anvend modelkortlægninger** : `gemini-3-flash` → `claude-sonnet-4.7` transparent på handlerniveau.
 - **Overhold al agenttrafik** : enhver opsnappet anmodning offentliggøres til [Trafikinspektøren](./TRAFFIC_INSPECTOR.md).
 - **Anvend OmniRoute resilience** : combo routing, afbrydere, fallbacks og omkostningssporing arbejde også for IDE agent trafik.
@@ -185,22 +185,22 @@ fælles afvisningsliste for hop-by-hop-/framing-headers (herunder proxygodkendel
 
 ## §3 Opsætning
 
-### 3.1 Start/stop MITM-serveren
+### 3.1 Start/stop MITM serveren
 
-Brug AgentBridge-serverkortet på `/dashboard/tools/agent-bridge`:
+Brug AgentBridge serverkortet på `/dashboard/tools/agent-bridge`:
 
-| Handling                         | Beskrivelse                                                                                                                                                                                                                                                                                                                                                                                        |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Start server                     | Starter `src/mitm/server.cjs` på port 443. Under rod-CA-modellen opretter den `ca.crt` ved første start og markerer det aktive certifikat som pålideligt, når en sudo-adgangskode er tilgængelig                                                                                                                                                                                                   |
-| Stop server                      | Lukker underprocessen kontrolleret ned                                                                                                                                                                                                                                                                                                                                                             |
-| Genstart server                  | Stop + start (anvender målændringer og et gendannet certifikat)                                                                                                                                                                                                                                                                                                                                    |
-| Markér certifikat som pålideligt | Installerer det aktive certifikat i operativsystemets lager over pålidelige certifikater: `DATA_DIR/mitm/ca.crt` under rod-CA-modellen, `DATA_DIR/mitm/server.crt` i en ældre leaf-installation                                                                                                                                                                                                    |
-| Download certifikat              | Downloader det aktive certifikat til manuel installation (`omniroute-mitm-ca.crt` = `ca.crt` eller `omniroute-mitm.crt` = `server.crt` i en ældre leaf-installation)                                                                                                                                                                                                                               |
-| Gendan certifikat                | Ændrer aldrig certifikatmodellen. Ældre leaf-installation: udsteder en ny `server.crt`/`server.key` (genstart serveren for at anvende den). Rod-CA-model: roterer `ca.crt`/`ca.key`, hvilket afvises, mens serveren kører; tilliden til en gammel, pålidelig CA fjernes først (kræver sudo-adgangskoden), ellers afbrydes rotationen. Klienter skal derefter markere den nye CA som pålidelig igen |
+| Handling            | Beskrivelse                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Start server        | Afføder `src/mitm/server.cjs` på port 443. Under root-CA-modellen opretter den `ca.crt` ved første start og stoler på det aktive certifikat, når en sudo-adgangskode er tilgængelig                                                                                                                                                                                       |
+| Stop server         | Lukker yndefuldt ned for børneprocessen                                                                                                                                                                                                                                                                                                                                   |
+| Genstart server     | Stop + start (optager målændringer og et regenereret certifikat)                                                                                                                                                                                                                                                                                                          |
+| Tillidscertifikat   | Installerer det aktive certifikat i OS trust store: `DATA_DIR/mitm/ca.crt` under root-CA-modellen, `DATA_DIR/mitm/server.crt` på en legacy-leaf installation                                                                                                                                                                                                              |
+| Download certifikat | Downloader det aktive certifikat til manuel installation (`omniroute-mitm-ca.crt` = `ca.crt` eller `omniroute-mitm.crt` = `server.crt` på en legacy-leaf installation)                                                                                                                                                                                                    |
+| Regenerer Cert      | Ændrer aldrig certificeringsmodellen. Legacy-leaf installation: laver en ny `server.crt`/`server.key` (genstart serveren for at betjene den). Root-CA-model: roterer `ca.crt`/`ca.key`, nægtet mens serveren kører; en betroet gammel CA er ikke-pålidelig først (skal bruge sudo-adgangskoden), eller rotationen afbrydes. Kunder skal stole på den nye CA igen bagefter |
 
-### 3.2 Markér certifikatet som pålideligt
+### 3.2 Stol på certifikatet
 
-AgentBridge-CA-certifikatet skal markeres som pålideligt af operativsystemet, før IDE'er accepterer MITM-forbindelsen.
+AgentBridge CA -certifikatet skal have tillid til af OS, før IDEs accepterer MITM forbindelsen.
 
 **Linux (NSS — Chrome/Firefox):**
 
@@ -208,7 +208,7 @@ AgentBridge-CA-certifikatet skal markeres som pålideligt af operativsystemet, f
 certutil -A -d sql:$HOME/.pki/nssdb -n "OmniRoute AgentBridge" -t CT,, -i ~/.omniroute/mitm/ca.crt
 ```
 
-**macOS (Nøglering):**
+**macOS (nøglering):**
 
 ```bash
 sudo security add-trusted-cert -d -r trustRoot \
@@ -221,112 +221,87 @@ sudo security add-trusted-cert -d -r trustRoot \
 certutil -addstore -f Root $env:USERPROFILE\.omniroute\mitm\ca.crt
 ```
 
-Du kan også bruge knappen "Markér certifikat som pålideligt" i dashboardet (den kører den relevante kommando for dit operativsystem og viser om nødvendigt en sudo-prompt).
+Eller brug knappen "Trust Cert" i dashboardet (kører den passende kommando til din OS, med sudo-prompt, hvis det er nødvendigt).
 
-#### Electron-baserede IDE'er ignorerer operativsystemets lager over pålidelige certifikater (`NODE_EXTRA_CA_CERTS`)
+#### Elektronbaseret IDEs ignorer OS trust store (`NODE_EXTRA_CA_CERTS`)
 
-Nogle IDE'er — især **Antigravity IDE** og andre apps baseret på Electron / VS Code — indeholder
-deres egen Node.js-runtime, som **ikke bruger operativsystemets lager over pålidelige certifikater** til udgående
-`fetch`/HTTPS. Det er tilstrækkeligt at markere CA'en som pålidelig på OS-/NSS-niveau for IDE'ens native **backend**
-(f.eks. en Go-sprogserver, som bruger operativsystemets CA-pakke), men **Electron-frontenddelen** vil
-stadig opleve TLS-fejl — det viser sig ved, at appen ser ud til at være _logget ud_ eller viser en _"forbindelsesfejl"_,
-selvom MITM-loggen viser, at backendens bootstrap-kald returnerer `200`. To trin er
-påkrævet, og begge er vigtige:
+Nogle IDEs — især**Antigravity IDE** , og andre Electron / VS kodeafledte apps — bundter deres egen Node.js runtime, der** konsulterer ikke OS trust store** for udgående `fetch`/HTTPS. At stole på CA på OS/NSS -niveauet er nok for IDE indfødte** backend** (f.eks. en Go-sprogserver, der bruger OS CA pakken. Den i Antigravity 2.25.0 på macOS blev rapporteret at afvise en OS-betroet CA, se Kendte begrænsninger i §5), men**Electron frontend** vil stadig fejle TLS — det dukker op, da appen _logges ud_ eller viser en _"forbindelsesfejl"_ selvom MITM -loggen viser backends bootstrap-kald, der returnerer `200`. Der kræves to trin, og begge har betydning:
 
-1. Angiv eksplicit CA'en for runtimen:
+1. Peg eksplicit køretiden på CA :
    ```bash
    export NODE_EXTRA_CA_CERTS=/path/to/omniroute-agentbridge-ca.crt
    ```
-2. **Start IDE'en fra den pågældende shell.** Hvis den startes fra skrivebordsikonet / Dock / Start-menuen,
-   nedarver den **ikke** shell-eksporter, og `~/.config/environment.d/*.conf` anvendes først efter
-   et nyt grafisk login. Afslut først IDE'en helt — Electrons singleton-lås betyder, at endnu en
-   start blot fokuserer på den eksisterende proces, og det nye miljø ignoreres.
+2. **Start IDE fra den shell.** Starter det fra skrivebordsikonet / Dock / Start-menuen** ikke** arve shell-eksporter, og `~/.config/environment.d/*.conf` gælder kun efter et nyt grafisk login. Afslut IDE helt først — Electron singleton-lås betyder, at en anden lancering blot fokuserer på den eksisterende proces, og det nye miljø ignoreres.
 
-OS-tillids- + NSS-trinnet ovenfor er fortsat nødvendigt (Chromium-netværksstakken, som bruges af visse godkendelsesflows,
-læser NSS-lageret pr. bruger og har sine egne statiske pins for `*.googleapis.com`, som en
-lokalt pålidelig CA tilsidesætter). `NODE_EXTRA_CA_CERTS` dækker derudover Node-`fetch`-stien.
+OS-trust + NSS trinnet ovenfor er fortsat nødvendigt (Chromium-netværksstakken, der bruges af nogle godkendelsesflows, læser NSS -lageret pr. bruger og har sine egne statiske pins til `*.googleapis.com`, som en lokalt betroet CA tilsidesætter). `NODE_EXTRA_CA_CERTS` dækker Node `fetch` -stien oven på den.
 
-### 3.3 DNS-routing
+### 3.3 DNS routing
 
-For hver agent, du vil opsnappe, skal dens API-vært(er) fortolkes som `127.0.0.1`. AgentBridge administrerer automatisk poster i `/etc/hosts`, når du slår DNS til eller fra for en agent i opsætningsguiden.
+For hver agent, du vil opsnappe, skal dens API vært(er) løses til `127.0.0.1`. AgentBridge administrerer `/etc/hosts` poster automatisk, når du skifter DNS til en agent i opsætningsguiden.
 
-Eksempel på `/etc/hosts`-poster for GitHub Copilot:
+Eksempel `/etc/hosts` indgange for GitHub Copilot:
 
 ```
 127.0.0.1 api.githubcopilot.com
 127.0.0.1 copilot-proxy.githubusercontent.com
 ```
 
-### 3.4 Modeltilknytning
+### 3.4 Modelkortlægning
 
-Brug modeltilknytningstabellen på hvert agentkort til at definere kilde → mål-tilknytninger:
+Brug modelkortlægningstabellen på hvert agentkort til at definere kilde → -målkortlægninger:
 
-| Kildemodel (agentens egen) | Målmodel (OmniRoute) |
-| -------------------------- | -------------------- |
-| `gpt-4o`                   | `claude-sonnet-4.7`  |
-| `*` (jokertegn)            | `claude-haiku-4.7`   |
+| Kildemodel (native agent) | Målmodel (OmniRoute) |
+| ------------------------- | -------------------- |
+| `gpt-4o`                  | `claude-sonnet-4.7`  |
+| `*` (jokertegn)           | `claude-haiku-4.7`   |
 
-Jokertegnet `*` knytter enhver ikke-genkendt model til det angivne mål. Gemmes permanent i tabellen `agent_bridge_mappings`.
+Wildcard `*` kortlægger enhver ikke-genkendt model til det angivne mål. Vedvarende i `agent_bridge_mappings` tabellen.
 
-> **Tip — find agentens faktiske model-id'er.** En IDE kan sende modelnavne, der afviger fra
-> dens UI-etiketter, og som ændrer sig mellem hovedversioner. Eksempelvis sender **Antigravity 2**
-> `gemini-3.1-pro-low`, `gemini-pro-agent` og `gemini-3.1-flash-lite` over forbindelsen — ikke
-> `gemini-2.5-pro`, som vises i ældre dokumentation. Send én chat, uden at der findes en matchende tilknytning: MITM
-> logger den nøjagtige indgående `model:` og videresender anmodningen. Tilknyt denne bogstavelige værdi, hvorefter
-> den næste anmodning opfanges og dirigeres til dit mål.
+> **Tip — opdag agentens rigtige model IDs.** En IDE kan sende modelnavne, der adskiller sig fra dens UI etiketter, og som skifter mellem hovedversioner. F.eks**Antigravity 2** sender `gemini-3.1-pro-low`, `gemini-pro-agent` og `gemini-3.1-flash-lite` over ledningen — ikke `gemini-2.5-pro` vist i ældre dokumenter. Send en chat uden matchende kortlægning på plads: MITM logger den nøjagtige indkommende `model:` og sender anmodningen igennem. Kortlæg den bogstavelige værdi, så bliver den næste anmodning opsnappet og dirigeret til dit mål.
 
 ### 3.5 Risikomeddelelse
 
-AgentBridge opfanger legitimationsoplysninger (OAuth-tokens, API-nøgler), som IDE'en bruger til at godkende sig hos upstream-udbydere. Disse **maskeres før logning** (se §2.7), men er synlige for OmniRoutes MITM-lag. Ved første aktivering af hver agent vises en modal risikomeddelelse, der kan lukkes.
+AgentBridge opsnapper legitimationsoplysninger (OAuth tokens, API nøgler), som IDE bruger til at godkende med upstream-udbydere. Disse er** maskeret før logning** (se §2.7), men er synlige for OmniRouteMITM -lag. Første aktivering af hver agent viser en afviselig risikomeddelelsesmodal.
 
-### 3.6 Vedligeholdelse og diagnosticering
+### 3.6 Vedligeholdelse og diagnostik
 
-Dashboardet indeholder et kort til **Vedligeholdelse og diagnosticering** (`AgentBridgeMaintenanceCard`, i `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`), som viser operationelle MITM-ruter, der tidligere ikke havde nogen brugergrænseflade. Dets undertitel er: _"Selvtest opfangningspipelinen, fortryd tilbageværende systemtilstand, og flyt din opsætning mellem maskiner."_ Kortets klienthjælpefunktioner findes i `src/lib/inspector/agentBridgeMaintenanceApi.ts`.
+Dashboardet afslører en** Vedligeholdelse og diagnostik** kort (`AgentBridgeMaintenanceCard`, i `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`), der viser operationelle MITM -ruter, som tidligere ikke havde nogen UI. Dens undertitel: _"Test selv capture pipeline, fortryd resterende systemtilstand, og flyt din opsætning mellem maskiner."_ Kortklientens hjælpere bor i `src/lib/inspector/agentBridgeMaintenanceApi.ts`.
 
-| Knap                        | Rute                                   | Hvad den gør                                                                                                                                                                                                 |
-| --------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Diagnosticér**            | `GET /api/tools/agent-bridge/diagnose` | Kører selvtesten af opfangningspipelinen og viser en rapport for hver kontrol (✓/✗ + forslag til afhjælpning).                                                                                               |
-| **Reparer**                 | `POST /api/tools/agent-bridge/repair`  | Fortryder forældreløs MITM-systemtilstand (DNS-spoofingposter, rod-CA, systemproxy), som er efterladt efter et nedbrud eller SIGKILL. Idempotent — rapporterer "Intet at reparere", når tilstanden er ren.   |
-| **Fjern CA**                | `DELETE /api/tools/agent-bridge/cert`  | Fjerner tilliden til og sletter MITM-rod-CA'en fra operativsystemets tillidslager (eksplicit, idempotent). Vises kun, når CA'en aktuelt er betroet; kræver en indlejret bekræftelse med teksten "Fjern CA?". |
-| **Eksportér konfiguration** | `GET /api/tools/agent-bridge/config`   | Downloader den portable konfiguration som JSON (se §3.7).                                                                                                                                                    |
-| **Importér konfiguration**  | `POST /api/tools/agent-bridge/config`  | Overfører en tidligere eksporteret konfiguration som JSON (se §3.7).                                                                                                                                         |
+| Knap                        | Rute                                   | Hvad den gør                                                                                                                                                                                      |
+| --------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Diagnosticere**           | `GET /api/tools/agent-bridge/diagnose` | Kører capture-pipeline-selvtesten og viser en pr-check-rapport (✓/✗ + udbedringstip).                                                                                                             |
+| **Reparation**              | `POST /api/tools/agent-bridge/repair`  | Fortryder forældreløs MITM -systemtilstand (DNS spoof-indgange, root CA, systemproxy) efterladt af et nedbrud eller SIGKILL. Idempotent — rapporterer "Intet at reparere", når tilstanden er ren. |
+| **Fjern CA**                | `DELETE /api/tools/agent-bridge/cert`  | Afviser og fjerner MITM roden CA fra OS -tillidslageret (eksplicit, idempotent). Vises kun, når CA i øjeblikket er tillid til; kræver en inline "Fjern CA?" bekræftelse.                          |
+| **Eksporter konfiguration** | `GET /api/tools/agent-bridge/config`   | Downloader den bærbare config JSON (se §3.7).                                                                                                                                                     |
+| **Importer konfiguration**  | `POST /api/tools/agent-bridge/config`  | Uploader en tidligere eksporteret config JSON (se §3.7).                                                                                                                                          |
 
-Hvert agentkort har også sin egen **Gendan standardindstillinger**-knap (`POST
-/api/tools/agent-bridge/agents/{id}/reset`) — en fortrydelsesfunktion med ét klik pr. agent, som kun fjerner spoofingen af den
-pågældende agents værter, rydder dens gemte modeltilknytninger og nulstiller dens `dns_enabled`/`setup_completed`-
-tilstand, så IDE'en kommunikerer med den faktiske upstream igen efter en fuld genstart. Den berører **ikke** den
-delte MITM-server eller rod-CA (andre agenter kan stadig være afhængige af dem) — de forbliver tilgængelige
-via serverkortet og handlingen **Fjern CA** ovenfor. På Windows forsøger den også efter bedste evne at køre
-`ipconfig /flushdns`, da Windows' DNS-klient cacher poster fra hosts-filen og ellers ikke fjerner en
-netop fjernet spoofing.
+Hvert agentkort har også sit eget** Gendan standard** knap (`POST /api/tools/agent-bridge/agents/{id}/reset`) — et enkelt-klik, per-agent fortryder, der fjerner spoof kun agentens værter, rydder dens gemte modeltilknytninger og nulstiller dens `dns_enabled`/`setup_completed` -tilstand, så IDE taler med den rigtige opstrøms igen, når den er genstartet helt. Det gør den** ikke** røre ved den delte MITM server eller root- CA (andre agenter kan stadig afhænge af dem) — disse forbliver tilgængelige via serverkortet og** Fjern CA** handling ovenfor. På Windows kører den også best-effort `ipconfig /flushdns`, da Windows DNS Client cacher værtsfil-indgange og ellers ikke vil slippe en netop fjernet spoof.
 
-**Diagnosticeringskontroller** (`summarizeDiagnostics()` i `src/mitm/inspector/diagnostics.ts`). Ruten kører den effektfulde test for hver kontrol og sender de booleske værdier til den rene opsummeringsfunktion; der returneres én samlet `healthy`-vurdering samt et forslag for hver fejl:
+**Diagnostiske tjek** (`summarizeDiagnostics()` i `src/mitm/inspector/diagnostics.ts`). Ruten kører den effektive sonde for hver og fodrer booleanerne ind i den rene summarizer; en enkelt `healthy` dom plus et tip pr. fejl returneres:
 
-| Kontrolnavn        | Hvad den verificerer                                         | Forslag ved fejl                                                                                                                                            |
-| ------------------ | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `server-running`   | MITM-serverprocessen er aktiv                                | "MITM-serveren kører ikke. Start den fra AgentBridge-fanen."                                                                                                |
-| `server-reachable` | MITM-serveren accepterer forbindelser på sin port (TCP-test) | "MITM-serveren accepterer ikke forbindelser på sin port. Kontrollér, at porten er ledig, og at du har rettigheder til at binde den."                        |
-| `cert-exists`      | MITM-certifikatet er genereret på disken                     | "Der er endnu ikke genereret noget MITM-certifikat. Generér et fra AgentBridge-fanen."                                                                      |
-| `cert-trusted`     | MITM-rod-CA'en findes i operativsystemets tillidslager       | "MITM-rod-CA'en er ikke betroet af operativsystemets tillidslager, så TLS-opfangning vil mislykkes. Markér certifikatet som betroet fra AgentBridge-fanen." |
-| `dns-configured`   | Målværtsnavne er spoofet i `/etc/hosts`                      | "Målværtsnavne er ikke spoofet i /etc/hosts, så trafikken når aldrig proxyen. Aktivér DNS for den eller de agenter, du vil opfange."                        |
+| Tjek navn          | Hvad det verificerer                                           | Tip om fiasko                                                                                                                         |
+| ------------------ | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `server-running`   | MITM -serverprocessen er aktiv                                 | " MITM serveren kører ikke. Start den fra AgentBridge fanen."                                                                         |
+| `server-reachable` | MITM serveren accepterer forbindelser på dens port (TCP sonde) | " MITM serveren accepterer ikke forbindelser på sin port. Tjek, at porten er ledig, og at du har privilegier til at binde den."       |
+| `cert-exists`      | MITM certifikatet er blevet genereret på disken                | "Intet MITM certifikat er blevet genereret endnu. Generer et fra AgentBridge fanen."                                                  |
+| `cert-trusted`     | MITM roden CA er i OS -tillidslageret                          | " MITM roden CA er ikke tillid til af OS lageret, så TLS aflytning vil mislykkes. Stol på certifikatet fra AgentBridge fanen."        |
+| `dns-configured`   | Målværtsnavne er forfalskede i `/etc/hosts`                    | "Målværtsnavne er ikke forfalskede i /etc/hosts, så trafik når aldrig proxyen. Aktiver DNS for den eller de agent(er), du vil fange." |
 
-**Banner om forældreløs tilstand:** Når siden registrerer en tilstand, der er efterladt efter et nedbrud (DNS-spoofing / CA / systemproxy), viser kortet et ravgult banner — _"En tidligere session har efterladt systemtilstand (DNS-spoofing, CA eller systemproxy). Kør Reparer for at rydde op."_ — og fremhæver knappen **Reparer**. `Repair` er applikationslagets modstykke til ProxyBridges `--cleanup`-flag (det uddelegerer til `repairMitm()` i `src/mitm/manager.ts`).
+**Forældreløse stat banner:** når siden registrerer tilstand efterladt af et nedbrud (DNS spoof / CA / system proxy), viser kortet et gult banner — _"A previous session left system state behind (DNS spoof, CA eller system proxy). Kør Repair for at rydde op."_ — og fremhæver** Reparation** knap. `Repair` er applikationslagsanalogen af ProxyBridge's `--cleanup` flag (det uddelegerer til `repairMitm()` i `src/mitm/manager.ts`).
 
-> MITM-rod-CA'en forbliver installeret på tværs af stop/start for at undgå gentagne sudo-
-> forespørgsler (samme adfærd som mitmproxy/Charles), så fjernelse af den er en eksplicit
-> **Fjern CA**-handling frem for noget, der sker automatisk ved stop.
+> MITM roden CA holdes installeret på tværs af stop/start for at undgå gentagne sudo-prompter (samme adfærd som mitmproxy/Charles), så fjernelse af den er en eksplicit** Fjern CA** handling frem for noget, der sker automatisk ved stop.
 
-### 3.7 Portabel import/eksport af konfiguration
+### 3.7 Bærbar config import/export
 
-AgentBridge kan serialisere den **operatørjusterbare** tilstand til en versionsstyret JSON-blob, så en opsætning kan replikeres på tværs af maskiner. Serialiseringen findes i `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`) og valideres af `AgentBridgeConfigSchema`.
+AgentBridge kan serialisere** operatør-tunerbar** tilstand til en versioneret JSON blob, så en opsætning kan replikeres på tværs af maskiner. Serializeren er `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), valideret af `AgentBridgeConfigSchema`.
 
-Eksporten indeholder præcis tre dele (indbyggede standardværdier eksporteres bevidst **IKKE**, så import aldrig duplikerer dem eller kommer i konflikt med dem):
+Eksporten omfatter præcis tre stykker (indbyggede standarder er med vilje**NOT** eksporteret, så import duplikerer eller bekæmper dem aldrig):
 
-| Felt             | Kilde                                                                  | Bemærkninger                                                                |
-| ---------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `bypassPatterns` | brugerdefinerede bypass-mønstre (`agent_bridge_bypass`)                | standardmønstre for banker/myndigheder/okta er udeladt                      |
-| `customHosts`    | brugerdefinerede værter i Traffic Inspector (`inspector_custom_hosts`) | hver: `{ host, kind: "llm"\|"app"\|"custom", label? }`                      |
-| `agentMappings`  | modeltilknytninger pr. agent (`agent_bridge_mappings`)                 | `{ [agentId]: [{ source, target }] }` for hver agent, der har tilknytninger |
+| Felt             | Kilde                                                                | Noter                                                                       |
+| ---------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `bypassPatterns` | brugerdefinerede bypass-mønstre (`agent_bridge_bypass`)              | standard bank/gov/okta -mønstre er udelukket                                |
+| `customHosts`    | Traffic Inspector brugerdefinerede værter (`inspector_custom_hosts`) | hver: `{ host, kind: "llm"\|"app"\|"custom", label? }`                      |
+| `agentMappings`  | per-agent model mappings (`agent_bridge_mappings`)                   | `{ [agentId]: [{ source, target }] }` for hver agent, der har tilknytninger |
 
 ```jsonc
 // GET /api/tools/agent-bridge/config
@@ -334,19 +309,17 @@ Eksporten indeholder præcis tre dele (indbyggede standardværdier eksporteres b
   "version": 1,
   "bypassPatterns": ["*.internal.example.com"],
   "customHosts": [{ "host": "api.example.com", "kind": "llm", "label": null }],
-  "agentMappings": {
-    "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }],
-  },
+  "agentMappings": { "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }] },
 }
 ```
 
-**Importadfærd** (`POST /api/tools/agent-bridge/config`): bypass-mønstre og tilknytninger pr. agent **erstattes fuldstændigt**; brugerdefinerede værter tilføjes **idempotent** (`INSERT OR IGNORE`). Svaret angiver, hvor mange af hver der blev anvendt:
+**Import adfærd** (`POST /api/tools/agent-bridge/config`): omgå mønstre og kortlægninger pr. agent** erstatte engros** ; tilpassede værter tilføjes** idempotent** (`INSERT OR IGNORE`). Svaret rapporterer, hvor mange af hver blev anvendt:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
 ```
 
-Dette er **IKKE** inkluderet i konfigurationen: serverens driftstilstand, certifikatstier, DNS-tilstand pr. agent, stien til upstream-CA'en og TPROXY-indstillinger — disse er værts-/kørselstilstand, ikke portable præferencer.
+Hvad er**NOT** i konfigurationen: server kører tilstand, cert stier, per-agent DNS tilstand, upstream CA sti og TPROXY indstillinger — disse er host/runtime tilstand, ikke bærbare præferencer.
 
 ---
 
@@ -387,96 +360,91 @@ Registreringen bruger operativsystemspecifikke stier og kontrol af binære filer
 
 ## §5 Sikkerhed
 
-### Anvendte ufravigelige regler
+### Hårde regler anvendt
 
-| Regel                             | Anvendelse                                                                                    |
+| Herske                            | Anvendelse                                                                                    |
 | --------------------------------- | --------------------------------------------------------------------------------------------- |
-| **#12** `sanitizeErrorMessage`    | Alle handlerfejl renses før svar eller tilføjelse til bufferen                                |
-| **#13** Overførsel af shell-miljø | Redigering af `/etc/hosts` bruger indstillingen `env` — ingen strenginterpolation af stier    |
-| **#15 + #17** `isLocalOnlyPath()` | `/api/tools/agent-bridge/` er LOCAL_ONLY + SPAWN_CAPABLE — loopback håndhæves før godkendelse |
+| **#12** `sanitizeErrorMessage`    | Alle håndteringsfejl renses før svar eller bufferindtastning                                  |
+| **#13** Shell env-passering       | `/etc/hosts` redigeringer bruger `env` option — ingen strenginterpolation af stier            |
+| **#15 + #17** `isLocalOnlyPath()` | `/api/tools/agent-bridge/` er LOCAL_ONLY + SPAWN_CAPABLE — loopback håndhævet før godkendelse |
 
-### Omgåelsesliste for følsomme værter
+### Omgå liste for følsomme værter
 
-Omgåelseslisten sikrer, at finansielle institutioner, OAuth-/SSO-udbydere og andre følsomme værter **aldrig dekrypteres**. Deres TLS-trafik passerer igennem som en transparent TCP-tunnel — OmniRoute ser aldrig klarteksten.
+Bypass-listen sikrer, at finansielle institutioner, OAuth/SSO -udbydere og andre følsomme værter er** aldrig dekrypteret** . Deres TLS trafik går igennem som en gennemsigtig TCP tunnel — OmniRoute ser aldrig klarteksten.
 
-Standardmønstrene for omgåelse omfatter:
+Standard bypass-mønstre inkluderer:
 
-- `*.bank.*`, `*.gov.*` (finans/offentlige myndigheder)
-- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/identitet)
+- `*.bank.*`, `*.gov.*` (financial/government)
+- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/identity)
 - `*.apple.com`, `*.icloud.com` (Apple-systemtjenester)
 
-Brugertilføjede omgåelsesmønstre gemmes i tabellen `agent_bridge_bypass` og har forrang for alt andet.
+Brugertilføjede bypass-mønstre gemmes i `agent_bridge_bypass` tabellen og har forrang over alt.
 
-### Maskering af hemmeligheder
+### Hemmelig maskering
 
 `maskSecrets()` fra `src/mitm/maskSecrets.ts` anvendes:
 
-- På indholdet af hver anmodning før `TrafficBuffer.push()`
-- På hver header før logføring eller udsendelse
+- På hver anmodning krop før `TrafficBuffer.push()`
+- På hver overskrift før logning eller udsendelse
 
-Mønstre: tokens med præfikset `sk-`/`ak-`/`pk-`, `Bearer`-tokens og generiske tokens på ≥40 tegn.
+Mønstre: `sk-`/`ak-`/`pk-` præfiks-tokens, `Bearer` tokens og generiske tokens ≥ 40 tegn.
 
-### Overordnet CA-certifikat
+### Upstream CA cert
 
-Når `AGENTBRIDGE_UPSTREAM_CA_CERT` er angivet, læses filen ved opstart. Hvis stien findes, men filen ikke kan læses, logger AgentBridge en tydelig fejl og nægter at starte (forhindrer tavse TLS-fejl i virksomhedsmiljøer).
+Når `AGENTBRIDGE_UPSTREAM_CA_CERT` er indstillet, læses filen ved opstart. Hvis stien findes, men filen er ulæselig, logger AgentBridge en klar fejl og nægter at starte (forhindrer tavse TLS fejl i virksomhedsmiljøer).
 
 ### Kendte begrænsninger
 
-- **Port 443 kræver rettigheder**: På Linux skal AgentBridge have `setcap 'cap_net_bind_service=+ep'` på den binære Node-fil eller køres via `authbind`. Opsætningsguiden viser operativsystemspecifikke instruktioner.
-- **IDE'et skal genstartes**: Efter DNS-omdirigering skal IDE'et genstartes, før den nye værtsopløsning træder i kraft.
-- **Fastkodede OAuth-tokens**: Nogle agenter (Kiro, Antigravity) gemmer OAuth-opdateringstokens lokalt. Disse er transparente for AgentBridge — den ser `Bearer`-tokenet i hver anmodning, som maskeres før logføring.
-- **Electron-brugerflader kræver `NODE_EXTRA_CA_CERTS`**: IDE'er, hvis brugerflade kører i et medfølgende Node-/Electron-kørselsmiljø, ignorerer operativsystemets/NSS' tillidslager og skal startes fra en shell, hvor `NODE_EXTRA_CA_CERTS` er angivet (se §3.2). Symptom ved manglende indstilling: IDE-backenden godkendes (MITM viser `200`-svar), men brugerfladen forbliver logget ud.
-- **Flere installationer af samme IDE er uafhængige**: En systeminstallation (f.eks. `/usr/share/antigravity/antigravity`) og en brugerlokal "Full"-installation (f.eks. `~/AntigravityIDE_Full/antigravity-ide`) er separate processer med hver sit kørselsmiljø — hver af dem skal genstartes med CA'et indsat. Find ud af, hvilken der kører, via dens binære sti før genstart.
-- **Identiteten angives af agentens systemprompt, ikke af den routede model**: Når du omdirigerer en agents model til en anden udbyder, hævder svaret stadig agentens oprindelige identitet (f.eks. svarer Antigravity "Jeg drives af Gemini"), fordi IDE'et indsætter dette i systemprompten. Bekræft den faktiske backend i `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`) i stedet for at spørge modellen, hvem den er.
+- **Port 443 kræver privilegium** : På Linux skal AgentBridge bruge `setcap 'cap_net_bind_service=+ep'` på node binær, eller køre via `authbind`. Installationsguiden viser OS-specifikke instruktioner.
+- **IDE genstart påkrævet** : Efter DNS omdirigering skal IDE genstartes for at den nye værtsopløsning kan træde i kraft.
+- **Hardkodede OAuth -tokens** : Nogle agenter (Kiro, Antigravity) gemmer OAuth refresh-tokens lokalt. Disse er gennemsigtige for AgentBridge — det ser bærer-tokenet i hver anmodning, som maskeres før logning.
+- **Electron frontends har brug for `NODE_EXTRA_CA_CERTS`** : IDEs hvis frontend kører på en bundtet Node/Electron runtime ignorerer OS/NSS trust store og skal startes fra en shell med `NODE_EXTRA_CA_CERTS` set (se §3.2). Symptom ved manglende: IDE backend'en godkendes (MITM viser `200` s), men UI forbliver logget ud.
+- **Antigravity 2.25.0 på macOS: sprogserveren accepterer ikke broen CA** : i en rapport om Antigravity 2.25.0 (#18016), fejler Go `language_server` med `x509: certificate signed by unknown authority` mens `security verify-cert` og `curl` accepterer brocertifikatet på den samme maskine. Binæren har en indlejret Google rodliste og har ikke noget flag for brugerdefinerede rødder. Dens strenge navngiver et `ca_cert_path` felt, men der blev ikke fundet noget, der sætter det. Ingen understøttet måde at få den build til at acceptere broen CA er kendt, så AgentBridge kan ikke opsnappe den. Andre Antigravity versioner og andre platforme blev ikke kontrolleret.
+- **Flere installationer af den samme IDE er uafhængige** : en systeminstallation (f.eks. `/usr/share/antigravity/antigravity`) og en brugerlokal "Fuld" installation (f.eks. `~/AntigravityIDE_Full/antigravity-ide`) er separate processer med deres egne kørselstider. — skal hver genstartes med CA injiceret. Identificer, hvilken der kører med sin binære sti, før genstart.
+- **Identiteten indstilles af agentens systemprompt, ikke den routede model** : Når du omformer en agents model til en anden udbyder, hævder svaret stadig agentens oprindelige identitet (f.eks. svarer Antigravity "Jeg er drevet af Gemini"), fordi IDE injicerer det i systemprompten. Bekræft den rigtige backend i `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`), ikke ved at spørge modellen, hvem det er.
 
 ---
 
 ## §6 Fejlfinding
 
-### Konflikt på port 443
+### Port 443 konflikt
 
 Hvis en anden proces allerede lytter på port 443 (webserver, VPN osv.):
 
 ```bash
-lsof -i :443          # find processen
-sudo fuser -k 443/tcp  # gennemtving afslutning (brug med forsigtighed)
+lsof -i :443          # find the process
+sudo fuser -k 443/tcp  # force-kill (use with care)
 ```
 
-Alternativt kan du konfigurere en ikke-privilegeret port i AgentBridge-indstillingerne og opsætte omdirigeringsregler med `iptables` / `pf`.
+Alternativt kan du konfigurere en ikke-privilegeret port i AgentBridge -indstillinger og opsætte `iptables` / `pf` -omdirigeringsregler.
 
-### Certifikatet er ikke betroet
+### Certifikatet er ikke tillid til
 
-Hvis IDE'et viser TLS-fejl efter start af AgentBridge:
+Hvis IDE viser TLS fejl efter start af AgentBridge:
 
-1. Kontrollér, at certifikatet blev installeret: `security find-certificate -c "OmniRoute AgentBridge"` (macOS) eller `certutil -L -d sql:$HOME/.pki/nssdb` (Linux/NSS)
-2. Nogle apps bruger deres eget lager over betroede certifikater (Firefox, Chrome på Linux). Kør "Hav tillid til certifikat" igen, og kontrollér det NSS-/Firefox-specifikke certifikatlager.
-3. Genstart IDE'et efter godkendelsen — igangværende TLS-sessioner bruger den gamle tillidsstatus.
+1. Bekræft, at certifikatet er installeret: `security find-certificate -c "OmniRoute AgentBridge"` (macOS) eller `certutil -L -d sql:$HOME/.pki/nssdb` (Linux/NSS)
+2. Nogle apps opretholder deres egen tillidsbutik (Firefox, Chrome på Linux). Kør "Trust Cert" igen og tjek NSS/Firefox-specific cert-butikken.
+3. Genstart IDE efter at have tillid til — in-flight TLS sessioner, brug den gamle tillidstilstand.
 
-### IDE'et er logget ud / viser "forbindelsesfejl" trods en betroet CA
+### IDE logget ud / "forbindelsesfejl" på trods af en betroet CA
 
-Symptom: Efter omdirigering af DNS og godkendelse af CA'en åbner et Electron-baseret IDE (f.eks. Antigravity)
-**logget ud** eller viser en godkendelses-/forbindelsesfejl, selvom MITM-loggen viser, at
-bootstrap-kaldene (`loadCodeAssist`, `fetchAvailableModels`, …) returnerer `200`.
+Symptom: efter omdirigering af DNS og tillid til CA, åbnes en elektronbaseret IDE (f.eks. Antigravity)** logget ud** eller viser en authentication/connection fejl, men MITM -loggen viser bootstrap-kaldene (`loadCodeAssist`, `fetchAvailableModels`, …), der returnerer `200`.
 
-Årsag: IDE'ets **medfølgende Node/Electron-runtime ignorerer operativsystemets certifikatlager**. Den native
-backend (en Go-sprogserver) har tillid til operativsystemets CA og godkendes, men det gør Electron-frontenddelen
-ikke — derfor tror brugergrænsefladen, at den er offline.
+Årsag: IDE** bundled Node/Electron runtime ignorerer OS trust store** . Den oprindelige backend (en Go-sprogserver) har tillid til OS CA og autentificerer, men Electron frontenden — ikke, så UI mener, at den er offline.
 
-Løsning (begge trin): Eksportér `NODE_EXTRA_CA_CERTS=<ca.crt>`, **og genstart IDE'et fra den
-pågældende shell**, ikke fra skrivebordsikonet. Luk først IDE'et helt — Electrons singleton-lås betyder,
-at en ny start blot fokuserer på den eksisterende proces, og det nye miljø ignoreres. Se §3.2.
-Dette svarer til en åben rapport hos upstream-projektet, hvor en selvstændig agent fungerer gennem en MITM, men IDE-
-varianten fejler med samme opsætning.
+Hvis sprogserverloggen (`~/Library/Logs/Antigravity/language_server.log` på macOS) viser `x509: certificate signed by unknown authority`, afviser backend selv CA, og rettelsen nedenfor gælder ikke. Se Kendte begrænsninger i §5.
 
-### DNS er ikke blevet udbredt
+Fix (begge trin): eksporter `NODE_EXTRA_CA_CERTS=<ca.crt>`** og genstart IDE fra denne shell** , ikke fra skrivebordsikonet. Afslut IDE helt først — Electron singleton-lås betyder, at en anden lancering blot fokuserer på den eksisterende proces, og det nye miljø ignoreres. Se §3.2. Dette afspejler en åben opstrømsrapport, hvor en selvstændig agent arbejder gennem en MITM, men IDE varianten fejler under samme opsætning.
 
-Kontrollér, at `/etc/hosts` er blevet opdateret:
+### DNS ikke forplantet
+
+Tjek at `/etc/hosts` blev opdateret:
 
 ```bash
 grep "omniroute\|127.0.0.1.*github\|127.0.0.1.*cursor" /etc/hosts
 ```
 
-Ryd DNS-cachen:
+Skyl DNS cache:
 
 ```bash
 # macOS
@@ -487,20 +455,20 @@ sudo systemctl restart systemd-resolved
 ipconfig /flushdns
 ```
 
-### IDE'et blev ikke registreret
+### IDE ikke fundet
 
-Automatisk registrering bruger almindelige installationsstier. Hvis registreringen mislykkes, men IDE'et er installeret:
+Auto-detektering bruger almindelige installationsstier. Hvis detektion mislykkes, men IDE er installeret:
 
-- Kontrollér, om IDE-binærfilen er placeret et ikke-standardmæssigt sted
-- Opsætningsguiden fungerer stadig — den mislykkede registrering betyder blot, at badget ikke viser installationsstien
+- Tjek, om IDE binæren er på en ikke-standardplacering
+- Opsætningsguiden fungerer stadig — detekteringsfejl betyder bare, at badget ikke viser installationsstien
 
-### Handlerfejl (hentning fra upstream mislykkes)
+### Håndteringsfejl (opstrøms hentning mislykkes)
 
-Hvis AgentBridge opfanger forespørgslerne, men alle forespørgsler mislykkes:
+Hvis AgentBridge opsnapper, men alle anmodninger mislykkes:
 
-1. Kontrollér, at mindst én udbyder er tilsluttet på `/dashboard/providers`
-2. Kontrollér OmniRoute-serverlogfilerne: `APP_LOG_LEVEL=debug` i `.env`
-3. Kontrollér, at `OMNIROUTE_BASE_URL` peger på det korrekte routerendepunkt (standard: `http://127.0.0.1:20128`)
+1. Bekræft, at mindst én udbyder er tilsluttet på `/dashboard/providers`
+2. Tjek OmniRoute serverlogfiler: `APP_LOG_LEVEL=debug` i `.env`
+3. Bekræft `OMNIROUTE_BASE_URL` -punkter til det korrekte routerslutpunkt (standard: `http://127.0.0.1:20128`)
 
 ---
 

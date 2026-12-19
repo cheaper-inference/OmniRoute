@@ -246,15 +246,13 @@ TTFT/ITL/የመቋረጥ መረጃ ወደ `RoutingEvent` (`ttftMs`, `itlMs`) ይ
   `OTEL_EXPORTER_OTLP_ENDPOINT`) መዋቀር አለበት፤ ካልሆነ sink አይመዘገብም
   እና ምንም የOTel ኮድ አይሠራም።
 
-## 5. ሊብራራ የሚችልነት
+## 5. የማብራራት ችሎታ
 
-- `GET /v1/explain/routing` የቅርብ ጊዜ `RoutingEvent`sን (እውነተኛዎቹን
-  ውሳኔዎች፣ አዲሱን በቅድሚያ) እና የእያንዳንዱ አቅራቢ/ሞዴል የጥራት ቅጽበታዊ ገጽታን ይመልሳል።
-- ማረጋገጫው `/v1/combos`ን ይከተላል (Bearer API key ወይም dashboard session፤
-  `REQUIRE_API_KEY=false` በሆነባቸው የአንድ ተጠቃሚ አካባቢያዊ ማሰማሪያዎች ላይ ስም-አልባ)።
-- የcombo ደረጃ የእያንዳንዱ ጥሪ መከታተያዎች አሁንም ባለው
-  `decisionTrace.ts` (header `X-OmniRoute-Combo-Trace`) በኩል ይገኛሉ።
-- ደህንነት፦ ክስተቶች የሚይዙት የማዘዋወሪያ ሜታዳታን ብቻ ነው፤ prompts/bodies/credentialsን ፈጽሞ አይይዙም።
+- `GET /v1/explain/routing` የቅርብ ጊዜውን `RoutingEvent` s ይመልሳል (እውነተኛ ውሳኔዎች፣ መጀመሪያ አዲስ) እና የ per-provider/model ጥራት ቅጽበተ ፎቶ።
+- Auth መስተዋቶች `/v1/combos` (ተሸካሚ API ቁልፍ ወይም ዳሽቦርድ ክፍለ ጊዜ፤ በነጠላ ተጠቃሚ የአካባቢ ማሰማራቶች ከ `REQUIRE_API_KEY=false` ጋር ስም-አልባ)።
+- አንድ ክስተት የጥያቄው API ቁልፍ ነው። አንድ ተራ ቁልፍ የራሱን ክስተቶች ብቻ ያነባል። የ `manage` -scope ቁልፍ እና የዳሽቦርድ ክፍለ ጊዜ ያለ ቁልፍ ሁሉንም ክስተቶች ያንብቡ። ያልታወቀ ወይም የተሻረ ቁልፍ 401. በ `REQUIRE_API_KEY=false`፣ ማንነቱ ያልታወቀ ንባብ ሁሉንም ክስተቶች ያገኛል፣ ስለዚህ ይህ ወሰን ክስተቶችን የሚከላከለው API ቁልፎች ሲፈለጉ ብቻ ነው።
+- ጥምር-ደረጃ በአንድ ጥሪ ዱካዎች በነባሩ `decisionTrace.ts` በኩል ይገኛሉ (ራስጌ `X-OmniRoute-Combo-Trace`)።
+- ደህንነት፡ ክስተቶች የማዞሪያ ሜታዳታ ብቻ ይይዛሉ፣ በጭራሽ prompts/bodies/credentials.
 
 ## 6. የግምገማ መስመር ውህደት (ለFuture AGI ዝግጁነት)
 

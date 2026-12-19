@@ -496,6 +496,8 @@ Tegishli munozaralar: [#7126](https://github.com/cheaper-inference/OmniRoute/dis
 
 > Faqat Kodeks `codexSessionAffinityTtlMs` dan #7274 bilan qayta nomlandi. Eski kalit hali ham faqat o'qish uchun taxallus sifatida qabul qilinadi; yangi konfiguratsiyalar `sessionAffinityTtlMs` foydalanishi kerak. Yaqinlik endi tegishli** har qanday** provayder bir marta TTL yuqorida `0`, emas, balki faqat Codex — qarang [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Sessiya yaqinligi.
 
+> **Qoder va boshqa provayderlar.** Sozlama global va pin har bir provayderda saqlanadi, shuning uchun `0` dan yuqori TTL ham bir seans uchun bitta Qoder hisobini saqlaydi. OmniRoute sessiya kalitini sessiya sarlavhasidan (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), tanadan (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`) yoki birinchi foydalanuvchi xabarining xeshidan oladi. TTL at `0` (standart) bilan kombinatsiya har bir burilishni boshqa Qoder hisobiga yuborishi mumkin va boshqa hisobga o'tgan burilish birinchisining tezkor keshini yo'qotadi. PAT transportida OmniRoute har bir so'rov uchun yangi `qodercli` jarayonini boshlaydi, shuning uchun affinity hisobni saqlaydi, lekin Qoder mijoz seansi emas. [Provayderlar qo'llanmasida Qoder](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport) ga qarang.
+
 **0 da qolganda nima buziladi**
 
 Ko'p burilishli Codex suhbatining har bir navbati faol kombinatsiyalangan strategiya tomonidan mustaqil ravishda yo'naltiriladi va bir joyga tushishi mumkin.** har bir burilish uchun turli xil hisob** . Bu yuqori oqim sessiyasi/kesh-kesh uzluksizligini buzadi. OmniRoute faqat Codex sessiya sarlavhalariga (`x-codex-session-id` / `x-session-id` / `x-omniroute-session`) va `prompt_cache_key` / `session_id` kabi tana maydonlariga TTL `0` (`extractSessionAffinityKey` da `src/sse/services/auth.ts`) dan katta bo'lganda maslahat beradi.
@@ -574,7 +576,7 @@ Bo'sh turgan qo'riqchi ishga tushganda, OmniRoute quyidagi shakldagi chiziqni qa
 [STREAM] Idle timeout: no data from codex for 600000ms (model: cx/gpt-5.5)
 ```
 
-`Idle timeout: no data from` uchun Grep (yoki `stream_idle_timeout` kodi / xato nomi `StreamIdleTimeoutError`). Provayder segmenti ushbu so'rov uchun ishlatiladigan OmniRoute bo'lishidan qat'i nazar (`codex`, boshqa provayder identifikatori yoki `provider` noma'lum bo'lsa) — u har doim ham so'zma-so'z `codex` qatori emas.
+`Idle timeout: no data from` uchun Grep (yoki `stream_idle_timeout` kodi / xato nomi `StreamIdleTimeoutError`). Provayder segmenti ushbu so'rov uchun qanday OmniRoute ishlatilsa (`codex`, boshqa provayder identifikatori yoki noma'lum bo'lsa `provider` ) — u har doim ham `codex` harf qatori emas.
 
 ---
 

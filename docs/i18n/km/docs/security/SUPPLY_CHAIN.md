@@ -6,17 +6,17 @@
 
 OmniRoute បោះពុម្ពវត្ថុបុរាណ npm + Docker ។ ច្រកទាំងនេះផ្តល់នូវភស្តុតាង សារពើភ័ណ្ឌ (SBOM) និងការស្កេន CVE ទាំងអស់ OSS ដោតចូលទៅក្នុងលំហូរការងារចេញផ្សាយ។** ទីប្រឹក្សា - ទីមួយ** ឥរិយាបថ — ដែលពួកគេរាយការណ៍ឥឡូវនេះ លើកកម្ពស់ការទប់ស្កាត់បន្ទាប់ពីការចេញផ្សាយពណ៌បៃតងលើកទី 1 ។
 
-| ច្រកទ្វារ                | ឧបករណ៍                                                                                | កន្លែងណា                                     | ប្លុក?                     | ទិន្នផល                                                  |
-| ------------------------ | ------------------------------------------------------------------------------------- | -------------------------------------------- | -------------------------- | -------------------------------------------------------- |
-| SLSA provenance (npm)    | `npm --provenance` (OIDC)                                                             | `npm-publish.yml`                            | លុះត្រាតែការបោះពុម្ពបរាជ័យ | ផ្លាកសញ្ញា npmjs / `npm audit signatures`                |
-| SBOM npm                 | `@cyclonedx/cyclonedx-npm`                                                            | `npm-publish.yml`                            | លុះត្រាតែជំនាន់បរាជ័យ      | បញ្ចេញវត្ថុបុរាណ + ទ្រព្យសម្បត្តិ                        |
-| រូបភាព SBOM              | `anchore/sbom-action` (syft)                                                          | `docker-publish.yml` (បញ្ចូលគ្នា)            | ប្រឹក្សា                   | វត្ថុបុរាណ CycloneDX                                     |
-| ការបញ្ជាក់រូបភាព SBOM    | BuildKit តាមរយៈ `docker/build-push-action` (`sbom: generator=…`, pinned syft scanner) | `docker-publish.yml` (កសាង, វ៉ារ្យ៉ង់ទាំង 4) | លុះត្រាតែការស្ថាបនាបរាជ័យ  | SPDX SBOM ភ្ជាប់ទៅលិបិក្រមរូបភាពក្នុងបញ្ជីឈ្មោះ          |
-| ឯកសារបញ្ជាក់រូបភាព       | BuildKit តាមរយៈ `docker/build-push-action` (`provenance: mode=max`)                   | `docker-publish.yml` (កសាង, វ៉ារ្យ៉ង់ទាំង 4) | លុះត្រាតែការស្ថាបនាបរាជ័យ  | SLSA provenance ភ្ជាប់ទៅសន្ទស្សន៍រូបភាពនៅក្នុងបញ្ជីឈ្មោះ |
-| Trivy CVE (SARIF)        | `aquasecurity/trivy-action`                                                           | `docker-publish.yml` (បញ្ចូលគ្នា)            | ប្រឹក្សា                   | SARIF (HIGH+CRITICAL) → ផ្ទាំងសុវត្ថិភាព                 |
-| Trivy CRITICAL ច្រកទ្វារ | `aquasecurity/trivy-action`                                                           | `docker-publish.yml` (បញ្ចូលគ្នា)            | **ការទប់ស្កាត់**           | `exit-code: '1'` នៅលើ CRITICAL ដែលអាចជួសជុលបាន។          |
-| osv vulnCount            | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                        | `ci.yml` (`quality-extended`)                | **ការទប់ស្កាត់**           | ratchets `metrics.vulnCount` (ទិសដៅ: ចុះក្រោម)           |
-| OpenSSF តារាងពិន្ទុ      | `ossf/scorecard-action`                                                               | `scorecard.yml` (cron)                       | ប្រឹក្សា                   | SARIF → សុវត្ថិភាព + ផ្លាកសញ្ញា                          |
+| ច្រកទ្វារ                | ឧបករណ៍                                                                                 | កន្លែងណា                                 | ប្លុក?                  | ទិន្នផល                                         |
+| ---------------------- | ------------------------------------------------------------------------------------- | --------------------------------------- | --------------------- | --------------------------------------------- |
+| SLSA provenance (npm)  | `npm --provenance` (OIDC)                                                             | `npm-publish.yml`                       | លុះត្រាតែការបោះពុម្ពបរាជ័យ | ផ្លាកសញ្ញា npmjs / `npm audit signatures`       |
+| SBOM npm               | `@cyclonedx/cyclonedx-npm`                                                            | `npm-publish.yml`                       | លុះត្រាតែជំនាន់បរាជ័យ      | បញ្ចេញវត្ថុបុរាណ + ទ្រព្យសម្បត្តិ                      |
+| រូបភាព SBOM             | `anchore/sbom-action` (syft)                                                          | `docker-publish.yml` (បញ្ចូលគ្នា)          | ប្រឹក្សា                 | CycloneDX ដំណើរការវត្ថុបុរាណ                      |
+| ការបញ្ជាក់រូបភាព SBOM     | BuildKit តាមរយៈ `docker/build-push-action` (`sbom: generator=…`, pinned syft scanner) | `docker-publish.yml` (កសាង, វ៉ារ្យ៉ង់ទាំង 4) | លុះត្រាតែការស្ថាបនាបរាជ័យ | SPDX SBOM ភ្ជាប់ទៅលិបិក្រមរូបភាពក្នុងបញ្ជីឈ្មោះ          |
+| ឯកសារបញ្ជាក់រូបភាព        | BuildKit តាមរយៈ `docker/build-push-action` (`provenance: mode=max`)                   | `docker-publish.yml` (កសាង, វ៉ារ្យ៉ង់ទាំង 4) | លុះត្រាតែការស្ថាបនាបរាជ័យ | SLSA provenance ភ្ជាប់ទៅសន្ទស្សន៍រូបភាពនៅក្នុងបញ្ជីឈ្មោះ |
+| Trivy CVE (SARIF)      | `aquasecurity/trivy-action`                                                           | `docker-publish.yml` (បញ្ចូលគ្នា)          | ប្រឹក្សា                 | SARIF (HIGH+CRITICAL) → ផ្ទាំងសុវត្ថិភាព           |
+| Trivy CRITICAL ច្រកទ្វារ | `aquasecurity/trivy-action`                                                           | `docker-publish.yml` (បញ្ចូលគ្នា)          | **ការទប់ស្កាត់**         | `exit-code: '1'` នៅលើ CRITICAL ដែលអាចជួសជុលបាន។ |
+| osv vulnCount          | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                        | `ci.yml` (`quality-extended`)           | **ការទប់ស្កាត់**         | ratchets `metrics.vulnCount` (ទិសដៅ: ចុះក្រោម)   |
+| OpenSSF តារាងពិន្ទុ       | `ossf/scorecard-action`                                                               | `scorecard.yml` (cron)                  | ប្រឹក្សា                 | SARIF → សុវត្ថិភាព + ផ្លាកសញ្ញា                    |
 
 ទាំង `audit:deps` និង `check:vuln-ratchet` រំលងការប្រឹក្សាដែលគ្របដណ្តប់ដោយធាតុដែលបានពិនិត្យ ផុតកំណត់នៅក្នុង `config/quality/dependency-audit-exceptions.json` (ផ្លូវសម្រាប់តែ dev ប៉ុណ្ណោះ និងមិនសំខាន់តែប៉ុណ្ណោះ)។ សូមមើល `docs/architecture/QUALITY_GATES.md` → "ការលើកលែងការប្រឹក្សាភាពអាស្រ័យ" ។
 
@@ -24,7 +24,7 @@ OmniRoute បោះពុម្ពវត្ថុបុរាណ npm + Docker �
 
 ## ការផ្ទៀងផ្ទាត់រូបភាពបញ្ជាក់
 
-SPDX SBOM ដែលបានបញ្ជាក់គ្របដណ្តប់ដំណាក់កាលរូបភាពចុងក្រោយ ដែលជាលំនាំដើម BuildKit ។ ការងារ `merge` នៅតែប្រើ `anchore/sbom-action` ដើម្បីបោះពុម្ព CycloneDX SBOM បំពេញបន្ថែមជាវត្ថុបុរាណដែលដំណើរការសម្រាប់កំណែផ្សេងក្រៅពី `main`។
+SPDX SBOM ដែលបានបញ្ជាក់គ្របដណ្តប់ដំណាក់កាលរូបភាពចុងក្រោយ ដែលជាលំនាំដើម BuildKit ។ ការងារ `merge` នៅតែប្រើ `anchore/sbom-action` ដើម្បីបោះពុម្ព CycloneDX SBOM បំពេញបន្ថែមជាវត្ថុបុរាណដែលដំណើរការសម្រាប់កំណែផ្សេងក្រៅពី `main`។ វាមិនត្រូវបានភ្ជាប់ទៅនឹងការចេញផ្សាយ GitHub ទេ៖ ការងារមានតែ `contents: read` ដូច្នេះការបង្ហោះការចេញផ្សាយរបស់សកម្មភាពត្រូវបានបិទ។
 
 ជំនួស `<version>` ជាមួយនឹងកំណែដែលបានបោះពុម្ពផ្សាយដែលរួមបញ្ចូលការបញ្ជាក់ និងដំណើរការពាក្យបញ្ជាទាំងនេះ។
 

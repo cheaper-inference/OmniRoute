@@ -8,123 +8,120 @@
 
 Hướng dẫn này trình bày cách gỡ bỏ OmniRoute khỏi hệ thống của bạn một cách sạch sẽ.
 
-## Khôi phục cấu hình ứng dụng khách
+## Hoàn nguyên cấu hình máy khách
 
-Trình gỡ cài đặt sẽ dừng tiến trình OmniRoute do PM2 quản lý, nếu có, và giữ nguyên cấu hình
-ứng dụng khách. Các ứng dụng khách vẫn trỏ đến OmniRoute sẽ mất kết nối khi tiến trình này
-dừng. Việc gỡ bỏ hoàn toàn cũng xóa thư mục dữ liệu, mặc định là `~/.omniroute`, cùng với
-các bản sao lưu cấu hình ứng dụng khách.
+Trình gỡ cài đặt dừng quá trình OmniRoute do PM2 quản lý, nếu có và giữ nguyên cấu hình máy khách. Các khách hàng vẫn trỏ tới OmniRoute sẽ mất kết nối sau khi kết nối dừng. Việc xóa hoàn toàn sẽ xóa thư mục dữ liệu OmniRoute sử dụng (xem [Thư mục dữ liệu](#data-directories) ). Đầu tiên, nó sao chép các bản sao lưu cấu hình máy khách từ `<DATA_DIR>/backups/<tool>/` sang một thư mục bên cạnh nó, chẳng hạn như `~/.omniroute-client-backups-<timestamp>` và in đường dẫn đó. Nó không khôi phục chúng. Bản sao có thể chứa các khóa và mã thông báo API và chỉ người dùng của bạn mới có thể đọc được nó; xóa nó một khi bạn không còn cần nó nữa.
 
-### 1. Sử dụng dashboard khi OmniRoute đang chạy
+### 1. Sử dụng CLI, ngay cả khi OmniRoute đã dừng
 
-Mở **CLI Code** (`/dashboard/cli-code`) trong dashboard và tìm thẻ **Claude Code**.
-**Apply** sẽ ghi vào tệp cài đặt Claude Code trên máy chủ OmniRoute, mặc định là
-`~/.claude/settings.json`. Nếu bạn có bản sao lưu được tạo trước khi áp dụng cài đặt
-OmniRoute, hãy mở **Backups** và khôi phục bản sao đó. Nếu không, chọn **Reset** để xóa cài
-đặt gateway khỏi `env`. **Apply** và **Reset** sẽ sao lưu tệp hiện có trước. Các bản sao lưu
-được lưu trong `<DATA_DIR>/backups`.
+Đối với Mã Claude và Codex, hãy chạy lệnh trên máy nơi máy khách chạy:
 
-Nếu `CLI_ALLOW_CONFIG_WRITES=false` hoặc dashboard không khả dụng, hãy hoàn tác tệp theo cách
-thủ công. Nếu OmniRoute chạy trong Docker còn ứng dụng khách chạy trên máy chủ, hãy hoàn tác
-cấu hình trên máy chủ. Các tệp trong thư mục home của container chưa được mount sẽ không có
-tác dụng đối với ứng dụng khách trên máy chủ.
+```bash
+omniroute config disconnect claude
+omniroute config disconnect codex
+```
 
-### 2. Hoàn tác thủ công các thay đổi còn lại
+Lệnh không cần cổng. Nó chỉnh sửa tệp cấu hình của máy khách và giữ nguyên mọi cài đặt khác:
 
-Đối với Claude Code, hãy kiểm tra `~/.claude/settings.json`, tệp `settings.json` trong
-`CLAUDE_CONFIG_DIR` nếu được đặt và `.claude/settings.json` của dự án. Reset sẽ xóa các khóa
-sau khỏi `env`. Hãy xóa các giá trị bạn đã thêm cho OmniRoute hoặc khôi phục các giá trị
-trước đó.
+- Mã Claude : các khóa `env` được liệt kê ở bước 3 quay trở lại các giá trị mà chúng có trong bản sao lưu mới nhất được thực hiện trước khi áp dụng OmniRoute. Các khóa không có bản sao lưu sẽ bị xóa.
+- Codex: `model_provider`, `model` và `model_context_window` quay lại theo cùng một cách và `[model_providers.omniroute]` bị xóa. Nếu OmniRoute viết `OPENAI_API_KEY` vào `~/.codex/auth.json`, khóa sẽ bị xóa. mã thông báo đăng nhập ChatGPT ở lại.
+
+Trước khi viết, lệnh sao lưu tệp vào `<DATA_DIR>/backups/<tool>/`. Sau đó, khách hàng gửi yêu cầu của mình thẳng đến nhà cung cấp, trên tài khoản của chính bạn, bên ngoài ngân sách, chính sách chính và nhật ký yêu cầu của OmniRoute. Để chuyển trở lại, hãy chạy `omniroute config reconnect claude` hoặc `omniroute config reconnect codex`. Nó sao chép lại cài đặt OmniRoute từ bản sao lưu mới nhất được thực hiện khi máy khách được kết nối. Chạy lại một trong hai lệnh không thay đổi gì cả.
+
+Bảng điều khiển giữ năm bản sao lưu cho mỗi tệp. Sau nhiều vòng Áp dụng và Đặt lại, bản sao lưu từ trước OmniRoute có thể không còn nữa và `disconnect` sau đó sẽ xóa cài đặt OmniRoute thay vì khôi phục các giá trị cũ hơn. Nếu `auth.json` giữ `OPENAI_API_KEY` của riêng bạn trước khi bạn kết nối Codex, hãy thêm lại bằng tay.
+
+### 2. Sử dụng bảng điều khiển trong khi OmniRoute đang chạy
+
+Mở**CLI** (`/dashboard/cli-code`) trong bảng điều khiển và tìm**Claude** thẻ.** Áp dụng** ghi vào tệp cài đặt Mã Claude của máy chủ OmniRoute, `~/.claude/settings.json` theo mặc định. Nếu bạn có bản sao lưu trước khi áp dụng cài đặt OmniRoute, hãy mở** Sao lưu** và khôi phục nó. Nếu không, hãy chọn** Cài lại** để xóa cài đặt cổng khỏi `env`. Áp dụng và Đặt lại sao lưu tệp hiện có trước. Các bản sao lưu được lưu trữ dưới `<DATA_DIR>/backups`.
+
+Nếu `CLI_ALLOW_CONFIG_WRITES=false` hoặc trang tổng quan không khả dụng, hãy sử dụng CLI từ bước 1 hoặc hoàn nguyên tệp bằng tay. Nếu OmniRoute chạy trong Docker và máy khách chạy trên máy chủ, hãy hoàn nguyên cấu hình máy chủ. Các tập tin trong một container home chưa được gắn kết không có tác dụng gì đối với máy chủ lưu trữ.
+
+### 3. Hoàn nguyên các thay đổi còn lại bằng tay
+
+Đối với Mã Claude, hãy kiểm tra `~/.claude/settings.json`, `settings.json` trong `CLAUDE_CONFIG_DIR` nếu được đặt và `.claude/settings.json` của dự án. Đặt lại sẽ xóa các khóa sau khỏi `env`. Xóa các giá trị bạn đã thêm cho OmniRoute hoặc khôi phục các giá trị trước đó của bạn.
 
 - `"ANTHROPIC_BASE_URL"`, `"ANTHROPIC_AUTH_TOKEN"` và `"ANTHROPIC_API_KEY"`
-- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"` và
-  `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
+- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"` và `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
 - `"API_TIMEOUT_MS"`
 
-Reset giữ lại `ANTHROPIC_MODEL` trong `env` cùng với các cài đặt cấp cao nhất `model` và
-`apiKeyHelper`. Hãy xóa hoặc khôi phục chúng theo cách thủ công nếu chúng chọn một model hoặc
-thông tin xác thực của OmniRoute. Ngừng sử dụng mọi profile OmniRoute được tạo bởi
-`omniroute setup-claude` trong `~/.claude/profiles/<name>/`, hoặc hoàn tác tệp
-`settings.json` của profile đó. Lệnh thiết lập ghi profile mà không thay đổi tệp cài đặt mặc
-định hoặc lưu token. Hãy xóa hoặc khôi phục các export tương ứng trong các tệp khởi động shell
-và xóa các giá trị cũ khỏi shell hiện tại. `omniroute launch` và `omniroute run claude` chỉ
-đặt URL gateway và token cho tiến trình con.
+Đặt lại để lại `ANTHROPIC_MODEL` trong `env` và cài đặt `model` và `apiKeyHelper` cấp cao nhất. Xóa hoặc khôi phục chúng bằng tay nếu họ chọn mô hình hoặc thông tin xác thực OmniRoute. Ngừng sử dụng bất kỳ cấu hình OmniRoute nào được tạo bởi `omniroute setup-claude` trong `~/.claude/profiles/<name>/` hoặc hoàn nguyên `settings.json` của nó. Lệnh thiết lập ghi hồ sơ mà không thay đổi tệp cài đặt mặc định hoặc lưu mã thông báo. Xóa hoặc khôi phục các bản xuất phù hợp trong tệp khởi động shell của bạn và xóa các giá trị cũ khỏi shell hiện tại. `omniroute launch` và `omniroute run claude` chỉ đặt cổng URL và mã thông báo cho quy trình con.
 
-Đối với Codex, hãy khôi phục provider và model trước đó trong `~/.codex/config.toml` nếu tệp
-này chứa `model_provider = "omniroute"`. Xóa `[model_providers.omniroute]` nếu mục này được
-thêm cho gateway. Khôi phục hoặc xóa `openai_base_url` nếu nó trỏ đến OmniRoute.
-Đối với các ứng dụng khách tương thích với OpenAI, hãy khôi phục hoặc xóa
-`OPENAI_BASE_URL` ở mọi nơi bạn đã đặt biến này cho OmniRoute.
+Đối với Codex, hãy khôi phục nhà cung cấp và mô hình trước đó trong `~/.codex/config.toml` nếu nó chứa `model_provider = "omniroute"`. Xóa `[model_providers.omniroute]` nếu nó được thêm vào cổng này. Khôi phục hoặc xóa `openai_base_url` nếu nó trỏ đến OmniRoute. Đối với các máy khách tương thích với OpenAI, hãy khôi phục hoặc xóa `OPENAI_BASE_URL` ở bất cứ nơi nào bạn đặt cho OmniRoute.
 
-### 3. Xác minh ứng dụng khách hoạt động khi OmniRoute đã dừng
+### 4. Xác minh máy khách hoạt động với OmniRoute đã dừng
 
-Kiểm tra cài đặt Claude Code mặc định và môi trường shell hiện tại.
+Kiểm tra cài đặt Mã Claude mặc định và môi trường shell hiện tại.
 
 ```bash
 grep -n ANTHROPIC ~/.claude/settings.json
 env | grep ANTHROPIC
 ```
 
-Không kiểm tra nào được hiển thị `ANTHROPIC_BASE_URL` trỏ đến OmniRoute. Nếu bạn sử dụng
-profile hoặc cài đặt dự án, hãy kiểm tra cả các tệp đó. Khi OmniRoute đã dừng và phương thức
-xác thực thường dùng của bạn đã được khôi phục, hãy chạy trực tiếp Claude Code.
+Cả hai kiểm tra đều không hiển thị `ANTHROPIC_BASE_URL` trỏ đến OmniRoute. Nếu bạn sử dụng cài đặt hồ sơ hoặc dự án, hãy kiểm tra cả các tệp đó. Khi OmniRoute đã dừng và xác thực thông thường của bạn được khôi phục, hãy chạy trực tiếp Mã Claude.
 
 ```bash
 claude -p "say hello"
 ```
 
-Claude Code sẽ phản hồi bằng cấu hình đã khôi phục. Nếu nó vẫn trỏ đến gateway đã dừng, yêu cầu
-sẽ thất bại với lỗi kết nối.
+Mã Claude sẽ phản hồi bằng cách sử dụng cấu hình được khôi phục. Nếu nó vẫn trỏ đến cổng đã dừng thì yêu cầu không thành công do lỗi kết nối.
 
 ---
 
-## Gỡ cài đặt nhanh (v3.6.2+)
+## Gỡ cài đặt nhanh (v3.6.2 +)
 
-> [Hoàn nguyên cấu hình client](#revert-client-configuration) trước, khi OmniRoute vẫn đang chạy.
+> Trước tiên, [hãy hoàn nguyên cấu hình máy khách](#revert-client-configuration) trong khi OmniRoute vẫn đang chạy.
 
-OmniRoute cung cấp hai tập lệnh tích hợp để gỡ bỏ sạch sẽ:
+Cài đặt npm toàn cầu có lệnh `omniroute uninstall` (v3.8.56 +). Nó xóa quy trình `omniroute` PM2, nếu có và xóa gói npm chung. Từ kiểm tra nguồn, trình gỡ cài đặt tương tự sẽ chạy dưới dạng `npm run uninstall` và `npm run uninstall:full`. `npm run uninstall` bỏ qua gói chung, vì vậy hãy xóa gói chung bằng `npm uninstall -g omniroute`.
 
-### Giữ lại dữ liệu
+### Giữ dữ liệu của bạn
 
 ```bash
+omniroute uninstall
+# from a source checkout:
 npm run uninstall
 ```
 
-Thao tác này sẽ gỡ ứng dụng OmniRoute nhưng **giữ lại** cơ sở dữ liệu, cấu hình, khóa API và cài đặt nhà cung cấp trong `~/.omniroute/`. Sử dụng tùy chọn này nếu bạn dự định cài đặt lại sau và muốn giữ nguyên thiết lập của mình.
+Việc này sẽ xóa ứng dụng OmniRoute nhưng** bảo quản** cơ sở dữ liệu, cấu hình, khóa API và cài đặt nhà cung cấp của bạn trong thư mục dữ liệu và in vị trí của thư mục đó. Sử dụng tùy chọn này nếu bạn dự định cài đặt lại sau này và muốn giữ nguyên thiết lập của mình.
 
-### Gỡ bỏ hoàn toàn
+### Loại bỏ hoàn toàn
 
 ```bash
+omniroute uninstall --full
+# from a source checkout:
 npm run uninstall:full
 ```
 
-Thao tác này sẽ gỡ ứng dụng **và xóa vĩnh viễn** toàn bộ dữ liệu:
+`omniroute uninstall --full` hỏi trước khi xóa thư mục dữ liệu. Thêm `--yes` để bỏ qua câu hỏi; không có thiết bị đầu cuối, như trong tập lệnh, lệnh sẽ dừng trừ khi `--yes` được đưa ra. Trình gỡ cài đặt từ chối xóa gốc hệ thống tập tin, thư mục chính hoặc thư mục chứa nó (ví dụ: `DATA_DIR` được đặt thành `/` hoặc `$HOME`) và dừng trước khi nó thay đổi bất cứ điều gì.
+
+Thao tác này sẽ xóa ứng dụng** và xóa vĩnh viễn** tất cả dữ liệu:
 
 - Cơ sở dữ liệu (`storage.sqlite`)
 - Cấu hình nhà cung cấp và khóa API
-- Các tệp sao lưu
-- Các tệp nhật ký
-- Tất cả tệp trong thư mục `~/.omniroute/`
+- Sao lưu cơ sở dữ liệu (bản sao lưu cấu hình máy khách được sao chép trước, như được mô tả trong [Hoàn nguyên cấu hình máy khách](#revert-client-configuration) )
+- Tệp nhật ký
+- Tất cả các tập tin khác trong thư mục dữ liệu. Trình gỡ cài đặt sẽ tìm thấy nó giống như cách ứng dụng thực hiện (xem [Thư mục dữ liệu](#data-directories) ).
 
-> ⚠️ **Cảnh báo:** `npm run uninstall:full` không thể hoàn tác. Tất cả kết nối nhà cung cấp, combo, khóa API và lịch sử sử dụng của bạn sẽ bị xóa vĩnh viễn.
+> ⚠️** Cảnh báo:** `omniroute uninstall --full` và `npm run uninstall:full` là không thể đảo ngược. Tất cả các kết nối nhà cung cấp, tổ hợp, khóa API và lịch sử sử dụng của bạn sẽ bị xóa vĩnh viễn.
 
 ---
 
 ## Gỡ cài đặt thủ công
 
-> Trước tiên, hãy [hoàn nguyên cấu hình máy khách](#revert-client-configuration), khi OmniRoute vẫn đang chạy.
+> Trước tiên, [hãy hoàn nguyên cấu hình máy khách](#revert-client-configuration) trong khi OmniRoute vẫn đang chạy.
 
-### Cài đặt toàn cục bằng NPM
+### cài đặt toàn cầu NPM
+
+`omniroute uninstall --full` thực hiện cả hai bước bên dưới và giữ các bản sao lưu cấu hình máy khách (xem [Xóa hoàn toàn](#full-removal) ). Bằng tay:
 
 ```bash
-# Xóa gói toàn cục
+# Remove the global package
 npm uninstall -g omniroute
 
-# (Tùy chọn) Xóa thư mục dữ liệu
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
-### Cài đặt toàn cục bằng pnpm
+### pnpm Cài đặt toàn cầu
 
 ```bash
 pnpm uninstall -g omniroute
@@ -134,26 +131,26 @@ rm -rf ~/.omniroute
 ### Docker
 
 ```bash
-# Dừng và xóa container
+# Stop and remove the container
 docker stop omniroute
 docker rm omniroute
 
-# Xóa volume (xóa toàn bộ dữ liệu)
+# Remove the volume (deletes all data)
 docker volume rm omniroute-data
 
-# (Tùy chọn) Xóa image
+# (Optional) Remove the image
 docker rmi cheaperinference/omniroute:latest
-# Các bản cài đặt cũ đã tải tên legacy:
+# Older installs pulled the legacy name:
 docker rmi diegosouzapw/omniroute:latest
 ```
 
-### Docker Compose
+### Docker Soạn
 
 ```bash
-# Dừng và xóa các container
+# Stop and remove containers
 docker compose down
 
-# Đồng thời xóa các volume (xóa toàn bộ dữ liệu)
+# Also remove volumes (deletes all data)
 docker compose down -v
 ```
 
@@ -161,7 +158,7 @@ docker compose down -v
 
 **Windows:**
 
-- Mở `Settings → Apps → OmniRoute → Uninstall`
+- mở `Settings → Apps → OmniRoute → Uninstall`
 - Hoặc chạy trình gỡ cài đặt NSIS từ thư mục cài đặt
 
 **macOS:**
@@ -174,13 +171,13 @@ docker compose down -v
 - Xóa tệp AppImage
 - Xóa dữ liệu: `rm -rf ~/.omniroute`
 
-### Cài đặt từ mã nguồn (git clone)
+### Cài đặt nguồn (bản sao git)
 
 ```bash
-# Xóa thư mục đã sao chép
+# Remove the cloned directory
 rm -rf /path/to/omniroute
 
-# (Tùy chọn) Xóa thư mục dữ liệu
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
@@ -188,26 +185,26 @@ rm -rf ~/.omniroute
 
 ## Thư mục dữ liệu
 
-Theo mặc định, OmniRoute lưu trữ dữ liệu tại các vị trí sau:
+OmniRoute lưu trữ dữ liệu ở các vị trí sau theo mặc định:
 
-| Nền tảng     | Đường dẫn mặc định            | Ghi đè                            |
-| ------------ | ----------------------------- | --------------------------------- |
-| Linux        | `~/.omniroute/`               | Biến môi trường `DATA_DIR`        |
-| macOS        | `~/.omniroute/`               | Biến môi trường `DATA_DIR`        |
-| Windows      | `%APPDATA%/omniroute/`        | Biến môi trường `DATA_DIR`        |
-| Docker       | `/app/data/` (ổ đĩa được gắn) | Biến môi trường `DATA_DIR`        |
-| Tuân thủ XDG | `$XDG_CONFIG_HOME/omniroute/` | Biến môi trường `XDG_CONFIG_HOME` |
+| Nền tảng     | Đường dẫn mặc định                 | ghi đè                    |
+| ------------ | ---------------------------------- | ------------------------- |
+| Linux        | `~/.omniroute/`                    | `DATA_DIR` env var        |
+| macOS        | `~/.omniroute/`                    | `DATA_DIR` env var        |
+| Windows      | `%APPDATA%/omniroute/`             | `DATA_DIR` env var        |
+| Docker       | `/app/data/` (khối lượng được gắn) | `DATA_DIR` env var        |
+| Tuân thủ XDG | `$XDG_CONFIG_HOME/omniroute/`      | `XDG_CONFIG_HOME` env var |
 
-### Các tệp trong thư mục dữ liệu
+### Các tập tin trong thư mục dữ liệu
 
-| Tệp/Thư mục          | Mô tả                                                     |
-| -------------------- | --------------------------------------------------------- |
-| `storage.sqlite`     | Cơ sở dữ liệu chính (nhà cung cấp, tổ hợp, cài đặt, khóa) |
-| `storage.sqlite-wal` | Nhật ký ghi trước SQLite (tạm thời)                       |
-| `storage.sqlite-shm` | Bộ nhớ dùng chung SQLite (tạm thời)                       |
-| `call_logs/`         | Kho lưu trữ tải trọng yêu cầu                             |
-| `backups/`           | Bản sao lưu cơ sở dữ liệu tự động                         |
-| `log.txt`            | Nhật ký yêu cầu cũ (tùy chọn)                             |
+| File/Directory       | Sự miêu tả                                               |
+| -------------------- | -------------------------------------------------------- |
+| `storage.sqlite`     | Cơ sở dữ liệu chính (nhà cung cấp, combo, cài đặt, khóa) |
+| `storage.sqlite-wal` | nhật ký ghi trước SQLite (tạm thời)                      |
+| `storage.sqlite-shm` | bộ nhớ chia sẻ SQLite (tạm thời)                         |
+| `call_logs/`         | Yêu cầu lưu trữ tải trọng                                |
+| `backups/`           | Sao lưu cơ sở dữ liệu và sao lưu cấu hình máy khách      |
+| `log.txt`            | Nhật ký yêu cầu kế thừa (tùy chọn)                       |
 
 ---
 

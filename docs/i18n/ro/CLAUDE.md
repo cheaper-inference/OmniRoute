@@ -6,25 +6,8 @@
 
 @AGENTS.md
 
-**Toate regulile proiectului locuiesc în [`AGENTS.md`](AGENTS.md)** — sursa unică de adevăr pentru fiecare asistent AI ; importul de mai sus îl încarcă deja. Nu adăugați din nou regulile proiectului aici. Totul de mai jos se aplică ONLY la Claude Cod — perfecționări operaționale ale regulilor deja definite în `AGENTS.md`.
-
-## Izolarea arborelui de lucru — Claude Specificații codului
-
-- Confirmați ramura de bază cu operatorul prin `AskUserQuestion` (Hard Rule #19), cu excepția cazului în care v-a spus deja.
-- Creați arborele de lucru cu `scripts/dev/new-worktree.sh <branch> <confirmed-base>` (aterizează sub `.claude/worktrees/`, hard-links `node_modules` și copiază `.husky/_`), apoi apelați `EnterWorktree` cu `path`. Treceți întotdeauna baza: fără ea, scriptul alege cel mai mare `release/*`, care poate să nu fie cel confirmat de operator. Un arbore de lucru pe care `EnterWorktree` îl creează de la sine nu are nici legăturile dure, nici cârligele, așa că nu rulează nicio poartă de pre-commit în el.
+Regulile de colaborare partajate trăiesc în [AGENTS.md](AGENTS.md) și sunt încărcate de importul de mai sus.
 
 ## Subagenți și git
 
-Fiecare subagent care atinge git (instrumentul agentului sau scriptul fluxului de lucru) primește interdicția `git stash` a lui Hard Rule #22 a textului în promptul său — reapariția înregistrată a incidentului stash a venit printr-un subagent.
-
-## Planificarea artefactelor superputeri — anulează calea
-
-Abilitățile superputeri anunță valorile implicite sub `docs/superpowers/plans/`, `docs/superpowers/specs/` și `docs/research/`. Rescrieți fiecare la echivalentul său `_tasks/` în `AGENTS.md` → „Artefacte de planificare și cercetare” înainte de a scrie și comite-o cu `git -C _tasks …`, niciodată în depozitul principal.
-
-## Fișiere scratch — `_artifacts/`, nu `/tmp`
-
-Acest proiect suprascrie scratchpad-ul sesiunii hamului (`/tmp/claude-*/…`). Scrieți fișiere temporare — exporturi, zip-uri generate, ieșiri intermediare unice — la `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/`: o cale rădăcină `_*` ignorată, astfel încât operatorul să găsească și să ștergă toate scratch-urile într-un singur loc. Planurile durabile, specificațiile, cercetările și transferurile sunt trimise în schimb la `_tasks/` (Hard Rule #23).
-
-## Bază roșie
-
-Pentru a scurge o stare roșie acumulată (base vârf + red PRs), utilizați skill-ul `/sweep-reds`.
+Includeți interdicția #22 a regulii hard `git stash` a atunci când atribuiți lucrări Git unui subagent.

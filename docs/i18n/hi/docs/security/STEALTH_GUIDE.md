@@ -30,13 +30,13 @@ OmniRoute उन प्रदाताओं के साथ एकीकृत
 
 `open-sse/services/tlsClientBase.ts` नीचे दिए गए पाँच विशेषीकृत वेब-कुकी ट्रांसपोर्ट के लिए साझा अडैप्टर है। प्रत्येक हल्का प्रोवाइडर रैपर एक ब्राउज़र/OS प्रोफ़ाइल चुनता है। अडैप्टर `open-sse/utils/tlsClient.ts` में मौजूद एकल wreq रनटाइम लोडर और ट्रांसपोर्ट पूल का उपयोग करता है, जिसे प्रोफ़ाइल + OS + रिज़ॉल्व किए गए प्रॉक्सी के आधार पर कुंजीबद्ध किया जाता है, जबकि प्रत्येक अनुरोध `cookieMode: "ephemeral"` का उपयोग करता है। इसलिए अकाउंट और अनुरोध ट्रांसपोर्ट-स्तरीय कनेक्शन साझा करते हैं, लेकिन कभी भी कोई wreq सत्र या कुकी जार साझा नहीं करते।
 
-| प्रोवाइडर  | प्रोफ़ाइल     | अनुकरण किया गया OS | स्ट्रीम EOF नीति                        |
-| ---------- | ------------- | ------------------ | --------------------------------------- |
-| Claude     | `chrome_146`  | Linux              | `[DONE]` शामिल करें                     |
-| Perplexity | `firefox_151` | macOS              | `event: end_of_stream` शामिल करें       |
-| Grok       | `chrome_146`  | Linux              | `[DONE]` को बाहर रखें                   |
-| Notion     | `chrome_146`  | Windows            | `[DONE]` शामिल करें                     |
-| LMArena    | `chrome_146`  | Windows            | कोई सेंटिनल नहीं; नेटिव EOF पर बंद करें |
+| प्रोवाइडर   | प्रोफ़ाइल       | अनुकरण किया गया OS | स्ट्रीम EOF नीति                   |
+| ---------- | ------------- | ----------------- | -------------------------------- |
+| Claude     | `chrome_146`  | Linux             | `[DONE]` शामिल करें                |
+| Perplexity | `firefox_151` | macOS             | `event: end_of_stream` शामिल करें  |
+| Grok       | `chrome_146`  | Linux             | `[DONE]` को बाहर रखें              |
+| Notion     | `chrome_146`  | Windows           | `[DONE]` शामिल करें                |
+| LMArena    | `chrome_146`  | Windows           | कोई सेंटिनल नहीं; नेटिव EOF पर बंद करें |
 
 - स्ट्रीमिंग नेटिव रिस्पॉन्स `ReadableStream` का सीधे उपभोग करती है; कोई अस्थायी फ़ाइल या साइडकार नहीं बनाया जाता।
 - स्ट्रीम उजागर करने से पहले शुरुआती अधिकतम 256 बाइट का निरीक्षण किया जाता है। SSE प्रोवाइडर गैर-SSE त्रुटियों को बफ़र करते हैं; Grok/LMArena Cloudflare चुनौतियों को `403` और HTML इंटरस्टिशियल को `502` में मैप करते हैं।
@@ -99,9 +99,9 @@ aider, continue.dev, copilot, avante, codecompanion
 
 तृतीय-पक्ष Anthropic रिले के लिए जो केवल "वास्तविक Claude कोड" ट्रैफ़िक स्वीकार करते हैं:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - डिफ़ॉल्ट रूप से`anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
 - प्रति-कनेक्शन "रिडक्ट-थिंकिंग बीटा सक्षम करें" टॉगल `redact-thinking-2026-02-12` जोड़ता है जब एक CC संगत अपस्ट्रीम को विशेष रूप से रिडक्टेड सोच धाराओं की आवश्यकता होती है
 - प्रति-कनेक्शन "सारांशित सोच प्रदर्शन सक्षम करें" `providerSpecificData.requestDefaults.summarizeThinking` स्टोर करता है और `display: "summarized"` CC में जोड़ता है संगत सोच अनुरोध जो पहले से ही डिस्प्ले मोड सेट नहीं करते हैं
@@ -159,10 +159,10 @@ Please submit an appeal to continue using this product.
 
 **Gemini मॉडल के लिए अधिकृत API इंटरफ़ेस।** Google अपने APIs के माध्यम से Gemini तक प्रोग्रामेटिक पहुंच प्रदान करता है, जिसे OmniRoute सामान्य एपीआई-कुंजी प्रदाताओं के रूप में समर्थन करता है:
 
-| प्रदाता आईडी | डैशबोर्ड का नाम             | क्रेडेंशियल                                                                |
-| ------------ | --------------------------- | -------------------------------------------------------------------------- |
-| `gemini`     | Gemini (Google AI स्टूडियो) | Google AI स्टूडियो सेGemini API कुंजी (निःशुल्क टियर उपलब्ध)               |
-| `vertex`     | वर्टेक्स AI                 | सेवा खाता JSON, OAuth एक्सेस टोकन या वर्टेक्स एक्सप्रेस API कुंजी (Gemini) |
+| प्रदाता आईडी | डैशबोर्ड का नाम             | क्रेडेंशियल                                                         |
+| ----------- | ------------------------- | --------------------------------------------------------------- |
+| `gemini`    | Gemini (Google AI स्टूडियो) | Google AI स्टूडियो सेGemini API कुंजी (निःशुल्क टियर उपलब्ध)            |
+| `vertex`    | वर्टेक्स AI                  | सेवा खाता JSON, OAuth एक्सेस टोकन या वर्टेक्स एक्सप्रेस API कुंजी (Gemini) |
 
 ये प्रदाता Antigravity उत्पाद सत्र के विपरीत, API पहुंच के लिए क्रेडेंशियल Google मुद्दों का उपयोग करते हैं। वे प्रत्येक उपयोग को अनुपालन योग्य नहीं बनाते हैं या प्रवर्तन के जोखिम को दूर नहीं करते हैं: प्रत्येक अपनी शर्तों द्वारा शासित होता है, जिसे ऑपरेटर को उनकी तैनाती के लिए जांचना होता है। उदाहरण के लिए, [Gemini API सेवा की अतिरिक्त शर्तें](https://ai.google.dev/gemini-api/terms) केवल भुगतान सेवाओं की अनुमति देती हैं जब API क्लाइंट यूरोपीय आर्थिक क्षेत्र, स्विट्जरलैंड या यूनाइटेड किंगडम में उपयोगकर्ताओं के लिए उपलब्ध कराए जाते हैं, और अवैतनिक सेवाओं को भेजी गई सामग्री का उपयोग Google के उत्पादों को बेहतर बनाने के लिए किया जा सकता है। वर्टेक्स AI इसके बजाय Google क्लाउड शर्तों ( [सेवा विशिष्ट शर्तें](https://cloud.google.com/terms/service-terms) ) के अंतर्गत आता है। मूल्य निर्धारण और कोटा Antigravity सदस्यता के बजाय उन API शर्तों का पालन करते हैं।
 
@@ -197,13 +197,13 @@ env के माध्यम से प्रत्येक प्रदात
 
 जिन CLI की बाइनरी को `OPENAI_BASE_URL` के माध्यम से रीडायरेक्ट नहीं किया जा सकता, उनके लिए OmniRoute एक स्थानीय TLS-टर्मिनेटिंग प्रॉक्सी चलाता है। एंडपॉइंट `src/app/api/cli-tools/antigravity-mitm/` के अंतर्गत स्थित हैं।
 
-| विधि   | एंडपॉइंट                                | उद्देश्य                                           |
-| ------ | --------------------------------------- | -------------------------------------------------- |
+| विधि   | एंडपॉइंट                                  | उद्देश्य                                            |
+| ------ | --------------------------------------- | ------------------------------------------------ |
 | GET    | `/api/cli-tools/antigravity-mitm`       | स्थिति — चल रहा है, pid, dnsConfigured, certExists |
-| POST   | `/api/cli-tools/antigravity-mitm`       | MITM शुरू करें (`apiKey` + `sudoPassword` आवश्यक)  |
+| POST   | `/api/cli-tools/antigravity-mitm`       | MITM शुरू करें (`apiKey` + `sudoPassword` आवश्यक)     |
 | DELETE | `/api/cli-tools/antigravity-mitm`       | MITM रोकें                                         |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | मॉडल उपनामों की सूची बनाएँ                         |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | किसी टूल के लिए मॉडल उपनाम सहेजें                  |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | मॉडल उपनामों की सूची बनाएँ                          |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | किसी टूल के लिए मॉडल उपनाम सहेजें                     |
 
 इंटरसेप्ट किया जाने वाला लक्षित होस्ट: **`daily-cloudcode-pa.googleapis.com`** (Antigravity का अपस्ट्रीम)।
 
@@ -219,7 +219,7 @@ env के माध्यम से प्रत्येक प्रदात
 
 `getLinuxCertConfig()` प्राथमिकता सूची में क्रमशः खोजता है और पहली मौजूदा डायरेक्टरी चुनता है:
 
-| डिस्ट्रो परिवार          | डायरेक्टरी                                  | अपडेट कमांड              |
+| डिस्ट्रो परिवार            | डायरेक्टरी                                    | अपडेट कमांड                |
 | ------------------------ | ------------------------------------------- | ------------------------ |
 | Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
 | Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
@@ -245,28 +245,30 @@ env के माध्यम से प्रत्येक प्रदात
 
 | चर                  | गलती करना                                     |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(अनसेट; नीचे नोट देखें)_                          |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 गतिशील लुकअप के माध्यम से `open-sse/executors/base.ts::buildHeaders()` द्वारा उपभोग किया गया।** जब प्रदाता नए CLI संस्करण जारी करते हैं तो इन्हें टक्कर दें** — बासी UA स्ट्रिंग्स पुराने क्लाइंट के रूप में खारिज होने लगती हैं।
 
+Kiro `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId खाता पहचानकर्ता का एक हैश) में अपनी पहचान बनाता है और `KIRO_USER_AGENT` `open-sse/executors/kiro.ts` में तभी लागू करता है जब यह पिन की तुलना में Kiro IDE संस्करण को नया नाम देता है। Kiro संस्करण-फ्लोर बम्प का अनुसरण करने के लिए, इसके बजाय `KIRO_IDE_VERSION` सेट करें।
+
 ## CLI संगतता मोड टॉगल (`.env.example` अनुभाग 13)
 
-| वेरिएबल                    | प्रभाव                           |
-| -------------------------- | -------------------------------- |
+| वेरिएबल                     | प्रभाव                        |
+| -------------------------- | ---------------------------- |
 | `CLI_COMPAT_CODEX=1`       | Codex फ़िंगरप्रिंट               |
 | `CLI_COMPAT_CLAUDE=1`      | claude-cli फ़िंगरप्रिंट          |
 | `CLI_COMPAT_GITHUB=1`      | GitHub Copilot Chat फ़िंगरप्रिंट |
 | `CLI_COMPAT_ANTIGRAVITY=1` | Antigravity फ़िंगरप्रिंट         |
-| `CLI_COMPAT_KIRO=1`        | Kiro                             |
-| `CLI_COMPAT_CURSOR=1`      | Cursor                           |
-| `CLI_COMPAT_KIMI_CODING=1` | Kimi Coding                      |
-| `CLI_COMPAT_KILOCODE=1`    | KiloCode                         |
-| `CLI_COMPAT_CLINE=1`       | Cline                            |
+| `CLI_COMPAT_KIRO=1`        | Kiro                         |
+| `CLI_COMPAT_CURSOR=1`      | Cursor                       |
+| `CLI_COMPAT_KIMI_CODING=1` | Kimi Coding                  |
+| `CLI_COMPAT_KILOCODE=1`    | KiloCode                     |
+| `CLI_COMPAT_CLINE=1`       | Cline                        |
 | `CLI_COMPAT_ALL=1`         | उपरोक्त सभी को सक्षम करें        |
 
 प्रदाता IP **हमेशा संरक्षित रहता है** — टॉगल केवल अनुरोध के वायर इमेज को पुनः आकार देता है, यह IP निकास को नहीं बदलता।

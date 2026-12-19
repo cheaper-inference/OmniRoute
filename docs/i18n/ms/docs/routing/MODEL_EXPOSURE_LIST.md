@@ -51,7 +51,7 @@ Seperti senarai di atas, ia hanya menukar iklan:
 
 ## Katalog kurus (`leanCatalog`)
 
-Boolean ikut serta ketiga, `false` secara lalai, untuk pelanggan yang tercekik senarai `/v1/models` panjang yang penuh dengan varian sintetik (#9418, #13562). Satu suis digunakan, untuk penyenaraian awam sahaja:
+Boolean ikut serta, `false` secara lalai, untuk pelanggan yang tercekik senarai `/v1/models` panjang yang penuh dengan varian sintetik (#9418, #13562). Satu suis digunakan, untuk penyenaraian awam sahaja:
 
 - `hideAutoCombos` — kombo `auto/*` terbina dalam tidak diiklankan;
 - `hideNoThinkVariants` — cermin `no-think/*` tidak diiklankan;
@@ -61,3 +61,11 @@ Boolean ikut serta ketiga, `false` secara lalai, untuk pelanggan yang tercekik s
 Kombo anda sendiri kekal dalam senarai. Togol masuk** Tetapan → Penghalaan → Model penyenaraian API** , atau dengan `PATCH /api/settings {"leanCatalog": true}`.
 
 Seperti senarai lain di halaman ini, ia hanya menukar iklan: setiap id tersembunyi masih dihalakan apabila dihantar secara eksplisit, dan katalog papan pemuka (`GET /api/models/catalog`) tidak dikecilkan.
+
+## Pembekal dalam nama model (`catalogProviderInName`)
+
+Boolean ikut serta, `false` secara lalai, untuk pelanggan yang hanya menunjukkan `name` model dan oleh itu tidak dapat memberitahu pembekal yang mana laluan baris ke (#20369, #4516). Apabila ia `true`, setiap `name` baris penyedia dalam penyenaraian awam berakhir dengan ` · <Provider>`, contohnya `Claude Haiku 5.5 · OpenRouter`. Label ini memerlukan bendera `MODEL_CATALOG_INCLUDE_NAMES` untuk didayakan, yang merupakan lalainya. Apabila bendera itu dilumpuhkan, penyenaraian mengalih keluar `name` daripada setiap baris, jadi akhiran tidak muncul walaupun `catalogProviderInName` adalah benar.
+
+Togol masuk** Tetapan → Penghalaan → Model penyenaraian API** , atau dengan `PATCH /api/settings {"catalogProviderInName": true}`.
+
+Tetapan menukar nama paparan sambil mengekalkan model IDs, penghalaan dan penapis katalog. Ia boleh didayakan secara bebas daripada `leanCatalog`.

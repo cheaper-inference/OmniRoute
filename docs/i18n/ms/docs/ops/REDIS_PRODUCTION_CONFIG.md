@@ -112,11 +112,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Tetapan Karang
 
-Karang prod (`docker-compose.prod.yml`) menggunakan `redis:8.6.2-alpine`. Tambah:
+Karang prod (`docker-compose.prod.yml`) menggunakan `redis:8.8.5-alpine`. Tambah:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -194,8 +194,8 @@ flowchart LR
 | `src/shared/utils/rateLimiter.ts`  | Pelanggan Redis utama, skrip had kadar Lua, sandaran dalam ingatan |
 | `src/lib/db/apiKeys.ts`            | Cache pengesahan — Redis→SQLite sandaran                           |
 | `src/lib/quota/redisQuotaStore.ts` | Asingkan pelanggan Redis untuk kedai kuota pilihan                 |
-| `src/lib/quota/storeFactory.ts`    | Beralih antara pemacu kuota `sqlite` dan `redis`                   |
-| `docker-compose.prod.yml`          | Prod Redis bekas (gambar `redis:8.6.2-alpine`)                     |
+| `src/lib/quota/storeFactory.ts`    | Bertukar antara pemacu kuota `sqlite` dan `redis`                  |
+| `docker-compose.prod.yml`          | Prod Redis bekas (gambar `redis:8.8.5-alpine`)                     |
 | `.env.example`                     | Redis env vars dokumentasi                                         |
 | `src/app/api/local/redis/`         | laluan API untuk orkestrasi kontena dev                            |
 | `bin/cli/commands/redis.mjs`       | perintah CLI untuk orkestrasi kontena dev                          |

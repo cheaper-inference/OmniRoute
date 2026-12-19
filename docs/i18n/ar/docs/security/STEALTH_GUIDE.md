@@ -40,13 +40,13 @@
 ملف التعريف + نظام التشغيل + الوكيل المحلول، بينما يستخدم كل طلب `cookieMode: "ephemeral"`. لذلك
 تتشارك الحسابات والطلبات الاتصالات على مستوى النقل، لكنها لا تتشارك أبدًا جلسة wreq أو مخزن ملفات تعريف الارتباط.
 
-| الموفّر    | ملف التعريف   | نظام التشغيل المُحاكى | سياسة نهاية تدفق EOF                         |
-| ---------- | ------------- | --------------------- | -------------------------------------------- |
-| Claude     | `chrome_146`  | Linux                 | تضمين `[DONE]`                               |
-| Perplexity | `firefox_151` | macOS                 | تضمين `event: end_of_stream`                 |
-| Grok       | `chrome_146`  | Linux                 | استبعاد `[DONE]`                             |
-| Notion     | `chrome_146`  | Windows               | تضمين `[DONE]`                               |
-| LMArena    | `chrome_146`  | Windows               | لا توجد علامة ختامية؛ الإغلاق عند EOF الأصلي |
+| الموفّر     | ملف التعريف   | نظام التشغيل المُحاكى | سياسة نهاية تدفق EOF                         |
+| ---------- | ------------- | -------------------- | -------------------------------------------- |
+| Claude     | `chrome_146`  | Linux                | تضمين `[DONE]`                               |
+| Perplexity | `firefox_151` | macOS                | تضمين `event: end_of_stream`                 |
+| Grok       | `chrome_146`  | Linux                | استبعاد `[DONE]`                             |
+| Notion     | `chrome_146`  | Windows              | تضمين `[DONE]`                               |
+| LMArena    | `chrome_146`  | Windows              | لا توجد علامة ختامية؛ الإغلاق عند EOF الأصلي |
 
 - يستهلك البث `ReadableStream` الخاص بالاستجابة الأصلية مباشرةً؛ ولا يُنشأ أي ملف مؤقت أو عملية
   جانبية.
@@ -120,9 +120,9 @@ aider, continue.dev, copilot, avante, codecompanion
 
 بالنسبة لمرحلات Anthropic التابعة لجهات خارجية والتي تقبل فقط حركة مرور "رمز Claude الحقيقي":
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` بشكل افتراضي
 - يضيف مفتاح التبديل "تمكين الإصدار التجريبي من التفكير المنقح" `redact-thinking-2026-02-12` عندما يتطلب المنبع المتوافق مع CC على وجه التحديد تدفقات تفكير منقحة
 - يقوم "تمكين عرض التفكير الملخص" لكل اتصال بتبديل تخزين `providerSpecificData.requestDefaults.summarizeThinking` وإضافة `display: "summarized"` إلى طلبات التفكير المتوافقة CC التي لم تقم بالفعل بتعيين وضع عرض
@@ -266,14 +266,16 @@ interface CliFingerprint {
 
 | عامل                | تقصير                                         |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(غير محدد؛ انظر الملاحظة أدناه)_             |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 يتم استهلاكها بواسطة `open-sse/executors/base.ts::buildHeaders()` عبر البحث الديناميكي.** ارتد هذه عندما يقوم مقدمو الخدمة بإصدار إصدارات CLI جديدة** يبدأ رفض سلاسل — UA لا معنى لها كعملاء قديمين.
+
+Kiro builds its identity in `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, the machineId a hash of the account identifier) and applies `KIRO_USER_AGENT` in `open-sse/executors/kiro.ts` only when it names a Kiro IDE version newer than the pin. To follow a Kiro version-floor bump, set `KIRO_IDE_VERSION` instead.
 
 ## مفاتيح تبديل وضع توافق CLI (القسم 13 من `.env.example`)
 

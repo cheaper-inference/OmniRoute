@@ -102,15 +102,15 @@ hz 10                                # default; 100 for latency‑sensitive
 activedefrag yes                     # auto‑defragment when fragmentation >10%
 ```
 
-**Ανταλλαγή για `maxmemory-policy allkeys-lru`:** Οι εγγραφές κρυφής μνήμης Auth ενδέχεται να εξαλειφθούν υπό πίεση μνήμης. Αυτό είναι ασφαλές — `setCachedApiKey` ξανασυμπληρώνεται πάντα σε περίπτωση απώλειας και το εναλλακτικό SQLite είναι έγκυρο. Η δέσμη ενεργειών Lua με περιορισμό ρυθμού δημιουργεί μικρά πλήκτρα που είναι βραχύβια από το σχεδιασμό.
+**Ανταλλαγή για `maxmemory-policy allkeys-lru`:** Οι εγγραφές κρυφής μνήμης Auth ενδέχεται να εξαλειφθούν υπό πίεση μνήμης. Αυτό είναι ασφαλές — `setCachedApiKey` συμπληρώνεται πάντα ξανά όταν χάσετε και το εναλλακτικό SQLite είναι έγκυρο. Η δέσμη ενεργειών Lua με περιορισμό ρυθμού δημιουργεί μικρά πλήκτρα που είναι βραχύβια από το σχεδιασμό.
 
 ### 3. Docker Ρυθμίσεις σύνθεσης
 
-Το prod compose (`docker-compose.prod.yml`) χρησιμοποιεί `redis:8.6.2-alpine`. Προσθέτω:
+Το prod compose (`docker-compose.prod.yml`) χρησιμοποιεί `redis:8.8.5-alpine`. Προσθέτω:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -135,7 +135,7 @@ redis:
 
 **Μονό Redis για όλα τα αντίγραφα** — η δέσμη ενεργειών Lua περιοριστή ρυθμού εξαρτάται από ένα μόνο έγκυρο χώρο κλειδιού. Πολλαπλές περιπτώσεις Redis πίσω από αντίγραφα θα έχαναν την ατομικότητα και θα διπλασίαζαν τον προϋπολογισμό. Χρησιμοποιήστε ένα μόνο Redis (ή σύμπλεγμα Redis Sentinel με ανακατεύθυνση) για όλα τα αντίγραφα εφαρμογών.
 
-**Πλήθος συνδέσεων:** Ανοίγει κάθε αντίγραφο εφαρμογής** 2 συνδέσεις TCP** σε Redis (πελάτης περιορισμού ποσοστού + quota store client). Σε 10 αντίγραφα → 20 συνδέσεις, πολύ εντός του ανώτατου ορίου σύνδεσης 10 χιλιάδων μιας προεπιλεγμένης παρουσίας Redis.
+**Πλήθος συνδέσεων:** Ανοίγει κάθε αντίγραφο εφαρμογής** 2 συνδέσεις TCP** σε Redis (πελάτης πελάτη περιορισμού ποσοστού + quota store client). Σε 10 αντίγραφα → 20 συνδέσεις, πολύ μέσα στο ανώτατο όριο σύνδεσης 10k μιας προεπιλεγμένης παρουσίας Redis.
 
 ### 5. Παρακολούθηση
 
@@ -189,7 +189,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Auth cache — Redis→SQLite εναλλακτική                                    |
 | `src/lib/quota/redisQuotaStore.ts` | Ξεχωριστό πελάτη Redis για προαιρετικό κατάστημα ορίων                   |
 | `src/lib/quota/storeFactory.ts`    | Εναλλάσσεται μεταξύ προγραμμάτων οδήγησης ορίου `sqlite` και `redis`     |
-| `docker-compose.prod.yml`          | Prod Redis container (εικόνα `redis:8.6.2-alpine`)                       |
+| `docker-compose.prod.yml`          | Prod Redis container (εικόνα `redis:8.8.5-alpine`)                       |
 | `.env.example`                     | τεκμηρίωση Redis env vars                                                |
 | `src/app/api/local/redis/`         | Διαδρομές API για ενορχήστρωση κοντέινερ dev                             |
 | `bin/cli/commands/redis.mjs`       | Εντολές CLI για ενορχήστρωση κοντέινερ dev                               |

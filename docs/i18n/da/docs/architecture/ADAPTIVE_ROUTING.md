@@ -244,15 +244,13 @@ Filer: `open-sse/services/routing/otel.ts`
   `OTEL_EXPORTER_OTLP_ENDPOINT`) skal være angivet; ellers registreres sinket
   ikke, og ingen OTel-kode kører.
 
-## 5. Forklarbarhed
+## 5. Forklarlighed
 
-- `GET /v1/explain/routing` returnerer de seneste `RoutingEvent`s (de faktiske
-  beslutninger, nyeste først) og kvalitetsøjebliksbilledet pr. udbyder/model.
-- Godkendelse følger `/v1/combos` (Bearer-API-nøgle eller dashboardsession; anonym
-  adgang i lokale enkeltbrugerinstallationer med `REQUIRE_API_KEY=false`).
-- Sporinger pr. aktivering på combo-niveau er fortsat tilgængelige via den eksisterende
-  `decisionTrace.ts` (headeren `X-OmniRoute-Combo-Trace`).
-- Sikkerhed: Hændelser indeholder kun routingmetadata, aldrig prompts/brødtekst/legitimationsoplysninger.
+- `GET /v1/explain/routing` returnerer de seneste `RoutingEvent` s (de rigtige beslutninger, nyeste først) og per-provider/model kvalitetsøjebliksbilledet.
+- Godkendelse afspejler `/v1/combos` (Bærer API nøgle eller dashboard-session; anonym på enkeltbruger-lokale implementeringer med `REQUIRE_API_KEY=false`).
+- En begivenhed hører til API nøglen for dens anmodning. En almindelig nøgle læser kun sine egne begivenheder. En `manage` -scope tast og en dashboardsession uden en nøgle læser alle hændelser. En ukendt eller tilbagekaldt nøgle får 401. Med `REQUIRE_API_KEY=false` får en anonym læsning alle hændelser, så dette omfang beskytter kun hændelser, når API nøgler er påkrævet.
+- Kombinationsniveau per-invokationsspor forbliver tilgængelige via den eksisterende `decisionTrace.ts` (header `X-OmniRoute-Combo-Trace`).
+- Sikkerhed: begivenheder bærer kun routing-metadata, aldrig prompts/bodies/credentials.
 
 ## 6. Integration af evalueringsplanet (parathed til Future AGI)
 

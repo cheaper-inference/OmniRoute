@@ -38,39 +38,38 @@ For Agent Skills-katalogen, generatoren, MCP verktøyene og A2A ferdighetene, se
 
 ### Ferdighetskilder
 
-Tre ferdighetskilder eksisterer side om side i det samme registeret:
+Tre kilder til ferdigheter eksisterer side om side i samme register:
 
-1. **Innebygde ferdigheter** (`src/lib/skills/builtins.ts`) — leveres med OmniRoute. Dekker de vanligste tilfellene:
-   - `file_read`, `file_write` — sandkassearbeidsområde per API-nøkkel under `<DATA_DIR>/skills/workspaces/<hashed-key>/`
-   - `http_request` — utgående HTTP via `safeOutboundFetch` med `guard: "public-only"`
-   - `web_search` — utskiftbar søkeleverandør med hurtigbufring (`executeWebSearch`)
-   - `eval_code` — kjøring av `node` eller `python` i Docker-sandkasse
-   - `execute_command` — kjøring av skallkommandoer i Docker-sandkasse
-   - `browser` — Playwright-basert grunnstruktur, deaktivert som standard (`builtin/browser.ts`)
-2. **SkillsMP** (OmniRoute-markedsplassen) — hentes fra `https://skillsmp.com/api/v1/skills/search`. Krever `skillsmpApiKey` i Innstillinger.
-3. **SkillsSH** (`skills.sh`-fellesskapskatalogen) — hentes fra `https://skills.sh/api/search`. Ingen autentisering er nødvendig; SKILL.md-innhold hentes fra GitHub raw.
+1. **Innebygde ferdigheter** (`src/lib/skills/builtins.ts`) — sendes med OmniRoute. Dekk de vanlige tilfellene:
+   - `file_read`, `file_write` — per-API-nøkkel sandkassearbeidsområde under `<DATA_DIR>/skills/workspaces/<hashed-key>/`
+   - `http_request` — utgående HTTP gjennom `safeOutboundFetch` med `guard: "public-only"`
+   - `web_search` — pluggbar søkeleverandør med caching (`executeWebSearch`)
+   - `eval_code` — Docker-sandboxed `node` eller `python` utførelse
+   - `execute_command` — Docker-sandboxed shell-kommando
+2. **SkillsMP** ( OmniRoute Marketplace) — hentet fra `https://skillsmp.com/api/v1/skills/search`. Krever `skillsmpApiKey` i Innstillinger.
+3. **SkillsSH** (`skills.sh` fellesskapskatalog) — hentet fra `https://skills.sh/api/search`. Ingen godkjenning nødvendig; SKILL.md innhold hentet fra GitHub rå.
 
-Én «aktiv leverandør» styrer hvilken katalog kontrollpanelet installerer fra (`src/lib/skills/providerSettings.ts`). Bytt den under **Innstillinger → Minne og ferdigheter**. Standard: `skillsmp`.
+En enkelt "aktiv leverandør" kontrollerer hvilken katalog dashbordet installeres fra (`src/lib/skills/providerSettings.ts`). Bytt den under** Innstillinger → Minne og ferdigheter** . Standard: `skillsmp`.
 
 ### Ferdighetsidentitet
 
-Ferdigheter identifiseres med `name@version` i minne-registeret (`src/lib/skills/registry.ts`). Versjonen må følge semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` forstår begrensningene `^`, `~`, `>`, `>=`, `<`, `<=`, `==` og eksakt samsvar.
+Ferdigheter tastes inn av `name@version` i minneregistret (`src/lib/skills/registry.ts`). Versjonen må være semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` forstår begrensninger `^`, `~`, `>`, `>=`, `<`, `<=`, `==` og eksakt samsvar.
 
 ### Ferdighetsmodus
 
-Hver ferdighet har en kjøremodus som styrer når den injiseres:
+Hver ferdighet har en kjøretidsmodus som kontrollerer når den injiseres:
 
-| Modus  | Atferd                                                                                                             |
-| ------ | ------------------------------------------------------------------------------------------------------------------ |
-| `on`   | Injiseres alltid som en verktøydefinisjon                                                                          |
-| `off`  | Injiseres aldri og kan aldri kjøres                                                                                |
-| `auto` | Vurderes opp mot den innkommende forespørselen; injiseres bare hvis poengsummen er ≥ `AUTO_MIN_SCORE` (standard 3) |
+| Modus  | Oppførsel                                                                                              |
+| ------ | ------------------------------------------------------------------------------------------------------ |
+| `on`   | Alltid injisert som en verktøydefinisjon                                                               |
+| `off`  | Aldri injisert, aldri kjørbar                                                                          |
+| `auto` | Scoret mot den innkommende forespørselen; injiseres bare hvis poengsum ≥ `AUTO_MIN_SCORE` (standard 3) |
 
-`auto` er standarden for ferdigheter som installeres fra markedsplassen. `enabled=true` og `mode="off"` betyr sammen «registrert, men inaktiv» — når `enabled` endres via den eldre kolonnen, oppdateres også `mode`, slik at eldre kodebaner forblir konsistente (`src/app/api/skills/[id]/route.ts`).
+`auto` er standard for ferdigheter som er installert på markedsplassen. `enabled=true` og `mode="off"` betyr sammen "registrert, men inaktiv" — -veksling av `enabled` via den eldre kolonnen bumper også `mode` slik at eldre kodebaner forblir konsistente (`src/app/api/skills/[id]/route.ts`).
 
-### Status (kjøringer)
+### Status (henrettelser)
 
-Ferdighetskjøringer spores i tabellen `skill_executions` med følgende statuser (`src/lib/skills/types.ts`):
+Utførelser av ferdigheter spores i `skill_executions` tabellen med følgende statuser (`src/lib/skills/types.ts`):
 
 ```ts
 enum SkillStatus {
@@ -82,11 +81,11 @@ enum SkillStatus {
 }
 ```
 
-### Registerhurtigbuffer
+### Registerbuffer
 
-`SkillRegistry` er en singleton med en TTL-hurtigbuffer på 60 sekunder (`registry.ts:14`). `loadFromDatabase()` er idempotent og dedupliserer samtidige kall via `pendingLoad`. Alle skriveoperasjoner (`register`/`unregister`/`unregisterById`) ugyldiggjør hurtigbufferen. Slå opp versjoner via `getSkillVersions(name)` og `resolveVersion(name, constraint)`.
+`SkillRegistry` er en singleton med en 60-sekunders TTL cache (`registry.ts:14`). `loadFromDatabase()` er idempotent og deduperer samtidige anrop via `pendingLoad`. Enhver skriving (`register`/`unregister`/`unregisterById`) ugyldiggjør cachen. Slå opp versjoner via `getSkillVersions(name)` og `resolveVersion(name, constraint)`.
 
-### Leverandørtilpasset injisering
+### Leverandørbevisst injeksjon
 
 `injectSkills()` i `src/lib/skills/injection.ts` er inngangspunktet som gjør registrerte ferdigheter om til leverandørspesifikke verktøydefinisjoner:
 
@@ -94,34 +93,34 @@ enum SkillStatus {
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-Verktøynavnet kodes som `name@version`, slik at behandleren kan velge riktig versjon når modellen kaller det tilbake.
+Verktøynavnet er kodet som `name@version` slik at behandleren kan velge riktig versjon når modellen kaller den tilbake.
 
-### AUTO-poengberegning
+### AUTO Scoring
 
-Når `mode="auto"`, vurderes hver kandidatferdighet opp mot forespørselskonteksten (`scoreAutoSkill()` i `injection.ts`):
+Når `mode="auto"`, scores hver kandidatferdighet mot forespørselskonteksten (`scoreAutoSkill()` i `injection.ts`):
 
-| Signal                                                          | Poeng          |
-| --------------------------------------------------------------- | -------------- |
-| Ferdighetsnavnet forekommer ordrett i konteksten                | +6             |
-| Hvert navneelement samsvarer med et kontekstelement             | +2             |
-| Hver delstreng i en tagg samsvarer med konteksten               | +3             |
-| Hvert beskrivelseselement samsvarer med konteksten              | +1             |
-| Bakgrunnsårsaken samsvarer med et navneelement                  | +2 per element |
-| Bakgrunnsårsaken samsvarer med en tagg                          | +2 per element |
-| Leverandørhint i tagger samsvarer med forespørselens leverandør | +2 / −2        |
+| Signal                                                         | Poeng         |
+| -------------------------------------------------------------- | ------------- |
+| Ferdighetsnavn vises ordrett i kontekst                        | +6            |
+| Hvert navnetoken samsvarer med et konteksttoken                | +2            |
+| Hver tag-delstreng samsvarer med konteksten                    | +3            |
+| Hvert beskrivelsestoken samsvarer med konteksten               | +1            |
+| Bakgrunnsårsaken samsvarer med et navnetoken                   | + 2 per token |
+| Bakgrunnsårsaken samsvarer med en tag                          | + 2 per token |
+| Leverandørhint i tagger samsvarer med forespørselsleverandøren | +2 / −2       |
 
-De øverste `AUTO_MAX_SKILLS = 5` ferdighetene med `score >= AUTO_MIN_SCORE = 3` injiseres. Ved lik poengsum avgjøres rekkefølgen først av `installCount` (synkende), deretter av navnet i alfabetisk rekkefølge (`injection.ts:225-235`).
+Topp `AUTO_MAX_SKILLS = 5` ferdigheter med `score >= AUTO_MIN_SCORE = 3` injiseres. Båndene brytes av `installCount` (desc), deretter alfabetisk navn (`injection.ts:225-235`).
 
-### Oppfanging av verktøykall
+### Verktøy samtaleavlytting
 
-`handleToolCallExecution()` i `src/lib/skills/interception.ts` kalles av chatbehandleren etter at oppstrømstjenesten returnerer et svar med verktøykall:
+`handleToolCallExecution()` i `src/lib/skills/interception.ts` påkalles av chatbehandleren etter at oppstrøms returnerer et verktøykallende svar:
 
-1. `extractToolCalls()` leser leverandørspesifikke strukturer (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
-2. Innebygde verktøyaliaser (f.eks. `omniroute_web_search` → `web_search`) løses først. Innebygde behandlere kjøres direkte.
-3. Alt annet rutes gjennom `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
-4. Resultatene flettes tilbake inn i svaret — som `tool_results`-, `function_call_output`-elementer eller Anthropic-`tool_result`-blokker, avhengig av hva som passer.
+1. `extractToolCalls()` leser leverandørspesifikke former (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
+2. Innebygde verktøyaliaser (f.eks. `omniroute_web_search` → `web_search`) løses først. Innebygde behandlere kjører inline.
+3. Alt annet går gjennom `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
+4. Resultatene spleises tilbake til responsen — `tool_results`, `function_call_output` items, eller Anthropic `tool_result` blokker etter behov.
 
-`customSkillExecutionEnabled` i kjøringskonteksten kan settes til `false` for kun å tillate innebygd oppfanging (brukes av forespørselsbaner som eksplisitt deaktiverer brukerdefinerte behandlere).
+`customSkillExecutionEnabled` i utførelseskonteksten kan settes til `false` for kun å tillate innebygd avskjæring (brukes av forespørselsbaner som eksplisitt deaktiverer brukerdefinerte behandlere).
 
 ---
 
@@ -183,12 +182,6 @@ Standard tillatte avbildninger: `alpine:3.20`, `node:22-alpine`, `python:3.12-al
 
 ---
 
-## Hybridkjører (forhåndsvisning)
-
-`src/lib/skills/hybrid.ts` definerer en `HybridExecutor` som velger mellom `direct`-kjøring (i prosessen) og `sandbox`-kjøring for hvert kall, med en `autoUpgrade`-bane som prøver på nytt ved tidsavbrudd/minnefeil. De integrerte implementasjonene `directExecutor` / `sandboxRunner` er stubber (`executeDirect`, `executeInSandbox` returnerer plassholderobjekter) — behandle denne modulen som en kontrakt under utvikling. Reell kjøring skjer fortsatt gjennom `skillExecutor` + `SandboxRunner`.
-
----
-
 ## Lagring
 
 Skjemaet finnes i to migreringer:
@@ -238,7 +231,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-`handlerCode` -strengen er en** oppslag av behandlernavn** — ikke kjørbar kode. Eksekveren tilordner det via `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Marketplace-installasjoner lagrer SKILL.md teksten i dette feltet som dokumentasjon og rutekjøring gjennom modellgenererte verktøykall. Vilkårlig brukerlevert kilde er ikke evaluert.
+`handlerCode` -strengen er en** oppslag av behandlernavn** — ikke kjørbar kode. Eksekveren tilordner det via `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`). Marketplace-installasjoner lagrer `SKILL.md` teksten i dette feltet i stedet: når modellen kaller et slikt verktøy, returnerer OmniRoute den teksten som verktøyresultatet, opptil 32 000 tegn og med et varsel når den ble avkortet. Vilkårlig brukerlevert kilde blir ikke evaluert, og ingen kode fra en markedsplass kjøres.
 
 ---
 
@@ -257,20 +250,14 @@ Se [MCP-SERVER.md](./MCP-SERVER.md) for transportoppsett og omfangstildelinger.
 
 ---
 
-## A2A-integrasjon
-
-`src/lib/skills/a2a.ts` eksporterer A2A-ferdighetsbeskrivelsen `memory_aware_routing` og en `registerA2ASkill(registry)`-hjelper. Egendefinerte A2A-ferdigheter ligger i `src/lib/a2a/skills/` og distribueres via `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`). Se [A2A-SERVER.md](./A2A-SERVER.md) for hele oppgavens livssyklus.
-
----
-
 ## Legge til en ny innebygd ferdighet
 
-1. **Definer håndtereren** i `src/lib/skills/builtins.ts` (eller en sideordnet fil under `src/lib/skills/builtin/`). Signatur: `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **Sandkassebasert kodebane?** Kall `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Bruk `normalizeImage()` mot tillatelseslisten.
-3. **Filsystembane?** Send alltid gjennom `resolveWorkspacePath(input, context)` før disken berøres.
-4. **Nettverkskall?** Bruk `safeOutboundFetch` med `guard: "public-only"`; rens headere via `sanitizeHeaders()`.
-5. **Registrer** ved å legge til oppføringen i `builtinSkills` (eller ved å kalle en `registerBrowserSkill(executor)`-lignende funksjon ved oppstart).
-6. **Koble til innebygde verktøyaliaser** (valgfritt) i `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) hvis oppstrømsmodellen sender ut et annet navn.
+1. **Definer behandleren** `src/lib/skills/builtins.ts`. Signatur: `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **Sandboxed kodebane?** Ring `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Bruk `normalizeImage()` mot godkjenningslisten.
+3. **Filsystembane?** Pass alltid gjennom `resolveWorkspacePath(input, context)` før du berører disken.
+4. **Nettverksanrop?** Bruk `safeOutboundFetch` med `guard: "public-only"`; rense overskrifter via `sanitizeHeaders()`.
+5. **Register** ved å legge til oppføringen i `builtinSkills`.
+6. **Kable innebygde verktøyaliaser** (valgfritt) i `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) hvis oppstrømsmodellen avgir et annet navn.
 7. **Tester** i `src/lib/skills/__tests__/` (Vitest).
 
 ---
@@ -297,44 +284,43 @@ Se [MCP-SERVER.md](./MCP-SERVER.md) for transportoppsett og omfangstildelinger.
 
 ---
 
-## Kjøringslivssyklus (v3.8.16+)
+## Utførelseslivssyklus (v3.8.16 +)
 
-`SkillExecutor` (`src/lib/skills/executor.ts`) er en **singleton** som håndterer alle kall til ferdigheter. Det er avgjørende å forstå livssyklusen for å feilsøke tidsavbrudd, nye forsøk og kjøringstilstand.
+`SkillExecutor` (`src/lib/skills/executor.ts`) er en** singleton** som håndterer hver ferdighetspåkallelse. Å forstå livssyklusen er avgjørende for feilsøking av tidsavbrudd, gjenforsøk og utførelsestilstand.
 
-### Livssyklusens 5 stadier
+### 5-trinns livssyklus
 
 ```
-   execute() kalt
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← satt i kø, ennå ikke startet (DB-rad opprettet)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
          │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← handler kalt med tidsavbrudd
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (ingen annen vei — avsluttet av overordnet prosess)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   DB-rad oppdatert med status, utdata, durationMs
+   DB row updated with status, output, durationMs
 ```
 
 ### Standardkonfigurasjon
 
-| Innstilling  | Standard      | Kan konfigureres via                 |
-| ------------ | ------------- | ------------------------------------ |
-| `timeout`    | `30000` (30s) | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`           | `skillExecutor.setMaxRetries(count)` |
+| Innstilling | Misligholde   | Konfigurerbar via              |
+| ----------- | ------------- | ------------------------------ |
+| `timeout`   | `30000` (30s) | `skillExecutor.setTimeout(ms)` |
 
-> **Viktig**: Kjøreren er en singleton — kall til `setTimeout()` påvirker alle etterfølgende kall globalt. Tidsavbrudd per ferdighet støttes ikke for øyeblikket. Hvis du trenger ulike tidsavbrudd for hver ferdighet, må du starte separate prosesser eller forke kjøreren.
+> **Viktig** : Eksekveren er en singleton — som kaller `setTimeout()` påvirker alle påfølgende påkallinger globalt. Tidsavbrudd per ferdighet støttes for øyeblikket ikke; hvis du trenger forskjellige tidsavbrudd per ferdighet, send inn separate prosesser eller fordel eksekveren.
 
 ### Statusverdier
 
@@ -342,48 +328,45 @@ Fra `src/lib/skills/types.ts`:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // Satt i kø, ennå ikke startet
-  RUNNING = "running", // Handler kalt
-  SUCCESS = "success", // Handler returnerte gyldige utdata
-  ERROR = "error", // Handler utløste et unntak
-  TIMEOUT = "timeout", // Overskred kjørerens tidsavbrudd
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **Merk**: Statusen `TIMEOUT` er definert i enum-en, men skrives **faktisk ikke til DB-en** av den nåværende implementasjonen av kjøreren — tidsavbrudd vises som `ERROR` med meldingen `"Skill execution timed out"`. Status-enum-en er reservert for fremtidig bruk.
+> **Note** : `TIMEOUT` statusen er definert i enum, men er** faktisk ikke skrevet til DB** av gjeldende eksekveringsimplementering, vises — tidsavbrudd som `ERROR` med meldingen `"Skill execution timed out"`. Statusenum er reservert for fremtidig bruk.
 
-### Inspisere kjøringer
+### Inspeksjon av henrettelser
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// Hent en bestemt kjøring etter ID
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
-  console.log(`${exec.skillName}: ${exec.status} på ${exec.durationMs}ms`);
+  console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// Vis nylige kjøringer for en API-nøkkel
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// Tell totalt antall kjøringer
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### Atferd ved nye forsøk
+### Prøv oppførsel på nytt
 
-Innstillingen `maxRetries` lagres, men **brukes for øyeblikket ikke** av kjørerens `execute()`-metode — den utfører bare ett enkelt forsøk. Verdien `maxRetries` er tilgjengelig for fremtidig implementering og for hooks som ønsker å lese den.
+Eksekutøren prøver ikke på nytt. Dens `execute()` metode gjør et enkelt forsøk. `maxRetries` er fortsatt et felt i ferdighetskonfigurasjonen (`SkillConfigSchema` i `src/lib/skills/schemas.ts`, standard `3`), men utføreren leser det ikke.
 
-Foreløpig må nye forsøk implementeres i selve ferdighetshandleren. Innebygde
-ferdigheter registreres hos kjøreren (f.eks. `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` i `src/lib/skills/builtin/`); handleren du
-registrerer, kan omslutte sin egen løkke for nye forsøk:
+Foreløpig må gjenforsøk implementeres inne i selve ferdighetsbehandleren. Innebygde ferdigheter registreres mot eksekutør (f.eks. `registerBuiltinSkills(executor)`); hvilken som helst behandler du registrerer kan pakke inn sin egen prøvesløyfe:
 
 ```ts
-// inne i en ferdighetshandler
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -439,38 +422,23 @@ dokumentet. Det finnes ingen flyttallsterskel av typen `0.6` og ingen poengbereg
 
 ---
 
-## Katalog over innebygde ferdigheter
+## Innebygd ferdighetskatalog
 
-OmniRoute leveres med et kuratert sett med innebygde ferdigheter i `src/lib/skills/builtin/`. De vanligste er:
-
-### Ferdighet for nettleserautomatisering
-
-Nettleserferdigheten (`src/lib/skills/builtin/browser.ts`) gir hodeløs nettleserautomatisering via Playwright/Puppeteer. **Den er implementert, men er ikke med i standardkatalogen over ferdigheter** — installer utvidelsesprogramtillegget for nettleseren separat for å bruke den.
-
-```ts
-// Aktiver i konfigurasjonen
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // Krev alltid uttrykkelig aktivering
-  allowedSkills: ["browser"],
-  timeout: 60000, // 60 sekunder for sidelasting
-  maxRetries: 1,
-};
-```
+OmniRoute leveres med et utvalgt sett med innebygde ferdigheter (`src/lib/skills/builtins.ts`). De vanligste:
 
 ### Andre innebygde kategorier
 
-| Kategori    | Ferdigheter                                      | Modus  |
-| ----------- | ------------------------------------------------ | ------ |
-| Fil-I/O     | `file_read`, `file_write`                        | AUTO   |
-| HTTP        | `http_request`                                   | AUTO   |
-| Søk         | `web_search`                                     | AUTO   |
-| Kodekjøring | `eval_code` (sandkasseisolert JavaScript/Python) | HYBRID |
-| System      | `execute_command` (sandkasseisolert CLI-kjøring) | MANUAL |
+| Kategori  | Ferdigheter                               | Modus  |
+| --------- | ----------------------------------------- | ------ |
+| Fil I/O   | `file_read`, `file_write`                 | AUTO   |
+| HTTP      | `http_request`                            | AUTO   |
+| Søk       | `web_search`                              | AUTO   |
+| Code Exec | `eval_code` (sandboxed JavaScript/Python) | HYBRID |
+| System    | `execute_command` (sandboxed CLI kjøring) | MANUAL |
 
 ### Legge til en egendefinert ferdighet
 
-Se [SDK for programtillegg og ferdighetsintegrasjon](./PLUGIN_SDK.md) for informasjon om hvordan du legger til en egendefinert ferdighet via systemet for programtillegg.
+Se [Plugin SDK & Skills Integration](./PLUGIN_SDK.md) for hvordan du legger til en tilpasset ferdighet via plugin-systemet.
 
 ---
 

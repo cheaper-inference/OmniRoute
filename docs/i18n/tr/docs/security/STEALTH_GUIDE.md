@@ -129,9 +129,9 @@ Uygulandığı yerler: `system` blokları, tüm `messages[].content` ve `tools[]
 
 Yalnızca "gerçek Claude Kodu" trafiğini kabul eden üçüncü taraf Anthropic geçişleri için:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - varsayılan olarak `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
 - Bağlantı başına "Redaksiyon düşünme beta'yı etkinleştir" düğmesi, CC Uyumlu bir yukarı akış özellikle düzeltilmiş düşünme akışları gerektirdiğinde `redact-thinking-2026-02-12` ekler
 - Bağlantı başına "Özetlenmiş düşünme ekranını etkinleştir" geçişi `providerSpecificData.requestDefaults.summarizeThinking` depolar ve CC `display: "summarized"` ekler Halihazırda bir görüntüleme modu ayarlamamış uyumlu düşünme istekleri
@@ -275,14 +275,16 @@ Tüm MITM uç noktaları yönetim kimlik doğrulaması (`requireCliToolsAuth`) g
 
 | Değişken            | Varsayılan                                    |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(ayarlanmadı; aşağıdaki nota bakın)_         |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Dinamik arama aracılığıyla `open-sse/executors/base.ts::buildHeaders()` tarafından tüketilir.** Sağlayıcılar yeni CLI sürümlerini yayınladığında bunları artırın** — eski UA dizeleri, eski istemciler olarak reddedilmeye başlar.
+
+Kiro kimliğini `open-sse/shared/kiroIdentity.ts` oluşturur (`KiroIDE-<version>-<machineId>`, hesap tanımlayıcının machineId karma değeri) ve `KIRO_USER_AGENT` `open-sse/executors/kiro.ts` yalnızca pinden daha yeni bir Kiro IDE sürümünü adlandırdığında uygular. Kiro versiyonundaki zemin tümseğini takip etmek için bunun yerine `KIRO_IDE_VERSION` ayarlayın.
 
 ## CLI Uyumluluk Modu Anahtarları (`.env.example` bölüm 13)
 

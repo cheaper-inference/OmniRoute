@@ -6,125 +6,111 @@
 
 ## `claude-web`
 
-Seolann `claude-web` iarratais chomhrá i bhformáid OpenAI trí sheisiún fíordheimhnithe brabhsálaí `claude.ai`. Normalaíonn an seiceadóir an fianán a soláthraíodh, réitíonn sé eagraíocht fhíordheimhnithe amháin, ullmhaíonn sé staid an chomhrá, roghnaíonn sé iompar díreach nó iompar brabhsálaí, agus aistríonn sé freagra SSE réamhtheachtach go docht. Tá an t-orcastrúchán in `open-sse/executors/claude-web.ts:320`.
+seolann `claude-web` iarratais chomhrá i bhformáid OpenAI trí sheisiún brabhsálaithe `claude.ai` fíordheimhnithe. Déanann an seiceadóir an fianán a chuirtear ar fáil a normalú, réitíonn sé eagraíocht fhíordheimhnithe amháin, ullmhaíonn sé staid chomhrá, roghnaíonn sé iompar díreach nó brabhsálaí, agus aistríonn sé an freagra SSE in aghaidh an tsrutha go docht. Tá an cheolfhoireann i `open-sse/executors/claude-web.ts:320`.
 
-> **An bhfuil soláthraithe Fianán Gréasáin nua duit?**
+> **Nua do sholáthraithe Fianán Gréasáin?**
 >
-> Léigh **`docs/getting-started/WEB-COOKIE-GUIDE.md`** chun eolas a fháil faoin bpróiseas socraithe ginearálta, faoin treoir fíordheimhnithe, faoi na teorainneacha agus faoin bhfabhtcheartú sula leanfaidh tú an treoir seo a bhaineann go sonrach leis an soláthraí seo.
+> Léigh**`docs/getting-started/WEB-COOKIE-GUIDE.md`** don phróiseas socraithe ginearálta, treoir fíordheimhnithe, teorainneacha, agus fabhtcheartaithe sula leanann tú an treoir seo a bhaineann go sonrach le soláthraí.
 
 ### Catalóg samhlacha
 
-Faoi láthair, nochtann clárlann an tsoláthraí na seacht n-aitheantas samhla statacha seo go díreach
-(`open-sse/config/providers/registry/claude/web/index.ts:11`):
+Nochtann clár na soláthraithe go díreach na ceithre mhúnla statacha IDs (`open-sse/config/providers/registry/claude/web/index.ts:17`):
 
-| Aitheantas samhla           | Ainm taispeána              |
-| --------------------------- | --------------------------- |
-| `claude-fable-5`            | Claude Fable 5 (gréasán)    |
-| `claude-opus-4-8`           | Claude Opus 4.8 (gréasán)   |
-| `claude-sonnet-5`           | Claude Sonnet 5 (gréasán)   |
-| `claude-haiku-4-5-20251001` | Claude Haiku 4.5 (gréasán)  |
-| `claude-opus-4-7`           | Claude Opus 4.7 (gréasán)   |
-| `claude-opus-4-6`           | Claude Opus 4.6 (gréasán)   |
-| `claude-sonnet-4-6`         | Claude Sonnet 4.6 (gréasán) |
+| Múnla ID                 | Ainm taispeána               |
+| ------------------------ | ---------------------------- |
+| `claude-sonnet-5-5`      | Claude Sonnet 5.5 (gréasáin) |
+| `claude-haiku-5-5`       | Claude Haiku 5.5 (gréasáin)  |
+| `claude-sonnet-5`        | Claude Sonnet 5 (gréasáin)   |
+| `claude-3-opus-20240229` | Claude Opus 3 (gréasáin)     |
 
-Níl aimsiú dinimiciúil samhlacha curtha i bhfeidhm don soláthraí seo. Is é an liosta thuas an chatalóg ag am rite.
+Diúltaítear aon mhúnla eile ID le 400 sula seoltar aon rud chuig `claude.ai`.
+
+> **Múnla scortha:** ní thairgeann an roghnóir claude.ai saor in aisce `claude-sonnet-4-6` a thuilleadh (liostaíodh é a bheith ag dul ar scor i ngabháil 2026-12-07 agus baineadh é faoi 2026-12-15), agus mar sin níl sé sa chlár. Iarrataí pinn chuig `cw/claude-sonnet-4-6` ar ais anois 400; bain úsáid as samhail liostaithe ina ionad sin (is é `claude-haiku-5-5` an réamhshocrú).
+
+Ní chuirtear fionnachtain samhail dinimiciúil i bhfeidhm don soláthraí seo. Is é an liosta thuas an catalóg ama rite.
+
+> [!WARNING]
+> **Is bealach é Claude Web d’úsáideoirí claude.ai saor in aisce chun Claude a bhaint amach , ní bealach d’úsáideoirí íoctha.** Is beag seans go gcuirfear toirmeasc buan ar chuntas íoctha a úsáideann é mar gheall ar na Téarmaí Seirbhíse a shárú. Ar an ábhar sin níl i liosta samhlacha an tsoláthraí seo ach na samhlacha is féidir le cuntas saor in aisce a úsáid, móide Opus 3, rud nach dtugann Claude Code.** Moltar go láidir d'úsáideoirí íoctha úsáid a bhaint as Cód Claude nó an Anthropic API ina ionad** , ach amháin má tá Opus 3 ag teastáil uathu.
 
 ### Dintiúir agus réiteach eagraíochta
 
-Soláthair ceanntásc iomlán Cookie `claude.ai` nó luach seisiúin lom. Normalaítear luachanna loma go `sessionKey`; caomhnaítear fianáin eile má sholáthraítear iad. Glacann an seiceadóir leis an bhfianán trí `cookie` nó `apiKey` agus léann sé luachanna roghnacha `deviceId` agus `orgId` ó shonraí an naisc
-(`open-sse/executors/claude-web.ts:72`).
+Tabhair ceanntásc iomlán `claude.ai` Cookie nó luach seisiúin lom. Déantar luachanna lom a normalú go `sessionKey`; coinnítear fianáin eile má chuirtear ar fáil iad. Glacann an seiceadóir leis an bhfianán trí `cookie` nó `apiKey` agus léann sé luachanna roghnacha `deviceId` agus `orgId` ó na sonraí naisc (`open-sse/executors/claude-web.ts:72`).
 
-Mura bhfuil `orgId` ann, glaonn an seiceadóir ar `GET https://claude.ai/api/organizations` agus úsáideann sé an chéad eagraíocht a chuireann seisiún fíordheimhnithe Claude Web ar ais
-(`open-sse/executors/claude-web.ts:141`). Teipeann sé go dúnta nuair nach gcuirtear aon eagraíocht bhailí ar ais, tuairiscíonn sé údarú seisiúin diúltaithe mar 401, agus déanann sé idirdhealú idir dúshlán Cloudflare agus teip fíordheimhnithe.
+Má bhíonn `orgId` as láthair, glaonn an seiceadóir `GET https://claude.ai/api/organizations` agus úsáideann sé an chéad eagraíocht a sheol an seisiún Gréasáin Claude fíordheimhnithe (`open-sse/executors/claude-web.ts:141`) ar ais. Teipeann sé dúnta nuair nach gcuirtear eagraíocht bhailí ar ais, tuairiscíonn sé gur diúltaíodh údarú seisiúin mar 401, agus déantar idirdhealú idir dúshlán Cloudflare agus teip fíordheimhnithe.
 
 ### Oibríochtaí comhrá
 
-Tá an réad ardleibhéil roghnach `claude_web` docht. Diúltaítear do réimsí anaithnide. Sainmhínítear na réimsí a nglacann sé leo in `open-sse/executors/claude-web/session.ts:50`:
+Tá an réad roghnach `claude_web` barrleibhéil dian. Diúltaítear do réimsí anaithnide. Sainmhínítear a réimsí glactha i `open-sse/executors/claude-web/session.ts:50`:
 
-| Réimse                | Brí                                                                            |
-| --------------------- | ------------------------------------------------------------------------------ |
-| `operation`           | `completion` de réir réamhshocraithe; úsáid `retry` le haghaidh seal atrialach |
-| `conversation_id`     | UUID sainráite do chomhrá atá ann cheana                                       |
-| `parent_message_uuid` | UUID sainráite do theachtaireacht chúntóra na máthar                           |
-| `timezone`            | Ainm crios ama bailí IANA                                                      |
-| `locale`              | Logchaighdeán atá bailí ó thaobh struchtúir de                                 |
-| `tool_states`         | Eagar roghnach de staideanna uirlisí cuntais, teoranta do 128 iontráil         |
+| Réimse                | Brí                                                                                      |
+| --------------------- | ---------------------------------------------------------------------------------------- |
+| `operation`           | `completion` de réir réamhshocraithe; bain úsáid as `retry` chun triail eile a bhaint as |
+| `conversation_id`     | UUID sainráite do chomhrá atá ann cheana féin                                            |
+| `parent_message_uuid` | UUID sainráite don teachtaireacht cúntóir tuismitheora                                   |
+| `timezone`            | Ainm crios ama bailí IANA                                                                |
+| `locale`              | Logán atá bailí ó thaobh struchtúir de                                                   |
+| `tool_states`         | Uirlis roghnach chuntais-stáit eagar, teoranta do 128 iontráil                           |
 
-Úsáideann iarratais ullmhaithe ceann amháin de dhá chríochphointe réamhtheachtacha
-(`open-sse/executors/claude-web.ts:203`):
+Úsáideann iarratais ullmhaithe ceann amháin de dhá chríochphointe in aghaidh an tsrutha (`open-sse/executors/claude-web.ts:203`):
 
-- Seoltar seal nua nó seal leantach chuig
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion`.
-- Seoltar atriail chuig
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion`.
+- Postálacha cas nua nó iardain chuig `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion`.
+- Bain triail eile as postálacha chuig `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion`.
 
-Cuimsíonn seal nua `create_conversation_params`. Cuimsíonn seal leantach atá i dtaisce nó nasctha go sainráite `parent_message_uuid` agus fágtar `create_conversation_params` ar lár. Éilíonn atriail staid an chomhrá agus staid na teachtaireachta máthar araon agus ní sheolann sí leid
-(`open-sse/executors/claude-web/session.ts:254`). Osclaíonn comhráite nua an comhéadain úsáideora fhíordheimhnithe ag `/new`; osclaíonn seala leantacha atá i dtaisce nó nasctha go sainráite leathanach cruinn an chomhrá
-(`open-sse/executors/claude-web/session.ts:324`).
+Áiríonn cas nua `create_conversation_params`. Áirítear `parent_message_uuid` le beart leantach atá i dtaisce nó atá nasctha go sainráite agus fágtar ar lár `create_conversation_params`. Teastaíonn staid an chomhrá agus na teachtaireachta tuismitheora de réir a chéile agus ní sheolann sé leid (`open-sse/executors/claude-web/session.ts:254`). Osclaíonn comhráite nua an UI fíordheimhnithe ag `/new`; osclaíonn bearta leantacha atá i dtaisce nó nasctha go sainráite an leathanach comhrá cruinn (`open-sse/executors/claude-web/session.ts:324`).
 
-Is taisce cuimhneacháin í staid an chomhrá atá eochraithe de réir scóip chuntais SHA-256 agus tras-scríbhinn chanónach an ghlaoiteora. Téann iontrálacha in éag tar éis 30 nóiméad agus tá teorainn 5,000 iontráil leis an taisce
-(`open-sse/executors/claude-web/session.ts:12`). Ní dhéantar an staid a thiomnú ach amháin tar éis don pharsálaí docht srutha `message_stop` a bhreathnú; caitheann atosuithe próisis i leataobh í. Má theipeann ar chuardach sa taisce, sraithítear iarratas ilteachtaireachta in aon leid athshlánaithe amháin seachas teachtaireachtaí níos luaithe a ligean ar lár go ciúin.
+Is taisce cuimhneacháin é staid an chomhrá a eochraítear le scóip chuntais SHA-256 agus an tras-scríbhinn chanónach an ghlaoiteora. Téann iontrálacha in éag tar éis 30 nóiméad agus cuirtear teorainn le 5,000 iontráil (`open-sse/executors/claude-web/session.ts:12`) ar an taisce. Stáit tiomanta ach amháin tar éis an parsálaí sruth docht a bhreathnú `message_stop`; atosaíonn an próiseas é a scriosadh. Nuair a chailleann tú taisce, cuirtear iarratas il-theachtaireachtaí sa tsraith in aon leid athshlánaithe amháin in ionad teachtaireachtaí níos luaithe a scaoileadh go ciúin.
 
-Úsáideann an logchaighdeán agus an crios ama an t-ord tosaíochta seo: luach `claude_web` an iarratais, luach an naisc, luach ag am rite, ansin `en-US` don logchaighdeán nó `UTC` don chrios ama
-(`open-sse/executors/claude-web/session.ts:218`).
+Úsáideann locale agus crios ama an tosaíocht seo: iarr luach `claude_web`, luach nasctha, luach ama rite, ansin `en-US` le haghaidh locale nó `UTC` le haghaidh crios ama (`open-sse/executors/claude-web/session.ts:218`).
 
-### Uirlisí agus pálóidí iarratais
+### Uirlisí agus ualaí pá a iarraidh
 
-Ní athraíonn iarratais dhíreacha ach uirlisí feidhme OpenAI atá bailí ó thaobh struchtúir de agus a sholáthraíonn an glaoiteoir. Níl aon liosta réamhshocraithe statach uirlisí déanta suas ann
-(`open-sse/executors/claude-web/payload.ts:102`).
+Ní athraíonn iarratais dhíreacha ach uirlisí feidhm OpenAI atá bailí ó thaobh struchtúir de agus a sholáthraíonn an glaoiteoir. Níl aon liosta uirlisí réamhshocraithe statach déanta (`open-sse/executors/claude-web/payload.ts:102`).
 
-Ina ionad sin, gabhann iarratais bhrabhsálaí iarratas an chomhéadain úsáideora fhíordheimhnithe agus coinníonn siad a uirlisí cuntais, staideanna uirlisí agus stíleanna pearsantaithe. Sáraíonn réimsí ullmhaithe an chomhrá, na samhla, na réasúnaíochta, na leide agus UUID na teachtaireachta an t-iarratas gafa fós
-(`open-sse/executors/claude-web/browserTransport.ts:175`). Déantar teimpléid bhrabhsálaí a scópáil de réir hais den chuntas, den eagraíocht, den fhianán, den logchaighdeán agus den chrios ama, agus téann siad in éag tar éis 30 nóiméad
-(`open-sse/executors/claude-web/browserTransport.ts:11`,
-`open-sse/executors/claude-web/browserTransport.ts:158`). Nuair nach mbíonn aon uirlisí ón nglaoiteoir ag iarratas díreach, is féidir leis an teimpléad scóipeáilte sin a athúsáid; tugtar tús áite d'uirlisí sainráite an ghlaoiteora
-(`open-sse/executors/claude-web/browserTransport.ts:214`).
+Ina ionad sin, gabhann iarratais bhrabhsálaí an t-iarratas fíordheimhnithe UI agus coimeádann a uirlisí cuntais, stáit uirlisí, agus stíleanna pearsantaithe. Sáraíonn réimsí ullmhaithe comhrá, múnla, réasúnaíochta, pras agus teachtaireachta an t-iarratas a gabhadh `open-sse/executors/claude-web/browserTransport.ts:175` UUID. Déantar teimpléid bhrabhsálaí a scóip le hash cuntais, eagraíochta, fianán, locale, agus crios ama agus téann siad in éag tar éis 30 nóiméad (`open-sse/executors/claude-web/browserTransport.ts:11`, `open-sse/executors/claude-web/browserTransport.ts:158`). Nuair nach bhfuil aon uirlisí glaoiteora ag iarratas díreach, is féidir leis an teimpléad scóipe sin a athúsáid; Tá tosaíocht ag uirlisí glaoiteora sainráite (`open-sse/executors/claude-web/browserTransport.ts:214`).
 
 ### Roghnú iompair
 
-Is é `sendClaudeWebDirect()` an chonair réamhshocraithe, a ghlaonn ar `tlsFetchClaude()` leis an bpróifíl chumraithe Chrome 146 agus leis an bhfianán a soláthraíodh (`open-sse/services/claudeTlsClient.ts:23`). Ní sheolann sé réiteoir agus ní dhéanann sé fianán ionaid.
+Is é `sendClaudeWebDirect()` an cosán réamhshocraithe , a ghlaonn `tlsFetchClaude()` leis an bpróifíl cumraithe Chrome 146 agus an fianán arna sholáthar (`open-sse/services/claudeTlsClient.ts:23`). Ní sheolann sé réiteoir ná ní mhonaraíonn sé fianán athsholáthair.
 
-Socraigh `WEB_COOKIE_USE_BROWSER` mar `1`, `true`, nó `on` chun an cuibheoir brabhsálaí atá scópáilte don chuntas a dhéanamh mar an príomhiompar. Socraigh `OMNIROUTE_BROWSER_POOL` mar cheann de na luachanna céanna chun ligean do dhúshlán aitheanta Cloudflare 403 aistriú ón iompar díreach chuig an gcuibheoir brabhsálaí (`open-sse/executors/claude-web.ts:195`). Ní spreagann teipeanna HTTP eile an t-aistriú sin.
+Socraigh `WEB_COOKIE_USE_BROWSER` go `1`, `true`, nó `on` chun an t-oiriúnóir brabhsálaí scóip chuntais a dhéanamh mar phríomhiompar. Socraigh `OMNIROUTE_BROWSER_POOL` ar cheann de na luachanna céanna le ligean do dhúshlán aitheanta Cloudflare 403 titim siar ó iompar díreach chuig cuibheoir an bhrabhsálaí (`open-sse/executors/claude-web.ts:195`). Ní spreagann teipeanna HTTP eile an t-aischur sin.
 
-Coinníonn an cuibheoir brabhsálaí fianáin laistigh den chomhthéacs comhthiomsaithe Playwright céanna, úsáideann sé an eochair haiseáilte scópáilte a bhfuil cur síos uirthi thuas, agus seolann sé an comhlánú ón gcomhthéacs sin (`open-sse/executors/claude-web/browserTransport.ts:444`). Ní easpórtálann sé riamh fianán a réitigh an brabhsálaí chuig an gcliant díreach TLS. Éilíonn atrialacha brabhsálaí teimpléad UI nach bhfuil imithe in éag agus atá ceangailte leis an gcomhthéacs Playwright iarbhír céanna (`open-sse/executors/claude-web/browserTransport.ts:467`). Déantar freagraí brabhsálaí a léamh go hin incriminteach ar an leathanach fíordheimhnithe, urramaítear cealú iarratais, agus cealaítear an corp réamhtheachtach a luaithe a sháraíonn sé 16 MiB (`open-sse/executors/claude-web/browserTransport.ts:259`).
+Coinníonn cuibheoir an bhrabhsálaí fianáin laistigh den chomhthéacs Playwright comhthiomsaithe céanna, úsáideann an eochair hashed scoped a thuairiscítear thuas, agus seolann sé an críochnú ón gcomhthéacs sin (`open-sse/executors/claude-web/browserTransport.ts:444`). Ní easpórtálann sé fianán le réiteach brabhsálaí isteach sa chliant TLS díreach. Teastaíonn teimpléad UI nach bhfuil imithe in éag chun atriail brabhsálaithe agus é ceangailte leis an gcomhthéacs céanna Playwright iarbhír (`open-sse/executors/claude-web/browserTransport.ts:467`). Ritheann léamha freagra an bhrabhsálaí go hincriminteach sa leathanach fíordheimhnithe, onóir cealú iarratais, agus cealaigh an corp in aghaidh an tsrutha chomh luath agus a sháraíonn sé 16 MiB (`open-sse/executors/claude-web/browserTransport.ts:259`).
 
-Tugann an seiceadóir teilgean iniúchta folaithe ar ais chuig logálaí comhroinnte na n-iarratas: fágtar eagraíocht, UUIDanna comhráite agus teachtaireachtaí, téacs leide, sainmhínithe uirlisí, fianáin, agus aitheantóirí gléis as an áireamh (`open-sse/executors/claude-web.ts:237`,
-`open-sse/executors/claude-web.ts:252`). Tugann eisceachtaí iompair earráid ghinearálta cheangail ar ais freisin in ionad na teachtaireachta a caitheadh.
+Tugann an seiceadóir teilgean iniúchta athcheartaithe ar ais chuig an logálaí iarratais roinnte: tá eagraíocht, comhrá agus teachtaireacht UUIDs, téacs pras, sainmhínithe uirlisí, fianáin, agus aitheantóirí gléis eisiata (`open-sse/executors/claude-web.ts:237`, `open-sse/executors/claude-web.ts:252`). Tugann eisceachtaí iompair earráid chineálach nasctha seachas an teachtaireacht a chaitear ar ais freisin.
 
-### Iompar SSE
+### iompar SSE
 
-Láimhseálann `createClaudeWebResponse()` frámaíocht LF nó CRLF agus réimsí il-líne `data:`. Mapálann sé deilteanna téacs chuig `content`, deilteanna smaointeoireachta chuig `reasoning_content`, agus teagmhais mheiteashonraí aitheanta chuig an eisínteacht freagartha `claude_web`. Teilgtear gach teagmhas meiteashonraí trína liosta ceadaithe réimsí féin (`open-sse/executors/claude-web/stream.ts:37`). Tugtar meiteashonraí an chomhrá, na máthairtheachtaireachta, theachtaireacht an chúntóra, agus na hoibríochta ar ais freisin i gceanntásca `X-OmniRoute-Claude-Web-*` (`open-sse/executors/claude-web/stream.ts:364`).
+Láimhseálann `createClaudeWebResponse()` frámaíocht LF nó CRLF agus réimsí `data:` multiline. Mapálann sé deiltí téacs go `content`, deilte smaointeoireachta go `reasoning_content`, agus imeachtaí meiteashonraí aitheanta chuig an síneadh freagartha `claude_web`. Déantar gach teagmhas meiteashonraí a theilgean trína liosta ceadaithe réimse féin (`open-sse/executors/claude-web/stream.ts:37`). Cuirtear an comhrá, an teachtaireacht tuismitheora, an teachtaireacht chúntóra, agus na meiteashonraí oibríochta ar ais freisin i gceanntásca `X-OmniRoute-Claude-Web-*` (`open-sse/executors/claude-web/stream.ts:364`).
 
-Teipeann an parsálaí go dúnta i gcás JSON míchumtha, teagmhas réamhtheachtach `error`, cineálacha teagmhais anaithnide, ord neamhbhailí, neamhréireanna bloc inneachair, nó EOF roimh `message_stop`. Astaíonn aschur sruthaithe smután críochnaithe amháin agus `[DONE]` amháin; úsáideann aschur maolánaithe an parsálaí céanna. Déileálann an parsálaí le `message_stop` mar chríochfort láithreach, cealaíonn sé sonraí réamhtheachtacha ina dhiaidh, agus iomadaíonn sé cealú iartheachtach chuig an léitheoir réamhtheachtach (`open-sse/executors/claude-web/stream.ts:461`,
-`open-sse/executors/claude-web/stream.ts:563`). Tá teorainn 1 MiB ar línte SSE neamhchríochnaithe agus ar theagmhais charntha (`open-sse/executors/claude-web/stream.ts:17`,
-`open-sse/executors/claude-web/stream.ts:62`).
+Teipeann ar an parsálaí dúnta ar JSON míchumtha , imeachtaí in aghaidh an tsrutha `error`, cineálacha teagmhais anaithnid , ordú neamhbhailí , mímheaitseálacha bloc ábhair , nó EOF roimh `message_stop`. Astaíonn aschur sruthaithe smután bailchríoch amháin agus `[DONE]` amháin; úsáideann aschur maolánach an parsálaí céanna. Déileálann an parsálaí `message_stop` mar teirminéal láithreach, cuireann sé sonraí in aghaidh an tsrutha ar ceal, agus iomadaíonn sé cealú iartheachtacha chuig an léitheoir in aghaidh an tsrutha (`open-sse/executors/claude-web/stream.ts:461`, `open-sse/executors/claude-web/stream.ts:563`). Cuirtear teorainn de 1 MiB (`open-sse/executors/claude-web/stream.ts:17`, `open-sse/executors/claude-web/stream.ts:62`) ar línte SSE neamhtheoranta agus ar imeachtaí carntha.
 
 ### Comhaid
 
-| Comhad                                                   | Cuspóir                                    |
-| -------------------------------------------------------- | ------------------------------------------ |
-| `open-sse/config/providers/registry/claude/web/index.ts` | Clárlann statach samhlacha soláthraí       |
-| `open-sse/executors/claude-web.ts`                       | Ceolfhoireannú an tseiceadóra              |
-| `open-sse/executors/claude-web/payload.ts`               | Claochlú pálasta agus uirlisí              |
-| `open-sse/executors/claude-web/session.ts`               | Staid sealanna agus taisce tras-scríbhinne |
-| `open-sse/executors/claude-web/transport.ts`             | Cuibheoir iompair dhírigh                  |
-| `open-sse/executors/claude-web/browserTransport.ts`      | Cuibheoir brabhsálaí scópáilte don chuntas |
-| `open-sse/executors/claude-web/stream.ts`                | Dianaistriúchán SSE                        |
-| `open-sse/services/claudeTlsClient.ts`                   | Iompar dúchasach TLS                       |
-| `open-sse/services/browserPool.ts`                       | Comhthéacsanna comhthiomsaithe Playwright  |
+| Comhad                                                   | Cuspóir                                   |
+| -------------------------------------------------------- | ----------------------------------------- |
+| `open-sse/config/providers/registry/claude/web/index.ts` | Clárlann samhail soláthraí statach        |
+| `open-sse/executors/claude-web.ts`                       | Ceolfhoireann sheiceadóir                 |
+| `open-sse/executors/claude-web/payload.ts`               | Ualach pá agus claochlú uirlisí           |
+| `open-sse/executors/claude-web/session.ts`               | Cas staid agus tras-taisce                |
+| `open-sse/executors/claude-web/transport.ts`             | Adaptóir iompair dhíreach                 |
+| `open-sse/executors/claude-web/browserTransport.ts`      | Adapter brabhsálaí scóip cuntais          |
+| `open-sse/executors/claude-web/stream.ts`                | Aistriúchán daingean SSE                  |
+| `open-sse/services/claudeTlsClient.ts`                   | Iompar TLS dúchais                        |
+| `open-sse/services/browserPool.ts`                       | Comhthéacsanna Playwright comhthiomsaithe |
 
 ### Tástáil
 
-Rith sraith chinntitheach Claude Web gan fíordhintiúir:
+Rith an sraith Gréasáin cinntitheach Claude gan fíordhintiúir:
 
 ```powershell
 node --import tsx/esm --test tests/unit/claude-web-auto-refresh.test.ts tests/unit/claude-web-browser-transport.test.ts tests/unit/claude-web-executor-split.test.ts tests/unit/claude-web-live-alignment.test.ts tests/unit/claude-web-payload-runtime.test.ts tests/unit/claude-web-session.test.ts tests/unit/claude-web-sonnet5-registry-6209.test.ts tests/unit/claude-web-stream.test.ts tests/unit/claude-web-transport.test.ts tests/unit/claude-web.test.ts tests/unit/issue-6662-repro.test.ts
 ```
 
-Déantar na cásanna atá spleách ar Playwright in `tests/unit/claude-web-auto-refresh.test.ts` a scipeáil go sainráite. Ní shainíonn an stór seo script bheo tástála Claude Web le dintiúir faoi láthair, mar sin ní cruthúnas rite iad na cásanna sin a scipeáladh.
+Déantar na cásanna atá ag brath ar Dhrámadóir in `tests/unit/claude-web-auto-refresh.test.ts` a scipeáil go sainráite. Ní shainíonn an stór seo script beo-thástála Gréasáin Claude creidiúnaithe faoi láthair, mar sin ní cruthúnas am rite iad na cásanna a ndearnadh faillí orthu.
 
 ### Socrú
 
-1. Tosaigh OmniRoute le `npm run dev` nó le suiteáil tiomsaithe.
-2. Oscail Deais → Soláthraithe → Cuir Soláthraí Leis.
-3. Roghnaigh catagóir Web Cookie agus Claude Web.
-4. Greamaigh an ceanntásc iomlán Cookie a cóipeáladh ó iarratas fíordheimhnithe `claude.ai`.
+1. Tosaigh OmniRoute le `npm run dev` nó suiteáil tógtha.
+2. Oscail Painéal na nIonstraimí → Soláthraí → Cuir Soláthraí leis.
+3. Roghnaigh an chatagóir Fianán Gréasáin agus Claude Web.
+4. Greamaigh an ceanntásc iomlán Fianán cóipeáilte ó iarratas fíordheimhnithe `claude.ai`.

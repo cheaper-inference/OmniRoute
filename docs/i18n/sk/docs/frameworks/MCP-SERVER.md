@@ -4,9 +4,9 @@
 
 ---
 
-> Server protokolu Model Context Protocol so 110 nástrojmi pre smerovanie, cache, kompresiu, pamäť, zručnosti, proxy, pool, Radar a operácie zdrojov kontextu.
+> Modelový server kontextového protokolu so 129 nástrojmi pre operácie smerovania, vyrovnávacej pamäte, kompresie, pamäte, zručností, proxy, fondu, radaru a zdrojov kontextu.
 >
-> Zdroj pravdy: `open-sse/mcp-server/server.ts` vypočítava **110 unikátnych nástrojov** pomocou `countUniqueMcpTools()`: 45 kanonických definícií (vrátane šiestich nástrojov životného cyklu CCR, trojice agent-skills, `omniroute_radar_catalog` a `omniroute_x_search`), plus pamäť (3), zručnosti (4), GitHub zručnosti (3), pool (6), gamifikácia (8), pluginy (8), Notion (6), Obsidian (22), lokálny korpus (3) a dva nástroje na kompresiu len pre RTK.
+> Zdroj pravdy: `open-sse/mcp-server/server.ts` computes** 110 jedinečných nástrojov** so `countUniqueMcpTools()`: 45 kanonických definícií (vrátane šiestich nástrojov životného cyklu CCR, tria schopností agenta, `omniroute_radar_catalog` a `omniroute_x_search`), plus pamäť (3), zručnosti (4), zručnosti GitHub (3), fond (6), gamifikácia (8), doplnky (8), Notion (6), Obsidian (22), nástroje lokálnej kompresie RTK-only (3),
 
 ## Inštalácia
 
@@ -47,13 +47,15 @@ Server MCP odhaľuje tri transporty, všetky podporované tou istou továrňou `
 | `sse`             | `POST/GET /api/mcp/sse` cez `httpTransport` | klientov Browser/agent, ktorí potrebujú stream udalostí         |
 | `streamable-http` | `POST/GET/DELETE /api/mcp/stream`           | Klienti HTTP s viacerými reláciami (hlavička `mcp-session-id` ) |
 
-Aktívny transport HTTP (`sse` alebo `streamable-http`) je vybraný nastavením `mcpTransport`. Prepínanie prenosov zatvorí existujúce relácie na druhom prenose.
+Aktívny transport HTTP (`sse` alebo `streamable-http`) je vybraný nastavením `mcpTransport`. Prepínanie prenosov ukončí existujúce relácie na druhom prenose.
 
 ### Vzdialený prístup (vynechanie rozsahu správy)
 
-`/api/mcp/*` je vo vrstve LOCAL_ONLY (`src/server/authz/routeGuard.ts`). Route guard rozpozná spätnú slučku a dôveryhodných súkromných LAN partnerov. Ostatní klienti môžu dosiahnuť prenosy, keď je aktivovaný nakonfigurovaný `/api/mcp/` bypass a predstavujú `Authorization: Bearer <api-key>` s `mcp:connect`, `manage` alebo `admin`. Overená relácia dashboardu môže tiež uspokojiť toto obídenie.
+[Aktívum Rosebud a herné nástroje](../providers/ROSEBUD.md) vyžadujú poverenie pre správu a miestneho alebo LAN volajúceho. Platia aj obmedzenia pripojenia kľúča API.
 
-Pre vzdialeného klienta iba MCP udeľte `mcp:connect` plus rozsahy nástrojov, ktoré potrebuje; napríklad `mcp:connect` a `read:health` umožňujú pripojenie a volanie `omniroute_get_health`. Samotný rozsah pripojenia neoprávňuje operácie nástroja. Kontroly rozsahu nástroja sú povinné pre klávesy HTTP/SSE bez `manage` alebo `admin`, bez ohľadu na `OMNIROUTE_MCP_ENFORCE_SCOPES`.
+`/api/mcp/*` je vo vrstve LOCAL_ONLY (`src/server/authz/routeGuard.ts`). Route guard rozpoznáva spätnú slučku a dôveryhodných súkromných LAN partnerov. Ostatní klienti môžu dosiahnuť prenosy, keď je povolený nakonfigurovaný `/api/mcp/` bypass a predstavujú `Authorization: Bearer <api-key>` s `mcp:connect`, `manage` alebo `admin`. Overená relácia dashboardu môže tiež uspokojiť toto obídenie.
+
+Pre vzdialeného klienta iba MCP udeľte `mcp:connect` plus rozsahy nástrojov, ktoré potrebuje; napríklad `mcp:connect` a `read:health` umožňujú pripojenie a volanie `omniroute_get_health`. Samotný rozsah pripojenia neoprávňuje operácie nástroja. Kontroly rozsahu nástroja sú povinné pre kľúče HTTP/SSE bez `manage` alebo `admin`, bez ohľadu na `OMNIROUTE_MCP_ENFORCE_SCOPES`.
 
 ```bash
 # Create an OmniRoute key with mcp:connect and the required tool scopes.
@@ -430,30 +432,30 @@ Registry nástrojov, výziev a zdrojov MCP môžu komprimovať popisy v čase re
 
 ---
 
-## Redukcia Kardinality Nástrojov (F4.3)
+## Zníženie mohutnosti nástroja (F4.3)
 
-Kompresia popisu zmenšuje metadáta každého nástroja; **redukcia kardinality nástrojov** ide o krok ďalej tým, že znižuje _počet_ oznamovaných nástrojov. Inzerovanie menšieho počtu nástrojov v manifeste `tools/list` znižuje náklady na tokeny na požiadavku, ktoré model klienta platí za katalóg nástrojov (kompresia "vrstvy 5"). Implementácia je čistý, bezstavový filter v `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), zapojený do registračnej slučky v `createMcpServer()` (`open-sse/mcp-server/server.ts`).
+Kompresia popisu zmenší metadáta každého nástroja;** zníženie kardinality nástroja** ide ešte o krok ďalej tým, že znižuje _koľko_ nástrojov je vôbec oznámených. Inzerovanie menšieho počtu nástrojov v manifeste `tools/list` znižuje náklady na token za žiadosť, ktoré klient platí za katalóg nástrojov (kompresia „vrstvy 5“). Implementácia je čistý, bezstavový filter v `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), zapojený do registračnej slučky v `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Voliteľné, predvolene vypnuté.** Filter sa spustí len vtedy, ak je nastavená aspoň jedna z dvoch premenných prostredia; ak nie je nastavená žiadna, všetkých 110 nástrojov sa oznámi nezmenených.
+**Prihlásiť sa, predvolene vypnuté.** Filter sa spustí iba vtedy, keď je nastavená aspoň jedna z dvoch premenných prostredia; bez žiadnej sady je všetkých 129 nástrojov oznámených bez zmeny.
 
-| Premenná         | Režim                                                                                          |
-| :--------------- | :--------------------------------------------------------------------------------------------- |
-| `MCP_TOOL_DENY`  | Blacklist — názvy nástrojov oddelené čiarkami, ktoré sú vždy vynechané z `tools/list`          |
-| `MCP_TOOL_ALLOW` | Allow-list — názvy nástrojov oddelené čiarkami; prežijú len tieto, všetko ostatné je vynechané |
+| Variabilné       | Režim                                                                                              |
+| :--------------- | :------------------------------------------------------------------------------------------------- |
+| `MCP_TOOL_DENY`  | Čierna listina názvov nástrojov — oddelených čiarkami, ktoré sa vždy vypustia zo `tools/list`      |
+| `MCP_TOOL_ALLOW` | Zoznam povolených — názvy nástrojov oddelených čiarkami; len tieto prežijú, všetko ostatné zanikne |
 
-`deny` má prednosť pred `allow`. Názvy sú oddelené čiarkami, orezané a prázdne záznamy sú ignorované. Príklady:
+`deny` má prednosť pred `allow`. Názvy sú oddelené čiarkami, orezané a prázdne položky sa ignorujú. Príklady:
 
 ```bash
-# Vynechajte dva nástroje z katalógu
+# Drop two tools from the catalog
 MCP_TOOL_DENY="omniroute_get_health,omniroute_list_combos" omniroute --mcp
 
-# Oznamujte iba nástroje pre smerovanie + kvóty (režim allow-list)
+# Announce only the routing + quota tools (allow-list mode)
 MCP_TOOL_ALLOW="omniroute_route_request,omniroute_check_quota" omniroute --mcp
 ```
 
-**Ako sa odstraňujú filtrované nástroje:** registrácia vždy prebehne úspešne; nástroj, ktorý profil odmietne, je potom `.disable()`nutý na rukoväti MCP SDK, takže sa nikdy neobjaví v `tools/list`, ale zapojenie zostáva nedotknuté (čisté povolenie/zakázanie, žiadna opätovná registrácia). Parser profilu je `readMcpToolProfileFromEnv(process.env)`, ktorý vráti `null` (žiadne filtrovanie), keď sú obe premenné prázdne.
+**Ako sa filtrované nástroje odstraňujú:** registrácia je vždy úspešná; nástroj, ktorý profil zamietne, je potom `.disable()` d na rukoväti MCP SDK, takže sa nikdy neobjaví v `tools/list`, ale zapojenie zostane nedotknuté (čisté enable/disable, žiadna opätovná registrácia). Analyzátor profilu je `readMcpToolProfileFromEnv(process.env)`, ktorý vracia `null` (bez filtrovania), keď sú obe premenné prázdne.
 
-Bohatší tvar `ToolProfile` za `reduceToolManifest` tiež podporuje filtrovanie priesečníkov rozsahov (`allowScopes`, s wildcard zhodou v štýle `read:*`) a deterministický limit `maxTools`, ale tieto dva ovládače potrebujú kompletný manifest v čase registrácie a **nie sú** dnes vystavené prostredníctvom premenných prostredia (háčik na úrovni `tools/list` je sledovaný ako ďalší krok). `estimateManifestTokens()` je k dispozícii na porovnanie nákladov na tokeny manifestu pred a po redukcii.
+Bohatší tvar `ToolProfile` za `reduceToolManifest` tiež podporuje filtrovanie priesečníkov rozsahu (`allowScopes`, so zhodou zástupných znakov `read:*` -style ) a deterministický uzáver `maxTools`, ale tieto dva gombíky potrebujú úplný manifest v čase registrácie a sú** nie** vystavené prostredníctvom premenných prostredia dnes ( `tools/list` -level hook je sledované pokračovanie). `estimateManifestTokens()` je k dispozícii na porovnanie nákladov na token pred a po znížení.
 
 ---
 

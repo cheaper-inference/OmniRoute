@@ -249,13 +249,11 @@ File: `open-sse/services/routing/otel.ts`
 
 ## 5. Spiegabilità
 
-- `GET /v1/explain/routing` restituisce i `RoutingEvent` recenti (le decisioni
-  effettive, dalla più recente) e l'istantanea della qualità per provider/modello.
-- L'autenticazione replica quella di `/v1/combos` (chiave API Bearer o sessione della dashboard; accesso anonimo nelle
-  installazioni locali a utente singolo con `REQUIRE_API_KEY=false`).
-- Le tracce a livello di combo per ogni invocazione rimangono disponibili tramite il file
-  `decisionTrace.ts` esistente (header `X-OmniRoute-Combo-Trace`).
-- Sicurezza: gli eventi contengono soltanto metadati di routing, mai prompt/corpi/credenziali.
+- `GET /v1/explain/routing` restituisce le `RoutingEvent` recenti (le decisioni reali, prima le più recenti) e l'istantanea della qualità per-provider/model.
+- L'autenticazione esegue il mirroring `/v1/combos` (chiave portante API o sessione del dashboard; anonimo su distribuzioni locali per utente singolo con `REQUIRE_API_KEY=false`).
+- Un evento appartiene alla chiave API della sua richiesta. Una chiave ordinaria legge solo i propri eventi. Una chiave `manage` -scope e una sessione del dashboard senza chiave leggono tutti gli eventi. Una chiave sconosciuta o revocata ottiene 401. Con `REQUIRE_API_KEY=false`, una lettura anonima ottiene tutti gli eventi, quindi questo ambito protegge gli eventi solo quando sono richieste le chiavi API.
+- Le tracce per invocazione a livello combinato rimangono disponibili tramite `decisionTrace.ts` esistente (intestazione `X-OmniRoute-Combo-Trace`).
+- Sicurezza: gli eventi trasportano solo metadati di routing, mai prompts/bodies/credentials.
 
 ## 6. Integrazione del piano di valutazione (predisposizione per Future AGI)
 

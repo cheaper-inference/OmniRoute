@@ -207,40 +207,41 @@ Semua ini memerlukan pengesahan pengurusan (loopback/JWT, melalui `requireManage
 
 ## CLI
 
-CLI OmniRoute menyediakan perintah kos, penggunaan dan harga (didaftarkan dalam
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)).
+OmniRouteCLI mendedahkan kos, penggunaan dan arahan harga (berdaftar dalam [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
 
 ### `omniroute cost`
 
-Laporan kos yang diagregatkan daripada `/api/usage/analytics`.
+Laporan kos diagregatkan daripada `/api/usage/analytics`.
 
 ```bash
-omniroute cost                          # 30 hari terakhir, dikumpulkan mengikut penyedia
-omniroute cost --period 7d              # 7 hari terakhir
-omniroute cost --group-by model         # kumpulkan mengikut provider | model | combo | api-key | day
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-Lajur: kumpulan, permintaan, token masuk/keluar, kos (USD) dan % daripada jumlah. Baris jumlah keseluruhan
-dicetak pada penghujung (disembunyikan dengan `--quiet` atau `--output json`).
+Lajur: kumpulan, permintaan, token in/out, kos (USD), dan % daripada jumlah. Jumlah baris besar dicetak pada penghujung (ditindas dengan `--quiet` atau `--output json`).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # ringkasan kos bagi setiap penyedia
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Belanjawan
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+Jalankan `omniroute usage agy` pada mesin tempat anda log masuk ke Antigravity CLI. Ia memajukan [laporan kuota asli](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) daripada `agy usage`. Kedua-dua `--json` dan `--output json` mengembalikan respons JSON asli. Laporan itu adalah milik akaun yang dilog masuk ke CLI tempatan itu. Untuk baki kredit yang dibeli, buka [panel `/credits`](https://antigravity.google/docs/cli/commands/credits/) asli . Penggunaan kredit adalah ikut serta. Dayakan [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) dalam tetapan Antigravity CLI untuk akaun peribadi yang layak untuk membelanjakan kredit selepas kuota rancangan anda kehabisan.
 
 ### `omniroute pricing`
 
@@ -253,8 +254,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show` membaca `GET /api/pricing/defaults`. Sebaliknya, untuk mengedit harga model secara individu,
-> gunakan halaman papan pemuka **Pricing** atau `PATCH /api/pricing`.
+> `pricing defaults show` baca `GET /api/pricing/defaults`. Sebaliknya, untuk mengedit harga model individu, gunakan** penentuan harga** halaman papan pemuka atau `PATCH /api/pricing`.
 
 ---
 

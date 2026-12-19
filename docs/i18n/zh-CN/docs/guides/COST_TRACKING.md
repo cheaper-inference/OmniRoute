@@ -186,40 +186,41 @@ OmniRoute 通过将 token 数量乘以模型的定价费率，为每次补全计
 
 ## CLI
 
-OmniRoute 的 CLI 提供成本、用量和定价命令（注册于
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)）。
+OmniRoute的CLI公开成本、使用情况和定价命令（在[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)中注册）。
 
 ### `omniroute cost`
 
-从 `/api/usage/analytics` 聚合生成的成本报告。
+从`/api/usage/analytics`汇总的成本报告。
 
 ```bash
-omniroute cost                          # 最近 30 天，按提供者分组
-omniroute cost --period 7d              # 最近 7 天
-omniroute cost --group-by model         # 按 provider | model | combo | api-key | day 分组
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-列包括：分组、请求数、输入/输出 token 数、成本（USD）以及占总成本的百分比。末尾会打印总计行
-（使用 `--quiet` 或 `--output json` 时不显示）。
+列：组、请求、令牌in/out、成本 (USD) 和总计百分比。最后打印总计行（用`--quiet`或`--output json`抑制）。
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # 各提供者的成本汇总
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# 预算
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+在登录Antigravity CLI的计算机上运行`omniroute usage agy` 。它转发来自`agy usage`的[本机配额报告](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22)。 `--json`和`--output json`都返回本机JSON响应。该报告属于登录到该本地CLI帐户。对于购买的信用余额，请打开本机[`/credits`面板](https://antigravity.google/docs/cli/commands/credits/)。信用使用是可选择的。在Antigravity CLI设置中启用[`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) ，以便符合条件的个人帐户可以在计划配额用完后使用积分。
 
 ### `omniroute pricing`
 
@@ -232,8 +233,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show` 会读取 `GET /api/pricing/defaults`。如需改为编辑单个模型的
-> 价格，请使用 **定价** 仪表板页面或 `PATCH /api/pricing`。
+> `pricing defaults show`读取`GET /api/pricing/defaults`。要编辑单个型号的价格，请使用**定价**仪表板页面或`PATCH /api/pricing`。
 
 ---
 

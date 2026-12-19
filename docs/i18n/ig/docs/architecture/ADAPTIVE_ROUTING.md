@@ -243,16 +243,13 @@ Faịlụ: `open-sse/services/routing/otel.ts`
   (ma ọ bụ `OTEL_EXPORTER_OTLP_ENDPOINT`); ma ọ bụghị ya, a naghị edebanye sink ahụ
   ma ọ dịghị code OTel ọ bụla ga-agba ọsọ.
 
-## 5. Ikike ịkọwa mkpebi
+## 5. Nkọwa
 
-- `GET /v1/explain/routing` na-eweghachi `RoutingEvent`s ndị mere n'oge na-adịbeghị
-  anya (mkpebi ndị ahụ n'ezie, nke kachasị ọhụrụ na mbụ) na snapshot quality nke
-  provider/model ọ bụla.
-- Auth yiri nke `/v1/combos` (Bearer API key ma ọ bụ session dashboard; a na-ekwe
-  ka anonymous na deployment local nke otu onye ọrụ nwere `REQUIRE_API_KEY=false`).
-- Traces nke invocation ọ bụla n'ogo combo ka dị site na `decisionTrace.ts` dị
-  ugbu a (header `X-OmniRoute-Combo-Trace`).
-- Nchekwa: events na-ebu naanị metadata routing, ọ bụghị prompts/bodies/credentials.
+- `GET /v1/explain/routing` weghachite `RoutingEvent` s nke na-adịbeghị anya (ezigbo mkpebi, nke mbụ kachasị ọhụrụ) yana foto nke àgwà per-provider/model.
+- Auth mirrors `/v1/combos` ( igodo onye na-ebu API ma ọ bụ nnọkọ dashboard; amaghị aha na mbugharị mpaghara otu onye nwere `REQUIRE_API_KEY=false`).
+- Ihe omume bụ nke igodo API nke arịrịọ ya. Igodo nkịtị na-agụ naanị ihe omume nke ya. Igodo `manage` -scope na nnọkọ dashboard na-enweghị igodo gụọ mmemme niile. Igodo amaghi ama ma ọ bụ nke ewepụrụ na-enweta 401. Site na `REQUIRE_API_KEY=false`, ọgụgụ na-amaghị aha na-enweta ihe omume niile, yabụ mpaghara a na-echebe ihe omume naanị mgbe achọrọ igodo API.
+- Nchọkọ oku-ọkwa-ọkwa n'otu n'otu ka dị site na `decisionTrace.ts` dị (nkụnye `X-OmniRoute-Combo-Trace`).
+- Nchekwa: mmemme na-ebu naanị metadata na-ebugharị, ọ dịghị mgbe prompts/bodies/credentials.
 
 ## 6. Njikọ evaluation-plane (Njikere maka Future AGI)
 

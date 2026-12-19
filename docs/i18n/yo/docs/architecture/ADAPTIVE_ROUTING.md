@@ -242,15 +242,13 @@ TTFT/ITL/interrupted ń wọ inú `RoutingEvent` (`ttftMs`, `itlMs`), a sì
   `OTEL_EXPORTER_OTLP_ENDPOINT`); bí kò bá rí bẹ́ẹ̀, a kò ní forúkọ sink náà
   sílẹ̀, kò sì sí kóòdù OTel kankan tí yóò ṣiṣẹ́.
 
-## 5. Agbára ìṣàlàyé
+## 5. Alaye
 
-- `GET /v1/explain/routing` ń dá àwọn `RoutingEvent` tuntun padà (àwọn ìpinnu
-  gidi, èyí tó ṣẹ̀ṣẹ̀ dé ṣáájú) àti àwòrán-dídúró didara fún provider/model kọ̀ọ̀kan.
-- Auth fara wé `/v1/combos` (kọ́kọ́rọ́ API Bearer tàbí session dashboard; aláìlórúkọ lórí
-  àwọn ìfìdí-lẹ̀ ẹlẹ́lò-kan ti agbègbè pẹ̀lú `REQUIRE_API_KEY=false`).
-- Àwọn trace ìpè kọ̀ọ̀kan ní ìpele combo ṣì wà nípasẹ̀
-  `decisionTrace.ts` tó ti wà tẹ́lẹ̀ (header `X-OmniRoute-Combo-Trace`).
-- Ààbò: àwọn event ń gbé metadata ìdarí nìkan, wọn kì í gbé prompts/bodies/credentials láéláé.
+- `GET /v1/explain/routing` da pada aipẹ `RoutingEvent` s (awọn ipinnu gidi, tuntun akọkọ) ati aworan didara per-provider/model.
+- Auth digi `/v1/combos` (Bọtini API ti nrù tabi igba dasibodu; ailorukọ lori awọn imuṣiṣẹ agbegbe olumulo nikan pẹlu `REQUIRE_API_KEY=false`).
+- Iṣẹlẹ kan jẹ ti bọtini API ti ibeere rẹ. Bọtini lasan kan ka awọn iṣẹlẹ tirẹ nikan. Bọtini `manage` -scope kan ati igba dasibodu kan laisi bọtini kan ka gbogbo awọn iṣẹlẹ. Bọtini aimọ tabi fifagilee gba 401. Pẹlu `REQUIRE_API_KEY=false`, kika ailorukọ gba gbogbo awọn iṣẹlẹ, nitorinaa iwọn yii ṣe aabo awọn iṣẹlẹ nikan nigbati awọn bọtini API nilo.
+- Awọn itọpa-ipele akojọpọ-ipe-pe wa wa nipasẹ `decisionTrace.ts` ti o wa (akọsori `X-OmniRoute-Combo-Trace`).
+- Aabo: awọn iṣẹlẹ gbe metadata ipa-ọna nikan, rara prompts/bodies/credentials.
 
 ## 6. Ìṣọ̀kan pẹ̀lú evaluation-plane (Ìmúrasílẹ̀ fún Future AGI)
 

@@ -407,62 +407,71 @@ node --import tsx/esm --test \
 
 ---
 
-## Razine intenziteta (v3.8.16+)
+## Razine intenziteta (v3.8.16 +)
 
-RTK podržava **3 razine intenziteta** koje predstavljaju kompromis između **agresivnosti kompresije** i **sigurnosti**. Razina se postavlja putem `config.intensity` u konfiguraciji enginea.
+RTK podržava** 3 razine intenziteta** koji trguju između** agresivnost kompresije** i** sigurnost** . Razina se postavlja preko `config.intensity` u konfiguraciji motora.
 
 ### 3 razine
 
-| Razina              | Prag skraćivanja     | Ušteda tokena | Rizik      | Najbolje za                       |
-| ------------------- | -------------------- | ------------- | ---------- | --------------------------------- |
-| `minimal`           | 24 retka po sekciji  | ~20-40%       | Vrlo nizak | Produkcija s kritičnim kontekstom |
-| `standard` (zadano) | 24 retka po sekciji  | ~50-70%       | Nizak      | Svakodnevne sesije programiranja  |
-| `aggressive`        | 16 redaka po sekciji | ~70-90%       | Srednji    | Duge sesije, maksimalna ušteda    |
+| Razina              | Proračun linije (`maxLinesPerResult` x) | Glava/rep sačuvana | Žetonska štednja | Rizik      | Najbolje za                       |
+| ------------------- | --------------------------------------- | ------------------ | ---------------- | ---------- | --------------------------------- |
+| `minimal`           | x1.5 (180 redaka na zadanih 120)        | 24 / 24            | ~20-40%          | Vrlo nisko | Produkcija s kritičkim kontekstom |
+| `standard` (zadano) | x1 (120 redaka)                         | 24 / 24            | ~50-70%          | Niska      | Dnevne sesije kodiranja           |
+| `aggressive`        | x0,5 (60 redaka)                        | 16 / 16            | ~70-90%          | srednje    | Duge sesije, maksimalne uštede    |
+
+Intenzitet samo skalira**line/char proračun** . To nije sigurnosni prekidač: svaki stupanj filtra radi na svakoj razini, tako da `minimal` i dalje ispušta linije koje odgovaraju `dropPatterns` filtra i dalje primjenjuje svoj `includePatterns`.
 
 ### Gdje se događa skraćivanje
 
-Prag skraćivanja utječe na `lineFilter.ts`:
+Proračun se izračunava u `open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`), skalira na `maxLinesPerResult` / `maxCharsPerResult` na mjestu poziva (`index.ts:369-374`) i provodi ga `smartTruncate()` (`engines/rtk/smartTruncate.ts`):
 
 ```ts
-// Iz open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-I **head** i **tail** svake sekcije ostaju sačuvani; sadržaj u sredini odbacuje se kada skraćivanje stupi na snagu.
+Oba** glava** i** rep** svakog odjeljka sačuvani su; srednji sadržaj se ispušta kada krene skraćivanje. Linije ozbiljnosti i linije koje odgovaraju `preserve.*Patterns` filtra zadržavaju se izvan tih odsječaka, a `[rtk:truncated N lines]` marker se ponovno broji nakon prijelaza znakova, tako da broj u tekstu uvijek odgovara onome što nedostaje.
 
-### Što ostaje, a što se izrezuje
+### Što ostaje naspram onoga što se reže
 
-| Sadržaj                      | minimal     | standard    | aggressive  |
-| ---------------------------- | ----------- | ----------- | ----------- |
-| Pogreške / stack traceovi    | ✅ sačuvano | ✅ sačuvano | ✅ sačuvano |
-| Neuspjeli testovi            | ✅ sačuvano | ✅ sačuvano | ✅ sačuvano |
-| Pogreške builda              | ✅ sačuvano | ✅ sačuvano | ✅ sačuvano |
-| Uspješni testovi (opširno)   | ✅ sačuvano | 🟡 sažeto   | 🟡 sažeto   |
-| Rutinski ispis (info logovi) | 🟡 sažeto   | 🟡 sažeto   | ❌ odbačeno |
-| Trake napretka               | 🟡 sažeto   | ❌ odbačeno | ❌ odbačeno |
-| Banneri / ASCII art          | 🟡 sažeto   | ❌ odbačeno | ❌ odbačeno |
+| Sadržaj                      | minimalan    | standard     | agresivan    |
+| ---------------------------- | ------------ | ------------ | ------------ |
+| Pogreške / tragovi snopa     | ✅ sačuvana  | ✅ sačuvana  | ✅ sačuvana  |
+| Neuspjesi testova            | ✅ sačuvana  | ✅ sačuvana  | ✅ sačuvana  |
+| Pogreške u izradi            | ✅ sačuvana  | ✅ sačuvana  | ✅ sačuvana  |
+| Test je prošao (opširno)     | ✅ sačuvana  | 🟡 se srušio | 🟡 se srušio |
+| Rutinski izlaz (info zapisi) | 🟡 se srušio | 🟡 se srušio | ❌ ispao     |
+| Trake napretka               | 🟡 se srušio | ❌ ispao     | ❌ ispao     |
+| Banner / ASCII art           | 🟡 se srušio | ❌ ispao     | ❌ ispao     |
 
-### Odabir odgovarajućeg intenziteta
+### Garancije na stupnjeve linije
+
+- **Linije ishoda opstaju.** Redak statusa izlaza (`exit code 0` / `exit code 1`), token statusa velikim slovima kao što su oni koje skripte ispisuju na provjeru prolaznosti i vlastiti `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` markeri cjevovoda izuzeti su od `dropPatterns`, uvijek ih čuva `includePatterns` i nikada se ne sažimaju (`severityVocabulary.ts:isOutcomeLine`, pozvani od `lineFilter.ts`). Opširni redovi po testu (redak po testu koji završava na `ok` ili `PASS` redak koji imenuje testnu datoteku) i dalje se mogu ispustiti: tome služe popisi uključivanja jest/cargo.
+- **Filter može brisati retke samo kada je njegova naredba potvrđena.** Odabir filtra također se vraća na vlastiti `match.patterns` filtra, a jedan pogodak sadržaja je pouzdanost `0.25`. Faze brisanja linije (`includePatterns` / `dropPatterns` / `collapsePatterns`) stoga zahtijevaju pouzdanost detektora `>= 0.5` ili vlastiti `commands` uzorak filtra koji odgovara otkrivenoj naredbi (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`). Na slabijim dokazima filtar i dalje doprinosi svojim preserve/priority uzorcima, samo ne može ništa izbrisati.
+- **Rezultati s više datoteka brišu se po datoteci.** Rezultat alata koji povezuje nekoliko datoteka (`--- path ---`, `=== path ===`, `<file path=...>`) podijeljen je u segmente i svaki od njih zadržava svoje vlastito zaglavlje plus isječak vlastitog sadržaja, svaki s vlastitim brojem pada (`smartTruncate.ts:splitFileSegments`). Manje od dva zaglavlja znači da nema podjele, tako da se čitanje jedne datoteke nikada ne preoblikuje.
+- **Čitanje bez ljuske nije ograničeno na jedan pogodak detektora sadržaja.** Za alate u stilu `read`/`glob`/`grep` klasifikacija treba dva usklađena uzorka sadržaja prije nego što se primijeni generičko ograničenje line/char (`index.ts:isDocumentLikeRead`).
+
+### Odabir pravog intenziteta
 
 ```
-                  Je li gubitak konteksta katastrofalan?
+                  Is losing context catastrophic?
                   │
       ┌───────────┼───────────┐
       │           │           │
-     DA          NE     NISAM SIGURAN
+    YES          NO          NOT SURE
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │      Koliko je       Prvo isprobajte `standard`
-      │      kritična        (radi za 80%
-      │      propusnost?     slučajeva)
-      │           │
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
       │      ┌────┴────┐
       │      │         │
-      │    NISKA    VISOKA
+      │     LOW       HIGH
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -472,7 +481,7 @@ I **head** i **tail** svake sekcije ostaju sačuvani; sadržaj u sredini odbacuj
 
 ### Konfiguriranje intenziteta
 
-**Po combu** (u konfiguraciji comba):
+**Po kombinaciji** (u kombiniranoj konfiguraciji):
 
 ```json
 {
@@ -485,11 +494,9 @@ I **head** i **tail** svake sekcije ostaju sačuvani; sadržaj u sredini odbacuj
 }
 ```
 
-**Programski**:
+**Programski** :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) je
-`CompressionEngine` i nema metodu `updateConfig`. Konfiguraciju enginea
-umjesto toga ažurirajte putem pomoćne funkcije registra:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) je `CompressionEngine` i nema `updateConfig` metodu. Umjesto toga ažurirajte konfiguraciju motora putem pomoćnika registra:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -499,7 +506,7 @@ updateEngineConfig("rtk", { intensity: "aggressive" });
 
 ### Provjera učinka
 
-Upotrijebite **Verify Gate** (pogledajte dolje) kako biste potvrdili da je vaš filtar siguran pri odabranom intenzitetu:
+Koristite** Provjerite vrata** (vidi dolje) kako biste potvrdili da je vaš filtar siguran pri odabranom intenzitetu:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -512,63 +519,63 @@ if (!result.passed) {
 
 ---
 
-## Razvoj prilagođenih filtara (v3.8.16+)
+## Razvoj prilagođenog filtera (v3.8.16 +)
 
-Direktorij `engines/rtk/filters/` sadrži **više od 49 ugrađenih JSON datoteka filtara**. Možete dodati vlastite filtre kako biste saželi izlaz prilagođenih alata koji nisu obuhvaćeni zadanim postavkama.
+Imenik `engines/rtk/filters/` sadrži** 49 + ugrađeni filtar JSON datoteke** . Možete dodati vlastite kako biste komprimirali izlaz iz prilagođenih alata koji nisu pokriveni zadanim postavkama.
 
 ### Shema filtra (Zod)
 
 ```ts
 {
-  "id": "string",                      // Obavezno. Identifikator filtra (kebab-case, npr. "python-traceback")
-  "label": "string",                   // Obavezno. Čitljiv naziv filtra
-  "description": "string",             // Neobavezno (zadano: ""). Kratak opis onoga što filtar radi
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // Neobavezno (0-100, zadano: 50). Redoslijed izvršavanja (više = prvo)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // Nazivi naredbi za podudaranje (npr. "python", "pytest")
-    "patterns": ["string"],            // Regex obrasci za podudaranje izlaza
-    "outputTypes": ["string"]          // Otkrivene klase izlaza (npr. "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // Neobavezno (zadano: false). Ukloni ANSI kodove boja
-    "replace": [                       // Pravila za pronalaženje i zamjenu (zadano: [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // Prekini obradu pri podudaranju obrasca (zadano: [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // Preskoči ako se ovaj obrazac podudara
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // Retci koje treba zadržati (regex obrasci, zadano: [])
-    "dropPatterns": ["string"],        // Retci koje treba ukloniti (regex obrasci, zadano: [])
-    "collapsePatterns": ["string"],    // Retci koje treba svesti na jedno pojavljivanje (zadano: [])
-    "deduplicate": boolean,            // Neobavezno (zadano: false). Ukloni duplicirane retke
-    "truncateLineAt": number,          // Neobavezno (zadano: 0). Skrati retke na najveći broj znakova
-    "maxLines": number,                // Neobavezno (zadano: 0). Čvrsto ograničenje ukupnog broja redaka
-    "headLines": number,               // Neobavezno (zadano: 20). Zadrži prvih N redaka podudarnog izlaza
-    "tailLines": number,               // Neobavezno (zadano: 20). Zadrži posljednjih N redaka podudarnog izlaza
-    "onEmpty": "string",               // Neobavezno (zadano: ""). Zamjenska poruka ako su svi retci filtrirani
-    "filterStderr": boolean            // Neobavezno (zadano: false). Filtriraj i stderr izlaz
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // Obrasci koji se uvijek moraju sačuvati (zadano: [])
-    "summaryPatterns": ["string"]      // Obrasci za završni redak sažetka (zadano: [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // Ugrađeni testovi za provjeru (zadano: [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // Obavezno. Naziv testa
-      "input": "sample output",        // Obavezno. Primjer ulaznog teksta
-      "expected": "expected output",   // Obavezno. Očekivani sažeti izlaz
-      "command": "optional command"    // Neobavezno. Kontekst naredbe
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### Primjer: filtar Python tracebacka
+### Primjer: Python Traceback Filter
 
 ```json
 {
@@ -611,34 +618,34 @@ Direktorij `engines/rtk/filters/` sadrži **više od 49 ugrađenih JSON datoteka
 }
 ```
 
-### Učitavanje prilagođenih filtara
+### Učitavanje prilagođenih filtera
 
-Smjestite datoteku na prepoznatu lokaciju:
+Postavite datoteku na prepoznato mjesto:
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # Na razini korisnika
-<project>/.rtk/filters/my-filter.json      # Na razini projekta
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-Filtri se automatski učitavaju pri pokretanju putem funkcije `loadRtkFilters()` u datoteci `open-sse/services/compression/engines/rtk/filterLoader.ts`. Učitavač pronalazi filtre iz sljedećih izvora:
+Filtri se učitavaju automatski pri pokretanju putem `loadRtkFilters()` u `open-sse/services/compression/engines/rtk/filterLoader.ts`. Učitavač otkriva filtre iz:
 
 - Ugrađeni katalog: `open-sse/services/compression/engines/rtk/filters/`
-- Korisnički direktorij: `~/.omniroute/rtk/filters/`
-- Projektni direktorij: `<project>/.rtk/filters/`
+- Korisnički imenik: `~/.omniroute/rtk/filters/`
+- Imenik projekata: `<project>/.rtk/filters/`
 
 Za programsko učitavanje filtara:
 
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// Opcije: customFiltersEnabled (učitavanje korisničkih/projektnih filtara, zadano uključeno),
+// Options: customFiltersEnabled (load user/project filters, default on),
 // trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
-### Provjera valjanosti
+### Validacija
 
-Pri učitavanju se filtri provjeravaju prema Zod shemi. Filtar s neispravnom strukturom neće se učitati i zabilježit će pogrešku:
+Filtri se provjeravaju prema Zod shemi pri učitavanju. Filtar s lošom strukturom neće uspjeti učitati i zabilježiti pogrešku:
 
 ```
 RTK_FILTER_LOADER: filter "my-filter" failed validation:
@@ -646,37 +653,37 @@ RTK_FILTER_LOADER: filter "my-filter" failed validation:
   - match.commands: must not be empty
 ```
 
-Da biste provjerili sve instalirane filtre, pozovite `runRtkFilterTests()`, koji se izvozi iz `open-sse/services/compression/engines/rtk/verify.ts`.
+Za potvrdu svih instaliranih filtara, pozovite `runRtkFilterTests()` koji se izvozi iz `open-sse/services/compression/engines/rtk/verify.ts`.
 
-### Najbolje prakse
+### Najbolji primjeri iz prakse
 
-1. **Uvijek uključite `tests[]`** — oni dokazuju da vaš filtar radi i sprječavaju regresije
-2. **Koristite `matchOutput` za prijevremene izlaze** — ako jedan redak govori cijelu priču, zamijenite cijeli blok
-3. **Dajte prednost opciji `keep` pred opcijom `strip`** — eksplicitna pravila „uvijek sačuvaj” sigurnija su od pravila „uvijek ukloni”
-4. **Testirajte na sve 3 razine intenziteta** — `minimal` ne bi trebao ništa mijenjati, a `aggressive` bi i dalje trebao sačuvati pogreške
-5. **Koristite polje `unless`** — zaštitite prijevremene izlaze uvjetom „nemoj aktivirati ako je prisutan X”
+1. **Uvijek uključite `tests[]`** — dokazuju da vaš filter radi i sprječavaju regresije
+2. **Koristite `matchOutput` za kratke spojeve** — ako jedan redak priča priču, zamijeni cijeli blok
+3. **`keep` nad `strip`** — eksplicitna pravila "uvijek sačuvaj" sigurnija su od pravila "uvijek ukloni"
+4. **Testirajte na sve 3 razine intenziteta** — `minimal` samo proširuje linijski budžet, pa je filter koji previše briše jednako vidljiv i tamo; `aggressive` bi i dalje trebao čuvati pogreške
+5. **Koristite polje `unless`** — zaštita kratkih spojeva s "ne aktiviraj ako je X prisutan"
 
 ---
 
-## Oporavak neobrađenog izlaza i provjera
+## Oporavak sirovog izlaza i vrata za provjeru
 
-Kada RTK agresivno sažima izlaz, možete **oporaviti izvorni tekst** radi otklanjanja pogrešaka, revizije ili ponovne reprodukcije.
+Kada RTK agresivno sažima izlaz, možete** vratiti izvorni tekst** za otklanjanje pogrešaka, reviziju ili ponavljanje.
 
-### Kako funkcionira oporavak neobrađenog izlaza
+### Kako radi oporavak sirovog izlaza
 
 ```
-Izvorni izlaz (10K tokena)
+Original output (10K tokens)
         │
         ▼
-RTK sažimanje (uz rawOutput.enabled=true)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ Sažeti izlaz (2K tokena)       ──▶ prema LLM-u
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ Izvorni izlaz (10K tokena)     ──▶ pohranjen u bazi podataka
-                                                  (povezan putem request_id)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### Omogućavanje pohrane neobrađenog izlaza
+### Omogućivanje pohrane sirovog izlaza
 
 **Po zahtjevu** (u kombiniranoj konfiguraciji):
 
@@ -687,43 +694,42 @@ RTK sažimanje (uz rawOutput.enabled=true)
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // ograničenje od 1 MB
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**Zadano**: `rawOutput.enabled: false` (štedi prostor za pohranu).
+**Zadano** : `rawOutput.enabled: false` (štedi pohranu).
 
-### Trošak pohrane
+### Trošak skladištenja
 
-| Po zahtjevu                 | Ograničenje od 1 MB | Ograničenje od 10 MB |
-| --------------------------- | ------------------- | -------------------- |
-| Prosječni sažeti izlaz      | ~5KB                | ~5KB                 |
-| Pohranjeni neobrađeni izlaz | ~50-500KB           | ~500KB-5MB           |
-| Uz 1000 zahtjeva dnevno     | 50-500MB/dan        | 500MB-5GB/dan        |
+| Po zahtjevu                  | Kapica od 1 MB | Kapacitet od 10 MB |
+| ---------------------------- | -------------- | ------------------ |
+| Prosječni komprimirani izlaz | ~ 5KB          | ~ 5KB              |
+| Neobrađeni izlaz pohranjen   | ~ 50-500KB     | ~ 500KB-5MB        |
+| Sa 1000 requests/day         | 50-500MB/day   | 500MB-5GB/day      |
 
-> **Preporuka**: Omogućite neobrađeni izlaz samo za **sesije otklanjanja pogrešaka** ili **reviziju uzorkovanjem**, a ne trajno.
+> **Preporuka** : Omogući samo neobrađeni izlaz za** sesije otklanjanja pogrešaka** ili** uzorkovana revizija** , nije uvijek uključeno.
 
 ### Oporavak izvornika
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // pointerId iz statistike sažimanja
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
   console.log("Original output:", raw);
 }
 ```
 
-`pointerId` se nakon sažimanja vraća u `CompressionStats.rtkRawOutputPointers[]`.
-Potpis funkcije potražite u `open-sse/services/compression/engines/rtk/rawOutput.ts:102`.
+`pointerId` se vraća u `CompressionStats.rtkRawOutputPointers[]` nakon kompresije. Pogledajte `open-sse/services/compression/engines/rtk/rawOutput.ts:102` za potpis funkcije.
 
-### Provjera
+### Verify Gate
 
-**Provjera RTK filtara** (`open-sse/services/compression/engines/rtk/verify.ts`) provjerava sve filtre prema njihovim `tests[]` i osigurava ispravno ponašanje na sve 3 razine intenziteta.
+The**RTK provjera filtra** (`open-sse/services/compression/engines/rtk/verify.ts`) provjerava sve filtre u odnosu na njihov `tests[]` i osigurava ispravno ponašanje na sve 3 razine intenziteta.
 
-**Pozovite `runRtkFilterTests()`** kako biste pokrenuli provjeru:
+**Nazovi `runRtkFilterTests()`** za pokretanje provjere:
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
@@ -743,26 +749,26 @@ if (!result.passed) {
 }
 ```
 
-**Što se provjerava**:
+**Ono što potvrđuje** :
 
-1. Svaki se filtar učitava i prolazi provjeru valjanosti sheme
-2. Svaki unos u `tests[]` proizvodi očekivani izlaz
-3. Intenzitet `minimal` ne izvodi nikakve promjene (zadržava izvornik i primjenjuje samo strukturne filtre)
-4. Intenzitet `aggressive` zadržava pogreške, neuspješne testove i tragove stoga
-5. Sažeti izlaz nikada nije veći od izvornog ulaza
+1. Svaki filtar učitava i prolazi provjeru valjanosti sheme
+2. Svaki `tests[]` unos daje očekivani izlaz
+3. `minimal` intenzitet proširuje proračun linije (x1,5), ali i dalje primjenjuje svaki stupanj filtra
+4. `aggressive` intenzitet čuva pogreške, neuspjele testove i tragove hrpe
+5. Komprimirani izlaz nikad nije veći od originalnog ulaza
 
-- Izvor: `open-sse/services/compression/engines/rtk/` (63 datoteke, ~70KB)
+- Izvor: `open-sse/services/compression/engines/rtk/` (moduli motora plus `filters/`)
 
-- **Prije spajanja izmjene filtra** — uvijek provjerite prolaze li testovi
-- **Nakon nadogradnje RTK mehanizma** — shema se možda promijenila
-- **Periodično tijekom nadzora** — štiti od odstupanja u testnim podacima
-- **Pri dodavanju nove obitelji alata/naredbi** — dokazuje da novi filtar radi
+- **Prije spajanja promijenite filter** — uvijek osigurava prolaz testova
+- **Nakon nadogradnje RTK motora** — shema se možda promijenila
+- **Povremeno u praćenju** — štiti od pomicanja u ispitnim uređajima
+- **Prilikom dodavanja nove tool/command obitelji** — dokazuje da novi filter radi
 
 ---
 
 ## Vidi također
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Cjelovit pregled tijeka kompresije
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Registar mehanizama i ugrađeni mehanizmi
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Prilagođeni mehanizmi, jezični paketi, složeni tijekovi
-- Izvor: `open-sse/services/compression/engines/rtk/` (63 datoteke, ~70 KB)
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Pregled cjevovoda pune kompresije
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Registar motora i ugrađeni motori
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Prilagođeni motori, jezični paketi, naslagani cjevovodi
+- Izvor: `open-sse/services/compression/engines/rtk/` (moduli motora plus `filters/`)

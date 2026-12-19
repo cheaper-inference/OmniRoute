@@ -126,24 +126,23 @@ un kvotu pārvaldībai tāpat kā jebkuru citu pakalpojumu sniedzēju.
 
 ---
 
-## Wire image informācija
+## Vadu attēla detaļas
 
-Uzziņai: ar cc saderīgais tilts katrā augšupējā pieprasījumā nosūta tālāk norādīto
-(skatiet `open-sse/services/claudeCodeCompatible.ts`):
+Uzziņai, ar cc saderīgs tilts nosūta tālāk norādīto informāciju par katru augšupējo pieprasījumu (skatiet `open-sse/services/claudeCodeCompatible.ts`):
 
-| Galvene                                              | Vērtība                                                                                                                  |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `Authorization`                                      | `Bearer <api-key>`                                                                                                       |
-| `User-Agent`                                         | `claude-cli/2.1.280 (external, sdk-cli)`                                                                                 |
-| `anthropic-version`                                  | `2023-06-01`                                                                                                             |
-| `anthropic-beta`                                     | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                                 |
-| Rediģētas domāšanas beta slēdzis katram savienojumam | Pievieno `redact-thinking-2026-02-12` augšupējiem pakalpojumiem, kuriem īpaši nepieciešamas rediģētas domāšanas straumes |
-| Apkopotas domāšanas slēdzis katram savienojumam      | Pievieno `display: "summarized"` ar CC saderīgiem domāšanas pieprasījumiem, kuriem vēl nav iestatīts attēlošanas režīms  |
-| `anthropic-dangerous-direct-browser-access`          | `true`                                                                                                                   |
-| `x-app`                                              | `cli`                                                                                                                    |
-| `X-Stainless-*`                                      | Dažādas Stainless SDK galvenes (valoda, pakotnes versija, OS, arhitektūra utt.)                                          |
+| Virsraksts                                            | Vērtība                                                                                                           |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `Authorization`                                       | `Bearer <api-key>`                                                                                                |
+| `User-Agent`                                          | `claude-cli/2.1.347 (external, sdk-cli)`                                                                          |
+| `anthropic-version`                                   | `2023-06-01`                                                                                                      |
+| `anthropic-beta`                                      | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                          |
+| Katra savienojuma rediģēšanas domāšanas beta pārslēgs | Pievieno `redact-thinking-2026-02-12` augštecēm, kurām īpaši nepieciešamas rediģētas domāšanas plūsmas            |
+| Katra savienojuma kopsavilkuma domāšanas slēdzis      | Pievieno `display: "summarized"` CC Saderīgiem domāšanas pieprasījumiem, kuriem vēl nav iestatīts displeja režīms |
+| `anthropic-dangerous-direct-browser-access`           | `true`                                                                                                            |
+| `x-app`                                               | `cli`                                                                                                             |
+| `X-Stainless-*`                                       | Dažādas nerūsējošā SDK galvenes (lang, pakotnes versija, OS, arka utt.)                                           |
 
-Tas ļauj pieprasījumiem iziet augšupējā pakalpojuma WAF / klientu atļauto sarakstu.
+Tas ļauj pieprasījumiem nodot augšējo WAF /klientu balto sarakstu.
 
 ---
 

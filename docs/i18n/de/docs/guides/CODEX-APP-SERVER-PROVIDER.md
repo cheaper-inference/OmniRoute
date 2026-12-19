@@ -51,22 +51,37 @@ nicht erforderlich.
 
 1. Fügen Sie im Dashboard eine Verbindung für hinzu**OpenAI Codex (App-Server)** . Es ist kein API Schlüssel oder Token erforderlich (es handelt sich um einen Anbieter ohne Authentifizierung, — der Sidecar besitzt die Authentifizierung).
 2. Wenn der Beiwagen Codex CLI ist** noch nicht angemeldet** , meldet die Verbindungszustandsprüfung _„wird ausgeführt, ist aber nicht angemeldet“_ (kein roter Authentifizierungsfehler). Verwenden** Melden Sie sich mit ChatGPT an** : Dies führt das standardmäßige Codex -Gerät-OAuth in Ihrem Browser aus und schreibt dann `~/.codex/auth.json` über in das freigegebene Volume** Authentifizierung anwenden** (Derselbe Login bedient sowohl die `codex` als auch die `codex-app-server` Anbieter).
-3. Sobald Sie angemeldet sind, wird die Gesundheitsprüfung grün (sie überprüft sowohl `/readyz`** Und** `account/read` — dh up _and_ authentifiziert) und funktioniert.
+3. Führen Sie nach der Anmeldung den Verbindungstest aus. Dazu muss `/readyz` HTTP 200 zurückgeben und der WebSocket Transport von OmniRoute verfügbar sein. Es prüft `account/read` und meldet eine Anmeldeanforderung, wenn bekannt ist, dass CLI abgemeldet ist. Eine nicht schlüssige Kontoprüfung kann dennoch dazu führen, dass der Test grün bleibt.
 
 Das Dashboard überlastet niemals ein fehlerfreies vorhandenes `~/.codex/auth.json` — das es nur dann schreibt, wenn die Datei fehlt oder ihr Token veraltet ist (es wird immer eine Sicherung erstellt).
 
+### Kontonutzung und Guthaben
+
+Offen** Nutzungsbeschränkungen → -Anbieters** um die Nutzungsfenster, das bezahlte Guthaben und die zurückgesetzten Bankguthaben des angemeldeten Codex App Server-Kontos anzuzeigen, sofern diese von Codex bereitgestellt werden. Dies funktioniert auch für Codex -Verbindungen, die explizit für die Verwendung des App Server-Transports konfiguriert sind. Melden Sie sich beim Dashboard an, wählen Sie dann in der Kreditauswahl ein Bankguthaben aus und bestätigen Sie es, um die Nutzungsbeschränkungen des App Server-Kontos zurückzusetzen. API -Kunden benötigen einen Verwaltungsausweis, um Bankguthaben aufzulisten oder einzulösen. App-Server-Versionen oder Konten, die keine Details zum Zurücksetzen des Guthabens enthalten, zeigen möglicherweise eine Zählung an, ohne dass ein Zurücksetzen angeboten wird.
+
+Ein bestätigter Reset löscht standardmäßig nicht die Abklingzeit des lokalen Kontingents von OmniRoute für die Verbindung: Die Abklingzeit läuft bis zum Ende. Aktivieren Sie das `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` -Feature-Flag, um es zu löschen, und die Codex Quota-Family-Modellsperre der Verbindung, sobald eine neue Lesung vom gleichen Daemon und Konto meldet, dass die normale Nutzung wieder zulässig ist.
+
 ## 4. Bereitstellungsszenarien
 
-- **Betreiber mit einer bereits authentifizierten Codex CLI** — binde dein
-  `~/.codex` vom Host in den Sidecar (`codex-appserver-home`) ein und überspringe
-  den Anmeldeschritt.
-- **Öffentlicher Benutzer ohne lokal installiertes Codex** — irrelevant: Der
-  Sidecar enthält die CLI. Der Benutzer authentifiziert sich lediglich über das
-  Dashboard.
-- **Bare-Metal-OmniRoute (kein Sidecar, Codex auf dem Host)** — setze
-  `OMNIROUTE_CODEX_APPSERVER_WS` auf deinen eigenen `codex app-server` und stelle
-  sicher, dass Codex auf dem Host angemeldet ist; der Hinweis „Codex ist nicht
-  installiert“ erscheint, wenn die Binärdatei fehlt.
+- **Betreiber mit einem bereits authentifizierten Codex CLI** — mounten Sie Ihren Host `~/.codex` im Sidecar (`codex-appserver-home`) und überspringen Sie den Anmeldeschritt.
+- **Öffentlicher Benutzer, kein Codex lokal installiert** — irrelevant: Der Beiwagen hat den CLI. Der Benutzer authentifiziert sich ausschließlich über das Dashboard.
+- **Bare-Metal- OmniRoute (kein Sidecar, Host-Codex)** — zeigt `OMNIROUTE_CODEX_APPSERVER_WS` auf Ihren eigenen `codex app-server` und stellt sicher, dass der Host-Codex angemeldet ist; Der Hinweis „Codex nicht installiert“ erscheint, wenn die Binärdatei fehlt.
+
+### Wiederherstellung, wenn ein neueres Modell ausfällt
+
+Identifizieren Sie zunächst den Transport auf der betroffenen Verbindung. Ein lokaler Codex CLI der zum Senden von Anforderungen an OmniRoute konfiguriert ist, ist ein** Kunde** ; Überprüfen Sie die Version auf dem Computer, auf dem Sie es starten. Der `codex-app-server` Anbieter (oder eine `codex` -Verbindung, die den App-Server-Transport verwendet) verwendet stattdessen das CLI hinter dem konfigurierten App-Server URL. Überprüfen Sie diese Laufzeit und nicht ein anderes `codex` auf Ihrer Workstation oder im OmniRoute -App-Container. Eine einfache `codex` -Verbindung mit HTTP oder Responses WebSocket verwendet keinen Host CLI für Upstream-Anfragen.
+
+- **Ausgelieferter Compose-Beiwagen:** Überprüfen Sie im Compose-Projektverzeichnis die im Sidecar installierte CLI :
+
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+
+- **Ihr eigener App-Server:** Führen Sie `codex --version` auf seinem Host unter demselben Benutzer und derselben Umgebung aus, die den Dienst startet. Wenn der Startbefehl einen expliziten Pfad zur ausführbaren Datei verwendet, führen Sie diese ausführbare Datei stattdessen mit `--version` aus.
+
+Wenn Sie bestätigen, dass die Laufzeit veraltet ist, aktualisieren Sie sie über die vorhandene Installationsmethode. Der ausgelieferte Sidecar erbt den genauen `@openai/codex` Pin aus der [Docker-Datei](../../Dockerfile), sodass bei der Neuerstellung derselben Quelle dieselbe CLI Version erhalten bleibt. Erstellen Sie den Sidecar aus einem kompatiblen Image neu, das bereits das neuere CLI enthält, oder erstellen Sie ihn aus der Quelle mit einem neueren Pin neu, bevor Sie ihn neu erstellen. Starten Sie bei einer Hostinstallation den App-Server-Dienst neu, nachdem Sie die ausführbare Datei aktualisiert haben. Überprüfen Sie die Version erneut, testen Sie dieselbe OmniRoute Verbindung und versuchen Sie es erneut mit demselben Modell.
+
+Ein grüner Verbindungstest bestätigt die Bereitschaft, nicht unbedingt die Anmeldung oder den Modellzugriff. Wenn dasselbe Modell immer noch fehlschlägt, überprüfen Sie, ob CLI angemeldet ist und das Modell für diese Verbindung und dieses Konto verfügbar ist, bevor Sie davon ausgehen, dass CLI veraltet ist.
 
 ## 5. Privater / UDP-Egress (optionale Betreiberkonfiguration, nicht enthalten)
 

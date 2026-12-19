@@ -50,19 +50,19 @@ omniroute setup-codex        omniroute setup-claude       omniroute setup-openco
 omniroute setup-cline        omniroute setup-kilo         omniroute setup-continue
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
-omniroute setup-5dive        omniroute setup-zed
-omniroute setup-whycodes
+omniroute setup-5dive        omniroute setup-zed          omniroute setup-whycodes
+omniroute setup-omp
 ```
 
-Каждый из них поддерживает `--remote <url> --api-key <key>` (настройка локального инструмента для удаленного OmniRoute), `--dry-run` (предварительный просмотр без записи) и `--port`. Инструменты без автоматического обнаружения модели (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) принимают `--model <id>` (и `--yes` для неинтерактивных запусков). `setup-5dive` - это единственный рецепт, который не пишет под `$HOME`: он настраивает флот агентов 5dive, записывая профиль аутентификации, принадлежащий root, на хосте флота, поэтому он повторно выполняется через `sudo` и не имеет собственного удаленного режима. Чтобы запустить CLI с правильным введенным окружением и вообще без написания конфигурации, используйте общий модуль запуска `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, Gemini,Whycodes — цели и псевдонимы берутся из `bin/cli/cli-manifest.mjs`); устаревшие средства запуска для каждого инструмента `omniroute launch` (Claude Code) и `omniroute launch-codex` (Codex) остаются доступными. Gemini CLI предназначен только для запуска: это цель `omniroute run` но у него нет рецепта `setup-*`/`configure`.
+Каждый из них поддерживает `--remote <url> --api-key <key>` (настройка локального инструмента для удаленного OmniRoute), `--dry-run` (предварительный просмотр без записи) и `--port`. Инструменты без автоматического обнаружения модели (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) принимают `--model <id>` (и `--yes` для неинтерактивных запусков). `setup-5dive` - это единственный рецепт, который не пишет под `$HOME`: он настраивает флот агентов 5dive, записывая профиль аутентификации, принадлежащий root, на хосте флота, поэтому он повторно выполняется через `sudo` и не имеет собственного удаленного режима. Чтобы запустить CLI с правильным введенным окружением и вообще без написания конфигурации, используйте общий модуль запуска `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, Gemini,Whycodes, цели OMP — и псевдонимы взяты из `bin/cli/cli-manifest.mjs`); устаревшие средства запуска для каждого инструмента `omniroute launch` (Claude Code) и `omniroute launch-codex` (Codex) остаются доступными. Gemini CLI предназначен только для запуска: это цель `omniroute run`, но у него нет рецепта `setup-*`/`configure`.
 
-> **Полная ссылка:** главная таблица — что записывает каждая команда, каждый флаг, локальный или удаленный, и каким инструментам нужен суффикс `/v1` — находится в** [Интеграция CLI](../guides/CLI-INTEGRATIONS.md)** .
+> **Полная ссылка:** главная таблица — что пишет каждая команда, каждый флаг, локальный или удаленный, и в каких инструментах нужен суффикс `/v1`, в котором живет —** [CLI Интеграции](../guides/CLI-INTEGRATIONS.md)** .
 
 ### Запуск их внутри контейнера
 
-Команда `setup-*`, выполняемая внутри контейнера OmniRoute записывает в собственный дом контейнера, который не читается ни одним хостом CLI и который исчезает вместе с контейнером. OmniRoute обнаруживает это и завершает работу `2` с инструкциями, а не с записью. Два поддерживаемых способа продвижения вперед — установить CLI на хосте и `omniroute connect` в контейнере или смонтировать конфигурационные каталоги и установить `CLI_CONFIG_HOME` (составной профиль `host` ). Каждая команда `setup-*`, а также `omniroute configure` и `omniroute config set` принимает `--allow-container-write` при настройке собственного CLIs контейнера — это то, что вы на самом деле имели в виду; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` делает то же самое для сервера. См. [Руководство Docker → Настройка инструментов CLI хоста](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
+Команда `setup-*`, выполняемая внутри контейнера OmniRoute записывает в собственный дом контейнера, который не читается ни одним хостом CLI и который исчезает вместе с контейнером. OmniRoute обнаруживает это и завершает работу `2` с инструкциями, а не с записью. Два поддерживаемых способа пересылки — установите CLI на хосте и `omniroute connect` в контейнере или привяжите конфигурационные каталоги и установите `CLI_CONFIG_HOME` (составьте профиль `host` ). Каждая команда `setup-*`, а также `omniroute configure` и `omniroute config set` принимает `--allow-container-write` при настройке собственного CLIs контейнера — это то, что вы на самом деле имели в виду; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` делает то же самое для сервера. См. [Руководство Docker → Настройка инструментов CLI хоста](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
 
-Приборная панель** применить конечную точку** (`POST /api/cli-tools/apply`) обеспечивает ту же защиту: в контейнере отвечает запись, цель которой не привязана к хосту.**`422`** с `containerEphemeralTarget: true`, безопасным текстом ошибки и — для инструментов с рецептом хоста (claude, codex, opencode, cline, kilo, continue) — вместо этого `hostSetupCommand` (например, `omniroute setup-opencode`) для запуска на хосте; ничего не написано. `dryRun: true` продолжает работать в режиме контейнера и возвращает отредактированный целевой путь + для предварительного просмотра, не касаясь диска. Содержимое предварительного просмотра не является конфигурацией с учетными данными для копирования или импорта. Примените исходные входы tool/base URL/API key/model на хосте или используйте указанную команду настройки на стороне хоста. См. [безопасность конфигурации CLI](../security/CLI-CONFIGURATION.md) для заголовка предварительного просмотра и контракта запроса. Такое поведение является преднамеренным и защищено регрессией `tests/unit/api/cli-tools/apply-container-guard.test.ts` — никогда не «исправляйте» ошибку 422, удаляя защиту.
+Приборная панель** применить конечную точку** (`POST /api/cli-tools/apply`) обеспечивает ту же защиту: в контейнере отвечает запись, цель которой не привязана к хосту.**`422`** с `containerEphemeralTarget: true`, безопасным текстом ошибки и — для инструментов с рецептом хоста (claude, codex, opencode, cline, kilo, continue) вместо этого — a `hostSetupCommand` (например, `omniroute setup-opencode`) для запуска на хосте; ничего не написано. `dryRun: true` продолжает работать в режиме контейнера и возвращает отредактированный целевой путь + для предварительного просмотра, не касаясь диска. Содержимое предварительного просмотра не является конфигурацией с учетными данными для копирования или импорта. Примените исходные входные данные tool/base URL/API key/model на хосте или используйте указанную команду настройки на стороне хоста. См. [безопасность конфигурации CLI](../security/CLI-CONFIGURATION.md) для заголовка предварительного просмотра и контракта запроса. Такое поведение является преднамеренным и защищено от регрессии, поскольку `tests/unit/api/cli-tools/apply-container-guard.test.ts` — никогда не «исправляет» ошибку 422, удаляя защиту.
 
 ---
 
@@ -337,6 +337,9 @@ cargo install smelt  # Rust-based
 # Pi coding agent
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
+# Oh My Pi (omp)
+npm install -g @oh-my-pi/pi-coding-agent
+
 # jcode
 # see https://github.com/1jehuang/jcode for install
 ```
@@ -443,6 +446,64 @@ EOF
 **Тест:** `opencode`
 
 > Используйте `opencode run "your prompt" --model omniroute/claude-sonnet-4-5-thinking --variant high` для отправки вариантов мышления.
+
+---
+
+#### О, мой Пи (омп)
+
+[Oh My Pi](https://github.com/can1357/oh-my-pi) — это терминальный агент кодирования, который считывает пользовательские OpenAI-совместимые поставщики из `~/.omp/agent/models.yml`. Автоматизированный рецепт — `omniroute setup-omp` (также доступен как `omniroute configure omp`, который сначала добавляет средство выбора модели для каждой роли). Он записывает два файла в `~/.omp/agent/`:
+
+- `models.yml` — блок `providers.omniroute` с `api: openai-completions`, `baseUrl` включая `/v1`, `authHeader: true`, `apiKey: OMNIROUTE_API_KEY` (переменная среды NAME — значение ключа никогда не попадает на диск) и структурированной конфигурацией обнаружения, поэтому модели каталога появляются автоматически. Существующие поставщики сохраняются, устаревший `models.json` переносится на `models.yml` (никогда не затирается), а неразбираемый `models.yml` отклоняется, а не перезаписывается.
+- `config.yml` — необязательное слияние `modelRoles`. Записываются только выбранные вами роли; невыбранные роли и несвязанные клавиши настроек остаются нетронутыми.
+
+**Установить** (выберите один; официальные методы от [oh-my-pi](https://github.com/can1357/oh-my-pi) ):
+
+```bash
+# macOS / Linux
+curl -fsSL https://omp.sh/install | sh
+
+# Homebrew
+brew install can1357/tap/omp
+
+# bun (recommended) or npm
+bun install -g @oh-my-pi/pi-coding-agent
+npm install -g @oh-my-pi/pi-coding-agent
+
+# Windows (PowerShell)
+irm https://omp.sh/install.ps1 | iex
+```
+
+Десять ролей и способы закрепления каждой из них (значения — `omniroute/<id>` с необязательным суффиксом `:thinking` ; ссылки `@alias` принимаются и цитируются в YAML):
+
+| Роль      | Закрепите это с помощью                 |
+| --------- | --------------------------------------- |
+| `default` | `--model <id>` (или `--role default=…`) |
+| `smol`    | `--role smol=<id>`                      |
+| `slow`    | `--role slow=<id>`                      |
+| `vision`  | `--role vision=<id>`                    |
+| `plan`    | `--role plan=<id>`                      |
+| `memory`  | `--role memory=<id>`                    |
+| `commit`  | `--role commit=<id>`                    |
+| `tiny`    | `--role tiny=<id>`                      |
+| `task`    | `--role task=<id>`                      |
+| `advisor` | `--role advisor=<id>`                   |
+
+`--roles-all` назначает выбор `--model` каждой роли за один проход. `--dry-run` просматривает оба файла без записи; резервная копия `models.yml` (и `config.yml`, когда в него объединяются роли) с отметкой времени записывается перед каждой перезаписью (`--no-backup` отказывается).
+
+**Проверять:**
+
+```bash
+omniroute setup-omp --dry-run --model <id>          # preview, writes nothing
+omp models omniroute                                # list discovered OmniRoute models
+```
+
+**Тест:** `omp -p "reply with the single word OK"` (или `omniroute run omp --model glm/glm-5.2 -- -p "reply OK"` для запуска без записи в одноразовом изолированном доме OMP ).
+
+**Поиск неисправностей:**
+
+- **Тихий запасной вариант:** если `models.yml` недействителен, omp сохраняет своих встроенных поставщиков без ошибок — run `omp models omniroute`; пустой список означает, что поставщик OmniRoute не был загружен. Перезапустите `omniroute setup-omp` для восстановления.
+- `omniroute run omp` не записывает ничего надежного: он материализует временный изолированный домашний адрес OMP (удаляется при выходе) и удаляет конфликтующие переменные `OPENAI_*` / `ANTHROPIC_*` из дочерней среды.
+- **Что видит ОМП:** Discovery зеркально отражает OmniRoute `/v1/models`, поэтому средство выбора `/model` перечисляет каждую модель, которую сервер перечисляет — включая каталоги image/no-auth и комбинированные псевдонимы. Комбинации и поставщики, в каталоге которых отсутствует `max_output_tokens` (например `grok-cli`), показывают значения по умолчанию omp для уровней максимального выхода и мышления. Сократите список с помощью `omp models find <pattern>` и явно закрепите роли; курируемое переопределение `models:` для каждого поставщика по-прежнему учитывается, если вы добавляете его вручную.
 
 ---
 
@@ -592,196 +653,178 @@ kiro-cli status
 
 ---
 
-## 10. Внутренний CLI OmniRoute
+## 10. Внутренний OmniRoute CLI
 
-Бинарный файл `omniroute` предоставляет команды для управления жизненным циклом сервера, настройки, диагностики и управления провайдерами. Точка входа: `bin/omniroute.mjs`.
+Бинарный файл `omniroute` предоставляет команды для жизненного цикла сервера, настройки, диагностики и управления поставщиками. Точка входа: `bin/omniroute.mjs`.
 
 ```bash
-omniroute                              # Запустить сервер (порт по умолчанию: 20128)
-omniroute setup                        # Интерактивный мастер настройки
-omniroute doctor                       # Проверить конфигурацию, БД, порты и среду выполнения
-omniroute providers list               # Настроенные подключения к провайдерам
-omniroute providers test-all           # Проверить каждое активное подключение
-omniroute reset-password               # Сбросить пароль администратора
-omniroute logs                         # Выводить журналы запросов в реальном времени
-omniroute health                       # Подробное состояние (предохранители, кеш, память)
-omniroute --version                    # Вывести версию
-omniroute --help                       # Показать все команды
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
 ### Настройка и инициализация
 
 ```bash
-omniroute setup                        # Интерактивный мастер настройки
-omniroute setup --non-interactive      # Режим CI/автоматизации (читает переменные среды и флаги)
-omniroute setup --password '<value>'   # Задать пароль администратора напрямую
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # Добавить и проверить провайдера за один раз
+  --test-provider                      # Add and test a provider in one shot
 ```
 
-Распознаваемые переменные среды для неинтерактивной настройки:
+Распознанные переменные среды для неинтерактивной установки:
 
-| Переменная          | Назначение                                                            |
-| ------------------- | --------------------------------------------------------------------- |
-| `OMNIROUTE_API_KEY` | API-ключ провайдера (связан с `--api-key` через `.env()` в Commander) |
-| `DATA_DIR`          | Переопределить каталог данных OmniRoute                               |
+| Вар                 | Цель                                                                       |
+| ------------------- | -------------------------------------------------------------------------- |
+| `OMNIROUTE_API_KEY` | Ключ API поставщика (привязывается к `--api-key` через Commander `.env()`) |
+| `DATA_DIR`          | Переопределить каталог данных OmniRoute                                    |
 
-Все остальные входные данные для неинтерактивной настройки передаются как флаги, а не как переменные среды:
-`--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model`
-(см. параметры `omniroute setup` выше).
+Все остальные неинтерактивные входные данные передаются как флаги, а не переменные среды: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (см. параметры `omniroute setup` выше).
 
 ### Диагностика
 
 ```bash
-omniroute doctor                       # Проверить конфигурацию, БД, порты, среду выполнения, память и доступность
-omniroute doctor --json                # Машиночитаемый JSON
-omniroute doctor --no-liveness         # Пропустить проверку работоспособности по HTTP
-omniroute doctor --host 0.0.0.0        # Переопределить хост для проверки доступности
-omniroute doctor --liveness-url <url>  # Полностью переопределить URL конечной точки проверки работоспособности
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-Команда doctor выполняет следующие проверки: `Config`, `Database`, `Storage/encryption`,
-`Port availability`, `Node runtime`, `Native binary` (better-sqlite3),
-`Memory` и `Server liveness`. Она завершается с ненулевым кодом, если какая-либо проверка имеет результат `fail`.
+Доктор выполняет следующие проверки: `Config`, `Database`, `Storage/encryption`, `Port availability`, `Node runtime`, `Native binary` (better-sqlite3), `Memory` и `Server liveness`. Он завершает работу с ненулевым значением, если какая-либо проверка равна `fail`.
 
-### Управление провайдерами
+### Управление поставщиками
 
 ```bash
-omniroute providers available                       # Каталог провайдеров OmniRoute
-omniroute providers available --search openai       # Фильтровать каталог по идентификатору/имени/псевдониму/категории
-omniroute providers available --category api-key    # Фильтровать по категории (api-key, oauth, free, ...)
-omniroute providers available --json                # Машиночитаемый JSON
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # Настроенные подключения к провайдерам
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # Проверить одно настроенное подключение
-omniroute providers test-all                        # Проверить каждое активное подключение
-omniroute providers validate                        # Только локальная структурная проверка
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # Существующий поток OAuth
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-Команды `providers add/import/auth/edit/remove` в первую очередь используют API и поэтому работают с
-активным локальным или удалённым контекстом. Учётные данные следует вводить с помощью
-`--credential-stdin` или `--credential-env`; `--dry-run --json` сообщает только
-редактированную информацию о наличии и структуре. `providers available` читает каталог OmniRoute;
-`providers list/test/test-all/validate` сохраняют локальное поведение SQLite и
-не требуют запущенного сервера.
+`providers add/import/auth/edit/remove` ориентированы на API и поэтому работают в активном локальном или удаленном контексте. Для ввода учетных данных следует использовать `--credential-stdin` или `--credential-env`; `--dry-run --json` сообщает только об отредактированных данных. presence/shape. `providers available` читает каталог OmniRoute ; `providers list/test/test-all/validate` сохраняют свое локальное поведение SQLite и не требуют запуска сервера.
 
-Для пользовательского узла, совместимого с OpenAI или Anthropic, привяжите учётные данные к
-идентификатору узла, возвращённому командой `omniroute nodes add`, используя `omniroute keys add "$NODE_ID" --stdin`.
-Для этого требуется запущенный сервер и аутентификация управления в активном контексте.
-CLI использует `POST /api/providers`, который проверяет узел и копирует параметры его конечной точки
-в подключение. Если узел отсутствует, авторизация завершается ошибкой или сервер недоступен,
-возвращается ошибка без создания резервных локальных учётных данных.
+Для пользовательского узла, совместимого с OpenAI или Anthropic, прикрепите учетные данные к узлу ID, возвращенному `omniroute nodes add`, с помощью `omniroute keys add "$NODE_ID" --stdin`. Для этого требуется работающий сервер и аутентификация управления для активного контекста. CLI использует `POST /api/providers`, который проверяет узел и копирует настройки его конечной точки в соединение. Отсутствующий узел, ошибка авторизации или недоступный сервер возвращают ошибку без создания локальных резервных учетных данных.
 
-`nodes add --base-url` задаёт конечную точку узла; она отличается от адреса сервера
-в `OMNIROUTE_BASE_URL`. Для файлов OpenAPI используйте
-`omniroute openapi dump --format json --out ./openapi.json`; глобальный параметр `--output`
-выбирает формат отображения CLI, а не имя файла назначения.
+`nodes add --base-url` устанавливает конечную точку узла; он отличается от адреса сервера в `OMNIROUTE_BASE_URL`. Для файлов OpenAPI используйте `omniroute openapi dump --format json --out ./openapi.json`; глобальный `--output` выбирает формат отображения CLI, а не имя файла назначения.
 
 ### Восстановление и сброс
 
 ```bash
-omniroute reset-password                # Сбросить пароль администратора (также: omniroute-reset-password)
-omniroute reset-encrypted-columns       # Показать предупреждение и выполнить пробный сброс зашифрованных учётных данных
-omniroute reset-encrypted-columns --force  # Фактически заменить зашифрованные учётные данные в SQLite на null
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
-### Экспорт учётных данных (⚠ обращайтесь с осторожностью)
+### Экспорт учетных данных (⚠ обращайтесь с осторожностью)
 
 ```bash
-omniroute auth export                                 # Показать предупреждение и запрос подтверждения — без доступа к БД
-omniroute auth export --force                          # Экспортировать РАСШИФРОВАННЫЕ учётные данные ВСЕХ подключений в stdout в формате JSON
-omniroute auth export --force --id <id>                 # Экспортировать только соответствующее подключение
-omniroute auth export --force --format env               # Вывести строки OMNIROUTE_<PROVIDER>_<FIELD>=<value>
-omniroute auth export --force --out creds.json           # Записать в файл (создаётся с правами доступа 0600)
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` работает **только локально** (прямое чтение SQLite, без HTTP-маршрута) и намеренно выводит на экран или записывает
-**незашифрованные** значения `apiKey`/`accessToken`/`refreshToken`/`idToken` — это функция, а не
-ошибка. Без `--force` ничего не читается из базы данных и ничего не расшифровывается. Перед выводом любых незашифрованных данных
-в stderr всегда выводится предупреждение. Требуется, чтобы переменная `STORAGE_ENCRYPTION_KEY`
-была задана. Поле, которое не удалось расшифровать (устаревший ключ, повреждённый шифротекст), обозначается как
-`<field>DecryptFailed: true` вместо прерывания всего экспорта или раскрытия исходной ошибки.
+`auth export` это** только для местного населения** (прямое чтение SQLite, без маршрута HTTP ) и намеренно prints/writes** открытый текст** Значения `apiKey`/`accessToken`/`refreshToken`/`idToken` — — это особенность, а не ошибка. Без `--force` ничего не читается из базы данных и ничего не расшифровывается. Предупреждающий баннер stderr всегда печатается до того, как будет выдан какой-либо открытый текст. Требуется установка `STORAGE_ENCRYPTION_KEY`. Поле, которое не удалось расшифровать (устаревший ключ, поврежденный зашифрованный текст), сообщается как `<field>DecryptFailed: true` вместо прерывания всего экспорта или утечки основной ошибки.
 
 ### Другие подкоманды
 
-Если не указано иное, для этих команд требуется запущенный сервер OmniRoute:
+Они предполагают работающий сервер OmniRoute, если не указано иное:
 
 ```bash
-omniroute status                       # Подробное состояние среды выполнения
-omniroute logs                         # Потоковая передача журналов запросов (--json, --search, --follow)
-omniroute config list                  # Отобразить настроенные инструменты CLI
+omniroute status                       # Comprehensive runtime status
+omniroute logs                         # Stream request logs (--json, --search, --follow)
+omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code back to its own provider; works with OmniRoute stopped
+omniroute config disconnect codex      # Same for Codex
+omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
+omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # Вывести список доступных провайдеров (псевдоним providers list)
-omniroute provider add                 # Зарегистрировать OmniRoute в качестве провайдера в инструменте
-omniroute keys add | list | remove     # Управление ключами API
-omniroute models [provider]            # Вывести список моделей (--json, --search)
+omniroute provider list                # List available providers (alias of providers list)
+omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute keys add | list | remove     # Manage API keys
+omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
 
-omniroute backup                       # Создать снимок конфигурации и БД
-omniroute restore                      # Восстановить из предыдущего снимка
+omniroute backup                       # Snapshot config + DB
+omniroute restore                      # Restore from a previous snapshot
 
-omniroute health                       # Подробное состояние работоспособности (предохранители, кэш, память)
-omniroute quota                        # Использование квоты провайдера
-omniroute cache                        # Состояние кэша
-omniroute cache clear                  # Очистить семантический кэш и кэш сигнатур
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute quota                        # Provider quota usage
+omniroute cache                        # Cache status
+omniroute cache clear                  # Clear semantic + signature caches
 
-omniroute mcp status | restart         # Состояние / перезапуск сервера MCP
-omniroute a2a status | card            # Состояние сервера A2A / карточка агента
+omniroute mcp status | restart         # MCP server status / restart
+omniroute a2a status | card            # A2A server status / agent card
 
-omniroute tunnel list | create | stop  # Управление туннелями (cloudflare/tailscale/ngrok)
-omniroute env show | get <k> | set <k> <v>  # Просмотреть / задать переменные окружения (временно)
+omniroute tunnel list | create | stop  # Manage tunnels (cloudflare/tailscale/ngrok)
+omniroute env show | get <k> | set <k> <v>  # Inspect / set env vars (temporary)
 
-omniroute test                         # Быстрая проверка подключения к провайдеру
-omniroute update                       # Проверить наличие обновлений
-omniroute completion                   # Сгенерировать автодополнение для командной оболочки
+omniroute test                         # Provider connectivity smoke test
+omniroute update                       # Check for updates
+omniroute completion                   # Generate shell completion
 ```
 
 ### Общие флаги
 
-| Флаг                | Описание                                                       |
-| ------------------- | -------------------------------------------------------------- |
-| `--no-open`         | Не открывать браузер автоматически при запуске                 |
-| `--port <n>`        | Переопределить порт API (по умолчанию 20128)                   |
-| `--mcp`             | Запустить как сервер MCP через stdio (для IDE)                 |
-| `--non-interactive` | Режим CI (без запросов; чтение из переменных окружения/флагов) |
-| `--json`            | Машиночитаемый вывод JSON (doctor, providers и т. д.)          |
-| `--help`, `-h`      | Показать справку по конкретной команде                         |
-| `--version`, `-v`   | Вывести установленную версию                                   |
+| Флаг                | Описание                                                   |
+| ------------------- | ---------------------------------------------------------- |
+| `--no-open`         | Не открывать браузер автоматически при запуске             |
+| `--port <n>`        | Переопределить порт API (по умолчанию 20128)               |
+| `--mcp`             | Запуск от имени сервера MCP через stdio (для IDEs)         |
+| `--non-interactive` | режим CI (без подсказок; читает из env/flags)              |
+| `--json`            | Машиночитаемый вывод JSON (врач, поставщики услуг и т. д.) |
+| `--help`, `-h`      | Показать справку по конкретной команде                     |
+| `--version`, `-v`   | Распечатать установленную версию                           |
 
 ---
 
 ## Доступные конечные точки API
 
-| Конечная точка             | Описание                         | Для чего используется            |
-| -------------------------- | -------------------------------- | -------------------------------- |
-| `/v1/chat/completions`     | Стандартный чат (все провайдеры) | Все современные инструменты      |
-| `/v1/responses`            | Responses API (формат OpenAI)    | Codex, агентные рабочие процессы |
-| `/v1/completions`          | Устаревшие текстовые дополнения  | Старые инструменты с `prompt:`   |
-| `/v1/embeddings`           | Векторные представления текста   | RAG, поиск                       |
-| `/v1/images/generations`   | Генерация изображений            | GPT-Image, Flux и т. д.          |
-| `/v1/audio/speech`         | Преобразование текста в речь     | ElevenLabs, OpenAI TTS           |
-| `/v1/audio/transcriptions` | Преобразование речи в текст      | Deepgram, AssemblyAI             |
+| Конечная точка             | Описание                         | Использовать для                           |
+| -------------------------- | -------------------------------- | ------------------------------------------ |
+| `/v1/chat/completions`     | Стандартный чат (все провайдеры) | Все современные инструменты                |
+| `/v1/responses`            | Ответы API (формат OpenAI )      | Codex, агентские рабочие процессы          |
+| `/v1/completions`          | Устаревшие дополнения текста     | Старые инструменты, использующие `prompt:` |
+| `/v1/embeddings`           | Встраивание текста               | RAG, поиск                                 |
+| `/v1/images/generations`   | Генерация изображений            | GPT-изображение, Flux и т. д.              |
+| `/v1/audio/speech`         | Преобразование текста в речь     | ElevenLabs, OpenAI TTS                     |
+| `/v1/audio/transcriptions` | Преобразование речи в текст      | Дипграмма, AssemblyAI                      |
 
-Готовые к вставке примеры с URL-адресом OmniRoute, содержащим токен:
+Готовые к вставке примеры с токенизированным OmniRoute URL:
 
 ```txt
-Пример токена: sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token example: sk-your-omniroute-api-key
 
-Стандартная база OpenAI: http://localhost:20128/v1
-Модели VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-Чат VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-Ответы VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-Теги Ollama: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-Чат Ollama: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+Standard OpenAI base: http://localhost:20128/v1
+VS Code models: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code responses: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama tags: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---

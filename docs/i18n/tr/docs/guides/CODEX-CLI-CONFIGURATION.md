@@ -463,7 +463,7 @@ Etkileşimli bir oturum içinde:
 
 ## Uzun süren görevler
 
-İki OmniRoute varsayılanı, birden fazla saat süren Codex CLI oturumlarını sessizce sabote edebilir. Codex CLI ayarı da — her ikisi de OmniRoute tarafında canlı değildir. Hesapları sabitleyen ve boşta kalan kesintileri devre dışı bırakan yukarı akış proxy'lerinden bir yapılandırma geçiren kullanıcılar genellikle her ikisine de ulaşır ve OmniRoute "uzun bir oturumu sürdüremeyeceği" sonucuna varır.
+İki OmniRoute varsayılanı, çok saatlik Codex CLI oturumlarını sessizce sabote edebilir. Codex CLI ayarı da — her ikisi de OmniRoute tarafında canlı değildir. Hesapları sabitleyen ve boşta kalan kesintileri devre dışı bırakan yukarı akış proxy'lerinden bir yapılandırma geçiren kullanıcılar genellikle her ikisine de ulaşır ve OmniRoute "uzun bir oturumu sürdüremeyeceği" sonucuna varır.
 
 | Belirti                                                                                           | Muhtemel sebep                                                                | Topuz                    |
 | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------ |
@@ -483,6 +483,8 @@ Etkileşimli bir oturum içinde:
 
 > Yalnızca Codex `codexSessionAffinityTtlMs` #7274 olarak yeniden adlandırıldı. Eski anahtar hâlâ salt okunur bir takma ad olarak kabul edilmektedir; yeni yapılandırmalar `sessionAffinityTtlMs` kullanmalıdır. Yakın ilgi artık şunlar için geçerlidir:** herhangi** sağlayıcı TTL `0` üzerinde olduğunda, yalnızca Codex — değil, [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Oturum benzeşimine bakın.
 
+> **Qoder ve diğer sağlayıcılar.** Ayar geneldir ve pin, sağlayıcı başına tutulur, dolayısıyla `0` üzerindeki bir TTL bir oturum için bir Qoder hesabını da tutar. OmniRoute oturum anahtarını bir oturum başlığından (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), gövdeden (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`) veya ilk kullanıcı mesajının karmasından alır. TTL `0` (varsayılan) olduğunda, bir kombo her dönüşü farklı bir Qoder hesabına gönderebilir ve başka bir hesaba taşınan bir dönüş, ilkinin istem önbelleğini kaybeder. PAT aktarımında OmniRoute her istek için yeni bir `qodercli` süreci başlatır, bu nedenle benzeşim hesabı korur ancak Qoder istemci oturumunu korumaz. [Sağlayıcılar Kılavuzunda Qoder](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport) bakın.
+
 **0'da kaldığında ne kırılır**
 
 Çok turlu bir Codex görüşmesinin her turu, aktif kombo stratejisi tarafından bağımsız olarak yönlendirilir ve** tur başına farklı hesap** . Bu, yukarı akış oturumu/istem-önbellek sürekliliğini bozar. OmniRoute TTL `0` (`extractSessionAffinityKey` `src/sse/services/auth.ts`) büyük olduğunda yalnızca Codex oturum başlıklarına (`x-codex-session-id` / `x-session-id` / `x-omniroute-session`) ve `prompt_cache_key` / `session_id` gibi gövde alanlarına başvurur.
@@ -499,7 +501,7 @@ TTL ayarlayın** görevin beklenen duvar saati uzunluğunun üzerinde** (UI maks
 
 Katılım kasıtlıdır: benzeşimin devre dışı bırakılması, hesaplar arasında yük dengelemeyi kolaylaştırır; bu sayede uzun bir temsilci oturumu boyunca devamlılık sağlanır. Bu kılavuz şunları yapar:** Olumsuz** Uzun Codex görevlerini çalıştıran varsayılan — operatörlerinin etkinleştirilmesi gerekir.
 
-### 2. Akışın boşta kalma zaman aşımı — sessiz muhakeme dönüşlerini öldürmez
+### 2. Akış boşta kalma zaman aşımı — sessiz akıl yürütme dönüşlerini öldürmez
 
 **Varsayılan:** `STREAM_IDLE_TIMEOUT_MS = 600000` (10 dakika). Ayarlanmadığında `REQUEST_TIMEOUT_MS` miras alır; paylaşılan taban çizgisi de 600000'dir. Bkz. [`docs/guides/SETUP_GUIDE.md`](SETUP_GUIDE.md) → Zaman Aşımları.
 
@@ -551,7 +553,7 @@ FETCH_BODY_TIMEOUT_MS=0
 | `sessionAffinityTtlMs`   | `0` (kapalı)     | **HAYIR** — katılıma devam ediyor (yük dengeleme ve süreklilik; bkz. Tartışma #5718)                     |
 | `STREAM_IDLE_TIMEOUT_MS` | `600000` (10 dk) | **HAYIR** — genel trafiğe 10 dakika kalır; uzun Codex operatörleri onu yükseltir veya devre dışı bırakır |
 
-Varsayılanlardan herhangi birinin global olarak çevrilmesi, yalnızca Codex için değil, örneğin her istemcisi için davranışı değiştirir. Düğmeleri belgeleyin; Açık bir operatör kararı aksini söyleyene kadar varsayılanları olduğu gibi bırakın.
+Varsayılanlardan herhangi birinin genel olarak çevrilmesi, yalnızca Codex için değil, örneğin her istemcisi için davranışı değiştirir. Düğmeleri belgeleyin; Açık bir operatör kararı aksini söyleyene kadar varsayılanları olduğu gibi bırakın.
 
 ### Boşta kesmelerin teşhisi
 

@@ -229,34 +229,34 @@ Gerelateerde omgevingsvariabelen:
 docker compose up -d --scale redis=0
 ```
 
-## Productie-Compose
+## Productie Componeren
 
-Gebruik `docker-compose.prod.yml` voor een geïsoleerde productiesnapshot die naast de ontwikkelomgeving wordt uitgevoerd.
+Gebruik `docker-compose.prod.yml` voor een geïsoleerde productiemomentopname die naast dev wordt uitgevoerd.
 
-| Detail                  | Waarde                                                                                      |
-| ----------------------- | ------------------------------------------------------------------------------------------- |
-| Bestand                 | `docker-compose.prod.yml`                                                                   |
-| Standaarddashboardpoort | `PROD_DASHBOARD_PORT=20130` (toegewezen aan intern `${DASHBOARD_PORT:-20128}`)              |
-| Standaard-API-poort     | `PROD_API_PORT=20131`                                                                       |
-| Image                   | `omniroute:prod` (gebouwd vanuit het doel `runner-cli`)                                     |
-| Redis-container         | `omniroute-redis-prod` (`redis:8.6.2`, speciaal `redis-prod-data`-volume)                   |
-| Gegevensvolume          | `omniroute-prod-data` (benoemd, blijft behouden bij nieuwe builds)                          |
-| Statuscontroles         | `node healthcheck.mjs` + `redis-cli ping`, waarbij `depends_on` afhangt van de Redis-status |
+| Detail                   | Waarde                                                                          |
+| ------------------------ | ------------------------------------------------------------------------------- |
+| Bestand                  | `docker-compose.prod.yml`                                                       |
+| Standaard dashboardpoort | `PROD_DASHBOARD_PORT=20130` (toegewezen aan interne `${DASHBOARD_PORT:-20128}`) |
+| Standaard API poort      | `PROD_API_PORT=20131`                                                           |
+| Afbeelding               | `omniroute:prod` (opgebouwd uit `runner-cli` doel)                              |
+| Redis container          | `omniroute-redis-prod` (`redis:8.8.5`, speciaal `redis-prod-data` volume)       |
+| Gegevensvolume           | `omniroute-prod-data` (genoemd, bleef bestaan bij herbouwingen)                 |
+| Gezondheidscontroles     | `node healthcheck.mjs` + `redis-cli ping`, met `depends_on` op Redis gezondheid |
 
-Gebruik:
+Hoe te gebruiken:
 
 ```bash
-# Bouw en start de productiestack
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Stream logboeken
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Stop en verwijder de stack (behoud volumes)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-De productiestack wordt parallel met de ontwikkel-Compose uitgevoerd (met andere containernamen, poorten en volumes), zodat je lokaal kunt blijven itereren terwijl productie actief blijft.
+De prod-stack loopt parallel met de dev compose (verschillende containernamen, ports en volumes), zodat u lokaal kunt blijven itereren terwijl de productie op gang blijft.
 
 ## Dockerfile-fasen
 

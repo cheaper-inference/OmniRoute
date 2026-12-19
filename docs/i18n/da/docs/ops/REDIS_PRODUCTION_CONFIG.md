@@ -102,15 +102,15 @@ hz 10                                # default; 100 for latency‑sensitive
 activedefrag yes                     # auto‑defragment when fragmentation >10%
 ```
 
-**Afvejning for `maxmemory-policy allkeys-lru`:** Auth-cacheposter kan blive smidt ud under hukommelsestryk. Dette er sikkert — `setCachedApiKey` genudfyldes altid ved miss, og SQLite tilbagefaldet er autoritativt. Hastighedsbegrænsende Lua-script skaber små nøgler, der er kortvarige ved design.
+**Afvejning for `maxmemory-policy allkeys-lru`:** Auth-cache-indgange kan blive smidt ud under pres på hukommelsen. Dette er sikkert — `setCachedApiKey` genudfyldes altid ved miss, og SQLite tilbagefaldet er autoritativt. Hastighedsbegrænsende Lua-scriptet skaber små nøgler, der er kortvarige ved design.
 
 ### 3. Docker Compose Settings
 
-Prod compose (`docker-compose.prod.yml`) bruger `redis:8.6.2-alpine`. Tilføje:
+Prod compose (`docker-compose.prod.yml`) bruger `redis:8.8.5-alpine`. Tilføje:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -158,7 +158,7 @@ Nøglemålinger at se:
 
 ### 6. Redis-kompatible servere
 
-Enhver server, der bruges her, skal køre Lua-scripts: hastighedsbegrænseren er en `EVAL`. På en server uden Lua logger `checkRateLimit()` `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` og tæller pr. proces, så hver replika håndhæver grænsen for sig selv. Opt-in shared session-affinity store (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) læser og opdaterer også pins med `EVAL`; uden Lua logger den `[SESSION_AFFINITY] Redis error; falling back to SQLite.`, og hver replika beholder sine egne pins. De andre arbejdsbelastninger bruger almindelige kommandoer (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, hashes og sæt), og den semantiske caches Redis backend sender ingen `FT.*` kommandoer.
+Enhver server, der bruges her, skal køre Lua-scripts: hastighedsbegrænseren er en `EVAL`. På en server uden Lua logger `checkRateLimit()` `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` og tæller pr. proces, så hver replika håndhæver grænsen for sig selv. Opt-in shared session-affinity store (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) læser og opdaterer også pins med `EVAL`; uden Lua logger den `[SESSION_AFFINITY] Redis error; falling back to SQLite.`, og hver replika beholder sine egne stifter. De andre arbejdsbelastninger bruger almindelige kommandoer (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, hashes og sæt), og den semantiske caches Redis backend sender ingen `FT.*` kommandoer.
 
 Testet med OmniRoute 3.8.52: KiviDB 1.2.0 med dets Lua-billede (`kividb/kividb:v1.2.0-lua`). Hastighedsbegrænseren (inklusive en anden proces, der deler tællerne), godkendelsescache, kvotelager, opvarmningsafbryder, semantisk cachelager og en `/v1/chat/completions` anmodning gennem chatbehandleren bestod 18 af de 19 kontroller, der videregives Redis 8.10.3. Den der adskiller sig: `INCRBYFLOAT` gemmer `0.1 + 0.2` som `0.30000000000000004` hvor Redis gemmer `0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). Kvotelageret parser begge med `parseFloat`, men de to tal adskiller sig i de sidste cifre, så en sammenligning, der falder præcist på en kvotegrænse, kan komme forskelligt ud. Session-affinity-butikken var ikke en del af denne kørsel. ( [opsætning](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [resultater](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
 
@@ -189,7 +189,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Auth cache — Redis→SQLite fallback                             |
 | `src/lib/quota/redisQuotaStore.ts` | Separat Redis klient for valgfri kvotebutik                    |
 | `src/lib/quota/storeFactory.ts`    | Skifter mellem `sqlite` og `redis` kvotedrivere                |
-| `docker-compose.prod.yml`          | Prod Redis container (billede `redis:8.6.2-alpine`)            |
+| `docker-compose.prod.yml`          | Prod Redis container (billede `redis:8.8.5-alpine`)            |
 | `.env.example`                     | Redis env vars dokumentation                                   |
 | `src/app/api/local/redis/`         | API ruter til dev container orkestrering                       |
 | `bin/cli/commands/redis.mjs`       | CLI kommandoer til dev container orkestrering                  |

@@ -229,34 +229,34 @@ Saistītie vides mainīgie:
 docker compose up -d --scale redis=0
 ```
 
-## Produkcijas Compose
+## Ražošana Sastādīt
 
-Lai paralēli izstrādes videi palaistu izolētu produkcijas momentuzņēmumu, izmantojiet `docker-compose.prod.yml`.
+Izolētam ražošanas momentuzņēmumam, kas darbojas kopā ar izstrādātāju, izmantojiet `docker-compose.prod.yml`.
 
-| Informācija                           | Vērtība                                                                                   |
-| ------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Fails                                 | `docker-compose.prod.yml`                                                                 |
-| Noklusējuma informācijas paneļa ports | `PROD_DASHBOARD_PORT=20130` (kartēts uz iekšējo `${DASHBOARD_PORT:-20128}`)               |
-| Noklusējuma API ports                 | `PROD_API_PORT=20131`                                                                     |
-| Attēls                                | `omniroute:prod` (būvēts no `runner-cli` mērķa)                                           |
-| Redis konteiners                      | `omniroute-redis-prod` (`redis:8.6.2`, atsevišķs `redis-prod-data` sējums)                |
-| Datu sējums                           | `omniroute-prod-data` (nosaukts, saglabājas pēc atkārtotas būvēšanas)                     |
-| Veselības pārbaudes                   | `node healthcheck.mjs` + `redis-cli ping`, un `depends_on` ir atkarīgs no Redis veselības |
+| Detaļas                               | Vērtība                                                                              |
+| ------------------------------------- | ------------------------------------------------------------------------------------ |
+| Fails                                 | `docker-compose.prod.yml`                                                            |
+| Noklusējuma informācijas paneļa ports | `PROD_DASHBOARD_PORT=20130` (kartēts ar iekšējo `${DASHBOARD_PORT:-20128}`)          |
+| Noklusējuma API ports                 | `PROD_API_PORT=20131`                                                                |
+| Attēls                                | `omniroute:prod` (būvēts no `runner-cli` mērķa)                                      |
+| Redis konteiners                      | `omniroute-redis-prod` (`redis:8.8.5`, īpašs `redis-prod-data` apjoms)               |
+| Datu apjoms                           | `omniroute-prod-data` (nosaukts, pastāvēja pārbūvēšanas laikā)                       |
+| Veselības pārbaudes                   | `node healthcheck.mjs` + `redis-cli ping`, ar `depends_on` ierobežotu Redis veselību |
 
-Lietošana:
+Kā lietot:
 
 ```bash
-# Uzbūvēt un palaist produkcijas steku
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Straumēt žurnālus
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Apturēt un noņemt steku (saglabājot sējumus)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Produkcijas steks darbojas paralēli izstrādes compose videi (atšķiras konteineru nosaukumi, porti un sējumi), tādēļ varat turpināt lokālo izstrādi, kamēr produkcijas vide darbojas.
+Prod steks darbojas paralēli izstrādātāja sastādīšanai (dažādi konteineru nosaukumi, porti un apjomi), lai jūs varētu turpināt iterāciju lokāli, kamēr ražošana turpinās.
 
 ## Dockerfile posmi
 

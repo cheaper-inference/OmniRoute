@@ -251,13 +251,11 @@ Tệp: `open-sse/services/routing/otel.ts`
 
 ## 5. Khả năng giải thích
 
-- `GET /v1/explain/routing` trả về các `RoutingEvent` gần đây (các quyết định thực tế,
-  mới nhất trước) và bản chụp nhanh chất lượng theo từng provider/model.
-- Cơ chế xác thực giống `/v1/combos` (Bearer API key hoặc phiên dashboard; cho phép
-  ẩn danh trên các bản triển khai cục bộ một người dùng với `REQUIRE_API_KEY=false`).
-- Các dấu vết theo từng lần gọi ở cấp combo vẫn khả dụng thông qua
-  `decisionTrace.ts` hiện có (header `X-OmniRoute-Combo-Trace`).
-- An toàn: các sự kiện chỉ chứa metadata định tuyến, tuyệt đối không chứa prompt/body/thông tin xác thực.
+- `GET /v1/explain/routing` trả về `RoutingEvent` s gần đây (các quyết định thực tế, mới nhất trước tiên) và ảnh chụp nhanh chất lượng per-provider/model.
+- Bản sao xác thực `/v1/combos` (Phiên bảng điều khiển hoặc khóa API mang tên; ẩn danh khi triển khai cục bộ một người dùng với `REQUIRE_API_KEY=false`).
+- Một sự kiện thuộc về khóa API theo yêu cầu của nó. Một khóa thông thường chỉ đọc các sự kiện của chính nó. Khóa `manage` -scope và phiên bảng điều khiển không có khóa sẽ đọc tất cả các sự kiện. Một khóa không xác định hoặc bị thu hồi sẽ nhận được 401. Với `REQUIRE_API_KEY=false`, một lần đọc ẩn danh sẽ nhận được tất cả các sự kiện, vì vậy phạm vi này chỉ bảo vệ các sự kiện khi cần có khóa API.
+- Dấu vết cho mỗi lệnh gọi ở cấp độ kết hợp vẫn có sẵn thông qua `decisionTrace.ts` hiện có (tiêu đề `X-OmniRoute-Combo-Trace`).
+- An toàn: các sự kiện chỉ mang siêu dữ liệu định tuyến, không bao giờ prompts/bodies/credentials.
 
 ## 6. Tích hợp evaluation plane (sẵn sàng cho Future AGI)
 

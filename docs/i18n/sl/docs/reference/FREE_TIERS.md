@@ -14,15 +14,15 @@ Te številke opisujejo ločene račune tretjih oseb in pogoje za upravičenost v
 
 **Preverjeno 2026-10-08:** [Cerebras](https://www.cerebras.ai/pricing) ponuja enkratni promocijski kredit v vrednosti 5 USD, ki zahteva način plačila in poteče po 30 dneh. [Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) objavlja omejitve stopnje project/model/tier ; ostaja zunaj kvantificiranega mesečnega naslova.
 
-| metrika                                               | Žetoni / mesec | Pomen                                                                                                                                                                                                                                                                     |
-| ----------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dokumentirana ponavljajoča se subvencija (stalna)** | **~ 111M**     | Brezplačna stopnja** bazeni** (katalog po modelu), se šteje vsak skupni bazen** enkrat** . Vir v živo, ki stoji za `/api/free-tier/summary` in stranjo Free-Tier Budget na nadzorni plošči.** Uporabi to številko.**                                                      |
-| **+ prvi mesec z registracijskimi krediti**           | **~ 111M**     | Stalni krediti za enkratno prijavo +, odstranjeni za vsak račun.** Samo prvi mesec** — se ne ponovi.** Danes je enako stalni številki:** noben kredit za prijavo v katalogu nima javnega žetonskega zneska, zato noben ni dodan.                                          |
-| **+ trajno brezplačno, brez objavljene omejitve**     | _nemerljivo_   | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — pravi ponavljajoči se dostop, rate/concurrency-limited,** brez žetonske omejitve za štetje** . Našteti, nikoli sešteti (štetje pri `RPM×24/7` je inflacija, ki jo zavračamo).      |
-| **+ depozit-odklepanje boost**                        | **+~ 24M**     | Enkratno** 10 $** OpenRouter polnjenje poveča svoj brezplačni sklad s 50 → 1000 req/day. Poroča se ločeno, tako da nikoli ne napihne stalne številke.                                                                                                                     |
-| **+ za regionalnim preverjanjem identitete**          | **+~ 7M**      | `modelscope` (Alibaba Cloud binding + celina-Kitajska preverjanje pravega imena). Realna ponavljajoča se kvota, izpostavljena kot `gatedRecurringTokens` / `gatedProviders` in na nadzorni plošči. Nikoli povzeto v naslov: +~ 7M za regionalnim preverjanjem identitete. |
+| metrika                                               | Žetoni / mesec | Pomen                                                                                                                                                                                                                                                                      |
+| ----------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Dokumentirana ponavljajoča se subvencija (stalna)** | **~ 135M**     | Brezplačna stopnja** bazeni** (katalog po modelu), se šteje vsak skupni bazen** enkrat** . Vir v živo, ki stoji za `/api/free-tier/summary` in stranjo Free-Tier Budget na nadzorni plošči.** Uporabi to številko.**                                                       |
+| **+ prvi mesec z registracijskimi krediti**           | **~ 266M**     | Stalni krediti za enkratno prijavo +, odstranjeni za vsak račun.** Samo prvi mesec** — se ne ponovi.** Danes je enako stalni številki:** noben kredit za prijavo v katalogu nima javnega žetonskega zneska, zato noben ni dodan.                                           |
+| **+ trajno brezplačno, brez objavljene omejitve**     | _nemerljivo_   | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — pravi ponavljajoči se dostop, rate/concurrency-limited,** brez žetonske omejitve za štetje** . Našteti, nikoli sešteti (štetje pri `RPM×24/7` je inflacija, ki jo zavračamo).       |
+| **+ depozit-odklepanje boost**                        | **+~ 24M**     | Enkratno** 10 $** Polnitev OpenRouter poveča svoj brezplačni sklad s 50 → 1000 req/day. Poroča se ločeno, tako da nikoli ne napihne stalne številke.                                                                                                                       |
+| **+ za regionalnim preverjanjem identitete**          | **+~ 12M**     | `modelscope` (Alibaba Cloud binding + celina-Kitajska preverjanje pravega imena). Realna ponavljajoča se kvota, izpostavljena kot `gatedRecurringTokens` / `gatedProviders` in na nadzorni plošči. Nikoli povzeto v naslov: +~ 12M za regionalnim preverjanjem identitete. |
 
-**Iskren naslov:** _OmniRoute katalogi**~ 111M brezplačnih žetonov** mesec, ki ga lahko dejansko uporabite, iz 26 skupin z objavljeno kvoto in dolgim repom trajno brezplačnih ponudnikov brez omejitev. RTK + Stiskanje Caveman (15–95 % prihranka žetonov) to še dodatno razširi._
+**Iskren naslov:** _OmniRoute katalogi**~ 135M brezplačnih žetonov** mesec, ki ga lahko dejansko uporabite, iz 34 skupin z objavljeno kvoto in dolgim repom trajno brezplačnih ponudnikov brez omejitev. RTK + Stiskanje Caveman (15–95 % prihranka žetonov) to še dodatno razširi._
 
 > _Zgodovinski zapiski. Spodnje slike opisujejo takratni katalog; to niso današnje številke._
 >
@@ -32,7 +32,7 @@ Te številke opisujejo ločene račune tretjih oseb in pogoje za upravičenost v
 >
 > **Posodobljeno 26. 8. 2026 po upokojitvi Felo Web:** Felo Web je izključen, medtem ko provenance/licensing ki izhaja iz GPL, ostaja na HOLD; vir je takrat poročal o 38 ključih bazena.
 >
-> **Ponovno revidirano dne 2026-09-02 glede na lastne strani ponudnikov** (viri: komentarji `// evidence:` ob vsakem ponovno revidiranem vnosu v `open-sse/config/freeModelCatalog.data.ts`): `gemini` in `ollama-cloud` ne objavljata več številke žetona (Google je 2025-12-23 odstranil brezplačno tabelo za posamezne modele; brezplačni načrt Ollama je "krediti za začetno uporabo") in sta zdaj navedena kot** brez pokrovčka** , nikoli sešteti (− 80M); `groq` je pet** na model** 200K-TPD omejitve (6M vsak, + 15M) s tremi upokojenimi IDs so padli; `nara` je eno vedro 7M/day (+ 60M, 210M). 1B `mistral` je viden samo v konzoli računa — glejte _Razredi dokazov_ pod Metodologijo.
+> **Ponovno revidirano dne 2026-09-02 glede na lastne strani ponudnikov** (viri: komentarji `// evidence:` ob vsakem ponovno revidiranem vnosu v `open-sse/config/freeModelCatalog.data.ts`): `gemini` in `ollama-cloud` ne objavljata več številke žetona (Google je 2025-12-23 odstranil brezplačno tabelo za posamezne modele; brezplačni načrt Ollama je "krediti za začetno uporabo") in sta zdaj navedena kot** brez pokrovčka** , nikoli sešteti (− 80M); `groq` je pet** na model** 200K-TPD zgornja meja (6M vsak, + 15M) s tremi upokojenimi IDs ; `nara` je eno vedro 7M/day (+ 60M, 210M). 1B `mistral` je viden le v konzoli računa — glejte _Razredi dokazov_ pod Metodologijo.
 >
 > **Posodobljeno dne 2026-11-09 (#19334):** `ollama-cloud` je bil odstranjen iz brezplačnega kataloga, potem ko je Ollama končal svojo brezplačno stopnjo in vse modele v oblaku preusmeril na plačilo po uporabi.
 >
@@ -44,7 +44,7 @@ Največji** dokumentirano** ki danes prispevajo k dejanski številki: `groq` 24M
 
 ## Popravek, november 2026
 
-Do te izdaje sta ta stran in README navajala 1,62 milijarde brezplačnih žetonov na mesec. To je bilo narobe. Štirje bazeni so ga nosili 93 % in vsi štirje so se pri ponudniku spremenili, naš katalog pa je ostal enak. Dejanska številka je danes ~ 111 milijonov brezplačnih žetonov na mesec. Tabela prikazuje, kaj se je spremenilo pri posameznem ponudniku poleg tega, kar smo naredili narobe.
+Do te izdaje sta ta stran in README navajala 1,62 milijarde brezplačnih žetonov na mesec. To je bilo narobe. Štirje bazeni so ga nosili 93 % in vsi štirje so se pri ponudniku spremenili, naš katalog pa je ostal enak. Dejanska številka je danes ~ 135 milijonov brezplačnih žetonov na mesec. Tabela prikazuje, kaj se je spremenilo pri posameznem ponudniku poleg tega, kar smo naredili narobe.
 
 | Kaj se je spremenilo pri ponudniku (datum, vir)                                                                                 | Kaj smo se zmotili (kaj, od kdaj)                                                                                  |
 | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -59,7 +59,7 @@ Do te izdaje sta ta stran in README navajala 1,62 milijarde brezplačnih žetono
 | (brez)                                                                                                                          | README je obljubil ponovno revizijo vsaka dva tedna. Zadnji pred tem je bil 2. septembra 2026                      |
 | (brez)                                                                                                                          | Preverjanje dokumentov je dovoljevalo zamik 0,05B in ni moglo brati številk v milijonih                            |
 
-Seštevek ene kvote na vrstico napihne kateri koli katalog, vključno z našim. README označuje številko, sešteto v vrstici, z zvezdico in pojasnjuje obe številki v svoji opombi.
+Seštevek ene kvote na vrstico poveča kateri koli katalog, vključno z našim. README označuje številko, sešteto v vrstici, z zvezdico in pojasnjuje obe številki v svoji opombi.
 
 ## Kaj šteje
 
@@ -73,7 +73,7 @@ Vrstica šteje med brezplačne številke, če velja vse to:
 
 Kaj pomeni vsako javno štetje:
 
-- **Ponudniki z brezplačnim dostopom** (50 danes: 47 s ključem API, 2 brez ključa, 1 prek računa orodja): ponudniki z vsaj eno kataloško vrstico, ki omogoča brezplačen dostop, glede na to, kako pridete do nje.
+- **Ponudniki z brezplačnim dostopom** (78 danes: 75 s ključem API, 1 brez ključa, 2 prek računa orodja): ponudniki z vsaj eno kataloško vrstico, ki omogoča brezplačen dostop, glede na to, kako pridete do nje.
 - **Kataloške vrstice s prostim dostopom** (214 danes): ena vrstica na ponudnika in model.
 - **Bazeni z objavljeno kvoto** (12 danes): skupne kvote za realno številko, vsaka se šteje enkrat.
 - **Različni brezplačni modeli** (185 danes): vrstice, razvrščene po modelu ID.
@@ -85,9 +85,9 @@ Vsako štetje je katalogizirano, ne preizkušeno na klic: piše, kaj navaja kata
 
 Tri številke prihajajo iz istega kataloga, pregledanega 23.11.2026:
 
-- **Prava številka, ~ 111 milijonov brezplačnih žetonov na mesec.** Vsaka skupna kvota se šteje enkrat, tako da je pet modelov za enim dnevnim dodatkom en dodatek. To je tisto, kar lahko dejansko uporablja en račun pri vsakem ponudniku. Prijavni krediti danes k temu ne dodajo ničesar.
-- **Velika številka ~ 11.7B je seštela vrstico za vrstico** , vključene končane ponudbe. Tako štejejo drugi katalogi. Skoraj vse je zgodovina: 94,5 % iz ponudb, ki ne obstajajo več. README označuje to številko z zvezdico. Njegova sprotna opomba vsebuje oznako vsote vrstice, pravo številko in povezavo do tega razdelka.
-- **Katalog v živo, ~ 650M sešteje na živo vrstico** : enaka vsota po vrsticah brez končanih ponudb.
+- **Prava številka je ~ 135 milijonov brezplačnih žetonov na mesec.** Vsaka skupna kvota se šteje enkrat, tako da je pet modelov za enim dnevnim dodatkom en dodatek. To je tisto, kar lahko dejansko uporablja en račun pri vsakem ponudniku. Prijavni krediti danes k temu ne dodajo ničesar.
+- **Velika številka ~ 11.8B je seštela vrstico za vrstico** , vključene končane ponudbe. Tako štejejo drugi katalogi. Skoraj vse je zgodovina: 94,2 % iz ponudb, ki ne obstajajo več. README označuje to številko z zvezdico. Njegova sprotna opomba vsebuje oznako vsote vrstice, pravo številko in povezavo do tega razdelka.
+- **Katalog v živo, ~ 680M sešteje na vrstico v živo** : enaka vsota po vrsticah brez končanih ponudb.
 
 Metoda vrstica za vrstico (`row-sum-v1`) sledi štirim pravilom:
 
@@ -104,6 +104,7 @@ Ponudniki, katerih brezplačna ponudba se je končala ali je ni bilo mogoče pot
 
 | Ponudnik                 | Ker        | zakaj                                                                                                | Vir                                        |
 | ------------------------ | ---------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `logfare`                | 2026-12-17 | Podjetje zaprto (stran in API temno); ponudnik v celoti odstranjen                                   | logfare.ai                                 |
 | `mistral`                | 2026-11-23 | Brezplačni način ne vključuje več dostopa API                                                        | docs.mistral.ai (omejitve uporabe)         |
 | `nara`                   | 2026-11-23 | Brezplačni načrt ne navaja nobenih modelov                                                           | `router.bynara.id/api/plans`               |
 | `llm7`                   | 2026-11-23 | Nobena uradna stran ne objavlja brezplačne kvote                                                     | spletno mesto ponudnika                    |
@@ -201,7 +202,7 @@ razlikoval od tega, kar se zgodi ob kliku — ta ločitev je ohranjena namenoma.
 ## Metodologija in opozorila
 
 - Številke so** ocene na zgornji meji** od dokumentiranih omejitev brezplačne ravni vsakega ponudnika, nazadnje preverjeno dne** 2026-11-23** za vsako vrstico s kvoto. Brezplačne stopnje se nenehno spreminjajo — znova preverite, preden se zanesete na številko.
-- **Za kaj vpis dejansko jamči.** Noben vnos nima ocene zaupanja na vrstico in API ne služi nobenemu — vsako zgornjo številko obravnava kot oceno enake, nenavedene kakovosti. Dve dejstvi sta različni, ker sta kurirani ročno in ne sklepani: 89 vnosov nosi neodvisno dokumentirano težko zaustavitev (39 od njih je vrstic xKiro, ki si vse delijo en dnevni dodatek), 41 vnosov pa vsebuje razkritje takojšnjega usposabljanja. `hardStopGuaranteed` je nastavljen le, če pogoji ponudnika pravijo, da prekoračitev brezplačnega dodatka zavrne zahtevo, namesto da bi vam tiho začela zaračunavati, z virom v komentarju poleg vnosa; nikoli ni privzeta vrednost `true` in vnos, ki ga nihče ni preveril, ostane nenastavljen. Torej manjkajoča zastavica za težko zaustavitev pomeni "ni vzpostavljeno", ne pa "znano, da vam bom zaračunal".** način STRICT** (opt-in `freeAccessPolicy=strict` routing guard) zaupa le vnosom, ki nosijo zastavico; vsaka druga prosta stopnja je izključena kot `no-hard-stop` (glejte `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Ko stražar filtrira skupino, operaterju viden dnevnik poroča o številu izključitev in njegovem deležu `no-hard-stop`.
+- **Za kaj vpis dejansko jamči.** Noben vnos nima ocene zaupanja na vrstico in API ne služi nobenemu — vsako zgornjo številko obravnava kot oceno enake, nenavedene kakovosti. Dve dejstvi sta različni, ker sta kurirani ročno in ne sklepani: 89 vnosov nosi neodvisno dokumentirano težko zaustavitev (39 od njih je vrstic xKiro, ki si vse delijo en dnevni dodatek), 64 vnosov pa vsebuje razkritje takojšnjega usposabljanja. `hardStopGuaranteed` je nastavljen le, če pogoji ponudnika pravijo, da prekoračitev brezplačnega dodatka zavrne zahtevo, namesto da bi vam tiho začela zaračunavati, z virom v komentarju poleg vnosa; nikoli ni privzeta vrednost `true` in vnos, ki ga nihče ni preveril, ostane nenastavljen. Torej manjkajoča zastavica za težko zaustavitev pomeni "ni vzpostavljeno", ne pa "znano, da vam bom zaračunal".** način STRICT** (opt-in `freeAccessPolicy=strict` routing guard) zaupa le vnosom, ki nosijo zastavico; vsaka druga prosta stopnja je izključena kot `no-hard-stop` (glejte `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Ko stražar filtrira skupino, operaterju viden dnevnik poroča o številu izključitev in njegovem deležu `no-hard-stop`.
 - samo ponavljajoči se mesečni žetoni `estMonthlyFreeTokens` =.** Enkratni krediti za prijavo se ne ponavljajo** in štejejo kot 0. Ukinjene stopnje so prav tako 0.
 - Dnevna omejitev žetonov → `monthly = daily × 30`. Samo RPD dokumentiran → `RPD × ~800 output tokens × 30`. Samo RPM/TPM (brez dnevne omejitve) →** brez pokrovčka** (glej spodaj).
 - **Prost dostop, vendar brez objavljene omejitve žetonov** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): to so rate/concurrency-limited. Razvrščamo jih `recurring-uncapped` in** nikoli jih ne seštevaj** — če pomnožimo `RPM × 24/7 × 30d` bi ustvarili domišljijsko zgornjo mejo (inflacijo, ki jo zavračamo). NVIDIAAPI je samo za poskusno uporabo; glejte njegovo opozorilo ToS spodaj.
@@ -217,9 +218,9 @@ Večina številk "brezplačnih žetonov na mesec" v tem prostoru je vsota oznak 
 
 - **Vsak skupni bazen se šteje enkrat.** Pet modelov za enim dodatkom je en dodatek, ne pet. Branje istega kataloga po vrsticah in zakaj ga tiskamo, je na [Kako štejemo](#how-we-count).
 - **Dnevne omejitve so pretvorjene, tečaji pa ne.** Dokumentirana zgornja meja tokens/day postane `× 30`; dokumentirana zgornja meja requests/day postane `RPD × ~800 tokens × 30`; ponudnik, ki objavlja samo zahteve na minuto, ima** št** mesečna številka in je navedena kot _neomejena_, nikoli seštevana. Množenje mejne stopnje z 24/7 je inflacija, ki jo zavračamo.
-- **Kvote za regionalnim preverjanjem identitete so prikazane ločeno** (`+~7M behind regional identity verification`), ker jih večina bralcev ne zna uporabljati.
+- **Kvote za regionalnim preverjanjem identitete so prikazane ločeno** (+~ 12M za regionalnim preverjanjem identitete), ker jih večina bralcev ne more uporabljati.
 - **Dobroimetje za prijavo velja samo za prvi mesec** in poroča kot druga številka, ki se nikoli ne meša v enakomerno število.
-- **Kaj naredi preverjanje dokumentov.** `npm run check:docs-counts` (način izdaje) znova izračuna dejansko številko, številko za prvi mesec in dve vsoti vrstica za vrstico iz kataloga in ne uspe, ko README, ta stran ali Vodnik po brezplačnih stopnjah natisnejo drugačno vrednost ali natisnejo veliko številko brez oznake in realno. Proračunska kartica je ob izdaji preoblikovana iz istih dejstev.
+- **Kaj naredi preverjanje dokumentov.** `npm run check:docs-counts` (način izdaje) znova izračuna dejansko številko, številko za prvi mesec in dve vsoti vrstica za vrstico iz kataloga in ne uspe, ko README, ta stran ali vodnik po brezplačnih stopnjah natisnejo drugačno vrednost ali natisnejo veliko številko brez oznake in realno. Proračunska kartica je ob izdaji preoblikovana iz istih dejstev.
 
 ---
 
@@ -328,7 +329,7 @@ Večina številk "brezplačnih žetonov na mesec" v tem prostoru je vsota oznak 
 
 ---
 
-## Brezplačna stopnja po ponudniku (katalog revidiran 4. 12. 2026)
+## Brezplačna stopnja po ponudniku (katalog revidiran 16.12.2026)
 
 > Ustvarjeno iz kataloga po modelu (`open-sse/config/freeModelCatalog.data.ts`) z izpeljano osvežitvijo. Če želite spremeniti vrstico, spremenite katalog; popravki tukaj so prepisani. Vrstice z javnim mesečnim skupnim žetonom so prve, najvišja vsota prva. Nato sledijo neomejene ponudbe z najvišjim kreditom v prvem mesecu, ponavljajoče se ponudbe brez javnega mesečnega zneska ponudnika ID, ponudbe s ponavljajočimi se krediti s strani ponudnika ID, krediti za prijavo z najvišjim kreditom v prvem mesecu in ponudbe brez ključa ponudnika ID. Enake zneske naroči ponudnik ID, pri čemer so manjkajoči krediti zadnji. `uncapped*` pomeni ponavljajoči se brezplačen dostop brez objavljene omejitve žetonov in ne prispeva nobenih mesečnih žetonov k javnemu znesku. `not counted` pomeni, da ponavljajoča se ponudba nima pozitivne javne mesečne kvote v katalogu. `not counted` ki mu sledi (`avoid`), označuje ponavljajoče se kvote, izključene z njihovo sodbo ToS. `behind a … check` pomeni, da je vsak brezplačen zapis za ponudnika zaprt, pri čemer so prikazana prva uporabna vrata. `—` pomeni, da katalog nima zneska javnega žetona za to celico. Ponudniki, katerih ponudba se je končala, so na [ravni Odstranjeno/ni brezplačnega](#removed--no-free-tier).
 
@@ -336,6 +337,7 @@ Večina številk "brezplačnih žetonov na mesec" v tem prostoru je vsota oznak 
 | ---------------- | ----------------- | -------------------------------------- | -------------------- | ------------- | ------ |
 | `groq`           | ponavljajoče se   | ~ 24M (4 pokrovčki na model)           | —                    | previdnost    | 4      |
 | `cloudflare-ai`  | ponavljajoče se   | ~ 23M                                  | —                    | previdnost    | 6      |
+| `dreamprompting` | ponavljajoče se   | ~ 15M                                  | —                    | previdnost    | 1      |
 | `xkiro`          | ponavljajoče se   | ~ 15M                                  | —                    | previdnost    | 38     |
 | `plugsky`        | ponavljajoče se   | ~ 7,5M                                 | —                    | previdnost    | 2      |
 | `zylo-api`       | ponavljajoče se   | ~ 6M                                   | —                    | previdnost    | 10     |
@@ -343,11 +345,16 @@ Večina številk "brezplačnih žetonov na mesec" v tem prostoru je vsota oznak 
 | `routeway`       | ponavljajoče se   | ~ 4,8M                                 | —                    | previdnost    | 7      |
 | `gitlawb`        | ponavljajoče se   | ~ 3,6M                                 | —                    | v redu        | 1      |
 | `onomeo`         | ponavljajoče se   | ~ 3,5M                                 | —                    | previdnost    | 6      |
+| `jamaibase`      | ponavljajoče se   | ~ 3M                                   | —                    | dvoumen       | 1      |
 | `meldport`       | ponavljajoče se   | ~ 3M                                   | —                    | previdnost    | 6      |
 | `dgrid`          | ponavljajoče se   | ~ 2,4M                                 | —                    | previdnost    | 1      |
 | `naga-ac`        | ponavljajoče se   | ~ 2,4M                                 | —                    | previdnost    | 13     |
+| `bee-heossi`     | ponavljajoče se   | ~ 2M                                   | —                    | previdnost    | 1      |
 | `lucidity`       | ponavljajoče se   | ~ 1,9M                                 | —                    | previdnost    | 8      |
+| `synap`          | ponavljajoče se   | ~ 1,5M                                 | —                    | previdnost    | 1      |
 | `bazaarlink`     | ponavljajoče se   | ~ 1,4M                                 | —                    | previdnost    | 1      |
+| `hanzo`          | ponavljajoče se   | ~ 1,2M                                 | —                    | previdnost    | 1      |
+| `inferbase`      | ponavljajoče se   | ~ 1,2M                                 | —                    | previdnost    | 1      |
 | `kenari`         | ponavljajoče se   | ~ 1,2M                                 | —                    | previdnost    | 15     |
 | `kiosapi`        | ponavljajoče se   | ~ 1,2M                                 | —                    | previdnost    | 3      |
 | `meganova-ai`    | ponavljajoče se   | ~ 1,2M                                 | —                    | previdnost    | 8      |
@@ -357,28 +364,52 @@ Večina številk "brezplačnih žetonov na mesec" v tem prostoru je vsota oznak 
 | `free-ai`        | ponavljajoče se   | ~ 800K                                 | —                    | v redu        | 10     |
 | `sambanova`      | ponavljajoče se   | ~ 480K                                 | —                    | previdnost    | 2      |
 | `morph`          | ponavljajoče se   | ~ 160K                                 | —                    | v redu        | 2      |
+| `rewind`         | ponavljajoče se   | ~ 150K                                 | —                    | previdnost    | 1      |
+| `miapi`          | ponavljajoče se   | ~ 80K                                  | —                    | previdnost    | 1      |
+| `agy`            | brez pokrovčka    | brez pokrova\*                         | —                    | izogibajte se | 4      |
+| `aihubmix`       | brez pokrovčka    | brez pokrova\*                         | —                    | previdnost    | 1      |
+| `anyapi`         | brez pokrovčka    | brez pokrova\*                         | —                    | previdnost    | 3      |
+| `bigmodel`       | brez pokrovčka    | za pregledom telefona                  | —                    | previdnost    | 6      |
+| `empiriolabs`    | brez pokrovčka    | brez pokrova\*                         | —                    | previdnost    | 3      |
 | `gemini`         | brez pokrovčka    | brez pokrova\*                         | —                    | previdnost    | 4      |
 | `gizmo`          | brez pokrovčka    | za regijskim pregledom                 | —                    | previdnost    | 6      |
-| `glm`            | brez pokrovčka    | brez pokrova\*                         | —                    | v redu        | 2      |
 | `iflytek`        | brez pokrovčka    | brez pokrova\*                         | —                    | izogibajte se | 1      |
+| `infron`         | brez pokrovčka    | brez pokrova\*                         | —                    | previdnost    | 1      |
 | `kilo-gateway`   | brez pokrovčka    | brez pokrova\*                         | —                    | previdnost    | 4      |
+| `kilocode`       | brez pokrovčka    | brez pokrova\*                         | —                    | previdnost    | 12     |
+| `llm-kiwi`       | brez pokrovčka    | brez pokrova\*                         | —                    | previdnost    | 1      |
+| `merkium`        | brez pokrovčka    | brez pokrova\*                         | —                    | v redu        | 7      |
+| `mixlayer`       | brez pokrovčka    | brez pokrova\*                         | —                    | v redu        | 1      |
 | `nlpcloud`       | brez pokrovčka    | brez pokrova\*                         | —                    | izogibajte se | 1      |
-| `nvidia`         | brez pokrovčka    | brez pokrova\*                         | —                    | previdnost    | 1      |
+| `nvidia`         | brez pokrovčka    | brez pokrova\*                         | —                    | previdnost    | 7      |
+| `opper`          | brez pokrovčka    | brez pokrova\*                         | —                    | v redu        | 4      |
 | `sealion`        | brez pokrovčka    | brez pokrova\*                         | —                    | v redu        | 5      |
+| `siliconflow-cn` | brez pokrovčka    | za pregledom KYC                       | —                    | previdnost    | 2      |
 | `sparkdesk`      | brez pokrovčka    | brez pokrova\*                         | —                    | previdnost    | 1      |
 | `tokenharbor`    | brez pokrovčka    | brez pokrova\*                         | —                    | previdnost    | 2      |
+| `typhoon`        | brez pokrovčka    | brez pokrova\*                         | —                    | previdnost    | 1      |
+| `zai`            | brez pokrovčka    | brez pokrova\*                         | —                    | previdnost    | 3      |
+| `zro`            | brez pokrovčka    | brez pokrova\*                         | —                    | v redu        | 1      |
 | `aion`           | ponavljajoče se   | za pregledom kartice                   | —                    | v redu        | 6      |
+| `gigachat`       | ponavljajoče se   | za pregledom telefona                  | —                    | previdnost    | 2      |
+| `gonka-broker`   | ponavljajoče se   | za pregledom telefona                  | —                    | v redu        | 3      |
 | `kiro`           | ponavljajoče se   | ni šteto (`avoid`)                     | —                    | izogibajte se | 7      |
 | `modelscope`     | ponavljajoče se   | za regionalnim preverjanjem identitete | —                    | previdnost    | 2      |
+| `nabh-cloud`     | ponavljajoče se   | ni šteto                               | —                    | previdnost    | 1      |
 | `nara`           | ponavljajoče se   | za pregledom Telegram                  | —                    | previdnost    | 1      |
 | `navy`           | ponavljajoče se   | za pregledom Discord                   | —                    | previdnost    | 5      |
 | `t3-web`         | ponavljajoče se   | ni šteto (`avoid`)                     | —                    | izogibajte se | 23     |
 | `bytez`          | kredit (zap.)     | —                                      | —                    | dvoumen       | 1      |
+| `dahl`           | kredit za prijavo | —                                      | 100M                 | previdnost    | 3      |
+| `regolo`         | kredit za prijavo | —                                      | 30M                  | v redu        | 1      |
+| `gonkarouter`    | kredit za prijavo | —                                      | 1M                   | previdnost    | 3      |
 | `agentrouter`    | kredit za prijavo | —                                      | —                    | previdnost    | 1      |
 | `ai21`           | kredit za prijavo | —                                      | —                    | izogibajte se | 2      |
-| `baichuan`       | kredit za prijavo | —                                      | —                    | dvoumen       | 1      |
+| `alibaba`        | kredit za prijavo | —                                      | —                    | previdnost    | 2      |
+| `alibaba-cn`     | kredit za prijavo | —                                      | —                    | previdnost    | 3      |
 | `byteplus`       | kredit za prijavo | —                                      | —                    | previdnost    | 14     |
 | `cerebras`       | kredit za prijavo | —                                      | —                    | previdnost    | 1      |
+| `crazyrouter`    | kredit za prijavo | —                                      | —                    | previdnost    | 1      |
 | `doubao`         | kredit za prijavo | —                                      | —                    | dvoumen       | 3      |
 | `freemodel-dev`  | kredit za prijavo | —                                      | —                    | neznano       | 4      |
 | `monsterapi`     | kredit za prijavo | —                                      | —                    | dvoumen       | 1      |
@@ -387,17 +418,15 @@ Večina številk "brezplačnih žetonov na mesec" v tem prostoru je vsota oznak 
 | `scaleway`       | kredit za prijavo | —                                      | —                    | v redu        | 3      |
 | `sensenova`      | kredit za prijavo | —                                      | —                    | previdnost    | 1      |
 | `vertex`         | kredit za prijavo | —                                      | —                    | previdnost    | 5      |
-| `agy`            | brez ključa       | —                                      | —                    | izogibajte se | 3      |
-| `aihorde`        | brez ključa       | —                                      | —                    | v redu        | 3      |
+| `aihorde`        | brez ključa       | —                                      | —                    | v redu        | 2      |
 | `duckduckgo-web` | brez ključa       | —                                      | —                    | izogibajte se | 6      |
 | `muse-spark-web` | brez ključa       | —                                      | —                    | izogibajte se | 3      |
-| `ovhcloud`       | brez ključa       | —                                      | —                    | v redu        | 5      |
 
 ---
 
 ## Kaj se je spremenilo od poslanega kataloga (`freeNote`)
 
-> Nizi `freeNote` iz obdobja v3.8.0 so zastareli. Popravki, ki jih je odkrila ta raziskava (ti poganjajo posodobitev kataloga v `_tasks/features-v3.8.12`):
+> Nizi `freeNote` iz obdobja v3.8.0 so zastareli. Popravki, ki jih je ugotovila ta raziskava (ti poganjajo posodobitev kataloga v `_tasks/features-v3.8.12`):
 
 - **`360ai`** — Poslani freeNote "Brezplačni 360 AI modeli možganov" se zdijo zastareli. Trenutni dostop je odvisen od aplikacij in je plačljiv. Promocijski žetoni iz obdobja lansiranja leta 2023 (100–250 milijonov enkrat) so morda bili osnova za ...
 - **`agentrouter`** — Na našem poslanem freeNote piše "200 $ brezplačnih kreditov ob prijavi." Trenutne resničnostne oddaje standardne (nepriporočene) prijave prejmejo samo 100 USD; prijave za napotitve lahko dobijo 200 USD, vendar komentar skupnosti iz aprila 2026 ...
@@ -424,14 +453,14 @@ Večina številk "brezplačnih žetonov na mesec" v tem prostoru je vsota oznak 
 - **`duckduckgo-web`** — Osnovni opis "brezplačnega anonimnega dostopa" še vedno velja, vendar je storitev znatno dozorela: zdaj ima izrecne plačljive stopnje (Plus/Pro) z višjimi omejitvami, kar pomeni, da je brezplačna stopnja omejena na ...
 - **`exa-search`** Katalog — pošilja freeNote "(brez)", vendar ima Exa dokumentirano ponavljajočo se brezplačno stopnjo 1000 requests/month. To je precejšnja vrzel — brezplačna stopnja obstaja in je trajna.
 - **`featherless-ai`** — Naš poslani freeNote pravi "Na voljo je brezplačna stopnja", vendar splošne brezplačne stopnje ni. Edini brezplačni dostop je prek programa invitation/application-based Builder Series, ki ni standardni brezplačni…
-- **`firecrawl`** — Naš katalog je poslal freeNote "(brez)", kar pomeni, da ni brezplačne stopnje. V resnici ima Firecrawl dokumentiran ponavljajoči se brezplačni načrt s 1000 credits/month — vnos v katalog je napačen.
+- **`firecrawl`** — Naš katalog je poslal freeNote "(brez)", kar pomeni, da ni brezplačne stopnje. V resnici ima Firecrawl dokumentiran ponavljajoči se brezplačen načrt s 1000 credits/month — vnos v katalog je napačen.
 - **`freemodel-dev`** — Naš poslani freeNote je "(brez)" — to je bil verjetno nadomestni znak, kar pomeni, da ponudnik še ni bil katalogiziran. V resnici ima ponudnik enkratno poskusno ponudbo kredita v višini 300 USD. Vendar je to ao…
 - **`friendliai`** — Poslani freeNote ("Brezplačna raven za sklepanje brez strežnika") je delno točen, a zavajajoč. Na voljo je brezplačen dostop prek stopnje 0 in brezplačnih modelov, vendar so omejitve hitrosti nedoločene in ada…
 - **`gemini`** — Poslani freeNote pravi "1500 req/day za Gemini 2.5 Flash" — to je bilo točno pred decembrom 2025. Google je decembra 2025 zmanjšal omejitve brezplačne ravni za 50–80 %, s čimer je zmanjšal Gemini 2.5 Flash s 1500 R…
 - **`gitlawb`** — Poslani freeNote "Na voljo brezplačna raven" je dejansko zastarel. Prvotni brezplačni dostop MiMo je bil odstranjen maja 2026; edina preostala "brezplačna" možnost je začasni promocijski model (Nemotron 3 U…
 - **`gitlawb-gmi`** — Delno še vedno natančna brezplačna stopnja — obstaja, vendar je zdaj zožena na en sam model (Nemotron 3 Ultra), potem ko je bil brezplačni dostop do MiMo preklican konec maja 2026. Pošiljano obvestilo »Na voljo je brezplačna stopnja« pod ...
 - **`groq`** — Poslani freeNote "30 RPM / 14,4K RPD" je točen samo za llama-3.1-8b-instant. Večina drugih modelov (vključno z llama-3.3-70b-versatile) ima veliko nižjo omejitev 1K RPD. Opomba izpušča specifične modele …** Razrešeno 2026-09-02:** `freeNote` se zdaj glasi "Brezplačni načrt: omejitve na model (200K tokens/day na model klepeta; glejte console.groq.com/docs/rate-limits za RPM/RPD) — ni plačilnega sredstva v datoteki." in katalog vsebuje pet kapic 6M za model (llama-3.3-70b-versatile umaknjen iz brezplačne stopnje 16. avgusta 2026) — glejte [opombo o ponovni reviziji 2026-09-02](#tldr--how-much-free-inference-does-omniroute-actually-aggregate).
-- **`huggingchat`** — Poslani freeNote ("Brezplačni LLM klepet — ni potrebna naročnina. Veljajo omejitve tečajev.") je delno točen, vendar znatno podcenjuje omejitve. Brezplačna stopnja zdaj deluje po trdih 0,10 USD/…
+- **`huggingchat`** — Poslani freeNote (" LLM klepet — ni potrebna naročnina. Veljajo omejitve tečajev.") je delno točen, vendar omejitve znatno podcenjuje. Brezplačna stopnja zdaj deluje po trdih 0,10 USD/…
 - **`huggingface`** — Občutno zategnjen. Poslani freeNote ("Brezplačno sklepanje API za tisoče modelov") je impliciral brezplačen dostop unlimited/generous, vendar je od mid-2025 brezplačna stopnja omejena na $0.10/month v ponavljajočih se ...
 - **`hyperbolic`** — Naš poslani freeNote pravi "1–5 poskusnih kreditov ob prijavi" — poskusni kredit v višini 1 USD je točen, vendar se številka "5 USD" nanaša na najmanjši depozit, potreben za odklepanje najema GPU (ne brezplačnih kreditov g…
 - **`iflytek`** V katalogu — piše "Brezplačni modeli Spark Lite" — je to na splošno točno. Vendar je trenutna realnost bolj niansirana: samo Spark Lite je brezplačen (ponudba žetonov Max 100M je bila enkratna promocija, ne ponavljajoča se); …
@@ -439,26 +468,27 @@ Večina številk "brezplačnih žetonov na mesec" v tem prostoru je vsota oznak 
 - **`jina-reader`** — Naš poslani freeNote je bil "(brez)", kar ni pravilno. Jina Reader ima od lansiranja javno dokumentirano brezplačno raven: dostop brez ključa za 20 RPM plus 10 milijonov enkratnih žetonov z brezplačnim ključem API. …
 - **`kiro`** — Catalog shipped freeNote "(none)" — vendar ima Kiro dokumentirano, trajno brezplačno stopnjo 50 credits/month. Brezplačna stopnja obstaja od javne uvedbe Kiro(formalizirane cene ~ oktobra 2025). To je …
 - **`llm7`** — Omejitve hitrosti so se povečale glede na poslani freeNote (20 RPM / 100 req/hr → 40 RPM / 200 req/hr). Trditev "prijava ni potrebna" je zdaj zastarela — zdaj je potreben brezplačen žeton iz token.llm7.io (čeprav ...
-- **`longcat`** — Javni preview/beta se je končal in modeli Flash so bili umaknjeni; ostane samo GA `LongCat-2.0`. Brezplačna stopnja je a** enkratna donacija 10 milijonov žetonov** odklenjen po registraciji računa +**KYC preverjanje** — se** ne** ponastavite dnevno ali mesečno. Poleg nepovratnih sredstev je to še doplačilo.
+- **`logfare`** — Logfare se je zaprl 17. decembra 2026: njegova domača stran navaja "Logfare se je zaprl" in da sta "17. decembra 2026 spletno mesto in API zamračila", `GET /v1/models` pa zdaj vrne en sam model nagrobnika `logfare/shut-down`. Ponudnik je bil** v celoti odstranjen** iz kataloga (register, vnos ključa API, niz za odkrivanje in katalog brezplačnih modelov); njegova predpona ostane v `RUNTIME_RETIRED_PROVIDER_IDS` kot nagrobnik, tako da se zastareli zatiči ne zaprejo, namesto da bi se vrnili na kombinacijo s pripono ali na nadomestno vozlišče po meri — ki se ujema s precedensom odstranitve mrtve storitve (`phind`). To ni odstranitev operaterja, zato ni vnosa `REMOVED_PROVIDERS.md`.
+- **`longcat`** — Javni preview/beta se je končal in modeli Flash so bili umaknjeni; ostane samo GA `LongCat-2.0`. Brezplačna stopnja je a** enkratna donacija 10 milijonov žetonov** odklenjen po registraciji računa +**KYC preverjanje** — je** ne** ponastavite dnevno ali mesečno. Poleg nepovratnih sredstev je to še doplačilo.
 - **`mistral`** — Poslani freeNote ("stopnja brezplačnega preizkusa: hitrostno omejen dostop do vseh modelov") je smerno pravilna, a podcenjena. Trenutna realnost dodaja posebne dokumentirane omejitve: 2 RPM, 500K TPM, 1B žetonov/…
 - **`monsterapi`** — Poslani freeNote pravi "Brezplačni krediti za decentralizirano sklepanje GPU ", kar je delno točno — ob prijavi so na voljo enkratni poskusni krediti. Vendar ima ponavljajoča se brezplačna stopnja 0 credits/month...
 - **`morph`** — Poslani freeNote omenja "250K credits/month", kar se ujema s trenutno dodelitvijo kredita; vendar je pomembnejša omejitev 200 requests/month, ki ni bila zajeta v izvirnem c...
-- **`muse-spark-web`** — Poslani freeNote ("Brezplačno s prijavo platforma — Meta AI z modeli Llama ") je na splošno točen glede zahteve za prijavo in dostopa do modela Llama. Zaostritev proste stopnje ni bila zaznana; to r…
+- **`muse-spark-web`** — Poslani freeNote ("Brezplačno s prijavo — Meta AI platforma z modeli Llama ") je na splošno točen glede zahteve za prijavo in dostopa do modela Llama. Zaostritev proste stopnje ni bila zaznana; to r…
 - **`nlpcloud`** — Poslani freeNote pravi "Poskusni krediti za nove račune," kar pomeni enkratni preizkus. V resnici je brezplačna stopnja NLP Cloud ponavljajoč se mesečni brezplačni načrt (10.000 requests/month), ne pa poskusni kredit ...
-- **`nomic`** — Na našem odposlanem freeNote piše "Free Nomic Embed API" brez pridržkov, kar pomeni stalen brezplačen dostop. Resničnost je enkraten poskusni dobroimetje z žetonom v višini 1 milijona samo — potem ko je ta žeton proračun porabljen, plačane naročnine ...
-- **`nous-research`** — Ponovno preverjeno 2026-10-15: [brezplačni načrt Nous Portal](https://portal.nousresearch.com/) ponuja brezplačne modele z 0 USD mesečnega kredita, vendar ne omogoča brezplačnega dostopa za Hermes-4-405B ali Hermes-4-70B. Oba nepreverjena vnosa sta izključena iz poslanega brezplačnega kataloga. To ne dokazuje, da Nous nima brezplačnih modelov.
+- **`nomic`** — Na našem odposlanem freeNote piše "Free Nomic Embed API" brez pridržkov, kar pomeni stalen brezplačen dostop. Resničnost je enkraten poskusni dobroimetje v višini 1 milijona žetonov samo — potem ko je ta žeton proračun porabljen, plačane naročnine ...
+- **`nous-research`** — Ponovno preverjeno 2026-10-15: [brezplačni načrt Nous Portal](https://portal.nousresearch.com/) ponuja brezplačne modele z 0 USD mesečnega kredita, vendar ne omogoča brezplačnega dostopa za Hermes-4-405B ali Hermes-4-70B. Oba nepreverjena vnosa sta izključena iz poslanega brezplačnega kataloga. To ne dokazuje, da Nous nima brezplačnih modelov. Ker #19562 samo brezplačni uvoz bere Nousov seznam modelov v živo na enak način kot SiliconFlow(#17028): model, katerega živi ID se konča z `:free` je uvožen kot brezplačen, eksplicitna plačana zastavica ali pozitivna cena v istem vnosu pa nanj zavrne. Hermes-4 je brezplačen le, če je tako označen na Nousovem seznamu modelov.
 - **`nvidia`** — Dve aktivni končni točki brezplačnega kataloga (Gemma 4 31B in Nemotron 3.5 Super VL) sta razvrščeni kot `recurring-uncapped`: [NVIDIAFAQ](https://docs.api.nvidia.com/nim/docs/product) omogoča članom programa za razvijalce brezplačen dostop API za izdelavo prototipov, njihove strani z modeli pa oglašujejo brezplačne končne točke. Zahtevana sta račun in ključ API. [Obvestilo o omejitvi kataloške stopnje](https://build.nvidia.com/search) objavlja do 40 RPM in 10.000 requests/day, odvisno od modela in omejevanja prometa; ne objavlja nobenih številčnih žetonov. Ničelni zneski token/credit pomenijo nekvantificiran dostop, ne pa neomejenega pretoka ali garancije zaračunavanja. Omejitve poskusne uporabe ostajajo (`tos: caution`); poskusni pogoji lahko dovoljujejo kredite. Umaknjena podedovana vrstica `openai/gpt-oss-120b` se v [#18443](https://github.com/cheaper-inference/OmniRoute/pull/18443) obravnava ločeno in je izključena iz zgornjih dveh aktivnih modelov.
 - **`ollama-cloud`** — ponovno revidiran 2026-11-09 (#19334): Ollama je končal svojo brezplačno stopnjo in vse modele v oblaku prešel na plačilo po uporabi na žeton (https://ollama.com/pricing). Odstranjeno iz brezplačnega kataloga.
-- **`openrouter`** — RPD poostren z 200 na 50 za račune brez dobroimetja (RPM nespremenjen pri 20). Opomba v katalogu je bila natančna za RPM, vendar je RPD precenjevala za 4x za osnovno raven brez kreditov.** Sledenje času izvajanja (#6842)** : to ni več samo statična opomba — `open-sse/services/openrouterQuotaFetcher.ts` ankete `/api/v1/key` + `/api/v1/credits` za porabo kredita na ključ cap/remaining/reset in daily/weekly/monthly USD, `open-sse/services/openrouterFreeWindow.ts` pa lokalno sledi zgoraj opisanim oknom `:free` -model 50-ali-1000 na dan + 20 RPM (popravljeno iz glav odgovorov `X-RateLimit-*` na 429), prikazanih na nadzorni plošči → Kvota ponudnika.
+- **`openrouter`** — RPD poostren z 200 na 50 za račune brez dobroimetja (RPM nespremenjen pri 20). Opomba v katalogu je bila natančna za RPM, vendar je RPD precenjevala za 4x za osnovno raven brez kreditov.** Sledenje času izvajanja (#6842)** : to ni več samo statična opomba — `open-sse/services/openrouterQuotaFetcher.ts` ankete `/api/v1/key` + `/api/v1/credits` za porabo kredita po ključu cap/remaining/reset in daily/weekly/monthly USD, `open-sse/services/openrouterFreeWindow.ts` pa lokalno sledi oknom `:free` -model 50-ali-1000 na dan + 20 RPM, ki so opisana zgoraj (popravljeno iz glav odgovorov `X-RateLimit-*` na 429s), prikazana na nadzorni plošči → Kvota ponudnika.
 - **`phind`** — Phind se je zaprl 16. januarja 2026. Ponudnik je bil zdaj** v celoti odstranjen** iz kataloga (register, izvajalec in oba vnosa v katalogu spletnega piškotka in API-ključa) — ki se ujema s precedensom odstranitve mrtve storitve (#5246 Gemini CLI).
 - **`pollinations`** — Delno se ujema — Trditev "ključ API ni potreben" še vedno velja za anonimni dostop, vendar katalog freeNote izpušča, da: (1) veljajo omejitve hitrosti (intervalni dušilec ~ 1 req/6-15s za anonimne …
 - **`predibase`** — Poslani freeNote (25 USD brezplačnih poskusnih kreditov, 30-dnevna veljavnost) se še vedno ujema s trenutno dokumentacijo. Vendar pa katalog izpušča sočasno omejitev hitrosti brez strežnika 20.000 tokens/day, ki velja v času ...
-- **`publicai`** — Poslani freeNote ("stopnja brezplačnega sklepanja skupnosti") je na splošno točen, vendar podcenjuje specifičnost: omejitev stopnje 20 RPM je zdaj dokumentirana. Večjega zategovanja ni bilo mogoče najti; storitev ostaja brezplačna...
+- **`publicai`** — Poslani freeNote (»stopnja brezplačnega sklepanja skupnosti«) je na splošno točen, vendar podcenjuje specifičnost: omejitev stopnje 20 RPM je zdaj dokumentirana. Večjega zategovanja ni bilo mogoče najti; storitev ostaja brezplačna...
 - **`puter`** —** Popolnoma odstranjen** iz kataloga (register, izvajalec, katalog brezplačnega modela in vnos ključa API) na zahtevo lastnika Puterja (Nariman Jelveh) — glejte precedens odstranitve mrtve storitve zgoraj (`phind`).
 - **`qoder`** — Naš katalog pošilja freeNote "(brez)", vendar ima Qoder brezplačno stopnjo: izdajo skupnosti z neomejenimi dokončanji osnovnega modela (dnevna omejitev, nedoločena omejitev) in enkratno 14-day/300-credit Pr…
 - **`sambanova`** — Naš poslani bankovec je opisal le enkratni kredit v vrednosti 5 USD (30-dnevna veljavnost). Trenutna realnost vključuje trajno ponavljajočo se brezplačno stopnjo z dokumentiranimi omejitvami stopnje (20 RPM, 20 RPD, 200k TPD), ki na…
 - **`sensenova`** — Naš poslani freeNote pravi "Brezplačni modeli SenseTime ", kar je nejasno, a smerno pravilno Brezplačni dostop — obstaja. Vendar je realnost bolj niansirana: brezplačen dostop je časovno omejena javna različica beta (žeton…
-- **`serper-search`** — Poslani freeNote pravi "(brez)", kar je delno točno — ni ponavljajočega se brezplačnega paketa — vendar Serper ob prijavi ponuja 2500 enkratnih poskusnih kreditov. Opomba v katalogu bi lahko bila bolj natančna ...
+- **`serper-search`** — Poslani freeNote pravi "(nič)", kar je delno točno — ni ponavljajočega se brezplačnega paketa — vendar Serper ob prijavi ponuja 2500 enkratnih poskusnih kreditov. Opomba v katalogu bi lahko bila bolj natančna ...
 - **`siliconflow`** — Posodobljeno 2026-10-18 (#17028): dobroimetje za prijavo je enkraten preizkus in ne ponavljajoči se brezplačni načrt. Iz statičnega brezplačnega kataloga je bilo odstranjenih deset plačljivih vodilnih ID-jev. Nekateri modeli so morda še vedno označeni kot brezplačni z SiliconFlow-jevim živim katalogom po modelih; uvozna in brezplačna značka zahtevata to dokazilo (katera koli pozitivna cena ima veto). Ne zahteva se statična neomejena brezplačna kvota.
 - **`sparkdesk`** — Delno se ujema — poslani freeNote »Brezplačni modeli iFlytek Spark« je natančen v tem, da je Spark Lite trajno brezplačen, vendar podcenjuje omejitev (2 QPS na aplikacijo ID) in precenjuje obseg (samo S…
 - **`stepfun`** — Poslani freeNote "Brezplačni modeli Step-2 " je zastarel. Step-2 LLM brezplačen dostop ni več na voljo; platforma je prešla na modele Step 3.x na podlagi plačila na žeton brez brezplačne stopnje LLM. Samo …
@@ -466,10 +496,10 @@ Večina številk "brezplačnih žetonov na mesec" v tem prostoru je vsota oznak 
 - **`tavily-search`** Katalog — pošilja freeNote "(none)", kar pomeni, da ni brezplačne stopnje, vendar Tavily dejansko ponuja dokumentirano ponavljajočo se brezplačno stopnjo 1000 credits/month brez kreditne kartice. To je pomembna diskrecija…
 - **`tencent`** — V veliki meri se ujema — poslani freeNote (»brezplačni modeli Hunyuan Lite«) je točen. Hunyuan-lite je trajno brezplačen od maja 2024 in tako ostaja od leta 2026. Opomba v katalogu nižje prodaja podrobnosti…
 - **`together`** — Na poslanem sporočilu piše "25 USD dobroimetja za prijavo + 3 trajno brezplačni modeli", vendar Together zdaj zahteva najmanj 5 USD nakupa dobroimetja in ne ponuja brezplačnega preizkusa. Kredit za prijavo v višini 25 $ je bil odstranjen iz kataloga (#12526). Ponudnik še vedno gosti trajno brezplačne modele ~ 80, vendar ToS (razdelek 4.3(d)) izrecno prepoveduje prenos, distribucijo, preprodajo ali ponujanje storitev.
-- **`uncloseai`** — Večinoma se ujema — še vedno brezplačno za vedno brez prijave. Vendar ToS (terms-of-use.html) pojasnjuje, da omejevanje na podlagi IP obstaja za prekomerno uporabo in prepoveduje gradnjo konkurenčnih storitev ML brez ...
+- **`uncloseai`** — Večinoma se ujema — še vedno brezplačno za vedno brez prijave. Vendar ToS (terms-of-use.html) pojasnjuje, da omejevanje na podlagi IP obstaja za pretirano uporabo, in prepoveduje gradnjo konkurenčnih storitev ML brez ...
 - **`veoaifree-web`** — Poslani freeNote navaja "6 requests/hour", vendar taka izrecna omejitev trenutno ni dokumentirana nikjer na veoaifree.com. Spletno mesto zahteva neomejeno brezplačno generacijo brez prijave. Navedeni modeli …
 - **`voyage-ai`** — Poslani freeNote "200 milijonov brezplačnih žetonov za vdelave in prerazvrščanje" je smerno pravilen glede števila žetonov, vendar zavajajoč — izpušča, da je to enkratna dodelitev na račun, ne pa ponavljajoča se ...
-- **`yi`** — Poslani freeNote »Brezplačni modeli Yi-Light« se sklicujejo na ime modela (»Yi-Light«), ki se ne pojavlja v nobeni trenutni dokumentaciji 01.AI ali katalogu modelov — noben tak model ni naveden na platformi.01.ai, …
+- **`yi`** — Poslani freeNote »Brezplačni modeli Yi-Light« se sklicuje na ime modela (»Yi-Light«), ki se ne pojavi v nobeni trenutni dokumentaciji 01.AI ali katalogu modelov — tak model ni naveden na platformi.01.ai, …
 
 ---
 

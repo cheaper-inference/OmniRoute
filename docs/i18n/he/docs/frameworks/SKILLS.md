@@ -16,15 +16,15 @@ OmniRoute חושפת מסגרת מיומנויות הניתנת להרחבה ה�
 
 OmniRoute יש שתי מערכות מיומנות נפרדות אך משלימות:
 
-| מֵמַד        | **Omni Skills** (המסמך הזה)                     | **כישורי סוכן**                                                                       |
+| מֵמַד          | **Omni Skills** (המסמך הזה)                     | **כישורי סוכן**                                                                       |
 | :----------- | :---------------------------------------------- | :------------------------------------------------------------------------------------ |
-| מַטָרָה      | LLM tool injection + sandboxed ביצוע            | קטלוג SKILL.md לסוכנים חיצוניים לגלות ולצרוך                                          |
+| מַטָרָה         | LLM tool injection + sandboxed ביצוע            | קטלוג SKILL.md לסוכנים חיצוניים לגלות ולצרוך                                          |
 | מקור האמת    | שוק `src/lib/skills/` +                         | `src/lib/agentSkills/` + `skills/`                                                    |
 | מצב זמן ריצה | מוזרק לבקשות יוצאות, מבוצע באירועי קריאת כלי    | קטלוג סימון סטטי נקודות קצה לגילוי + REST/MCP/A2A                                     |
 | מי משתמש בזה | OmniRoute עצמו (ניתוב משולב, שיחות LLM נכנסות)  | סוכנים חיצוניים, לקוחות MCP, מתזמרים A2A                                              |
-| לִסְפּוֹר    | משתנה (מונחי שוק)                               | 45 ערכי קטלוג (23 API + 21 CLI + 1 config)                                            |
-| פוּרמָט      | `SkillDefinition` עם סכימת הכלים מטפל +         | `SKILL.md` frontmatter + markdown body                                                |
-| תַגלִית      | `/api/skills/*` REST + `omniroute_skills_*` MCP | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP + A2A `list-capabilities` |
+| לִסְפּוֹר        | משתנה (מונחי שוק)                               | 45 ערכי קטלוג (23 API + 21 CLI + 1 config)                                            |
+| פוּרמָט        | `SkillDefinition` עם סכימת הכלים מטפל +         | `SKILL.md` frontmatter + markdown body                                                |
+| תַגלִית        | `/api/skills/*` REST + `omniroute_skills_*` MCP | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP + A2A `list-capabilities` |
 
 **Omni Skills** הם מנוע הביצוע — הם מגדירים מה OmniRoute _יכול לעשות_ כאשר LLM מפעיל כלי.
 
@@ -36,41 +36,40 @@ OmniRoute יש שתי מערכות מיומנות נפרדות אך משלימו
 
 ## מושגים
 
-### מקורות Skills
+### מקורות מיומנות
 
-שלושה מקורות של Skills מתקיימים יחד באותו Registry:
+שלושה מקורות מיומנויות מתקיימים במקביל באותו רישום:
 
-1. **Skills מובנים** (`src/lib/skills/builtins.ts`) — מסופקים עם OmniRoute. מכסים את מקרי השימוש הנפוצים:
-   - `file_read`, `file_write` — סביבת עבודה בארגז חול לכל מפתח API תחת `<DATA_DIR>/skills/workspaces/<hashed-key>/`
-   - `http_request` — HTTP יוצא דרך `safeOutboundFetch` עם `guard: "public-only"`
-   - `web_search` — ספק חיפוש ניתן להחלפה עם מטמון (`executeWebSearch`)
-   - `eval_code` — הרצת `node` או `python` בארגז חול של Docker
-   - `execute_command` — פקודת מעטפת בארגז חול של Docker
-   - `browser` — תשתית בסיסית המבוססת על Playwright, מושבתת כברירת מחדל (`builtin/browser.ts`)
-2. **SkillsMP** (המרקטפלייס של OmniRoute) — מתקבלים מ-`https://skillsmp.com/api/v1/skills/search`. דורש `skillsmpApiKey` בהגדרות.
-3. **SkillsSH** (הקטלוג הקהילתי `skills.sh`) — מתקבלים מ-`https://skills.sh/api/search`. אין צורך באימות; תוכן SKILL.md נמשך ישירות מ-GitHub raw.
+1. **כישורים מובנים** (`src/lib/skills/builtins.ts`) — נשלח עם OmniRoute. כסה את המקרים הנפוצים:
+   - `file_read`, `file_write` — לכל מפתח API לארגז חול סביבת עבודה תחת `<DATA_DIR>/skills/workspaces/<hashed-key>/`
+   - `http_request` — יוצא HTTP דרך `safeOutboundFetch` עם `guard: "public-only"`
+   - ספק חיפוש הניתן לחיבור `web_search` — עם מטמון (`executeWebSearch`)
+   - `eval_code` — ביצוע `node` או `python` בארגז חול עם Docker
+   - `execute_command` — פקודת פגז בארגז חול Docker
+2. **SkillsMP** (ה- OmniRoute Marketplace) — הוחזר מ- `https://skillsmp.com/api/v1/skills/search`. דורש `skillsmpApiKey` בהגדרות.
+3. **SkillsSH** ( קטלוג קהילת `skills.sh` ) — הוחזר מ- `https://skills.sh/api/search`. אין צורך באישור; תוכן SKILL.md נשלף מ- GitHub raw.
 
-"ספק פעיל" יחיד קובע מאיזה קטלוג לוח הבקרה מתקין (`src/lib/skills/providerSettings.ts`). ניתן להחליף אותו תחת **הגדרות → זיכרון ו-Skills**. ברירת המחדל: `skillsmp`.
+"ספק פעיל" יחיד שולט מאיזה קטלוג לוח המחוונים מתקין (`src/lib/skills/providerSettings.ts`). החלף אותו למטה** הגדרות → זיכרון ומיומנויות** . ברירת מחדל: `skillsmp`.
 
-### זהות Skill
+### זהות מיומנות
 
-Skills ממופתחים לפי `name@version` ב-Registry שבזיכרון (`src/lib/skills/registry.ts`). הגרסה חייבת להיות בפורמט semver (`^\d+\.\d+\.\d+$`). הפונקציה `resolveVersion()` מבינה את האילוצים `^`,‏ `~`,‏ `>`,‏ `>=`,‏ `<`,‏ `<=`,‏ `==` והתאמה מדויקת.
+המיומנויות ממוקמות על ידי `name@version` ברישום בזיכרון (`src/lib/skills/registry.ts`). הגרסה חייבת להיות semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` מבין `^`, `~`, `>`, `>=`, `<`, `<=`, `==` ואילוצי התאמה מדויקת.
 
-### מצב Skill
+### מצב מיומנות
 
-לכל Skill יש מצב זמן ריצה השולט במועד הזרקתו:
+לכל מיומנות יש מצב זמן ריצה השולט מתי היא מוזרקת:
 
-| מצב    | התנהגות                                                                               |
-| ------ | ------------------------------------------------------------------------------------- |
-| `on`   | מוזרק תמיד כהגדרת כלי                                                                 |
-| `off`  | לעולם אינו מוזרק ולעולם אינו ניתן להרצה                                               |
-| `auto` | מקבל ציון ביחס לבקשה הנכנסת; מוזרק רק אם הציון ≥ `AUTO_MIN_SCORE` (ברירת המחדל היא 3) |
+| מצב    | הִתְנַהֲגוּת                                                                     |
+| ------ | --------------------------------------------------------------------------- |
+| `on`   | מוזרק תמיד כהגדרת כלי                                                       |
+| `off`  | אף פעם לא הוזרק, אף פעם לא ניתן להפעלה                                      |
+| `auto` | ניקוד נגד הבקשה הנכנסת; מוזרק רק אם ניקוד ≥ `AUTO_MIN_SCORE` (ברירת מחדל 3) |
 
-`auto` הוא ברירת המחדל עבור Skills שהותקנו מהמרקטפלייס. השילוב `enabled=true` ו-`mode="off"` משמעו "רשום אך לא פעיל" — החלפת המצב של `enabled` דרך העמודה הקודמת מעדכנת גם את `mode`, כך שגם נתיבי קוד ישנים נשארים עקביים (`src/app/api/skills/[id]/route.ts`).
+`auto` הוא ברירת המחדל עבור מיומנויות המותקנות בשוק. `enabled=true` ו- `mode="off"` יחד פירושם "רשום אך לא פעיל" — החלפת `enabled` דרך העמודה מדור קודם גם פוגעת ב- `mode` כך שנתיבי קוד ישנים נשארים עקביים (`src/app/api/skills/[id]/route.ts`).
 
-### סטטוס (הרצות)
+### סטטוס (הוצאות להורג)
 
-הרצות Skills מתועדות בטבלה `skill_executions` עם הסטטוסים הבאים (`src/lib/skills/types.ts`):
+מעקב אחר ביצוע מיומנויות מתבצע בטבלת `skill_executions` עם הסטטוסים הבאים (`src/lib/skills/types.ts`):
 
 ```ts
 enum SkillStatus {
@@ -82,46 +81,46 @@ enum SkillStatus {
 }
 ```
 
-### מטמון Registry
+### מטמון הרישום
 
-`SkillRegistry` הוא singleton עם מטמון TTL של 60 שניות (`registry.ts:14`). הפונקציה `loadFromDatabase()` היא idempotent ומסירה כפילויות מקריאות מקבילות באמצעות `pendingLoad`. כל כתיבה (`register`/`unregister`/`unregisterById`) מבטלת את המטמון. ניתן לחפש גרסאות באמצעות `getSkillVersions(name)` ו-`resolveVersion(name, constraint)`.
+`SkillRegistry` הוא יחיד עם מטמון TTL של 60 שניות (`registry.ts:14`). `loadFromDatabase()` הוא אימפוטנטי ומבטל שיחות במקביל דרך `pendingLoad`. כל כתיבה (`register`/`unregister`/`unregisterById`) פוסלת את המטמון. חפש גרסאות באמצעות `getSkillVersions(name)` ו- `resolveVersion(name, constraint)`.
 
-### הזרקה מודעת-ספק
+### הזרקה מודעת לספק
 
-`injectSkills()` שב-`src/lib/skills/injection.ts` היא נקודת הכניסה שהופכת Skills רשומים להגדרות כלים ייעודיות לספק:
+`injectSkills()` ב- `src/lib/skills/injection.ts` היא נקודת הכניסה שהופכת מיומנויות רשומות להגדרות כלים ספציפיות לספק:
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-שם הכלי מקודד בתבנית `name@version`, כדי שהמטפל יוכל לבחור את הגרסה הנכונה כאשר המודל קורא לו בחזרה.
+שם הכלי מקודד כ- `name@version` כך שהמטפל יכול לבחור את הגרסה הנכונה כאשר הדגם יחזור אליו.
 
-### ניקוד AUTO
+### AUTO
 
-כאשר `mode="auto"`, כל מיומנות מועמדת מקבלת ציון ביחס להקשר הבקשה (`scoreAutoSkill()` ב-`injection.ts`):
+כאשר `mode="auto"`, כל מיומנות מועמד מקבלת ניקוד בהקשר של הבקשה (`scoreAutoSkill()` in `injection.ts`):
 
-| אות                              | נקודות        |
-| -------------------------------- | ------------- |
-| שם המיומנות מופיע כלשונו בהקשר   | +6            |
-| כל אסימון בשם תואם לאסימון בהקשר | +2            |
-| כל תת-מחרוזת בתג תואמת להקשר     | +3            |
-| כל אסימון בתיאור תואם להקשר      | +1            |
-| סיבת הרקע תואמת לאסימון בשם      | +2 לכל אסימון |
-| סיבת הרקע תואמת לתג              | +2 לכל אסימון |
-| רמז לספק בתגים תואם לספק שבבקשה  | +2 / −2       |
+| אוֹת                                | נקודות         |
+| ---------------------------------- | -------------- |
+| שם המיומנות מופיע מילה במילה בהקשר | +6             |
+| כל אסימון שם תואם אסימון הקשר      | +2             |
+| כל תת מחרוזת תג תואמת להקשר        | +3             |
+| כל אסימון תיאור תואם להקשר         | +1             |
+| סיבת הרקע תואמת אסימון שם          | + 2 לכל אסימון |
+| סיבת הרקע תואמת תג                 | + 2 לכל אסימון |
+| רמז ספק בתגים תואם לספק הבקשות     | +2 / −2        |
 
-עד `AUTO_MAX_SKILLS = 5` המיומנויות המובילות עם `score >= AUTO_MIN_SCORE = 3` מוזרקות. שוויון מוכרע לפי `installCount` (בסדר יורד), ולאחר מכן לפי שם בסדר אלפביתי (`injection.ts:225-235`).
+מיומנויות `AUTO_MAX_SKILLS = 5` מובילות עם `score >= AUTO_MIN_SCORE = 3` מוזרקות. הקשרים נשברים על ידי `installCount` (desc), ולאחר מכן שם אלפביתי (`injection.ts:225-235`).
 
-### יירוט קריאות לכלים
+### כלי יירוט שיחות
 
-`handleToolCallExecution()` שב-`src/lib/skills/interception.ts` מופעל על ידי מטפל הצ'אט לאחר שהשירות במעלה הזרם מחזיר תגובה הכוללת קריאה לכלים:
+`handleToolCallExecution()` ב- `src/lib/skills/interception.ts` מופעל על ידי מטפל הצ'אט לאחר שה-upstream מחזיר תגובה לקריאת כלים:
 
-1. `extractToolCalls()` קורא מבנים ייחודיים לספק (`tool_calls` של OpenAI / `function_call` של Responses,‏ `tool_use` של Anthropic,‏ `functionCalls` של Gemini).
-2. כינויים מובנים של כלים (לדוגמה, `omniroute_web_search` → `web_search`) נפתרים תחילה. המטפלים המובנים פועלים ישירות.
-3. כל דבר אחר מנותב דרך `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
-4. התוצאות משולבות בחזרה בתגובה — כפריטי `tool_results`, פריטי `function_call_output`, או בלוקי `tool_result` של Anthropic, לפי הצורך.
+1. `extractToolCalls()` קורא צורות ספציפיות לספק (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
+2. כינויים מובנים של כלים (למשל `omniroute_web_search` → `web_search`) נפתרים תחילה. מטפלים מובנים פועלים בשורה.
+3. כל דבר אחר עובר דרך `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
+4. התוצאות מתחברות בחזרה לבלוקים — `tool_results`, `function_call_output` items, או Anthropic `tool_result` בלוקים בהתאם.
 
-ניתן להגדיר את `customSkillExecutionEnabled` בהקשר הביצוע כ-`false` כדי לאפשר יירוט מובנה בלבד (משמש נתיבי בקשה שמשביתים במפורש מטפלים המוגדרים על ידי המשתמש).
+ניתן להגדיר `customSkillExecutionEnabled` בהקשר הביצוע ל- `false` כדי לאפשר יירוט מובנה בלבד (בשימוש בנתיבי בקשה המשביתים במפורש מטפלים מוגדרים על ידי המשתמש).
 
 ---
 
@@ -183,12 +182,6 @@ enum SkillStatus {
 
 ---
 
-## מבצע היברידי (תצוגה מקדימה)
-
-`src/lib/skills/hybrid.ts` מגדיר `HybridExecutor` שמחליט בכל קריאה בין ביצוע `direct` (בתוך התהליך) לבין ביצוע `sandbox`, עם נתיב ניסיון חוזר מסוג `autoUpgrade` במקרה של שגיאות פסק זמן/זיכרון. המימושים המחוברים `directExecutor` / `sandboxRunner` הם שלדים (`executeDirect`, `executeInSandbox` מחזירים אובייקטים זמניים) — יש להתייחס למודול הזה כחוזה שנמצא בתהליך בנייה. הביצוע בפועל עדיין מתבצע דרך `skillExecutor` + `SandboxRunner`.
-
----
-
 ## אחסון
 
 הסכמה נמצאת בשתי מיגרציות:
@@ -238,7 +231,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-מחרוזת `handlerCode` היא א** חיפוש שם המטפל** — לא קוד הפעלה. המבצע ממפה אותו באמצעות `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). התקנות Marketplace מאחסנות את טקסט SKILL.md בשדה זה כתיעוד וביצוע מסלול באמצעות קריאות כלים שנוצרו על ידי מודל. מקור שרירותי שסופק על ידי המשתמש אינו נבדק.
+מחרוזת `handlerCode` היא א** חיפוש שם המטפל** — לא קוד הפעלה. המבצע ממפה אותו באמצעות `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`). התקנות של Marketplace מאחסנות את הטקסט `SKILL.md` בשדה זה במקום זאת: כאשר המודל קורא לכלי כזה, OmniRoute מחזיר את הטקסט הזה כתוצאת הכלי, עד 32,000 תווים ועם הודעה מתי הוא קטוע. מקור שרירותי שסופק על ידי משתמש אינו נבדק, ולא מופעל קוד משוק.
 
 ---
 
@@ -257,21 +250,15 @@ curl -X POST http://localhost:20128/api/skills/install \
 
 ---
 
-## שילוב A2A
-
-`src/lib/skills/a2a.ts` מייצא את מתאר מיומנות ה-A2A בשם `memory_aware_routing` ופונקציית עזר `registerA2ASkill(registry)`. מיומנויות A2A מותאמות אישית נמצאות ב-`src/lib/a2a/skills/` ומנותבות באמצעות `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`). ראו [A2A-SERVER.md](./A2A-SERVER.md) למחזור החיים המלא של משימה.
-
----
-
 ## הוספת מיומנות מובנית חדשה
 
-1. **הגדירו את המטפל** ב-`src/lib/skills/builtins.ts` (או בקובץ מקביל תחת `src/lib/skills/builtin/`). חתימה: `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **נתיב קוד בארגז חול?** קראו ל-`sandboxRunner.run(image, command, env, sandboxConfig({...}))`. השתמשו ב-`normalizeImage()` מול רשימת ההיתרים.
-3. **נתיב במערכת הקבצים?** העבירו אותו תמיד דרך `resolveWorkspacePath(input, context)` לפני גישה לדיסק.
-4. **קריאת רשת?** השתמשו ב-`safeOutboundFetch` עם `guard: "public-only"`; נקו כותרות באמצעות `sanitizeHeaders()`.
-5. **רשמו** על ידי הוספת הרשומה ל-`builtinSkills` (או על ידי קריאה בסגנון `registerBrowserSkill(executor)` בעת האתחול).
-6. **חברו כינויים של כלים מובנים** (אופציונלי) ב-`BUILTIN_TOOL_ALIASES` (`interception.ts:23`) אם המודל במעלה הזרם מפיק שם שונה.
-7. **בדיקות** ב-`src/lib/skills/__tests__/` (Vitest).
+1. **הגדר את המטפל** ב- `src/lib/skills/builtins.ts`. חתימה: `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **נתיב קוד בארגז חול?** התקשר ל- `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. השתמש `normalizeImage()` נגד רשימת ההיתרים.
+3. **נתיב מערכת הקבצים?** עברו תמיד דרך `resolveWorkspacePath(input, context)` לפני נגיעה בדיסק.
+4. **שיחת רשת?** השתמש ב- `safeOutboundFetch` עם `guard: "public-only"`; חיטוי כותרות באמצעות `sanitizeHeaders()`.
+5. **לִרְשׁוֹם** על ידי הוספת הערך ל- `builtinSkills`.
+6. **חוט כינויי כלים מובנים** (אופציונלי) ב- `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) אם הדגם במעלה הזרם פולט שם אחר.
+7. **מבחנים** ב- `src/lib/skills/__tests__/` (Vitest).
 
 ---
 
@@ -297,93 +284,89 @@ curl -X POST http://localhost:20128/api/skills/install \
 
 ---
 
-## מחזור חיי ההפעלה (v3.8.16+)
+## מחזור חיים של ביצוע (v3.8.16 +)
 
-ה־`SkillExecutor` (`src/lib/skills/executor.ts`) הוא **מופע יחיד** שמנהל כל הפעלה של מיומנות. הבנת מחזור החיים שלו חיונית לניפוי שגיאות של חריגות זמן, ניסיונות חוזרים ומצב ההפעלה.
+`SkillExecutor` (`src/lib/skills/executor.ts`) הוא א** קְלָף בּוֹדֵד** שמנהלת כל קריאת מיומנות. הבנת מחזור החיים שלו היא קריטית לאיתור פסקי זמן לאיתור באגים, נסיונות חוזרים ומצב ביצוע.
 
 ### מחזור החיים בן 5 השלבים
 
 ```
-   execute() נקראת
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← בתור, טרם התחיל (נוצרה רשומה במסד הנתונים)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ התחלת המטפל
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← המטפל הופעל עם מגבלת זמן
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (אין נתיב אחר — הופסק על ידי תהליך האב)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   הרשומה במסד הנתונים עודכנה עם status, output, durationMs
+   DB row updated with status, output, durationMs
 ```
 
-### תצורת ברירת המחדל
+### תצורת ברירת מחדל
 
-| הגדרה        | ברירת מחדל         | ניתנת להגדרה באמצעות                 |
-| ------------ | ------------------ | ------------------------------------ |
-| `timeout`    | `30000` (30 שניות) | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`                | `skillExecutor.setMaxRetries(count)` |
+| סְבִיבָה     | בְּרִירַת מֶחדָל          | ניתן להגדרה באמצעות            |
+| --------- | ------------------- | ------------------------------ |
+| `timeout` | `30000` (שנות ה-30) | `skillExecutor.setTimeout(ms)` |
 
-> **חשוב**: רכיב ההפעלה הוא מופע יחיד — קריאה ל־`setTimeout()` משפיעה באופן גלובלי על כל ההפעלות הבאות. מגבלות זמן נפרדות לכל מיומנות אינן נתמכות כרגע; אם אתם זקוקים למגבלות זמן שונות לכל מיומנות, הפעילו תהליכים נפרדים או צרו פיצול של רכיב ההפעלה.
+> **חָשׁוּב** : המוציא לפועל הוא — יחיד הקורא `setTimeout()` משפיע על כל הפניות הבאות ברחבי העולם. כרגע אין תמיכה בתפוגת זמן לכל מיומנות; אם אתה צריך זמן קצוב שונים לכל מיומנות, שלח תהליכים נפרדים או חלוק את המבצע.
 
 ### ערכי סטטוס
 
-מתוך `src/lib/skills/types.ts`:
+מאת `src/lib/skills/types.ts`:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // בתור, טרם התחיל
-  RUNNING = "running", // המטפל הופעל
-  SUCCESS = "success", // המטפל החזיר פלט תקין
-  ERROR = "error", // המטפל השליך חריגה
-  TIMEOUT = "timeout", // חרג ממגבלת הזמן של רכיב ההפעלה
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **הערה**: הסטטוס `TIMEOUT` מוגדר ב־enum, אך **אינו נכתב בפועל למסד הנתונים** על ידי המימוש הנוכחי של רכיב ההפעלה — חריגות זמן מוצגות כ־`ERROR` עם ההודעה `"Skill execution timed out"`. ה־enum של הסטטוס שמור לשימוש עתידי.
+> **פֶּתֶק** : סטטוס `TIMEOUT` מוגדר ב-enum אבל הוא** לא ממש נכתב ל- DB** על ידי יישום המבצע הנוכחי פסקי הזמן — מופיעים כ- `ERROR` עם ההודעה `"Skill execution timed out"`. מפרט המצב שמור לשימוש עתידי.
 
-### בדיקת הפעלות
+### בדיקת ביצועים
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// קבלת הפעלה מסוימת לפי מזהה
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
   console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// הצגת הפעלות אחרונות עבור מפתח API
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// ספירת כלל ההפעלות
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### התנהגות ניסיונות חוזרים
+### נסה שוב התנהגות
 
-ההגדרה `maxRetries` נשמרת, אך **אינה נמצאת כרגע בשימוש** בשיטה `execute()` של רכיב ההפעלה — היא מבצעת ניסיון יחיד בלבד. הערך `maxRetries` נחשף לצורך מימוש עתידי ועבור hooks שצריכים לקרוא אותו.
+המוציא לפועל לא מנסה שוב. שיטת `execute()` שלה עושה ניסיון בודד. `maxRetries` הוא עדיין שדה של תצורת המיומנות (`SkillConfigSchema` ב- `src/lib/skills/schemas.ts`, ברירת מחדל `3`), אבל המבצע לא קורא אותו.
 
-לעת עתה, יש לממש ניסיונות חוזרים בתוך המטפל של המיומנות עצמה. מיומנויות
-מובנות נרשמות ברכיב ההפעלה (לדוגמה, `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` בתוך `src/lib/skills/builtin/`); כל מטפל
-שתרשמו יכול לעטוף לולאת ניסיונות חוזרים משלו:
+לעת עתה, יש ליישם ניסיונות חוזרים בתוך המטפל במיומנויות עצמו. מיומנויות מובנות נרשמות כנגד המוציא לפועל (למשל `registerBuiltinSkills(executor)`); כל מטפל שאתה רושם יכול לעטוף לולאת ניסיון חוזר משלו:
 
 ```ts
-// בתוך מטפל של מיומנות
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -439,38 +422,23 @@ enum SkillMode {
 
 ---
 
-## קטלוג המיומנויות המובנות
+## קטלוג מיומנויות מובנה
 
-OmniRoute מגיע עם אוסף אצור של מיומנויות מובנות ב-`src/lib/skills/builtin/`. הנפוצות ביותר:
+OmniRoute נשלח עם סט מיומנויות מובנות (`src/lib/skills/builtins.ts`). הנפוצים שבהם:
 
-### מיומנות אוטומציית דפדפן
+### קטגוריות מובנות אחרות
 
-מיומנות הדפדפן (`src/lib/skills/builtin/browser.ts`) מספקת אוטומציית דפדפן ללא ממשק גרפי באמצעות Playwright/Puppeteer. **היא ממומשת אך אינה נכללת בקטלוג המיומנויות המוגדר כברירת מחדל** — כדי להשתמש בה, יש להתקין בנפרד את תוסף הדפדפן.
-
-```ts
-// הפעלה בתצורה שלכם
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // תמיד לדרוש הפעלה מפורשת
-  allowedSkills: ["browser"],
-  timeout: 60000, // 60 שניות לטעינת דפים
-  maxRetries: 1,
-};
-```
-
-### קטגוריות מובנות נוספות
-
-| קטגוריה          | מיומנויות                                 | מצב    |
-| ---------------- | ----------------------------------------- | ------ |
-| קלט/פלט של קבצים | `file_read`, `file_write`                 | AUTO   |
-| HTTP             | `http_request`                            | AUTO   |
-| חיפוש            | `web_search`                              | AUTO   |
-| הרצת קוד         | `eval_code` (JavaScript/Python בארגז חול) | HYBRID |
-| מערכת            | `execute_command` (הרצת CLI בארגז חול)    | MANUAL |
+| קָטֵגוֹרִיָה   | מיומנויות                               | מצב    |
+| --------- | --------------------------------------- | ------ |
+| קובץ I/O  | `file_read`, `file_write`               | AUTO   |
+| HTTP      | `http_request`                          | AUTO   |
+| לְחַפֵּשׂ      | `web_search`                            | AUTO   |
+| Code Exec | `eval_code` (ארגז JavaScript/Python)    | HYBRID |
+| מַעֲרֶכֶת     | `execute_command` (ביצוע CLI בארגז חול) | MANUAL |
 
 ### הוספת מיומנות מותאמת אישית
 
-ראו [SDK לתוספים ושילוב מיומנויות](./PLUGIN_SDK.md) כדי ללמוד כיצד להוסיף מיומנות מותאמת אישית באמצעות מערכת התוספים.
+עיין [בתוסף SDK & Skills Integration](./PLUGIN_SDK.md) כיצד להוסיף מיומנות מותאמת אישית באמצעות מערכת הפלאגין.
 
 ---
 

@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Sakamakon ƙugiya shine faci mai tsayayyen iyaka. `stream` koyaushe yana kiyaye ƙimar da aka shigar da buƙatar da ita, don haka ƙugiya ba zai iya canza kira tsakanin yawo da rashin yawo ba. Ana sake duba ƙugiya da ke canza `model` a kan ƙa'idodin ƙirar maɓalli na API : ana amfani da samfurin maɓalli na iya amfani da shi, kuma ƙirar ƙila ba za ta yi amfani da ita ta toshe buƙatun tare da alamar 403 `plugin_block` (layin log ɗin `plugin_body_patch_denied` ya rubuta shi). Buƙatun da babu maɓallin API, ko maɓalli mara ƙa'idar ƙira, ba a iyakance shi ba. Har yanzu ana iya canza saƙonni da filayen samfur.
+
 ### `addMetadata(metadata): PluginResult`
 
 Haɗa metadata zuwa mahallin buƙatar.
@@ -164,9 +166,9 @@ Jagorar bayanan plugin ɗin shine `plugin-data/<plugin-name>` kusa da tushen plu
 
 Juya tuta akan fasfo ɗin karya waɗanda ke karanta fayiloli a waje da nasu kundin adireshi (misali tsarin da aka warware daga iyaye `node_modules`), rubuta a ko'ina sai tarihin bayanan su, ko aiwatar da spawn ba tare da bayyana `exec` ba. Ko da tare da tuta a kan plugin ɗin yana kiyaye damar hanyar sadarwa kuma yana aiki azaman mai amfani da OmniRoute, don haka shigar da plugins kawai waɗanda kuka dogara da tushen su.
 
-## Tsarin Config
+## Sanya Tsarin tsari
 
-Ƙayyade saitunan da za a iya daidaitawa a cikin `configSchema`:
+Ƙayyade saituna masu daidaitawa a cikin `configSchema`:
 
 ```json
 {
@@ -179,11 +181,15 @@ Juya tuta akan fasfo ɗin karya waɗanda ke karanta fayiloli a waje da nasu kund
 }
 ```
 
-Nau'ikan filaye: `string`, `number`, `boolean`, `select`
+Nau'in filin: `string`, `number`, `boolean`, `select`
 
-Zaɓuɓɓukan filaye: `default`, `min`, `max`, `enum`, `description`
+Zaɓuɓɓukan filin: `default`, `min`, `max`, `enum`, `description`
 
-Ana adana ƙimomin config a cikin ma'ajiyar bayanai kuma ana iya samun damar su ta shafin config na dashboard.
+Ana ci gaba da ƙididdige ƙididdiga masu ƙima a cikin bayanan bayanai kuma ana samun dama ta shafin saitin dashboard.
+
+Filogi da aka shigar da diski yana karɓar tsarin kansa azaman `ctx.config` akan kowane ƙugiya: abubuwan da aka adana `configSchema` sun mamaye su, karanta a lokacin kira. ana kiran `onResponse` da `(ctx, response)` da `onError` a matsayin `(ctx, error)`, tare da rage `error` zuwa `{ name, message }`; duka dabi'u kuma suna samuwa kamar `ctx.response` da `ctx.error`.
+
+Abin da `onRequest` ke rubutawa zuwa `ctx.metadata`, dawo ko a'a, ana iya gani ga `onResponse` da `onError` na buƙatun abokin ciniki iri ɗaya, gami da ƙoƙarin gazawar da ya tsallake `onRequest`. Lamarin kammala rafi ba ya ɗaukar metadata: daidaita shi ta hanyar `requestId`.
 
 ## Abubuwan da aka Gina a Ciki
 

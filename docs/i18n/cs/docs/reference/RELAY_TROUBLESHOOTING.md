@@ -4,89 +4,72 @@
 
 ---
 
-Relaye (Vercel, Deno, Cloudflare) ukončují upstreamové připojení na
-serverless backendu, takže OmniRoute může směrovat odchozí provoz ze stabilní oblasti a zároveň
-uchovávat API klíč poskytovatele na straně serveru. Tento dokument popisuje dva režimy selhání,
-se kterými se provozovatelé setkávají v produkci, a postupy obnovení, které OmniRoute
-pro každý z nich nabízí.
+Relé (Vercel, Deno, Cloudflare) ukončí upstream připojení na bezserverovém backendu, takže OmniRoute může vystupovat ze stabilní oblasti a zároveň si ponechá klíč poskytovatele API na straně serveru. Tento dokument pokrývá místní ověření pověření, přímou diagnostiku Cloudflare challenge a cesty obnovy.
 
-## Jak se ukládá ověřování relayů
+## Nejprve zkontrolujte vybraný řádek
 
-Když nasadíte relay přes **Nastavení → Fond proxy serverů → Nasadit relay**,
-proces nasazení uloží ověřovací token relaye do JSON pole `notes` dané proxy:
+V** Nastavení → Proxy Pool** , najděte koncový bod používaný vaším úkolem a klikněte** Test** (`POST /api/settings/proxy/test` se `proxyId`). Když je poskytnuto `proxyId`, sonda vyhodnotí uložená pověření hostitele, typu a serveru společně z databáze namísto toho, aby pole dodaná volajícím přepsala cíl.
 
-- Pokud je nastaveno `STORAGE_ENCRYPTION_KEY`, token se uloží jako `relayAuthEnc`
-  (v úložišti zašifrovaný pomocí AES).
-- V opačném případě se uloží jako prostý text `relayAuth`.
+| Nález                           | Význam / `authStatus`                                                                                                            |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Ověření chybí nebo je maskováno | Před kontaktováním relé vyprázdněte nebo zredukujte (`***`) hodnotu — `authStatus: "missing"`.                                   |
+| Nelze dešifrovat lokálně        | Uložené `relayAuthEnc` nelze dešifrovat pomocí `STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"` před kontaktováním relé. |
+| Relé odmítlo své pověření       | Pracovník Cloudflare odmítl přímou výzvu bez cíle (`x-omniroute-relay-check`) pomocí `401` — `authStatus: "rejected"`.           |
+| Relé přijalo své pověření       | Cloudflare Worker prošel přímou výzvou (`204`) — `authStatus: "accepted"` (401/403 pochází ze zásad hostování nebo upstreamu).   |
+| Neznámý původ 401 nebo 403      | Nebyl vrácen žádný důkaz o výzvě (např. starší pracovník, Deno, Vercel) — `authStatus: "unknown"`.                               |
 
-Při zpracování požadavku vrátí `extractRelayAuth(notes)` kteroukoli přítomnou
-formu, takže relay funguje i po restartech.
+Aktualizované Cloudflare Workers vážou tajný klíč přenosu prostřednictvím Worker `secret_text` binding `OMNIROUTE_RELAY_AUTH` namísto vkládání tokenu do těla nahraného skriptu a odpovídají přímou sondou `GET` bez cíle nesoucí `x-omniroute-relay-check`.
 
-## Režim selhání 1 — token nelze po rotaci klíče dešifrovat
+## Jak je uloženo ověření přenosu
 
-**Příznak:** relaye, které dříve fungovaly, nyní vracejí upstreamové chyby
-`401`/ověřování po rotaci `STORAGE_ENCRYPTION_KEY` v prostředí nebo správci
-tajných údajů. Uložený blob `relayAuthEnc` již nelze dešifrovat, takže
-`extractRelayAuth` vrátí prázdný řetězec a relay neodešle žádné ověřovací
-údaje.
+Když nasadíte relé z** Nastavení → Proxy Pool → Deploy Relay** , postup nasazení uloží ověřovací token přenosu do pole proxy `notes` JSON :
 
-**Obnovení — oprava na místě (bez opětovného nasazení):**
+- Pokud je nastaveno `STORAGE_ENCRYPTION_KEY`, token se zapíše jako `relayAuthEnc` (v klidu šifrováno AES).
+- Jinak je psán jako prostý text `relayAuth`.
 
-1. Otevřete **Nastavení → Fond proxy serverů**.
-2. Řádky relayů, kterým chybí ověřovací údaje, zobrazují žlutý štítek
-   `chybí ověření` a tlačítko **Opravit**.
-3. Klikněte na **Opravit**. OmniRoute zavolá
-   `POST /api/settings/proxies/[id]/repair-relay`, který:
-   - dešifruje `relayAuthEnc` pomocí **aktuálního** klíče,
-   - zapíše `relayAuth` v prostém textu zpět do `notes`,
-   - vrátí `{ repaired: true, mode: "recovered" }`.
+V čase požadavku `extractRelayAuth(notes)` vrátí jakoukoli formu, která je přítomna, takže relé funguje i přes restarty.
 
-Relay obnoví obsluhu bez nutnosti znovu zadávat přihlašovací údaje pro nasazení.
+## Režim selhání 1 — nedešifrovatelný token po otočení klíče
 
-Tento postup funguje pouze tehdy, pokud aktuální `STORAGE_ENCRYPTION_KEY` stále
-dokáže blob dešifrovat. Pokud jste klíč zrotovali **bez** migrace, blob nelze
-obnovit.
+**Příznak:** relé, která dříve fungovala, nyní vracejí chyby `401`/auth proti proudu po rotaci prostředí nebo tajného správce `STORAGE_ENCRYPTION_KEY`. Uložený objekt `relayAuthEnc` blob již nelze dešifrovat, takže `extractRelayAuth` vrátí prázdný řetězec a relé nepošle žádné ověření.
 
-## Režim selhání 2 — neobnovitelný token (původní klíč již není dostupný)
+**Oprava obnovy — na místě (bez opětovného nasazení):**
 
-**Příznak:** klikli jste na **Opravit** a obdrželi jste
-`{ repaired: false, mode: "redeploy", status: 409 }`.
+1. OTEVŘENO** Nastavení → Proxy Pool** .
+2. Řady relé, jejichž ověření chybí, zobrazují žlutý odznak `auth missing` a a** Opravit** tlačítko.
+3. Klikněte** Opravit** . OmniRoute volá `POST /api/settings/proxies/[id]/repair-relay` pro kontrolu místní čitelnosti:
+   - pokud existuje čitelný prostý text nebo zašifrované pověření, vrátí `200 { repaired: false, mode: "noop" }` bez mutování uložených poznámek;
+   - pokud pověření chybí nebo je nedešifrovatelné (neshoda nebo ztráta `STORAGE_ENCRYPTION_KEY` ), vrátí `409` s `error.details.mode: "redeploy"` a `error.details.authState` takže obnovení lze explicitně znovu nasadit.
 
-**Obnovení — opětovné nasazení:**
+To funguje pouze v případě, že aktuální `STORAGE_ENCRYPTION_KEY` stále může dešifrovat objekt blob. Pokud jste otočili klíčem** bez** migrace, blob je neobnovitelný.
 
-Uložený token nelze pomocí aktuálního klíče obnovit. Nasaďte relay znovu
-ze stejného dialogového okna, které jste použili původně (nabídka **Nasadit relay** → Vercel / Deno
-/ Cloudflare). Proces nasazení zapíše nový token (zašifrovaný aktuálním
-klíčem) a štítek `chybí ověření` u daného řádku zmizí.
+## Režim selhání 2 — neobnovitelný token (klíč otočený pryč)
 
-Pokud token nelze obnovit, tlačítko **Opravit** v uživatelském rozhraní samo
-otevře dialogové okno opětovného nasazení, takže jej nemusíte ručně hledat.
+**Příznak:** klikli jste** Opravit** a dostal `{ repaired: false, mode: "redeploy", status: 409 }`.
 
-## Režim selhání 3 — relay je dostupný, ale není v pořádku
+**Obnovení přemístění — :**
 
-**Příznak:** test proxy (tlačítko `rychlost`) ukazuje, že je relay v provozu,
-ale požadavky přesto občas selhávají.
+Uložený token nelze obnovit pomocí aktuálního klíče. Znovu nasaďte relé ze stejného modalu, který jste použili původně (** Nasadit relé** menu → Vercel / Deno / Cloudflare). Proces nasazení zapíše nový token (zašifrovaný aktuálním klíčem) a odznak `auth missing` řádku se vymaže.
 
-Zkontrolujte hlavičky informující o relayi, které vrací automatický testovací
-požadavek OmniRoute (viz **Nastavení → Fond proxy serverů** a počítadla
-`relayTested` / `relayAlive`):
+V UI,** Opravit** Tlačítko samo spouští modal opětovného nasazení, když je token neobnovitelný, takže jej nikdy nebudete muset hledat ručně.
 
-- `x-relay-url` — který backend relaye odpověděl.
-- `x-relay-mode` — `ts` | `bifrost` | `auto` pro daný požadavek.
-- `x-relay-attempts` — kolik přeskoků přes relaye bylo před úspěchem vyzkoušeno.
-- `x-relay-fallback` — `true`, pokud požadavek přešel z preferovaného
-  backendu na TypeScriptový relay.
+## Relé — režimu selhání 3 dosažitelné, ale nezdravé
 
-Vysoký podíl `x-relay-fallback` společně s nízkou hodnotou `relayAlive`
-znamená, že backend sidecaru není v pořádku. Měli byste jej buď opravit, nebo
-přepnout strategii backendu relaye na `ts` (viz `RELAY_BACKEND_STRATEGY.md`).
+**Příznak:** test proxy (tlačítko `speed` ) ukazuje přenos, ale požadavky stále občas selhávají.
 
-## Referenční dokumentace API
+Zkontrolujte hlavičky pro sledování přenosu vrácené sondou automatického testu OmniRoute(viz** Nastavení → Proxy Pool** a počítadla `relayTested` / `relayAlive` ):
 
-| Metoda | Cesta                                     | Tělo                    | Úspěch                                                                                                                                      | Selhání                                                                              |
-| ------ | ----------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: true, mode: "recovered" }` při opětovném odvození; `200 { repaired: false, mode: "noop" }`, pokud již existuje prostý text | `409 { mode: "redeploy" }` nelze obnovit; `400` nejde o typ relaye; `404` nenalezeno |
+- `x-relay-url` —, který backend relé odpověděl.
+- `x-relay-mode` — `ts` | `bifrost` | `auto` pro tento požadavek.
+- `x-relay-attempts` — kolik reléových skoků bylo vyzkoušeno před úspěchem.
+- `x-relay-fallback` — `true` když požadavek spadl zpět z preferovaného backendu do TypeScript relay.
 
-Seznamová trasa `GET /api/settings/proxies` připojuje ke každé položce
-objekt `relayInfo: { isRelay, authMissing, repairMode }` bez tajných údajů,
-aby dashboard mohl zobrazit možnost opravy, aniž by kdy došlo k odhalení tokenu.
+Vysoká míra `x-relay-fallback` s nízkým `relayAlive` znamená, že backend postranního vozíku je nezdravý a měli byste to buď opravit, nebo přepnout backendovou strategii přenosu na `ts` (viz `RELAY_BACKEND_STRATEGY.md`).
+
+## reference API
+
+| Metoda | Cesta                                     | Tělo                    | Úspěch                                                                                             | Selhání                                                                                             |
+| ------ | ----------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }` když je lokálně čitelný prostý text nebo šifrované ověření | `409 { mode: "redeploy", details: { authState } }` nedobytný; `400` není typ relé; `404` nenalezeno |
+
+Trasa seznamu `GET /api/settings/proxies` připojuje ke každé položce `relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }` bez tajemství, takže řídicí panel může vykreslovat prostředky na opravy a upravovat poznámky uživatele, aniž by byl token odhalen.

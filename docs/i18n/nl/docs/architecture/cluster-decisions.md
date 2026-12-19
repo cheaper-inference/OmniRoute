@@ -23,41 +23,41 @@ De twee profielen zijn **opties voor horizontale opschaling van implementaties d
 
 ## De twee profielen
 
-### `memory` — Qdrant-sidecar voor vectorgeheugen
+### `memory` — Qdrant Vectorgeheugenzijspan
 
 **Wanneer inschakelen:**
 
-- > 1 miljoen embeddings per implementatie (sqlite-vec wordt op grote schaal trager).
-- Een implementatie met meerdere replica's waarvoor een gedeelde vectorstatus tussen `omniroute-1/2/3` nodig is.
-- Je beschikt al over een extern Qdrant-cluster (Qdrant Cloud, on-premises).
+- > 1 miljoen inbedding per implementatie (sqlite-vec begint op schaal te vertragen).
+- Implementatie van meerdere replica's waarvoor een gedeelde vectorstatus in `omniroute-1/2/3` nodig is.
+- Je beschikt al over een extern Qdrant cluster (Qdrant Cloud, on-prem).
 
 **Wat het toevoegt:**
 
-| Service  | Image                   | Poorten     | Opmerkingen                                          |
-| -------- | ----------------------- | ----------- | ---------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | HNSW-index; permanent volume `omniroute_qdrant_data` |
+| Dienst   | Afbeelding              | Poorten     | Opmerkingen                                            |
+| -------- | ----------------------- | ----------- | ------------------------------------------------------ |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW -index; persistent volume `omniroute_qdrant_data` |
 
-**Activering:** stel `qdrantEnabled = true` in via de instellingeninterface **of** stel de omgevingsvariabele `QDRANT_HOST=qdrant` in. Zie [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) voor de prioriteitsregels (instellingentabel → omgevingsvariabele → standaardwaarde).
+**Activering:** flip `qdrantEnabled = true` in de Instellingen UI** of** set `QDRANT_HOST=qdrant` env. Zie [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) voor de prioriteitsregels (instellingentabel → env var → standaard).
 
-**Omgevingsvariabelen:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (zie regels 1672-1683 in `.env.example`).
+**Env-vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (zie `.env.example` -regels 1672-1683).
 
-### `bifrost` — Bifrost-sidecar voor Tier 1-routering
+### `bifrost` — Bifrost Tier-1 Router zijspan
 
 **Wanneer inschakelen:**
 
-- Je voert ≥3 `omniroute`-replica's uit en wilt de providerrotatie centraliseren in één Go-proces.
-- Je wilt één centraal audit- en logregistratiepunt voor aanvragen aan upstreamproviders vanuit alle replica's.
-- Je wilt de Tier 1-routeringslaag horizontaal kunnen schalen, onafhankelijk van de OmniRoute-replica's.
+- U voert ≥ 3 `omniroute` -replica's uit en wilt dat de rotatie van providers in één Go-proces wordt gecentraliseerd.
+- U wilt één audit/logging oppervlak voor aanvragen van upstream-providers voor alle replica's.
+- U wilt een horizontale schaling van de Tier-1 routeringslaag, onafhankelijk van de OmniRoute replica's.
 
 **Wat het toevoegt:**
 
-| Service   | Image                             | Poorten | Opmerkingen                                                               |
-| --------- | --------------------------------- | ------- | ------------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`  | Go-gebaseerde Tier 1-router; permanent logvolume `omniroute_bifrost_logs` |
+| Dienst    | Afbeelding                        | Poorten | Opmerkingen                                                                        |
+| --------- | --------------------------------- | ------- | ---------------------------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`  | Go-gebaseerde Tier-1 router; persistent logbestand volume `omniroute_bifrost_logs` |
 
-**Activering:** stel `BIFROST_BASE_URL=http://bifrost:8080` in binnen `.env.example`. De bestaande sidecarproxyroute in [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (toegevoegd in PR #4381) neemt deze instelling automatisch over.
+**Activering:** zet `BIFROST_BASE_URL=http://bifrost:8080` in `.env.example`. De bestaande zijspan-proxyroute op [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (toegevoegd in PR #4381) zal dit automatisch oppikken.
 
-**Omgevingsvariabelen:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (zie regels 1685-1695 in `.env.example`).
+**Env-vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (zie `.env.example` regels 1685-1695).
 
 ## Wat deze PR expliciet NIET doet
 

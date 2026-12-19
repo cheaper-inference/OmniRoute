@@ -51,21 +51,37 @@ secara manual.
 
 1. Di dasbor, tambahkan koneksi untuk**OpenAI Codex (Server Aplikasi)** . Tidak diperlukan kunci atau token API (ini adalah penyedia tanpa autentikasi — yang dimiliki oleh sespan).
 2. Jika Codex CLI sespan adalah** belum masuk** , pemeriksaan kesehatan koneksi melaporkan _"berjalan tetapi tidak masuk"_ (bukan kesalahan autentikasi berwarna merah). Menggunakan** Masuk dengan ChatGPT** : ini menjalankan perangkat Codex -OAuth standar di browser Anda dan kemudian menulis `~/.codex/auth.json` ke volume bersama melalui** Terapkan autentikasi** (login yang sama melayani penyedia `codex` dan `codex-app-server` ).
-3. Setelah masuk, pemeriksaan kesehatan menjadi hijau (ini memverifikasi kedua `/readyz`** Dan** `account/read` — yaitu up _and_ diautentikasi) dan ternyata berfungsi.
+3. Jalankan tes koneksi setelah masuk. `/readyz` harus mengembalikan HTTP 200 dan OmniRoute transport WebSocket agar tersedia. Ini menyelidiki `account/read` dan melaporkan persyaratan masuk jika CLI diketahui telah logout. Pemeriksaan akun yang tidak meyakinkan masih dapat membuat pengujian tetap berwarna hijau.
 
 Dasbor tidak pernah merusak `~/.codex/auth.json` — yang sudah ada dan sehat, ia menulis hanya ketika file tidak ada atau tokennya sudah basi (cadangan selalu diambil).
 
-## 4. Skenario deployment
+### Penggunaan akun dan kredit
 
-- **Operator dengan Codex CLI yang sudah terautentikasi** — pasang `~/.codex`
-  dari host Anda ke sidecar (`codex-appserver-home`) dan lewati langkah masuk.
-- **Pengguna publik, Codex tidak terinstal secara lokal** — tidak menjadi
-  masalah: sidecar sudah memiliki CLI. Pengguna hanya melakukan autentikasi
-  melalui dasbor.
-- **OmniRoute bare-metal (tanpa sidecar, Codex pada host)** — arahkan
-  `OMNIROUTE_CODEX_APPSERVER_WS` ke `codex app-server` Anda sendiri dan pastikan
-  Codex pada host sudah masuk; petunjuk "Codex belum terinstal" akan muncul jika
-  berkas biner tidak tersedia.
+Membuka** Batasan Penyedia → Penggunaan** untuk melihat jendela penggunaan akun Codex App Server yang masuk, saldo kredit berbayar, dan kredit reset yang disimpan di bank ketika disediakan oleh Codex. Ini juga berfungsi untuk koneksi Codex yang dikonfigurasi secara eksplisit untuk menggunakan transportasi App Server. Masuk ke dasbor, lalu pilih dan konfirmasikan kredit yang disimpan di bank di pemilih kredit untuk mengatur ulang batas penggunaan akun Server Aplikasi. API klien memerlukan kredensial manajemen untuk mendaftarkan atau menebus kredit yang disimpan di bank. Versi Server Aplikasi atau akun yang menghilangkan detail kredit reset mungkin menampilkan hitungan tanpa menawarkan reset.
+
+Reset yang dikonfirmasi tidak menghapus cooldown kuota lokal OmniRoute untuk koneksi secara default: cooldown berjalan sampai akhir. Aktifkan tanda fitur `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` untuk menghapusnya, dan kunci model keluarga kuota Codex koneksi, segera setelah pembacaan baru dari daemon dan akun yang sama melaporkan bahwa penggunaan biasa diizinkan lagi.
+
+## 4. Skenario penerapan
+
+- **Operator dengan Codex CLI yang sudah diautentikasi** — pasang host Anda `~/.codex` ke sespan (`codex-appserver-home`) dan lewati langkah masuk.
+- **Pengguna publik, tidak ada kodeks yang diinstal secara lokal** — tidak relevan: sespan memiliki CLI. Pengguna hanya melakukan autentikasi melalui dashboard.
+- **OmniRoute bare-metal (tanpa sespan, kodeks host)** — arahkan `OMNIROUTE_CODEX_APPSERVER_WS` ke `codex app-server` Anda sendiri dan pastikan kodeks host sudah masuk; petunjuk "kodeks tidak terpasang" muncul jika binernya hilang.
+
+### Pulihkan ketika model yang lebih baru gagal
+
+Pertama-tama identifikasi transport pada koneksi yang terpengaruh. Codex CLI lokal yang dikonfigurasi untuk mengirim permintaan ke OmniRoute adalah a** klien** ; periksa versinya di mesin tempat Anda meluncurkannya. Penyedia `codex-app-server` (atau koneksi `codex` menggunakan transport server aplikasi) malah menggunakan CLI di belakang server aplikasi yang dikonfigurasi URL. Periksa waktu proses tersebut, bukan `codex` yang berbeda di stasiun kerja Anda atau di wadah aplikasi OmniRoute. Koneksi `codex` biasa menggunakan HTTP atau Responses WebSocket tidak menggunakan host CLI untuk permintaan upstream.
+
+- **Dikirimkan sespan Compose:** dari direktori proyek Compose, periksa CLI yang terpasang di sespan:
+
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+
+- **Server aplikasi Anda sendiri:** jalankan `codex --version` pada hostnya di bawah pengguna dan lingkungan yang sama yang meluncurkan layanan. Jika perintah peluncurannya menggunakan jalur eksekusi eksplisit, jalankan eksekusi tersebut dengan `--version` sebagai gantinya.
+
+Jika Anda mengonfirmasi bahwa runtime sudah usang, perbarui melalui metode instalasi yang ada. Sidecar yang dikirimkan mewarisi pin `@openai/codex` yang sama persis dari [Dockerfile](../../Dockerfile), jadi membangun kembali sumber yang sama akan mempertahankan versi CLI yang sama. Buat ulang sespan dari gambar kompatibel yang sudah berisi CLI yang lebih baru, atau buat ulang dari sumber dengan pin yang lebih baru sebelum membuatnya kembali. Untuk instalasi host, mulai ulang layanan server aplikasi setelah memperbarui file yang dapat dieksekusi. Periksa kembali versinya, uji koneksi OmniRoute yang sama, dan coba lagi model yang sama.
+
+Tes koneksi hijau mengonfirmasi kesiapan, belum tentu login atau akses model. Jika model yang sama masih gagal, verifikasi bahwa CLI sudah masuk dan model tersedia untuk koneksi dan akun tersebut sebelum berasumsi bahwa CLI sudah usang.
 
 ## 5. Egress residensial/UDP (tambahan untuk operator, tidak disertakan)
 

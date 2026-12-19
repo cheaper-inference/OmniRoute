@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+El resultado de un gancho es un parche con un alcance fijo. `stream` siempre mantiene el valor con el que se admitió la solicitud, por lo que un enlace no puede cambiar una llamada entre transmisión y no transmisión. Un gancho que cambia `model` se compara nuevamente con las reglas del modelo de la clave API : se aplica un modelo que la clave puede usar y un modelo que la clave no puede usar bloquea la solicitud con la etiqueta 403 `plugin_block` (la línea de registro `plugin_body_patch_denied` lo registra). Una solicitud sin clave API o una clave sin regla modelo no está restringida. Los mensajes y campos de muestreo aún se pueden cambiar.
+
 ### `addMetadata(metadata): PluginResult`
 
 Adjunte metadatos al contexto de la solicitud.
@@ -166,12 +168,12 @@ Al activar la bandera se interrumpen los complementos que leen archivos fuera de
 
 ## Esquema de configuración
 
-Define los ajustes configurables en `configSchema`:
+Defina ajustes configurables en `configSchema`:
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Clave de API externa" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -183,7 +185,11 @@ Tipos de campo: `string`, `number`, `boolean`, `select`
 
 Opciones de campo: `default`, `min`, `max`, `enum`, `description`
 
-Los valores de configuración se conservan en la base de datos y se puede acceder a ellos desde la página de configuración del panel.
+Los valores de configuración persisten en la base de datos y se puede acceder a ellos a través de la página de configuración del panel.
+
+Un complemento instalado en el disco recibe su propia configuración como `ctx.config` en cada enlace: los valores predeterminados `configSchema` se reemplazan por los valores guardados y se leen en el momento de la llamada. `onResponse` se llama `(ctx, response)` y `onError` como `(ctx, error)`, con `error` reducido a `{ name, message }`; ambos valores también están disponibles como `ctx.response` y `ctx.error`.
+
+Lo que `onRequest` escribe en `ctx.metadata`, devuelto o no, es visible para `onResponse` y `onError` de la misma solicitud del cliente, incluido un intento de conmutación por error que omite `onRequest`. El evento de finalización de la transmisión no contiene metadatos: correlacionelo mediante `requestId`.
 
 ## Eventos integrados
 

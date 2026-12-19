@@ -6,7 +6,9 @@
 
 ## Prezentare generală
 
-Toate rutele API de gestionare OmniRoute sunt clasificate într-unul dintre cele trei niveluri de protecție. Clasificarea este statică, definită în `src/server/authz/routeGuard.ts`, și este evaluată înainte de executarea oricărei alte ramuri de autentificare.
+Toate rutele OmniRoute management API sunt clasificate în unul dintre cele trei niveluri de protecție. Clasificarea este statică, definită în `src/server/authz/routeGuard.ts` și evaluată înainte de a rula orice altă ramură de autentificare.
+
+În ediția Microsoft Store, politica de gestionare aplică mai întâi `LOCAL_ONLY`, apoi returnează `403 STORE_EDITION_DISABLED` pentru rutele restricționate. Acesta blochează fiecare metodă la manipulatorii de servicii încorporați sub `/api/services`, inclusiv citirile de stare și model, și la căutarea actualizării CLIProxyAPI sub `/api/version-manager/check-update`. De asemenea, blochează mutațiile sub `/api/local` (lansatoare de servicii locale), `/api/vnc-session`, `/api/system/version` (actualizări de tablou de bord) și `/api/plugins/marketplace/install`, alături de operațiunile restricționate MITM, inspecția traficului, tunelul binar și operațiunile de manager de versiuni. Conducta de autorizare răspunde direct CORS preflights. Abilitățile încorporate `eval_code` și `execute_command` impun restricția de ediție înainte de a invoca runnerul sandbox.
 
 ## Niveluri
 
@@ -71,17 +73,18 @@ Prefixele implicite care pot fi ocolite sunt `/api/mcp/` și `/api/resilience/co
 
 Câteva căi LOCAL_ONLY sunt scutite numai pentru `GET`/`HEAD`/`OPTIONS`, după calea exactă (`LOCAL_ONLY_API_GET_EXEMPTIONS`): citirea nu efectuează spawn, metodele de scriere. `GET /api/skills/executions` este unul dintre ele — listează rândurile de execuție stocate (două citiri SQLite ), astfel încât Skills > Executions se încarcă pe un tablou de bord de la distanță, în timp ce `POST /api/skills/executions`, care rulează o abilitate și ajunge la spawn-ul containerului sandbox, rămâne doar loopback. O citire scutită cade la nivelul MANAGEMENT.
 
-**#7895 — `mcp:connect` domeniu îngust:** `/api/mcp/` carve-out ALSO acceptă o cheie Bearer care deține domeniul îngust `mcp:connect` (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), verificată prin `hasMcpConnectOrManageScope()` în `src/server/authz/policies/management.ts`. Acest lucru se limitează la `/api/mcp/` ONLY — `mcp:connect` nu acordă nimic pe nicio altă rută de gestionare (inclusiv orice alt prefix de ocolire LOCAL_ONLY, dacă ar fi adăugat vreodată), și este exclus în mod deliberat din `MANAGEMENT_API_KEY_SCOPES`. O cheie care ține `manage`/`admin` încă trece decupajul exact ca înainte; `mcp:connect` este o alternativă cu privilegii mai mici pentru apelanții de la distanță doar MCP care nu ar trebui să aibă nevoie de acces larg de gestionare.
+**#7895 — `mcp:connect` domeniu îngust:** `/api/mcp/` carve-out ALSO acceptă o cheie Bearer care deține domeniul îngust `mcp:connect` (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), verificată prin `hasMcpConnectOrManageScope()` în `src/server/authz/policies/management.ts`. Aceasta se aplică rutelor de transport MCP ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` în politică) — orice altă rută `/api/mcp/*`, `/api/mcp/restart` inclus, necesită `manage`/`admin`. `mcp:connect` nu acordă nimic pe nicio altă rută de gestionare (inclusiv orice alt prefix de ocolire LOCAL_ONLY, dacă ar fi adăugat vreodată unul) și este exclus în mod deliberat din `MANAGEMENT_API_KEY_SCOPES`. O cheie care ține `manage`/`admin` trece în continuare decupajul exact ca înainte; `mcp:connect` este o alternativă cu privilegii mai mici pentru apelanții de la distanță doar MCP care nu ar trebui să aibă nevoie de acces larg de management.
 
-| Cerere                                             | Cale                       | Rezultat                  |
-| -------------------------------------------------- | -------------------------- | ------------------------- |
-| Non-buclă, fără purtător                           | `/api/mcp/*`               | 403 LOCAL_ONLY            |
-| Non-loopback, purtător cu lunetă `manage`          | `/api/mcp/*`               | Permite                   |
-| Non-loopback, purtător cu lunetă `mcp:connect`     | `/api/mcp/*`               | Permite                   |
-| Non-loopback, Purtător fără `manage`/`mcp:connect` | `/api/mcp/*`               | 403 LOCAL_ONLY            |
-| Non-loopback, purtător cu lunetă `mcp:connect`     | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY            |
-| Non-loopback, purtător cu lunetă `manage`          | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY            |
-| Loopback, any/no Bearer                            | orice LOCAL_ONLY           | Permite (trece de poartă) |
+| Cerere                                             | Cale                                 | Rezultat                  |
+| -------------------------------------------------- | ------------------------------------ | ------------------------- |
+| Non-buclă, fără purtător                           | `/api/mcp/*`                         | 403 LOCAL_ONLY            |
+| Non-loopback, purtător cu lunetă `manage`          | `/api/mcp/*`                         | Permite                   |
+| Non-loopback, purtător cu lunetă `mcp:connect`     | `/api/mcp/{stream,sse,status,tools}` | Permite                   |
+| Non-loopback, purtător cu lunetă `mcp:connect`     | alte `/api/mcp/*` (de ex. `restart`) | 403 LOCAL_ONLY            |
+| Non-loopback, Purtător fără `manage`/`mcp:connect` | `/api/mcp/*`                         | 403 LOCAL_ONLY            |
+| Non-loopback, purtător cu lunetă `mcp:connect`     | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY            |
+| Non-loopback, purtător cu lunetă `manage`          | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY            |
+| Loopback, any/no Bearer                            | orice LOCAL_ONLY                     | Permite (trece de poartă) |
 
 #### Îndrumarea operatorului și auditul
 
@@ -100,12 +103,14 @@ Dacă rulați OmniRoute în spatele unui proxy sau tunel invers (nginx, Caddy, C
 
 Unele rute trebuie să rămână accesibile de la un tablou de bord la distanță, dar rulează o sondă de la partea gazdă (`which <binary>`, `<binary> --version`, `tailscale status --json`) pentru apelanții locali. Nu sunt LOCAL_ONLY pentru `GET`; în schimb, handlerul citește verdictul peer de încredere cu `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) și rulează doar proba pentru apelanții `loopback` / `lan`. Un apelant `remote` primește aceeași formă de răspuns construită din surse care nu apar (stare persistentă, setări, verificări fs), marcată `probed: false`.
 
-| Traseu                                                           | Sonda omisă pentru apelanții de la distanță                        |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime probe (`allowLocalRuntimeProbe`) și spawn CLI-fallback |
-| `GET /api/headroom/status`                                       | `which headroom` și sondele python `--version`                     |
-| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`  |
-| `GET /api/tunnels/cloudflared` (GET-exceptat de LOCAL_ONLY)      | căutare `which cloudflared` PATH                                   |
+| Traseu                                                           | Sonda omisă pentru apelanții de la distanță                                           |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime probe (`allowLocalRuntimeProbe`) și spawn CLI-fallback                    |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Descoperirea catalogului Rosebud CLI ; un apelant de la distanță primește 403         |
+| `POST /api/v1/images/generations`                                | generația Rosebud CLI ; un apelant de la distanță primește 403 înainte de orice lucru |
+| `GET /api/headroom/status`                                       | `which headroom` și sondele python `--version`                                        |
+| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`                     |
+| `GET /api/tunnels/cloudflared` (GET-exceptat de LOCAL_ONLY)      | căutare `which cloudflared` PATH                                                      |
 
 O nouă rută de citire care sondează gazda urmează același model sau este clasificată LOCAL_ONLY.
 
@@ -143,9 +148,9 @@ Aceste rute sunt distructive sau ireversibile. Permiterea acestora într-o insta
 
 Nivelul de mai sus decide doar dacă este necesară o acreditare. Rutele care descarcă acreditările stocate adaugă o a doua verificare în handler: `GET /api/settings/export-json` (conexiuni la furnizor decriptate și chei API brute), `GET /api/db-backups/export` (fișierul SQLite ) și `GET /api/db-backups/exportAll` (arhiva completă) apel `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`). Acceptă o sesiune de tablou de bord, subiectul CLI local sau o instanță cu autentificarea dezactivată și răspunde la chei `403` la API de orice domeniu (inclusiv `manage` și `admin`) și la jetoane de acces `oma_`. Omoloagele distructive dețin aceeași limită: `POST /api/db-backups/import` ( `.sqlite` încărcat, `dryRun=true` inclus), `POST /api/db-backups` (restaurează o copie de rezervă stocată prin id) și `POST /api/settings/import-json` (restaurare JSON moștenire) înlocuiesc baza de date live sau întregul set settings/connections/API-key, așa că nici un acreditiv de mașină nu le poate declanșa. Distrugerea punctelor de restaurare are aceeași limită: `DELETE /api/db-backups` (curățarea — păstrează ultimele N / picături mai vechi de D zile) și `PATCH /api/db-backups` (setările de reținere), deoarece reținerea persistentă este exact ceea ce se aplică `cleanupDbBackups()` după fiecare backup automat (`src/lib/db/backup.ts`), așa că o acreditări a mașinii care ar putea salva `keepLatest: 1` ar tăia totul în următorul. Listarea și crearea de copii de rezervă (`GET`/`PUT /api/db-backups`) păstrează auth. Emiterea simbolului de sincronizare (`POST /api/sync/tokens`) folosește același ajutor, plus jetonul de serviciu intern de loopback de încredere.
 
-### Bootstrap-ul proaspăt instalat este — numai pentru buclă inversă de la egalul real, nu `Host`
+### Bootstrap-ul proaspăt instalat este — doar pentru buclă inversă de la egalul real, nu `Host`
 
-Fără o parolă de gestionare configurată (și fără `INITIAL_PASSWORD`), `isAuthRequired()` în `src/shared/utils/apiAuth.ts` păstrează bootstrap-ul anonim deschis** numai pentru loopback peers** . Loopback-ul este decis din semnalele de încredere peer, în ordine: peer-ul TCP real ștampilat cu jeton (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, ceea ce vede politica), verdictul `AUTHZ_HEADER_PEER_LOCALITY` al pipelinei (ce văd handlerii de rută, de încredere numai când `OMNIROUTE_PEER_STAMP_TOKEN` este setat) sau un peer socket real pentru apelanții direcți. `Host` / `nextUrl.hostname` nu sunt niciodată consultate, iar scrierea primei parole (`POST /api/settings/require-login`) se află sub aceeași constrângere, mai degrabă decât deschisă fiecărui peer de rețea (GHSA-7pq4-8pvv-rx7r). `managementPolicy` își transmite propriul verdict `peerContext` în mod explicit, astfel încât anteturile cererii ORIGINAL (pre-strip) nu o decid niciodată.
+Fără o parolă de gestionare configurată (și fără `INITIAL_PASSWORD`), `isAuthRequired()` în `src/shared/utils/apiAuth.ts` păstrează bootstrap-ul anonim deschis** numai pentru loopback peers** . Loopback-ul este decis din semnalele de încredere peer, în ordine: peer-ul TCP real ștampilat cu jeton (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, ceea ce vede politica), verdictul `AUTHZ_HEADER_PEER_LOCALITY` al conductei (ce văd gestionatorii de rute, de încredere numai când `OMNIROUTE_PEER_STAMP_TOKEN` este setat) sau un peer socket real pentru apelanții direcți. `Host` / `nextUrl.hostname` nu sunt niciodată consultate, iar scrierea primei parole (`POST /api/settings/require-login`) se află sub aceeași constrângere, mai degrabă decât deschisă fiecărui peer de rețea (GHSA-7pq4-8pvv-rx7r). `managementPolicy` își transmite propriul verdict `peerContext` în mod explicit, astfel încât anteturile cererii ORIGINAL (pre-strip) nu o decid niciodată.
 
 ### Nivelul 3 — MANAGEMENT (implicit)
 
@@ -208,32 +213,30 @@ Ramura de gestionare a domeniului de aplicare a pasului 1 este singura cale aute
 
 ## Documentarea nivelurilor de securitate în OpenAPI
 
-Când adăugați o rută nouă la `docs/openapi.yaml`, aplicați extensia vendor corespunzătoare
-dacă ruta este clasificată de `routeGuard.ts`:
+Când adăugați o nouă rută la `docs/openapi.yaml`, aplicați extensia de furnizor corespunzătoare dacă ruta este clasificată de `routeGuard.ts`:
 
-| Clasificarea `routeGuard.ts`               | Adnotare YAML                     | Aplicarea                                               |
-| ------------------------------------------ | --------------------------------- | ------------------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`                  | `x-loopback-only: true`           | Blocată necondiționat din afara loopback-ului           |
-| `ALWAYS_PROTECTED_API_PATHS`               | `x-always-protected: true`        | Autentificare necesară chiar și cu `requireLogin=false` |
-| Rută internă de administrare/depanare      | `x-internal: true`                | Ascunsă implicit din /dashboard/api-endpoints           |
-| Niciuna (publică / autentificare standard) | (nu este necesară nicio adnotare) | Acces standard controlat de `requireLogin`              |
+| clasificare routeGuard.ts             | adnotare YAML                        | Executarea                                                       |
+| ------------------------------------- | ------------------------------------ | ---------------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`             | `x-loopback-only: true`              | Nivelul de localitate se aplică dacă nu este exceptat            |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS`       | nici unul asupra operațiunii scutite | Metodele sigure (GET/HEAD/OPTIONS) rămân accesibile pe acele căi |
+| `ALWAYS_PROTECTED_API_PATHS`          | `x-always-protected: true`           | Auth required chiar și cu `requireLogin=false`                   |
+| Ruta admin/debug internă              | `x-internal: true`                   | Ascuns de /dashboard/api-endpoints în mod implicit               |
+| Niciuna (autorizare publică/standard) | (nu este nevoie de adnotare)         | Acces standard `requireLogin` -controlled                        |
 
 ### Validare
 
-Două scripturi impun coerența dintre adnotările YAML și `routeGuard.ts`:
+Două scripturi impun coerența între adnotările YAML și `routeGuard.ts`:
 
-- `scripts/check/check-openapi-coverage.mjs` — eșuează dacă acoperirea este < 99%
-- `scripts/check/check-openapi-security-tiers.mjs` — eșuează dacă adnotările `x-loopback-only` sau
-  `x-always-protected` diferă de constantele compilate
+- `scripts/check/check-openapi-coverage.mjs` — eșuează dacă acoperirea < 99%
+- `scripts/check/check-openapi-security-tiers.mjs` — eșuează dacă adnotările `x-loopback-only` sau `x-always-protected` diferă de la constantele timpului de compilare
 
 Ambele scripturi rulează în hook-ul pre-commit și în CI.
 
-### Regula privind falsele pozitive
+### Regula fals pozitivă
 
-Dacă `x-always-protected` sau `x-loopback-only` este adnotat pe o rută care NU se află în
-constanta din `routeGuard.ts`, scriptul de acoperire eșuează. Remedierea constă întotdeauna în alinierea
-YAML la ceea ce aplică efectiv `routeGuard.ts` — nu în adăugarea rutelor la `routeGuard.ts`
-fără implementarea corespunzătoare a logicii de aplicare.
+O cale listată în `LOCAL_ONLY_API_GET_EXEMPTIONS` nu trebuie să poarte `x-loopback-only` în operațiunile sale cu metoda sigură: timpul de execuție le menține accesibil intenționat (un tablou de bord deservit de tunel le interogează), astfel încât adnotarea ar suprasolicita. Verificatorul impune și această direcție.
+
+Dacă `x-always-protected` sau `x-loopback-only` sunt adnotate pe o rută care este NOT în constanta `routeGuard.ts`, scriptul de acoperire eșuează. Soluția este întotdeauna alinierea YAML la ceea ce `routeGuard.ts` impune de fapt — să nu adauge rute la `routeGuard.ts` fără a implementa și logica de aplicare.
 
 ---
 

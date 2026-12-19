@@ -229,34 +229,34 @@ OmniRoute የተሰራጨውን የፍጥነት ገዳቢ እና የጋራ መ�
 docker compose up -d --scale redis=0
 ```
 
-## የምርት Compose
+## የምርት አዘጋጅ
 
-ከልማት ጎን ለጎን ለሚሰራ የተነጠለ የምርት ቅጽበታዊ ቅጂ፣ `docker-compose.prod.yml`ን ይጠቀሙ።
+ለገለልተኛ የምርት ቅጽበታዊ ገጽ እይታ ከዴቭ ጋር እየሄደ፣ `docker-compose.prod.yml` ይጠቀሙ።
 
-| ዝርዝር           | እሴት                                                                            |
-| -------------- | ------------------------------------------------------------------------------ |
-| ፋይል            | `docker-compose.prod.yml`                                                      |
-| ነባሪ የዳሽቦርድ ወደብ | `PROD_DASHBOARD_PORT=20130` (ከውስጣዊ `${DASHBOARD_PORT:-20128}` ጋር የተዛመደ)        |
-| ነባሪ API ወደብ    | `PROD_API_PORT=20131`                                                          |
-| ምስል            | `omniroute:prod` (ከ`runner-cli` ዒላማ የተገነባ)                                     |
-| Redis ኮንቴይነር   | `omniroute-redis-prod` (`redis:8.6.2`፣ የተለየ `redis-prod-data` የውሂብ ጥራዝ)        |
-| የውሂብ ጥራዝ       | `omniroute-prod-data` (ስም የተሰጠው፣ እንደገና በሚገነባበት ጊዜ የሚቆይ)                        |
-| የጤና ምርመራዎች     | `node healthcheck.mjs` + `redis-cli ping`፣ `depends_on` በRedis ጤናማነት ሁኔታ የተገደበ |
+| ዝርዝር          | ዋጋ                                                                          |
+| ------------- | --------------------------------------------------------------------------- |
+| ፋይል           | `docker-compose.prod.yml`                                                   |
+| ነባሪ ዳሽቦርድ ወደብ | `PROD_DASHBOARD_PORT=20130` (ወደ ውስጣዊ `${DASHBOARD_PORT:-20128}` የተቀረጸ)      |
+| ነባሪ API ወደብ   | `PROD_API_PORT=20131`                                                       |
+| ምስል           | `omniroute:prod` (ከ `runner-cli` ኢላማ የተሰራ)                                  |
+| Redis መያዣ     | `omniroute-redis-prod` (`redis:8.8.5`፣ የተወሰነ `redis-prod-data` መጠን)         |
+| የውሂብ መጠን      | `omniroute-prod-data` (የተሰየመ፣ በመልሶ ግንባታዎች ላይ የቀጠለ)                          |
+| የጤና ምርመራዎች    | `node healthcheck.mjs` + `redis-cli ping`፣ `depends_on` በ Redis ጤና ላይ የተከለለ |
 
-አጠቃቀም፦
+እንዴት መጠቀም እንደሚቻል፡-
 
 ```bash
-# የምርት stackን ይገንቡ እና ያስጀምሩ
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# ምዝግቦችን በቀጥታ ይልቀቁ
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# ያቁሙ እና ያስወግዱ (የውሂብ ጥራዞችን ያቆዩ)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-የምርት stack ከልማት compose ጋር በትይዩ ይሰራል (የተለያዩ የኮንቴይነር ስሞች፣ ወደቦች እና የውሂብ ጥራዞች)፣ ስለዚህ ምርት እንደተነሳ ሳለ በአካባቢዎ ላይ መሻሻልዎን መቀጠል ይችላሉ።
+የፕሮድ ቁልል ከዴቭ ጥንቅር (የተለያዩ የመያዣ ስሞች፣ ወደቦች እና ጥራዞች) ጋር በትይዩ ነው የሚሰራው፣ ስለዚህ ምርቱ በሚቆይበት ጊዜ በአገር ውስጥ መደጋገሙን መቀጠል ይችላሉ።
 
 ## Dockerfile ደረጃዎች
 

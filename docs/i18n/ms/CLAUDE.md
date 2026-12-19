@@ -6,25 +6,8 @@
 
 @AGENTS.md
 
-**Semua peraturan projek hidup dalam [`AGENTS.md`](AGENTS.md)** — sumber kebenaran tunggal untuk setiap pembantu AI ; import di atas sudah memuatkannya. Jangan tambah semula peraturan projek di sini. Semua perkara di bawah digunakan ONLY pada Claude Kod — pemurnian operasi peraturan yang telah ditakrifkan dalam `AGENTS.md`.
-
-## Pengasingan pokok kerja — Claude Kod khusus
-
-- Sahkan cawangan asas dengan pengendali melalui `AskUserQuestion` (Peraturan Keras #19) melainkan mereka sudah memberitahu anda.
-- Cipta worktree dengan `scripts/dev/new-worktree.sh <branch> <confirmed-base>` (ia mendarat di bawah `.claude/worktrees/`, pautan keras `node_modules` dan salin `.husky/_`), kemudian panggil `EnterWorktree` dengan `path`. Sentiasa lulus pangkalan: tanpanya skrip memilih `release/*` tertinggi, yang mungkin bukan yang disahkan oleh pengendali. Pohon kerja yang `EnterWorktree` cipta dengan sendirinya tidak mempunyai pautan keras mahupun cangkuk, jadi tiada gerbang pra-komit berjalan di dalamnya.
+Peraturan penyumbang dikongsi hidup dalam [AGENTS.md](AGENTS.md) dan dimuatkan oleh import di atas.
 
 ## Subagen dan git
 
-Setiap subagen yang menyentuh git (Alat ejen atau skrip Aliran Kerja) mendapat Peraturan Keras #22 a's `git stash` ban verbatim dalam — gesaannya, pengulangan yang direkodkan bagi insiden simpanan datang melalui subagen.
-
-## Merancang artifak — kuasa besar laluan mengatasi
-
-Kemahiran kuasa besar mengumumkan keingkaran di bawah `docs/superpowers/plans/`, `docs/superpowers/specs/` dan `docs/research/`. Tulis semula setiap satu pada `_tasks/` yang setara dalam `AGENTS.md` → "Artifak Perancangan & Penyelidikan" sebelum menulis, dan masukkannya dengan `git -C _tasks …`, jangan sekali-kali dalam repo utama.
-
-## Gores fail — `_artifacts/`, bukan `/tmp`
-
-Projek ini mengatasi pad awal sesi abah-abah (`/tmp/claude-*/…`). Tulis fail sementara eksport —, zip yang dijana, keluaran perantaraan sekali sahaja — ke `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/`: laluan `_*` akar gitignore, supaya pengendali mencari dan memadam semua calar di satu tempat. Pelan tahan lama, spesifikasi, penyelidikan dan penyerahan pergi ke `_tasks/` sebaliknya (Peraturan Keras #23).
-
-## Pangkalan merah
-
-Untuk mengalirkan keadaan merah terkumpul (hujung asas + merah PRs), gunakan kemahiran `/sweep-reds`.
+Sertakan larangan `git stash` Peraturan Keras #22 a apabila menugaskan kerja Git kepada subagen.

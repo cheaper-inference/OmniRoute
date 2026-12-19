@@ -416,61 +416,71 @@ node --import tsx/esm --test \
 
 ---
 
-## Intensitetsniveauer (v3.8.16+)
+## Intensitetsniveauer (v3.8.16 +)
 
-RTK understøtter **3 intensitetsniveauer**, der afvejer **aggressiv komprimering** mod **sikkerhed**. Niveauet indstilles via `config.intensity` i engine-konfigurationen.
+RTK understøtter** 3 intensitetsniveauer** der afvejes mellem** kompressions aggressivitet** og** sikkerhed** . Niveauet indstilles via `config.intensity` i motorkonfigurationen.
 
 ### De 3 niveauer
 
-| Niveau                | Afkortningstærskel    | Token-besparelse | Risiko    | Bedst til                         |
-| --------------------- | --------------------- | ---------------- | --------- | --------------------------------- |
-| `minimal`             | 24 linjer pr. sektion | ~20-40%          | Meget lav | Produktion med kritisk kontekst   |
-| `standard` (standard) | 24 linjer pr. sektion | ~50-70%          | Lav       | Daglige kodesessioner             |
-| `aggressive`          | 16 linjer pr. sektion | ~70-90%          | Middel    | Lange sessioner, maks. besparelse |
+| Niveau                | Linjebudget (`maxLinesPerResult` x) | Hoved/hale holdes | Token besparelser | Risiko    | Bedst til                        |
+| --------------------- | ----------------------------------- | ----------------- | ----------------- | --------- | -------------------------------- |
+| `minimal`             | x1.5 (180 linjer ved standard 120)  | 24 / 24           | ~20-40%           | Meget lav | Produktion med kritisk kontekst  |
+| `standard` (standard) | x1 (120 linjer)                     | 24 / 24           | ~50-70%           | Lav       | Daglige kodningssessioner        |
+| `aggressive`          | x0,5 (60 linjer)                    | 16 / 16           | ~70-90%           | Medium    | Lange sessioner, max besparelser |
 
-### Hvor afkortningen sker
+Intensiteten skalerer kun**line/char budget** . Det er ikke en sikkerhedsafbryder: hvert filtertrin kører på alle niveauer, så `minimal` dropper stadig linjerne for et filters `dropPatterns` match og anvender stadig dets `includePatterns`.
 
-Afkortningstærsklen påvirker `lineFilter.ts`:
+### Hvor trunkeringen sker
+
+Budgettet beregnes i `open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`), skaleres til `maxLinesPerResult` / `maxCharsPerResult` på opkaldsstedet (`index.ts:369-374`) og håndhæves af `smartTruncate()` (`engines/rtk/smartTruncate.ts`):
 
 ```ts
-// Fra open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-Både **begyndelsen** og **slutningen** af hver sektion bevares; indholdet i midten udelades, når afkortningen slår til.
+Både** hoved** og** hale** af hvert afsnit er bevaret; midterste indhold droppes, når trunkeringen starter. Alvorlighedslinjer og linjer, der matcher et filters `preserve.*Patterns` holdes uden for disse skiver, og `[rtk:truncated N lines]` markøren genfortælles efter char-passet, så tallet i teksten altid matcher det, der mangler.
 
-### Hvad der bevares, og hvad der udelades
+### Hvad bliver vs. Hvad bliver skåret
 
-| Indhold                      | minimal          | standard         | aggressive       |
-| ---------------------------- | ---------------- | ---------------- | ---------------- |
-| Fejl / stack traces          | ✅ bevaret       | ✅ bevaret       | ✅ bevaret       |
-| Testfejl                     | ✅ bevaret       | ✅ bevaret       | ✅ bevaret       |
-| Build-fejl                   | ✅ bevaret       | ✅ bevaret       | ✅ bevaret       |
-| Beståede tests (detaljerede) | ✅ bevaret       | 🟡 sammenklappet | 🟡 sammenklappet |
-| Rutineoutput (info-logning)  | 🟡 sammenklappet | 🟡 sammenklappet | ❌ udeladt       |
-| Fremskridtslinjer            | 🟡 sammenklappet | ❌ udeladt       | ❌ udeladt       |
-| Banner / ASCII-art           | 🟡 sammenklappet | ❌ udeladt       | ❌ udeladt       |
+| Tilfreds                    | minimal       | standard      | aggressiv     |
+| --------------------------- | ------------- | ------------- | ------------- |
+| Fejl / stakspor             | ✅ bevaret    | ✅ bevaret    | ✅ bevaret    |
+| Testfejl                    | ✅ bevaret    | ✅ bevaret    | ✅ bevaret    |
+| Byg fejl                    | ✅ bevaret    | ✅ bevaret    | ✅ bevaret    |
+| Prøvebeståelser (udtalt)    | ✅ bevaret    | 🟡 kollapsede | 🟡 kollapsede |
+| Rutineoutput (infologfiler) | 🟡 kollapsede | 🟡 kollapsede | ❌ faldt      |
+| Fremskridtsbjælker          | 🟡 kollapsede | ❌ faldt      | ❌ faldt      |
+| Banner / ASCII art          | 🟡 kollapsede | ❌ faldt      | ❌ faldt      |
 
-### Valg af den rigtige intensitet
+### Garanti for linjeetaperne
+
+- **Udfaldslinjer overlever.** En exit-statuslinje (`exit code 0` / `exit code 1`), et statussymbol med store bogstaver, såsom de scripts, der udskrives på en bestået check, og pipelinens egne `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` -markører er undtaget fra `dropPatterns`, holdes altid af `includePatterns` og kollapsede aldrig (`severityVocabulary.ts:isOutcomeLine`, kaldet fra `lineFilter.ts`). Udførlige per-test-linjer (en per-test-linje, der slutter på `ok`, eller en `PASS` linje, der navngiver en testfil) kan stadig slettes: det er hvad jest/cargo include-listerne er til.
+- **Et filter kan kun slette linjer, når dets kommando er bekræftet.** Filtervalg falder også tilbage til filterets egen `match.patterns`, og et indholdshit er konfidens `0.25`. Linjesletningstrinene (`includePatterns` / `dropPatterns` / `collapsePatterns`) kræver derfor detektorkonfidens `>= 0.5` eller filterets eget `commands` mønster, der matcher den detekterede kommando (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`). Ved svagere beviser bidrager filteret stadig med sine preserve/priority mønstre, det kan bare ikke slette noget.
+- **Resultater med flere filer slettes pr. fil.** Et værktøjsresultat, der sammenkæder flere filer (`--- path ---`, `=== path ===`, `<file path=...>`), opdeles i segmenter, og hver enkelt beholder sin egen header plus et udsnit af sit eget indhold, hver med sit eget drop-antal (`smartTruncate.ts:splitFileSegments`). Færre end to overskrifter betyder ingen opdeling, så en enkelt-fil læsning bliver aldrig omformet.
+- **En ikke-shell-læsning er ikke begrænset til ét indholdsdetektorhit.** For `read`/`glob`/`grep` -stilværktøjer skal en klassifikation have to tilpassede indholdsmønstre, før det generiske line/char loft gælder (`index.ts:isDocumentLikeRead`).
+
+### At vælge den rigtige intensitet
 
 ```
-                  Er tab af kontekst katastrofalt?
+                  Is losing context catastrophic?
                   │
       ┌───────────┼───────────┐
       │           │           │
-     JA          NEJ        IKKE SIKKER
+    YES          NO          NOT SURE
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │      Hvor kritisk    Prøv `standard` først
-      │      er throughput?  (virker i 80 % af
-      │           │          tilfældene)
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
       │      ┌────┴────┐
       │      │         │
-      │     LAV       HØJ
+      │     LOW       HIGH
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -480,7 +490,7 @@ Både **begyndelsen** og **slutningen** af hver sektion bevares; indholdet i mid
 
 ### Konfiguration af intensitet
 
-**Pr. combo** (i combo-konfigurationen):
+**Per-kombi** (i combo config):
 
 ```json
 {
@@ -493,11 +503,9 @@ Både **begyndelsen** og **slutningen** af hver sektion bevares; indholdet i mid
 }
 ```
 
-**Programmatisk**:
+**Programmatisk** :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) er en
-`CompressionEngine` og har ingen `updateConfig`-metode. Opdatér i stedet en
-engines konfiguration via registry-hjælpefunktionen:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) er en `CompressionEngine` og har ingen `updateConfig` metode. Opdater en motors konfiguration gennem registreringshjælperen i stedet:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -505,9 +513,9 @@ import { updateEngineConfig } from "@omniroute/open-sse/services/compression/eng
 updateEngineConfig("rtk", { intensity: "aggressive" });
 ```
 
-### Verificering af effekten
+### Bekræftelse af effekten
 
-Brug **Verify Gate** (se nedenfor) til at bekræfte, at dit filter er sikkert ved den valgte intensitet:
+Brug** Bekræft Gate** (se nedenfor) for at bekræfte, at dit filter er sikkert ved din valgte intensitet:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -520,63 +528,63 @@ if (!result.passed) {
 
 ---
 
-## Udvikling af brugerdefinerede filtre (v3.8.16+)
+## Tilpasset filterudvikling (v3.8.16 +)
 
-Mappen `engines/rtk/filters/` indeholder **49+ indbyggede JSON-filterfiler**. Du kan tilføje dine egne for at komprimere output fra brugerdefinerede værktøjer, som ikke er dækket af standardindstillingerne.
+`engines/rtk/filters/` biblioteket indeholder** 49 + indbygget filter JSON filer** . Du kan tilføje din egen for at komprimere output fra brugerdefinerede værktøjer, der ikke er dækket af standardindstillingerne.
 
 ### Filterskema (Zod)
 
 ```ts
 {
-  "id": "string",                      // Påkrævet. Filteridentifikator (kebab-case, f.eks. "python-traceback")
-  "label": "string",                   // Påkrævet. Menneskeligt læsbart filternavn
-  "description": "string",             // Valgfrit (standard: ""). Kort beskrivelse af, hvad filteret gør
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // Valgfrit (0-100, standard: 50). Udførelsesrækkefølge (højere = først)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // Kommandonavne, der skal matches (f.eks. "python", "pytest")
-    "patterns": ["string"],            // Regex-mønstre, der skal matches mod output
-    "outputTypes": ["string"]          // Registrerede outputklasser (f.eks. "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // Valgfrit (standard: false). Fjern ANSI-farvekoder
-    "replace": [                       // Søg-og-erstat-regler (standard: [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // Afbryd tidligt ved mønstermatch (standard: [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // Spring over, hvis dette mønster matcher
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // Linjer, der skal bevares (regex-mønstre, standard: [])
-    "dropPatterns": ["string"],        // Linjer, der skal fjernes (regex-mønstre, standard: [])
-    "collapsePatterns": ["string"],    // Linjer, der skal samles til én forekomst (standard: [])
-    "deduplicate": boolean,            // Valgfrit (standard: false). Fjern dublerede linjer
-    "truncateLineAt": number,          // Valgfrit (standard: 0). Afkort linjer til det maksimale antal tegn
-    "maxLines": number,                // Valgfrit (standard: 0). Fast grænse for det samlede antal linjer
-    "headLines": number,               // Valgfrit (standard: 20). Bevar de første N linjer i matchet output
-    "tailLines": number,               // Valgfrit (standard: 20). Bevar de sidste N linjer i matchet output
-    "onEmpty": "string",               // Valgfrit (standard: ""). Reservemeddelelse, hvis alle linjer filtreres fra
-    "filterStderr": boolean            // Valgfrit (standard: false). Filtrer også stderr-output
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // Mønstre, der altid skal bevares (standard: [])
-    "summaryPatterns": ["string"]      // Mønstre for den afsluttende opsummeringslinje (standard: [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // Indlejrede test til verificering (standard: [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // Påkrævet. Testnavn
-      "input": "sample output",        // Påkrævet. Eksempel på inputtekst
-      "expected": "expected output",   // Påkrævet. Forventet komprimeret output
-      "command": "optional command"    // Valgfrit. Kommandokontekst
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### Eksempel: Python-traceback-filter
+### Eksempel: Python Traceback Filter
 
 ```json
 {
@@ -619,16 +627,16 @@ Mappen `engines/rtk/filters/` indeholder **49+ indbyggede JSON-filterfiler**. Du
 }
 ```
 
-### Indlæsning af brugerdefinerede filtre
+### Indlæser brugerdefinerede filtre
 
-Placer filen på en genkendt placering:
+Placer filen på et anerkendt sted:
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # Brugerniveau
-<project>/.rtk/filters/my-filter.json      # Projektniveau
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-Filtre indlæses automatisk ved opstart via `loadRtkFilters()` i `open-sse/services/compression/engines/rtk/filterLoader.ts`. Indlæseren finder filtre fra:
+Filtre indlæses automatisk ved opstart via `loadRtkFilters()` i `open-sse/services/compression/engines/rtk/filterLoader.ts`. Indlæseren opdager filtre fra:
 
 - Indbygget katalog: `open-sse/services/compression/engines/rtk/filters/`
 - Brugermappe: `~/.omniroute/rtk/filters/`
@@ -639,14 +647,14 @@ Sådan indlæses filtre programmatisk:
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// Indstillinger: customFiltersEnabled (indlæs bruger-/projektfiltre, aktiveret som standard),
+// Options: customFiltersEnabled (load user/project filters, default on),
 // trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
 ### Validering
 
-Filtre valideres mod Zod-skemaet ved indlæsning. Et filter med en ugyldig struktur kan ikke indlæses og medfører, at der logges en fejl:
+Filtre valideres mod Zod skemaet ved indlæsning. Et filter med dårlig struktur vil ikke indlæse og logge en fejl:
 
 ```
 RTK_FILTER_LOADER: filter "my-filter" failed validation:
@@ -654,39 +662,39 @@ RTK_FILTER_LOADER: filter "my-filter" failed validation:
   - match.commands: must not be empty
 ```
 
-For at validere alle installerede filtre skal du kalde `runRtkFilterTests()`, som eksporteres fra `open-sse/services/compression/engines/rtk/verify.ts`.
+For at validere alle installerede filtre, ring til `runRtkFilterTests()`, som er eksporteret fra `open-sse/services/compression/engines/rtk/verify.ts`.
 
 ### Bedste praksis
 
-1. **Inkluder altid `tests[]`** — de beviser, at dit filter virker, og forhindrer regressioner
-2. **Brug `matchOutput` til kortslutninger** — hvis en enkelt linje fortæller hele historien, skal du erstatte hele blokken
-3. **Foretræk `keep` frem for `strip`** — eksplicitte regler om "bevar altid" er sikrere end "fjern altid"
-4. **Test på alle 3 intensitetsniveauer** — `minimal` bør ikke gøre noget, og `aggressive` bør stadig bevare fejl
-5. **Brug feltet `unless`** — beskyt kortslutninger med "udløs ikke, hvis X er til stede"
+1. **Inkluder altid `tests[]`** — de beviser, at dit filter virker og forhindrer regression
+2. **Brug `matchOutput` til kortslutninger** — hvis en enkelt linje fortæller historien, skal du erstatte hele blokken
+3. **Foretrækker `keep` frem for `strip`** — eksplicitte "bevar altid"-regler er sikrere end "fjern altid"
+4. **Test på alle 3 intensitetsniveauer** — `minimal` udvider kun linjebudgettet, så et filter, der sletter for meget, er lige så synligt der; `aggressive` bør stadig bevare fejl
+5. **Brug `unless` feltet** — guard kortslutninger med "udløs ikke, hvis X er til stede"
 
 ---
 
-## Gendannelse af råoutput og verificeringsport
+## Raw Output Recovery & Verify Gate
 
-Når RTK komprimerer output aggressivt, kan du **gendanne den oprindelige tekst** med henblik på fejlfinding, revision eller genafspilning.
+Når RTK komprimerer output aggressivt, kan du** gendan den originale tekst** til fejlretning, revision eller genafspilning.
 
-### Sådan fungerer gendannelse af råoutput
+### Hvordan Raw Output Recovery fungerer
 
 ```
-Oprindeligt output (10K tokens)
+Original output (10K tokens)
         │
         ▼
-RTK-komprimering (med rawOutput.enabled=true)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ Komprimeret output (2K tokens)  ──▶ til LLM
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ Oprindeligt output (10K tokens) ──▶ gemt i DB
-                                                  (sammenkædet via request_id)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### Aktivering af lagring af råoutput
+### Aktivering af rå udgangslagring
 
-**Pr. anmodning** (i kombinationskonfigurationen):
+**Per anmodning** (i combo config):
 
 ```json
 {
@@ -695,43 +703,42 @@ RTK-komprimering (med rawOutput.enabled=true)
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // grænse på 1 MB
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**Standard**: `rawOutput.enabled: false` (sparer lagerplads).
+**Misligholdelse** : `rawOutput.enabled: false` (sparer lagerplads).
 
 ### Lageromkostninger
 
-| Pr. anmodning                     | Grænse på 1 MB | Grænse på 10 MB |
-| --------------------------------- | -------------- | --------------- |
-| Gennemsnitligt komprimeret output | ~5KB           | ~5KB            |
-| Lagret råoutput                   | ~50-500KB      | ~500KB-5MB      |
-| Ved 1000 anmodninger/dag          | 50-500MB/dag   | 500MB-5GB/dag   |
+| Per anmodning                    | 1 MB kap     | 10 MB kap     |
+| -------------------------------- | ------------ | ------------- |
+| Gennemsnitlig komprimeret output | ~ 5KB        | ~ 5KB         |
+| Rå output gemt                   | ~ 50-500KB   | ~ 500KB-5MB   |
+| Med 1000 requests/day            | 50-500MB/day | 500MB-5GB/day |
 
-> **Anbefaling**: Aktivér kun råoutput under **fejlfindingssessioner** eller til **stikprøvebaseret revision**, ikke permanent.
+> **Henstilling** : Aktiver kun rå output for** fejlretningssessioner** eller** stikprøvekontrol** , ikke altid tændt.
 
 ### Gendannelse af originalen
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // pointerId fra komprimeringsstatistikken
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
   console.log("Original output:", raw);
 }
 ```
 
-`pointerId` returneres i `CompressionStats.rtkRawOutputPointers[]` efter komprimering.
-Se `open-sse/services/compression/engines/rtk/rawOutput.ts:102` for funktionssignaturen.
+`pointerId` returneres i `CompressionStats.rtkRawOutputPointers[]` efter komprimering. Se `open-sse/services/compression/engines/rtk/rawOutput.ts:102` for funktionssignaturen.
 
-### Verificeringsporten
+### Bekræft porten
 
-**RTK-filterverificeringen** (`open-sse/services/compression/engines/rtk/verify.ts`) validerer alle filtre mod deres `tests[]` og sikrer, at funktionaliteten er korrekt på alle 3 intensitetsniveauer.
+De**RTK Filterbekræftelse** (`open-sse/services/compression/engines/rtk/verify.ts`) validerer alle filtre mod deres `tests[]` og sikrer, at opførsel er korrekt på alle 3 intensitetsniveauer.
 
-**Kald `runRtkFilterTests()`** for at køre verificeringen:
+**Ring `runRtkFilterTests()`** for at køre verifikation:
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
@@ -751,26 +758,26 @@ if (!result.passed) {
 }
 ```
 
-**Dette valideres**:
+**Hvad det validerer** :
 
-1. Hvert filter indlæses og består skemavalideringen
-2. Hver post i `tests[]` producerer det forventede output
-3. Intensiteten `minimal` er en no-op (bevarer originalen og anvender kun strukturelle filtre)
-4. Intensiteten `aggressive` bevarer fejl, testfejl og stack traces
-5. Komprimeret output er aldrig større end det oprindelige input
+1. Hvert filter indlæser og passerer skemavalidering
+2. Hver `tests[]` -indgang producerer forventet output
+3. `minimal` intensitet udvider linjebudgettet (x1,5), men anvender stadig hvert filtertrin
+4. `aggressive` intensitet bevarer fejl, testfejl og stakspor
+5. Komprimeret output er aldrig større end original input
 
-- Kilde: `open-sse/services/compression/engines/rtk/` (63 filer, ~70KB)
+- Kilde: `open-sse/services/compression/engines/rtk/` (motormoduler plus `filters/`)
 
-- **Før en filterændring merges** — sørg altid for, at testene består
-- **Efter opgradering af RTK-motoren** — skemaet kan være ændret
-- **Regelmæssigt i overvågningen** — beskytter mod afvigelser i testfixtures
-- **Når en ny værktøjs-/kommandofamilie tilføjes** — dokumenterer, at det nye filter fungerer
+- **Før sammenlægning af et filterskift** — sørger altid for, at testene består
+- **Efter opgradering af RTK motor** — -skemaet kan have ændret sig
+- **Periodisk i overvågning** — beskytter mod drift i testarmaturer
+- **Når du tilføjer en ny tool/command familie** — beviser, at det nye filter virker
 
 ---
 
 ## Se også
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Komplet oversigt over komprimeringspipelinen
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Fuld oversigt over kompressionspipeline
 - [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Motorregister og indbyggede motorer
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Tilpassede motorer, sprogpakker og stablede pipelines
-- Kilde: `open-sse/services/compression/engines/rtk/` (63 filer, ~70 KB)
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Brugerdefinerede motorer, sprogpakker, stablede pipelines
+- Kilde: `open-sse/services/compression/engines/rtk/` (motormoduler plus `filters/`)

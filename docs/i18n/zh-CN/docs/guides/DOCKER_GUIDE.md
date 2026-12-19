@@ -226,34 +226,34 @@ OmniRoute 依赖 Redis 来支持分布式速率限制器和共享缓存。`redis
 docker compose up -d --scale redis=0
 ```
 
-## 生产环境 Compose
+## 制作组合
 
-如需运行一个与开发环境并存且相互隔离的生产环境快照，请使用 `docker-compose.prod.yml`。
+对于与开发一起运行的隔离生产快照，请使用`docker-compose.prod.yml`。
 
-| 详细信息         | 值                                                                                 |
-| ---------------- | ---------------------------------------------------------------------------------- |
-| 文件             | `docker-compose.prod.yml`                                                          |
-| 默认控制面板端口 | `PROD_DASHBOARD_PORT=20130`（映射到内部 `${DASHBOARD_PORT:-20128}`）               |
-| 默认 API 端口    | `PROD_API_PORT=20131`                                                              |
-| 镜像             | `omniroute:prod`（从 `runner-cli` target 构建）                                    |
-| Redis 容器       | `omniroute-redis-prod`（`redis:8.6.2`，使用专用的 `redis-prod-data` 卷）           |
-| 数据卷           | `omniroute-prod-data`（命名卷，重新构建后仍会保留）                                |
-| 健康检查         | `node healthcheck.mjs` + `redis-cli ping`，并通过 `depends_on` 等待 Redis 健康就绪 |
+| 细节           | 价值                                                                    |
+| -------------- | ----------------------------------------------------------------------- |
+| 文件           | `docker-compose.prod.yml`                                               |
+| 默认仪表板端口 | `PROD_DASHBOARD_PORT=20130` （映射到内部`${DASHBOARD_PORT:-20128}`）    |
+| 默认API端口    | `PROD_API_PORT=20131`                                                   |
+| 图像           | `omniroute:prod` （从`runner-cli`目标构建）                             |
+| Redis容器      | `omniroute-redis-prod` （`redis:8.8.5`，专用`redis-prod-data`卷）       |
+| 数据量         | `omniroute-prod-data` （已命名，在重建过程中持续存在）                  |
+| 健康检查       | `node healthcheck.mjs` + `redis-cli ping`， `depends_on`受Redis健康控制 |
 
 使用方法：
 
 ```bash
-# 构建并启动生产环境栈
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# 实时查看日志
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# 停止并移除栈（保留卷）
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-生产环境栈可与开发环境 compose 并行运行（使用不同的容器名称、端口和卷），因此在生产环境保持运行的同时，你仍可继续在本地迭代开发。
+产品堆栈与开发组合并行运行（不同的容器名称、端口和卷），因此您可以在生产保持正常运行的同时在本地继续迭代。
 
 ## Dockerfile 阶段
 
@@ -437,7 +437,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy 为上游容器设置标准转发标头。 OmniRoute使用`NEXT_PUBLIC_BASE_URL`作为OAuth回调和生成的公共链接的规范公共来源；经过身份验证的仪表板写入使用同源请求以及会话绑定的CSRF保护。仅在您有意希望OmniRoute从可信转发标头而不是显式配置中派生公共源的高级部署中启用`OMNIROUTE_TRUST_PROXY` 。
+Caddy 为上游容器设置标准转发标头。 OmniRoute使用`NEXT_PUBLIC_BASE_URL`作为OAuth回调和生成公共链接的规范公共来源；经过身份验证的仪表板写入使用同源请求以及会话绑定的CSRF保护。仅在您有意希望OmniRoute从受信任的转发标头而不是显式配置中派生公共源的高级部署中启用`OMNIROUTE_TRUST_PROXY` 。
 
 ## Cloudflare快速隧道
 

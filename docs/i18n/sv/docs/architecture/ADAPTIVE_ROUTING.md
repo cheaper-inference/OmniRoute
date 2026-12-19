@@ -246,13 +246,11 @@ Filer: `open-sse/services/routing/otel.ts`
 
 ## 5. Förklarbarhet
 
-- `GET /v1/explain/routing` returnerar de senaste `RoutingEvent`-händelserna (de faktiska
-  besluten, nyaste först) och kvalitetsögonblicksbilden per leverantör/modell.
-- Autentiseringen motsvarar `/v1/combos` (Bearer-API-nyckel eller instrumentpanelsession;
-  anonym åtkomst i lokala enanvändardistributioner med `REQUIRE_API_KEY=false`).
-- Spår på kombinationsnivå per anrop är fortsatt tillgängliga via befintliga
-  `decisionTrace.ts` (headern `X-OmniRoute-Combo-Trace`).
-- Säkerhet: händelser innehåller endast routningsmetadata, aldrig prompter/kroppar/inloggningsuppgifter.
+- `GET /v1/explain/routing` returnerar de senaste `RoutingEvent` s (de verkliga besluten, senaste först) och per-provider/model kvalitetsögonblicksbilden.
+- Auth speglar `/v1/combos` (bärarens API nyckel eller instrumentpanelsession; anonym på lokala enanvändarinstallationer med `REQUIRE_API_KEY=false`).
+- En händelse tillhör API nyckeln för dess begäran. En vanlig nyckel läser bara sina egna händelser. En `manage` -scope nyckel och en instrumentpanelsession utan nyckel läser alla händelser. En okänd eller återkallad nyckel får 401. Med `REQUIRE_API_KEY=false` får en anonym läsning alla händelser, så detta omfång skyddar händelser endast när API -nycklar krävs.
+- Spårningar per anrop på kombinationsnivå förblir tillgängliga via den befintliga `decisionTrace.ts` (huvud `X-OmniRoute-Combo-Trace`).
+- Säkerhet: händelser innehåller endast routingmetadata, aldrig prompts/bodies/credentials.
 
 ## 6. Integrering av utvärderingsplanet (beredskap för framtida AGI)
 

@@ -33,43 +33,45 @@
 
 ---
 
-## Ìṣòro Líla Kíkún
+## Laasigbotitusita
 
 ---
 
-### Ìdíwọ̀n Oṣuwọn Lórí Àwọn Olùpèsè Ọ̀fẹ́ (429 / 400 / 401)
+### Idiwọn lori Awọn Olupese Ọfẹ (429/400/401)
 
-**Ààmì**: Nígbà tí o bá ń lo `model: "auto"` pẹ̀lú àwọn olùpèsè ọ̀fẹ́/àìní ìfàṣẹsí (auggie, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ), o lè máa rí `HTTP 429`, `400`, tàbí `401` dípò àwọn ìdáhùn. Àwọn ìbéèrè náà máa ń ṣàṣeyọrí tí o bá tún fi ìbéèrè kan náà ránṣẹ́ lẹ́yìn ìṣẹ́jú díẹ̀, ṣùgbọ́n ìṣiṣẹ́ aládàáṣe (cron jobs, agents, scripts) máa ń dáwọ́ dúró ní ìkùnà àkọ́kọ́.
+**Aisan** Nigbati o ba nlo `model: "auto"` pẹlu awọn olupese free/no-auth (auggie, ati bẹbẹ lọ), o gba `HTTP 429`, `400`, tabi `401` dipo awọn idahun. Awọn ibeere naa ṣaṣeyọri nigbati o tun gbiyanju awọn akoko iyara kanna nigbamii, ṣugbọn adaṣe (awọn iṣẹ cron, awọn aṣoju, awọn iwe afọwọkọ) fọ lori ikuna akọkọ.
 
-**Ìdí pàtàkì**: Àwọn irú ìkùnà mẹ́ta tí kò dá lórí ara wọn máa ń kópa pọ̀:
+**Gbongbo idi** : Awọn ipo ikuna ominira mẹta ṣe akopọ:
 
-1. **Ìdíwọ̀n oṣuwọn olùpèsè (`429`)**: Àwọn ipele ọ̀fẹ́ lè ní ìpín fún àkókò kan. Ìpè púpọ̀ tí a bá ṣe lẹ́ẹ̀kan lè jẹ ìpín náà tán, nítorí náà a máa kọ ìbéèrè tó kàn títí àkókò náà yóò fi tún bẹ̀rẹ̀.
-2. **Àwòkọ́ṣe tí ó bàjẹ́ nínú passthrough (`400`/`401`)**: Àwọn adágún `auto/*` lè ní àwọn àwòkọ́ṣe passthrough tí a forúkọ sílẹ̀ nínú katalogi ṣùgbọ́n tí kò ní ẹ̀rí ìwọlé tó ń ṣiṣẹ́ (→ `401`). Olùdarí auto máa gbìyànjú ọ̀kan, ó kùnà, ìkùnà náà sì máa tàn ká kí fallback tó bẹ̀rẹ̀.
-3. **Ìmúgbòòrò ìfarahàn concurrency (`429` lábẹ́ ẹrù)**: Nígbà tí ọ̀pọ̀ session agent/cron bá lu `auto` ní ẹẹ̀kan, ìyára àwọn ìbéèrè lápapọ̀ máa kọjá ohun tí àwọn olùpèsè ọ̀fẹ́ lè fara dà, nítorí náà a máa ka àwọn ìpè tó bófin mu sí ìhùwàsí apanirun.
+1. **Oṣuwọn olupese (`429`)** : Awọn ipele ọfẹ le fi ipa mu ipin-window kan. Pipade ti awọn ipe ti o jọra mu u rẹwẹsi, nitorinaa a kọ ibeere ti o tẹle titi ti window yoo fi tunto.
+2. **Awoṣe ti o bajẹ ni passthrough (`400`/`401`)** : Awọn adagun omi `auto/*` le pẹlu awọn awoṣe passthrough ti o forukọsilẹ ninu iwe akọọlẹ ṣugbọn ko ni awọn iwe-ẹri laaye (→ `401`). Olulana adaṣe n gbiyanju ọkan, kuna, ati pe aṣiṣe n tan kaakiri ṣaaju ki ifẹhinti bẹrẹ wọle.
+3. **Imudara ilopọ (`429` labẹ ẹru)** Nigbati awọn akoko agent/cron pupọ ba lu `auto` ni ẹẹkan, apapọ iwọn ibeere ti o pọ ju ohun ti awọn olupese ọfẹ gba, nitorinaa awọn ipe to tọ ni asia bi irira.
 
-**Àtúnṣe tí a fìdí rẹ̀ múlẹ̀ (àwùjọ ló ròyìn rẹ̀, 2026-08-10)**: ṣàtúnṣe àwọn oniyípadà àyíká mẹ́ta kí yíyípadà, concurrency, àti fallback lè gba ìyípadà ipele ọ̀fẹ́ láì jẹ́ kí iṣẹ́ kú:
+**Atunṣe ti a ti rii daju (iroyin agbegbe, 2026-08-10)** : tunse awọn oniyipada ayika mẹta ki yiyi, concurrency, ati fallback fa churn ipele-ọfẹ dipo ku lori rẹ:
 
 ```bash
-export OMNIROUTE_ROTATE_ON_400=true           # yí padà sí àwòkọ́ṣe/olùpèsè míràn lórí 400/401 (kọjá àwọn àwòkọ́ṣe passthrough tí ó bàjẹ́)
-export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # ààlà ìbàlẹ̀wọ́ explicit fún àwọn ìbéèrè tó wuwo (kò ṣètò ní àkọ́kọ́: kò sí ààlà iye ìbéèrè, wo àkíyèsí tó wà nísàlẹ̀)
-export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # gbé ìdúró ààlà sókè ju àiyé àìlétò `RATE_LIMIT_MAX_WAIT_MS` lọ fún àwọn upstream tó lọ́ra
+export OMNIROUTE_ROTATE_ON_400=true           # hop to another model/provider on 400/401 (skips broken passthrough models)
+export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # explicit heavyweight admission ceiling (unset by default: no request-count cap, see note below)
+export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # raise the bounded wait past the RATE_LIMIT_MAX_WAIT_MS default for slow upstreams
 ```
 
-Ṣètò àwọn wọ̀nyí nínú àyíká iṣẹ́ OmniRoute (daemon, fún àpẹẹrẹ nípasẹ̀ LaunchAgent plist tàbí `systemctl edit`), lẹ́yìn náà tún OmniRoute bẹ̀rẹ̀. Àsìá yíyípadà náà ni ohun èlò tó ní ipa jù lọ: ó ń yí ìkùnà líle padà sí ìgbìyànjú tí kò hàn gbangba sí olùpèsè tó ń ṣiṣẹ́ dáadáa nínú adágún náà.
+Ṣeto iwọnyi ni agbegbe ilana OmniRoute (daemon, fun apẹẹrẹ nipasẹ LaunchAgent plist tabi `systemctl edit`), lẹhinna tun OmniRoute bẹrẹ. Asia yiyi jẹ lefa ti o ga julọ ti o ga julọ: o ṣe iyipada ikuna lile kan si atunwi sihin lodi si olupese ti ilera ni adagun-odo.
 
-**Àkíyèsí**: `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` ń dín iye àwọn ìbéèrè tó wuwo — àwọn tó ní àkóónú gígùn — tí ó lè ṣiṣẹ́ lẹ́ẹ̀kan kù; ìdíwọ̀ náà jẹ́ ẹnu-ọ̀nà ìbàlẹ̀wọ́, kì í ṣe ìdíwọ̀n oṣuwọn olùpèsè. **Àtúnṣe #503-fanout:** oniyípadà yìí kò tún máa ń ṣètò ní àkọ́kọ́ (ó máa ń ṣiṣẹ́ báyìí kìkì tí a bá ṣètò rẹ̀ ní kedere, gẹ́gẹ́ bí ó ṣe wà lókè) — dípò rẹ̀, isọdọtun ìbàlẹ̀wọ́ àwọn ìbéèrè tó wuwo máa ń jẹ́ àkóso pẹ̀lú ìṣúná báítì tí a yọ́kúrò láìfọwọ́sí (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`) tí ń ṣe àgbékalẹ̀ ara rẹ̀ láti inú ààlà ìrántí gidi host náà, nítorí náà ìgbékalẹ̀ tuntun gbọ́dọ̀ rí ìkọ̀ `503 chat_admission_busy` díẹ̀ síi láì ṣètò oniyípadà yìí rárá; ṣíṣe àtòpinpin rẹ̀ ní kedere níbí ṣì ń ṣiṣẹ́ gẹ́gẹ́ bí a ṣe ṣàlàyé. Àwọn àtúnṣe ìṣúná báítì ní kedere ni a máa dí mọ́ 8 MiB–2 GiB. `413 body_exceeds_budget` kì í ṣe ohun tí ó máa kọjá fúnra rẹ̀: pọ̀ sí ìṣúná báítì náà, dín `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` tàbí ààlà ara ìbéèrè tí a fipamọ́ kù, tàbí pọ̀ sí ààlà ìrántí process. Ìdàpọ̀ `inflight_bytes_budget` jẹ́ ìdíwọ̀ igba díẹ̀, ó sì ṣì lè tún gbìyànjú. Ìdíwọ̀n oṣuwọn fún olùpèsè kọ̀ọ̀kan (`open-sse/services/rateLimitManager.ts`) ni `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH`, àti `RATE_LIMIT_AUTO_ENABLE` ń bójú tó lọ́tọ̀ — wo `.env.example`.
+**Akiyesi** : awọn bọtini `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` melo ni iwuwo — awọn ibeere — ọrọ-gun ti nṣiṣẹ ni ẹẹkan; dè jẹ ẹya gbigba ẹnu-bode, ko kan olupese oṣuwọn limiter.** imudojuiwọn #503-fanout:** var yii ko tun ṣeto nipasẹ aiyipada (o di bayi nikan nigbati o ba tunto ni pato, bi loke) — heavyweight gbigba jẹ dipo gated nipasẹ ohun auto-ti ari baiti isuna (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`) ti o irẹjẹ ara lati awọn ogun ká gidi iranti aja, ki a alabapade imuṣiṣẹ yẹ ki o ri jina díẹ `503 chat_admission_busy` kọ lai ṣeto yi var ni gbogbo; Ṣiṣeto ni gbangba nibi tun ṣiṣẹ ni deede bi a ti ṣe akọsilẹ. Isuna-isuna-baiti ti o fojuhan dojukọ dimole si 8 MiB–2 GiB. A `413 body_exceeds_budget` ni ko tionkojalo: mu ti o baiti isuna, kekere `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` tabi awọn ti o ti fipamọ ara iye to, tabi mu aja iranti ilana. Ohun ti o ta `inflight_bytes_budget` jẹ ariyanjiyan igba diẹ ati pe o wa ni atunwi. Idiwọn oṣuwọn olupese kọọkan (`open-sse/services/rateLimitManager.ts`) jẹ iṣakoso lọtọ nipasẹ `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH`, ati `RATE_LIMIT_AUTO_ENABLE` — wo `.env.example`.
 
-**Àkíyèsí ìgbéga: ààlà ara ìbéèrè tí a fipamọ́ báyìí tún kan chat.** Ààlà tí a fipamọ́ tẹ́lẹ̀ lábẹ́ Settings > Advanced > Request Body Limit (`maxBodySizeMb`) báyìí tún kan `/v1/chat/completions` àti `/v1/responses`. Ṣáájú ìyípadà yìí, àwọn route méjèèjì yẹn máa ń gba títí dé 50 MB láìka ohun tí a fipamọ́ sí, nítorí náà ìfàlẹ̀ kan tí ó ní ààlà tí a fipamọ́ tó kéré yóò bẹ̀rẹ̀ sí í kọ àwọn ara chat tí ó kọjá ààlà náà. Ìfàlẹ̀ tí kò tíì fipamọ́ ààlà kankan máa ń pa àiyé àkọ́kọ́ 50 MB mọ́.
+**Upgrade note: a saved request body limit now also applies to chat.** A limit saved earlier under Settings > Advanced > Request Body Limit (`maxBodySizeMb`) now also applies to `/v1/chat/completions` and `/v1/responses`. Before this change those two routes accepted up to 50 MB whatever was saved, so an install with a lower saved limit starts rejecting chat bodies above it. An install that never saved a limit keeps the 50 MB default.
 
-Ìkọ̀ náà jẹ́ HTTP `413` pẹ̀lú `error.code` tí a ṣètò sí `PAYLOAD_TOO_LARGE` àti `error.type` tí a ṣètò sí `payload_too_large`. Ìfìwéránṣẹ́ náà máa ń darúkọ ààlà tó ń ṣiṣẹ́: `Request body too large. Maximum allowed: 10 MB` nígbà tí `Content-Length` tí a kéde bá kọjá rẹ̀, tàbí `Request body too large for chat completions (max 10 MB).` nígbà tí báítì tí a kà ní gidi bá kọjá. Èyí kì í ṣe ohun kan náà pẹ̀lú `413 body_exceeds_budget` tó wà lókè, èyí tí ó wá láti inú ìṣúná ìrántí tí setting yìí kò sì yí padà.
+Ijusile jẹ HTTP `413` pẹlu `error.code` ṣeto si `PAYLOAD_TOO_LARGE` ati `error.type` ṣeto si `payload_too_large`. Ifiranṣẹ naa lorukọ opin ni agbara: `Request body too large. Maximum allowed: 10 MB` nigbati `Content-Length` ti a kede ba wa lori rẹ, tabi `Request body too large for chat completions (max 10 MB).` nigbati awọn baiti ka ni otitọ. Eyi kii ṣe bakanna bi `413 body_exceeds_budget` loke, eyiti o wa lati isuna iranti ati pe ko yipada nipasẹ eto yii.
 
-Láti gbé ààlà náà sókè, fipamọ́ iye tó ga jù ní `/dashboard/settings/advanced`, tàbí ránṣẹ́ `PATCH /api/settings` pẹ̀lú `{"maxBodySizeMb": 50}`. A máa gba àwọn iye láti 1 sí 500 MB, ó máa ń ṣiṣẹ́ láìsí restart, 50 sì máa ń padà sí ààlà chat tó wà tẹ́lẹ̀. Ààlà méjì míràn ṣì lè dá ara tó tóbi jù dúró: `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`, tí a bá ṣètò, tún máa ń dín ààlà tí a fipamọ́ kù, àti àkọsílẹ̀ Kubernetes ingress `proxy-body-size` (`50m` nínú manifests tí a pèsè) gbọ́dọ̀ tún gbé sókè lọ́tọ̀ fún ohunkóhun tó bá kọjá 50 MB.
+Lati gbe opin soke, fi iye ti o ga julọ pamọ si `/dashboard/settings/advanced`, tabi firanṣẹ `PATCH /api/settings` pẹlu `{"maxBodySizeMb": 50}`. Awọn iye lati 1 si 500 MB ni a gba, o kan laisi atunbere, ati 50 ṣe atunṣe opin iwiregbe iṣaaju. Awọn opin meji miiran tun le da ara ti o tobi ju duro: `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`, nigbati o ba ṣeto, tun ṣe opin opin ti o fipamọ, ati pe Kubernetes ingress annotation `proxy-body-size` (`50m` ninu awọn ifihan ti o firanṣẹ) ni lati gbe dide lọtọ fun ohunkohun ti o ga ju 50 MB.
 
-**Bí a ṣe lè jẹ́rìí pé ó ṣiṣẹ́**: ṣiṣẹ́ agent/cron rẹ lẹ́ẹ̀mejì ní àkókò kúkúrú, kí o sì jẹ́rìí pé àwọn méjèèjì ṣàṣeyọrí. Ṣáájú àtúnṣe náà, ìṣiṣẹ́ kejì máa ń fa `429`/`401` ní ọ̀pọ̀ ìgbà. Lẹ́yìn àtúnṣe náà, àwọn ìkùnà (tí ó bá wáyé) máa ń tún gbìyànjú láì hàn gbangba, ìpè náà sì máa parí. O tún lè `curl /monitoring/health` kí o sì ṣàkíyèsí pápá `rateLimitedUntil` lórí àwọn ìsopọ̀ olùpèsè àti `circuitBreakers.providerBreakers[].state` fún àwọn olùpèsè tó kan — ipò náà jẹ́ ọ̀kan lára `CLOSED`, `DEGRADED`, `OPEN`, tàbí `HALF_OPEN` (wo `src/shared/utils/circuitBreaker.ts`), olùpèsè tí ń kùnà lọ́pọ̀ ìgbà yóò sì yí `CLOSED → DEGRADED → OPEN` padà kí àkókò àtúnṣe tó jẹ́ kí ìwádìí kan kọjá (`HALF_OPEN`).
+**Beere awọn ifilelẹ ara ti o ka awọn baiti ka gangan.** Ara kan ti a fi ranṣẹ laisi `Content-Length` (chunked) ti kọ bayi pẹlu `413` ni kete ti o ba kọja opin ipa-ọna, lori `/v1/embeddings`, `/v1/messages/count_tokens` ati `/v1beta/models/*`.
 
-**Tí o bá ṣì ń rí 429**: account tó ń ṣiṣẹ́ fún olùpèsè náà ti lo _ìpín_ rẹ̀ tán ní tòótọ́ (kì í ṣe oṣuwọn nìkan). Fi account kejì fún olùpèsè kan náà kún nínú dashboard OmniRoute → Providers → Accounts, tàbí da olùpèsè ọ̀fẹ́ míràn pọ̀ (fún àpẹẹrẹ `routeway`, `auggie`). Yíyípadà máa ń ràn lọ́wọ́ pẹ̀lú rate/400/401 tó jẹ́ fún ìgbà díẹ̀; ìpín tó ti tán pátápátá nílò ẹ̀rí ìwọlé kejì tàbí olùpèsè míràn.
+**Bii o ṣe le rii daju pe o ṣiṣẹ** : Ṣiṣe agent/cron rẹ lẹmeji ni ọna ti o yara ki o jẹrisi mejeeji ni aṣeyọri. Ṣaaju atunṣe, ṣiṣe keji n ju `429`/`401`. Lẹhin atunṣe, awọn ikuna (ti o ba jẹ eyikeyi) ni a tun gbiyanju ni gbangba ati pe ipe naa ti pari. O tun le `curl /monitoring/health` ati ki o wo aaye `rateLimitedUntil` lori awọn asopọ olupese ati `circuitBreakers.providerBreakers[].state` fun awọn olupese ti o kan — ipinle jẹ ọkan ninu `CLOSED`, `DEGRADED`, `OPEN`, tabi `HALF_OPEN` (wo `src/shared/utils/circuitBreaker.ts`), ati pe olupese ti o jẹ aṣiṣe yoo yi `CLOSED → DEGRADED → OPEN` pada ṣaaju ki window atunṣe jẹ ki a ṣawari nipasẹ (`HALF_OPEN`).
 
-**Tí o bá rí 403 lórí àwọn àwòkọ́ṣe vision (`auto/vision`, `bazaarlink/*`)**: account tí a so kò ní ètò tí a san fún tó ní vision nínú, tàbí API key náà kò ní àṣẹ tó pé. Ṣàyẹ̀wò dashboard olùpèsè náà kí o rí i pé scope key náà ní vision/multimodal nínú, tàbí so account ipele tí a san pọ̀ kí o sì jẹ́ kí ó jẹ́ ibi-afẹ́ vision.
+**Ti o ba tun ri 429** : akọọlẹ ti nṣiṣe lọwọ fun olupese yẹn ti rẹ _quota_ nitootọ (kii ṣe oṣuwọn nikan). Ṣafikun akọọlẹ keji fun olupese kanna ni OmniRoute dashboard → Awọn Olupese Awọn iroyin →, tabi dapọ mọ olupese ọfẹ miiran (fun apẹẹrẹ `routeway`, `auggie`). Yiyi nikan ṣe iranlọwọ pẹlu rate/400/401 igba diẹ; Irẹwẹsi ipin lile kan nilo iwe-ẹri keji tabi olupese ti o yatọ.
+
+**Ti o ba rii 403 lori awọn awoṣe iran (`auto/vision`, `bazaarlink/*`)** : akọọlẹ ti a ti sopọ ko ni ero isanwo ti o pẹlu iran, tabi bọtini API ko ni awọn igbanilaaye ti ko to. Ṣe idaniloju ni dasibodu olupese pe aaye bọtini pẹlu vision/multimodal, tabi so akọọlẹ ipele ti o sanwo kan ki o tọju rẹ bi ibi-afẹde iran.
 
 ---
 

@@ -10,7 +10,7 @@ OmniRoute objavljuje npm + Docker artefakte. Ova vrata pružaju provenijenciju, 
 | ---------------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------- | ----------------------------- | ----------------------------------------------------- |
 | SLSA podrijetlo (npm)        | `npm --provenance` (OIDC)                                                             | `npm-publish.yml`                               | samo ako objava ne uspije     | značka npmjs / `npm audit signatures`                 |
 | SBOM npm                     | `@cyclonedx/cyclonedx-npm`                                                            | `npm-publish.yml`                               | samo ako generacija ne uspije | Izdanje sredstva + artefakta                          |
-| SBOM slika                   | `anchore/sbom-action` (syft)                                                          | `docker-publish.yml` (spojiti)                  | savjetodavni                  | CycloneDX artefakt                                    |
+| SBOM slika                   | `anchore/sbom-action` (syft)                                                          | `docker-publish.yml` (spojiti)                  | savjetodavni                  | artefakt pokretanja tijeka rada CycloneDX             |
 | SBOM potvrda slike           | BuildKit preko `docker/build-push-action` (`sbom: generator=…`, zakačeni syft skener) | `docker-publish.yml` (verzija, sve 4 varijante) | samo ako gradnja ne uspije    | SPDX SBOM priložen indeksu slika u registru           |
 | Potvrda slike provenijencije | BuildKit preko `docker/build-push-action` (`provenance: mode=max`)                    | `docker-publish.yml` (verzija, sve 4 varijante) | samo ako gradnja ne uspije    | SLSA provenijencije priložen indeksu slike u registru |
 | Trivy CVE (SARIF)            | `aquasecurity/trivy-action`                                                           | `docker-publish.yml` (spojiti)                  | savjetodavni                  | SARIF (HIGH+CRITICAL) → Sigurnosna kartica            |
@@ -24,7 +24,7 @@ Slika CVE ratchet koristi** dva koraka** u `docker-publish.yml`: korak SARIF (`H
 
 ## Provjera atesta slika
 
-Potvrđeni SPDX SBOM pokriva završni stupanj slike, što je zadana BuildKit vrijednost. Posao `merge` i dalje koristi `anchore/sbom-action` za objavljivanje komplementarnog CycloneDX SBOM kao artefakt pokretanja tijeka rada za verzije koje nisu `main`.
+Potvrđeni SPDX SBOM pokriva završni stupanj slike, što je zadana BuildKit vrijednost. Posao `merge` i dalje koristi `anchore/sbom-action` za objavljivanje komplementarnog CycloneDX SBOM kao artefakt pokretanja tijeka rada za verzije koje nisu `main`. Nije priključen na GitHub izdanje: posao ima samo `contents: read`, tako da je prijenos izdanja radnje isključen.
 
 Zamijenite `<version>` objavljenom verzijom koja uključuje ateste i pokrenite ove naredbe.
 

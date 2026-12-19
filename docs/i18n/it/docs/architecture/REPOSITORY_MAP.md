@@ -491,7 +491,6 @@ Inventario e politiche dei cancelli: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Soppressione ESLint congelata applicata da `npm run lint`                                                                                                |
 | `quality/gate-manifest.json`             | Manifesto del gate controllato da `scripts/quality/gate-manifest.mjs`                                                                                    |
 | `quality/vitest-exclusions.json`         | Inventario di quarantena per `vitest.quarantine.config.ts`                                                                                               |
-| `quality/skill-templates/`               | Modelli SKILL.md canonici controllati da `scripts/quality/check-skill-contract.mjs`                                                                      |
 | `quality/release-acceptance.schema.json` | Schema di prova di rilascio-accettazione — vedere [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                           |
 | `release/`                               | Riconciliazioni del log delle modifiche e manifest nativo wreq-js, inventario delle licenze e avvisi                                                     |
 

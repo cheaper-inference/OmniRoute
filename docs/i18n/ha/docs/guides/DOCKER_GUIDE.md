@@ -229,34 +229,34 @@ Ba a ba da shawarar **kashe Redis** ba (mai iyakance ƙimar zai koma amfani da m
 docker compose up -d --scale redis=0
 ```
 
-## Production Compose
+## Shirya Shirya
 
-Don snapshot na production da aka keɓe wanda ke gudana tare da dev, yi amfani da `docker-compose.prod.yml`.
+Don keɓantaccen hoton samarwa da ke gudana tare da dev, yi amfani da `docker-compose.prod.yml`.
 
-| Bayani                     | Ƙima                                                                                          |
-| -------------------------- | --------------------------------------------------------------------------------------------- |
-| Fayil                      | `docker-compose.prod.yml`                                                                     |
-| Port na dashboard na tsoho | `PROD_DASHBOARD_PORT=20130` (an haɗa shi da na ciki `${DASHBOARD_PORT:-20128}`)               |
-| Port na API na tsoho       | `PROD_API_PORT=20131`                                                                         |
-| Image                      | `omniroute:prod` (an gina daga target na `runner-cli`)                                        |
-| Redis container            | `omniroute-redis-prod` (`redis:8.6.2`, keɓaɓɓen volume na `redis-prod-data`)                  |
-| Volume na bayanai          | `omniroute-prod-data` (mai suna, ana adana shi duk da sake ginawa)                            |
-| Binciken lafiya            | `node healthcheck.mjs` + `redis-cli ping`, tare da `depends_on` da lafiyar Redis ke sarrafawa |
+| Daki-daki                  | Daraja                                                                                  |
+| -------------------------- | --------------------------------------------------------------------------------------- |
+| Fayil                      | `docker-compose.prod.yml`                                                               |
+| Tsohuwar tashar dashboard  | `PROD_DASHBOARD_PORT=20130` (taswira zuwa `${DASHBOARD_PORT:-20128}` na ciki)           |
+| Tsohuwar tashar tashar API | `PROD_API_PORT=20131`                                                                   |
+| Hoto                       | `omniroute:prod` (wanda aka gina daga `runner-cli` manufa)                              |
+| kwandon Redis              | `omniroute-redis-prod` (`redis:8.8.5`, sadaukar `redis-prod-data` girma)                |
+| Adadin bayanai             | `omniroute-prod-data` (mai suna, ya ci gaba da sake ginawa)                             |
+| Duban lafiya               | `node healthcheck.mjs` + `redis-cli ping`, tare da `depends_on` gated akan Redis lafiya |
 
-Yadda ake amfani da shi:
+Yadda ake amfani da:
 
 ```bash
-# Gina kuma fara stack na production
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Nuna logs kai tsaye
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Kashe stack ɗin (a bar volumes)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Stack na prod yana gudana a layi ɗaya da compose na dev (sunayen containers, ports, da volumes daban-daban), don haka za ka iya ci gaba da yin gyare-gyare a cikin gida yayin da production yake ci gaba da aiki.
+Tarin samfurin yana gudana a layi daya tare da dev compose (sunaye daban-daban na akwati, tashar jiragen ruwa, da juzu'i), don haka zaku iya ci gaba da maimaitawa a cikin gida yayin samarwa ya tsaya.
 
 ## Matakan Dockerfile
 

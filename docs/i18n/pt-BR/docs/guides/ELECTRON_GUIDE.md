@@ -6,7 +6,7 @@
 
 > **Fonte da verdade:** espaço de trabalho `electron/`
 
-OmniRoute fornece um aplicativo de desktop multiplataforma (Windows / macOS / Linux) construído em**Electron 41** +** construtor de elétrons 26.10** . O aplicativo de desktop gera o servidor autônomo Next.js como um processo filho, aponta um `BrowserWindow` para ele e adiciona uma bandeja do sistema, atualizador automático, ponte IPC e inicialização secreta de configuração zero.
+OmniRoute fornece um aplicativo de desktop multiplataforma (Windows / macOS / Linux) construído em**Electron 45** +** construtor de elétrons 26.18** . O aplicativo de desktop gera o servidor autônomo Next.js como um processo filho, aponta um `BrowserWindow` para ele e adiciona uma bandeja do sistema, atualizador automático, ponte IPC e inicialização secreta de configuração zero.
 
 ## Arquitetura
 
@@ -35,11 +35,11 @@ Confirmado pelo `electron/package.json`:
 
 | Pacote               | Versão                                                              |
 | -------------------- | ------------------------------------------------------------------- |
-| `electron`           | `^43.4.1`                                                           |
-| `electron-builder`   | `^26.15.3`                                                          |
-| `electron-updater`   | `^6.8.9`                                                            |
-| `better-sqlite3`     | root `^13.0.2` (Node-API pré-construi — sem reconstrução Electron ) |
-| Versão do aplicativo | `3.8.0`                                                             |
+| `electron`           | `^45.8.2`                                                           |
+| `electron-builder`   | `^26.18.0`                                                          |
+| `electron-updater`   | `^6.8.11`                                                           |
+| `better-sqlite3`     | root `^13.0.3` (Node-API pré-construi — sem reconstrução Electron ) |
+| Versão do aplicativo | `3.8.56`                                                            |
 | ID do aplicativo     | `online.omniroute.desktop`                                          |
 | Nome do produto      | `OmniRoute`                                                         |
 
@@ -236,6 +236,42 @@ Execute `npm ci --ignore-scripts` em `electron/`. O lockfile da área de trabalh
 | Linux   | AppImage + DEB (x64 + arm64)                   |
 
 Configurações NSIS : `oneClick: false`, permite ao usuário escolher o diretório de instalação, cria atalhos na área de trabalho e no menu Iniciar.
+
+### Edição da loja Microsoft
+
+Construa o x64 MSIX em Windows. Depois de reservar o aplicativo no Partner Center, copie o nome da identidade do pacote, o nome distinto do editor e o nome de exibição do editor dos detalhes de identidade do aplicativo. Com as dependências root e Electron instaladas, execute estes comandos no repo root em PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+A compilação Store prepara o pacote independente e grava `.msix` em `.build/electron-store/`. A Loja assina o pacote enviado quando nenhum certificado de assinatura foi fornecido. Gere novamente as imagens do bloco após alterar o ícone do aplicativo com `node scripts/build/generate-appx-tiles.mjs`.
+
+Os pacotes da loja habilitam esta edição automaticamente. Para exercer as restrições da Loja em uma construção de desktop normal, defina `OMNIROUTE_STORE_EDITION=1` ou `true` no ambiente do processo principal Electron antes da inicialização. O processo principal define a edição para seu servidor embarcado. Use `.env` ou `server.env` para esse sinalizador somente ao executar o servidor por conta própria.
+
+A edição Store desativa a inicialização automática do desktop, MITM e controles de interceptação de tráfego, o túnel cloudflared gerenciado (download e inicialização binários) e o instalador Tailscale. ngrok e um cliente Tailscale que já está instalado permanecem disponíveis. Ele bloqueia todas as solicitações para manipuladores de serviços incorporados em `/api/services`, ignora a inicialização automática do serviço incorporado e marca seus modelos armazenados como indisponíveis. Ele também bloqueia mutações em `/api/local` (iniciadores de serviços locais), `/api/vnc-session` e `/api/system/version`.
+
+A edição Store bloqueia instalações de plugins no marketplace via `POST /api/plugins/marketplace/install` e bloqueia a pesquisa de atualização CLIProxyAPI em `/api/version-manager/check-update` para cada método HTTP tratado pela política de gerenciamento, incluindo `GET`. Plug-ins instalados e plug-ins de pastas locais permanecem disponíveis. As leituras de status local para cloudflared e AgentBridge permanecem disponíveis. As habilidades integradas `eval_code` e `execute_command` rejeitam solicitações antes de iniciar um contêiner de sandbox.
+
+A Microsoft Store oferece atualizações de aplicativos. O painel ignora as pesquisas de lançamento e oculta o banner de atualização e o link de download. [Políticas da loja Microsoft](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+O painel também oculta os cartões de parceiros na página inicial (Kimi, Cheaper Inference e OmniCopilot) e a predefinição de codificação Kimi na página Combos.
+
+Na edição Store, pesquisas automáticas de versão para Claude Code, GitHub Copilot CLI e Codex CLI requerem uma conexão ativa para o provedor correspondente. As estatísticas do provedor OpenRouter são atualizadas sob demanda e o aquecimento do catálogo de modelos de inicialização ignora a atualização ao vivo AI Horde. Os seletores de idioma do painel e da documentação usam sinalizadores empacotados, e a detecção de prefixo global do npm desativa o notificador de atualização do npm.
+
+#### Construindo o .msix
+
+Quando o fluxo de trabalho estiver na ramificação padrão do repositório, abra** Ações → Construir Microsoft Armazenar MSIX → Executar fluxo de trabalho** . Copie os valores do seu aplicativo** Gerenciamento de produtos → Identidade do produto** página no Partner Center.
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+Depois que a execução for bem-sucedida, baixe `omniroute-store-msix` em** Artefatos** . Ele contém o x64 `.msix` não assinado e é retido por três dias.
 
 ## Versão empacotada para teste de fumaça
 

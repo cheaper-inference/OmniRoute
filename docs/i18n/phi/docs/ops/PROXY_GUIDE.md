@@ -133,34 +133,34 @@ Ang unang tumugma ang ginagamit. Ibig sabihin, maaari kang magtakda ng global na
 
 ---
 
-## Registry ng Proxy (CRUD)
+## Proxy Registry (CRUD)
 
-Ang registry ng proxy ay isang SQLite table (`proxy_registry`) na nag-iimbak ng lahat ng iyong proxy. Ang bawat proxy ay may:
+Ang proxy registry ay isang SQLite table (`proxy_registry`) na nag-iimbak ng lahat ng iyong mga proxy. Ang bawat proxy ay may:
 
-| Field      | Uri     | Paglalarawan                                          |
-| ---------- | ------- | ----------------------------------------------------- |
-| `id`       | UUID    | Natatanging identifier                                |
-| `name`     | String  | Label na madaling maunawaan ng tao                    |
-| `type`     | String  | Protocol: `http`, `https`, `socks5`                   |
-| `host`     | String  | Hostname o IP ng proxy                                |
-| `port`     | Integer | Numero ng port                                        |
-| `username` | String  | Username para sa auth (naka-encrypt habang nakaimbak) |
-| `password` | String  | Password para sa auth (naka-encrypt habang nakaimbak) |
-| `region`   | String  | Label ng heograpikong rehiyon                         |
-| `notes`    | String  | Mga malayang tekstong tala                            |
-| `status`   | String  | `active` o `inactive`                                 |
-| `source`   | String  | `manual` o `oneproxy`                                 |
+| Patlang    | Uri     | Paglalarawan                            |
+| ---------- | ------- | --------------------------------------- |
+| `id`       | UUID    | Natatanging identifier                  |
+| `name`     | String  | Label na nababasa ng tao                |
+| `type`     | String  | Protocol: `http`, `https`, `socks5`     |
+| `host`     | String  | Proxy hostname o IP                     |
+| `port`     | Integer | Numero ng port                          |
+| `username` | String  | Awth username (naka-encrypt sa pahinga) |
+| `password` | String  | Awth password (naka-encrypt sa pahinga) |
+| `region`   | String  | Label ng heyograpikong rehiyon          |
+| `notes`    | String  | Libreng-text na mga tala                |
+| `status`   | String  | `active` o `inactive`                   |
+| `source`   | String  | `manual` o `oneproxy`                   |
 
-### Paggawa ng Proxy
+### Paglikha ng isang Proxy
 
 **Sa pamamagitan ng Dashboard:**
 
-1. Pumunta sa **Settings → Proxy**
-2. I-click ang **Add Proxy**
-3. Ilagay ang uri, host, port, at mga opsyonal na credential sa auth
+1. Pumunta sa** Mga Setting → Proxy**
+2. I-click** Magdagdag ng Proxy**
+3. Punan ang uri, host, port, at mga opsyonal na kredensyal sa pagpapatotoo
 4. I-save
 
-**Sa pamamagitan ng API:**
+**Sa pamamagitan API:**
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies \
@@ -176,7 +176,7 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-### Pag-update ng Proxy
+### Pag-update ng isang Proxy
 
 ```bash
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
@@ -188,52 +188,56 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Tandaan:** Pinananatili ang mga credential maliban kung tahasan kang magpadala ng mga kapalit na hindi blangko. Kapag nagpadala ng mga blangkong string para sa `username`/`password`, pananatilihin ang mga nakaimbak na value.
+Para sa HTTP, HTTPS at SOCKS5, alisin `username` at `password` upang mapanatili ang mga nakaimbak na kredensyal. Ang isang tahasang walang laman na string ay nag-clear sa field na iyon.
+
+### Pag-edit ng relay
+
+Para sa Cloudflare, Vercel at Deno, palitan lang ang host sa isang pinagkakatiwalaang endpoint para sa parehong relay. Ipinapadala ng OmniRoute ang kredensyal ng relay na iyon sa naka-configure na host. Pinapanatili ito ng mga ordinaryong pag-edit, kasama ang naka-encrypt na representasyon nito. Ang dashboard ay nag-e-edit ng mga tala ng operator nang hiwalay. Ang mga walang laman o null na tala ay naglilinaw lamang sa tekstong iyon. Kasama sa 1,000-character na limitasyon ang anumang pribadong metadata. Para lumipat ng backend, gumawa ng hiwalay na entry.
 
 ### Pagtanggal ng Proxy
 
 ```bash
-# Mabibigo kung nakatalaga ang proxy sa anumang saklaw
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Sapilitang pagtanggal (tinatanggal din ang mga pagtatalaga)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Paglilista ng mga Proxy
+### Listahan ng mga Proxies
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### Pagtatalaga ng mga Proxy sa mga Saklaw
+### Pagtatalaga ng mga Proxies sa Saklaw
 
 ```bash
-# Italaga sa global na saklaw
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Italaga sa isang partikular na provider
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Italaga sa isang partikular na koneksyon/key
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### Pagresolba sa Epektibong Proxy
+### Paglutas ng Epektibong Proxy
 
-Suriin kung aling proxy ang gagamitin para sa isang partikular na koneksyon:
+Suriin kung aling proxy ang gagamitin para sa isang naibigay na koneksyon:
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-Ibinabalik nito ang naresolbang proxy kasama ang level nito (`account`, `provider`, o `global`) at source.
+Ibinabalik ang naresolbang proxy kasama ang antas nito (`account`, `provider`, o `global`) at pinagmulan.
 
 ### Maramihang Pagtatalaga
 
@@ -249,25 +253,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### Pag-import/Pag-export
+### Import/Export
 
-Kasama ang mga proxy sa system na **Backup/Restore**. Kapag ini-export mo ang iyong configuration ng OmniRoute:
+Ang mga proxy ay kasama sa**Backup/Restore** sistema. Kapag na-export mo ang iyong configuration OmniRoute :
 
-1. Pumunta sa **Dashboard → Settings → Backup**
-2. I-click ang **Export** — kasama ang registry ng proxy at mga pagtatalaga
-3. Para mag-restore, i-click ang **Import** at i-upload ang backup file
+1. Pumunta sa** Dashboard → Mga Setting → Backup**
+2. I-click** I-export** — proxy registry at mga takdang-aralin ay kasama
+3. Para i-restore, i-click** Mag-import** at i-upload ang backup file
 
-Sinusuportahan din ng registry ng proxy ang **upsert ayon sa host+port** — kung mag-i-import ka ng proxy na umiiral na (parehong host at port), ia-update ito sa halip na gumawa ng duplicate.
+Sinusuportahan din ng proxy registry** upsert ng host + port** — kung nag-import ka ng proxy na mayroon na (parehong host at port), mag-a-update ito sa halip na gumawa ng duplicate.
 
-### Legacy na Migration
+### Legacy Migration
 
-Kung nag-configure ka ng mga proxy sa mas lumang bersyon (bago ang registry), awtomatikong inililipat ng OmniRoute ang mga ito:
+Kung nag-configure ka ng mga proxy sa mas lumang bersyon (pre-registry), awtomatikong inililipat ng OmniRoute ang mga ito:
 
 ```
-Lumang key_value store → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-Isang beses itong nangyayari sa unang pag-start pagkatapos ng pag-upgrade. Gamitin ang `migrateLegacyProxyConfigToRegistry({ force: true })` upang patakbuhin itong muli.
+Nangyayari ito nang isang beses sa unang pagsisimula pagkatapos ng pag-upgrade. Gamitin `migrateLegacyProxyConfigToRegistry({ force: true })` upang muling tumakbo.
 
 ---
 

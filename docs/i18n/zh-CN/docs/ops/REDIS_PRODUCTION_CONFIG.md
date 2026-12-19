@@ -52,63 +52,63 @@ REDIS_KEY_PREFIX=omniroute:
 
 ---
 
-## 推荐的生产环境调优
+## 推荐的生产调整
 
-### 1. 连接池 / 客户端选项（ioredis `Redis` 构造函数）
+### 1.连接池/客户端选项（ioredis `Redis`构造函数）
 
-当前代码创建了一个没有自定义选项的 `new Redis(url)`。对于生产环境中的多副本部署，请在代码中传入客户端工厂，或包装 `getRedisClient()`：
+当前代码创建一个没有自定义选项的`new Redis(url)` 。对于生产多副本部署，请在代码中传递客户端工厂或包装`getRedisClient()`：
 
 ```typescript
 const redis = new Redis(REDIS_URL, {
-  maxRetriesPerRequest: null, // 不限制重试次数；由 retryStrategy 决定
-  enableReadyCheck: true, // 在接受调用前确认服务器已就绪
-  lazyConnect: true, // 构造时不连接；等待首次调用
+  maxRetriesPerRequest: null, // no retry limit; let retryStrategy decide
+  enableReadyCheck: true, // verify server is ready before accepting calls
+  lazyConnect: true, // don't connect on construction; wait for first call
   retryStrategy: (times) => {
-    if (times > 10) return null; // 10 次重试后放弃 → 稍后重新连接
-    return Math.min(times * 200, 5000); // 200 毫秒、400 毫秒，……，上限为 5 秒
+    if (times > 10) return null; // give up after 10 retries → reconnect later
+    return Math.min(times * 200, 5000); // 200ms, 400ms, …, 5s cap
   },
-  enableAutoPipelining: true, // 将并发命令合并为一次 TCP 写入
-  keepAlive: 10000, // 每 10 秒发送一次 TCP 保活
+  enableAutoPipelining: true, // coalesce concurrent commands into one TCP write
+  keepAlive: 10000, // TCP keep‑alive every 10s
 });
 ```
 
-**主要权衡：**
+**关键权衡：**
 
-- `maxRetriesPerRequest: null` + `retryStrategy` — 生产环境首选，这样 Redis 短暂重启不会立即导致每个请求失败。`checkRateLimit()` 中的内存回退机制会吸收失败路径。
-- `lazyConnect: true` — 避免服务器在开始接受连接前必须依赖 Redis 已经启动。
-- `enableAutoPipelining: true` — 减少并发速率限制检查的往返次数；在单个连接上达到 >50 RPS 时效果显著。
+- `maxRetriesPerRequest: null` + `retryStrategy` —是生产的首选，因此短暂的Redis重新启动不会立即使每个请求失败。 `checkRateLimit()`中的内存回退吸收了故障路径。
+- `lazyConnect: true` —避免了在服务器开始接受连接之前启动对Redis依赖。
+- `enableAutoPipelining: true` —减少并发速率限制检查的往返次数；在单个连接上> 50 RPS是有益的。
 
-### 2. Redis 服务器配置（`redis.conf`）
+### Redis服务器配置（`redis.conf`）
 
 ```
-# 内存
-maxmemory 80%                        # 为操作系统页缓存留出空间
-maxmemory-policy allkeys-lru         # 内存压力下驱逐过期的身份验证缓存条目
+# Memory
+maxmemory 80%                        # leave room for OS page cache
+maxmemory-policy allkeys-lru         # evict stale auth cache entries under pressure
 
-# 持久化（可选 — OmniRoute 即使没有持久化也能安全处理崩溃）
-save 300 1                           # 如果至少有 1 个键发生变化，则每 5 分钟至少创建一次快照
-appendonly no                        # 不需要 AOF；数据可以重新生成
-appendfsync no                       # 无 fsync 开销（RDB 已足够）
+# Persistence (optional — OmniRoute is crash‑safe without it)
+save 300 1                           # snapshot at least every 5 min if ≥1 key changed
+appendonly no                        # AOF not needed; data is regeneratable
+appendfsync no                       # no fsync overhead (RDB is sufficient)
 
-# 网络
-timeout 0                            # 不因空闲而断开连接
-tcp-keepalive 300                    # 5 分钟 TCP 保活
-tcp-backlog 511                      # 应对突发负载的连接积压队列
+# Networking
+timeout 0                            # no idle disconnect
+tcp-keepalive 300                    # 5 min keep‑alive
+tcp-backlog 511                      # connection backlog for bursty load
 
-# 性能
-hz 10                                # 默认值；对延迟敏感时设为 100
-activedefrag yes                     # 碎片率 >10% 时自动进行碎片整理
+# Performance
+hz 10                                # default; 100 for latency‑sensitive
+activedefrag yes                     # auto‑defragment when fragmentation >10%
 ```
 
-**`maxmemory-policy allkeys-lru` 的权衡：** 身份验证缓存条目可能会在内存压力下被驱逐。这是安全的 — `setCachedApiKey` 在缓存未命中时始终会重新填充，SQLite 回退存储是权威数据源。速率限制器 Lua 脚本创建的键本身就很小且生命周期很短。
+**`maxmemory-policy allkeys-lru`的权衡：**在内存压力下，身份验证缓存条目可能会被逐出。这是安全的— `setCachedApiKey`总是在未命中时重新填充，并且SQLite后备是权威的。速率限制器 Lua 脚本创建的小键在设计上是短暂的。
 
-### 3. Docker Compose 设置
+### Docker撰写设置
 
-生产环境的 compose（`docker-compose.prod.yml`）使用 `redis:8.6.2-alpine`。添加：
+产品组合 (`docker-compose.prod.yml`) 使用`redis:8.8.5-alpine`。添加：
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -129,38 +129,36 @@ redis:
     start_period: 5s
 ```
 
-### 4. 多实例 / 扩展注意事项
+### 4. 多实例/扩展注意事项
 
-**所有副本使用同一个 Redis** — 速率限制器 Lua 脚本依赖单一的权威键空间。副本后配置多个 Redis 实例会破坏原子性并使配额加倍。所有应用副本应使用单个 Redis（或支持故障转移的 Redis Sentinel 集群）。
+**所有副本的单个Redis** —速率限制器 Lua 脚本依赖于单个权威密钥空间。副本背后的多个Redis实例将失去原子性并使预算加倍。对所有应用程序副本使用单个Redis （或具有故障转移功能的Redis Sentinel 集群）。
 
-**连接数：** 每个应用副本会打开到 Redis 的 **2 个 TCP 连接**（速率限制器客户端 + 配额存储客户端）。10 个副本对应 20 个连接，远低于默认 Redis 实例的 10k 连接上限。
+**连接数：**每个应用程序副本打开**2 个TCP连接**到Redis （速率限制器客户端+配额存储客户端）。在 10 个副本→中，有 20 个连接，完全在默认Redis实例的 10k 连接上限之内。
 
 ### 5. 监控
 
-通过健康检查端点暴露：
+通过健康检查端点公开：
 
 ```typescript
-// src/app/api/monitoring/health/route.ts 已经调用 rateLimiter 函数
-// 添加 Redis 专属检查：
-//   1. 通过 ioredis .ping() 检查 PING 延迟
-//   2. 通过 INFO memory 检查内存使用情况
-//   3. 通过 INFO clients 检查连接数
-//   4. 检查 maxmemory-policy 的命中率（evicted_keys / keyspace_hits）
+// src/app/api/monitoring/health/route.ts already calls rateLimiter functions
+// Add Redis-specific checks:
+//   1. PING latency via ioredis .ping()
+//   2. Memory usage via INFO memory
+//   3. Connection count via INFO clients
+//   4. Hit rate for maxmemory-policy (evicted_keys / keyspace_hits)
 ```
 
 需要关注的关键指标：
 
-- **每秒驱逐的键数** — 如果持续非零，请增加 `maxmemory`
-- **被阻塞的客户端** — 非零通常表示 Lua 脚本执行缓慢或竞争激烈
-- **被拒绝的连接** — 已达到连接数限制；对于 20 个连接来说很少见
+- **驱逐键/秒**—如果始终不为零，则增加`maxmemory`
+- **被阻止的客户**—非零表示 Lua 脚本缓慢或争用较多
+- **拒绝连接**—连接限制命中；罕见，连接数为 20
 
-### 6. Redis 兼容服务器
+### 6.Redis兼容服务器
 
-此处使用的任何服务器都必须能够运行 Lua 脚本：速率限制器会执行一次 `EVAL`。在不支持 Lua 的服务器上，`checkRateLimit()` 会记录 `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting`，并按进程计数，因此每个副本会独立执行限制。选择启用的共享会话亲和性存储（`OMNIROUTE_SESSION_AFFINITY_STORE=redis`）也会通过 `EVAL` 读取和更新固定关系；不支持 Lua 时，它会记录 `[SESSION_AFFINITY] Redis error; falling back to SQLite.`，并且每个副本维护自己的固定关系。其他工作负载使用普通命令（`SET ... EX`、`GET`、`DEL`、`MGET`、`EXPIRE`、`INCRBYFLOAT`、哈希和集合），语义缓存的 Redis 后端不会发送任何 `FT.*` 命令。
+这里使用的任何服务器都必须运行 Lua 脚本：速率限制器是`EVAL`。在没有 Lua 的服务器上， `checkRateLimit()`会记录`[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting`并按进程进行计数，因此每个副本都会自行实施限制。选择加入共享会话关联存储 (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) 还可以使用`EVAL`读取和更新 pin；如果没有 Lua，它会记录`[SESSION_AFFINITY] Redis error; falling back to SQLite.`并且每个副本都保留自己的引脚。其他工作负载使用普通命令（`SET ... EX`、 `GET`、 `DEL`、 `MGET`、 `EXPIRE`、 `INCRBYFLOAT`、哈希和集合），并且语义缓存的Redis后端不发送`FT.*`命令。
 
-已使用 OmniRoute 3.8.52 进行测试：KiviDB 1.2.0 及其 Lua 镜像（`kividb/kividb:v1.2.0-lua`）。速率限制器（包括共享计数器的第二个进程）、身份验证缓存、配额存储、预热断路器、语义缓存存储，以及通过聊天处理程序发送的 `/v1/chat/completions` 请求，通过了 Redis 8.10.3 上 19 项检查中的 18 项。唯一不同的是：`INCRBYFLOAT` 将 `0.1 + 0.2` 存储为 `0.30000000000000004`，而 Redis 存储为 `0.3`（[kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387)）。配额存储会使用 `parseFloat` 解析二者，但这两个数字在末位有所不同，因此恰好落在配额边界上的比较结果可能会不同。会话亲和性存储未包含在该次运行中。
-（[设置](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md)，
-[结果](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat)）
+使用OmniRoute 3.8.52 进行测试： KiviDB 1.2.0 及其 Lua 映像 (`kividb/kividb:v1.2.0-lua`)。速率限制器（包括共享计数器的第二个进程）、身份验证缓存、配额存储、预热断路器、语义缓存存储以及通过聊天处理程序的`/v1/chat/completions`请求通过了Redis 8.10.3 上通过的 19 项检查中的 18 项。不同之处在于： `INCRBYFLOAT`将`0.1 + 0.2`存储为`0.30000000000000004` ，其中Redis存储`0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) )。配额存储使用`parseFloat`解析这两个数字，但两个数字的最后一位数字不同，因此恰好落在配额边界上的比较可能会产生不同的结果。会话关联存储不是该运行的一部分。 （[设置](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md)，[结果](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat)）
 
 ---
 
@@ -181,15 +179,15 @@ flowchart LR
 
 ---
 
-## 参考资料
+## 参考
 
-| 文件                               | 用途                                             |
-| ---------------------------------- | ------------------------------------------------ |
-| `src/shared/utils/rateLimiter.ts`  | 主要 Redis 客户端、Lua 限流脚本、内存回退机制    |
-| `src/lib/db/apiKeys.ts`            | 身份验证缓存 — Redis→SQLite 回退                 |
-| `src/lib/quota/redisQuotaStore.ts` | 用于可选配额存储的独立 Redis 客户端              |
-| `src/lib/quota/storeFactory.ts`    | 在 `sqlite` 和 `redis` 配额驱动程序之间切换      |
-| `docker-compose.prod.yml`          | 生产环境 Redis 容器（镜像 `redis:8.6.2-alpine`） |
-| `.env.example`                     | Redis 环境变量文档                               |
-| `src/app/api/local/redis/`         | 用于开发容器编排的 API 路由                      |
-| `bin/cli/commands/redis.mjs`       | 用于开发容器编排的 CLI 命令                      |
+| 文件                               | 目的                                        |
+| ---------------------------------- | ------------------------------------------- |
+| `src/shared/utils/rateLimiter.ts`  | 主要Redis客户端、Lua 速率限制脚本、内存回退 |
+| `src/lib/db/apiKeys.ts`            | 身份验证缓存— Redis→SQLite后备              |
+| `src/lib/quota/redisQuotaStore.ts` | 用于可选配额存储的单独Redis客户端           |
+| `src/lib/quota/storeFactory.ts`    | 在`sqlite`和`redis`配额驱动程序之间切换     |
+| `docker-compose.prod.yml`          | Prod Redis容器（图像`redis:8.8.5-alpine`）  |
+| `.env.example`                     | Redis环境变量文档                           |
+| `src/app/api/local/redis/`         | 用于开发容器编排的API路由                   |
+| `bin/cli/commands/redis.mjs`       | 用于开发容器编排的CLI命令                   |

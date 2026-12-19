@@ -14,21 +14,45 @@ Dispečers katru piegādi paraksta ar HMAC-SHA256, mēģina atkārtoti pārejoš
 
 `WebhookEvent` tips (`src/lib/webhooks/eventDescriptions.ts`) nosaka atbalstītos notikumus:
 
-| Pasākums                  | Aizdedzina, kad                                                                                                     |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `request.completed`       | Starpniekservera pieprasījums ir veiksmīgi pabeigts                                                                 |
-| `request.failed`          | Starpniekservera pieprasījums neizdodas pēc visa retries/fallback                                                   |
-| `quota.exceeded`          | API taustiņš šķērso budget/quota slieksni                                                                           |
-| `proxy.set_aside`         | Pēc atkārtotiem atteikumiem starpniekserveru pūla dalībnieks tiek atcelts (tikai pārejai)                           |
-| `proxy.pool.exhausted`    | Katrs starpniekservera pūla tvēruma dalībnieks ir rezervēts                                                         |
-| `provider.reset_redeemed` | Automātiski lietot bankas atiestatīšanu, izpirktu atiestatīšanas kredītu vai Claude iknedēļas sesijas atiestatīšanu |
-| `provider.exhausted`      | Katrs pakalpojumu sniedzēja konts atdziest (ne vairāk kā reizi ik pēc 10 minūtēm)                                   |
-| `token.refresh_failed`    | OAuth marķiera atsvaidzināšana neizdodas nodrošinātāja savienojumam (nepieciešams nepārprotams abonements)          |
-| `test.ping`               | Sintētisks notikums, ko izmanto testa galapunkts                                                                    |
+| Pasākums                  | Aizdedzina, kad                                                                                                            |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `request.completed`       | Starpniekservera pieprasījums ir veiksmīgi pabeigts                                                                        |
+| `request.failed`          | Starpniekservera pieprasījums neizdodas pēc visa retries/fallback                                                          |
+| `quota.exceeded`          | API taustiņš šķērso budget/quota slieksni                                                                                  |
+| `proxy.set_aside`         | Pēc atkārtotiem atteikumiem starpniekserveru pūla dalībnieks tiek atcelts (tikai pārejai)                                  |
+| `proxy.pool.exhausted`    | Katrs starpniekservera pūla tvēruma dalībnieks ir rezervēts                                                                |
+| `provider.reset_redeemed` | Automātiski lietot bankas atiestatīšanu, izpirktu atiestatīšanas kredītu vai Claude iknedēļas sesijas atiestatīšanu        |
+| `provider.exhausted`      | Katrs pakalpojumu sniedzēja konts atdziest (ne vairāk kā reizi ik pēc 10 minūtēm)                                          |
+| `connection.auth_failed`  | Viena konta autentifikācija neizdevās vai ir nepieciešama atkārtota autentifikācija (nepieciešams nepārprotams abonements) |
+| `token.refresh_failed`    | OAuth marķiera atsvaidzināšana neizdodas nodrošinātāja savienojumam (nepieciešams nepārprotams abonements)                 |
+| `test.ping`               | Sintētisks notikums, ko izmanto testa galapunkts                                                                           |
 
 Abonementos tiek pieņemts `"*"` standarta pasākumiem. Pievienojiet `"token.refresh_failed"` tieši, lai saņemtu OAuth atsvaidzināšanas brīdinājumus, tostarp abonējot ar `"*"`. Atsvaidzināšanas brīdinājumos ir nodrošinātāja, savienojuma ID un fiksētā `refresh_failed` klasifikācija. Akreditācijas dati un informācija par iepriekšējām kļūdām ir izslēgta.
 
 > Piezīme: dispečera API ir savienots ar vadu, bet dažu notikumu, kas nav `test.ping` ražošanas izsaukuma vietas joprojām tiek nolaistas. Pārbaudiet `grep dispatchEvent`, lai redzētu, kuri ceļi pašlaik izsauc dispečeru jūsu laidienā.
+
+### `connection.auth_failed`
+
+Nosauc vienu pakalpojumu sniedzēja pūla kontu (savienojumu), kuram neizdevās autentificēt, tāpēc operators uzzina par atsauktu pieteikšanos, kamēr maršrutētājs turpina apkalpot klientus no citiem kontiem. To nosūta divi avoti:
+
+- `stage: "request"`: reāllaika pieprasījums saņēma 401/403 autentifikācijas spriedumu šim kontam, un maršrutētājs tika turpināts. Ne vairāk kā vienu reizi kontā ik pēc 10 minūtēm. Pieprasījums, kura marķieris tika laikus atsvaidzināts un kura atkārtotais mēģinājums bija veiksmīgs, neko nenosūta.
+- `needsReauth: true`: konta statuss ir pārvietots uz `expired` (noraidīts atsvaidzināšanas pilnvaras, trūkst atsvaidzināšanas pilnvaras, atsaukta pieteikšanās). Nosūtīts vienu reizi epizodē, nekad nav noņemts; `stage` ir `"request"`, kad tiešsaistes pieprasījums ir bloķējis kontu, un `"refresh"` fona atsvaidzināšanai un veselības pārbaudēm. Par pensionāru pakalpojumu sniedzēju netiek ziņots.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` ir savienojuma parādāmais nosaukums vai tā maskētā e-pasta adrese. `code` ir īss mašīnas kods (augšupējās kļūdas kods vai OmniRoute kļūdu klase); brīvais teksts tiek atmests. Lietderīgā krava nekad nesaņem marķierus, atsvaidzināšanas pilnvaras vai augšpus atbildes korpusus.
+
+Tāpat kā `token.refresh_failed`, arī uz šo notikumu neattiecas `*` abonements: tīmekļa aizķere to saņem tikai tad, ja notikumu sarakstā tiek nosaukts `connection.auth_failed`.
 
 ## Arhitektūra
 
@@ -41,7 +65,7 @@ Caller (handler, service, monitor)
     -> schedule retry or record final result and update failure count
 ```
 
-Darbinieks sāk darbu ar Node.js serveri un pēc restartēšanas atsāk gaidītās piegādes. Katrai rindā esošajai piegādei visos mēģinājumos ir vienāds `X-Webhook-Id`. Restartēšana pēc tam, kad uztvērējs ir akceptējis pieprasījumu un pirms SQLite ieraksta rezultātu, var izraisīt dublikātu. Uztvērēji var izmantot ID, lai noņemtu dublikātu.
+Darbinieks sāk darbu ar Node.js serveri un pēc restartēšanas atsāk gaidītās piegādes. Katrai rindā esošajai piegādei visos mēģinājumos ir vienāds `X-Webhook-Id`. Restartēšana pēc tam, kad uztvērējs ir pieņēmis pieprasījumu un pirms SQLite ieraksta rezultātu, var izraisīt dublikātu. Uztvērēji var izmantot ID, lai noņemtu dublikātu.
 
 ## HMAC parakstīšana
 

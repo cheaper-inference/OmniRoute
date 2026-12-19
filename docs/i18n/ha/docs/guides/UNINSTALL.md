@@ -8,123 +8,120 @@
 
 Wannan jagorar tana bayani kan yadda za a cire OmniRoute daga tsarin ku cikin tsafta.
 
-## Mayar da tsarin abokin ciniki
+## Mayar da saitin abokin ciniki
 
-Mai cire shirin yana dakatar da aikin OmniRoute da PM2 ke sarrafawa, idan yana nan, kuma yana barin
-tsarin abokin ciniki a wurinsa. Abokan cinikin da har yanzu suke nuna zuwa OmniRoute za su rasa
-haɗinsu da zarar ya tsaya. Cikakken cirewa yana kuma share kundin bayanai, `~/.omniroute` ta
-tsohuwa, tare da kwafin ajiyar tsarin abokin ciniki.
+Mai cirewa yana dakatar da tsarin OmniRoute wanda PM2 ke gudanarwa, idan akwai, kuma ya bar tsarin abokin ciniki a wurin. Abokan ciniki waɗanda har yanzu suna nuna OmniRoute suna rasa haɗin su da zarar ta tsaya. Cikakkun cirewa yana share bayanan OmniRoute ke amfani da shi (duba [Bayanan Bayanai](#data-directories) ). Yana fara kwafin madaidaitan abokin ciniki daga `<DATA_DIR>/backups/<tool>/` zuwa babban fayil kusa da shi, kamar `~/.omniroute-client-backups-<timestamp>`, kuma yana buga wannan hanyar. Ba ya mayar da su. Kwafin na iya riƙe maɓallan API da alamu kuma mai amfani da ku kawai zai iya karanta shi; share shi da zarar ba ku buƙatar shi.
 
-### 1. Yi amfani da dashboard yayin da OmniRoute ke gudana
+### 1. Yi amfani da CLI, koda tare da tsayawar OmniRoute
 
-Buɗe **CLI Code** (`/dashboard/cli-code`) a cikin dashboard, sannan ka nemo katin **Claude Code**.
-**Apply** yana rubuta zuwa fayil ɗin saitunan Claude Code na mai masaukin OmniRoute,
-`~/.claude/settings.json` ta tsohuwa. Idan kana da kwafin ajiya daga kafin amfani da saitunan
-OmniRoute, buɗe **Backups** sannan ka mayar da shi. In ba haka ba, zaɓi **Reset** don cire
-saitunan gateway daga `env`. **Apply** da **Reset** suna fara adana fayil ɗin da yake akwai.
-Ana adana kwafe-kwafen ajiyar a ƙarƙashin `<DATA_DIR>/backups`.
+Don lambar Claude da Codex, gudanar da umarni akan injin inda abokin ciniki ke gudana:
 
-Idan `CLI_ALLOW_CONFIG_WRITES=false` ko dashboard ba ya samuwa, mayar da fayil ɗin da hannu.
-Idan OmniRoute yana gudana a Docker kuma abokin ciniki yana gudana a kan mai masauki, mayar da
-saitunan mai masaukin. Fayiloli da ke cikin kundin gida na akwati wanda ba a ɗora ba ba su da
-tasiri a kan abokin cinikin mai masauki.
+```bash
+omniroute config disconnect claude
+omniroute config disconnect codex
+```
 
-### 2. Mayar da sauran canje-canje da hannu
+Umurnin baya buƙatar ƙofa. Yana gyara fayil ɗin sanyi na abokin ciniki kuma yana kiyaye kowane saitin kamar yadda yake:
 
-Don Claude Code, duba `~/.claude/settings.json`, `settings.json` da ke cikin `CLAUDE_CONFIG_DIR`
-idan an saita shi, da `.claude/settings.json` na aikin. Reset yana cire maɓallan da ke biye daga
-`env`. Cire ƙimomin da ka ƙara don OmniRoute ko ka mayar da ƙimominka na baya.
+- Lambar Claude : maɓallan `env` da aka jera a mataki na 3 suna komawa ga ƙimar da suke da ita a cikin sabuwar maajiyar da aka ɗauka kafin a yi amfani da OmniRoute. Ana cire maɓallan da madadin bashi da su.
+- Codex: `model_provider`, `model` da `model_context_window` suna komawa daidai hanya, kuma ana cire `[model_providers.omniroute]`. Idan OmniRoute ya rubuta `OPENAI_API_KEY` cikin `~/.codex/auth.json`, ana cire maɓalli. alamar shiga ChatGPT zauna.
+
+Kafin rubutawa, umarnin yana adana fayil ɗin zuwa `<DATA_DIR>/backups/<tool>/`. Bayan haka abokin ciniki yana aika buƙatun sa kai tsaye zuwa ga mai ba da shi, akan asusun ku, a waje da kasafin OmniRoute, mahimman manufofin da buƙatun buƙatun. Don canzawa baya, gudanar da `omniroute config reconnect claude` ko `omniroute config reconnect codex`. Yana kwafin saitunan OmniRoute daga sabon madadin da aka ɗauka yayin da aka haɗa abokin ciniki. Gudun kowane umarni yana sake canza komai.
+
+Dashboard ɗin yana adana madadin guda biyar kowane fayil. Bayan da yawa Apply da Reset rounds, madadin daga gaban OmniRoute na iya ɓacewa, sannan `disconnect` yana cire saitunan OmniRoute maimakon maido da tsoffin dabi'u. Idan `auth.json` ya riƙe naku `OPENAI_API_KEY` kafin ku haɗa Codex, ƙara shi da hannu.
+
+### 2. Yi amfani da dashboard yayin da OmniRoute ke gudana
+
+Bude**CLI Code** (`/dashboard/cli-code`) a cikin dashboard kuma nemo**Claude Code** kati.** Aiwatar** ya rubuta zuwa fayil ɗin saitunan Code na OmniRoute mai masaukin Claude, `~/.claude/settings.json` ta tsohuwa. Idan kuna da wariyar ajiya daga kafin amfani da saitunan OmniRoute, buɗe** Ajiyayyen** da mayar da shi. In ba haka ba, zaɓi** Sake saiti** don cire saitunan ƙofa daga `env`. Aiwatar da sake saita fayil ɗin da ke akwai da farko. Ana adana bayanan ajiya a ƙarƙashin `<DATA_DIR>/backups`.
+
+Idan babu `CLI_ALLOW_CONFIG_WRITES=false` ko dashboard, yi amfani da CLI daga mataki na 1 ko mayar da fayil ɗin da hannu. Idan OmniRoute yana gudana a cikin Docker kuma abokin ciniki yana gudana akan mai watsa shiri, mayar da tsarin mai watsa shiri. Fayiloli a cikin gidan kwandon da ba a saka ba ba su da wani tasiri a kan abokin ciniki mai masaukin baki.
+
+### 3. Mai da sauran canje-canje da hannu
+
+Don lambar Claude, duba `~/.claude/settings.json`, `settings.json` a cikin `CLAUDE_CONFIG_DIR` idan an saita, da `.claude/settings.json` aikin. Sake saitin yana cire maɓallan masu zuwa daga `env`. Cire ƙimar da kuka ƙara don OmniRoute ko dawo da ƙimar ku ta baya.
 
 - `"ANTHROPIC_BASE_URL"`, `"ANTHROPIC_AUTH_TOKEN"`, da `"ANTHROPIC_API_KEY"`
-- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"`, da
-  `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
+- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"`, da `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
 - `"API_TIMEOUT_MS"`
 
-Reset yana barin `ANTHROPIC_MODEL` a cikin `env` da saitunan `model` da `apiKeyHelper` na matakin
-sama a wurinsu. Cire su ko ka mayar da su da hannu idan suna zaɓar samfurin OmniRoute ko bayanan
-shaidar shiga. Dakatar da amfani da kowane bayanin OmniRoute da `omniroute setup-claude` ya ƙirƙira
-a ƙarƙashin `~/.claude/profiles/<name>/`, ko ka mayar da `settings.json` ɗinsa. Umarnin saitawa
-yana rubuta bayanin ba tare da canza fayil ɗin saitunan tsoho ko adana alamar shiga ba.
-Cire ko ka mayar da fitarwar da ta dace a cikin fayilolin farawar harsashenka, sannan ka share tsoffin
-ƙimomi daga harsashin da ke gudana yanzu. `omniroute launch` da `omniroute run claude` suna saita
-URL ɗin gateway da alamar shiga ne kawai ga aikin ɗan da suka ƙaddamar.
+Sake saita barin `ANTHROPIC_MODEL` a cikin `env` da babban matakin `model` da saitunan `apiKeyHelper` a wurin. Cire ko mayar da waɗancan da hannu idan sun zaɓi samfurin OmniRoute ko takaddun shaida. Dakatar da duk wani bayanin OmniRoute da `omniroute setup-claude` ya ƙirƙira a ƙarƙashin `~/.claude/profiles/<name>/`, ko kuma mayar da `settings.json`. Umurnin saitin yana rubuta bayanin martaba ba tare da canza fayil ɗin saitunan tsoho ba ko adana alama. Cire ko dawo da fitarwa masu dacewa a cikin fayilolin farawa harsashi kuma share tsoffin ƙima daga harsashi na yanzu. `omniroute launch` da `omniroute run claude` sun saita gateway URL da alama don aiwatar da yaro kawai.
 
-Don Codex, mayar da mai bayarwa da samfurin da suka gabata a `~/.codex/config.toml` idan yana
-ɗauke da `model_provider = "omniroute"`. Cire `[model_providers.omniroute]` idan an ƙara shi
-don wannan gateway. Mayar ko cire `openai_base_url` idan yana nuna zuwa OmniRoute.
-Don abokan ciniki masu dacewa da OpenAI, mayar ko share `OPENAI_BASE_URL` a duk inda ka saita shi
-don OmniRoute.
+Don Codex, mayar da mai bada da na baya a cikin `~/.codex/config.toml` idan ya ƙunshi `model_provider = "omniroute"`. Cire `[model_providers.omniroute]` idan an ƙara shi don wannan ƙofar. Maida ko cire `openai_base_url` idan ya nuna OmniRoute. Don abokan ciniki masu jituwa na OpenAI, mayar ko share `OPENAI_BASE_URL` inda kuka saita shi don OmniRoute.
 
-### 3. Tabbatar da cewa abokin ciniki yana aiki yayin da OmniRoute ya tsaya
+### 4. Tabbatar da abokin ciniki yana aiki tare da tsayawar OmniRoute
 
-Duba saitunan Claude Code na tsoho da yanayin harsashin da ake amfani da shi yanzu.
+Duba tsoffin saitunan lambar Claude da yanayin harsashi na yanzu.
 
 ```bash
 grep -n ANTHROPIC ~/.claude/settings.json
 env | grep ANTHROPIC
 ```
 
-Babu ɗaya daga cikin binciken da ya kamata ya nuna `ANTHROPIC_BASE_URL` yana nuna zuwa OmniRoute.
-Idan kana amfani da bayanin zaɓi ko saitunan aiki, duba waɗannan fayilolin ma. Yayin da OmniRoute
-ya tsaya kuma aka mayar da ingantaccen hanyar tantancewar da ka saba amfani da ita, gudanar da
-Claude Code kai tsaye.
+Babu wani rajistan da zai nuna `ANTHROPIC_BASE_URL` yana nuni zuwa OmniRoute. Idan kuna amfani da bayanin martaba ko saitunan aiki, duba waɗannan fayilolin kuma. Tare da tsayawar OmniRoute kuma an dawo da amincin ku na yau da kullun, gudanar da lambar Claude kai tsaye.
 
 ```bash
 claude -p "say hello"
 ```
 
-Claude Code ya kamata ya ba da amsa ta amfani da saitunan da aka mayar. Idan har yanzu yana nuna
-zuwa gateway ɗin da ya tsaya, buƙatar za ta gaza tare da kuskuren haɗi.
+Lambar Claude yakamata ta amsa ta amfani da tsarin da aka dawo dashi. Idan har yanzu yana nuna ƙofar da aka dakatar, buƙatar ta gaza tare da kuskuren haɗi.
 
 ---
 
-## Cirewa Cikin Sauri (v3.6.2+)
+## Saurin cirewa (v3.6.2 +)
 
-> [Mayar da saitin abokin ciniki](#revert-client-configuration) da farko, yayin da OmniRoute ke ci gaba da aiki.
+> [Mayar da saitin abokin ciniki](#revert-client-configuration) da farko, yayin da OmniRoute ke ci gaba da gudana.
 
-OmniRoute yana samar da rubutun aiki guda biyu da aka gina a ciki don cire shi cikin tsafta:
+Shigar npm na duniya yana da umarnin `omniroute uninstall` (v3.8.56 +). Yana goge tsarin `omniroute` PM2, idan akwai ɗaya, kuma yana cire kunshin npm na duniya. Daga wurin duba tushen, mai cirewa iri ɗaya yana gudana kamar `npm run uninstall` da `npm run uninstall:full`. `npm run uninstall` ya tsallake kunshin duniya, don haka cire daya tare da `npm uninstall -g omniroute`.
 
-### Ajiye Bayananka
+### Ajiye Bayananku
 
 ```bash
+omniroute uninstall
+# from a source checkout:
 npm run uninstall
 ```
 
-Wannan yana cire manhajar OmniRoute amma **yana adana** rumbun bayananka, saituna, mabuɗan API, da saitunan masu samarwa a cikin `~/.omniroute/`. Yi amfani da wannan idan kana shirin sake girkawa daga baya kuma kana son adana saitinka.
+Wannan yana cire aikace-aikacen OmniRoute amma** kiyayewa** bayananku, daidaitawa, maɓallan API, da saitunan mai badawa a cikin kundin bayanan, da buga inda wannan directory yake. Yi amfani da wannan idan kuna shirin sake shigarwa daga baya kuma kuna son ci gaba da saitin ku.
 
-### Cirewa Gaba Ɗaya
+### Cikakken Cire
 
 ```bash
+omniroute uninstall --full
+# from a source checkout:
 npm run uninstall:full
 ```
 
-Wannan yana cire manhajar **kuma yana share dukkan bayanai har abada**:
+`omniroute uninstall --full` ta tambaya kafin ta goge kundin bayanan. Ƙara `--yes` don tsallake tambayar; ba tare da tasha ba, kamar yadda yake a cikin rubutun, umarnin yana tsayawa sai dai idan an ba da `--yes`. Mai cirewa ya ƙi goge tushen tsarin fayil, tsarin gida ko kundin adireshi wanda ya ƙunshi shi ( `DATA_DIR` aka saita zuwa `/` ko `$HOME`, alal misali) kuma yana tsayawa kafin ya canza komai.
 
-- Rumbun bayanai (`storage.sqlite`)
-- Saitunan masu samarwa da mabuɗan API
-- Fayilolin ajiyar baya
-- Fayilolin rajista
-- Dukkan fayilolin da ke cikin kundin `~/.omniroute/`
+Wannan yana cire aikace-aikacen** kuma yana gogewa har abada** duk bayanai:
 
-> ⚠️ **Gargaɗi:** `npm run uninstall:full` ba za a iya dawo da shi ba. Za a share dukkan haɗin kai na masu samarwarka, haɗe-haɗe, mabuɗan API, da tarihin amfani har abada.
+- Database (`storage.sqlite`)
+- Saitunan mai bayarwa da maɓallan API
+- Madodin bayanan bayanai (ana fara kwafi madaidaitan abokin ciniki, kamar yadda aka bayyana a cikin [Mayar da tsarin abokin ciniki](#revert-client-configuration) )
+- Shiga fayiloli
+- Duk sauran fayiloli a cikin kundin bayanai. Mai cirewa yana samun shi kamar yadda app ɗin ke yi (duba [Bayanan Bayanai](#data-directories) ).
+
+> ⚠️** Gargadi:** `omniroute uninstall --full` da `npm run uninstall:full` ba za su iya jurewa ba. Duk hanyoyin haɗin yanar gizon ku, combos, maɓallan API, da tarihin amfani za a share su har abada.
 
 ---
 
-## Cirewa da Hannu
+## Uninstall da hannu
 
-> Fara da [mayar da saitin abokin ciniki](#revert-client-configuration), yayin da OmniRoute ke ci gaba da aiki.
+> [Mayar da saitin abokin ciniki](#revert-client-configuration) da farko, yayin da OmniRoute ke ci gaba da gudana.
 
-### Sanyawa ta Duniya ta NPM
+### NPM Global Install
+
+`omniroute uninstall --full` yana aiwatar da matakai biyu a ƙasa kuma yana adana madaidaitan abokin ciniki (duba [Cikakkun Cire](#full-removal) ). Da hannu:
 
 ```bash
-# Cire kunshin na duniya
+# Remove the global package
 npm uninstall -g omniroute
 
-# (Na zaɓi) Cire kundin bayanai
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
-### Sanyawa ta Duniya ta pnpm
+### pnpm Global Shigar
 
 ```bash
 pnpm uninstall -g omniroute
@@ -134,39 +131,39 @@ rm -rf ~/.omniroute
 ### Docker
 
 ```bash
-# Dakatar da cire kwantenan
+# Stop and remove the container
 docker stop omniroute
 docker rm omniroute
 
-# Cire volume ɗin (yana goge duk bayanai)
+# Remove the volume (deletes all data)
 docker volume rm omniroute-data
 
-# (Na zaɓi) Cire hoton
+# (Optional) Remove the image
 docker rmi cheaperinference/omniroute:latest
-# Tsoffin shigarwa sun yi amfani da sunan gado:
+# Older installs pulled the legacy name:
 docker rmi diegosouzapw/omniroute:latest
 ```
 
-### Docker Compose
+### Docker Rubuta
 
 ```bash
-# Dakatar da cire kwantenan
+# Stop and remove containers
 docker compose down
 
-# Haka kuma cire volumes (yana goge duk bayanai)
+# Also remove volumes (deletes all data)
 docker compose down -v
 ```
 
-### Manhajar Tebur ta Electron
+### Electron Desktop App
 
 **Windows:**
 
-- Buɗe `Settings → Apps → OmniRoute → Uninstall`
-- Ko gudanar da mai cirewa na NSIS daga kundin shigarwa
+- Bude `Settings → Apps → OmniRoute → Uninstall`
+- Ko gudanar da uninstaller NSIS daga directory ɗin shigarwa
 
 **macOS:**
 
-- Ja `OmniRoute.app` daga `/Applications` zuwa Trash
+- Jawo `OmniRoute.app` daga `/Applications` zuwa Shara
 - Cire bayanai: `rm -rf ~/Library/Application Support/omniroute`
 
 **Linux:**
@@ -174,40 +171,40 @@ docker compose down -v
 - Cire fayil ɗin AppImage
 - Cire bayanai: `rm -rf ~/.omniroute`
 
-### Sanyawa daga Tushen (git clone)
+### Sanya Source (git clone)
 
 ```bash
-# Cire kundin da aka yi clone ɗinsa
+# Remove the cloned directory
 rm -rf /path/to/omniroute
 
-# (Na zaɓi) Cire kundin bayanai
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
 ---
 
-## Kundin Adireshin Bayanai
+## Bayanan Bayanai
 
-A tsoho, OmniRoute yana adana bayanai a wurare masu zuwa:
+OmniRoute tana adana bayanai a wurare masu zuwa ta tsohuwa:
 
-| Dandali     | Tsohuwar Hanya                    | Sauya                            |
-| ----------- | --------------------------------- | -------------------------------- |
-| Linux       | `~/.omniroute/`                   | canjin muhalli `DATA_DIR`        |
-| macOS       | `~/.omniroute/`                   | canjin muhalli `DATA_DIR`        |
-| Windows     | `%APPDATA%/omniroute/`            | canjin muhalli `DATA_DIR`        |
-| Docker      | `/app/data/` (volume da aka haɗa) | canjin muhalli `DATA_DIR`        |
-| Mai bin XDG | `$XDG_CONFIG_HOME/omniroute/`     | canjin muhalli `XDG_CONFIG_HOME` |
+| Dandalin      | Tsohuwar Hanya                | Sauke                     |
+| ------------- | ----------------------------- | ------------------------- |
+| Linux         | `~/.omniroute/`               | `DATA_DIR` env var        |
+| macOS         | `~/.omniroute/`               | `DATA_DIR` env var        |
+| Windows       | `%APPDATA%/omniroute/`        | `DATA_DIR` env var        |
+| Docker        | `/app/data/` (saukar girma)   | `DATA_DIR` env var        |
+| XDG-mai yarda | `$XDG_CONFIG_HOME/omniroute/` | `XDG_CONFIG_HOME` env var |
 
-### Fayiloli a cikin kundin adireshin bayanai
+### Fayiloli a cikin kundin bayanai
 
-| Fayil/Kundin Adireshi | Bayani                                                            |
-| --------------------- | ----------------------------------------------------------------- |
-| `storage.sqlite`      | Babban ma'ajiyar bayanai (masu samarwa, combos, saituna, mabuɗai) |
-| `storage.sqlite-wal`  | Rajistar rubutu-gaba ta SQLite (ta wucin-gadi)                    |
-| `storage.sqlite-shm`  | Ƙwaƙwalwar gama-gari ta SQLite (ta wucin-gadi)                    |
-| `call_logs/`          | Ma'ajiyar payload na buƙatu                                       |
-| `backups/`            | Ajiyar ma'ajiyar bayanai ta atomatik                              |
-| `log.txt`             | Tsohuwar rajistar buƙatu (na zaɓi)                                |
+| File/Directory       | Bayani                                                           |
+| -------------------- | ---------------------------------------------------------------- |
+| `storage.sqlite`     | Babban bayanan bayanai (masu samarwa, combos, saituna, maɓallai) |
+| `storage.sqlite-wal` | SQLite -gaba log (na wucin gadi)                                 |
+| `storage.sqlite-shm` | SQLite shared memory (na wucin gadi)                             |
+| `call_logs/`         | Nemi wuraren adana kayan aiki                                    |
+| `backups/`           | Madodin bayanan bayanai da madaidaitan kwamfutoci                |
+| `log.txt`            | Login buƙatar gado (na zaɓi)                                     |
 
 ---
 

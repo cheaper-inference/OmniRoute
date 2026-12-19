@@ -23,41 +23,41 @@ Need kaks profiili on **horisontaalse skaleerimise valikud juurutustele, mis jõ
 
 ## Kaks profiili
 
-### `memory` — Qdranti vektormälu külgkonteiner
+### `memory` — Qdrant Vector mäluga külgkorv
 
 **Millal sisse lülitada:**
 
-- > 1M manustust juurutuse kohta (sqlite-vec hakkab suures mastaabis aeglustuma).
-- Mitme replikaga juurutus, mis vajab replikate `omniroute-1/2/3` vahel jagatud vektorolekut.
-- Teil on juba väline Qdranti klaster (Qdrant Cloud, kohapealne).
+- > 1M manustamist juurutuse kohta (sqlite-vec hakkab mastaabis aeglustuma).
+- Mitme koopia juurutus, mis vajab `omniroute-1/2/3` jagatud vektorolekut.
+- Teil on juba väline Qdrant klaster (Qdrant Cloud, kohapealne).
 
 **Mida see lisab:**
 
-| Teenus   | Tõmmis                  | Pordid      | Märkused                                       |
-| -------- | ----------------------- | ----------- | ---------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | HNSW-indeks; püsiköide `omniroute_qdrant_data` |
+| Teenindus | Pilt                    | Sadamad     | Märkmed                                         |
+| --------- | ----------------------- | ----------- | ----------------------------------------------- |
+| `qdrant`  | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW indeks; püsiv maht `omniroute_qdrant_data` |
 
-**Aktiveerimine:** määrake seadete kasutajaliideses `qdrantEnabled = true` **või** määrake keskkonnamuutuja `QDRANT_HOST=qdrant`. Prioriteedireegleid (seadete tabel → keskkonnamuutuja → vaikeväärtus) vt failist [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts).
+**Aktiveerimine:** keerake `qdrantEnabled = true` menüüs Seaded UI** või** määra `QDRANT_HOST=qdrant` env. Vt [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) prioriteetsuse reeglite kohta (vaikeseadete tabel → env var → ).
 
-**Keskkonnamuutujad:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (vt `.env.example` ridu 1672–1683).
+**Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (vt `.env.example` ridu 1672-1683).
 
-### `bifrost` — Bifrosti 1. taseme ruuteri külgkonteiner
+### `bifrost` — Bifrost Tier-1 ruuteri külgkorv
 
 **Millal sisse lülitada:**
 
-- Käitate ≥3 `omniroute` replikat ja soovite teenusepakkujate roteerimise tsentraliseerida ühte Go protsessi.
-- Soovite kõigi replikate üleselt ühtset auditi- ja logimisliidest ülesvoolu teenusepakkujatele saadetavate päringute jaoks.
-- Soovite 1. taseme marsruutimiskihi horisontaalset skaleerimist OmniRoute'i replikatest sõltumatult.
+- Käitate ≥ 3 `omniroute` koopiaid ja soovite, et pakkujate vaheldumine oleks tsentraliseeritud ühte Go protsessi.
+- Soovite ülesvoolu pakkuja päringute jaoks kõigis koopiates ühte audit/logging pinda.
+- Soovite Tier-1 marsruutimiskihi horisontaalset skaleerimist OmniRoute koopiatest sõltumatult.
 
 **Mida see lisab:**
 
-| Teenus    | Tõmmis                            | Pordid | Märkused                                                             |
-| --------- | --------------------------------- | ------ | -------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Go-põhine 1. taseme ruuter; püsiv logiköide `omniroute_bifrost_logs` |
+| Teenindus | Pilt                              | Sadamad | Märkmed                                                                |
+| --------- | --------------------------------- | ------- | ---------------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`  | Go-põhine Tier-1 ruuter; püsivate logide maht `omniroute_bifrost_logs` |
 
-**Aktiveerimine:** määrake failis `.env.example` väärtus `BIFROST_BASE_URL=http://bifrost:8080`. Olemasolev külgkonteineri puhverserveri marsruut failis [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (lisatud PR-is #4381) võtab selle automaatselt kasutusele.
+**Aktiveerimine:** määrake `BIFROST_BASE_URL=http://bifrost:8080` sisse `.env.example`. Olemasolev külgkorvi puhverserveri marsruut asukohas [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (lisatud PR #4381) valib selle automaatselt.
 
-**Keskkonnamuutujad:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (vt `.env.example` ridu 1685–1695).
+**Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (vt `.env.example` read 1685-1695).
 
 ## Mida see PR sõnaselgelt EI tee
 

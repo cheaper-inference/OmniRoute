@@ -4,93 +4,72 @@
 
 ---
 
-Releji (Vercel, Deno, Cloudflare) pārtrauc augšupstraumes savienojumu
-bezserveru aizmugursistēmā, lai OmniRoute varētu nodrošināt izejošo savienojumu
-no stabila reģiona, vienlaikus glabājot pakalpojuma sniedzēja API atslēgu servera
-pusē. Šajā dokumentā aprakstīti divi kļūmju režīmi, ar kuriem operatori saskaras
-produkcijas vidē, un OmniRoute nodrošinātie atkopšanas ceļi katram no tiem.
+Releji (Vercel, Deno, Cloudflare) pārtrauc augšējo savienojumu bezservera aizmugursistēmā, lai OmniRoute varētu iziet no stabila reģiona, vienlaikus saglabājot nodrošinātāja API atslēgu servera pusē. Šis dokuments aptver vietējo akreditācijas datu verifikāciju, tiešu Cloudflare izaicinājumu diagnostiku un atkopšanas ceļus.
 
-## Kā tiek glabāta releja autentifikācija
+## Vispirms pārbaudiet atlasīto rindu
 
-Kad izvietojat releju, izmantojot **Iestatījumi → Starpniekserveru pūls → Izvietot releju**,
-izvietošanas process saglabā releja autentifikācijas pilnvaru starpniekservera
-`notes` JSON laukā:
+In** Iestatījumi → Proxy Pool** , atrodiet uzdevumā izmantoto beigu punktu un noklikšķiniet uz** Pārbaude** (`POST /api/settings/proxy/test` ar `proxyId`). Ja ir nodrošināts `proxyId`, zonde kopā no datu bāzes atrisina saglabātos resursdatora, tipa un servera puses akreditācijas datus, nevis ļauj zvanītāja nodrošinātajiem laukiem ignorēt galamērķi.
 
-- Ja ir iestatīts `STORAGE_ENCRYPTION_KEY`, pilnvara tiek ierakstīta kā
-  `relayAuthEnc` (miera stāvoklī šifrēta ar AES).
-- Pretējā gadījumā tā tiek ierakstīta kā nešifrēts teksts `relayAuth`.
+| Meklēšana                                  | Nozīme / `authStatus`                                                                                                                     |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Trūkst autentifikācijas vai tas ir maskēts | Tukša vai rediģēta (`***`) vērtība — `authStatus: "missing"` pirms sazināšanās ar releju.                                                 |
+| Nevar lokāli atšifrēt                      | Saglabāto `relayAuthEnc` nevar atšifrēt ar `STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"` pirms sazināšanās ar releju.          |
+| Relejs noraidīja savu akreditācijas datus  | Cloudflare Darbinieks noraidīja tiešo, bezmērķa izaicinājumu (`x-omniroute-relay-check`) ar `401` — `authStatus: "rejected"`.             |
+| Relejs pieņēma akreditācijas datus         | Cloudflare Darbinieks izturēja tiešo izaicinājumu (`204`) — `authStatus: "accepted"` (401/403 nāca no mitināšanas politikas vai augšpus). |
+| 401 vai 403 izcelsme nav zināma            | Apstrīdēšanas pierādījums nav atgriezts (piemēram, vecāks darbinieks, Deno, Vercel) — `authStatus: "unknown"`.                            |
 
-Pieprasījuma laikā `extractRelayAuth(notes)` atgriež pieejamo formu,
-tāpēc relejs turpina darboties arī pēc restartēšanas.
+Atjauninātie Cloudflare darbinieki saista releja noslēpumu, izmantojot Worker `secret_text` saistīšanas `OMNIROUTE_RELAY_AUTH` tā vietā, lai iegultu pilnvaru augšupielādētā skripta pamattekstā, un atbild uz tiešu bezmērķa `GET` zondi, kas nes `x-omniroute-relay-check`.
 
-## Kļūmes režīms Nr. 1 — pēc atslēgas rotācijas neatšifrējama pilnvara
+## Kā tiek saglabāta releja autentifikācija
 
-**Pazīme:** releji, kas iepriekš darbojās, tagad atgriež augšupstraumes `401` vai
-autentifikācijas kļūdas pēc `STORAGE_ENCRYPTION_KEY` rotācijas vidē vai noslēpumu
-pārvaldniekā. Saglabāto `relayAuthEnc` bloku vairs nevar atšifrēt, tāpēc
-`extractRelayAuth` atgriež tukšu virkni un relejs nenosūta autentifikācijas
-datus.
+Kad izvietojat releju no** Iestatījumi → Proxy Pool → Deploy Relay** , izvietošanas plūsma saglabā releja autentifikācijas pilnvaru starpniekservera `notes` JSON laukā:
 
-**Atkopšana — labošana uz vietas (bez atkārtotas izvietošanas):**
+- Ja ir iestatīts `STORAGE_ENCRYPTION_KEY`, marķieris tiek rakstīts kā `relayAuthEnc` (AES šifrēts miera stāvoklī).
+- Pretējā gadījumā tas tiek rakstīts kā vienkāršs teksts `relayAuth`.
 
-1. Atveriet **Iestatījumi → Starpniekserveru pūls**.
-2. Releju rindās, kurām trūkst autentifikācijas datu, tiek rādīta dzeltena
-   emblēma `auth missing` un poga **Labot**.
-3. Noklikšķiniet uz **Labot**. OmniRoute izsauc
-   `POST /api/settings/proxies/[id]/repair-relay`, kas:
-   - atšifrē `relayAuthEnc` ar **pašreizējo** atslēgu;
-   - ieraksta nešifrēto `relayAuth` atpakaļ laukā `notes`;
-   - atgriež `{ repaired: true, mode: "recovered" }`.
+Pēc pieprasījuma `extractRelayAuth(notes)` atgriež jebkuru formu, tāpēc relejs turpina darboties arī pēc restartēšanas.
 
-Relejs atsāk apkalpošanu bez nepieciešamības atkārtoti ievadīt izvietošanas
-akreditācijas datus.
+## Kļūmes režīms 1 — neatšifrējams marķieris pēc atslēgas pagriešanas
 
-Tas darbojas tikai tad, ja pašreizējais `STORAGE_ENCRYPTION_KEY` joprojām spēj
-atšifrēt bloku. Ja atslēga tika rotēta **bez** migrācijas, bloku nevar atkopt.
+**Simptoms:** releji, kas iepriekš darbojās, tagad atgriež augšpus `401`/auth kļūdas pēc vides vai slepenā pārvaldnieka rotācijas `STORAGE_ENCRYPTION_KEY`. Saglabāto `relayAuthEnc` blobu vairs nevar atšifrēt, tāpēc `extractRelayAuth` atgriež tukšo virkni un relejs nesūta autentifikāciju.
 
-## Kļūmes režīms Nr. 2 — neatkopjama pilnvara (vecā atslēga vairs nav pieejama)
+**Atkopšanas — remonts vietā (bez pārizvietošanas):**
 
-**Pazīme:** noklikšķinājāt uz **Labot** un saņēmāt
-`{ repaired: false, mode: "redeploy", status: 409 }`.
+1. Atvērt** Iestatījumi → Proxy Pool** .
+2. Stafetes rindās, kurām trūkst autentifikācijas, ir redzama dzeltena `auth missing` emblēma un a** Remonts** pogu.
+3. Noklikšķiniet** Remonts** . OmniRoute izsauc `POST /api/settings/proxies/[id]/repair-relay`, lai pārbaudītu vietējo lasāmību:
+   - ja pastāv lasāms vienkāršais teksts vai šifrēti akreditācijas dati, tas atgriež `200 { repaired: false, mode: "noop" }` nematējot saglabātās piezīmes;
+   - ja trūkst akreditācijas datu vai tos nevar atšifrēt (`STORAGE_ENCRYPTION_KEY` neatbilstība vai zudums), tas atgriež `409` ar `error.details.mode: "redeploy"` un `error.details.authState`, lai atkopšanu varētu skaidri atkārtoti izvietot.
 
-**Atkopšana — atkārtota izvietošana:**
+Tas darbojas tikai tad, ja pašreizējā `STORAGE_ENCRYPTION_KEY` joprojām var atšifrēt blobu. Ja pagriezāt atslēgu** bez** migrācija, lāse nav atkopjama.
 
-Saglabāto pilnvaru nevar atkopt ar pašreizējo atslēgu. Atkārtoti izvietojiet
-releju, izmantojot to pašu modālo logu, ko izmantojāt sākotnēji (**Izvietot releju**
-izvēlne → Vercel / Deno / Cloudflare). Izvietošanas process ieraksta jaunu
-pilnvaru (šifrētu ar pašreizējo atslēgu), un rindas emblēma `auth missing`
-pazūd.
+## 2. kļūmes režīms — neatkopjams marķieris (atslēga pagriezta prom)
 
-Lietotāja saskarnē poga **Labot** pati atver atkārtotas izvietošanas modālo logu,
-ja pilnvara nav atkopjama, tāpēc tas nav jāmeklē manuāli.
+**Simptoms:** jūs noklikšķinājāt** Remonts** un dabūju `{ repaired: false, mode: "redeploy", status: 409 }`.
 
-## Kļūmes režīms Nr. 3 — relejs ir sasniedzams, bet nedarbojas korekti
+**Atkopšanas — pārizvietošana:**
 
-**Pazīme:** starpniekservera tests (poga `speed`) rāda, ka relejs darbojas, taču
-pieprasījumi joprojām periodiski neizdodas.
+Saglabāto marķieri nevar atgūt ar pašreizējo atslēgu. Atkārtoti izvietojiet releju no tā paša modāla, kuru izmantojāt sākotnēji (** Izvietot releju** izvēlne → Vercel / Deno / Cloudflare). Izvietošanas plūsma ieraksta jaunu pilnvaru (šifrētu ar pašreizējo atslēgu), un rindas `auth missing` emblēma tiek notīrīta.
 
-Pārbaudiet releja informācijas galvenes, ko atgriež OmniRoute automātiskās
-pārbaudes zonde (skatiet **Iestatījumi → Starpniekserveru pūls** un skaitītājus
-`relayTested` / `relayAlive`):
+UI,** Remonts** pati poga aktivizē pārizvietošanas modālu, kad marķieris nav atkopjams, tāpēc jums tas nekad nav jāmeklē manuāli.
 
-- `x-relay-url` — kura releja aizmugursistēma atbildēja.
-- `x-relay-mode` — `ts` | `bifrost` | `auto` attiecīgajam pieprasījumam.
-- `x-relay-attempts` — cik releja pāreju tika izmēģināts pirms veiksmīgas
-  atbildes.
-- `x-relay-fallback` — `true`, ja pieprasījums no vēlamās aizmugursistēmas tika
-  novirzīts uz rezerves TypeScript releju.
+## Kļūmes režīms 3 — relejs sasniedzams, bet neveselīgs
 
-Augsts `x-relay-fallback` īpatsvars kopā ar zemu `relayAlive` vērtību nozīmē, ka
-blakusprocesa aizmugursistēma nedarbojas korekti un tā ir vai nu jāsalabo, vai
-arī releja aizmugursistēmas stratēģija jāpārslēdz uz `ts` (skatiet
-`RELAY_BACKEND_STRATEGY.md`).
+**Simptoms:** starpniekservera pārbaude (poga `speed` ) parāda releju, bet pieprasījumi joprojām periodiski neizdodas.
+
+Pārbaudiet OmniRoute automātiskās pārbaudes zondes atgrieztās releja izpratnes galvenes (sk** Iestatījumi → starpniekservera baseins** un `relayTested` / `relayAlive` skaitītāji):
+
+- `x-relay-url` — kura releja aizmugure atbildēja.
+- `x-relay-mode` — `ts` | `bifrost` | `auto` šim pieprasījumam.
+- `x-relay-attempts` — cik stafetes lēcieni tika izmēģināti pirms panākumiem.
+- `x-relay-fallback` — `true` kad pieprasījums atgriezās no vēlamās aizmugursistēmas uz TypeScript releju.
+
+Augsts `x-relay-fallback` līmenis ar zemu `relayAlive` nozīmē, ka blakusvāģa aizmugursistēma ir neveselīga, un jums tas ir vai nu jālabo, vai jāpārslēdz releja aizmugursistēmas stratēģija uz `ts` (skatiet `RELAY_BACKEND_STRATEGY.md`).
 
 ## API atsauce
 
-| Metode | Ceļš                                      | Saturs                  | Veiksmīgs rezultāts                                                                                                                              | Kļūme                                                                              |
-| ------ | ----------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: true, mode: "recovered" }`, ja iegūts atkārtoti; `200 { repaired: false, mode: "noop" }`, ja nešifrētais teksts jau ir pieejams | `409 { mode: "redeploy" }` nav atkopjams; `400` nav releja tips; `404` nav atrasts |
+| Metode | Ceļš                                      | Ķermenis                | Panākumi                                                                                                 | Neveiksme                                                                                                |
+| ------ | ----------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }` ja vienkāršs teksts vai šifrēta autentifikācija ir lasāma lokāli | `409 { mode: "redeploy", details: { authState } }` neatgūstams; `400` nav releja tips; `404` nav atrasts |
 
-Saraksta maršruts `GET /api/settings/proxies` katram vienumam pievieno
-noslēpumus nesaturošu `relayInfo: { isRelay, authMissing, repairMode }`, lai
-informācijas panelis varētu parādīt labošanas iespēju, nekad neatklājot pilnvaru.
+Saraksta maršruts `GET /api/settings/proxies` katram vienumam pievieno `relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }` bez noslēpumiem, lai informācijas panelis varētu parādīt remontdarbus un rediģēt lietotāja piezīmes, nekad neatklājot marķieri.

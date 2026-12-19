@@ -10,118 +10,114 @@ Panduan ini menerangkan cara membuang OmniRoute daripada sistem anda dengan bers
 
 ## Kembalikan konfigurasi klien
 
-Nyahpasang menghentikan proses OmniRoute yang diurus oleh PM2, jika ada, dan mengekalkan
-konfigurasi klien. Klien yang masih menunjuk ke OmniRoute akan kehilangan sambungan setelah
-proses itu dihentikan. Pembuangan penuh turut memadam direktori data, `~/.omniroute` secara
-lalai, bersama sandaran konfigurasi kliennya.
+Penyahpasang menghentikan proses OmniRoute yang diuruskan oleh PM2, jika ada, dan meninggalkan konfigurasi klien di tempatnya. Pelanggan yang masih menunjuk ke OmniRoute kehilangan sambungan mereka sebaik sahaja ia berhenti. Penyingkiran penuh memadamkan direktori data yang digunakan OmniRoute (lihat [Direktori Data](#data-directories) ). Ia mula-mula menyalin sandaran konfigurasi klien daripada `<DATA_DIR>/backups/<tool>/` ke folder di sebelahnya, seperti `~/.omniroute-client-backups-<timestamp>`, dan mencetak laluan itu. Ia tidak memulihkan mereka. Salinan boleh memegang kunci dan token API dan hanya pengguna anda boleh membacanya; padamkannya apabila anda tidak memerlukannya lagi.
 
-### 1. Gunakan papan pemuka semasa OmniRoute sedang berjalan
+### 1. Gunakan CLI, walaupun dengan OmniRoute dihentikan
 
-Buka **CLI Code** (`/dashboard/cli-code`) dalam papan pemuka dan cari kad **Claude Code**.
-**Apply** menulis ke fail tetapan Claude Code hos OmniRoute, iaitu `~/.claude/settings.json`
-secara lalai. Jika anda mempunyai sandaran sebelum menggunakan tetapan OmniRoute, buka
-**Backups** dan pulihkannya. Jika tidak, pilih **Reset** untuk mengalih keluar tetapan get laluan
-daripada `env`. Apply dan Reset membuat sandaran fail sedia ada terlebih dahulu. Sandaran
-disimpan di bawah `<DATA_DIR>/backups`.
+Untuk Claude Code dan Codex, jalankan arahan pada mesin tempat klien menjalankan:
 
-Jika `CLI_ALLOW_CONFIG_WRITES=false` atau papan pemuka tidak tersedia, kembalikan fail tersebut
-secara manual. Jika OmniRoute berjalan dalam Docker dan klien berjalan pada hos, kembalikan
-konfigurasi hos. Fail dalam direktori rumah kontena yang tidak dipasang tidak memberi kesan
-kepada klien pada hos.
+```bash
+omniroute config disconnect claude
+omniroute config disconnect codex
+```
 
-### 2. Kembalikan perubahan yang selebihnya secara manual
+Perintah tidak memerlukan pintu masuk. Ia menyunting fail konfigurasi pelanggan dan mengekalkan setiap tetapan lain seperti sedia ada:
 
-Untuk Claude Code, semak `~/.claude/settings.json`, `settings.json` dalam
-`CLAUDE_CONFIG_DIR` jika ditetapkan, dan `.claude/settings.json` projek. Reset mengalih keluar
-kekunci berikut daripada `env`. Alih keluar nilai yang anda tambahkan untuk OmniRoute atau
-pulihkan nilai anda yang terdahulu.
+- Kod Claude : kekunci `env` yang disenaraikan dalam langkah 3 kembali kepada nilai yang mereka ada dalam sandaran terbaharu yang diambil sebelum OmniRoute digunakan. Kekunci yang tidak ada sandaran dialih keluar.
+- Codex: `model_provider`, `model` dan `model_context_window` kembali dengan cara yang sama, dan `[model_providers.omniroute]` dialih keluar. Jika OmniRoute menulis `OPENAI_API_KEY` ke dalam `~/.codex/auth.json`, kunci itu dikeluarkan. token log masuk ChatGPT kekal.
 
-- `"ANTHROPIC_BASE_URL"`, `"ANTHROPIC_AUTH_TOKEN"`, dan `"ANTHROPIC_API_KEY"`
-- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"`, dan
-  `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
+Sebelum menulis, arahan menyandarkan fail ke `<DATA_DIR>/backups/<tool>/`. Selepas itu, pelanggan menghantar permintaannya terus kepada pembekalnya, pada akaun anda sendiri, di luar belanjawan OmniRoute, dasar utama dan log permintaan. Untuk bertukar kembali, jalankan `omniroute config reconnect claude` atau `omniroute config reconnect codex`. Ia menyalin semula tetapan OmniRoute daripada sandaran terbaru yang diambil semasa klien disambungkan. Menjalankan mana-mana arahan sekali lagi tidak mengubah apa-apa.
+
+Papan pemuka menyimpan lima sandaran bagi setiap fail. Selepas banyak pusingan Guna dan Tetapkan Semula, sandaran sebelum OmniRoute mungkin hilang, dan `disconnect` kemudian mengalih keluar tetapan OmniRoute dan bukannya memulihkan nilai lama. Jika `auth.json` memegang `OPENAI_API_KEY` anda sendiri sebelum anda menyambung Codex, tambahkannya semula dengan tangan.
+
+### 2. Gunakan papan pemuka semasa OmniRoute sedang berjalan
+
+Buka** Kod CLI** (`/dashboard/cli-code`) dalam papan pemuka dan cari** Kod Claude** kad.** Mohon** menulis ke fail tetapan Kod Claude hos OmniRoute, `~/.claude/settings.json` secara lalai. Jika anda mempunyai sandaran sebelum menggunakan tetapan OmniRoute, buka** Sandaran** dan memulihkannya. Jika tidak, pilih** Tetapkan semula** untuk mengalih keluar tetapan get laluan daripada `env`. Guna dan Tetapkan semula sandaran fail sedia ada dahulu. Sandaran disimpan di bawah `<DATA_DIR>/backups`.
+
+Jika `CLI_ALLOW_CONFIG_WRITES=false` atau papan pemuka tidak tersedia, gunakan CLI dari langkah 1 atau kembalikan fail dengan tangan. Jika OmniRoute berjalan dalam Docker dan klien berjalan pada hos, kembalikan konfigurasi hos. Fail dalam rumah kontena yang tidak dilekapkan tidak mempunyai kesan ke atas pelanggan hos.
+
+### 3. Balikkan baki perubahan dengan tangan
+
+Untuk Kod Claude, semak `~/.claude/settings.json`, `settings.json` dalam `CLAUDE_CONFIG_DIR` jika ditetapkan dan `.claude/settings.json` projek . Reset mengalih keluar kekunci berikut daripada `env`. Alih keluar nilai yang anda tambahkan untuk OmniRoute atau pulihkan nilai anda yang terdahulu.
+
+- `"ANTHROPIC_BASE_URL"`, `"ANTHROPIC_AUTH_TOKEN"` dan `"ANTHROPIC_API_KEY"`
+- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"` dan `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
 - `"API_TIMEOUT_MS"`
 
-Reset mengekalkan `ANTHROPIC_MODEL` dalam `env` serta tetapan peringkat teratas `model` dan
-`apiKeyHelper`. Alih keluar atau pulihkan tetapan tersebut secara manual jika ia memilih model
-atau kelayakan OmniRoute. Berhenti menggunakan sebarang profil OmniRoute yang dibuat oleh
-`omniroute setup-claude` di bawah `~/.claude/profiles/<name>/`, atau kembalikan
-`settings.json` profil tersebut. Perintah persediaan menulis profil tanpa mengubah fail tetapan
-lalai atau menyimpan token. Alih keluar atau pulihkan eksport yang sepadan dalam fail permulaan
-shell anda dan kosongkan nilai lama daripada shell semasa. `omniroute launch` dan
-`omniroute run claude` menetapkan URL get laluan dan token hanya untuk proses anak.
+Tetapkan semula meninggalkan `ANTHROPIC_MODEL` dalam `env` dan tetapan `model` dan `apiKeyHelper` peringkat atas di tempatnya. Alih keluar atau pulihkannya dengan tangan jika mereka memilih model atau kelayakan OmniRoute. Berhenti menggunakan sebarang profil OmniRoute yang dibuat oleh `omniroute setup-claude` di bawah `~/.claude/profiles/<name>/`, atau kembalikan `settings.json`. Perintah persediaan menulis profil tanpa menukar fail tetapan lalai atau menyimpan token. Alih keluar atau pulihkan eksport yang sepadan dalam fail permulaan shell anda dan kosongkan nilai lama daripada shell semasa. `omniroute launch` dan `omniroute run claude` tetapkan URL gerbang dan token untuk proses anak sahaja.
 
-Untuk Codex, pulihkan pembekal dan model terdahulu dalam `~/.codex/config.toml` jika fail itu
-mengandungi `model_provider = "omniroute"`. Alih keluar `[model_providers.omniroute]` jika ia
-ditambahkan untuk get laluan ini. Pulihkan atau alih keluar `openai_base_url` jika ia menunjuk
-ke OmniRoute.
-Untuk klien yang serasi dengan OpenAI, pulihkan atau kosongkan `OPENAI_BASE_URL` di mana-mana
-sahaja anda menetapkannya untuk OmniRoute.
+Untuk Codex, pulihkan pembekal dan model sebelumnya dalam `~/.codex/config.toml` jika ia mengandungi `model_provider = "omniroute"`. Alih keluar `[model_providers.omniroute]` jika ia telah ditambahkan untuk get laluan ini. Pulihkan atau alih keluar `openai_base_url` jika ia menunjuk ke OmniRoute. Untuk pelanggan yang serasi dengan OpenAI, pulihkan atau kosongkan `OPENAI_BASE_URL` di mana-mana sahaja anda menetapkannya untuk OmniRoute.
 
-### 3. Sahkan klien berfungsi apabila OmniRoute dihentikan
+### 4. Sahkan klien bekerja dengan OmniRoute berhenti
 
-Semak tetapan lalai Claude Code dan persekitaran shell semasa.
+Semak tetapan Kod Claude lalai dan persekitaran shell semasa.
 
 ```bash
 grep -n ANTHROPIC ~/.claude/settings.json
 env | grep ANTHROPIC
 ```
 
-Kedua-dua semakan tidak sepatutnya memaparkan `ANTHROPIC_BASE_URL` yang menunjuk ke OmniRoute.
-Jika anda menggunakan profil atau tetapan projek, semak fail tersebut juga. Dengan OmniRoute
-dihentikan dan pengesahan biasa anda dipulihkan, jalankan Claude Code secara terus.
+Semakan tidak sepatutnya menunjukkan `ANTHROPIC_BASE_URL` menunjuk ke OmniRoute. Jika anda menggunakan tetapan profil atau projek, semak fail tersebut juga. Dengan OmniRoute dihentikan dan pengesahan biasa anda dipulihkan, jalankan Kod Claude terus.
 
 ```bash
 claude -p "say hello"
 ```
 
-Claude Code sepatutnya memberikan respons menggunakan konfigurasi yang dipulihkan. Jika ia masih
-menunjuk ke get laluan yang dihentikan, permintaan tersebut gagal dengan ralat sambungan.
+Kod Claude harus bertindak balas menggunakan konfigurasi yang dipulihkan. Jika ia masih menunjuk ke get laluan yang dihentikan, permintaan itu gagal dengan ralat sambungan.
 
 ---
 
-## Nyahpasang Pantas (v3.6.2+)
+## Nyahpasang Pantas (v3.6.2 +)
 
-> [Kembalikan konfigurasi klien](#revert-client-configuration) terlebih dahulu, sementara OmniRoute masih berjalan.
+> [Balikkan konfigurasi klien](#revert-client-configuration) dahulu, sementara OmniRoute masih berjalan.
 
-OmniRoute menyediakan dua skrip terbina dalam untuk pengalihan keluar yang bersih:
+Pemasangan npm global mempunyai perintah `omniroute uninstall` (v3.8.56 +). Ia memadamkan proses `omniroute` PM2, jika ada, dan mengalih keluar pakej npm global. Daripada pembayaran sumber, penyahpasang yang sama dijalankan seperti `npm run uninstall` dan `npm run uninstall:full`. `npm run uninstall` melangkau pakej global, jadi alih keluar satu dengan `npm uninstall -g omniroute`.
 
-### Kekalkan Data Anda
+### Simpan Data Anda
 
 ```bash
+omniroute uninstall
+# from a source checkout:
 npm run uninstall
 ```
 
-Ini mengalih keluar aplikasi OmniRoute tetapi **mengekalkan** pangkalan data, konfigurasi, kunci API dan tetapan pembekal anda dalam `~/.omniroute/`. Gunakan pilihan ini jika anda merancang untuk memasang semula kemudian dan mahu mengekalkan persediaan anda.
+Ini mengalih keluar aplikasi OmniRoute tetapi** memelihara** pangkalan data, konfigurasi, kunci API dan tetapan pembekal anda dalam direktori data dan mencetak di mana direktori tersebut berada. Gunakan ini jika anda merancang untuk memasang semula kemudian dan ingin mengekalkan persediaan anda.
 
-### Pengalihan Keluar Penuh
+### Penyingkiran Penuh
 
 ```bash
+omniroute uninstall --full
+# from a source checkout:
 npm run uninstall:full
 ```
 
-Ini mengalih keluar aplikasi **dan memadamkan semua data secara kekal**:
+`omniroute uninstall --full` bertanya sebelum memadamkan direktori data. Tambah `--yes` untuk melangkau soalan; tanpa terminal, seperti dalam skrip, arahan berhenti melainkan `--yes` diberikan. Penyahpasang enggan memadamkan akar sistem fail, direktori rumah atau direktori yang mengandunginya ( `DATA_DIR` ditetapkan kepada `/` atau `$HOME`, contohnya) dan berhenti sebelum ia mengubah apa-apa.
+
+Ini mengalih keluar aplikasi** dan padam secara kekal** semua data:
 
 - Pangkalan data (`storage.sqlite`)
-- Konfigurasi pembekal dan kunci API
-- Fail sandaran
-- Fail log
-- Semua fail dalam direktori `~/.omniroute/`
+- Konfigurasi pembekal dan kekunci API
+- Sandaran pangkalan data (sandaran konfigurasi pelanggan disalin dahulu, seperti yang diterangkan dalam [Konfigurasi klien Kembalikan](#revert-client-configuration) )
+- Log fail
+- Semua fail lain dalam direktori data. Penyahpasang mendapatinya dengan cara yang sama apl lakukan (lihat [Direktori Data](#data-directories) ).
 
-> ⚠️ **Amaran:** `npm run uninstall:full` tidak boleh dibuat asal. Semua sambungan pembekal, gabungan, kunci API dan sejarah penggunaan anda akan dipadamkan secara kekal.
+> ⚠️** Amaran:** `omniroute uninstall --full` dan `npm run uninstall:full` tidak boleh diterbalikkan. Semua sambungan pembekal anda, kombo, kunci API dan sejarah penggunaan akan dipadamkan secara kekal.
 
 ---
 
-## Penyahpasangan Manual
+## Nyahpasang Manual
 
-> [Kembalikan konfigurasi klien](#revert-client-configuration) terlebih dahulu, semasa OmniRoute masih berjalan.
+> [Balikkan konfigurasi klien](#revert-client-configuration) dahulu, sementara OmniRoute masih berjalan.
 
-### Pemasangan Global NPM
+### NPM Global Install
+
+`omniroute uninstall --full` melakukan kedua-dua langkah di bawah dan menyimpan sandaran konfigurasi klien (lihat [Pembuangan Penuh](#full-removal) ). Dengan tangan:
 
 ```bash
-# Alih keluar pakej global
+# Remove the global package
 npm uninstall -g omniroute
 
-# (Pilihan) Alih keluar direktori data
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
@@ -135,39 +131,39 @@ rm -rf ~/.omniroute
 ### Docker
 
 ```bash
-# Hentikan dan alih keluar kontena
+# Stop and remove the container
 docker stop omniroute
 docker rm omniroute
 
-# Alih keluar volum (memadamkan semua data)
+# Remove the volume (deletes all data)
 docker volume rm omniroute-data
 
-# (Pilihan) Alih keluar imej
+# (Optional) Remove the image
 docker rmi cheaperinference/omniroute:latest
-# Pemasangan lama mengambil nama legasi:
+# Older installs pulled the legacy name:
 docker rmi diegosouzapw/omniroute:latest
 ```
 
-### Docker Compose
+### Docker Karang
 
 ```bash
-# Hentikan dan alih keluar kontena
+# Stop and remove containers
 docker compose down
 
-# Turut alih keluar volum (memadamkan semua data)
+# Also remove volumes (deletes all data)
 docker compose down -v
 ```
 
-### Aplikasi Desktop Electron
+### Apl Desktop Electron
 
 **Windows:**
 
 - Buka `Settings → Apps → OmniRoute → Uninstall`
-- Atau jalankan penyahpasang NSIS daripada direktori pemasangan
+- Atau jalankan penyahpasang NSIS dari direktori pemasangan
 
 **macOS:**
 
-- Seret `OmniRoute.app` dari `/Applications` ke Trash
+- Seret `OmniRoute.app` dari `/Applications` ke Sampah
 - Alih keluar data: `rm -rf ~/Library/Application Support/omniroute`
 
 **Linux:**
@@ -175,13 +171,13 @@ docker compose down -v
 - Alih keluar fail AppImage
 - Alih keluar data: `rm -rf ~/.omniroute`
 
-### Pemasangan daripada Kod Sumber (git clone)
+### Pasang Sumber (klon git)
 
 ```bash
-# Alih keluar direktori yang diklon
+# Remove the cloned directory
 rm -rf /path/to/omniroute
 
-# (Pilihan) Alih keluar direktori data
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
@@ -189,26 +185,26 @@ rm -rf ~/.omniroute
 
 ## Direktori Data
 
-Secara lalai, OmniRoute menyimpan data di lokasi berikut:
+OmniRoute menyimpan data di lokasi berikut secara lalai:
 
-| Platform   | Laluan Lalai                    | Penggantian                         |
-| ---------- | ------------------------------- | ----------------------------------- |
-| Linux      | `~/.omniroute/`                 | Pemboleh ubah env `DATA_DIR`        |
-| macOS      | `~/.omniroute/`                 | Pemboleh ubah env `DATA_DIR`        |
-| Windows    | `%APPDATA%/omniroute/`          | Pemboleh ubah env `DATA_DIR`        |
-| Docker     | `/app/data/` (volum dilekapkan) | Pemboleh ubah env `DATA_DIR`        |
-| Serasi XDG | `$XDG_CONFIG_HOME/omniroute/`   | Pemboleh ubah env `XDG_CONFIG_HOME` |
+| Platform  | Laluan Lalai                   | mengatasi                 |
+| --------- | ------------------------------ | ------------------------- |
+| Linux     | `~/.omniroute/`                | `DATA_DIR` env var        |
+| macOS     | `~/.omniroute/`                | `DATA_DIR` env var        |
+| Windows   | `%APPDATA%/omniroute/`         | `DATA_DIR` env var        |
+| Docker    | `/app/data/` (volume dipasang) | `DATA_DIR` env var        |
+| patuh XDG | `$XDG_CONFIG_HOME/omniroute/`  | `XDG_CONFIG_HOME` env var |
 
 ### Fail dalam direktori data
 
-| Fail/Direktori       | Penerangan                                             |
-| -------------------- | ------------------------------------------------------ |
-| `storage.sqlite`     | Pangkalan data utama (penyedia, kombo, tetapan, kunci) |
-| `storage.sqlite-wal` | Log tulis dahulu SQLite (sementara)                    |
-| `storage.sqlite-shm` | Memori dikongsi SQLite (sementara)                     |
-| `call_logs/`         | Arkib muatan permintaan                                |
-| `backups/`           | Sandaran pangkalan data automatik                      |
-| `log.txt`            | Log permintaan legasi (pilihan)                        |
+| File/Directory       | Penerangan                                                 |
+| -------------------- | ---------------------------------------------------------- |
+| `storage.sqlite`     | Pangkalan data utama (penyedia, kombo, tetapan, kunci)     |
+| `storage.sqlite-wal` | log tulis ke hadapan SQLite (sementara)                    |
+| `storage.sqlite-shm` | SQLite berkongsi memori (sementara)                        |
+| `call_logs/`         | Minta arkib muatan                                         |
+| `backups/`           | Sandaran pangkalan data dan sandaran konfigurasi pelanggan |
+| `log.txt`            | Log permintaan warisan (pilihan)                           |
 
 ---
 

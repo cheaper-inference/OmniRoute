@@ -10,7 +10,7 @@ OmniRoute publicē npm + Docker artefaktus. Šie vārti nodrošina izcelsmi, inv
 | ------------------------------ | ----------------------------------------------------------------------------------------------- | --------------------------------------------- | ----------------------------------- | ------------------------------------------------- |
 | SLSA izcelsme (npm)            | `npm --provenance` (OIDC)                                                                       | `npm-publish.yml`                             | tikai tad, ja publicēšana neizdodas | emblēma npmjs / `npm audit signatures`            |
 | SBOM npm                       | `@cyclonedx/cyclonedx-npm`                                                                      | `npm-publish.yml`                             | tikai tad, ja ģenerēšana neizdodas  | Atbrīvojiet īpašuma + artefaktu                   |
-| SBOM attēls                    | `anchore/sbom-action` (syft)                                                                    | `docker-publish.yml` (apvienot)               | padomdevēja                         | CycloneDX artefakts                               |
+| SBOM attēls                    | `anchore/sbom-action` (syft)                                                                    | `docker-publish.yml` (apvienot)               | padomdevēja                         | CycloneDX darbplūsmas palaišanas artefakts        |
 | SBOM attēla apliecinājums      | BuildKit izmantojot `docker/build-push-action` (`sbom: generator=…`, piesprausts Syft skeneris) | `docker-publish.yml` (būvēt, visi 4 varianti) | tikai tad, ja izveidošana neizdodas | SPDX SBOM pievienots attēla indeksam reģistrā     |
 | Izcelsmes attēla apliecinājums | BuildKit izmantojot `docker/build-push-action` (`provenance: mode=max`)                         | `docker-publish.yml` (būvēt, visi 4 varianti) | tikai tad, ja izveidošana neizdodas | SLSA izcelsme pievienota attēla indeksam reģistrā |
 | Trivy CVE (SARIF)              | `aquasecurity/trivy-action`                                                                     | `docker-publish.yml` (apvienot)               | padomdevēja                         | SARIF (HIGH+CRITICAL) → Drošība cilne             |
@@ -24,7 +24,7 @@ Attēls CVE sprūdrata izmanto** divi soļi** `docker-publish.yml`: SARIF solis 
 
 ## Attēlu apliecinājumu pārbaude
 
-Apliecinātais SPDX SBOM aptver pēdējo attēla posmu, kas ir BuildKit noklusējuma vērtība. `merge` uzdevums joprojām izmanto `anchore/sbom-action`, lai publicētu papildu CycloneDX SBOM kā darbplūsmas palaišanas artefaktu versijām, kas nav `main`.
+Apliecinātais SPDX SBOM aptver pēdējo attēla posmu, kas ir BuildKit noklusējuma vērtība. `merge` uzdevums joprojām izmanto `anchore/sbom-action`, lai publicētu papildu CycloneDX SBOM kā darbplūsmas palaišanas artefaktu versijām, kas nav `main`. Tas nav pievienots GitHub Release: darbam ir tikai `contents: read`, tāpēc darbības laidiena augšupielāde ir izslēgta.
 
 Aizstājiet `<version>` ar publicētu versiju, kurā ir iekļauti apliecinājumi, un palaidiet šīs komandas.
 

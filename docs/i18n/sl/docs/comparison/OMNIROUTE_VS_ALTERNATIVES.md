@@ -11,7 +11,7 @@ Objektivna primerjava funkcij s priljubljenimi odprtokodnimi usmerjevalniki AI.
 | Funkcija                                                  |                OmniRoute 3.8                 |     LiteLLM 1.x      | OpenRouter (SaaS) |  Portkey  |
 | --------------------------------------------------------- | :------------------------------------------: | :------------------: | :---------------: | :-------: |
 | **Ponudniki**                                             |                   **329**                    |         ~100         |        ~50        |    ~30    |
-| **Ponudniki z brezplačnim dostopom**                      |          **50 s prostim dostopom**           |         n/a          |      prehod       |    n/a    |
+| **Ponudniki z brezplačnim dostopom**                      |          **78 s prostim dostopom**           |         n/a          |      prehod       |    n/a    |
 | **Samostojno gostovanje**                                 |                      ✅                      |          ✅          |        ❌         | ⚠ plačan  |
 | **vnosi v katalog OAuth**                                 |                    **23**                    |        delno         |        ❌         |    ❌     |
 | **Samodejne nadomestne kombinacije**                      |               **22 strategij**               | na podlagi prioritet |     na ravni      |  tehtano  |
@@ -38,10 +38,10 @@ Objektivna primerjava funkcij s priljubljenimi odprtokodnimi usmerjevalniki AI.
 
 ## Kdaj izbrati OmniRoute
 
-- Sami gostite in želite** največja pokritost ponudnika** (541 ponudnikov, 50 z brezplačnim dostopom)
+- Sami gostite in želite** največja pokritost ponudnika** (541 ponudnikov, 78 z brezplačnim dostopom)
 - Potrebujete a** vgrajen strežnik MCP** (LLM orodja, spomin, spretnosti, izpostavljene kot orodja)
-- Potrebujete** protokol A2A** za poteke dela od agenta do agenta
-- hočeš** prikriti prstni odtis** (JA3/JA4), da bi se izognili odkrivanju z zgornjim CAPTCHAs
+- Potrebujete** protokol A2A** za poteke dela agent-agent
+- hočeš** prikriti prstni odtis** (JA3/JA4), da bi se izognili odkrivanju z navzgornjim CAPTCHAs
 - Potrebujete** funkcije podjetja** (zaščitne ograje, evals, revizijska sled) brez računa SaaS
 
 ## Kdaj izbrati LiteLLM

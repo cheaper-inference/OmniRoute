@@ -124,47 +124,46 @@ curl -X POST http://localhost:20128/api/tunnels/cloudflared \
 
 ## 2. ngrok
 
-הקובץ `src/lib/ngrokTunnel.ts` משתמש ב-**SDK‏ `@ngrok/ngrok`** (בתוך התהליך, ללא תת-תהליך CLI). המודול המקורי מיובא באופן עצל בהפעלה הראשונה, כך שפלטפורמות שאין עבורן קבצים בינאריים שנבנו מראש לא יגרמו לאפליקציה להיכשל בעת האתחול.
+`src/lib/ngrokTunnel.ts` משתמש ב-**`@ngrok/ngrok` SDK** (בתהליך, ללא תת-תהליך CLI ). המודול המקורי מיובא בעצלתיים בהתחלה הראשונה כך שפלטפורמות ללא קבצים בינאריים מובנים מראש לא ישברו את האפליקציה בעת האתחול.
 
 ### דרישות מוקדמות
 
-1. הירשמו בכתובת <https://ngrok.com>.
-2. העתיקו את ה-authtoken שלכם מלוח הבקרה של ngrok.
-3. ספקו אותו באחת מהדרכים הבאות:
-   - `.env`:‏ `NGROK_AUTHTOKEN=<token>`, או
-   - לוח הבקרה: **הגדרות ← מנהרות ← ngrok**, או
-   - גוף בקשת REST (חד-פעמי): `{"action":"enable","authToken":"<token>"}`.
+1. הירשם ב- <https://ngrok.com>.
+2. העתק את האישור שלך מלוח המחוונים של ngrok.
+3. ספק אותו באמצעות:
+   - `.env`: `NGROK_AUTHTOKEN=<token>`, או
+   - לוּחַ מַחווָנִים:** הגדרות → Tunnels → ngrok** , או
+   - REST body (one-shot): `{"action":"enable","authToken":"<token>"}`, מתקבל רק מהמחשב הזה או מהרשת המקומית שלו (loopback או LAN פרטי, לעולם לא דרך פרוקסי הפוך). לוח מחוונים מרוחק מאפשר את המנהרה עם ה- `NGROK_AUTHTOKEN` של השרת.
 
-אם אף אחת מהאפשרויות אינה מוגדרת, הסטטוס מחזיר `phase: "needs_auth"`.
+אם אף אחד מהם אינו מוגדר, הסטטוס מחזיר `phase: "needs_auth"`.
 
-### הפעלה / השבתה באמצעות REST
+### הפעל / השבת באמצעות REST
 
 ```bash
-# הפעלה (משתמש ב-NGROK_AUTHTOKEN מהסביבה)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# הפעלה עם אסימון מוטבע
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# סטטוס
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# השבתה
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-התגובה כוללת את ה-`publicUrl` שהוקצה (לדוגמה,
-`https://abcd-1234.ngrok-free.app`). יש להגדיר דומיינים מותאמים אישית, אזורים וכללי מדיניות בלוח הבקרה של ngrok — ‏OmniRoute עצמו רק מעביר ל-SDK את כתובת ה-URL המקומית של היעד.
+התגובה כוללת את ה- `publicUrl` המוקצה (למשל `https://abcd-1234.ngrok-free.app`). יש להגדיר דומיינים, אזורים וכללי מדיניות מותאמים אישית בלוח המחוונים ngrok — OmniRoute עצמו רק מעביר את היעד המקומי URL ל- SDK.
 
 ## 3. Tailscale Funnel
 
@@ -216,23 +215,25 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
 | --------------- | ------------------------------------- |
 | `TAILSCALE_BIN` | דריסת הנתיב לקובץ הבינארי `tailscale` |
 
-## סיכום נקודת קצה
+## סיכום נקודות קצה
 
-| נקודת קצה                             | שִׁיטָה | גוּף                                | Auth     |
-| ------------------------------------- | ------- | ----------------------------------- | -------- |
-| `/api/tunnels/cloudflared`            | `GET`   | —                                   | הַנהָלָה |
-| `/api/tunnels/cloudflared`            | `POST`  | `{action: "enable" \| "disable"}`   | הַנהָלָה |
-| `/api/tunnels/ngrok`                  | `GET`   | —                                   | הַנהָלָה |
-| `/api/tunnels/ngrok`                  | `POST`  | `{action, authToken?}`              | הַנהָלָה |
-| `/api/tunnels/tailscale`              | `GET`   | —                                   | הַנהָלָה |
-| `/api/tunnels/tailscale/check`        | `GET`   | —                                   | הַנהָלָה |
-| `/api/tunnels/tailscale/install`      | `POST`  | `{sudoPassword?}` (SSE)             | הַנהָלָה |
-| `/api/tunnels/tailscale/start-daemon` | `POST`  | `{sudoPassword?}`                   | הַנהָלָה |
-| `/api/tunnels/tailscale/login`        | `POST`  | `{hostname?}`                       | הַנהָלָה |
-| `/api/tunnels/tailscale/enable`       | `POST`  | `{sudoPassword?, hostname?, port?}` | הַנהָלָה |
-| `/api/tunnels/tailscale/disable`      | `POST`  | `{sudoPassword?}`                   | הַנהָלָה |
+| נקודת קצה                             | שִׁיטָה   | גוּף                                 | Auth  |
+| ------------------------------------- | ------ | ----------------------------------- | ----- |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | הַנהָלָה |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | הַנהָלָה |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | הַנהָלָה |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | הַנהָלָה |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | הַנהָלָה |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | הַנהָלָה |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | הַנהָלָה |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | הַנהָלָה |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | הַנהָלָה |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | הַנהָלָה |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | הַנהָלָה |
 
 אין נקודת קצה `/api/settings/tunnels` מרכזית — כל קצה אחורי הוא עצמאי.
+
+ה- ngrok `POST` מקבל `authToken` בגוף רק מ-loopback או ה- LAN הפרטי; מתקשר מרוחק מקבל `403` ומאפשר את המנהרה עם `NGROK_AUTHTOKEN` של השרת.
 
 ## שיקולים לגבי קריאות חוזרות של OAuth
 
@@ -272,35 +273,27 @@ NEXT_PUBLIC_BASE_URL=https://<your-tunnel-host>
 
 ## פתרון בעיות
 
-### "הקובץ הבינארי cloudflared לא נמצא"
+### "לא נמצא בינארי עם התרחבות ענן"
 
-OmniRoute מנסה לבצע התקנה אוטומטית בשימוש הראשון. אם ההתקנה חסומה
-(רשת מוגבלת, אין גישה ל-GitHub), הורידו את `cloudflared` ידנית מתוך
-<https://github.com/cloudflare/cloudflared/releases> והגדירו
+OmniRoute מנסה להתקין אוטומטית בשימוש ראשון. אם ההתקנה חסומה (רשת מוגבלת, אין גישה ל- GitHub ), הורד `cloudflared` ידנית מ
+<https://github.com/cloudflare/cloudflared/releases> וסט
 `CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### "ngrok: נדרש authtoken"
+### "ngrok: אישור אישור נדרש"
 
-`phase: "needs_auth"` מציין שלא נמצא authtoken. הגדירו את `NGROK_AUTHTOKEN` בתוך
-`.env`, הגדירו אותו דרך לוח הבקרה, או העבירו את `authToken` בגוף בקשת ה-POST
-להפעלה.
+`phase: "needs_auth"` אומר שלא נמצא אישור אישור. הגדר `NGROK_AUTHTOKEN` ב- `.env`, הגדר אותו דרך לוח המחוונים, או, מהמחשב הזה או מהרשת המקומית שלו, העבר `authToken` בגוף POST enable.
 
-### "tailscale: ‏funnel אינו מופעל"
+### "tailscale: funnel not enabled"
 
-כאשר תגובת ההפעלה כוללת `funnelNotEnabled: true`, ‏Funnel מושבת
-עבור ה-tailnet שלכם. פתחו את `enableUrl` שהוחזר (או את דף התכונה במסוף הניהול)
-והפעילו את Funnel.
+כאשר תגובת ההפעלה כוללת `funnelNotEnabled: true`, משפך מושבת עבור הרשת שלך. פתח את ה- `enableUrl` שהוחזר (או את דף התכונות של מסוף הניהול) והפעל את המשפך.
 
-### שינויים בכתובת ה-URL של המנהרה משבשים את OAuth
+### שינויי URL במנהרה נשברים OAuth
 
-השתמשו ב-ngrok עם דומיין שמור או ב-Tailscale Funnel (שניהם יציבים עבור כל צומת).
-מנהרות Cloudflare Quick הן זמניות מעצם תכנונן ואינן מומלצות עבור
-קריאות חוזרות ארוכות טווח של OAuth.
+השתמש ngrok עם דומיין שמור או Tailscale Funnel (שניהם יציבים לכל צומת). Cloudflare Quick Tunnels הן ארעיות בעיצובן ואינן מומלצות להתקשרות חוזרת OAuth ארוכת חיים.
 
-### ההרשאה נדחתה ב-Linux/macOS עבור Tailscale
+### הרשאה נדחתה על Linux/macOS עבור Tailscale
 
-‏`tailscaled` זקוק להרשאות root. ספקו `sudoPassword` לנקודת הקצה המתאימה מסוג POST,
-או הפעילו את ה-daemon בעצמכם (`sudo systemctl start tailscaled`).
+`tailscaled` צריך שורש. ספק `sudoPassword` לנקודת הקצה הרלוונטית POST, או הפעל את הדמון בעצמך (`sudo systemctl start tailscaled`).
 
 ## ראו גם
 

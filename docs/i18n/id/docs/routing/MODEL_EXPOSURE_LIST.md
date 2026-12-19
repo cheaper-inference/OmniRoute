@@ -51,13 +51,21 @@ Seperti daftar di atas, hanya mengubah iklan:
 
 ## Katalog ramping (`leanCatalog`)
 
-Boolean keikutsertaan ketiga, `false` secara default, untuk klien yang tersedak daftar `/v1/models` panjang yang penuh dengan varian sintetis (#9418, #13562). Satu peralihan berlaku, hanya untuk listingan publik:
+Boolean keikutsertaan, `false` secara default, untuk klien yang tersedak daftar `/v1/models` panjang yang penuh dengan varian sintetis (#9418, #13562). Satu peralihan berlaku, hanya untuk listingan publik:
 
 - `hideAutoCombos` — kombo `auto/*` bawaan tidak diiklankan;
-- `hideNoThinkVariants` — mirror `no-think/*` tidak diiklankan;
+- `hideNoThinkVariants` — cermin `no-think/*` tidak diiklankan;
 - tidak ada varian akhiran usaha (`-low` / `-medium` / `-high`), efek yang sama seperti `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
 - hanya awalan kanonik — setiap model dicantumkan satu kali di bawah id penyedia sebenarnya, bukan dua kali (alias + kanonik). Kueri `?prefix=alias|canonical|dual` eksplisit masih menang.
 
 Kombo Anda sendiri tetap ada dalam daftar. Aktifkan** Pengaturan → Perutean → Model daftar API** , atau dengan `PATCH /api/settings {"leanCatalog": true}`.
 
 Seperti daftar lain di halaman ini, ini hanya mengubah iklan: setiap id tersembunyi masih dirutekan ketika dikirim secara eksplisit, dan katalog dasbor (`GET /api/models/catalog`) tidak menyempit.
+
+## Penyedia dalam nama model (`catalogProviderInName`)
+
+Boolean keikutsertaan, `false` secara default, untuk klien yang hanya menampilkan `name` model sehingga tidak dapat menentukan penyedia mana yang dirutekan baris (#20369, #4516). Jika `true`, `name` setiap baris penyedia dalam listingan publik diakhiri dengan ` · <Provider>`, misalnya `Claude Haiku 5.5 · OpenRouter`. Label ini memerlukan flag `MODEL_CATALOG_INCLUDE_NAMES` untuk diaktifkan, yang merupakan defaultnya. Ketika tanda tersebut dinonaktifkan, daftar akan menghapus `name` dari setiap baris, sehingga sufiks tidak muncul meskipun `catalogProviderInName` benar.
+
+Aktifkan** Pengaturan → Perutean → Model daftar API** , atau dengan `PATCH /api/settings {"catalogProviderInName": true}`.
+
+Pengaturan ini mengubah nama tampilan sambil mempertahankan model IDs, perutean, dan filter katalog. Itu dapat diaktifkan secara independen dari `leanCatalog`.

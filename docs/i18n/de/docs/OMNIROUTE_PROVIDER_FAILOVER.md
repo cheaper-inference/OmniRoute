@@ -20,6 +20,16 @@ Die standardmäßige anbieterübergreifende Richtlinie erlaubt bis zu drei Provi
   - Eine an eine Verbindung (`x-omniroute-connection`) gepinnte Anfrage bleibt dort.
   - Eine vorangestellte ID (`provider/model`) wird niemals an einen anderen Anbieter umgeleitet.
 
+## Wie eine Bare-Model-ID ihren Anbieter auswählt
+
+Eine Modell-ID ohne `provider/` -Präfix geht an den eigenen Anbieter des Modells, wo OmniRoute dies erkennen kann. Die Regeln leben in `resolveModelByProviderInference` (`open-sse/services/model.ts`) und benennen nur Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic und Gemini. Keine Regel nennt einen Sponsoranbieter; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` schlägt fehl, wenn dies der Fall ist.
+
+- Eine ID im OpenAI Katalog, z. B. `gpt-5.5`, geht an OpenAI auch wenn Sie keine OpenAI -Verbindung haben. Die Ausnahme ist Codex. Wenn eine Codex -Verbindung aktiv ist, gehen die Standardmodelle von Codex CLI, wie `gpt-5.5`, zu Codex auch wenn OpenAI ebenfalls verbunden ist, und andere IDs, die beide Kataloge gemeinsam nutzen, gehen zu Codex wenn OpenAI nicht verbunden ist.
+- Claude -Code erhält nur dann nackte `claude-*` -IDs, wenn Sie den aktivieren**Claude Code-Standard** schalten Sie auf der Seite Claude -Codeanbieters um. Es ist standardmäßig deaktiviert.
+- Die mit Bindestrichen versehenen IDs von Claude Code, wie `claude-sonnet-4-6`, stimmen auch mit der Punktform überein, die andere Kataloge verwenden (`claude-sonnet-4.6`). Wenn ein aktiver Anbieter die gepunktete Form bereitstellt, erhält er die Anfrage. Wenn mehrere dies tun und Anthropic einer von ihnen ist, erhält Anthropic es. Andernfalls ist die ID mehrdeutig und benötigt ein Präfix.
+- Wenn keine Regel gilt, stellt der erste aktive Anbieter in der Katalogreihenfolge die ID bereit: die Reihenfolge des integrierten Modellkatalogs von OmniRoute, dann Anbieter, deren synchronisierte Modellliste die ID hat. Die anderen aktiven Anbieter, die es bedienen, werden zu Failover-Zielen (siehe oben). Bei mehreren Kandidaten und keinem aktiven Kandidaten schlägt die Anfrage fehl, da sie nicht eindeutig ist.
+- Ein `provider/model` Präfix gewinnt immer.
+
 Schaltkreiszustände sind `closed`, `open` und `half_open`. Eine Abklingzeit plant eine begrenzte Sonde; Eine erfolgreiche Sonde schließt den Stromkreis und eine fehlgeschlagene Sonde öffnet ihn wieder.
 
 Der Provider-Failover läuft innerhalb des Gateways. Siehe [Wenn OmniRoute selbst aufgrund des Clientverhaltens während eines Gateway-Ausfalls nicht erreichbar ist](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable).

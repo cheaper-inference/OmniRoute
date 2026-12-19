@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-Lokālie, ģenerētie vai privātie ceļi (visi ignorēti, nekad nav noteikti, nav sīkāk aprakstīti):
+Lokālie, ģenerētie vai privātie ceļi (visi tiek ignorēti, nekad nav noteikti, nav sīkāk aprakstīti):
 
 ```
 node_modules/            # npm dependencies
@@ -491,7 +491,6 @@ Vārtu inventārs un politikas: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | `npm run lint` lietotie iesaldētie ESLint slāpējumi                                                                             |
 | `quality/gate-manifest.json`             | Vārtu manifestu pārbaudīja `scripts/quality/gate-manifest.mjs`                                                                  |
 | `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` karantīnas inventārs                                                                              |
-| `quality/skill-templates/`               | Kanoniskās SKILL.md veidnes pārbaudīja `scripts/quality/check-skill-contract.mjs`                                               |
 | `quality/release-acceptance.schema.json` | Izlaišanas-pieņemšanas pierādījumu shēmu — skatiet [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                 |
 | `release/`                               | Izmaiņu žurnāla saskaņošana un wreq-js vietējais manifests, licences inventārs un paziņojumi                                    |
 

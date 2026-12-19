@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 Zachycení probíhá v `open-sse/handlers/chatCore.ts` (dvě místa, na dvou místech volání `cacheReasoningFromAssistantMessage` ). Přehrání proběhne v `open-sse/translator/index.ts` po vynucení schématu, ale před odesláním.
 
-Záznamy volání nástroje jsou uloženy pod `buildToolCallCacheKey()`, přehledem rozsahu požadavku a ID volání nástroje, takže stejné id používané jiným klíčem API nebo relací nevybere položku. Rozsah pochází z `buildReasoningCacheScope()`: ID klíče API plus klíč relace, pokud jej má požadavek. Sloupec `tool_call_id` a řídicí panel proto zobrazují tento výtah pro tyto položky.
+Záznamy volání nástroje jsou uloženy pod `buildToolCallCacheKey()`, přehledem rozsahu požadavku, poskytovatele a modelu a ID volání nástroje, takže stejné ID používané jiným klíčem API, relací nebo cílem nevybere ani nepřepíše položku. Rozsah pochází z `buildReasoningCacheScope()`: ID klíče API plus klíč relace, pokud jej má požadavek. Sloupec `tool_call_id` a řídicí panel proto zobrazují tento výtah pro tyto položky. Zachycení i přehrání používají požadovanou identitu provider/model, než aliasy životního cyklu nebo normalizace variant úsilí změní upstream model, takže obě strany klíčují a ověřují stejnou položku.
 
-Obyčejné tahy asistenta (bez volání nástroje) jsou klíčovány odlišně: `buildAssistantMessageCacheKey()` zpracovává rozsah relace plus normalizovaný přepis ve formátu OpenAI až do tohoto tahu, protože DeepSeek vyžaduje zdůvodnění _každého_ předchozího tahu, jakmile je přítomen `tools`. U cílů Responses-API (například `opencode-go/deepseek-v4-flash`, směrované do `/responses`) tělo proti směru proudění nese `input`, nikoli `messages`, takže `translateRequest()` (`open-sse/translator/index.ts`) hlásí hlavní transkript, který natrávil prostřednictvím možnosti zpětného volání, a zachycovací místa stráví stejný přepis. Přehrávání Responses běží na pivotu OpenAI pro každý zdrojový formát, takže klienti Anthropic Messages (Claude → OpenAI → Responses) jsou také přehráni.
+Obyčejné tahy asistenta (bez volání nástroje) jsou klíčovány odlišně: `buildAssistantMessageCacheKey()` zpracovává rozsah relace, poskytovatele a model plus normalizovaný přepis ve formátu OpenAI až do tohoto tahu, protože DeepSeek vyžaduje zdůvodnění _každého_ předchozího tahu, jakmile je přítomen `tools`. U cílů Responses-API (například `opencode-go/deepseek-v4-flash`, směrované do `/responses`) tělo proti směru proudění nese `input`, nikoli `messages`, takže `translateRequest()` (`open-sse/translator/index.ts`) hlásí hlavní transkript, který natrávil prostřednictvím možnosti zpětného volání, a zachycovací místa stráví stejný přepis. Přehrávání Responses běží na pivotu OpenAI pro každý zdrojový formát, takže klienti Anthropic Messages (Claude → OpenAI → Responses) jsou také přehráni.
 
 ## Úložiště — Hybridní paměť + SQLite
 
@@ -158,6 +158,7 @@ Mezipaměť zpřístupňuje dva koncové body pod `src/app/api/cache/reasoning/r
 
 - **Čištění:** `cleanupReasoningCache()` vyčistí položky paměti s vypršenou platností a spustí `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`. Pracovníci zdravotní kontroly to pravidelně volají.
 - **Obnova po havárii:** Po restartu je paměť prázdná, ale DB stále obsahuje položky, které nevypršely. První vyhledávání pro daný `tool_call_id` je DB hit; následné vyhledávání jsou zásahy do paměti.
+- **Poznámka k upgradu:** záznamy přetrvávající před změnou jmenného prostoru provider/model používají předchozí výtah a již se neshodují; zůstávají v SQLite, dokud nevyprší jejich 2h TTL, a poté jsou vyčištěny.
 - **Žádné uvažování, žádná mezipaměť:** `cacheReasoningFromAssistantMessage` vrátí `0` když zpráva asistenta nemá pole `reasoning_content` / `reasoning`, takže odpovědi bez přemýšlení nic nestojí.
 - **Zápis je také chráněn:** obě volací místa v `chatCore.ts` (bez streamování a streamování) volají `cacheReasoningFromAssistantMessage()` pouze tehdy, když `requiresReasoningReplay(provider, model)` je `true` — stejný predikát kontroly na straně čtení. Instalace, které se nikdy nedotknou poskytovatele přehrávání, přestanou platit za zápis, aktualizaci indexu a try/catch při každé odpovědi nesoucí důvod.
 - **Nepřísní poskytovatelé:** Když `requiresReasoningReplay` je `false` a cílový formát je OpenAI, překladač** proužky** jakékoli pole `reasoning_content` z odchozích zpráv — OpenAI Chat Completions to nepřijímá.

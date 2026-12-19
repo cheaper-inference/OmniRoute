@@ -4,40 +4,20 @@
 
 ---
 
-Dalawang paraan upang gamitin ang Cursor sa likod ng OmniRoute nang walang IDE session:
+Dalawang paraan upang ilagay Cursor sa likod OmniRoute nang walang IDE session:
 
-1. **Provider na `cursor-api`** (card na "Cursor API", alias na `cua`): isang provider
-   na gumagamit ng API key at naglalaman ng Cursor user API key (`crsr_…`, na binubuo sa
-   `https://cursor.com/dashboard/api`). Maa-access ng alinmang OmniRoute client ang
-   mga modelo ng Cursor sa pamamagitan ng `/v1/chat/completions` bilang `cursor-api/<model>` o
-   `cua/<model>`, kasama ang karaniwang mga layer ng quota, fallback, at logging. Hindi
-   nagbabago ang IDE provider (`cursor`, OAuth/IDE session).
-2. **Cursor CLI passthrough**: ituro ang Cursor CLI (`agent`) sa OmniRoute upang
-   ang bawat RPC na ginagawa ng CLI ay ma-authenticate gamit ang isang OmniRoute API key, ma-forward
-   sa Cursor gamit ang credential ng isang `cursor-api` connection, at maitala sa
-   pahina ng Logs.
+1. **tagapagbigay ng `cursor-api`** (card "Cursor API", alias `cua`): isang API-key provider na may hawak na Cursor user API key (`crsr_…`, nabuo sa `https://cursor.com/dashboard/api`). Maaabot ng sinumang OmniRoute client ang mga Cursor na modelo sa pamamagitan ng `/v1/chat/completions` bilang `cursor-api/<model>` o `cua/<model>`, gamit ang karaniwang quota, fallback at logging layer. Ang IDE provider (`cursor`, OAuth/IDE session) ay hindi nagbabago.
+2. **Cursor CLI passthrough** : ituro ang Cursor CLI (`agent`) sa OmniRoute upang ang bawat RPC na ginagawa ng CLI ay mapatotohanan gamit ang isang OmniRoute API key, ipinapasa sa Cursor na may kredensyal ng koneksyon ng `cursor-api`, at naitala sa pahina ng Mga Log.
 
-## Bakit ipinagpapalit ang key
+## Bakit ipinagpalit ang susi
 
-Tinatanggihan ng `api2.cursor.sh` ang isang raw na `crsr_…` key bilang Bearer token (401). Ang Cursor
-CLI ay nag-POST muna ng key sa `/auth/exchange_user_api_key` at tumatanggap ng session
-JWT na mawawalan ng bisa pagkalipas ng isang oras; ang ibinalik na `refreshToken` ay may parehong
-`exp`, kaya ang pag-refresh ay nangangahulugang muling pagpapalit ng key.
-Ginagawa ng `open-sse/services/cursorApiKeyAuth.ts` ang pagpapalit na iyon, nagka-cache ng isang session
-token para sa bawat key, muling nagpapalit limang minuto bago ang pag-expire, at inaalis ang naka-cache na
-token kapag sumagot ang Cursor ng 401. Tinatawag ito ng `CursorExecutor` bago mismo buksan
-ang upstream stream para sa mga `cursor-api` connection.
+tinatanggihan `api2.cursor.sh` ang isang raw `crsr_…` key bilang isang Bearer token (401). POSTs muna ng Cursor CLI ang susi sa `/auth/exchange_user_api_key` at makakatanggap ng session na JWT na mag-e-expire pagkalipas ng isang oras; ang ibinalik na `refreshToken` ay may parehong `exp`, kaya ang ibig sabihin ng pagre-refresh ay muling pagpapalitan ng susi. Ginagawa `open-sse/services/cursorApiKeyAuth.ts` ang pagpapalit na iyon, nag-cache ng isang session token sa bawat key, muling nagpapalitan ng limang minuto bago mag-expire at ibinabagsak ang naka-cache na token kapag sinagot Cursor ang 401. Tinatawag ito `CursorExecutor` bago buksan ang upstream stream para sa `cursor-api` na koneksyon.
 
-## Ang provider na `cursor-api`
+## Ang tagapagbigay `cursor-api`
 
-Registry: `open-sse/config/providers/registry/cursor/index.ts`
-(`cursor_apiProvider`, `authType: "apikey"`, parehong `format`, `baseUrl`, at
-`models` gaya ng `cursor`). Catalog card:
-`src/shared/constants/providers/apikey/specialty-media.ts`. Executor map:
-`open-sse/executors/index.ts` (`"cursor-api"` / `cua` →
-`new CursorExecutor("cursor-api")`).
+Registry: `open-sse/config/providers/registry/cursor/index.ts` (`cursor_apiProvider`, `authType: "apikey"`, parehong `format`, `baseUrl` at `models` bilang `cursor`). Card ng katalogo: `src/shared/constants/providers/apikey/specialty-media.ts`. Mapa ng tagapagpatupad: `open-sse/executors/index.ts` (`"cursor-api"` / `cua` → `new CursorExecutor("cursor-api")`).
 
-Dashboard: Providers → Cursor API → Add API key.
+Dashboard: Mga provider → Cursor API → Magdagdag ng API key.
 
 REST:
 
@@ -56,57 +36,46 @@ curl -sS http://localhost:20128/v1/chat/completions \
   -d '{"model":"cursor-api/auto","messages":[{"role":"user","content":"say PONG"}]}'
 ```
 
-Mga tala:
+Mga Tala:
 
-- Ang listahan ng mga modelo para sa `cursor-api` ay nagmumula sa static na Cursor registry (ang
-  parehong listahan na ginagamit bilang fallback ng IDE provider); hindi kailangang mag-install ng
-  `cursor-agent` sa OmniRoute host.
-- Ang `POST /api/providers/{id}/refresh-cursor` ay para lamang sa `cursor` IDE provider;
-  walang IDE session na kailangang i-renew ang mga `cursor-api` connection.
+- Ang listahan ng modelo para sa `cursor-api` ay mula sa static Cursor registry (ang parehong listahan kung saan ang IDE provider ay bumabalik sa); walang `cursor-agent` install ang kailangan sa OmniRoute host.
+- `POST /api/providers/{id}/refresh-cursor` ay para sa `cursor` IDE provider lamang; Ang mga koneksyon `cursor-api` ay walang IDE session na ire-renew.
 
-## Mga native na model ID at effort
+## Katutubong modelo IDs at pagsisikap
 
-Para sa `cursor` / `cu` at `cursor-api` / `cua`, pinananatiling buo ng nakabahaging Claude-effort normalizer
-ang hiniling na model ID. Maaaring mag-advertise ang Cursor ng suffix gaya ng
-`-low` bilang bahagi ng isang tunay na model ID, sa halip na bilang OmniRoute effort alias.
-Pinapanatili ng Cursor executor ang eksaktong katugma mula sa live catalog; kapag walang
-katugma, ang kasalukuyang model resolver nito ang nangangasiwa sa suffix-to-parameter fallback.
+Para sa `cursor` / `cu` at `cursor-api` / `cua`, iniiwan ng shared Claude-effort normalizer na buo ang hiniling na modelong ID. Cursor ay maaaring mag-advertise ng suffix gaya ng `-low` bilang bahagi ng isang tunay na modelong ID, sa halip na bilang isang OmniRoute effort alias. Ang Cursor executor ay nagpapanatili ng eksaktong live-catalog match; kapag walang tugma, ang umiiral na modelong solver nito ay nagmamay-ari ng suffix-to-parameter fallback.
 
-Hindi nito binabago ang effort normalization para sa mga direktang Claude, Claude-compatible,
-o Vertex route. Nakadepende pa rin ang availability sa catalog at entitlement ng napiling Cursor account.
+Hindi nito binabago ang pagsusumikap na normalisasyon para sa direktang Claude, Claude-compatible, o mga ruta ng Vertex. Nakadepende pa rin ang availability sa katalogo at entitlement ng napiling Cursor account.
 
-## Passthrough ng Cursor CLI
+## Paggamit ng token at mga naka-cache na token
 
-Ruta: `src/app/api/cursor-cli/[...path]/route.ts` →
-`open-sse/handlers/cursorCliProxy.ts`. Nakarehistro ang prefix na `/api/cursor-cli/` sa
-`src/shared/constants/publicApiRoutes.ts` dahil ipinapatupad ng handler
-ang sarili nitong authentication:
+Cursor ay nag-uulat ng mga eksaktong bilang ng token, nagbabasa ng cache at nagsusulat lamang ng cache sa pag-update `turn_ended` na nagsasara ng isang pagliko, at ang pag-update na iyon ay sumasama sa kabuuan ng buong pagtakbo. Ang isang segment na naka-pause sa `tool_calls` at nagpapatuloy sa parehong stream ay walang ganoong update, kaya tinatantya OmniRoute ang paggamit nito: `usage.estimated` ay `true`, ang prompt ay binibilang mula sa kahilingan, at `prompt_tokens_details.cached_tokens` ay ang prompt ng nakaraang segment, na nilimitahan sa prompt ng segment na ito (ang unang segment ay nag-uulat ng walang naka-cache na mga token). Ang huling bahagi ng isang nagpapatuloy na pagliko ay tinatantya sa parehong paraan: binabalewala nito ang kabuuang pagtakbo ng Cursor at iniuulat ang sarili nitong prompt (`buildCursorUsage` sa `open-sse/executors/cursor.ts`). Ang kabuuang pagtakbo na binawasan ng iniulat ng mga naunang segment ay isang natitira sa pagsingil, hindi ang laki ng prompt ng segment na iyon, at laki ng mga kliyente ang kanilang konteksto mula sa `prompt_tokens`. Tratuhin `cached_tokens` sa isang segment na may `estimated: true` bilang isang pagtatantya, hindi bilang sariling figure ng Cursor.
 
-| Path                                                                                                                            | Auth na inaasahan mula sa CLI | Ginagawa ng OmniRoute                                                                                                                                                                   |
-| ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /auth/exchange_user_api_key`                                                                                              | `Bearer <OmniRoute API key>`  | Bine-validate ang key, gumagawa ng 1h HS256 JWT (nilagdaan gamit ang `JWT_SECRET`), at ibinabalik ito                                                                                   |
-| bawat iba pang path (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <that JWT>`           | Bine-verify ang issuer/audience/expiry, pumipili ng aktibong `cursor-api` connection, pinapalitan ang Authorization header ng ipinalit na Cursor token, at ini-stream pabalik ang tugon |
+## Cursor CLI passthrough
 
-Dine-decode ng CLI ang `exp` mula sa anumang token na natatanggap nito, kaya kapag opaque
-token ang ibinigay dito, muli itong nagsasagawa ng exchange bago ang halos bawat request; iniiwasan
-ito ng ginawang JWT. Kapag nakatanggap ng 401 mula sa OmniRoute, muling nagsasagawa ng exchange ang CLI.
+Ruta: `src/app/api/cursor-cli/[...path]/route.ts` → `open-sse/handlers/cursorCliProxy.ts`. Ang prefix `/api/cursor-cli/` ay nakarehistro sa `src/shared/constants/publicApiRoutes.ts` dahil ang handler ay nagpapatupad ng sarili nitong pagpapatunay:
 
-### Pag-setup
+| Daan                                                                                                                              | Inaasahan ang pagpapatunay mula sa CLI | Anong ginagawa OmniRoute                                                                                                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/exchange_user_api_key`                                                                                                | `Bearer <OmniRoute API key>`           | Pinapatunayan ang susi, nagbibigay ng 1h HS256 JWT (nalagdaan ng `JWT_SECRET`) at ibinabalik ito                                                                                         |
+| bawat iba pang landas (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <that JWT>`                    | Bine-verify ang issuer/audience/expiry, pumili ng aktibong koneksyon `cursor-api`, pinapalitan ang header ng Awtorisasyon para sa ipinagpalit Cursor token at i-stream ang tugon pabalik |
 
-1. Gumawa ng OmniRoute API key (Dashboard → API keys) at isang `cursor-api`
-   connection.
-2. Itakda ang CLI na gumamit ng HTTP/1.1 para sa agent stream. Sa
-   `~/.cursor/cli-config.json`:
+`/aiserver.v1.*`, `/agent.v1.*` at `/v1/traces` lang ang ipinapasa. Ang anumang iba pang landas ay sumasagot ng 404 at hindi kailanman ipinadala sa Cursor. Ang koneksyon ay pinili mula sa `cursor-api` na koneksyon ang OmniRoute API key ay pinapayagang gamitin (ang `allowedConnections` list nito, tulad ng para sa chat); ang isang susi na walang listahang iyon ay maaaring gumamit ng alinman sa mga ito.
+
+Ang CLI ay nagde-decode ng `exp` mula sa anumang token na natatanggap nito, kaya ang pagbibigay dito ng isang opaque na token ay ginagawa itong muling pagpapalitan bago ang halos bawat kahilingan; iniiwasan yan ng minted JWT. Ang 401 mula sa OmniRoute ay ginagawang muli ang CLI exchange.
+
+### Setup
+
+1. Gumawa ng OmniRoute API key (Dashboard → API keys) at isang `cursor-api` connection.
+2. Sabihin sa CLI na gamitin ang HTTP/1.1 para sa stream ng ahente. Sa `~/.cursor/cli-config.json`:
 
    ```json
    { "network": { "useHttp1ForAgent": true } }
    ```
 
-   Kung wala ito, bubuksan ng CLI ang agent turn sa HTTP/2 papunta sa isang hiwalay
-   na naka-configure na agent host, at ang mga control-plane RPC lamang ang dadaan sa
-   endpoint.
+   Kung wala ito, binubuksan ng CLI ang ahente na i-turn over HTTP/2 sa isang hiwalay na naka-configure na host ng ahente at tanging ang control-plane RPCs ang dumaan sa endpoint.
 
-3. Patakbuhin ang CLI gamit ang OmniRoute:
+3. Patakbuhin ang CLI laban sa OmniRoute:
 
    ```bash
    export CURSOR_API_ENDPOINT=http://localhost:20128/api/cursor-cli
@@ -114,19 +83,19 @@ ito ng ginawang JWT. Kapag nakatanggap ng 401 mula sa OmniRoute, muling nagsasag
    agent -p --trust "Reply with exactly OK"
    ```
 
-Lalabas ang bawat hop sa Logs bilang provider na `cursor-api`, request type na `cursor-cli`,
-path na `/api/cursor-cli/<rpc>`, na iniuugnay sa OmniRoute API key at sa
-connection na nagserbisyo rito.
+Ang bawat hop ay dumarating sa Logs bilang provider `cursor-api`, request type `cursor-cli`, path `/api/cursor-cli/<rpc>`, na na-attribute sa OmniRoute API key at ang koneksyon na nagsilbi nito.
 
-### Mga uri ng pagkabigo
+### Mga mode ng pagkabigo
 
-| Sitwasyon                                              | Tugon sa CLI                                             |
-| ------------------------------------------------------ | -------------------------------------------------------- |
-| Hindi kilalang OmniRoute key at `REQUIRE_API_KEY=true` | 401 `unauthenticated` sa exchange                        |
-| `REQUIRE_API_KEY=false`                                | anonymous session (ginagaya ang gawi ng `/v1/*`)         |
-| Nag-expire / banyaga / binagong session JWT            | 401, muling nagsasagawa ng exchange ang CLI              |
-| Binawi ang OmniRoute API key pagkatapos ng exchange    | 401 sa susunod na RPC                                    |
-| Walang aktibong `cursor-api` connection                | 503 `unavailable`                                        |
-| Tinanggihan ng Cursor ang key ng connection            | 401 `unauthenticated`, inaalis ang naka-cache na session |
-| Hindi maabot ang upstream                              | 502 `unavailable` (nilinis na mensahe)                   |
-| Hindi nakatakda ang `JWT_SECRET`                       | 503 sa exchange                                          |
+| Sitwasyon                                              | Tugon sa CLI                                            |
+| ------------------------------------------------------ | ------------------------------------------------------- |
+| Hindi kilalang OmniRoute key at `REQUIRE_API_KEY=true` | 401 `unauthenticated` sa kapalit                        |
+| `REQUIRE_API_KEY=false`                                | hindi kilalang session (nagsasalamin sa gawi `/v1/*` )  |
+| Nag-expire na / dayuhan / pinakialaman na session JWT  | 401, muling nagpapalitan ang CLI                        |
+| binawi OmniRoute API key pagkatapos ng palitan         | 401 sa susunod na RPC                                   |
+| Walang aktibong koneksyon `cursor-api`                 | 503 `unavailable`                                       |
+| Pinapayagan lang ng key ang iba pang mga koneksyon     | 403 `permission_denied`                                 |
+| Path sa labas ng mga na-forward na prefix              | 404 `unimplemented`                                     |
+| tinatanggihan Cursor ang susi ng koneksyon             | 401 `unauthenticated`, bumaba ang naka-cache na session |
+| Upstream na hindi maabot                               | 502 `unavailable` (sanitized na mensahe)                |
+| hindi nakatakda `JWT_SECRET`                           | 503 kapalit                                             |

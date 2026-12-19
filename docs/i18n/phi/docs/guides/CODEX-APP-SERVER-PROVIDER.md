@@ -51,22 +51,37 @@ kailangang manu-manong ikonekta ang token.
 
 1. Sa dashboard, magdagdag ng koneksyon para sa**OpenAI Codex (App-Server)** . Walang kinakailangang API key o token (ito ay isang no-auth provider — ang sidecar ay nagmamay-ari ng auth).
 2. Kung ang Codex CLI ng sidecar ay** hindi pa naka-sign in** , ang pagsusuri sa kalusugan ng koneksyon ay nag-uulat ng _"tumatakbo ngunit hindi naka-sign in"_ (hindi isang pulang error sa pagpapatotoo). Gamitin** Mag-sign in gamit ang ChatGPT** : pinapatakbo nito ang karaniwang Codex device-OAuth sa iyong browser at pagkatapos ay nagsusulat ng `~/.codex/auth.json` sa nakabahaging volume sa pamamagitan ng** Ilapat ang auth** (ang parehong login ay nagsisilbi sa `codex` at `codex-app-server` provider).
-3. Kapag naka-sign in na, magiging berde ang pagsusuri sa kalusugan (bini-verify nito ang parehong `/readyz`** at** `account/read` — ie up _and_ authenticated) at gumagana.
+3. Patakbuhin ang pagsubok sa koneksyon pagkatapos mag-sign in. Nangangailangan ito `/readyz` na ibalik HTTP 200 at ang WebSocket transport ng OmniRoute upang maging available. Sinusuri nito `account/read` at nag-uulat ng kinakailangan sa pag-sign-in kung ang CLI ay kilala na naka-log out. Ang isang hindi tiyak na pagsisiyasat ng account ay maaari pa ring iwan ang pagsubok na berde.
 
-Ang dashboard ay hindi kailanman nag-clobbers ng isang malusog na umiiral na `~/.codex/auth.json` — nagsusulat lamang ito kapag ang file ay wala o ang token nito ay lipas na (isang backup ay palaging kinukuha).
+Ang dashboard ay hindi kailanman nag-clobbers ng isang malusog na umiiral `~/.codex/auth.json` — ito ay nagsusulat lamang kapag ang file ay wala o ang token nito ay lipas na (isang backup ay palaging kinukuha).
 
-## 4. Mga sitwasyon sa deployment
+### Paggamit ng account at mga kredito
 
-- **Operator na may naka-authenticate nang Codex CLI** — i-mount ang iyong host
-  `~/.codex` sa sidecar (`codex-appserver-home`) at laktawan ang hakbang sa
-  pag-sign in.
-- **Pampublikong user na walang lokal na naka-install na codex** — hindi ito
-  mahalaga: nasa sidecar ang CLI. Sa dashboard lamang kailangang mag-authenticate
-  ng user.
-- **Bare-metal OmniRoute (walang sidecar, host codex)** — ituro ang
-  `OMNIROUTE_CODEX_APPSERVER_WS` sa sarili mong `codex app-server` at tiyaking
-  naka-sign in ang host codex; lalabas ang pahiwatig na "hindi naka-install ang
-  codex" kung nawawala ang binary.
+Bukas** Paggamit ng → Mga Limitasyon ng Provider** upang makita ang naka-sign-in na Codex App Server account sa mga window ng paggamit, binabayarang balanse ng credit, at mga naka-bank na reset credit kapag ibinigay ng Codex. Gumagana rin ito para sa mga koneksyong Codex na tahasang na-configure upang gamitin ang transportasyon ng App Server. Mag-sign in sa dashboard, pagkatapos ay piliin at kumpirmahin ang isang naka-banked na credit sa credit picker upang i-reset ang mga limitasyon sa paggamit ng App Server account. Ang mga kliyente API ay nangangailangan ng kredensyal sa pamamahala upang mailista o ma-redeem ang mga naka-banked na kredito. Ang mga bersyon ng App Server o mga account na nag-aalis ng mga detalye ng pag-reset-credit ay maaaring magpakita ng bilang nang hindi nag-aalok ng pag-reset.
+
+Ang isang nakumpirmang pag-reset ay hindi na-clear ang lokal na quota cooldown ng OmniRoute para sa koneksyon bilang default: ang cooldown ay tumatakbo hanggang sa katapusan nito. I-on ang flag ng `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` feature para i-clear ito, at ang Codex quota-family model lock ng koneksyon, sa sandaling mag-ulat ang bagong pagbabasa mula sa parehong daemon at account na pinapayagang muli ang ordinaryong paggamit.
+
+## 4. Mga senaryo ng deployment
+
+- **Operator na may na-authenticate Codex CLI** — i-mount ang iyong host `~/.codex` sa sidecar (`codex-appserver-home`) at laktawan ang hakbang sa pag-sign in.
+- **Pampublikong user, walang lokal na naka-install na codex** — irrelevant: ang sidecar ay may CLI. Ang user ay nagpapatotoo lamang sa pamamagitan ng dashboard.
+- **Bare-metal OmniRoute (walang sidecar, host codex)** — point `OMNIROUTE_CODEX_APPSERVER_WS` sa sarili mong `codex app-server` at tiyaking naka-sign in ang host codex; lalabas ang pahiwatig na "hindi naka-install ang codex" kung nawawala ang binary.
+
+### Mabawi kapag nabigo ang isang mas bagong modelo
+
+Unahing kilalanin ang transportasyon sa apektadong koneksyon. Ang lokal na Codex CLI na na-configure upang magpadala ng mga kahilingan sa OmniRoute ay a** kliyente** ; suriin ang bersyon nito sa makina kung saan mo ito ilulunsad. Ang `codex-app-server` provider (o isang `codex` na koneksyon gamit ang app-server transport) sa halip ay gumagamit ng CLI sa likod ng naka-configure na app-server URL. Tingnan ang runtime na iyon, hindi ibang `codex` sa iyong workstation o sa container ng OmniRoute app. Ang isang plain `codex` na koneksyon gamit ang HTTP o Mga Tugon WebSocket ay hindi gumagamit ng host CLI para sa upstream na mga kahilingan.
+
+- **Ipinadala ang Compose sidecar:** mula sa direktoryo ng Compose project, tingnan ang CLI na naka-install sa sidecar:
+
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+
+- **Ang iyong sariling app-server:** patakbuhin ang `codex --version` sa host nito sa ilalim ng parehong user at environment na naglulunsad ng serbisyo. Kung ang launch command nito ay gumagamit ng tahasang executable path, patakbuhin ang executable na iyon gamit ang `--version`.
+
+Kung kinumpirma mong luma na ang runtime, i-update ito sa pamamagitan ng kasalukuyang paraan ng pag-install nito. Ang ipinadalang sidecar ay nagmamana ng eksaktong `@openai/codex` pin mula sa [Dockerfile](../../Dockerfile), kaya ang muling pagbuo ng parehong pinagmulan ay nagpapanatili ng parehong CLI na bersyon. Gawin muli ang sidecar mula sa isang katugmang larawan na naglalaman na ng mas bagong CLI, o muling buuin mula sa pinagmulan gamit ang isang mas bagong pin bago ito muling likhain. Para sa pag-install ng host, i-restart ang serbisyo ng app-server pagkatapos i-update ang executable. Suriin muli ang bersyon, subukan ang parehong OmniRoute na koneksyon, at subukang muli ang parehong modelo.
+
+Kinukumpirma ng pagsubok sa berdeng koneksyon ang pagiging handa, hindi kinakailangang mag-sign-in o access sa modelo. Kung nabigo pa rin ang parehong modelo, i-verify na naka-sign in ang CLI at available ang modelo sa koneksyon at account na iyon bago ipagpalagay na luma na ang CLI.
 
 ## 5. Residential / UDP egress (karagdagang opsyon ng operator, hindi kasama)
 

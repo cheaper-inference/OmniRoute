@@ -4,40 +4,20 @@
 
 ---
 
-طريقتان لوضع Cursor خلف OmniRoute دون جلسة IDE:
+هناك طريقتان لوضع Cursor خلف OmniRoute بدون جلسة IDE :
 
-1. موفّر **`cursor-api`** (البطاقة "Cursor API"، والاسم المستعار `cua`): موفّر
-   يعتمد على مفتاح API ويحتفظ بمفتاح API لمستخدم Cursor (`crsr_…`، يتم إنشاؤه من
-   `https://cursor.com/dashboard/api`). يمكن لأي عميل OmniRoute بعد ذلك الوصول
-   إلى نماذج Cursor عبر `/v1/chat/completions` بصيغة `cursor-api/<model>` أو
-   `cua/<model>`، مع طبقات الحصة والرجوع الاحتياطي والتسجيل المعتادة. يظل موفّر IDE
-   (`cursor`، جلسة OAuth/IDE) دون تغيير.
-2. **التمرير المباشر لـ Cursor CLI**: وجّه Cursor CLI (`agent`) إلى OmniRoute بحيث
-   تتم مصادقة كل RPC يجريه CLI باستخدام مفتاح API لـ OmniRoute، ثم يُعاد توجيهه
-   إلى Cursor باستخدام بيانات اعتماد اتصال `cursor-api`، ويُسجّل في صفحة
-   السجلات.
+1. **مزود `cursor-api`** (البطاقة "Cursor API"، الاسم المستعار `cua`): موفر مفتاح API الذي يحمل مفتاح API لمستخدم Cursor (`crsr_…`، الذي تم إنشاؤه في `https://cursor.com/dashboard/api`). يصل بعد ذلك أي عميل OmniRoute إلى نماذج Cursor من خلال `/v1/chat/completions` مثل `cursor-api/<model>` أو `cua/<model>`، مع طبقات الحصة المعتادة والاحتياط والتسجيل. لم يتغير موفر IDE (جلسة `cursor` و OAuth/IDE ).
+2. **Cursor CLI العبور** : قم بتوجيه Cursor CLI (`agent`) إلى OmniRoute بحيث تتم مصادقة كل RPC التي يقوم بها CLI باستخدام مفتاح OmniRoute API ، وإعادة توجيهها إلى Cursor باستخدام بيانات اعتماد اتصال `cursor-api` ، وتسجيلها في صفحة السجلات.
 
-## سبب استبدال المفتاح
+## لماذا يتم تبادل المفتاح
 
-يرفض `api2.cursor.sh` مفتاح `crsr_…` خامًا بوصفه رمز Bearer مميزًا (401). يرسل Cursor
-CLI المفتاح أولًا عبر POST إلى `/auth/exchange_user_api_key` ويتلقى JWT لجلسة
-تنتهي صلاحيته بعد ساعة واحدة؛ ويحمل `refreshToken` المُعاد قيمة `exp` نفسها،
-لذلك يعني التحديث إعادة استبدال المفتاح.
-يتولى `open-sse/services/cursorApiKeyAuth.ts` عملية الاستبدال، ويخزّن مؤقتًا رمز
-جلسة واحدًا لكل مفتاح، ويعيد الاستبدال قبل انتهاء الصلاحية بخمس دقائق، ويحذف
-الرمز المخزّن مؤقتًا عندما يرد Cursor بالحالة 401. يستدعيه `CursorExecutor`
-مباشرةً قبل فتح التدفق الصاعد لاتصالات `cursor-api`.
+يرفض `api2.cursor.sh` مفتاح `crsr_…` الخام كرمز حامل (401). Cursor CLI أول POSTs مفتاح `/auth/exchange_user_api_key` ويستقبل جلسة JWT تنتهي صلاحيتها بعد ساعة واحدة؛ يحمل `refreshToken` الذي تم إرجاعه نفس `exp`، لذا فإن التحديث يعني إعادة تبادل المفتاح. يقوم `open-sse/services/cursorApiKeyAuth.ts` بإجراء هذا التبادل، ويخزن مؤقتًا رمزًا مميزًا لجلسة واحدة لكل مفتاح، ويعيد التبادل قبل خمس دقائق من انتهاء الصلاحية ويسقط الرمز المميز المخزن مؤقتًا عندما يجيب Cursor على 401. ويستدعيه `CursorExecutor` مباشرة قبل فتح الدفق الرئيسي لاتصالات `cursor-api`.
 
-## موفّر `cursor-api`
+## مزود `cursor-api`
 
-السجل: `open-sse/config/providers/registry/cursor/index.ts`
-(`cursor_apiProvider`، و`authType: "apikey"`، وبقيم `format` و`baseUrl` و
-`models` نفسها الخاصة بـ `cursor`). بطاقة الكتالوج:
-`src/shared/constants/providers/apikey/specialty-media.ts`. خريطة المنفّذات:
-`open-sse/executors/index.ts` (`"cursor-api"` / `cua` →
-`new CursorExecutor("cursor-api")`).
+التسجيل: `open-sse/config/providers/registry/cursor/index.ts` (`cursor_apiProvider`, `authType: "apikey"`, نفس `format`, `baseUrl` و `models` مثل `cursor`). بطاقة الكتالوج: `src/shared/constants/providers/apikey/specialty-media.ts`. خريطة المنفذ: `open-sse/executors/index.ts` (`"cursor-api"` / `cua` → `new CursorExecutor("cursor-api")`).
 
-لوحة المعلومات: الموفّرون → Cursor API → إضافة مفتاح API.
+لوحة المعلومات: الموفرون → Cursor API → أضف مفتاح API.
 
 REST:
 
@@ -56,58 +36,46 @@ curl -sS http://localhost:20128/v1/chat/completions \
   -d '{"model":"cursor-api/auto","messages":[{"role":"user","content":"say PONG"}]}'
 ```
 
-ملاحظات:
+ملحوظات:
 
-- تأتي قائمة النماذج الخاصة بـ `cursor-api` من سجل Cursor الثابت (وهي
-  القائمة نفسها التي يرجع إليها موفّر IDE احتياطيًا)؛ ولا يلزم تثبيت
-  `cursor-agent` على مضيف OmniRoute.
-- المسار `POST /api/providers/{id}/refresh-cursor` مخصص لموفّر `cursor` الخاص بـ IDE
-  فقط؛ إذ لا تحتوي اتصالات `cursor-api` على جلسة IDE لتجديدها.
+- تأتي قائمة النماذج لـ `cursor-api` من سجل Cursor الثابت (نفس القائمة التي يعود إليها موفر IDE )؛ ليست هناك حاجة إلى تثبيت `cursor-agent` على مضيف OmniRoute.
+- `POST /api/providers/{id}/refresh-cursor` مخصص لموفر `cursor` IDE فقط؛ اتصالات `cursor-api` ليس لها جلسة IDE للتجديد.
 
-## معرّفات النماذج الأصلية ومستوى الجهد
+## النموذج الأصلي IDs والجهد
 
-بالنسبة إلى `cursor` / `cu` و`cursor-api` / `cua`، يترك موحّد جهد Claude المشترك
-معرّف النموذج المطلوب دون تغيير. يمكن لـ Cursor الإعلان عن لاحقة مثل
-`-low` بوصفها جزءًا من معرّف نموذج فعلي، بدلًا من كونها اسمًا مستعارًا للجهد في OmniRoute.
-يحافظ منفّذ Cursor على التطابق التام مع الكتالوج المباشر؛ وعند عدم وجود
-تطابق، يتولى محلّل النماذج الحالي لديه الرجوع من اللاحقة إلى المَعلمة.
+بالنسبة إلى `cursor` / `cu` و `cursor-api` / `cua`، فإن مُطبيع جهد Claude المشترك يترك النموذج المطلوب ID سليمًا. يمكن لـ Cursor الإعلان عن لاحقة مثل `-low` كجزء من نموذج حقيقي ID، وليس كاسم مستعار لجهد OmniRoute. يحافظ منفذ Cursor على تطابق تام للكتالوج المباشر؛ عندما لا يكون هناك تطابق، يمتلك محلل النموذج الحالي الخاص به احتياطيًا من لاحقة إلى معلمة.
 
-لا يغيّر هذا تسوية الجهد لمسارات Claude المباشرة، أو المسارات المتوافقة مع
-Claude، أو مسارات Vertex. ويظل التوفر معتمدًا على كتالوج حساب Cursor المحدد
-واستحقاقاته.
+لا يؤدي هذا إلى تغيير تسوية الجهد للمسارات المباشرة Claude أو Claude-compatible أو Vertex. لا يزال التوفر يعتمد على كتالوج حساب Cursor المحدد واستحقاقه.
 
-## تمرير Cursor CLI
+## استخدام الرمز المميز والرموز المميزة المخزنة مؤقتًا
 
-المسار: `src/app/api/cursor-cli/[...path]/route.ts` ←
-`open-sse/handlers/cursorCliProxy.ts`. البادئة `/api/cursor-cli/`
-مسجّلة في `src/shared/constants/publicApiRoutes.ts` لأن المعالج
-يفرض المصادقة الخاصة به:
+يُبلغ Cursor عن عدد الرموز المميزة بدقة، وقراءة ذاكرة التخزين المؤقت وكتابة ذاكرة التخزين المؤقت فقط في تحديث `turn_ended` الذي يغلق المنعطف، ويقوم هذا التحديث بإجمالي التشغيل بالكامل. المقطع الذي يتوقف مؤقتًا عند `tool_calls` ويستأنف على نفس الدفق لا يحتوي على مثل هذا التحديث، لذا OmniRoute يقدر استخدامه: `usage.estimated` هو `true`، ويتم حساب الموجه من الطلب، و `prompt_tokens_details.cached_tokens` هو موجه المقطع السابق، محددًا في موجه هذا المقطع (الجزء الأول لا يُبلغ عن أي رموز مميزة مخزنة مؤقتًا). يتم تقدير الجزء الأخير من المنعطف المستأنف بنفس الطريقة: فهو يتجاهل إجمالي تشغيل Cursor ويبلغ عن الموجه الخاص به (`buildCursorUsage` in `open-sse/executors/cursor.ts`). إجمالي التشغيل مطروحًا منه ما تم الإبلاغ عنه في المقاطع السابقة هو المتبقي من الفواتير، وليس حجم المطالبة الخاصة بهذا المقطع، ويقوم العملاء بتغيير حجم السياق الخاص بهم من `prompt_tokens`. تعامل `cached_tokens` على مقطع به `estimated: true` كتقدير، وليس كرقم Cursor الخاص.
 
-| المسار                                                                                                                     | المصادقة المتوقعة من CLI     | ما يفعله OmniRoute                                                                                                                                                     |
-| -------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /auth/exchange_user_api_key`                                                                                         | `Bearer <OmniRoute API key>` | يتحقق من المفتاح، ويُصدر JWT صالحًا لمدة ساعة باستخدام HS256 (وموقّعًا بواسطة `JWT_SECRET`)، ثم يعيده                                                                  |
-| كل مسار آخر (`/aiserver.v1.*`، و`/agent.v1.AgentService/RunSSE`، و`/aiserver.v1.BidiService/BidiAppend`، و`/v1/traces`، …) | `Bearer <that JWT>`          | يتحقق من المُصدِر والجمهور وتاريخ انتهاء الصلاحية، ويختار اتصال `cursor-api` نشطًا، ويستبدل ترويسة Authorization برمز Cursor المستبدل، ثم يعيد بث الاستجابة إلى العميل |
+## Cursor CLI العبور
 
-يفك CLI ترميز `exp` من أي رمز يتلقاه، لذا فإن تزويده برمز مبهم
-يجعله يعيد الاستبدال قبل كل طلب تقريبًا؛ ويتجنب JWT المُصدر
-ذلك. تؤدي استجابة 401 من OmniRoute إلى إعادة CLI لعملية الاستبدال.
+الطريق: `src/app/api/cursor-cli/[...path]/route.ts` → `open-sse/handlers/cursorCliProxy.ts`. تم تسجيل البادئة `/api/cursor-cli/` في `src/shared/constants/publicApiRoutes.ts` لأن المعالج يفرض المصادقة الخاصة به:
 
-### الإعداد
+| طريق                                                                                                                             | المصادقة المتوقعة من CLI     | ماذا يفعل OmniRoute                                                                                                             |
+| -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/exchange_user_api_key`                                                                                               | `Bearer <OmniRoute API key>` | التحقق من صحة المفتاح، وسك 1h HS256 JWT (موقّع بـ `JWT_SECRET`) وإعادته                                                          |
+| كل المسارات الأخرى (`/aiserver.v1.*`، `/agent.v1.AgentService/RunSSE`، `/aiserver.v1.BidiService/BidiAppend`، `/v1/traces`، ...) | `Bearer <that JWT>`          | التحقق من issuer/audience/expiry واختيار اتصال `cursor-api` نشط وتبديل رأس التفويض برمز Cursor الذي تم تبادله وبث الرد مرة أخرى |
 
-1. أنشئ مفتاح OmniRoute API (لوحة التحكم ← مفاتيح API) واتصال
-   `cursor-api`.
-2. وجّه CLI إلى استخدام HTTP/1.1 لتدفق الوكيل. في
-   `~/.cursor/cli-config.json`:
+تتم إعادة توجيه `/aiserver.v1.*` و `/agent.v1.*` و `/v1/traces` فقط. أي مسار آخر يجيب على 404 ولا يتم إرساله إلى Cursor أبدًا. يتم اختيار الاتصال من اتصالات `cursor-api` التي يُسمح لمفتاح OmniRoute API باستخدامها (قائمة `allowedConnections` الخاصة بها، كما هو الحال في الدردشة)؛ قد يستخدم المفتاح الذي لا يحتوي على تلك القائمة أيًا منها.
+
+يقوم CLI بفك تشفير `exp` من أي رمز مميز يتلقاه، لذا فإن تسليمه رمزًا غير شفاف يجعله يعيد التبادل قبل كل طلب تقريبًا؛ يتجنب JWT المسكوك ذلك. 401 من OmniRoute يقوم بإجراء تبادل CLI مرة أخرى.
+
+### يثبت
+
+1. قم بإنشاء مفتاح API OmniRoute مفاتيح لوحة المعلومات → API ) واتصال `cursor-api`.
+2. اطلب من CLI استخدام HTTP/1.1 لدفق الوكيل. في `~/.cursor/cli-config.json`:
 
    ```json
    { "network": { "useHttp1ForAgent": true } }
    ```
 
-   من دون ذلك، يفتح CLI دورة الوكيل عبر HTTP/2 إلى مضيف وكيل
-   مهيأ بشكل منفصل، ولا تمر عبر نقطة النهاية سوى استدعاءات RPC الخاصة
-   بمستوى التحكم.
+   بدون ذلك، تفتح CLI الوكيل الذي يقوم بتسليم HTTP/2 إلى مضيف وكيل تم تكوينه بشكل منفصل ولا يمر سوى مستوى التحكم RPCs عبر نقطة النهاية.
 
-3. شغّل CLI عبر OmniRoute:
+3. تشغيل CLI ضد OmniRoute:
 
    ```bash
    export CURSOR_API_ENDPOINT=http://localhost:20128/api/cursor-cli
@@ -115,19 +83,19 @@ Claude، أو مسارات Vertex. ويظل التوفر معتمدًا على �
    agent -p --trust "Reply with exactly OK"
    ```
 
-تظهر كل مرحلة في السجلات مع المزوّد `cursor-api`، ونوع الطلب `cursor-cli`،
-والمسار `/api/cursor-cli/<rpc>`، وتُنسب إلى مفتاح OmniRoute API والاتصال
-الذي خدمها.
+تهبط كل قفزة في السجلات كموفر `cursor-api`، ونوع الطلب `cursor-cli`، والمسار `/api/cursor-cli/<rpc>`، المنسوب إلى مفتاح OmniRoute API والاتصال الذي يخدمه.
 
-### حالات الفشل
+### أوضاع الفشل
 
-| الحالة                                            | الاستجابة إلى CLI                                   |
-| ------------------------------------------------- | --------------------------------------------------- |
-| مفتاح OmniRoute غير معروف و`REQUIRE_API_KEY=true` | 401 `unauthenticated` عند الاستبدال                 |
-| `REQUIRE_API_KEY=false`                           | جلسة مجهولة (تماثل سلوك `/v1/*`)                    |
-| JWT للجلسة منتهي الصلاحية أو أجنبي أو عُبث به     | 401، ويعيد CLI عملية الاستبدال                      |
-| إلغاء مفتاح OmniRoute API بعد الاستبدال           | 401 عند استدعاء RPC التالي                          |
-| لا يوجد اتصال `cursor-api` نشط                    | 503 `unavailable`                                   |
-| رفض Cursor لمفتاح الاتصال                         | 401 `unauthenticated`، وتُحذف الجلسة المخزنة مؤقتًا |
-| تعذّر الوصول إلى الخدمة الأصلية                   | 502 `unavailable` (رسالة منقّحة)                    |
-| عدم تعيين `JWT_SECRET`                            | 503 عند الاستبدال                                   |
+| الموقف                                               | الرد على CLI                                   |
+| ---------------------------------------------------- | ---------------------------------------------- |
+| مفتاح OmniRoute و `REQUIRE_API_KEY=true` غير معروفين | 401 `unauthenticated` في الصرف                 |
+| `REQUIRE_API_KEY=false`                              | جلسة مجهولة (مرايا سلوك `/v1/*` )              |
+| جلسة منتهية الصلاحية/الأجنبية/العبث بها JWT          | 401 CLI إعادة الصرف                            |
+| تم إبطال مفتاح OmniRoute API بعد التبادل             | 401 على RPC القادم                             |
+| لا يوجد اتصال `cursor-api` نشط                       | 503 `unavailable`                              |
+| يسمح المفتاح بالاتصالات الأخرى فقط                   | 403 `permission_denied`                        |
+| المسار خارج البادئات المعاد توجيهها                  | 404 `unimplemented`                            |
+| Cursor يرفض مفتاح الاتصال                            | 401 `unauthenticated`، تم إسقاط الجلسة المخبأة |
+| لا يمكن الوصول إلى المنبع                            | 502 `unavailable` (رسالة معقمة)                |
+| `JWT_SECRET` غير محدد                                | 503 في الصرف                                   |

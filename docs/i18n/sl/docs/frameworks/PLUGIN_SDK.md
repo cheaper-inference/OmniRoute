@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Rezultat trnka je popravek s fiksnim obsegom. `stream` vedno ohrani vrednost, s katero je bila zahteva sprejeta, zato kavelj ne more preklopiti klica med pretočnim in nepretočnim. Kavelj, ki spremeni `model` se znova preveri glede na pravila modela ključa API : uporabi se model, ki ga ključ morda uporablja, in model, ki ga ključ ne sme uporabljati, blokira zahtevo z oznako 403 `plugin_block` (vrstica dnevnika `plugin_body_patch_denied` jo zabeleži). Zahteva brez ključa API ali ključa brez pravila modela ni omejena. Sporočila in vzorčna polja je še vedno mogoče spremeniti.
+
 ### `addMetadata(metadata): PluginResult`
 
 Priložite metapodatke kontekstu zahteve.
@@ -166,7 +168,7 @@ Vklop zastavice prekine vtičnike, ki berejo datoteke zunaj lastnega imenika (na
 
 ## Konfiguracijska shema
 
-Nastavitve, ki jih je mogoče konfigurirati, določite v `configSchema`:
+Določite nastavljive nastavitve v `configSchema`:
 
 ```json
 {
@@ -183,7 +185,11 @@ Vrste polj: `string`, `number`, `boolean`, `select`
 
 Možnosti polj: `default`, `min`, `max`, `enum`, `description`
 
-Konfiguracijske vrednosti so shranjene v podatkovni zbirki in dostopne prek konfiguracijske strani nadzorne plošče.
+Vrednosti konfiguracije so shranjene v zbirki podatkov in dostopne prek strani za konfiguracijo nadzorne plošče.
+
+Vtičnik, nameščen na disk, prejme lastno konfiguracijo kot `ctx.config` ob vsakem kljuku: privzete vrednosti `configSchema` preglasijo shranjene vrednosti, prebrane med klicem. `onResponse` se imenuje kot `(ctx, response)` in `onError` kot `(ctx, error)`, z `error` zmanjšanim na `{ name, message }`; obe vrednosti sta na voljo tudi kot `ctx.response` in `ctx.error`.
+
+Kaj `onRequest` zapiše v `ctx.metadata`, vrnjeno ali ne, je vidno `onResponse` in `onError` iste zahteve odjemalca, vključno s poskusom samodejnega preklopa, ki preskoči `onRequest`. Dogodek dokončanja toka ne nosi metapodatkov: povežite ga z `requestId`.
 
 ## Vgrajeni dogodki
 

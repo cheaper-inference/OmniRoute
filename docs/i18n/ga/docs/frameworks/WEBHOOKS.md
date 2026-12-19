@@ -23,12 +23,36 @@ Sainmhíníonn an cineál `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts
 | `proxy.pool.exhausted`    | Cuirtear raon feidhme comhthiomsaithe seachfhreastalaí ar leataobh do gach ball                                                             |
 | `provider.reset_redeemed` | D’fhuascail athshocraithe bainc a cuireadh i bhfeidhm go huathoibríoch creidmheas athshocraithe nó athshocrú seisiúin sheachtainiúil Claude |
 | `provider.exhausted`      | Tá gach cuntas soláthraí ag fuarú síos (uair amháin ar a mhéad in aghaidh an tsoláthraí gach 10 nóiméad)                                    |
+| `connection.auth_failed`  | Theip ar chuntas amháin fíordheimhnithe nó tá gá le hathfhíordheimhniú (ní mór síntiús follasach)                                           |
 | `token.refresh_failed`    | Theip ar athnuachan comhartha OAuth do nasc soláthraí (tá síntiús follasach ag teastáil)                                                    |
 | `test.ping`               | Ócáid shintéiseach a úsáideann críochphointe na tástála                                                                                     |
 
 Glacann síntiúsóirí `"*"` le haghaidh imeachtaí caighdeánacha. Cuir `"token.refresh_failed"` leis go sainráite chun foláirimh athnuachana OAuth a fháil, lena n-áirítear agus tú ag liostáil le `"*"`. Iompraíonn foláirimh athnuachana an soláthraí, an nasc ID agus an t-aicmiú seasta `refresh_failed`. Eisiatar sonraí dintiúir agus earráidí réamhtheachtacha.
 
 > Tabhair faoi deara: tá an seoltóir API sreangaithe, ach tá láithreacha glaonna táirgeachta do chuid de na himeachtaí neamh-`test.ping` fós ag teacht i dtír. Seiceáil `grep dispatchEvent` chun a fháil amach cé na cosáin a úsáideann an seoltóir i do scaoileadh faoi láthair.
+
+### `connection.auth_failed`
+
+Ainmníonn sé an cuntas amháin (nasc) de chomhthiomsú soláthraithe ar theip ar an bhfíordheimhniú, agus mar sin foghlaimíonn oibreoir faoi logáil isteach cúlghairthe agus an ródaire fós ag freastal ar chliaint ó na cuntais eile. Seolann dhá fhoinse é:
+
+- `stage: "request"`: fuair iarratas beo fíorasc 401/403 auth don chuntas seo agus cuireadh an ródaire ar aghaidh. Uair amháin ar a mhéad in aghaidh an chuntais gach 10 nóiméad. Ní sheolann iarratas ar athnuadh a chomhartha in am agus ar éirigh leis atriail rud ar bith.
+- `needsReauth: true`: aistríodh stádas an chuntais go `expired` (comhartha athnuachana diúltaithe, comhartha athnuachana in easnamh, logáil isteach cúlghairthe). Seolta uair amháin in aghaidh na heachtra, riamh deduped; `stage` is `"request"` nuair a chuir iarratas beo páirceáil ar an gcuntas agus `"refresh"` le haghaidh athnuachan cúlra agus seiceálacha sláinte. Ní thuairiscítear soláthraí scortha.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+Is é `account` ainm taispeána an naisc, nó a ríomhphost folaithe. Is cód gearr meaisín é `code` (cód earráide in aghaidh an tsrutha nó aicme earráide OmniRoute); Tá an téacs saor in aisce a fhágáil. Ní iompraíonn an pálasta riamh comharthaí, comharthaí athnuachana ná comhlachtaí freagartha réamhtheachtacha.
+
+Cosúil le `token.refresh_failed`, níl an t-imeacht seo clúdaithe ag síntiús `*` : ní fhaigheann gréasán é ach amháin nuair a ainmníonn liosta imeachtaí `connection.auth_failed`.
 
 ## Ailtireacht
 

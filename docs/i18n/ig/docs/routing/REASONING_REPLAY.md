@@ -18,7 +18,7 @@ Param Incorrect: The reasoning_content in the thinking mode must be passed back 
 
 Mana ndị ahịa na-ahụkarị (Cursor, Cline, Roo Code, OpenAI SDK) wepụ `reasoning_content` na akụkọ ihe mere eme ha na-emegharị. OmniRoute na-eweghachi ya site na cache n'akụkụ sava ka arịrịọ nke elu na-ahụ anya na-agbanwe agbanwe. Esemokwu #1628 webatara ntachi obi memory/SQLite ngwakọ ka cache wee dịrị ndụ usoro malitegharịa.
 
-## Nhazi
+## Nrụpụta ihe owuwu
 
 ```
 Turn N (assistant generates):
@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 Njide na-eme na `open-sse/handlers/chatCore.ts` (saịtị abụọ, na saịtị oku `cacheReasoningFromAssistantMessage` abụọ). Mkpọgharị na-eme na `open-sse/translator/index.ts` ka mmanye schema gachara mana tupu izipu ya.
 
-A na-echekwa ndenye ọkpụkpọ oku n'okpuru `buildToolCallCacheKey()`, mgbari nke oke arịrịọ yana id oku ngwaọrụ, yabụ otu id ejiri igodo API ọzọ ma ọ bụ nnọkọ anaghị ahọrọ ntinye. Oke ahụ sitere na `buildReasoningCacheScope()`: id igodo API, gbakwunyere igodo nnọkọ mgbe arịrịọ ahụ nwere otu. Kọlụm `tool_call_id` na dashboard gosipụtara mgbari a maka ndenye ndị ahụ.
+A na-echekwa ndenye ọkpụkpọ oku n'okpuru `buildToolCallCacheKey()`, mgbari nke oke arịrịọ, onye na-eweta na ihe nlereanya, yana id oku ngwaọrụ, yabụ otu id nke igodo API ọzọ, nnọkọ ma ọ bụ ebumnuche anaghị ahọrọ ma ọ bụ degharịa ntinye. Oke ahụ sitere na `buildReasoningCacheScope()`: id igodo API, gbakwunyere igodo nnọkọ mgbe arịrịọ ahụ nwere otu. Kọlụm `tool_call_id` na dashboard gosipụtara mgbari a maka ndenye ndị ahụ. Were ma megharịa ha abụọ jiri njirimara provider/model a rịọrọ, tupu utu aha okirikiri ndụ ma ọ bụ ngbanwe mgbanwe mgbanwe mgbanwe ụdị elu, yabụ igodo akụkụ abụọ wee kwado otu ntinye ahụ.
 
-A na-atụgharị ntụgharị enyemaka dị larịị (na-abụghị ọkpụkpọ oku) n'ụzọ dị iche: `buildAssistantMessageCacheKey()` na-agbari oge nnọkọ yana gbakwunyere transcript nke OpenAI-format emeziri ruo n'akụkụ ahụ, n'ihi na DeepSeek chọrọ echiche nke _ọ bụla_ tupu oge `tools` dị. Maka azịza-API lekwasịrị anya (dịka ọmụmaatụ `opencode-go/deepseek-v4-flash`, gafere `/responses`) ahụ dị n'elu na-ebu `input`, ọ bụghị `messages`, yabụ `translateRequest()` (`open-sse/translator/index.ts`) na-akọ transcript pivot ọ gbarie site na nhọrọ ịkpọghachi ma saịtị weghara na-agbari otu transcript ahụ. Nkwụghachi nzaghachi nzaghachi na-agba na pivot OpenAI maka usoro isi mmalite ọ bụla, yabụ a na-emegharịkwa ndị ahịa Anthropic Message (Claude → OpenAI → Responses) kwa.
+A na-edobe ntụgharị enyemaka dị larịị (anaghị akpọ oku) n'ụzọ dị iche: `buildAssistantMessageCacheKey()` na-agbari oghere nnọkọ ahụ, onye na-eweta ya na ihe nlere, gbakwunyere transcript nke OpenAI-format emeziri ruo n'oge ahụ, n'ihi na DeepSeek chọrọ echiche nke _every_ tupu ntụgharị ozugbo `tools` dị. Maka azịza-API lekwasịrị anya (dịka ọmụmaatụ `opencode-go/deepseek-v4-flash`, gafere `/responses`) ahụ dị n'elu na-ebu `input`, ọ bụghị `messages`, yabụ `translateRequest()` (`open-sse/translator/index.ts`) na-akọ transcript pivot ọ gbarie site na nhọrọ ịkpọghachi ma saịtị weghara na-agbari otu transcript ahụ. Nkwụghachi nzaghachi nzaghachi na-agba na pivot OpenAI maka usoro isi mmalite ọ bụla, yabụ a na-emegharịkwa ndị ahịa Anthropic Message (Claude → OpenAI → Responses) kwa.
 
 ## Nchekwa — ngwakọ ebe nchekwa + SQLite
 
@@ -158,6 +158,7 @@ Ihe nchekwa ahụ na-ekpughe njedebe abụọ n'okpuru `src/app/api/cache/reason
 
 - **Hichapụ:** `cleanupReasoningCache()` na-ehichapụ ndenye ebe nchekwa kubie ume ma na-agba `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`. Ndị ọrụ na-elele ahụike na-akpọ nke a kwa oge.
 - **mgbake okuku:** Ka ịmalitegharịa, ebe nchekwa adịghị efu mana DB ka nwere ndenye agwụbeghị. Nchọ mbụ maka `tool_call_id` e nyere bụ ihe ọkụkụ DB ; Nleba anya na-esote bụ ebe nchekwa akụ.
+- **ndetu nkwalite:** ndenye nọgidere n'ihu provider/model mgbanwe aha oghere na-eji mgbari gara aga na agaghịkwa dakọtara; ha na-anọ na SQLite ruo mgbe 2 h TTL ha ga-agwụ wee sachaa ha.
 - **Enweghị echiche, enweghị cache:** `cacheReasoningFromAssistantMessage` na-alaghachi `0` mgbe ozi inyeaka enweghị mpaghara `reasoning_content` / `reasoning`, yabụ nzaghachi ndị na-abụghị echiche anaghị efu ihe ọ bụla.
 - **Edemedekwara nke ọma:** ma saịtị oku na `chatCore.ts` (na-abụghị nkwanye na nkwanye) na-akpọ `cacheReasoningFromAssistantMessage()` naanị mgbe `requiresReasoningReplay(provider, model)` bụ `true` — otu predicate na-agụ n'akụkụ checks. Ihe nrụnye na-emetụghị onye na-eweta replay kwụsị ịkwụ ụgwọ maka ide, mmelite ndeksi na try/catch na nzaghachi ọ bụla na-enye echiche.
 - **Ndị na-eweta ihe adịghị mkpa:** Mgbe `requiresReasoningReplay` bụ `false` na usoro ebumnuche bụ OpenAI, onye ntụgharị** ibe** ubi `reasoning_content` ọ bụla sitere na ozi na-apụ apụ — OpenAI Chat Mmecha anaghị anabata ya.

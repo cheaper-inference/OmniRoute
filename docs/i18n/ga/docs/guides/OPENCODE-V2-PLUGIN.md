@@ -111,16 +111,22 @@ Níl aon ordú athnuachana láimhe ann: is teimpléid leide iad orduithe OpenCod
 Diúltaíonn Gemini d’iarratas iomlán a bhfuil `$schema` nó `additionalProperties` ina dhearbhuithe uirlisí, agus freagraíonn sé le `400 INVALID_ARGUMENT`. Baineann an breiseán na heochairfhocail sin de scéimeanna uirlisí atá ceangailte do shamhail Gemini de chuid an tsoláthraí seo agus fágtar gach iarratas eile gan athrú. Cuirtear uirlis ina bhfuil `$ref` ar aghaidh gan athrú seachas é a bhaint, mar dá mbainfí an tagairt leathnófaí an scéim chun "glacadh le haon rud".
 Socraigh `"geminiSanitization": false` chun é a mhúchadh.
 
-## Fabhtcheartú
+## fabhtcheartú
 
 | Siomptóim                                                  | Cúis                                                                                                                                    |
 | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Ní thaispeánann an roghnóir samhail OmniRoute              | Níl aon eochair réitithe (seiceáil an rabhadh tosaithe), nó tá an geata dosroichte                                                      |
+| Ní thaispeánann an roghnóir samhail OmniRoute              | Níl aon eochair réitithe (seiceáil an rabhadh tosaithe), nó níl an geata dosroichte                                                     |
 | Aitheantas samhail amh, gan aon combos, gan aon phraghsáil | Dhiúltaigh críochphointí na bainistíochta don chomhartha — set `managementReadToken`                                                    |
 | Catalóg `freeOnly` gearr nó folamh                         | Níl aon chomhartha bainistíochta nó dearbhán diúltaithe léigh — an líne achoimre athnuachana (`unmatched-free` count) i loga an óstaigh |
 | Seisiún pinned go `opencode-<id>/...`                      | D'fhoilsigh an breiseán v1 `opencode-<id>`; Foilsíonn v2 `<id>` lom, mar sin athroghnaigh an tsamhail faoi `<id>/...`                   |
 
 Ní mór d'athróga comhshaoil an próiseas freastalaí opencode a bhaint amach: nuair a ritheann an t-óstach mar sheirbhís, tá an bhlaosc a ritheann `opencode models` agus timpeallacht an fhreastalaí difriúil, mar sin déan an eochair a onnmhairiú nuair a léann an freastalaí é.
+
+### ceangaltáin PDF ar mhúnlaí Codex OAuth
+
+Úsáideann OpenCode v2 na módúlachtaí ionchuir arna bhfógairt ag do gheata OmniRoute. Tá a chatalóg féin ag nasc díreach OpenAI, mar sin is féidir leis an ainm múnla céanna cumais éagsúla a thaispeáint. Roghnaíonn an réimír `cx/` soláthraí OmniRouteCodex OAuth, ní an OpenAI API díreach.
+
+Má liostaíonn iontráil `cx/` i `GET /v1/models` do gheata amháin `text` agus `image` i `input_modalities`, ní fhógraíonn an breiseán ionchur PDF don iontráil sin. Ní thugann bratach ceangaltán íomhá tacaíocht PDF le tuiscint. Má liostaíonn an geata cheana `pdf` ach nach bhfuil OpenCode, lig don breiseán a chatalóg i dtaisce a athnuachan agus ansin OpenCode a atosú má tá an roghnóir fós sean. Is féidir le hathrú ar mhódúlachtaí ionchuir amháin an chatalóg i dtaisce a nuashonrú gan athlódáil a spreagadh san ósta reatha. Mura liostaíonn an tairseach `pdf`, ní chuirfidh athnuachan ná atosú é leis. Bain úsáid as bealach a fhógraíonn ionchur PDF go sainráite nuair a bhíonn ceangaltáin PDF uait.
 
 ## Féach freisin
 

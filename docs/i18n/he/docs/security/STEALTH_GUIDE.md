@@ -92,7 +92,7 @@ SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 
 ### `claudeCodeCCH.ts` (Hash לתוכן לקוח)
 
-בדוק את שלמות צד השרת את קוד Claude הרשמי CLI מחשב באמצעות יישום מחדש Bun/Zig. OmniRoute עם `xxhash-wasm`:
+תקינות צד השרת בדוק את קוד Claude הרשמי CLI מחשב באמצעות יישום מחדש Bun/Zig. OmniRoute עם `xxhash-wasm`:
 
 1. סידור גוף עם מציין מיקום `cch=00000;`
 2. בנה את תצוגת ה-hash עם שני החלפות טקסט רגיל, בסדר הזה (`hashView()`):
@@ -122,9 +122,9 @@ aider, continue.dev, copilot, avante, codecompanion
 
 עבור ממסרי Anthropic של צד שלישי שמקבלים רק תעבורת "קוד Claude אמיתי":
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` כברירת מחדל
 - המתג לכל חיבור "Enable redact-thinking beta" מוסיף `redact-thinking-2026-02-12` כאשר CC תואם במעלה הזרם דורש באופן ספציפי זרמי חשיבה ערוכים
 - הלחצן "אפשר תצוגת חשיבה מסוכמת" לכל חיבור מאחסן `providerSpecificData.requestDefaults.summarizeThinking` ומוסיף `display: "summarized"` ל- CC בקשות חשיבה תואמות שטרם הגדירו מצב תצוגה
@@ -182,7 +182,7 @@ Please submit an appeal to continue using this product.
 
 **ממשקי API מורשים לדגמי Gemini.** Google מציעה גישה פרוגרמטית ל- Gemini דרך APIs שלו, אשר OmniRoute תומך כספקי מפתח API רגילים:
 
-| מזהה ספק | שם לוח המחוונים           | תְעוּדָה                                                                   |
+| מזהה ספק | שם לוח המחוונים           | תְעוּדָה                                                                      |
 | -------- | ------------------------- | -------------------------------------------------------------------------- |
 | `gemini` | Gemini (Google AI Studio) | מפתח Gemini API מ- Google AI Studio (זמין שכבה חינם)                       |
 | `vertex` | קודקוד AI                 | חשבון שירות JSON, אסימון גישה OAuth או מפתח API של Vertex Express (Gemini) |
@@ -266,16 +266,18 @@ interface CliFingerprint {
 
 ## User-Agent עוקף — env vars (`.env.example` סעיף 12)
 
-| מִשְׁתַנֶה          | בְּרִירַת מֶחדָל                              |
+| מִשְׁתַנֶה               | בְּרִירַת מֶחדָל                                    |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(לא מוגדר; ראה הערה למטה)_                   |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
-נצרך על ידי `open-sse/executors/base.ts::buildHeaders()` באמצעות חיפוש דינמי.** תקפו אותם כאשר ספקים משחררים גרסאות CLI חדשות** מחרוזות UA מיושנות — מתחילות להידחות כלקוחות מיושנים.
+נצרך על ידי `open-sse/executors/base.ts::buildHeaders()` באמצעות חיפוש דינמי.** תקפו אותם כאשר ספקים משחררים גרסאות CLI חדשות** מחרוזות UA מיושנות של — מתחילות להידחות כלקוחות מיושנים.
+
+Kiro בונה את הזהות שלו ב- `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, ה- machineId a hash של מזהה החשבון) ומחיל `KIRO_USER_AGENT` ב- `open-sse/executors/kiro.ts` רק כאשר הוא נותן שם לגרסה Kiro IDE חדשה יותר מהסיכה. כדי לעקוב אחר גבשושית בגרסת Kiro, הגדר `KIRO_IDE_VERSION` במקום זאת.
 
 ## מתגים למצב תאימות CLI (`.env.example` סעיף 13)
 

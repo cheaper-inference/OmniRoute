@@ -229,34 +229,34 @@ Liittyvät ympäristömuuttujat:
 docker compose up -d --scale redis=0
 ```
 
-## Tuotannon Compose
+## Tuotanto Säveltää
 
-Jos haluat käyttää erillistä tuotantovedosta kehitysympäristön rinnalla, käytä tiedostoa `docker-compose.prod.yml`.
+Käytä `docker-compose.prod.yml` eristetyn tuotannon tilannekuvan saamiseksi kehittäjän rinnalla.
 
-| Tieto                         | Arvo                                                                                   |
-| ----------------------------- | -------------------------------------------------------------------------------------- |
-| Tiedosto                      | `docker-compose.prod.yml`                                                              |
-| Hallintapaneelin oletusportti | `PROD_DASHBOARD_PORT=20130` (yhdistetty sisäiseen `${DASHBOARD_PORT:-20128}`-porttiin) |
-| API:n oletusportti            | `PROD_API_PORT=20131`                                                                  |
-| Levykuva                      | `omniroute:prod` (koostettu `runner-cli`-kohteesta)                                    |
-| Redis-säilö                   | `omniroute-redis-prod` (`redis:8.6.2`, erillinen `redis-prod-data`-taltio)             |
-| Datataltio                    | `omniroute-prod-data` (nimetty, säilyy uudelleenkoostamisten välillä)                  |
-| Terveystarkistukset           | `node healthcheck.mjs` + `redis-cli ping`; `depends_on` odottaa Redisin olevan terve   |
+| Yksityiskohta           | Arvo                                                                                |
+| ----------------------- | ----------------------------------------------------------------------------------- |
+| Tiedosto                | `docker-compose.prod.yml`                                                           |
+| Kojelaudan oletusportti | `PROD_DASHBOARD_PORT=20130` (kartoitettu sisäiseen `${DASHBOARD_PORT:-20128}`:hen)  |
+| Oletus API portti       | `PROD_API_PORT=20131`                                                               |
+| Kuva                    | `omniroute:prod` (rakennettu `runner-cli` kohteesta)                                |
+| Redis kontti            | `omniroute-redis-prod` (`redis:8.8.5`, omistettu `redis-prod-data` tilavuus)        |
+| Tietojen määrä          | `omniroute-prod-data` (nimeltään, säilyi läpi uusintojen)                           |
+| Terveystarkastukset     | `node healthcheck.mjs` + `redis-cli ping`, `depends_on` aidatulla Redis terveydellä |
 
-Käyttö:
+Käyttöohjeet:
 
 ```bash
-# Koosta ja käynnistä tuotantopino
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Seuraa lokeja
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Pysäytä ja poista pino (säilytä taltiot)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Tuotantopino toimii rinnakkain kehitysympäristön compose-pinon kanssa (eri säilöjen nimet, portit ja taltiot), joten voit jatkaa paikallista kehitystä tuotantoympäristön pysyessä käynnissä.
+Tuotantopino toimii rinnakkain kehitystyön kanssa (eri säilön nimet, portit ja volyymit), joten voit jatkaa iterointia paikallisesti tuotannon jatkuessa.
 
 ## Dockerfile-vaiheet
 

@@ -229,34 +229,34 @@ Hindi inirerekomenda ang **pag-disable sa Redis** (bababa ang rate limiter sa in
 docker compose up -d --scale redis=0
 ```
 
-## Production Compose
+## Gumawa ng Produksyon
 
-Para sa isang nakahiwalay na production snapshot na tumatakbo kasabay ng dev, gamitin ang `docker-compose.prod.yml`.
+Para sa isang nakahiwalay na snapshot ng produksyon na tumatakbo sa tabi ng dev, gamitin `docker-compose.prod.yml`.
 
-| Detalye                   | Halaga                                                                                            |
-| ------------------------- | ------------------------------------------------------------------------------------------------- |
-| File                      | `docker-compose.prod.yml`                                                                         |
-| Default na dashboard port | `PROD_DASHBOARD_PORT=20130` (naka-map sa internal na `${DASHBOARD_PORT:-20128}`)                  |
-| Default na API port       | `PROD_API_PORT=20131`                                                                             |
-| Image                     | `omniroute:prod` (binuo mula sa target na `runner-cli`)                                           |
-| Redis container           | `omniroute-redis-prod` (`redis:8.6.2`, nakalaang volume na `redis-prod-data`)                     |
-| Data volume               | `omniroute-prod-data` (may pangalan, nananatili sa mga rebuild)                                   |
-| Mga healthcheck           | `node healthcheck.mjs` + `redis-cli ping`, na may `depends_on` na nakabatay sa kalusugan ng Redis |
+| Detalye                    | Halaga                                                                                      |
+| -------------------------- | ------------------------------------------------------------------------------------------- |
+| file                       | `docker-compose.prod.yml`                                                                   |
+| Default na dashboard port  | `PROD_DASHBOARD_PORT=20130` (nakamapang sa panloob `${DASHBOARD_PORT:-20128}`)              |
+| Default API port           | `PROD_API_PORT=20131`                                                                       |
+| Imahe                      | `omniroute:prod` (binuo mula sa `runner-cli` target)                                        |
+| lalagyan ng Redis          | `omniroute-redis-prod` (`redis:8.8.5`, nakalaang `redis-prod-data` volume)                  |
+| Dami ng data               | `omniroute-prod-data` (pinangalanan, nanatili sa mga muling pagtatayo)                      |
+| Mga pagsusuri sa kalusugan | `node healthcheck.mjs` + `redis-cli ping`, na may `depends_on` na naka-gate sa Redis health |
 
-Paraan ng paggamit:
+Paano gamitin:
 
 ```bash
-# I-build at simulan ang production stack
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# I-stream ang mga log
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Ihinto at alisin (panatilihin ang mga volume)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Tumatakbo ang prod stack nang kasabay ng dev compose (magkakaiba ang mga pangalan ng container, port, at volume), kaya maaari kang magpatuloy sa lokal na pag-iterate habang nananatiling tumatakbo ang production.
+Gumagana ang prod stack kasabay ng dev compose (iba't ibang mga pangalan ng container, port, at volume), kaya maaari mong patuloy na mag-ulit nang lokal habang nananatili ang produksyon.
 
 ## Mga Yugto ng Dockerfile
 
@@ -409,7 +409,7 @@ proseso ng proseso ng mga ulat ng `/healthz` (`ok` / `starting` / `stopping`). `
 
 ## Docker Compose with Caddy (HTTPS Auto-TLS)
 
-OmniRoute ay maaaring ligtas na mailantad gamit ang awtomatikong SSL provisioning ni Caddy. Tiyakin na DNS A record ng iyong domain ay tumuturo sa IP ng iyong server.
+OmniRoute ay maaaring ligtas na mailantad gamit ang awtomatikong SSL provisioning ni Caddy. Tiyaking DNS A record ng iyong domain ay tumuturo sa IP ng iyong server.
 
 ```yaml
 services:
@@ -440,7 +440,7 @@ volumes:
   omniroute-data:
 ```
 
-Itinatakda ni Caddy ang karaniwang mga header ng pagpapasa para sa upstream na lalagyan. Ginagamit OmniRoute `NEXT_PUBLIC_BASE_URL` bilang kanonikal na pampublikong pinagmulan para sa OAuth callback at nakabuo ng mga pampublikong link; Ang mga na-authenticate na pagsusulat sa dashboard ay gumagamit ng mga kahilingan sa parehong pinagmulan at proteksyon CSRF na nakatali sa session. Paganahin lang `OMNIROUTE_TRUST_PROXY` para sa mga advanced na deployment kung saan sinasadya mong makuha ng OmniRoute ang pampublikong pinagmulan mula sa mga pinagkakatiwalaang naipasa na mga header sa halip na tahasang configuration.
+Itinatakda ni Caddy ang karaniwang mga header ng pagpapasa para sa upstream na lalagyan. Ginagamit OmniRoute `NEXT_PUBLIC_BASE_URL` bilang ang canonical na pampublikong pinagmulan para sa mga OAuth callback at nakabuo ng mga pampublikong link; Ang mga na-authenticate na pagsusulat sa dashboard ay gumagamit ng mga kahilingan sa parehong pinagmulan at proteksyon CSRF na nakatali sa session. I-enable lang `OMNIROUTE_TRUST_PROXY` para sa mga advanced na deployment kung saan sinasadya mong makuha ng OmniRoute ang pampublikong pinagmulan mula sa mga pinagkakatiwalaang naipasa na mga header sa halip na tahasang configuration.
 
 ## Cloudflare Quick Tunnel
 

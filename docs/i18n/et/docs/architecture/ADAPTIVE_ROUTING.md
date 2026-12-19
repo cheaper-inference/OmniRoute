@@ -246,17 +246,13 @@ Failid: `open-sse/services/routing/otel.ts`
   `OTEL_EXPORTER_OTLP_ENDPOINT`) peab olema määratud; vastasel juhul väljundit ei
   registreerita ja OTel-i koodi ei käivitata üldse.
 
-## 5. Selgitatavus
+## 5. Seletatavus
 
-- `GET /v1/explain/routing` tagastab hiljutised `RoutingEvent`-id (tegelikud
-  otsused, uusimad eespool) ning pakkuja/mudeli kvaliteedi hetktõmmise.
-- Autentimine järgib `/v1/combos`-e loogikat (Beareri API-võti või juhtpaneeli
-  seanss; ühe kasutajaga kohalikes juurutustes anonüümne, kui
-  `REQUIRE_API_KEY=false`).
-- Kombotaseme käivituskohased jäljed on endiselt saadaval olemasoleva
-  `decisionTrace.ts` kaudu (päis `X-OmniRoute-Combo-Trace`).
-- Ohutus: sündmused sisaldavad ainult marsruutimise metaandmeid, mitte kunagi
-  viipasid/kehasid/mandaate.
+- `GET /v1/explain/routing` tagastab hiljutised `RoutingEvent`-d (tegelikud otsused, uusimad enne) ja per-provider/model kvaliteediga hetktõmmise.
+- Auth peegeldab `/v1/combos` (kandja API -võti või armatuurlaua seanss; anonüümne ühe kasutajaga kohalikel juurutustel `REQUIRE_API_KEY=false`-ga).
+- Sündmus kuulub selle päringu API klahvi. Tavaline klahv loeb ainult enda sündmusi. `manage` -scope klahv ja armatuurlaua seanss ilma võtmeta loevad kõiki sündmusi. Tundmatu või tühistatud võti saab 401. `REQUIRE_API_KEY=false` korral saab anonüümne lugemine kõik sündmused, seega kaitseb see ulatus sündmusi ainult siis, kui on vaja API -klahve.
+- Kombineeritud taseme kutsepõhised jäljed jäävad kättesaadavaks olemasoleva `decisionTrace.ts` kaudu (päis `X-OmniRoute-Combo-Trace`).
+- Ohutus: sündmused kannavad ainult marsruudi metaandmeid, mitte kunagi prompts/bodies/credentials.
 
 ## 6. Hindamistasandi integratsioon (valmidus Future AGI jaoks)
 

@@ -6,19 +6,21 @@
 
 ## Przegląd
 
-Wszystkie trasy interfejsu API zarządzania OmniRoute są klasyfikowane według jednego z trzech poziomów ochrony. Klasyfikacja jest statyczna, zdefiniowana w `src/server/authz/routeGuard.ts` i sprawdzana przed wykonaniem jakiejkolwiek innej gałęzi uwierzytelniania.
+Wszystkie trasy OmniRoute zarządzania API są klasyfikowane do jednego z trzech poziomów ochrony. Klasyfikacja jest statyczna, zdefiniowana w `src/server/authz/routeGuard.ts` i oceniana przed uruchomieniem jakiejkolwiek innej gałęzi uwierzytelniania.
+
+W wersji Microsoft Store polityka zarządzania najpierw stosuje `LOCAL_ONLY`, a następnie zwraca `403 STORE_EDITION_DISABLED` dla tras z ograniczeniami. Blokuje każdą metodę w procedurach obsługi usług wbudowanych pod `/api/services`, w tym odczyty statusu i modelu oraz podczas wyszukiwania aktualizacji CLIProxyAPI pod `/api/version-manager/check-update`. Blokuje także mutacje w `/api/local` (lokalne programy uruchamiające usługi), `/api/vnc-session`, `/api/system/version` (aktualizacje pulpitu nawigacyjnego) i `/api/plugins/marketplace/install`, a także ograniczone MITM, inspekcja ruchu, tunele binarne i operacje menedżera wersji. Potok autoryzacji odpowiada bezpośrednio na inspekcję wstępną CORS. Wbudowane umiejętności `eval_code` i `execute_command` wymuszają ograniczenia edycji przed wywołaniem modułu uruchamiającego piaskownicę.
 
 ## Schody
 
 ### Poziom 1 — LOCAL_ONLY
 
-**Egzekwowane przez:** `isLocalOnlyPath(path)` → sprawdzanie hosta pętli zwrotnej** Objazd:** Domyślnie brak. Wąskie wydzielenie ścieżek w `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`, gdy żądanie zawiera ważny klucz API z zakresem `manage` (zobacz [Wydzielenie zakresu zarządzania](#manage-scope-carve-out) ).
+**Egzekwowane przez:** `isLocalOnlyPath(path)` → sprawdzanie hosta pętli zwrotnej** Objazd:** Domyślnie brak. Wąskie wycięcie dla ścieżek w `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` gdy żądanie zawiera ważny klucz API z zakresem `manage` (zobacz [Wydzielenie zakresu zarządzania](#manage-scope-carve-out) ).
 
 Trasy te tworzą procesy potomne lub wykonują kod wykonawczy. Wystawienie ich na ruch bez sprzężenia zwrotnego umożliwiłoby atakującemu, który uzyskał prawidłowe JWT (np. przez tunel Cloudflared/Ngrok ), wyzwolenie procesu tworzącego — znaną klasę CVE ( [GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj) ).
 
 **Czym jest GHSA-fhh6-4qxv-rpqj (klasa ataku):** serwer management/agent udostępnia punkt końcowy, który uruchamia podproces (`npm install`, `node`, przeglądarka, serwer proxy, `git`, `tar`,…). Jeśli ten punkt końcowy jest osiągalny z poziomu — poza hostem, ponieważ operator umieścił OmniRoute za tunelem nginx/Cloudflare/Tailscale i wyciekł JWT, lub uwierzytelnianie zostało błędnie skonfigurowane — osoba atakująca zamienia „wywołanie API” na „uruchom polecenie na hoście” (zdalne wykonanie kodu). OmniRoute zamyka to, wymuszając a** bezwarunkowe sprawdzanie hosta pętli zwrotnej przed jakimkolwiek sprawdzeniem uwierzytelnienia** , na każdej trasie umożliwiającej odrodzenie: żeton, który wyciekł przez tunel, nadal nie może dotrzeć do punktu odrodzenia.
 
-**Pełny zestaw LOCAL_ONLY.** Autorytatywnym źródłem jest `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` w `src/server/authz/routeGuard.ts`; poniższa tabela odzwierciedla stan bieżący. Brama `check-route-guard-membership` wylicza każde `route.ts` pod prefiksami umożliwiającymi spawnowanie i kończy się niepowodzeniem CI jeśli którekolwiek nie jest sklasyfikowane tylko lokalnie.
+**Pełny zestaw LOCAL_ONLY.** Autorytatywnym źródłem jest `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` w `src/server/authz/routeGuard.ts`; poniższa tabela odzwierciedla stan bieżący. Brama `check-route-guard-membership` wylicza każde `route.ts` pod przedrostkami umożliwiającymi spawnowanie i kończy się niepowodzeniem CI jeśli którekolwiek nie jest sklasyfikowane tylko lokalnie.
 
 | Przedrostek / wzór                                                                                       | Dlaczego jest dostępny tylko lokalnie                                                                                 |
 | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
@@ -71,24 +73,25 @@ The default bypassable prefixes are `/api/mcp/` and `/api/resilience/connections
 
 Kilka ścieżek LOCAL_ONLY jest wyłączonych tylko dla `GET`/`HEAD`/`OPTIONS`, według dokładnej ścieżki (`LOCAL_ONLY_API_GET_EXEMPTIONS`): odczyt nie powoduje spawnowania, ale metody zapisu tak. `GET /api/skills/executions` jest jednym z nich — wyświetla listę zapisanych wierszy wykonania (dwa odczyty SQLite ), więc Skills > Executions ładuje się na zdalnym pulpicie nawigacyjnym, podczas gdy `POST /api/skills/executions`, który uruchamia umiejętność i dociera do spawnu kontenera piaskownicy, pozostaje tylko w pętli zwrotnej. Zwolniony odczyt przypada na warstwę MANAGEMENT.
 
-**#7895 — `mcp:connect` wąski zakres:** wycięcie `/api/mcp/` ALSO akceptuje klucz okaziciela przechowujący wąski zakres `mcp:connect` (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), sprawdzany przez `hasMcpConnectOrManageScope()` w `src/server/authz/policies/management.ts`. Ma to zakres do `/api/mcp/` ONLY — `mcp:connect` nie zapewnia niczego na żadnej innej ścieżce zarządzania (w tym na każdym innym prefiksie obejścia LOCAL_ONLY, jeśli kiedykolwiek zostanie dodany) i jest celowo wykluczony z `MANAGEMENT_API_KEY_SCOPES`. Klucz trzymający `manage`/`admin` nadal przechodzi wycięcie dokładnie tak jak poprzednio; `mcp:connect` to alternatywa o niższych uprawnieniach dla zdalnych rozmówców korzystających wyłącznie z MCP, którzy nie powinni potrzebować szerokiego dostępu do zarządzania.
+**#7895 — `mcp:connect` wąski zakres:** wycięcie `/api/mcp/` ALSO akceptuje klucz okaziciela przechowujący wąski zakres `mcp:connect` (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), sprawdzany przez `hasMcpConnectOrManageScope()` w `src/server/authz/policies/management.ts`. Jest to ograniczone do tras transportowych MCP ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` w polityce) — co druga trasa `/api/mcp/*`, łącznie z `/api/mcp/restart`, wymaga `manage`/`admin`. `mcp:connect` nie zapewnia niczego na żadnej innej ścieżce zarządzania (w tym na każdym innym przedrostku obejścia LOCAL_ONLY, jeśli kiedykolwiek zostanie dodany) i jest celowo wykluczony z `MANAGEMENT_API_KEY_SCOPES`. Klucz trzymający `manage`/`admin` nadal przechodzi przez wycięcie dokładnie tak jak poprzednio; `mcp:connect` to alternatywa o niższych uprawnieniach dla zdalnych rozmówców korzystających wyłącznie z protokołu MCP, którzy nie powinni potrzebować szerokiego dostępu do zarządzania.
 
-| Wniosek                                                     | Ścieżka                    | Wynik                             |
-| ----------------------------------------------------------- | -------------------------- | --------------------------------- |
-| Bez sprzężenia zwrotnego, bez nośnika                       | `/api/mcp/*`               | 403 LOCAL_ONLY                    |
-| Bez sprzężenia zwrotnego, nośnik z zakresem `manage`        | `/api/mcp/*`               | Umożliwić                         |
-| Bez sprzężenia zwrotnego, nośnik z zakresem `mcp:connect`   | `/api/mcp/*`               | Umożliwić                         |
-| Bez sprzężenia zwrotnego, nośnik bez `manage`/`mcp:connect` | `/api/mcp/*`               | 403 LOCAL_ONLY                    |
-| Bez sprzężenia zwrotnego, nośnik z zakresem `mcp:connect`   | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY                    |
-| Bez sprzężenia zwrotnego, nośnik z zakresem `manage`        | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY                    |
-| Loopback, any/no Bearer                                     | dowolne LOCAL_ONLY         | Zezwalaj (przechodzi przez bramę) |
+| Wniosek                                                     | Ścieżka                              | Wynik                             |
+| ----------------------------------------------------------- | ------------------------------------ | --------------------------------- |
+| Bez sprzężenia zwrotnego, bez nośnika                       | `/api/mcp/*`                         | 403 LOCAL_ONLY                    |
+| Bez sprzężenia zwrotnego, nośnik z zakresem `manage`        | `/api/mcp/*`                         | Umożliwić                         |
+| Bez sprzężenia zwrotnego, nośnik z zakresem `mcp:connect`   | `/api/mcp/{stream,sse,status,tools}` | Umożliwić                         |
+| Bez sprzężenia zwrotnego, nośnik z zakresem `mcp:connect`   | inne `/api/mcp/*` (np. `restart`)    | 403 LOCAL_ONLY                    |
+| Bez sprzężenia zwrotnego, nośnik bez `manage`/`mcp:connect` | `/api/mcp/*`                         | 403 LOCAL_ONLY                    |
+| Bez sprzężenia zwrotnego, nośnik z zakresem `mcp:connect`   | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY                    |
+| Bez sprzężenia zwrotnego, nośnik z zakresem `manage`        | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY                    |
+| Loopback, any/no Bearer                                     | dowolne LOCAL_ONLY                   | Zezwalaj (przechodzi przez bramę) |
 
 #### Wskazówki dla operatorów i audyty
 
 Jeśli uruchomisz OmniRoute za odwrotnym proxy lub tunelem (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok), kontrola pętli zwrotnej nadal chroni trasy obsługujące spawn powyżej — żądanie, którego adres klienta nie jest sprzężony zwrotnie, jest odrzucane przez `403 LOCAL_ONLY`** przed uruchomieniem autoryzacji** , więc wyciekający JWT nie może dotrzeć do spawnu. Pozostają dwa obowiązki operatora:
 
 - **Nie „naprawiaj” błędu 403, tworząc IP klienta jako pętlę zwrotną.** Ustawienie `X-Forwarded-For: 127.0.0.1` lub serwera proxy, który przepisuje adres źródłowy do pętli zwrotnej, ponownie otwiera dokładnie tę klasę RCE którą zamyka ta warstwa. Odsłoń dashboard/API poprzez proxy — nigdy nie udostępniaj tras obsługujących spawn.
-- **Utrzymuj minimalne obejście zakresu zarządzania.** Domyślnie można ominąć tylko `/api/mcp/` i `/api/resilience/connections` tylko do odczytu i tylko za pomocą klucza `manage` -scoped API lub uwierzytelnionej sesji pulpitu nawigacyjnego. `SPAWN_CAPABLE_PREFIXES` nigdy nie może zostać dodany do listy obejść. — schemat zod odrzuca je, a `isLocalOnlyBypassableByManageScope` odmawia w czasie wykonywania (dogłębna obrona), co oznacza pulpit nawigacyjny, mówiąc „nie można go obejść”. Na tej samej liście odrzuconych znajduje się również kilka tras LOCAL_ONLY, które nie odradzają się, ale nigdy nie mogą być osiągalne zdalnie: — `/api/oauth/kiro/auto-import` (odczytuje lokalne pliki uwierzytelniające Kiro hosta), `/api/discovery/` i `/api/issue-agent/`. Program ładujący migawki w czasie wykonywania również usuwa takie wpisy z wiersza przechowywanych ustawień, a starszy import JSON (`/api/settings/import-json`) nigdy nie zapisuje kluczy obejścia. Każdy wpis `LOCAL_ONLY_API_PREFIXES` musi znajdować się na liście odrzuconych lub zostać sprawdzony pod kątem możliwości obejścia (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Trasy zdolne do odradzania się z segmentami dynamicznymi i ścieżkami statycznymi w `/api/providers/` (np. `/login`, `/refresh-cursor`) są objęte opartym na wyrażeniach regularnych towarzyszem `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` w `src/shared/constants/spawnCapablePrefixes.ts`, a nie płaską tablicą `SPAWN_CAPABLE_PREFIXES` — Płaska tablica musiałaby pokryć cały prefiks `/api/providers/`, aby je przechwycić, nadmiernie poszerzając drzewo tras, którego zdalne pulpity nawigacyjne legalnie używają dla dostawcy CRUD.
+- **Utrzymuj minimalne obejście zakresu zarządzania.** Domyślnie można ominąć tylko `/api/mcp/` i `/api/resilience/connections` tylko do odczytu i tylko za pomocą klucza `manage` -scoped API lub uwierzytelnionej sesji pulpitu nawigacyjnego. `SPAWN_CAPABLE_PREFIXES` nigdy nie może zostać dodany do listy obejść. — schemat zod odrzuca je, a `isLocalOnlyBypassableByManageScope` odmawia w czasie wykonywania (dogłębna obrona), co oznacza pulpit nawigacyjny, mówiąc „nie można go obejść”. Na tej samej liście odrzuconych znajduje się również kilka tras LOCAL_ONLY, które nie odradzają się, ale nigdy nie mogą być osiągalne zdalnie: — `/api/oauth/kiro/auto-import` (odczytuje lokalne pliki uwierzytelniające Kiro hosta), `/api/discovery/` i `/api/issue-agent/`. Program ładujący migawki w czasie wykonywania również usuwa takie wpisy z wiersza przechowywanych ustawień, a starszy import JSON (`/api/settings/import-json`) nigdy nie zapisuje kluczy obejściowych. Każdy wpis `LOCAL_ONLY_API_PREFIXES` musi znajdować się na liście odrzuconych lub zostać sprawdzony pod kątem możliwości obejścia (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Trasy obsługujące odradzanie się z segmentami dynamicznymi i ścieżkami statycznymi w `/api/providers/` (np. `/login`, `/refresh-cursor`) są objęte opartym na wyrażeniach regularnych towarzyszem `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` w `src/shared/constants/spawnCapablePrefixes.ts`, a nie płaską tablicą `SPAWN_CAPABLE_PREFIXES` — Płaska tablica musiałaby pokryć cały prefiks `/api/providers/`, aby je przechwycić, nadmiernie poszerzając zdalne pulpity nawigacyjne drzewa tras, których legalnie używają dla dostawcy CRUD.
 
 **Dostęp do audytu** —, aby sprawdzić, czy nic spoza hosta nie dociera do tych tras:
 
@@ -100,12 +103,14 @@ Jeśli uruchomisz OmniRoute za odwrotnym proxy lub tunelem (nginx, Caddy, Cloudf
 
 Niektóre trasy muszą pozostać dostępne ze zdalnego pulpitu nawigacyjnego, ale należy uruchomić sondę po stronie hosta (`which <binary>`, `<binary> --version`, `tailscale status --json`) dla lokalnych rozmówców. Nie są one LOCAL_ONLY zamiast `GET`; zamiast tego procedura obsługi odczytuje werdykt zaufanego równorzędnego za pomocą `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) i uruchamia sondę tylko dla osób wywołujących `loopback` / `lan`. Osoba wywołująca `remote` otrzymuje ten sam kształt odpowiedzi zbudowany ze źródeł niespawnujących (stan utrwalony, ustawienia, kontrole fs), oflagowany `probed: false`.
 
-| Trasa                                                            | Sonda pominięta dla osób dzwoniących zdalnie                             |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | Sonda uruchomieniowa CLI (`allowLocalRuntimeProbe`) i spawn awaryjny CLI |
-| `GET /api/headroom/status`                                       | `which headroom` i sondy Pythona `--version`                             |
-| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`        |
-| `GET /api/tunnels/cloudflared` (wyłączenie GET z LOCAL_ONLY)     | wyszukiwanie `which cloudflared` PATH                                    |
+| Trasa                                                            | Sonda pominięta dla osób dzwoniących zdalnie                                   |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | Sonda uruchomieniowa CLI (`allowLocalRuntimeProbe`) i spawn awaryjny CLI       |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Odkrycie katalogu Rosebud CLI ; zdalny rozmówca otrzymuje 403                  |
+| `POST /api/v1/images/generations`                                | Generacja pąków róży CLI ; zdalny rozmówca dostaje 403 przed jakąkolwiek pracą |
+| `GET /api/headroom/status`                                       | `which headroom` i sondy Pythona `--version`                                   |
+| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`              |
+| `GET /api/tunnels/cloudflared` (wyłączenie GET z LOCAL_ONLY)     | wyszukiwanie `which cloudflared` PATH                                          |
 
 Nowa trasa odczytu, która sonduje hosta, przebiega według tego samego wzorca lub jest od razu klasyfikowana LOCAL_ONLY.
 
@@ -205,34 +210,32 @@ wygasła baza danych nie powoduje po cichu degradacji do „odmowy”.
 | `tests/unit/authz/routeGuard.test.ts`        | Testy jednostkowe funkcji pomocniczych poziomów |
 | `tests/unit/authz/management-policy.test.ts` | Testy jednostkowe evaluate()                    |
 
-## Dokumentowanie poziomów bezpieczeństwa w OpenAPI
+## Dokumentowanie poziomów zabezpieczeń w OpenAPI
 
-Podczas dodawania nowej trasy do `docs/openapi.yaml` zastosuj odpowiednie
-rozszerzenie dostawcy, jeśli trasa jest sklasyfikowana przez `routeGuard.ts`:
+Dodając nową trasę do `docs/openapi.yaml`, zastosuj odpowiednie rozszerzenie dostawcy, jeśli trasa jest klasyfikowana przez `routeGuard.ts`:
 
-| Klasyfikacja routeGuard.ts                      | Adnotacja YAML                | Egzekwowanie                                              |
-| ----------------------------------------------- | ----------------------------- | --------------------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`                       | `x-loopback-only: true`       | Bezwarunkowo blokowane spoza loopback                     |
-| `ALWAYS_PROTECTED_API_PATHS`                    | `x-always-protected: true`    | Uwierzytelnianie wymagane nawet przy `requireLogin=false` |
-| Wewnętrzna trasa admin/debug                    | `x-internal: true`            | Domyślnie ukryta w /dashboard/api-endpoints               |
-| Brak (publiczna / standardowe uwierzytelnianie) | (adnotacja nie jest wymagana) | Standardowy dostęp kontrolowany przez `requireLogin`      |
+| klasyfikacja routeGuard.ts                    | adnotacja YAML                                | Egzekwowanie                                                              |
+| --------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`                     | `x-loopback-only: true`                       | Poziom lokalizacji ma zastosowanie, chyba że jest wyłączony               |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS`               | brak w przypadku operacji objętej zwolnieniem | Bezpieczne metody (GET/HEAD/OPTIONS) pozostają dostępne na tych ścieżkach |
+| `ALWAYS_PROTECTED_API_PATHS`                  | `x-always-protected: true`                    | Wymagane uwierzytelnienie nawet w przypadku `requireLogin=false`          |
+| Wewnętrzna trasa admin/debug                  | `x-internal: true`                            | Domyślnie ukryte w /dashboard/api-endpoints                               |
+| Brak (publiczne/standardowe uwierzytelnianie) | (nie potrzeba adnotacji)                      | Standardowy dostęp `requireLogin` -controlled                             |
 
 ### Walidacja
 
-Dwa skrypty wymuszają spójność między adnotacjami YAML a `routeGuard.ts`:
+Dwa skrypty wymuszają spójność pomiędzy adnotacjami YAML i `routeGuard.ts`:
 
-- `scripts/check/check-openapi-coverage.mjs` — kończy się niepowodzeniem, jeśli pokrycie < 99%
-- `scripts/check/check-openapi-security-tiers.mjs` — kończy się niepowodzeniem, jeśli adnotacje `x-loopback-only` lub
-  `x-always-protected` odbiegają od stałych określonych na etapie kompilacji
+- `scripts/check/check-openapi-coverage.mjs` — kończy się niepowodzeniem, jeśli zasięg < 99%
+- `scripts/check/check-openapi-security-tiers.mjs` — kończy się niepowodzeniem, jeśli adnotacje `x-loopback-only` lub `x-always-protected` odbiegają od stałych czasu kompilacji
 
-Oba skrypty są uruchamiane w hooku pre-commit oraz w CI.
+Oba skrypty działają w haku przed zatwierdzeniem i w CI.
 
-### Reguła dotycząca wyników fałszywie dodatnich
+### Fałszywie pozytywna zasada
 
-Jeśli trasa, której NIE ma w stałej w `routeGuard.ts`, ma adnotację `x-always-protected` lub
-`x-loopback-only`, skrypt pokrycia kończy się niepowodzeniem. Rozwiązaniem jest zawsze dostosowanie
-YAML do tego, co faktycznie egzekwuje `routeGuard.ts` — a nie dodawanie tras do `routeGuard.ts`
-bez jednoczesnego zaimplementowania logiki egzekwowania.
+Ścieżka wymieniona w `LOCAL_ONLY_API_GET_EXEMPTIONS` nie może przenosić `x-loopback-only` w operacjach bezpiecznej metody: środowisko wykonawcze celowo utrzymuje je w zasięgu (odpytuje je panel kontrolny obsługiwany przez tunel), więc adnotacja byłaby zawyżona. Kontroler wymusza również ten kierunek.
+
+Jeśli na trasie `routeGuard.ts` której stała NOT ma wartość `x-always-protected` lub `x-loopback-only`, skrypt pokrycia nie powiedzie się. Rozwiązaniem jest zawsze dostosowanie YAML do tego, co `routeGuard.ts` faktycznie wymusza —, aby nie dodawać tras do `routeGuard.ts` bez implementowania logiki wymuszania.
 
 ---
 

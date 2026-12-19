@@ -36,41 +36,40 @@ Le haghaidh catalóg Scileanna Gníomhaire, gineadóir, uirlisí MCP, agus scil 
 
 ## Coincheapa
 
-### Foinsí Scileanna
+### Foinsí Scil
 
-Tá trí fhoinse scileanna taobh le taobh sa chlárlann chéanna:
+Tá trí fhoinse scileanna ann sa chlár céanna:
 
-1. **Scileanna ionsuite** (`src/lib/skills/builtins.ts`) — soláthraítear iad le OmniRoute. Clúdaíonn siad na cásanna coitianta:
-   - `file_read`, `file_write` — spás oibre bosca gainimh ar leith do gach eochair API faoi `<DATA_DIR>/skills/workspaces/<hashed-key>/`
-   - `http_request` — HTTP amach trí `safeOutboundFetch` le `guard: "public-only"`
-   - `web_search` — soláthraí cuardaigh inphlugáilte le taisceadh (`executeWebSearch`)
-   - `eval_code` — forghníomhú `node` nó `python` i mbosca gainimh Docker
-   - `execute_command` — ordú blaoisce a fhorghníomhú i mbosca gainimh Docker
-   - `browser` — creatlach bunaithe ar Playwright, díchumasaithe de réir réamhshocraithe (`builtin/browser.ts`)
-2. **SkillsMP** (Margadh OmniRoute) — faightear iad ó `https://skillsmp.com/api/v1/skills/search`. Teastaíonn `skillsmpApiKey` sna Socruithe.
-3. **SkillsSH** (catalóg phobail `skills.sh`) — faightear iad ó `https://skills.sh/api/search`. Ní theastaíonn fíordheimhniú; tarraingítear ábhar SKILL.md ó ábhar amh GitHub.
+1. **Scileanna ionsuite** (`src/lib/skills/builtins.ts`) — seolta le OmniRoute. Clúdaigh na cásanna coitianta:
+   - spás oibre bosca gainimh `file_read`, `file_write` — per-API-eochair faoi `<DATA_DIR>/skills/workspaces/<hashed-key>/`
+   - `http_request` — amach HTTP trí `safeOutboundFetch` le `guard: "public-only"`
+   - soláthróir cuardaigh pluggable `web_search` — le taisce (`executeWebSearch`)
+   - `eval_code` — Docker-boxed `node` nó `python` forghníomhú
+   - `execute_command` — Ordú bhlaosc bosca gainimh docker
+2. **SkillsMP** (an margadh OmniRoute ) — faighte ó `https://skillsmp.com/api/v1/skills/search`. Teastaíonn `skillsmpApiKey` sna Socruithe.
+3. **SkillsSH** (catalóg pobail `skills.sh` ) — faighte ó `https://skills.sh/api/search`. Ní gá údar; ábhar SKILL.md tarraingthe ó GitHub amh.
 
-Rialaíonn "soláthraí gníomhach" amháin cén chatalóg óna ndéanann an deais suiteáil (`src/lib/skills/providerSettings.ts`). Athraigh é faoi **Socruithe → Cuimhne & Scileanna**. Réamhshocrú: `skillsmp`.
+Rialaíonn “soláthraí gníomhach” amháin a shuiteálann catalóg ar an deais ó (`src/lib/skills/providerSettings.ts`). Athraigh faoi** Socruithe → Cuimhne & Scileanna** . Réamhshocrú: `skillsmp`.
 
-### Aitheantas Scile
+### Aitheantais Scil
 
-Úsáidtear `name@version` mar eochair do scileanna sa chlárlann sa chuimhne (`src/lib/skills/registry.ts`). Ní mór don leagan a bheith ina semver (`^\d+\.\d+\.\d+$`). Tuigeann `resolveVersion()` na srianta `^`, `~`, `>`, `>=`, `<`, `<=`, `==`, agus srianta meaitseála beaichte.
+Cuireann `name@version` scileanna i gclár na cuimhne (`src/lib/skills/registry.ts`). Caithfidh an leagan a bheith semver (`^\d+\.\d+\.\d+$`). Tuigeann `resolveVersion()` `^`, `~`, `>`, `>=`, `<`, `<=`, `==`, agus srianta cruinn-mheaitseála.
 
-### Mód Scile
+### Mód Scil
 
-Tá mód ama rite ag gach scil a rialaíonn cathain a instealltar í:
+Tá mód ama rite ag gach scil a rialaíonn cathain a instealladh:
 
-| Mód    | Iompar                                                                                                                                 |
-| ------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `on`   | Instealltar i gcónaí í mar shainmhíniú uirlise                                                                                         |
-| `off`  | Ní instealltar riamh í agus ní féidir í a fhorghníomhú                                                                                 |
-| `auto` | Scóráiltear í i gcoinne an iarratais isteach; ní instealltar í ach amháin má tá an scór ≥ `AUTO_MIN_SCORE` (3 de réir réamhshocraithe) |
+| Mód    | Iompar                                                                                                             |
+| ------ | ------------------------------------------------------------------------------------------------------------------ |
+| `on`   | I gcónaí instealladh mar shainiú uirlis                                                                            |
+| `off`  | Ná instealladh riamh, ní inrite                                                                                    |
+| `auto` | Scóráil in aghaidh an iarratais a tháinig isteach; ghann ach amháin má scór ≥ `AUTO_MIN_SCORE` (réamhshocraithe 3) |
 
-Is é `auto` an réamhshocrú do scileanna suiteáilte ón margadh. Ciallaíonn `enabled=true` agus `mode="off"` le chéile "cláraithe ach neamhghníomhach" — nuair a scoránaítear `enabled` tríd an gcolún oidhreachta, nuashonraítear `mode` freisin ionas go bhfanfaidh sean-chonairí cóid comhsheasmhach (`src/app/api/skills/[id]/route.ts`).
+Is é `auto` an réamhshocrú le haghaidh scileanna atá suiteáilte sa mhargadh. Ciallaíonn `enabled=true` agus `mode="off"` le chéile "cláraithe ach neamhghníomhach" — scoránaigh `enabled` tríd an gcolún oidhreachta bumps freisin `mode` ionas go bhfanann códchosáin níos sine comhsheasmhach (`src/app/api/skills/[id]/route.ts`).
 
-### Stádas (forghníomhuithe)
+### Stádas (forghníomhaithe)
 
-Déantar forghníomhuithe scileanna a rianú sa tábla `skill_executions` leis na stádais seo a leanas (`src/lib/skills/types.ts`):
+Rianaítear forghníomhaithe scile sa tábla `skill_executions` leis na stádais seo a leanas (`src/lib/skills/types.ts`):
 
 ```ts
 enum SkillStatus {
@@ -82,46 +81,46 @@ enum SkillStatus {
 }
 ```
 
-### Taisce na Clárlainne
+### Taisce Chlárlann
 
-Is singleton í `SkillRegistry` le taisce TTL 60 soicind (`registry.ts:14`). Tá `loadFromDatabase()` idéimitheach agus dí-dhúblaíonn sí glaonna comhthráthacha trí `pendingLoad`. Déanann aon scríobh (`register`/`unregister`/`unregisterById`) an taisce a neamhbhailíochtú. Cuardaigh leaganacha trí `getSkillVersions(name)` agus `resolveVersion(name, constraint)`.
+Is singleton é `SkillRegistry` le taisce TTL 60 soicind (`registry.ts:14`). Tá `loadFromDatabase()` díomhaoin agus díchuireann sé glaonna comhthráthacha trí `pendingLoad`. Déanann aon scríobh (`register`/`unregister`/`unregisterById`) an taisce a neamhbhailí. Cuardaigh leaganacha trí `getSkillVersions(name)` agus `resolveVersion(name, constraint)`.
 
-### Instealladh Feasach ar Sholáthraí
+### Instealladh Soláthraí-Aware
 
-Is é `injectSkills()` in `src/lib/skills/injection.ts` an pointe iontrála a athraíonn scileanna cláraithe ina sainmhínithe uirlisí a bhaineann go sonrach leis an soláthraí:
+Is é `injectSkills()` in `src/lib/skills/injection.ts` an pointe iontrála a athraíonn scileanna cláraithe go sainmhínithe uirlisí a bhaineann go sonrach leis an soláthraí:
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-Ionchódaítear ainm na huirlise mar `name@version` ionas gur féidir leis an láimhseálaí an leagan ceart a roghnú nuair a ghlaonn an tsamhail ar ais í.
+Tá an t-ainm uirlis ionchódaithe mar `name@version` ionas gur féidir leis an láimhseálaí an leagan ceart a phiocadh nuair a ghlaonn an tsamhail ar ais é.
 
-### Scóráil AUTO
+### AUTO Scóráil
 
-Nuair atá `mode="auto"`, scóráiltear gach scil iarrthóra i gcoinne chomhthéacs na hiarrata (`scoreAutoSkill()` in `injection.ts`):
+Nuair a bhíonn `mode="auto"`, scóráiltear gach scil iarrthóra i gcoinne chomhthéacs an iarratais (`scoreAutoSkill()` in `injection.ts`):
 
-| Comhartha                                                              | Pointí                           |
-| ---------------------------------------------------------------------- | -------------------------------- |
-| Tá ainm na scile le feiceáil focal ar fhocal sa chomhthéacs            | +6                               |
-| Meaitseálann gach téacschomhartha ainm téacschomhartha comhthéacs      | +2                               |
-| Meaitseálann gach fotheaghrán clibe leis an gcomhthéacs                | +3                               |
-| Meaitseálann gach téacschomhartha tuairisce téacschomhartha comhthéacs | +1                               |
-| Meaitseálann cúis chúlra téacschomhartha ainm                          | +2 in aghaidh an téacschomhartha |
-| Meaitseálann cúis chúlra clib                                          | +2 in aghaidh an téacschomhartha |
-| Meaitseálann leid soláthraí sna clibeanna soláthraí na hiarrata        | +2 / −2                          |
+| Comhartha                                                            | Pointí                       |
+| -------------------------------------------------------------------- | ---------------------------- |
+| Is cosúil ainm scile focal ar fhocal i gcomhthéacs                   | +6                           |
+| Meaitseálann gach ainmchomhartha comhartha comhthéacs                | +2                           |
+| Meaitseálann gach fotheaghrán clib an comhthéacs                     | +3                           |
+| Meaitseálann gach comhartha tuairisce an comhthéacs                  | +1                           |
+| Meaitseálann fáth an chúlra le comhartha ainm                        | + 2 in aghaidh an chomhartha |
+| Meaitseálann cúis an chúlra le clib                                  | + 2 in aghaidh an chomhartha |
+| Meaitseálann leid an tsoláthraí sna clibeanna soláthraí an iarratais | +2 / −2                      |
 
-Instealltar na `AUTO_MAX_SKILLS = 5` scil is airde a bhfuil `score >= AUTO_MIN_SCORE = 3` acu. Réitítear comhscóir de réir `installCount` (in ord íslitheach), agus ansin de réir ainm aibítreach (`injection.ts:225-235`).
+Instealladh scileanna barr `AUTO_MAX_SKILLS = 5` le `score >= AUTO_MIN_SCORE = 3`. Déantar ceangail a bhriseadh le `installCount` (desc), ansin ainm aibítre (`injection.ts:225-235`).
 
-### Idircheapadh Glaonna Uirlise
+### Idircheapadh Glaonna Uirlis
 
-Glaonn an láimhseálaí comhrá `handleToolCallExecution()` in `src/lib/skills/interception.ts` tar éis don tseirbhís réamhtheachtach freagra glaoite uirlise a thabhairt ar ais:
+Tá `handleToolCallExecution()` in `src/lib/skills/interception.ts` á agairt ag an láimhseálaí comhrá tar éis don duine in aghaidh an tsrutha freagra glao-uirlis a sheoladh ar ais:
 
-1. Léann `extractToolCalls()` cruthanna a bhaineann go sonrach le soláthraithe (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
+1. Léann `extractToolCalls()` cruthanna a bhaineann go sonrach le soláthraí (OpenAI `tool_calls` / Freagraí `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
 2. Réitítear ailiasanna uirlisí ionsuite (m.sh. `omniroute_web_search` → `web_search`) ar dtús. Ritheann láimhseálaithe ionsuite inlíne.
-3. Seoltar gach rud eile trí `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
-4. Cuirtear na torthaí isteach arís sa fhreagra — míreanna `tool_results`, `function_call_output`, nó bloic Anthropic `tool_result`, de réir mar is cuí.
+3. Aon rud eile bealaí trí `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
+4. Roinntear na torthaí ar ais isteach sa fhreagra — `tool_results`, míreanna `function_call_output`, nó bloic Anthropic `tool_result` mar is cuí.
 
-Is féidir `customSkillExecutionEnabled` sa chomhthéacs rite a shocrú go `false` chun idircheapadh ionsuite amháin a cheadú (úsáideann conairí iarrata é seo nuair a dhíchumasaíonn siad láimhseálaithe sainithe ag úsáideoirí go sainráite).
+Is féidir `customSkillExecutionEnabled` i gcomhthéacs an fhorghníomhaithe a shocrú go `false` chun idircheapadh ionsuite amháin a cheadú (a úsáidtear trí bhealaí iarratais a dhíchumasaíonn láimhseálaithe atá sainithe ag an úsáideoir go sainráite).
 
 ---
 
@@ -183,12 +182,6 @@ Réitíonn `file_read` agus `file_write` gach conair i gcoibhneas le spás oibre
 
 ---
 
-## Reáchtálaí Hibrideach (réamhamharc)
-
-Sainmhíníonn `src/lib/skills/hybrid.ts` `HybridExecutor` a roghnaíonn idir rith `direct` (sa phróiseas) agus `sandbox` do gach glao, le conair atriail `autoUpgrade` i gcás earráidí ama istigh/cuimhne. Is stuib iad na feidhmiúcháin ionsuite `directExecutor` / `sandboxRunner` (filleann `executeDirect`, `executeInSandbox` réada ionadchoinneála) — caith leis an modúl seo mar chonradh atá á fhorbairt. Téann fíor-rith fós trí `skillExecutor` + `SandboxRunner`.
-
----
-
 ## Stóráil
 
 Tá an scéimre in dhá asc迁移:
@@ -238,7 +231,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-Is é an teaghrán `handlerCode` a** cuardaigh ainm láimhseálaí** Ní cód inrite é —. Léarscáilíonn an seiceadóir é trí `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Stórálann installs Marketplace an téacs SKILL.md sa réimse seo mar dhoiciméadú agus mar fhorghníomhú bealaigh trí ghlaonna uirlisí ginte samhail. Níl foinse threallach arna soláthar ag an úsáideoir eval'd.
+Is é an teaghrán `handlerCode` a** cuardaigh ainm láimhseálaí** Ní cód inrite é —. Léarscáilíonn an seiceadóir é trí `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`). Stórálann Marketplace an téacs `SKILL.md` sa réimse seo ina ionad sin: nuair a ghlaonn an tsamhail uirlis den sórt sin, cuireann OmniRoute an téacs sin ar ais mar thoradh na huirlise, suas le 32,000 carachtar agus le fógra nuair a theorannaíodh é. Ní dhéantar foinse treallach arna soláthar ag an úsáideoir a ríomh, agus ní fhorghníomhaítear aon chód ó áit an mhargaidh.
 
 ---
 
@@ -257,21 +250,15 @@ Féach [MCP-SERVER.md](./MCP-SERVER.md) chun cumraíocht iompair agus sannachái
 
 ---
 
-## Comhtháthú A2A
+## Scil Nua Thógtha a Chur Leis
 
-Easpórtálann `src/lib/skills/a2a.ts` tuairisceoir scile A2A `memory_aware_routing` agus cúntóir `registerA2ASkill(registry)`. Tá scileanna saincheaptha A2A in `src/lib/a2a/skills/` agus seoltar iad trí `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`). Féach [A2A-SERVER.md](./A2A-SERVER.md) chun saolré iomlán an taisc a fháil.
-
----
-
-## Scil Nua Ionsuite a Chur Leis
-
-1. **Sainmhínigh an láimhseálaí** in `src/lib/skills/builtins.ts` (nó i gcomhad comhchosúil faoi `src/lib/skills/builtin/`). Síniú: `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **Conair chóid bosca gainimh?** Glaoigh ar `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Úsáid `normalizeImage()` i gcoinne an liosta ceadaithe.
-3. **Conair chórais comhad?** Cuir trí `resolveWorkspacePath(input, context)` í i gcónaí sula ndéanann tú teagmháil leis an diosca.
-4. **Glao líonra?** Úsáid `safeOutboundFetch` le `guard: "public-only"`; glan na ceanntásca trí `sanitizeHeaders()`.
-5. **Cláraigh** tríd an iontráil a chur le `builtinSkills` (nó trí ghlao ar nós `registerBrowserSkill(executor)` a dhéanamh ag am tosaithe).
-6. **Ceangail ailiasanna uirlisí ionsuite** (roghnach) in `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) má astaíonn an tsamhail réamhtheachtach ainm eile.
-7. **Tástálacha** in `src/lib/skills/__tests__/` (Vitest).
+1. **Sainmhínigh an láimhseálaí** `src/lib/skills/builtins.ts`. Síniú: `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **Conair cód bosca gainimh?** Cuir glaoch `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Úsáid `normalizeImage()` in aghaidh an liosta ceadaithe.
+3. **Conair an chórais comhad?** Téigh tríd `resolveWorkspacePath(input, context)` i gcónaí sula dteagmháil leat an diosca.
+4. **Glao líonra?** Bain úsáid as `safeOutboundFetch` le `guard: "public-only"`; sláintíocht ceanntásca trí `sanitizeHeaders()`.
+5. **Clár** tríd an iontráil a chur le `builtinSkills`.
+6. **Ailiasanna uirlis ionsuite sreang** (roghnach) in `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) má astaíonn an tsamhail in aghaidh an tsrutha ainm eile.
+7. **Tástálacha** i `src/lib/skills/__tests__/` (Vitest).
 
 ---
 
@@ -297,44 +284,43 @@ Easpórtálann `src/lib/skills/a2a.ts` tuairisceoir scile A2A `memory_aware_rout
 
 ---
 
-## Saolré an Fhorghníomhaithe (v3.8.16+)
+## Saolré Forghníomhaithe (v3.8.16 +)
 
-Is **aontonach** é `SkillExecutor` (`src/lib/skills/executor.ts`) a bhainistíonn gach gairm scile. Tá sé ríthábhachtach a shaolré a thuiscint chun teorainneacha ama, atrialacha agus staid an fhorghníomhaithe a dhífhabhtú.
+Is é an `SkillExecutor` (`src/lib/skills/executor.ts`) a** singil** a bhainistíonn gach agairt scile. Tá sé ríthábhachtach a saolré a thuiscint chun tréimhsí ama a dhífhabhtú, atriaileanna agus staid fhorghníomhaithe.
 
 ### An Saolré 5 Chéim
 
 ```
-   glaodh ar execute()
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← sa scuaine, gan tosú fós (ró DB cruthaithe)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ tosaigh an láimhseálaí
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← glaodh ar an láimhseálaí le teorainn ama
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (níl aon chonair eile — maraithe ag an máthairphróiseas)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   Ró DB nuashonraithe le stádas, aschur, durationMs
+   DB row updated with status, output, durationMs
 ```
 
 ### Cumraíocht Réamhshocraithe
 
-| Socrú        | Réamhshocrú   | Inchumraithe trí                     |
-| ------------ | ------------- | ------------------------------------ |
-| `timeout`    | `30000` (30s) | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`           | `skillExecutor.setMaxRetries(count)` |
+| Socrú     | Réamhshocrú   | Cumraithe trí                  |
+| --------- | ------------- | ------------------------------ |
+| `timeout` | `30000` (30s) | `skillExecutor.setTimeout(ms)` |
 
-> **Tábhachtach**: Is aontonach é an forghníomhaitheoir — bíonn tionchar domhanda ag glao ar `setTimeout()` ar gach gairm ina dhiaidh sin. Ní thacaítear faoi láthair le teorainneacha ama de réir scile; má theastaíonn teorainneacha ama éagsúla uait do gach scil, seol próisis ar leith nó cruthaigh gabhal den fhorghníomhaitheoir.
+> **Tábhachtach** : Is é an seiceadóir — singleton call `setTimeout()` a théann i bhfeidhm ar gach agairt ina dhiaidh sin ar fud an domhain. Ní thacaítear le teorainneacha ama in aghaidh na scile faoi láthair; más gá duit tréimhsí éagsúla in aghaidh na scile, cuir isteach próisis ar leith nó forc an seiceadóir.
 
 ### Luachanna Stádais
 
@@ -342,48 +328,45 @@ Is **aontonach** é `SkillExecutor` (`src/lib/skills/executor.ts`) a bhainistío
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // Sa scuaine, gan tosú fós
-  RUNNING = "running", // Glaodh ar an láimhseálaí
-  SUCCESS = "success", // D'fhill an láimhseálaí aschur bailí
-  ERROR = "error", // Chaith an láimhseálaí eisceacht
-  TIMEOUT = "timeout", // Sáraíodh teorainn ama an fhorghníomhaitheora
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **Nóta**: Tá an stádas `TIMEOUT` sainmhínithe san enum ach **ní scríobhann** cur chun feidhme reatha an fhorghníomhaitheora chuig an DB é — léirítear teorainneacha ama mar `ERROR` leis an teachtaireacht `"Skill execution timed out"`. Tá an enum stádais curtha in áirithe lena úsáid amach anseo.
+> **Nóta** : Sainmhínítear an stádas `TIMEOUT` san enum ach tá** nach bhfuil scríofa i ndáiríre chuig an DB** ag feidhmiú seiceadóir reatha dromchla amouts — mar `ERROR` leis an teachtaireacht `"Skill execution timed out"`. Tá an stádas enum forchoimeádta le húsáid sa todhchaí.
 
 ### Forghníomhuithe a Iniúchadh
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// Faigh forghníomhú ar leith de réir ID
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
   console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// Liostaigh forghníomhuithe le déanaí le haghaidh eochair API
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// Comhair líon iomlán na bhforghníomhuithe
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### Iompar Atrialacha
+### Bain triail eile as Iompar
 
-Stóráiltear an socrú `maxRetries` ach **ní úsáideann** modh `execute()` an fhorghníomhaitheora é faoi láthair — ní dhéanann sé ach aon iarracht amháin. Cuirtear an luach `maxRetries` ar fáil le haghaidh cur chun feidhme amach anseo agus le haghaidh duán ar mian leo é a léamh.
+Ní dhéanann an seiceadóir iarracht arís. Déanann a modh `execute()` iarracht amháin. Tá `maxRetries` fós ina réimse den chumraíocht scile (`SkillConfigSchema` i `src/lib/skills/schemas.ts`, réamhshocraithe `3`), ach ní léann an seiceadóir é.
 
-Faoi láthair, ní mór atrialacha a chur chun feidhme laistigh den láimhseálaí scile féin. Cláraítear
-scileanna ionsuite leis an bhforghníomhaitheoir (m.sh. `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` in `src/lib/skills/builtin/`); is féidir le cibé láimhseálaí
-a chláraíonn tú a lúb atrialacha féin a chuimsiú:
+Faoi láthair, ní mór atriail a chur i bhfeidhm taobh istigh den láimhseálaí scileanna féin. Cláraítear scileanna insuite in aghaidh an tseiceadóra (m.sh. `registerBuiltinSkills(executor)`); Is féidir le cibé láimhseálaí a chláraíonn tú a lúb athtriail féin a chlúdach:
 
 ```ts
-// laistigh de láimhseálaí scile
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -439,38 +422,23 @@ cháipéis seo; níl aon tairseach snámhphointe ar nós `0.6` ann agus ní dhé
 
 ---
 
-## Catalóg na Scileanna Insuite
+## Catalóg Scileanna Tógtha
 
-Tagann OmniRoute le tacar coimeádta scileanna ionsuite in `src/lib/skills/builtin/`. Seo iad na cinn is coitianta:
-
-### Scil Uathoibrithe Brabhsálaí
-
-Soláthraíonn scil an bhrabhsálaí (`src/lib/skills/builtin/browser.ts`) uathoibriú brabhsálaí gan chomhéadan trí Playwright/Puppeteer. **Tá sí curtha i bhfeidhm ach níl sí i gcatalóg réamhshocraithe na scileanna** — chun í a úsáid, suiteáil breiseán síntí an bhrabhsálaí ar leithligh.
-
-```ts
-// Cumasaigh i do chumraíocht
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // Éiligh agairt shainráite i gcónaí
-  allowedSkills: ["browser"],
-  timeout: 60000, // 60s chun leathanaigh a lódáil
-  maxRetries: 1,
-};
-```
+longa OmniRoute le sraith scileanna coimeádta ionsuite (`src/lib/skills/builtins.ts`). Na cinn is coitianta:
 
 ### Catagóirí Insuite Eile
 
-| Catagóir   | Scileanna                                        | Mód    |
-| ---------- | ------------------------------------------------ | ------ |
-| I/A Comhad | `file_read`, `file_write`                        | AUTO   |
-| HTTP       | `http_request`                                   | AUTO   |
-| Cuardach   | `web_search`                                     | AUTO   |
-| Rith Cóid  | `eval_code` (JavaScript/Python i mbosca gainimh) | HYBRID |
-| Córas      | `execute_command` (rith CLI i mbosca gainimh)    | MANUAL |
+| Catagóir   | Scileanna                                          | Mód    |
+| ---------- | -------------------------------------------------- | ------ |
+| Comhad I/O | `file_read`, `file_write`                          | AUTO   |
+| HTTP       | `http_request`                                     | AUTO   |
+| Cuardach   | `web_search`                                       | AUTO   |
+| Cód Exec   | `eval_code` ( bosca gainimh JavaScript/Python)     | HYBRID |
+| Córas      | `execute_command` (cur i gcrích CLI bosca gainimh) | MANUAL |
 
-### Scil Shaincheaptha a Chur Leis
+### Ag Cur Scil Chustaim Leis
 
-Féach [SDK Breiseán & Comhtháthú Scileanna](./PLUGIN_SDK.md) chun foghlaim conas scil shaincheaptha a chur leis tríd an gcóras breiseán.
+Féach ar an [Breiseán SDK & Comhtháthú Scileanna](./PLUGIN_SDK.md) le haghaidh conas scil shaincheaptha a chur leis tríd an gcóras breiseán.
 
 ---
 

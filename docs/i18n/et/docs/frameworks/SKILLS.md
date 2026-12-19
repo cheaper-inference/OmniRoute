@@ -38,39 +38,38 @@ Agendi oskuste kataloogi, generaatori, MCP tööriistade ja A2A oskuste kohta va
 
 ### Oskuste allikad
 
-Samas registris eksisteerib kõrvuti kolm oskuste allikat:
+Samas registris eksisteerivad koos kolm oskuste allikat:
 
-1. **Sisseehitatud oskused** (`src/lib/skills/builtins.ts`) — tarnitakse koos OmniRoute'iga. Katavad levinud kasutusjuhud:
-   - `file_read`, `file_write` — API-võtmepõhine liivakasti tööruum asukohas `<DATA_DIR>/skills/workspaces/<hashed-key>/`
-   - `http_request` — väljaminev HTTP `safeOutboundFetch` kaudu seadistusega `guard: "public-only"`
-   - `web_search` — vahemäluga ühendatav otsingupakkuja (`executeWebSearch`)
-   - `eval_code` — Docker-liivakastis `node` või `python` käitamine
-   - `execute_command` — Docker-liivakastis shell-käsu käitamine
-   - `browser` — Playwrightil põhinev aluskarkass, vaikimisi keelatud (`builtin/browser.ts`)
-2. **SkillsMP** (OmniRoute'i turuplats) — hangitakse aadressilt `https://skillsmp.com/api/v1/skills/search`. Nõuab seadetes väärtust `skillsmpApiKey`.
-3. **SkillsSH** (`skills.sh` kogukonnakataloog) — hangitakse aadressilt `https://skills.sh/api/search`. Autentimine pole vajalik; SKILL.md sisu tõmmatakse GitHubi toorvaatest.
+1. **Sisseehitatud oskused** (`src/lib/skills/builtins.ts`) — tarnitakse koos OmniRoute. Kirjeldage levinud juhtumeid:
+   - `file_read`, `file_write` — API-võtme liivakasti tööruum `<DATA_DIR>/skills/workspaces/<hashed-key>/` all
+   - `http_request` — väljaminev HTTP läbi `safeOutboundFetch` koos `guard: "public-only"`
+   - `web_search` — ühendatav otsingupakkuja koos vahemällu salvestamisega (`executeWebSearch`)
+   - `eval_code` — Dockeri liivakastiga `node` või `python` täitmine
+   - `execute_command` — Dockeri liivakastiga kestakäsk
+2. **SkillsMP** ( OmniRoute Marketplace) — saadi `https://skillsmp.com/api/v1/skills/search`. Nõuab seadetes `skillsmpApiKey`.
+3. **SkillsSH** (`skills.sh` kogukonna kataloog) — on toodud kataloogist `https://skills.sh/api/search`. Autenti pole vaja; SKILL.md sisu tõmmatud GitHub toorest.
 
-Üks „aktiivne pakkuja” määrab, millisest kataloogist juhtpaneel oskusi installib (`src/lib/skills/providerSettings.ts`). Seda saab vahetada jaotises **Seaded → Mälu ja oskused**. Vaikeväärtus: `skillsmp`.
+Üks "aktiivne pakkuja" juhib, millisest kataloogist armatuurlaud installib (`src/lib/skills/providerSettings.ts`). Lülitage see alla** Seaded → Mälu ja oskused** . Vaikimisi: `skillsmp`.
 
-### Oskuse identiteet
+### Oskuste identiteet
 
-Oskused indekseeritakse mälusiseses registris (`src/lib/skills/registry.ts`) võtmega `name@version`. Versioon peab järgima semver-vormingut (`^\d+\.\d+\.\d+$`). `resolveVersion()` mõistab piiranguid `^`, `~`, `>`, `>=`, `<`, `<=`, `==` ja täpset vastet.
+Oskusi sisestab `name@version` mälusiseses registris (`src/lib/skills/registry.ts`). Versioon peab olema semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` saab aru `^`, `~`, `>`, `>=`, `<`, `<=`, `==` ja täpse vaste piirangutest.
 
-### Oskuse režiim
+### Oskuste režiim
 
-Igal oskusel on käitusrežiim, mis määrab, millal see lisatakse:
+Igal oskusel on käitusrežiim, mis juhib selle sisestamist:
 
-| Režiim | Käitumine                                                                                                |
-| ------ | -------------------------------------------------------------------------------------------------------- |
-| `on`   | Lisatakse alati tööriista definitsioonina                                                                |
-| `off`  | Ei lisata kunagi ega saa käitada                                                                         |
-| `auto` | Hinnatakse sissetuleva päringu suhtes; lisatakse ainult siis, kui skoor ≥ `AUTO_MIN_SCORE` (vaikimisi 3) |
+| Režiim | Käitumine                                                                                                   |
+| ------ | ----------------------------------------------------------------------------------------------------------- |
+| `on`   | Alati süstitakse tööriista määratlusena                                                                     |
+| `off`  | Pole kunagi süstitud, pole kunagi käivitatav                                                                |
+| `auto` | Hindatakse sissetuleva päringu vastu; süstitakse ainult siis, kui skoor on ≥ `AUTO_MIN_SCORE` (vaikimisi 3) |
 
-`auto` on turuplatsilt installitud oskuste vaikerežiim. `enabled=true` ja `mode="off"` tähendavad koos „registreeritud, kuid mitteaktiivne” — `enabled` väärtuse muutmine pärandveeru kaudu uuendab ka väärtust `mode`, et vanemad kooditeed püsiksid kooskõlas (`src/app/api/skills/[id]/route.ts`).
+`auto` on turule installitud oskuste vaikeseade. `enabled=true` ja `mode="off"` koos tähendavad "registreeritud, kuid mitteaktiivset" — `enabled` ümberlülitamine pärandveeru kaudu tõrjub ka `mode` nii et vanemad kooditeed jäävad järjepidevaks (`src/app/api/skills/[id]/route.ts`).
 
-### Olek (käivitused)
+### Olek (hukkamised)
 
-Oskuste käivitusi jälgitakse tabelis `skill_executions` järgmiste olekutega (`src/lib/skills/types.ts`):
+Oskuste sooritamisi jälgitakse `skill_executions` tabelis järgmiste olekutega (`src/lib/skills/types.ts`):
 
 ```ts
 enum SkillStatus {
@@ -84,44 +83,44 @@ enum SkillStatus {
 
 ### Registri vahemälu
 
-`SkillRegistry` on singelton 60-sekundilise TTL-vahemäluga (`registry.ts:14`). `loadFromDatabase()` on idempotentne ja eemaldab samaaegsete kutsete duplikaadid `pendingLoad` abil. Iga kirjutus (`register`/`unregister`/`unregisterById`) tühistab vahemälu. Versioonide otsimiseks kasutage `getSkillVersions(name)` ja `resolveVersion(name, constraint)`.
+`SkillRegistry` on üksik 60-sekundilise TTL vahemäluga (`registry.ts:14`). `loadFromDatabase()` on idempotentne ja eemaldab samaaegsed kõned `pendingLoad` kaudu. Igasugune kirjutamine (`register`/`unregister`/`unregisterById`) muudab vahemälu kehtetuks. Otsige versioone `getSkillVersions(name)` ja `resolveVersion(name, constraint)` kaudu.
 
-### Pakkujateadlik lisamine
+### Pakkuja-teadlik süstimine
 
-`injectSkills()` failis `src/lib/skills/injection.ts` on sisenemispunkt, mis teisendab registreeritud oskused pakkujapõhisteks tööriistadefinitsioonideks:
+`injectSkills()` `src/lib/skills/injection.ts` on sisenemispunkt, mis muudab registreeritud oskused pakkujaspetsiifilisteks tööriistamääratlusteks:
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-Tööriista nimi kodeeritakse kujul `name@version`, et töötleja saaks valida õige versiooni, kui mudel selle välja kutsub.
+Tööriista nimi on kodeeritud kui `name@version`, et käitleja saaks valida õige versiooni, kui mudel seda tagasi kutsub.
 
-### AUTO hindamine
+### AUTO punktiarvestus
 
-Kui `mode="auto"`, hinnatakse iga kandidaatoskuse vastavust päringu kontekstile (`scoreAutoSkill()` failis `injection.ts`):
+Kui `mode="auto"`, hinnatakse iga kandidaadi oskust taotluse kontekstis (`scoreAutoSkill()` in `injection.ts`):
 
-| Signaal                                                            | Punktid             |
-| ------------------------------------------------------------------ | ------------------- |
-| Oskuse nimi esineb kontekstis sõna-sõnalt                          | +6                  |
-| Iga nimekomponent vastab konteksti komponendile                    | +2                  |
-| Iga sildi alamstring vastab kontekstile                            | +3                  |
-| Iga kirjelduse komponent vastab kontekstile                        | +1                  |
-| Taustpõhjus vastab nimekomponendile                                | +2 komponendi kohta |
-| Taustpõhjus vastab sildile                                         | +2 komponendi kohta |
-| Siltides olev teenusepakkuja vihje vastab päringu teenusepakkujale | +2 / −2             |
+| Signaal                                         | Punktid         |
+| ----------------------------------------------- | --------------- |
+| Oskuse nimi kuvatakse kontekstis sõna-sõnalt    | +6              |
+| Iga nimemärk vastab kontekstimärgile            | +2              |
+| Iga sildi alamstring vastab kontekstile         | +3              |
+| Iga kirjelduse tunnus vastab kontekstile        | +1              |
+| Taustapõhjus ühtib nimemärgiga                  | + 2 märgi kohta |
+| Tausta põhjus ühtib sildiga                     | + 2 märgi kohta |
+| Pakkuja vihje siltides vastab päringu pakkujale | +2 / −2         |
 
-Lisatakse kuni `AUTO_MAX_SKILLS = 5` suurima punktisummaga oskust, mille puhul `score >= AUTO_MIN_SCORE = 3`. Võrdse tulemuse korral järjestatakse esmalt `installCount` järgi kahanevalt ja seejärel nime järgi tähestikuliselt (`injection.ts:225-235`).
+Süstitakse `score >= AUTO_MIN_SCORE = 3` -ga parimaid `AUTO_MAX_SKILLS = 5` oskusi. Sidemeid katkestab `installCount` (desc), seejärel tähestikuline nimi (`injection.ts:225-235`).
 
-### Tööriistakutsete pealtkuulamine
+### Tööriist kõne pealtkuulamine
 
-Vestluse töötleja kutsub failis `src/lib/skills/interception.ts` oleva funktsiooni `handleToolCallExecution()` välja pärast seda, kui ülesvooluteenus tagastab tööriista väljakutsuva vastuse:
+`handleToolCallExecution()` `src/lib/skills/interception.ts` -s kutsub vestluse töötleja välja pärast seda, kui ülesvool tagastab tööriista kutsumise vastuse:
 
-1. `extractToolCalls()` loeb teenusepakkuja-põhiseid struktuure (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
-2. Esmalt lahendatakse sisseehitatud tööriistade aliased (nt `omniroute_web_search` → `web_search`). Sisseehitatud töötlejad käivitatakse kohapeal.
-3. Kõik muu suunatakse läbi `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
-4. Tulemused lisatakse tagasi vastusesse — vastavalt kas `tool_results`, `function_call_output` elemendid või Anthropicu `tool_result` plokid.
+1. `extractToolCalls()` loeb pakkujaspetsiifilisi kujundeid (OpenAI `tool_calls` / Vastused `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
+2. Esmalt lahendatakse sisseehitatud tööriistade varjunimed (nt `omniroute_web_search` → `web_search`). Sisseehitatud töötlejad töötavad reas.
+3. Kõik muu läheb läbi `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
+4. Tulemused liidetakse vastavalt vajadusele vastuse — `tool_results`, `function_call_output` üksuste või Anthropic `tool_result` plokkideks.
 
-Täitmiskontekstis saab `customSkillExecutionEnabled` väärtuseks määrata `false`, et lubada ainult sisseehitatud pealtkuulamist (seda kasutatakse päringute puhul, mis keelavad sõnaselgelt kasutaja määratud töötlejad).
+`customSkillExecutionEnabled` saab täitmiskontekstis seada väärtusele `false`, et võimaldada ainult sisseehitatud pealtkuulamist (mida kasutavad päringuteed, mis keelavad selgesõnaliselt kasutaja määratud töötlejad).
 
 ---
 
@@ -183,12 +182,6 @@ Vaikimisi lubatud tõmmised: `alpine:3.20`, `node:22-alpine`, `python:3.12-alpin
 
 ---
 
-## Hübriidtäitja (eelvaade)
-
-`src/lib/skills/hybrid.ts` määratleb `HybridExecutor`-i, mis valib iga kutse puhul `direct`- (protsessisisese) ja `sandbox`-käivituse vahel ning sisaldab `autoUpgrade`-korduskatset ajalõpu või mäluvigade korral. Sisseehitatud `directExecutor` / `sandboxRunner` teostused on mallid (`executeDirect`, `executeInSandbox` tagastavad kohatäiteobjektid) — käsitlege seda moodulit arendamisel oleva lepinguna. Tegelik käivitamine toimub endiselt `skillExecutor` + `SandboxRunner` kaudu.
-
----
-
 ## Salvestusruum
 
 Skeem asub kahes migratsioonis:
@@ -238,7 +231,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-`handlerCode` string on a** töötleja nime otsing** — ei ole käivitatav kood. Täitja kaardistab selle `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`) kaudu. Marketplace'i installid salvestavad SKILL.md teksti sellele väljale dokumentatsioonina ja marsruudi täitmiseks mudeli loodud tööriistakutsete kaudu. Suvalist kasutaja pakutavat allikat ei hinnata.
+`handlerCode` string on a** töötleja nime otsing** — ei ole käivitatav kood. Täitja kaardistab selle `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`) kaudu. Marketplace'i installid salvestavad `SKILL.md` teksti sellele väljale: kui mudel kutsub sellist tööriista, tagastab OmniRoute selle teksti tööriista tulemusena, kuni 32 000 tähemärki ja koos märguandega selle kärpimise kohta. Suvalist kasutaja pakutavat allikat ei hinnata ja turult pärit koodi ei käivitata.
 
 ---
 
@@ -257,21 +250,15 @@ Transpordi seadistamise ja ulatuste määramise kohta vaadake faili [MCP-SERVER.
 
 ---
 
-## A2A integratsioon
-
-`src/lib/skills/a2a.ts` ekspordib A2A oskuse `memory_aware_routing` deskriptori ja abifunktsiooni `registerA2ASkill(registry)`. Kohandatud A2A oskused asuvad kataloogis `src/lib/a2a/skills/` ja neid suunatakse `A2A_SKILL_HANDLERS` kaudu (`src/lib/a2a/taskExecution.ts`). Ülesande täieliku elutsükli kohta vaadake faili [A2A-SERVER.md](./A2A-SERVER.md).
-
----
-
 ## Uue sisseehitatud oskuse lisamine
 
-1. **Määratlege töötleja** failis `src/lib/skills/builtins.ts` (või mõnes sama taseme failis kataloogis `src/lib/skills/builtin/`). Signatuur: `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **Liivakastis käitatav kooditee?** Kutsuge välja `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Kasutage `normalizeImage()` funktsiooni lubatud üksuste loendi suhtes.
-3. **Failisüsteemi tee?** Enne kettale juurdepääsu edastage see alati funktsioonile `resolveWorkspacePath(input, context)`.
-4. **Võrgukutse?** Kasutage `safeOutboundFetch` funktsiooni koos parameetriga `guard: "public-only"`; puhastage päised funktsiooniga `sanitizeHeaders()`.
-5. **Registreerige** oskus, lisades kirje loendisse `builtinSkills` (või kutsudes käivitumisel välja midagi funktsiooni `registerBrowserSkill(executor)` sarnast).
-6. **Ühendage sisseehitatud tööriistade aliased** (valikuline) loendis `BUILTIN_TOOL_ALIASES` (`interception.ts:23`), kui ülesvoolu mudel väljastab teistsuguse nime.
-7. **Testid** kataloogis `src/lib/skills/__tests__/` (Vitest).
+1. **Määrake käitleja** `src/lib/skills/builtins.ts`. Allkiri: `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **Liivakasti kooditee?** Helista `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Kasutage lubatud nimekirja vastu `normalizeImage()`.
+3. **Failisüsteemi tee?** Enne ketta puudutamist läbige alati `resolveWorkspacePath(input, context)`.
+4. **Võrgukõne?** Kasutage `safeOutboundFetch` koos `guard: "public-only"`; desinfitseerige päised `sanitizeHeaders()` kaudu.
+5. **Registreeru** lisades kirje `builtinSkills`.
+6. **Juhtmega sisseehitatud tööriista varjunimed** (valikuline) in `BUILTIN_TOOL_ALIASES` (`interception.ts:23`), kui ülesvoolu mudel väljastab teistsugust nime.
+7. **Testid** `src/lib/skills/__tests__/` (Vitest).
 
 ---
 
@@ -297,93 +284,89 @@ Transpordi seadistamise ja ulatuste määramise kohta vaadake faili [MCP-SERVER.
 
 ---
 
-## Käivitamise elutsükkel (v3.8.16+)
+## Täitmise elutsükkel (v3.8.16 +)
 
-`SkillExecutor` (`src/lib/skills/executor.ts`) on **üksikeksemplar**, mis haldab iga oskuse käivitamist. Selle elutsükli mõistmine on ajalõppude, korduskatsete ja käivitusoleku silumisel kriitilise tähtsusega.
+`SkillExecutor` (`src/lib/skills/executor.ts`) on a** üksikud** mis haldab iga oskuse väljakutsumist. Selle elutsükli mõistmine on silumise ajalõppude, korduskatsete ja täitmisoleku jaoks ülioluline.
 
-### Viieetapiline elutsükkel
+### 5-etapiline elutsükkel
 
 ```
-   execute() kutsutud
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← järjekorras, pole veel alustatud (DB kirje loodud)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ käivita töötleja
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← töötleja kutsutud ajalõpuga
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (muud teed pole — ülemaprotsess lõpetas)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   DB kirje värskendatud oleku, väljundi ja durationMs-iga
+   DB row updated with status, output, durationMs
 ```
 
 ### Vaikekonfiguratsioon
 
-| Seadistus    | Vaikeväärtus   | Seadistatav meetodiga                |
-| ------------ | -------------- | ------------------------------------ |
-| `timeout`    | `30000` (30 s) | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`            | `skillExecutor.setMaxRetries(count)` |
+| Seadistamine | Vaikimisi     | Konfigureeritav kaudu          |
+| ------------ | ------------- | ------------------------------ |
+| `timeout`    | `30000` (30s) | `skillExecutor.setTimeout(ms)` |
 
-> **Oluline**: Täitur on üksikeksemplar — `setTimeout()` kutsumine mõjutab globaalselt kõiki järgnevaid käivitamisi. Oskusepõhiseid ajalõppe praegu ei toetata; kui vajate erinevate oskuste jaoks erinevaid ajalõppe, käivitage eraldi protsessid või hargnege täiturist.
+> **Tähtis** : täitja on üksik — mis kutsub `setTimeout()` mõjutab kõiki järgnevaid kutsumisi globaalselt. Oskuspõhiseid ajalõppe praegu ei toetata; kui vajate oskuste kohta erinevaid aegumistähtajaid, esitage eraldi protsessid või ühendage täitja.
 
-### Olekute väärtused
+### Olekuväärtused
 
-Failist `src/lib/skills/types.ts`:
+`src/lib/skills/types.ts`:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // Järjekorras, pole veel alustatud
-  RUNNING = "running", // Töötleja kutsutud
-  SUCCESS = "success", // Töötleja tagastas korrektse väljundi
-  ERROR = "error", // Töötleja viskas erindi
-  TIMEOUT = "timeout", // Täituri ajalõpp ületati
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **Märkus**: Olek `TIMEOUT` on loendis defineeritud, kuid täituri praegune teostus **ei kirjuta seda tegelikult DB-sse** — ajalõpud kuvatakse olekuna `ERROR` koos sõnumiga `"Skill execution timed out"`. Oleku loendiväärtus on reserveeritud tulevaseks kasutuseks.
+> **Märkus** : `TIMEOUT` olek on loendis määratletud, kuid on** tegelikult pole DB-sse kirjutatud** Praeguse täituri rakenduse — ajalõpud kuvatakse `ERROR` na sõnumiga `"Skill execution timed out"`. Olekuenum on reserveeritud edaspidiseks kasutamiseks.
 
-### Käivitamiste kontrollimine
+### Hukkamiste kontrollimine
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// Konkreetse käivitamise hankimine ID järgi
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
   console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// API-võtme hiljutiste käivitamiste loetlemine
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// Käivitamiste koguarvu loendamine
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### Korduskatsete käitumine
+### Proovi käitumist uuesti
 
-Seadistus `maxRetries` salvestatakse, kuid täituri meetod `execute()` **ei kasuta seda praegu** — see teeb ainult ühe katse. Väärtus `maxRetries` on avaldatud tulevase teostuse ja seda lugeda soovivate haakide jaoks.
+Täitja ei proovi uuesti. Selle `execute()` meetod teeb ühe katse. `maxRetries` on endiselt oskuste konfiguratsiooni väli (`SkillConfigSchema` in `src/lib/skills/schemas.ts`, vaikimisi `3`), kuid täitja ei loe seda.
 
-Praegu tuleb korduskatsed teostada oskuse töötlejas endas. Sisseehitatud
-oskused registreeritakse täituris (nt `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` kataloogis `src/lib/skills/builtin/`); iga registreeritud töötleja
-saab kapseldada oma korduskatsete tsükli:
+Praegu tuleb korduskatsed rakendada oskuste töötleja enda sees. Sisseehitatud oskused registreeritakse täitja vastu (nt `registerBuiltinSkills(executor)`); olenemata sellest, milline töötleja registreerite, saab oma kordussilmuse mähkida:
 
 ```ts
-// oskuse töötleja sees
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -441,36 +424,21 @@ ujukomaarvulist `0.6`-laadset lävendit ega `registry.ts`-i hindamist ei ole.
 
 ## Sisseehitatud oskuste kataloog
 
-OmniRoute sisaldab hoolikalt valitud sisseehitatud oskuste komplekti asukohas `src/lib/skills/builtin/`. Kõige levinumad neist on järgmised.
-
-### Brauseri automatiseerimise oskus
-
-Brauserioskus (`src/lib/skills/builtin/browser.ts`) võimaldab Playwrighti/Puppeteeri kaudu ilma graafilise liideseta brauseri automatiseerimist. **See on implementeeritud, kuid ei kuulu vaikimisi oskuste kataloogi** — selle kasutamiseks installige brauserilaienduse pistikprogramm eraldi.
-
-```ts
-// Lubage see oma konfiguratsioonis
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // Nõua alati selgesõnalist käivitamist
-  allowedSkills: ["browser"],
-  timeout: 60000, // 60 s lehtede laadimiseks
-  maxRetries: 1,
-};
-```
+OmniRoute tarnib kureeritud sisseehitatud oskuste komplektiga (`src/lib/skills/builtins.ts`). Kõige levinumad:
 
 ### Muud sisseehitatud kategooriad
 
-| Kategooria        | Oskused                                      | Režiim |
-| ----------------- | -------------------------------------------- | ------ |
-| Failide I/O       | `file_read`, `file_write`                    | AUTO   |
-| HTTP              | `http_request`                               | AUTO   |
-| Otsing            | `web_search`                                 | AUTO   |
-| Koodi käivitamine | `eval_code` (liivakastis JavaScript/Python)  | HYBRID |
-| Süsteem           | `execute_command` (liivakastis CLI-käivitus) | MANUAL |
+| Kategooria | Oskused                                      | Režiim |
+| ---------- | -------------------------------------------- | ------ |
+| Fail I/O   | `file_read`, `file_write`                    | AUTO   |
+| HTTP       | `http_request`                               | AUTO   |
+| Otsi       | `web_search`                                 | AUTO   |
+| Code Exec  | `eval_code` (liivakastiga JavaScript/Python) | HYBRID |
+| Süsteem    | `execute_command` (liivakastis CLI täitmine) | MANUAL |
 
 ### Kohandatud oskuse lisamine
 
-Teavet selle kohta, kuidas lisada pistikprogrammisüsteemi kaudu kohandatud oskus, leiate dokumendist [Pistikprogrammi SDK ja oskuste integratsioon](./PLUGIN_SDK.md).
+Vaadake [Plugin SDK & Skills Integration](./PLUGIN_SDK.md), kuidas lisada kohandatud oskusi pluginasüsteemi kaudu.
 
 ---
 

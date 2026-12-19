@@ -50,19 +50,19 @@ omniroute setup-codex        omniroute setup-claude       omniroute setup-openco
 omniroute setup-cline        omniroute setup-kilo         omniroute setup-continue
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
-omniroute setup-5dive        omniroute setup-zed
-omniroute setup-whycodes
+omniroute setup-5dive        omniroute setup-zed          omniroute setup-whycodes
+omniroute setup-omp
 ```
 
-Ang bawat isa ay tumatanggap ng `--remote <url> --api-key <key>` (i-configure ang isang lokal na tool laban sa isang remote OmniRoute), `--dry-run` (preview nang hindi nagsusulat), at `--port`. Ang mga tool na walang modelong auto-discovery (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) ay kumukuha ng `--model <id>` (at `--yes` para sa mga non-interactive na pagtakbo). `setup-5dive` ay ang isang recipe na hindi nagsusulat sa ilalim ng `$HOME`: nagko-configure ito ng 5dive agent fleet sa pamamagitan ng pagsusulat ng root-owned na auth profile sa fleet host, kaya muli itong nagsasagawa sa `sudo` at walang sariling remote mode. Para maglunsad ng CLI na may tamang env na na-inject at walang nakasulat na config, gamitin ang generic `omniroute run <target>` launcher (claude, codex, aider, goose, opencode, qwen, gemini, whycodes — ang mga target at alias ay nagmula sa `bin/cli/cli-manifest.mjs`); ang legacy na per-tool launcher `omniroute launch` (Claude Code) at `omniroute launch-codex` (Codex) ay nananatiling available. Gemini CLI ay launch-only: ito ay isang `omniroute run` target ngunit walang `setup-*`/`configure` recipe.
+Ang bawat isa ay tumatanggap ng `--remote <url> --api-key <key>` (i-configure ang isang lokal na tool laban sa isang remote OmniRoute), `--dry-run` (preview nang hindi nagsusulat), at `--port`. Ang mga tool na walang modelong auto-discovery (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) ay kumukuha ng `--model <id>` (at `--yes` para sa mga non-interactive na pagtakbo). `setup-5dive` ay ang isang recipe na hindi nagsusulat sa ilalim ng `$HOME`: nagko-configure ito ng 5dive agent fleet sa pamamagitan ng pagsusulat ng root-owned na auth profile sa fleet host, kaya muli itong nagsasagawa sa `sudo` at walang sariling remote mode. Upang maglunsad ng CLI na may tamang env na na-inject at walang nakasulat na config, gamitin ang generic `omniroute run <target>` launcher (claude, codex, aider, goose, opencode, qwen, gemini, whycodes, omp — na mga target at alias ay nagmula sa `bin/cli/cli-manifest.mjs`); ang legacy na per-tool launcher `omniroute launch` (Claude Code) at `omniroute launch-codex` (Codex) ay nananatiling available. Gemini CLI ay launch-only: ito ay isang `omniroute run` target ngunit walang `setup-*`/`configure` recipe.
 
-> **Buong sanggunian:** ang master table — kung ano ang isinusulat ng bawat command, bawat flag, local vs remote, at kung aling mga tool ang gusto ng `/v1` suffix — nakatira sa** [Mga Pagsasama-sama CLI](../guides/CLI-INTEGRATIONS.md)** .
+> **Buong sanggunian:** ang master table — kung ano ang isinusulat ng bawat command, bawat flag, local vs remote, at kung aling mga tool ang gusto ng `/v1` suffix na tinitirhan ng —** [CLI Integrations](../guides/CLI-INTEGRATIONS.md)** .
 
 ### Pinapatakbo ang mga ito sa loob ng isang lalagyan
 
-Ang isang `setup-*` command na ipinatupad sa loob ng OmniRoute container ay nagsusulat sa sariling tahanan ng container, na walang host CLI na nagbabasa at nawawala kasama ng container. Nakikita iyon OmniRoute at lumabas `2` na may mga tagubilin sa halip na magsulat. Dalawang sinusuportahang paraan pasulong — i-install ang CLI sa host at `omniroute connect` sa container, o i-bind-mount ang mga config dirs at itakda `CLI_CONFIG_HOME` (ang compose `host` profile). Ang bawat `setup-*` command, kasama ang `omniroute configure` at `omniroute config set`, ay tumatanggap ng `--allow-container-write` kapag ang pag-configure ng sariling CLIs ng container ay kung ano talaga ang ibig mong sabihin; Ganoon din ang ginagawa ng `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` para sa server. Tingnan ang [Docker Guide → Pag-configure ng host CLI tools](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
+Ang isang `setup-*` command na ipinatupad sa loob ng OmniRoute container ay nagsusulat sa sariling tahanan ng container, na walang host CLI na nagbabasa at nawawala kasama ng container. Nakikita iyon OmniRoute at lumabas `2` na may mga tagubilin sa halip na magsulat. Dalawang suportadong paraan ng pag-forward ng — i-install ang CLI sa host at `omniroute connect` sa container, o i-bind-mount ang mga config dirs at itakda `CLI_CONFIG_HOME` (ang compose `host` profile). Ang bawat utos `setup-*`, kasama ang `omniroute configure` at `omniroute config set`, ay tumatanggap `--allow-container-write` kapag ang pag-configure ng sariling CLIs ng lalagyan ay ang aktwal mong ibig sabihin; Ganoon din ang ginagawa `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` para sa server. Tingnan ang [Docker Guide → Pag-configure ng host CLI tools](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
 
-Ang dashboard** ilapat ang endpoint** (`POST /api/cli-tools/apply`) nagpapatupad ng parehong bantay: sa isang lalagyan, isang sulat na ang target ay hindi naka-bind-mount mula sa host ay sumasagot**`422`** na may `containerEphemeralTarget: true`, ang ligtas na text ng error at — para sa mga tool na may recipe ng host (claude, codex, opencode, cline, kilo, continue) — isang `hostSetupCommand` (eg `omniroute setup-opencode`) na tumakbo sa host sa halip; walang nakasulat. `dryRun: true` ay patuloy na gumagana sa container mode at nagbabalik ng isang na-redact na preview + target na landas nang hindi hinahawakan ang disk. Ang pag-preview ng content ay hindi isang configuration na naglalaman ng kredensyal upang kopyahin o i-import. Mag-apply gamit ang orihinal na mga input ng tool/base URL/API key/model sa host, o gamitin ang ipinahiwatig na command sa pag-setup ng host-side. Tingnan [ang seguridad ng configuration CLI](../security/CLI-CONFIGURATION.md) para sa preview na header at kontrata ng kahilingan. Ang pag-uugaling ito ay sinadya at binabantayan ng `tests/unit/api/cli-tools/apply-container-guard.test.ts` ang regression — hindi kailanman "ayusin" ang isang 422 sa pamamagitan ng pag-alis ng bantay.
+Ang dashboard** ilapat ang endpoint** (`POST /api/cli-tools/apply`) nagpapatupad ng parehong bantay: sa isang lalagyan, isang sulat na ang target ay hindi naka-bind-mount mula sa host ay sumasagot**`422`** na may `containerEphemeralTarget: true`, ang ligtas na text ng error at — para sa mga tool na may host recipe (claude, codex, opencode, cline, kilo, continue) — a `hostSetupCommand` (hal `omniroute setup-opencode`) na tumakbo sa host sa halip; walang nakasulat. `dryRun: true` ay patuloy na gumagana sa container mode at nagbabalik ng na-redact na preview + target na landas nang hindi hinahawakan ang disk. Ang pag-preview ng content ay hindi isang configuration na naglalaman ng kredensyal upang kopyahin o i-import. Mag-apply gamit ang orihinal na mga input ng tool/base URL/API key/model sa host, o gamitin ang ipinahiwatig na command sa pag-setup ng host-side. Tingnan [ang seguridad ng configuration CLI](../security/CLI-CONFIGURATION.md) para sa preview na header at kontrata ng kahilingan. Ang pag-uugali na ito ay sinadya at binabantayan ng `tests/unit/api/cli-tools/apply-container-guard.test.ts` — ang regression na hindi kailanman "ayusin" ang isang 422 sa pamamagitan ng pagtanggal ng bantay.
 
 ---
 
@@ -304,7 +304,7 @@ May ibinigay na kumpletong salin sa PT-BR at EN. Awtomatikong gumagamit ng EN bi
 
 ### Hakbang 2 — Mag-install ng CLI Tools
 
-Ang lahat ng mga tool na nakabatay sa npm ay nangangailangan ng Node.js 22.22.2 + o 24.x:
+Lahat ng mga tool na nakabatay sa npm ay nangangailangan ng Node.js 22.22.2 + o 24.x:
 
 ```bash
 # Claude Code (Anthropic)
@@ -336,6 +336,9 @@ cargo install smelt  # Rust-based
 
 # Pi coding agent
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
+
+# Oh My Pi (omp)
+npm install -g @oh-my-pi/pi-coding-agent
 
 # jcode
 # see https://github.com/1jehuang/jcode for install
@@ -443,6 +446,64 @@ EOF
 **Pagsubok:** `opencode`
 
 > Gamitin `opencode run "your prompt" --model omniroute/claude-sonnet-4-5-thinking --variant high` upang magpadala ng mga variant ng pag-iisip.
+
+---
+
+#### Oh My Pi (omp)
+
+[Ang Oh My Pi](https://github.com/can1357/oh-my-pi) ay isang terminal coding agent na nagbabasa ng mga custom na OpenAI-compatible na provider mula sa `~/.omp/agent/models.yml`. Ang automated na recipe ay `omniroute setup-omp` (maaabot din bilang `omniroute configure omp`, na nagdaragdag muna ng per-role model picker). Nagsusulat ito ng dalawang file sa ilalim `~/.omp/agent/`:
+
+- `models.yml` — isang `providers.omniroute` block na may `api: openai-completions`, `baseUrl` kasama `/v1`, `authHeader: true`, `apiKey: OMNIROUTE_API_KEY` (ang environment-variable NAME — ang pangunahing halaga ay hindi kailanman dumarating sa disk) at isang structured na configuration ng pagtuklas, kaya awtomatikong lumalabas ang mga modelo ng catalog. Ang mga kasalukuyang provider ay pinapanatili, ang isang legacy `models.json` ay inilipat sa `models.yml` (hindi kailanman na-clobber), at ang isang hindi na-parse `models.yml` ay tinanggihan sa halip na ma-overwrite.
+- `config.yml` — opsyonal na `modelRoles` merge. Ang mga tungkulin lamang na iyong pinili ang isinulat; mananatiling hindi ginagalaw ang mga hindi napiling tungkulin at hindi nauugnay na mga key ng setting.
+
+**I-install** (pumili ng isa; opisyal na pamamaraan mula sa [oh-my-pi](https://github.com/can1357/oh-my-pi) ):
+
+```bash
+# macOS / Linux
+curl -fsSL https://omp.sh/install | sh
+
+# Homebrew
+brew install can1357/tap/omp
+
+# bun (recommended) or npm
+bun install -g @oh-my-pi/pi-coding-agent
+npm install -g @oh-my-pi/pi-coding-agent
+
+# Windows (PowerShell)
+irm https://omp.sh/install.ps1 | iex
+```
+
+Ang sampung tungkulin at kung paano i-pin ang bawat isa (ang mga value ay `omniroute/<id>` na may opsyonal na `:thinking` suffix; `@alias` reference ay tinatanggap at sinipi sa YAML):
+
+| Tungkulin | I-pin ito ng                          |
+| --------- | ------------------------------------- |
+| `default` | `--model <id>` (o `--role default=…`) |
+| `smol`    | `--role smol=<id>`                    |
+| `slow`    | `--role slow=<id>`                    |
+| `vision`  | `--role vision=<id>`                  |
+| `plan`    | `--role plan=<id>`                    |
+| `memory`  | `--role memory=<id>`                  |
+| `commit`  | `--role commit=<id>`                  |
+| `tiny`    | `--role tiny=<id>`                    |
+| `task`    | `--role task=<id>`                    |
+| `advisor` | `--role advisor=<id>`                 |
+
+itinatalaga ng `--roles-all` ang pagpili `--model` sa bawat tungkulin sa isang pass. sinusuri ng `--dry-run` ang parehong mga file nang hindi nagsusulat; isang timestamped backup ng `models.yml` (at ng `config.yml` kapag ang mga tungkulin ay pinagsama-sama dito) ay nakasulat bago ang bawat overwrite (`--no-backup` opts out).
+
+**I-verify:**
+
+```bash
+omniroute setup-omp --dry-run --model <id>          # preview, writes nothing
+omp models omniroute                                # list discovered OmniRoute models
+```
+
+**Pagsubok:** `omp -p "reply with the single word OK"` (o `omniroute run omp --model glm/glm-5.2 -- -p "reply OK"` para sa isang walang-write na paglulunsad laban sa isang itinapon na nakahiwalay OMP home).
+
+**Pag-troubleshoot:**
+
+- **Tahimik na fallback:** kung hindi wasto ang `models.yml`, pinapanatili ng omp ang mga built-in na provider nito nang walang error — run `omp models omniroute`; ang walang laman na listahan ay nangangahulugan na ang OmniRoute provider ay hindi na-load. Patakbuhin muli `omniroute setup-omp` upang ayusin.
+- `omniroute run omp` writes walang matibay: ito materializes isang pansamantalang nakahiwalay OMP bahay (tinanggal sa exit) at scrubs magkasalungat `OPENAI_*` / `ANTHROPIC_*` variable mula sa bata kapaligiran.
+- **Ano ang nakikita ng omp:** Sinasalamin ng discovery ang `/v1/models` ng OmniRoute nang isa-sa-isa, kaya inililista ng `/model` picker ang bawat modelo na binibilang ng server — kasama ang mga image/no-auth catalog at combo alias. Ang mga combo at provider na ang katalogo ay nag-aalis ng `max_output_tokens` (halimbawa `grok-cli`) ay nagpapakita ng mga default ng omp para sa max-out at mga tier ng pag-iisip. Paliitin ang listahan gamit ang `omp models find <pattern>` at pin na tungkulin nang tahasan; pinarangalan pa rin ang na-curate na `models:` override sa bawat provider kung magdadagdag ka ng isa gamit ang kamay.
 
 ---
 
@@ -592,191 +653,178 @@ Para sa**Kiro IDE** desktop app, gamitin ang MITM endpoint na inilantad ng OmniR
 
 ---
 
-## 10. Internal na OmniRoute CLI
+## 10. Panloob na OmniRoute CLI
 
-Ang `omniroute` binary ay nagbibigay ng mga command para sa lifecycle ng server, pag-setup, diagnostics, at pamamahala ng provider. Entry point: `bin/omniroute.mjs`.
+Nagbibigay ang `omniroute` binary ng mga command para sa lifecycle ng server, setup, diagnostics, at pamamahala ng provider. Entry point: `bin/omniroute.mjs`.
 
 ```bash
-omniroute                              # Simulan ang server (default na port 20128)
-omniroute setup                        # Interactive na setup wizard
-omniroute doctor                       # Suriin ang config, DB, mga port, at runtime
-omniroute providers list               # Mga naka-configure na koneksyon sa provider
-omniroute providers test-all           # Subukan ang bawat aktibong koneksyon
-omniroute reset-password               # I-reset ang admin password
-omniroute logs                         # I-stream ang mga request log
-omniroute health                       # Detalyadong kalagayan (mga breaker, cache, memory)
-omniroute --version                    # Ipakita ang bersyon
-omniroute --help                       # Ipakita ang lahat ng command
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
-### Pag-setup at Pagsisimula
+### Setup at Initialization
 
 ```bash
-omniroute setup                        # Interactive na setup wizard
-omniroute setup --non-interactive      # CI/automation mode (nagbabasa ng mga env var + flag)
-omniroute setup --password '<value>'   # Direktang itakda ang admin password
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # Magdagdag at sumubok ng provider sa isang hakbang
+  --test-provider                      # Add and test a provider in one shot
 ```
 
-Mga kinikilalang environment variable para sa non-interactive na pag-setup:
+Mga kinikilalang variable ng kapaligiran para sa hindi interactive na setup:
 
-| Var                 | Layunin                                                                             |
-| ------------------- | ----------------------------------------------------------------------------------- |
-| `OMNIROUTE_API_KEY` | API key ng provider (naka-bind sa `--api-key` sa pamamagitan ng Commander `.env()`) |
-| `DATA_DIR`          | I-override ang data directory ng OmniRoute                                          |
+| Var                 | Layunin                                                                         |
+| ------------------- | ------------------------------------------------------------------------------- |
+| `OMNIROUTE_API_KEY` | Provider API key (nakatali sa `--api-key` sa pamamagitan ng Commander `.env()`) |
+| `DATA_DIR`          | I-override ang OmniRoute data directory                                         |
 
-Ang lahat ng iba pang non-interactive na input ay ipinapasa bilang mga flag, hindi bilang mga environment variable:
-`--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model`
-(tingnan ang mga opsyon ng `omniroute setup` sa itaas).
+Ang lahat ng iba pang non-interactive na input ay ipinapasa bilang mga flag, hindi environment variable: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (tingnan ang mga opsyon `omniroute setup` sa itaas).
 
-### Diagnostics
+### Mga diagnostic
 
 ```bash
-omniroute doctor                       # Suriin ang config, DB, mga port, runtime, memory, at liveness
-omniroute doctor --json                # JSON na nababasa ng machine
-omniroute doctor --no-liveness         # Laktawan ang HTTP health probe
-omniroute doctor --host 0.0.0.0        # I-override ang liveness host
-omniroute doctor --liveness-url <url>  # I-override ang buong URL ng health endpoint
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-Isinasagawa ng doctor ang mga pagsusuring ito: `Config`, `Database`, `Storage/encryption`,
-`Port availability`, `Node runtime`, `Native binary` (better-sqlite3),
-`Memory`, at `Server liveness`. Nagtatapos ito nang may non-zero na exit code kung ang alinmang pagsusuri ay `fail`.
+Pinapatakbo ng doktor ang mga pagsusuring ito: `Config`, `Database`, `Storage/encryption`, `Port availability`, `Node runtime`, `Native binary` (better-sqlite3), `Memory`, at `Server liveness`. Lumalabas ito ng hindi zero kung ang anumang tseke ay `fail`.
 
 ### Pamamahala ng Provider
 
 ```bash
-omniroute providers available                       # Catalog ng provider ng OmniRoute
-omniroute providers available --search openai       # I-filter ang catalog ayon sa id/pangalan/alias/kategorya
-omniroute providers available --category api-key    # I-filter ayon sa kategorya (api-key, oauth, free, ...)
-omniroute providers available --json                # JSON na nababasa ng machine
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # Mga naka-configure na koneksyon sa provider
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # Subukan ang isang naka-configure na koneksyon
-omniroute providers test-all                        # Subukan ang bawat aktibong koneksyon
-omniroute providers validate                        # Lokal lamang na structural validation
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # Umiiral na OAuth flow
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-API-first ang `providers add/import/auth/edit/remove` at samakatuwid ay gumagana laban sa
-aktibong lokal o remote na context. Dapat gamitin ng credential input ang
-`--credential-stdin` o `--credential-env`; iniulat lamang ng `--dry-run --json` ang
-na-redact na presensya/hugis. Binabasa ng `providers available` ang catalog ng OmniRoute;
-pinananatili ng `providers list/test/test-all/validate` ang kanilang lokal na gawi sa SQLite at
-hindi nangangailangan na tumatakbo ang server.
+`providers add/import/auth/edit/remove` ay API-una at samakatuwid ay gumagana laban sa aktibong lokal o malayong konteksto. Ang input ng kredensyal ay dapat gumamit `--credential-stdin` o `--credential-env`; Ang mga ulat `--dry-run --json` ay binasa lamang ng presence/shape. `providers available` ang OmniRoute catalog; `providers list/test/test-all/validate` ay nagpapanatili ng kanilang lokal na gawi SQLite at hindi nangangailangan ng server na tumakbo.
 
-Para sa custom na OpenAI-compatible o Anthropic-compatible na node, ilakip ang mga credential sa
-node ID na ibinalik ng `omniroute nodes add`, gamit ang `omniroute keys add "$NODE_ID" --stdin`.
-Nangangailangan ito ng tumatakbong server at management authentication para sa aktibong context.
-Ginagamit ng CLI ang `POST /api/providers`, na nagva-validate sa node at kinokopya ang mga setting
-ng endpoint nito sa koneksyon. Ang nawawalang node, pagkabigo sa authorization, o hindi available
-na server ay nagbabalik ng error nang hindi gumagawa ng lokal na fallback credential.
+Para sa custom na OpenAI-compatible o Anthropic-compatible na node, mag-attach ng mga kredensyal sa node ID na ibinalik ng `omniroute nodes add`, gamit ang `omniroute keys add "$NODE_ID" --stdin`. Nangangailangan ito ng tumatakbong server at pagpapatunay ng pamamahala para sa aktibong konteksto. Ang CLI ay gumagamit ng `POST /api/providers`, na nagpapatunay sa node at kinokopya ang mga setting ng endpoint nito sa koneksyon. Ang isang nawawalang node, pagpalya ng awtorisasyon, o hindi available na server ay nagbabalik ng error nang hindi gumagawa ng lokal na kredensyal ng fallback.
 
-Itinatakda ng `nodes add --base-url` ang endpoint ng node; naiiba ito sa address ng server
-sa `OMNIROUTE_BASE_URL`. Para sa mga OpenAPI file, gamitin ang
-`omniroute openapi dump --format json --out ./openapi.json`; pinipili ng global na `--output`
-ang format ng display ng CLI, hindi ang pangalan ng destination file.
+itinatakda ng `nodes add --base-url` ang node endpoint; naiiba ito sa address ng server sa `OMNIROUTE_BASE_URL`. Para sa mga OpenAPI file, gamitin `omniroute openapi dump --format json --out ./openapi.json`; pinipili ng global `--output` ang CLI display formatting, hindi isang destination filename.
 
-### Pag-recover at Pag-reset
+### Pagbawi at Pag-reset
 
 ```bash
-omniroute reset-password                # I-reset ang admin password (maaari rin: omniroute-reset-password)
-omniroute reset-encrypted-columns       # Magpakita ng babala + dry-run para sa pag-reset ng naka-encrypt na credential
-omniroute reset-encrypted-columns --force  # Aktuwal na gawing null ang mga naka-encrypt na credential sa SQLite
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
-### Pag-export ng Credential (⚠ hawakan nang maingat)
+### Pag-export ng Kredensyal ( maingat na hawakan ang ⚠ )
 
 ```bash
-omniroute auth export                                 # Magpakita ng babala + confirmation gate — walang access sa DB
-omniroute auth export --force                          # I-export ang NA-DECRYPT na credential ng LAHAT ng koneksyon sa stdout bilang JSON
-omniroute auth export --force --id <id>                 # I-export lamang ang tumutugmang koneksyon
-omniroute auth export --force --format env               # Mag-output ng mga linyang OMNIROUTE_<PROVIDER>_<FIELD>=<value>
-omniroute auth export --force --out creds.json           # Sumulat sa isang file (ginawa gamit ang 0600 na mga permission)
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-Ang `auth export` ay **local-only** (direktang pagbabasa sa SQLite, walang HTTP route) at sadyang nagpi-print/nagsusulat ng mga **plaintext** na value ng `apiKey`/`accessToken`/`refreshToken`/`idToken` — iyon ang feature, hindi isang bug. Walang binabasa mula sa database, at walang dine-decrypt, kung walang `--force`. Palaging nagpi-print sa stderr ng banner ng babala bago maglabas ng anumang plaintext. Kinakailangang naka-set ang `STORAGE_ENCRYPTION_KEY`. Ang field na hindi ma-decrypt (lumang key, sirang ciphertext) ay iniuulat bilang `<field>DecryptFailed: true` sa halip na ihinto ang buong export o ilantad ang pinagmulan nitong error.
+`auth export` ay** lokal lamang** (direktang SQLite basahin, walang HTTP ruta) at sadyang prints/writes** plaintext** `apiKey`/`accessToken`/`refreshToken`/`idToken` values — that is the feature, not a bug. Walang binabasa mula sa database, at walang nade-decrypt, nang walang `--force`. Palaging nagpi-print ang isang stderr na banner ng babala bago maglabas ng anumang plaintext. Nangangailangan ng `STORAGE_ENCRYPTION_KEY` na maitakda. Ang isang field na nabigong i-decrypt (stale key, corrupt ciphertext) ay iniulat bilang `<field>DecryptFailed: true` sa halip na i-abort ang buong pag-export o i-leak ang pinagbabatayan na error.
 
 ### Iba pang mga subcommand
 
-Ipinapalagay ng mga ito na may tumatakbong OmniRoute server, maliban kung may ibang nakasaad:
+Ipinapalagay ng mga ito ang isang tumatakbong OmniRoute server, maliban kung binanggit kung hindi:
 
 ```bash
-omniroute status                       # Komprehensibong status ng runtime
-omniroute logs                         # I-stream ang mga request log (--json, --search, --follow)
-omniroute config list                  # Ipakita ang mga naka-configure na CLI tool
+omniroute status                       # Comprehensive runtime status
+omniroute logs                         # Stream request logs (--json, --search, --follow)
+omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code back to its own provider; works with OmniRoute stopped
+omniroute config disconnect codex      # Same for Codex
+omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
+omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # Ilista ang mga available na provider (alias ng providers list)
-omniroute provider add                 # Irehistro ang OmniRoute bilang provider sa isang tool
-omniroute keys add | list | remove     # Pamahalaan ang mga API key
-omniroute models [provider]            # Ilista ang mga model (--json, --search)
+omniroute provider list                # List available providers (alias of providers list)
+omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute keys add | list | remove     # Manage API keys
+omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
 
-omniroute backup                       # Gumawa ng snapshot ng config + DB
-omniroute restore                      # Mag-restore mula sa nakaraang snapshot
+omniroute backup                       # Snapshot config + DB
+omniroute restore                      # Restore from a previous snapshot
 
-omniroute health                       # Detalyadong health (breakers, cache, memory)
-omniroute quota                        # Paggamit sa quota ng provider
-omniroute cache                        # Status ng cache
-omniroute cache clear                  # I-clear ang mga semantic + signature cache
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute quota                        # Provider quota usage
+omniroute cache                        # Cache status
+omniroute cache clear                  # Clear semantic + signature caches
 
-omniroute mcp status | restart         # Status / pag-restart ng MCP server
-omniroute a2a status | card            # Status ng A2A server / agent card
+omniroute mcp status | restart         # MCP server status / restart
+omniroute a2a status | card            # A2A server status / agent card
 
-omniroute tunnel list | create | stop  # Pamahalaan ang mga tunnel (cloudflare/tailscale/ngrok)
-omniroute env show | get <k> | set <k> <v>  # Suriin / i-set ang mga env var (pansamantala)
+omniroute tunnel list | create | stop  # Manage tunnels (cloudflare/tailscale/ngrok)
+omniroute env show | get <k> | set <k> <v>  # Inspect / set env vars (temporary)
 
-omniroute test                         # Smoke test sa connectivity ng provider
-omniroute update                       # Tingnan kung may mga update
-omniroute completion                   # Bumuo ng shell completion
+omniroute test                         # Provider connectivity smoke test
+omniroute update                       # Check for updates
+omniroute completion                   # Generate shell completion
 ```
 
-### Mga karaniwang flag
+### Mga karaniwang bandila
 
-| Flag                | Paglalarawan                                               |
-| ------------------- | ---------------------------------------------------------- |
-| `--no-open`         | Huwag awtomatikong buksan ang browser sa pagsisimula       |
-| `--port <n>`        | I-override ang API port (default 20128)                    |
-| `--mcp`             | Patakbuhin bilang MCP server sa stdio (para sa mga IDE)    |
-| `--non-interactive` | CI mode (walang mga prompt; nagbabasa mula sa env/flags)   |
-| `--json`            | Machine-readable na JSON output (doctor, providers, atbp.) |
-| `--help`, `-h`      | Ipakita ang help na partikular sa command                  |
-| `--version`, `-v`   | I-print ang naka-install na version                        |
+| Bandila             | Paglalarawan                                              |
+| ------------------- | --------------------------------------------------------- |
+| `--no-open`         | Huwag awtomatikong buksan ang browser sa simula           |
+| `--port <n>`        | I-override ang API port (default 20128)                   |
+| `--mcp`             | Patakbuhin bilang MCP server sa stdio (para sa IDEs)      |
+| `--non-interactive` | CI mode (walang mga senyas; nagbabasa mula sa env/flags)  |
+| `--json`            | Nababasa ng machine JSON output (doktor, provider, atbp.) |
+| `--help`, `-h`      | Ipakita ang tulong na partikular sa command               |
+| `--version`, `-v`   | I-print ang naka-install na bersyon                       |
 
 ---
 
-## Mga Available na API Endpoint
+## Magagamit na API Endpoints
 
-| Endpoint                   | Paglalarawan                        | Gamit Para Sa                                 |
-| -------------------------- | ----------------------------------- | --------------------------------------------- |
-| `/v1/chat/completions`     | Karaniwang chat (lahat ng provider) | Lahat ng makabagong tool                      |
-| `/v1/responses`            | Responses API (format ng OpenAI)    | Codex, mga agentic workflow                   |
-| `/v1/completions`          | Lumang text completion              | Mga mas lumang tool na gumagamit ng `prompt:` |
-| `/v1/embeddings`           | Mga text embedding                  | RAG, paghahanap                               |
-| `/v1/images/generations`   | Pagbuo ng larawan                   | GPT-Image, Flux, atbp.                        |
-| `/v1/audio/speech`         | Text-to-speech                      | ElevenLabs, OpenAI TTS                        |
-| `/v1/audio/transcriptions` | Speech-to-text                      | Deepgram, AssemblyAI                          |
+| Endpoint                   | Paglalarawan                        | Gamitin Para sa                      |
+| -------------------------- | ----------------------------------- | ------------------------------------ |
+| `/v1/chat/completions`     | Karaniwang chat (lahat ng provider) | Lahat ng modernong kasangkapan       |
+| `/v1/responses`            | Mga tugon API (OpenAI format)       | Codex, mga ahenteng daloy ng trabaho |
+| `/v1/completions`          | Mga legacy na pagkumpleto ng text   | Mga lumang tool gamit ang `prompt:`  |
+| `/v1/embeddings`           | Mga pag-embed ng teksto             | RAG, hanapin                         |
+| `/v1/images/generations`   | Pagbuo ng imahe                     | GPT-Image, Flux, atbp.               |
+| `/v1/audio/speech`         | Text-to-speech                      | ElevenLabs, OpenAI TTS               |
+| `/v1/audio/transcriptions` | Speech-to-text                      | Deepgram, AssemblyAI                 |
 
-Mga halimbawang handang i-paste na may tokenized na OmniRoute URL:
+Handa nang i-paste ang mga halimbawa na may tokenized OmniRoute URL:
 
 ```txt
-Halimbawa ng token: sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token example: sk-your-omniroute-api-key
 
-Karaniwang OpenAI base: http://localhost:20128/v1
-Mga model ng VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-Chat ng VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-Mga response ng VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-Mga tag ng Ollama: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-Chat ng Ollama: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+Standard OpenAI base: http://localhost:20128/v1
+VS Code models: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code responses: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama tags: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---

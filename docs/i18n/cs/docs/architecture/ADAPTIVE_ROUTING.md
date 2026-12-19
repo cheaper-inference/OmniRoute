@@ -248,16 +248,11 @@ Soubory: `open-sse/services/routing/otel.ts`
 
 ## 5. Vysvětlitelnost
 
-- `GET /v1/explain/routing` vrací nedávné události `RoutingEvent` (skutečná
-  rozhodnutí, od nejnovějších) a přehled kvality jednotlivých poskytovatelů/modelů.
-- Ověřování kopíruje `/v1/combos` (Bearer API klíč nebo relace řídicího panelu;
-  anonymní přístup u lokálních nasazení pro jednoho uživatele s
-  `REQUIRE_API_KEY=false`).
-- Trasování jednotlivých volání na úrovni kombinace zůstává dostupné
-  prostřednictvím stávajícího `decisionTrace.ts` (hlavička
-  `X-OmniRoute-Combo-Trace`).
-- Bezpečnost: události obsahují pouze metadata směrování, nikdy prompty, těla
-  požadavků ani přihlašovací údaje.
+- `GET /v1/explain/routing` vrátí poslední `RoutingEvent` s (skutečná rozhodnutí, nejnovější jako první) a snímek kvality per-provider/model.
+- Auth zrcadlí `/v1/combos` (nosný klíč API nebo relace řídicího panelu; anonymní v lokálních nasazeních pro jednoho uživatele s `REQUIRE_API_KEY=false`).
+- Událost patří ke klíči API jejího požadavku. Obyčejný klíč čte pouze své vlastní události. Klíč `manage` -scope a relace řídicího panelu bez klíče přečtou všechny události. Neznámý nebo odvolaný klíč dostane 401. Se `REQUIRE_API_KEY=false` získá anonymní čtení všechny události, takže tento rozsah chrání události pouze v případě, že jsou vyžadovány klíče API.
+- Trasování jednotlivých vyvolání na kombinované úrovni zůstává dostupné prostřednictvím existujícího `decisionTrace.ts` (záhlaví `X-OmniRoute-Combo-Trace`).
+- Bezpečnost: události nesou pouze směrovací metadata, nikdy prompts/bodies/credentials.
 
 ## 6. Integrace evaluační roviny (připravenost na Future AGI)
 

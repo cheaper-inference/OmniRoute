@@ -14,17 +14,17 @@
 
 ### ਤੁਰੰਤ ਉਦਾਹਰਨਾਂ
 
-| Model ID            | ਵਿਹਾਰ                                                                                                                                                         |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto`              | ਯੋਗ provider ਮਾਡਲ, LKGP ਰਣਨੀਤੀ ਅਤੇ ਸੰਤੁਲਿਤ ਵਜ਼ਨ                                                                                                               |
-| `auto/coding`       | ਕੋਡਿੰਗ ਕਾਰਜਾਂ ਲਈ ਗੁਣਵੱਤਾ-ਪਹਿਲਾਂ ਵਜ਼ਨ                                                                                                                          |
-| `auto/fast`         | ਘੱਟ latency ਅਤੇ ਸਿਹਤਮੰਦ provider ਨੂੰ ਤਰਜੀਹ ਦਿੰਦਾ ਹੈ                                                                                                           |
+| Model ID            | ਵਿਹਾਰ                                                                                                                                              |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`              | ਯੋਗ provider ਮਾਡਲ, LKGP ਰਣਨੀਤੀ ਅਤੇ ਸੰਤੁਲਿਤ ਵਜ਼ਨ                                                                                                         |
+| `auto/coding`       | ਕੋਡਿੰਗ ਕਾਰਜਾਂ ਲਈ ਗੁਣਵੱਤਾ-ਪਹਿਲਾਂ ਵਜ਼ਨ                                                                                                                      |
+| `auto/fast`         | ਘੱਟ latency ਅਤੇ ਸਿਹਤਮੰਦ provider ਨੂੰ ਤਰਜੀਹ ਦਿੰਦਾ ਹੈ                                                                                                       |
 | `auto/cheap`        | ਲਾਗਤ-ਬਚਤ ਵਜ਼ਨ: ਘੱਟ catalog ਕੀਮਤਾਂ ਨੂੰ ਤਰਜੀਹ ਦਿੰਦਾ ਹੈ; LKGP ਦੀ stickiness ਕਾਇਮ ਰੱਖਦਾ ਹੈ, ਸਖ਼ਤ cheapest-first sort ਨਹੀਂ                                         |
-| `auto/subscription` | ਸਿਰਫ਼ plan ਵਿੱਚ ਸ਼ਾਮਲ quota, live ਤੌਰ 'ਤੇ verified; ਖਾਲੀ pool HTTP 503 ਵਾਪਸ ਕਰਦਾ ਹੈ, ਕਦੇ ਵੀ billed fallback ਨਹੀਂ                                              |
-| `auto/thrifty`      | subscription → keyless → free → cheap → premium, ਇੱਕ ਵਾਰ ਵਿੱਚ ਇੱਕ ਪੱਧਰ; ਬਿਲ ਲੱਗ ਸਕਦਾ ਹੈ                                                                       |
+| `auto/subscription` | ਸਿਰਫ਼ plan ਵਿੱਚ ਸ਼ਾਮਲ quota, live ਤੌਰ 'ਤੇ verified; ਖਾਲੀ pool HTTP 503 ਵਾਪਸ ਕਰਦਾ ਹੈ, ਕਦੇ ਵੀ billed fallback ਨਹੀਂ                                           |
+| `auto/thrifty`      | subscription → keyless → free → cheap → premium, ਇੱਕ ਵਾਰ ਵਿੱਚ ਇੱਕ ਪੱਧਰ; ਬਿਲ ਲੱਗ ਸਕਦਾ ਹੈ                                                                  |
 | `auto/offline`      | quota ਦੀ ਉਪਲਬਧਤਾ ਅਤੇ provider ਦੀ ਸਿਹਤ ਨੂੰ ਤਰਜੀਹ ਦਿੰਦਾ ਹੈ (`offline-friendly` pack); offline inference ਨਹੀਂ — requests ਹਾਲੇ ਵੀ remote providers ਨੂੰ ਜਾਂਦੀਆਂ ਹਨ |
-| `auto/smart`        | 10% exploration rate ਨਾਲ ਗੁਣਵੱਤਾ-ਪਹਿਲਾਂ ਵਜ਼ਨ                                                                                                                  |
-| `auto/lkgp`         | ਸਪਸ਼ਟ LKGP, default `auto` ਦੇ ਸਮਾਨ ਵਜ਼ਨਾਂ ਨਾਲ                                                                                                                 |
+| `auto/smart`        | 10% exploration rate ਨਾਲ ਗੁਣਵੱਤਾ-ਪਹਿਲਾਂ ਵਜ਼ਨ                                                                                                           |
+| `auto/lkgp`         | ਸਪਸ਼ਟ LKGP, default `auto` ਦੇ ਸਮਾਨ ਵਜ਼ਨਾਂ ਨਾਲ                                                                                                          |
 | `auto/chaos`        | ਪ੍ਰਤੀ provider ਇੱਕ ਮਾਡਲ ਵਾਲਾ parallel panel, default ਤੌਰ 'ਤੇ ਵੱਧ ਤੋਂ ਵੱਧ ਪੰਜ, ਇੱਕ ਜਵਾਬ ਵਾਪਸ ਕਰਦਾ ਹੈ                                                           |
 
 ਵਜ਼ਨ ਵਾਲੇ ਰੂਪ LKGP ਦੀ stickiness ਕਾਇਮ ਰੱਖਦੇ ਹਨ, ਇਸ ਲਈ `fast` ਅਤੇ `cheap` ਹਰ request 'ਤੇ ਸਭ ਤੋਂ ਘੱਟ latency ਜਾਂ ਕੀਮਤ ਦੀ ਗਾਰੰਟੀ ਦੇਣ ਦੀ ਬਜਾਏ ਤਰਜੀਹਾਂ ਦਰਸਾਉਂਦੇ ਹਨ। `auto/chaos` ਕਈ upstream calls ਕਰਦਾ ਹੈ। `auto/thrifty` paid capacity ਵਰਤ ਸਕਦਾ ਹੈ; plan quota 'ਤੇ ਵਾਪਸੀ ਸਿਰਫ਼ reset time 'ਤੇ ਨਹੀਂ, ਸਗੋਂ ਦੁਬਾਰਾ ਮਿਲੀ eligibility ਅਤੇ connection cooldown 'ਤੇ ਨਿਰਭਰ ਕਰਦੀ ਹੈ। [Subscription-first routing](./SUBSCRIPTION_LADDER.md) ਵੇਖੋ।
@@ -36,12 +36,12 @@ OpenRouter-ਸ਼ੈਲੀ ਦੇ suffix ਇਹ ਵੱਖ ਕਰਦੇ ਹਨ �
 - **Categories**: `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` vision-capable ਮਾਡਲਾਂ ਨੂੰ ਰੱਖਦੇ ਹਨ; `reasoning` reasoning/thinking ਮਾਡਲਾਂ ਨੂੰ ਰੱਖਦਾ ਹੈ। `coding` ਅਤੇ `chat` ਕੋਈ capability filter ਨਹੀਂ ਜੋੜਦੇ। Non-chat categories ਕਿਸੇ ਵੀ tier override ਤੋਂ ਪਹਿਲਾਂ quality-first weights ਚੁਣਦੇ ਹਨ।
 - **Tiers** (scoring weights / pool filter ਚੁਣੋ): `fast` (ship-fast) · `cheap` (alias `floor`, cost-saver) · `reliable` (circuit-breaker health + latency stability) · `free` / `pro` (`classifyTier` ਰਾਹੀਂ model tier ਅਨੁਸਾਰ pool ਨੂੰ filter ਕਰਦੇ ਹਨ — free-tier ਬਨਾਮ premium)। `subscription` ਅਤੇ `thrifty` connection-based [subscription ladder](./SUBSCRIPTION_LADDER.md) ਲਾਗੂ ਕਰਦੇ ਹਨ।
 
-| Example                | ਇਸ ਵਿੱਚ resolve ਹੁੰਦਾ ਹੈ                              |
-| ---------------------- | ----------------------------------------------------- |
-| `auto/coding:fast`     | ਯੋਗ pool, ਘੱਟ-latency ਵਜ਼ਨ                            |
+| Example                | ਇਸ ਵਿੱਚ resolve ਹੁੰਦਾ ਹੈ                                |
+| ---------------------- | --------------------------------------------------- |
+| `auto/coding:fast`     | ਯੋਗ pool, ਘੱਟ-latency ਵਜ਼ਨ                             |
 | `auto/coding:cheap`    | ਯੋਗ pool, cost-saver ਵਜ਼ਨ (alias `auto/coding:floor`) |
-| `auto/reasoning:pro`   | ਸਿਰਫ਼ reasoning/thinking ਮਾਡਲ, premium tier           |
-| `auto/vision`          | quality-first weights ਵਾਲੇ vision-capable ਮਾਡਲ        |
+| `auto/reasoning:pro`   | ਸਿਰਫ਼ reasoning/thinking ਮਾਡਲ, premium tier          |
+| `auto/vision`          | quality-first weights ਵਾਲੇ vision-capable ਮਾਡਲ       |
 | `auto/multimodal:free` | ਸਿਰਫ਼ free tier ਵਾਲੇ multimodal-capable ਮਾਡਲ          |
 
 ਕੋਈ ਵੀ ਵੈਧ `auto/<category>[:<tier>]` on demand resolve ਹੁੰਦਾ ਹੈ; ਚੁਣਿਆ ਹੋਇਆ subset
@@ -132,13 +132,13 @@ Auto-scoring selects best provider/model per request
 
 **Implementation files:**
 
-| File                                                      | Purpose                                     |
-| --------------------------------------------------------- | ------------------------------------------- |
-| `open-sse/services/autoCombo/autoPrefix.ts`               | Prefix parser (`parseAutoPrefix`)           |
-| `open-sse/services/autoCombo/virtualFactory.ts`           | ਵਰਚੁਅਲ `AutoComboConfig` objects ਬਣਾਉਂਦਾ ਹੈ |
+| File                                                      | Purpose                                   |
+| --------------------------------------------------------- | ----------------------------------------- |
+| `open-sse/services/autoCombo/autoPrefix.ts`               | Prefix parser (`parseAutoPrefix`)         |
+| `open-sse/services/autoCombo/virtualFactory.ts`           | ਵਰਚੁਅਲ `AutoComboConfig` objects ਬਣਾਉਂਦਾ ਹੈ  |
 | `open-sse/services/autoCombo/providerRegistryAccessor.ts` | provider registry ਨੂੰ mock ਕਰਨ ਲਈ test hook |
-| `src/sse/handlers/chat.ts`                                | ਏਕੀਕਰਨ: auto prefix short-circuit           |
-| `src/shared/constants/providers.ts`                       | `SYSTEM_PROVIDERS.auto` system entry        |
+| `src/sse/handlers/chat.ts`                                | ਏਕੀਕਰਨ: auto prefix short-circuit         |
+| `src/shared/constants/providers.ts`                       | `SYSTEM_PROVIDERS.auto` system entry      |
 
 ## ਸੁਰੱਖਿਅਤ ਕੀਤੇ ਆਟੋ ਕੰਬੋਜ਼ ਲਈ ਖਾਤਾ ਤਰਜੀਹਾਂ
 
@@ -216,23 +216,23 @@ Auto-Combo Engine **16 ਘੋਸ਼ਿਤ ਕਾਰਕਾਂ** ਦੀ ਵਰਤ�
 
 > ਸਰੋਤ: [diagrams/auto-combo-scoring.mmd](../diagrams/auto-combo-scoring.mmd) (`npm run docs:render-diagrams` ਰਾਹੀਂ ਮੁੜ ਬਣਾਓ)। ਫ਼ਾਈਲ-ਨਾਮ ਇਤਿਹਾਸਕ ਹੈ; ਸਰੋਤ ਅਤੇ ਰੈਂਡਰ ਕੀਤਾ ਡਾਇਗ੍ਰਾਮ `DEFAULT_WEIGHTS` ਵਿੱਚ ਘੋਸ਼ਿਤ ਸਾਰੇ 16 ਕਾਰਕ ਦਿਖਾਉਂਦੇ ਹਨ।
 
-| Factor                | Default Weight | Description                                                                                                                                                                                                                                         |
-| :-------------------- | :------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `quota`               | 0.1429         | ਬਾਕੀ quota / rate-limit headroom [0..1]                                                                                                                                                                                                             |
-| `health`              | 0.1605         | circuit breaker ਤੋਂ health score (CLOSED=1.0, HALF_OPEN=0.5, OPEN=0.0)                                                                                                                                                                              |
-| `costInv`             | 0.1429         | ਉਲਟ **ਮਿਸ਼ਰਤ** ਲਾਗਤ (60% input + 40% output token ਕੀਮਤ, ਸਧਾਰਨ ਕੀਤੀ ਹੋਈ) — ਘੱਟ ਲਾਗਤ = ਵੱਧ ਸਕੋਰ                                                                                                                                                       |
-| `latencyInv`          | 0.1143         | pool ਲਈ ਸਧਾਰਨ ਕੀਤੀ ਉਲਟ p95 latency — ਤੇਜ਼ = ਵੱਧ ਸਕੋਰ                                                                                                                                                                                                |
-| `taskFit`             | 0.0762         | task-type fitness (coding, review, planning, analysis, debugging, docs)                                                                                                                                                                             |
-| `stability`           | 0.0476         | latency standard deviation ਤੋਂ variance-ਅਧਾਰਿਤ ਸਥਿਰਤਾ — ਜਿਸ ਉਮੀਦਵਾਰ ਦਾ response time ਵੱਧ ਉਤਾਰ-ਚੜ੍ਹਾਅ ਵਾਲਾ ਹੋਵੇ, ਉਸਦਾ ਸਕੋਰ ਘੱਟ ਹੁੰਦਾ ਹੈ                                                                                                              |
-| `tierPriority`        | 0.0476         | account-tier priority — Ultra=1.0, Pro=0.67, Standard=0.33, Free=0.0                                                                                                                                                                                |
-| `tierAffinity`        | 0.0476         | ਉਮੀਦਵਾਰ ਦੇ tier ਅਤੇ manifest ਦੁਆਰਾ ਸਿਫ਼ਾਰਸ਼ ਕੀਤੇ tier ਵਿਚਕਾਰ affinity                                                                                                                                                                               |
-| `specificityMatch`    | 0.0476         | request specificity (manifest hint) ਅਤੇ model tier ਵਿਚਕਾਰ ਮੇਲ                                                                                                                                                                                       |
-| `contextAffinity`     | 0.0476         | request ਦੀ context-window ਲੋੜ ਅਤੇ model ਦੀ context window ਵਿਚਕਾਰ affinity                                                                                                                                                                           |
-| `sessionAvailability` | 0.0476         | ਇਸ session ਲਈ ਉਮੀਦਵਾਰ connection ਦੀ OAuth session availability (`getOAuthSessionAvailability()`; non-OAuth connections ਦਾ ਸਕੋਰ 1.0 ਹੁੰਦਾ ਹੈ)                                                                                                        |
-| `connectionDensity`   | 0.0476         | ਇੱਕੋ provider ਦੀਆਂ connections ਵਿਚਕਾਰ load ਵੰਡਦਾ ਹੈ (anti-concentration)                                                                                                                                                                            |
-| `cacheAffinity`       | 0.00           | ਉਸ connection ਵੱਲ Rendezvous-hash affinity ਜਿਸ ਕੋਲ ਇਸ request ਦਾ prompt-cache prefix ਪਹਿਲਾਂ ਤੋਂ ਹੋਣ ਦੀ ਸਭ ਤੋਂ ਵੱਧ ਸੰਭਾਵਨਾ ਹੈ (`open-sse/services/combo/promptCacheAffinity.ts`); ਡਿਫ਼ਾਲਟ ਤੌਰ 'ਤੇ ਅਸਮਰੱਥ (#8008)                                     |
-| `resetWindowAffinity` | 0.00           | ਜਿਨ੍ਹਾਂ connections ਦੀ quota reset window ਅਨੁਕੂਲ ਹੈ, ਉਨ੍ਹਾਂ ਵੱਲ ਝੁਕਾਅ (ਡਿਫ਼ਾਲਟ ਤੌਰ 'ਤੇ ਅਸਮਰੱਥ)                                                                                                                                                      |
-| `quality`             | 0.03           | routing-event quality tracker ਤੋਂ feedback-ਚਲਿਤ output-quality signal; ਜਿਨ੍ਹਾਂ ਉਮੀਦਵਾਰਾਂ ਲਈ observations ਨਹੀਂ ਹਨ, ਉਨ੍ਹਾਂ ਨੂੰ neutral 0.5 ਮਿਲਦਾ ਹੈ                                                                                                   |
+| Factor                | Default Weight | Description                                                                                                                                                                                                             |
+| :-------------------- | :------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `quota`               | 0.1429         | ਬਾਕੀ quota / rate-limit headroom [0..1]                                                                                                                                                                                 |
+| `health`              | 0.1605         | circuit breaker ਤੋਂ health score (CLOSED=1.0, HALF_OPEN=0.5, OPEN=0.0)                                                                                                                                                    |
+| `costInv`             | 0.1429         | ਉਲਟ **ਮਿਸ਼ਰਤ** ਲਾਗਤ (60% input + 40% output token ਕੀਮਤ, ਸਧਾਰਨ ਕੀਤੀ ਹੋਈ) — ਘੱਟ ਲਾਗਤ = ਵੱਧ ਸਕੋਰ                                                                                                                                |
+| `latencyInv`          | 0.1143         | pool ਲਈ ਸਧਾਰਨ ਕੀਤੀ ਉਲਟ p95 latency — ਤੇਜ਼ = ਵੱਧ ਸਕੋਰ                                                                                                                                                                        |
+| `taskFit`             | 0.0762         | task-type fitness (coding, review, planning, analysis, debugging, docs)                                                                                                                                                 |
+| `stability`           | 0.0476         | latency standard deviation ਤੋਂ variance-ਅਧਾਰਿਤ ਸਥਿਰਤਾ — ਜਿਸ ਉਮੀਦਵਾਰ ਦਾ response time ਵੱਧ ਉਤਾਰ-ਚੜ੍ਹਾਅ ਵਾਲਾ ਹੋਵੇ, ਉਸਦਾ ਸਕੋਰ ਘੱਟ ਹੁੰਦਾ ਹੈ                                                                                             |
+| `tierPriority`        | 0.0476         | account-tier priority — Ultra=1.0, Pro=0.67, Standard=0.33, Free=0.0                                                                                                                                                    |
+| `tierAffinity`        | 0.0476         | ਉਮੀਦਵਾਰ ਦੇ tier ਅਤੇ manifest ਦੁਆਰਾ ਸਿਫ਼ਾਰਸ਼ ਕੀਤੇ tier ਵਿਚਕਾਰ affinity                                                                                                                                                         |
+| `specificityMatch`    | 0.0476         | request specificity (manifest hint) ਅਤੇ model tier ਵਿਚਕਾਰ ਮੇਲ                                                                                                                                                             |
+| `contextAffinity`     | 0.0476         | request ਦੀ context-window ਲੋੜ ਅਤੇ model ਦੀ context window ਵਿਚਕਾਰ affinity                                                                                                                                                 |
+| `sessionAvailability` | 0.0476         | ਇਸ session ਲਈ ਉਮੀਦਵਾਰ connection ਦੀ OAuth session availability (`getOAuthSessionAvailability()`; non-OAuth connections ਦਾ ਸਕੋਰ 1.0 ਹੁੰਦਾ ਹੈ)                                                                                |
+| `connectionDensity`   | 0.0476         | ਇੱਕੋ provider ਦੀਆਂ connections ਵਿਚਕਾਰ load ਵੰਡਦਾ ਹੈ (anti-concentration)                                                                                                                                                     |
+| `cacheAffinity`       | 0.00           | ਉਸ connection ਵੱਲ Rendezvous-hash affinity ਜਿਸ ਕੋਲ ਇਸ request ਦਾ prompt-cache prefix ਪਹਿਲਾਂ ਤੋਂ ਹੋਣ ਦੀ ਸਭ ਤੋਂ ਵੱਧ ਸੰਭਾਵਨਾ ਹੈ (`open-sse/services/combo/promptCacheAffinity.ts`); ਡਿਫ਼ਾਲਟ ਤੌਰ 'ਤੇ ਅਸਮਰੱਥ (#8008)                        |
+| `resetWindowAffinity` | 0.00           | ਜਿਨ੍ਹਾਂ connections ਦੀ quota reset window ਅਨੁਕੂਲ ਹੈ, ਉਨ੍ਹਾਂ ਵੱਲ ਝੁਕਾਅ (ਡਿਫ਼ਾਲਟ ਤੌਰ 'ਤੇ ਅਸਮਰੱਥ)                                                                                                                                       |
+| `quality`             | 0.03           | routing-event quality tracker ਤੋਂ feedback-ਚਲਿਤ output-quality signal; ਜਿਨ੍ਹਾਂ ਉਮੀਦਵਾਰਾਂ ਲਈ observations ਨਹੀਂ ਹਨ, ਉਨ੍ਹਾਂ ਨੂੰ neutral 0.5 ਮਿਲਦਾ ਹੈ                                                                                  |
 | `reliability`         | 0.00           | 24 ਘੰਟਿਆਂ ਦੇ usage history ਤੋਂ, ਦਸ samples ਦੀ ਘੱਟੋ-ਘੱਟ ਸੀਮਾ ਦੇ ਪਿੱਛੇ, observed success share, `1 - failureRate` (ਨਹੀਂ ਤਾਂ real-time metrics); ਜਿਨ੍ਹਾਂ ਉਮੀਦਵਾਰਾਂ ਲਈ observations ਨਹੀਂ ਹਨ, ਉਨ੍ਹਾਂ ਦਾ ਮੁੱਲ 1.0 ਪੜ੍ਹਿਆ ਜਾਂਦਾ ਹੈ। ਡਿਫ਼ਾਲਟ ਤੌਰ 'ਤੇ ਅਸਮਰੱਥ |
 
 In-memory `quality` tracker (`open-sse/services/routing/quality.ts`) cold restart ਤੋਂ ਬਾਅਦ ਖਾਲੀ ਹੁੰਦਾ ਹੈ, ਇਸ ਲਈ ਪਹਿਲੀਆਂ observations ਆਉਣ ਤੱਕ ਹਰ ਉਮੀਦਵਾਰ ਨੂੰ neutral `0.5` ਸਕੋਰ ਮਿਲਦਾ ਹੈ।
@@ -252,51 +252,51 @@ In-memory `quality` tracker (`open-sse/services/routing/quality.ts`) cold restar
 
 ## ਮੋਡ ਪੈਕ
 
-`open-sse/services/autoCombo/modePacks.ts` ਵਿੱਚ 6 ਪਹਿਲਾਂ ਤੋਂ ਪਰਿਭਾਸ਼ਿਤ ਵੇਟ ਪ੍ਰੋਫ਼ਾਈਲ ਹਨ। ਹਰ ਪੈਕ ਚੋਣ ਨੂੰ ਇੱਕ ਟੀਚੇ ਵੱਲ ਝੁਕਾਉਣ ਲਈ ਡਿਫਾਲਟ ਵੇਟਾਂ ਨੂੰ ਪੂਰੀ ਤਰ੍ਹਾਂ ਬਦਲ ਦਿੰਦਾ ਹੈ। ਹਰ ਪੈਕ ਦਾ ਜੋੜ ਪਹਿਲਾਂ ਹੀ `1.0` (ਚਾਰ ਦਸ਼ਮਲਵ ਅੰਕਾਂ ਤੱਕ ਪ੍ਰਿੰਟ ਕਰਨ 'ਤੇ `0.9999`) ਹੈ, ਇਸ ਲਈ ਜਦੋਂ ਕੋਈ ਪੈਕ ਸਰਗਰਮ ਹੁੰਦਾ ਹੈ ਤਾਂ `normalizeScoringWeights()` ਕੋਲ ਅਰਥਪੂਰਨ ਢੰਗ ਨਾਲ ਠੀਕ ਕਰਨ ਲਈ ਕੁਝ ਨਹੀਂ ਹੁੰਦਾ — ਹੇਠਾਂ ਦਿੱਤੇ ਮੁੱਲ, ਰਾਊਂਡਿੰਗ ਦੇ ਅਧੀਨ, ਉਹੀ ਹਨ ਜੋ ਸਕੋਰਰ ਲਾਗੂ ਕਰਦਾ ਹੈ।
+`open-sse/services/autoCombo/modePacks.ts` ਵਿੱਚ 6 ਪ੍ਰੀ-ਪ੍ਰਭਾਸ਼ਿਤ ਭਾਰ ਪ੍ਰੋਫਾਈਲ। ਹਰੇਕ ਪੈਕ ਡਿਫੌਲਟ ਵਜ਼ਨ ਨੂੰ ਇੱਕ ਟੀਚੇ ਲਈ ਪੱਖਪਾਤੀ ਚੋਣ ਲਈ ਬਦਲਦਾ ਹੈ। ਹਰੇਕ ਪੈਕ ਦਾ ਜੋੜ ਪਹਿਲਾਂ ਹੀ `1.0` (`0.9999` ਚਾਰ ਦਸ਼ਮਲਵ 'ਤੇ ਛਾਪਿਆ ਜਾਂਦਾ ਹੈ), ਇਸਲਈ `normalizeScoringWeights()` ਸਹੀ ਕਰਨ ਲਈ ਕੁਝ ਵੀ ਅਰਥਪੂਰਨ ਨਹੀਂ ਹੁੰਦਾ ਜਦੋਂ ਇੱਕ ਪੈਕ ਕਿਰਿਆਸ਼ੀਲ ਹੁੰਦਾ ਹੈ — ਹੇਠਾਂ ਦਿੱਤੇ ਮੁੱਲ, ਗੋਲ ਕਰਨ ਲਈ, ਜਿਨ੍ਹਾਂ ਨੂੰ ਸਕੋਰਰ ਲਾਗੂ ਕਰਦਾ ਹੈ।
 
-| ਕਾਰਕ                  | ship-fast  | cost-saver | quality-first | offline-friendly | reliability-first | chaos-mode |
-| :-------------------- | :--------- | :--------- | :------------ | :--------------- | :---------------- | :--------- |
-| `quota`               | 0.1133     | 0.1133     | 0.0752        | **0.3324**       | 0.1133            | 0.0376     |
-| `health`              | 0.2667     | 0.1810     | 0.1714        | 0.2667           | **0.3524**        | **0.4000** |
-| `costInv`             | 0.0276     | **0.3324** | 0.0276        | 0.0752           | 0.0181            | 0.0140     |
-| `latencyInv`          | **0.3048** | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0186     |
-| `taskFit`             | 0.0952     | 0.0952     | **0.3524**    | 0.0000           | 0.0952            | 0.1905     |
-| `stability`           | 0.0000     | 0.0476     | 0.1429        | 0.0952           | 0.1905            | 0.1714     |
-| `tierPriority`        | 0.0376     | 0.0376     | 0.0276        | 0.0376           | 0.0276            | 0.0040     |
-| `tierAffinity`        | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `specificityMatch`    | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `contextAffinity`     | 0.0095     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0186     |
-| `sessionAvailability` | 0.0476     | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0476     |
-| `resetWindowAffinity` | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `connectionDensity`   | 0.0476     | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0476     |
-| `quality`             | 0.02       | 0.02       | **0.03**      | 0.02             | 0.02              | 0.02       |
-| `reliability`         | 0.03       | 0.03       | 0.03          | 0.03             | **0.04**          | 0.03       |
+| ਕਾਰਕ                  | ਜਹਾਜ਼-ਤੇਜ਼    | ਲਾਗਤ ਬਚਾਉਣ ਵਾਲਾ | ਗੁਣਵੱਤਾ-ਪਹਿਲਾਂ | ਔਫਲਾਈਨ-ਅਨੁਕੂਲ | ਭਰੋਸੇਯੋਗਤਾ-ਪਹਿਲਾਂ | ਹਫੜਾ-ਦਫੜੀ-ਮੋਡ |
+| :-------------------- | :--------- | :-------------- | :---------- | :---------- | :------------ | :----------- |
+| `quota`               | 0.1133     | 0.1133          | 0.0752      | **0.3324**  | 0.1133        | 0.0376       |
+| `health`              | 0.2667     | 0.1810          | 0.1714      | 0.2667      | **0.3524**    | **0.4000**   |
+| `costInv`             | 0.0276     | **0.3324**      | 0.0276      | 0.0752      | 0.0181        | 0.0140       |
+| `latencyInv`          | **0.3048** | 0.0476          | 0.0476      | 0.0476      | 0.0476        | 0.0186       |
+| `taskFit`             | 0.0952     | 0.0952          | **0.3524**  | 0.0000      | 0.0952        | 0.1905       |
+| `stability`           | 0.0000     | 0.0476          | 0.1429      | 0.0952      | 0.1905        | 0.1714       |
+| `tierPriority`        | 0.0376     | 0.0376          | 0.0276      | 0.0376      | 0.0276        | 0.0040       |
+| `tierAffinity`        | 0.0000     | 0.0000          | 0.0000      | 0.0000      | 0.0000        | 0.0000       |
+| `specificityMatch`    | 0.0000     | 0.0000          | 0.0000      | 0.0000      | 0.0000        | 0.0000       |
+| `contextAffinity`     | 0.0095     | 0.0000          | 0.0000      | 0.0000      | 0.0000        | 0.0186       |
+| `sessionAvailability` | 0.0476     | 0.0476          | 0.0476      | 0.0476      | 0.0476        | 0.0476       |
+| `resetWindowAffinity` | 0.0000     | 0.0000          | 0.0000      | 0.0000      | 0.0000        | 0.0000       |
+| `connectionDensity`   | 0.0476     | 0.0476          | 0.0476      | 0.0476      | 0.0476        | 0.0476       |
+| `quality`             | 0.02       | 0.02            | **0.03**    | 0.02        | 0.02          | 0.02         |
+| `reliability`         | 0.03       | 0.03            | 0.03        | 0.03        | **0.04**      | 0.03         |
 
 ਨੋਟ:
 
-- **ਪੈਕਾਂ ਵਿੱਚ `quality` ਅਤੇ `reliability` ਸ਼ਾਮਲ ਹਨ** (`quality 0.02`, `quality-first 0.03`; `reliability 0.03`, `reliability-first 0.04`) ਅਤੇ ਇਹ ਵੇਟ ਮੈਪ ਨੂੰ ਪੂਰੀ ਤਰ੍ਹਾਂ ਬਦਲਦੇ ਹਨ (`weights = pack`, ਮਰਜ ਨਹੀਂ)। `DEFAULT_WEIGHTS` ਵਿੱਚ `quality 0.03 / reliability 0` ਹੈ; `balanced`/`default` ਚੁਣਨ ਨਾਲ ਉਹ ਡਿਫਾਲਟ ਬਰਕਰਾਰ ਰਹਿੰਦੇ ਹਨ, ਜਦਕਿ ਕੋਈ ਪੈਕ ਚੁਣਨ ਨਾਲ ਉੱਪਰ ਦਿੱਤੇ ਉਸ ਪੈਕ ਦੇ ਮੁੱਲ ਵਰਤੇ ਜਾਂਦੇ ਹਨ। ਕੋਲਡ ਪੂਲ ਵਿੱਚ (ਹਾਲੇ ਕੋਈ ਨਿਰੀਖਣ ਨਹੀਂ, ਇਸ ਲਈ `quality 0.5` ਅਤੇ `reliability 1`) ਇਹ ਦੋ ਕਾਰਕ ਕਿਸੇ ਆਮ ਪੈਕ ਅਧੀਨ `+0.04` (`0.03 + 0.01`), `quality-first` ਅਧੀਨ `+0.045` ਅਤੇ `reliability-first` ਅਧੀਨ `+0.05` ਜੋੜਦੇ ਹਨ।
-- ਹਰ ਪੈਕ ਵਿੱਚ `tierAffinity`, `specificityMatch` ਅਤੇ `resetWindowAffinity` ਸਪਸ਼ਟ ਤੌਰ 'ਤੇ `0` ਹਨ।
-- ਇੱਕ ਝਲਕ ਵਿੱਚ ਹਰ ਪੈਕ ਦਾ ਮੁੱਖ ਜ਼ੋਰ:
-  - **ship-fast** → latencyInv 0.3048 + health 0.2667 (ਘੱਟ ਲੇਟੈਂਸੀ ਵਾਲੇ, ਸਿਹਤਮੰਦ ਕਨੈਕਸ਼ਨ)
-  - **cost-saver** → costInv 0.3324 (ਸਭ ਤੋਂ ਸਸਤੇ ਟੋਕਨ ਜਿੱਤਦੇ ਹਨ)
-  - **quality-first** → taskFit 0.3524 + stability 0.1429 + quality 0.03, ਜੋ ਕਿਸੇ ਵੀ ਪੈਕ ਨਾਲੋਂ ਸਭ ਤੋਂ ਵੱਧ ਹੈ (ਕੰਮ ਲਈ ਸਭ ਤੋਂ ਵਧੀਆ ਮਾਡਲ, ਇਕਸਾਰ)
-  - **offline-friendly** → quota 0.3324 + health 0.2667 (ਗਤੀ/ਲਾਗਤ ਦੀ ਪਰਵਾਹ ਕੀਤੇ ਬਿਨਾਂ ਵੱਧ ਤੋਂ ਵੱਧ ਹੈੱਡਰੂਮ)
-  - **reliability-first** → health 0.3524 + stability 0.1905 + reliability 0.04, ਜੋ ਕਿਸੇ ਵੀ ਪੈਕ ਨਾਲੋਂ ਸਭ ਤੋਂ ਵੱਧ ਹੈ (ਸਭ ਤੋਂ ਘੱਟ ਅਣਕਿਆਸੇ ਨਤੀਜੇ)
-  - **chaos-mode** → health 0.4000 + taskFit 0.1905 (ਉਹ ਵੇਟ ਪੈਕ ਜੋ `auto/chaos` ਆਪਣੇ ਪੈਨਲ ਮੈਂਬਰਾਂ ਨੂੰ ਨਿਰਧਾਰਤ ਕਰਦਾ ਹੈ; ਸਮਾਂਤਰ ਫੈਨ-ਆਉਟ ਇਹਨਾਂ ਵੇਟਾਂ ਨੂੰ ਨਹੀਂ ਪੜ੍ਹਦਾ, ਅਤੇ ਇਹ ਫਾਲਟ-ਇੰਜੈਕਸ਼ਨ ਪ੍ਰੋਫ਼ਾਈਲ ਨਹੀਂ ਹੈ, [CHAOS-MODE.md](../guides/CHAOS-MODE.md#autochaos-parallel-fan-out) ਵੇਖੋ)
+- **ਪੈਕ ਵਿੱਚ `quality` ਅਤੇ `reliability` ਹੁੰਦੇ ਹਨ** (`quality 0.02`, `quality-first 0.03`; `reliability 0.03`, `reliability-first 0.04`) ਅਤੇ ਵਜ਼ਨ ਮੈਪ ਥੋਕ (`weights = pack`, ਅਭੇਦ ਨਹੀਂ) ਨੂੰ ਬਦਲੋ। `DEFAULT_WEIGHTS` `quality 0.03 / reliability 0` ਰੱਖਦਾ ਹੈ; `balanced`/`default` ਦੀ ਚੋਣ ਕਰਨ ਨਾਲ ਉਹ ਡਿਫੌਲਟ ਹੁੰਦੇ ਹਨ, ਇੱਕ ਪੈਕ ਦੀ ਚੋਣ ਕਰਨਾ ਉਪਰੋਕਤ ਪੈਕ ਦੇ ਮੁੱਲਾਂ ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ। ਇੱਕ ਠੰਡੇ ਪੂਲ 'ਤੇ (ਅਜੇ ਤੱਕ ਕੋਈ ਨਿਰੀਖਣ ਨਹੀਂ ਹੈ, ਇਸਲਈ `quality 0.5` ਅਤੇ `reliability 1`) ਇਹ ਦੋ ਕਾਰਕ ਇੱਕ ਜੈਨਰਿਕ ਪੈਕ (`0.03 + 0.01`), `quality-first` ਦੇ ਹੇਠਾਂ `+0.045` ਅਤੇ `reliability-first` ਦੇ ਹੇਠਾਂ `+0.05` `+0.04` ਜੋੜਦੇ ਹਨ।
+- `tierAffinity`, `specificityMatch` ਅਤੇ `resetWindowAffinity` ਹਰ ਪੈਕ ਵਿੱਚ ਸਪੱਸ਼ਟ ਤੌਰ 'ਤੇ `0` ਹਨ।
+- ਇੱਕ ਨਜ਼ਰ ਵਿੱਚ ਹਰੇਕ ਪੈਕ ਦਾ ਜ਼ੋਰ:
+  - **ਜਹਾਜ਼-ਤੇਜ਼** → latencyInv 0.3048 + ਸਿਹਤ 0.2667 (ਘੱਟ ਲੇਟੈਂਸੀ, ਸਿਹਤਮੰਦ ਕੁਨੈਕਸ਼ਨ)
+  - **ਲਾਗਤ ਬਚਾਉਣ ਵਾਲਾ** → costInv 0.3324 (ਸਭ ਤੋਂ ਸਸਤੇ ਟੋਕਨ ਜਿੱਤ)
+  - **ਗੁਣਵੱਤਾ-ਪਹਿਲਾਂ** → taskFit 0.3524 + ਸਥਿਰਤਾ 0.1429 + ਗੁਣਵੱਤਾ 0.03, ਕਿਸੇ ਵੀ ਪੈਕ ਦਾ ਸਭ ਤੋਂ ਉੱਚਾ (ਟਾਸਕ ਲਈ ਸਭ ਤੋਂ ਵਧੀਆ ਮਾਡਲ, ਇਕਸਾਰ)
+  - **ਔਫਲਾਈਨ-ਅਨੁਕੂਲ** → ਕੋਟਾ 0.3324 + ਹੈਲਥ 0.2667 (ਵੱਧ ਤੋਂ ਵੱਧ ਹੈੱਡਰੂਮ speed/cost ਦੀ ਪਰਵਾਹ ਕੀਤੇ ਬਿਨਾਂ)
+  - **ਭਰੋਸੇਯੋਗਤਾ-ਪਹਿਲਾਂ** → ਹੈਲਥ 0.3524 + ਸਥਿਰਤਾ 0.1905 + ਭਰੋਸੇਯੋਗਤਾ 0.04, ਕਿਸੇ ਵੀ ਪੈਕ ਦਾ ਸਭ ਤੋਂ ਉੱਚਾ (ਸਭ ਤੋਂ ਘੱਟ ਹੈਰਾਨੀ)
+  - **ਹਫੜਾ-ਦਫੜੀ-ਮੋਡ** → health 0.4000 + taskFit 0.1905 (ਵਜ਼ਨ ਪੈਕ `auto/chaos` ਆਪਣੇ ਪੈਨਲ ਮੈਂਬਰਾਂ ਨੂੰ ਸੌਂਪਦਾ ਹੈ; ਪੈਰਲਲ ਫੈਨ-ਆਊਟ ਇਹਨਾਂ ਵਜ਼ਨਾਂ ਨੂੰ ਨਹੀਂ ਪੜ੍ਹਦਾ ਹੈ, ਅਤੇ ਇਹ ਕੋਈ ਨੁਕਸ-ਇੰਜੈਕਸ਼ਨ ਪ੍ਰੋਫਾਈਲ ਨਹੀਂ ਹੈ, [CHAOS-MODE.md](../guides/CHAOS-MODE.md#autochaos-parallel-fan-out) ਦੇਖੋ)
 
-### ਪ੍ਰਤੀ-ਬੇਨਤੀ ਕੰਟਰੋਲ (ਹੈਡਰ) — #6023 / #6024 / #6025 / #3470
+### ਪ੍ਰਤੀ- ਬੇਨਤੀ ਨਿਯੰਤਰਣ (ਸਿਰਲੇਖ) — #6023 / #6024 / #6025 / #3470
 
-ਕਿਸੇ `auto` ਕਾਂਬੋ ਨੂੰ, ਕਾਂਬੋ ਦੀ ਸਟੋਰ ਕੀਤੀ ਸੰਰਚਨਾ ਬਦਲੇ ਬਿਨਾਂ, ਤਿੰਨ ਹੈਡਰਾਂ ਰਾਹੀਂ **ਪ੍ਰਤੀ ਬੇਨਤੀ** ਨਿਰਦੇਸ਼ਿਤ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ। ਇਹ ਸਿਰਫ਼ `auto` ਰਣਨੀਤੀ ਅਤੇ ਸਿਰਫ਼ ਉਸ ਬੇਨਤੀ ਲਈ ਲਾਗੂ ਹੁੰਦੇ ਹਨ ਜਿਸ ਵਿੱਚ ਇਹ ਸ਼ਾਮਲ ਹੋਣ; ਹੈਡਰ ਮੌਜੂਦ ਨਾ ਹੋਣ 'ਤੇ ਕਾਂਬੋ ਦੇ ਸੁਰੱਖਿਅਤ ਕੀਤੇ `modePack`/`budgetCap`/`budgetFallback` ਵਰਤੇ ਜਾਂਦੇ ਹਨ।
+ਇੱਕ `auto` ਕੰਬੋ ਨੂੰ ਸਟੀਅਰ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ** ਬੇਨਤੀ ਪ੍ਰਤੀ** ਤਿੰਨ ਸਿਰਲੇਖਾਂ ਰਾਹੀਂ, ਕੰਬੋ ਦੀ ਸਟੋਰ ਕੀਤੀ ਸੰਰਚਨਾ ਨੂੰ ਬਦਲੇ ਬਿਨਾਂ। ਇਹ ਸਿਰਫ਼ `auto` ਰਣਨੀਤੀ 'ਤੇ ਲਾਗੂ ਹੁੰਦੇ ਹਨ ਅਤੇ ਸਿਰਫ਼ ਬੇਨਤੀ ਲਈ ਲਾਗੂ ਹੁੰਦੇ ਹਨ ਜੋ ਉਹਨਾਂ ਨੂੰ ਲੈ ਕੇ ਜਾਂਦੀ ਹੈ; ਕੰਬੋ ਦੇ ਸੁਰੱਖਿਅਤ ਕੀਤੇ `modePack`/`budgetCap`/`budgetFallback` ਦੀ ਵਰਤੋਂ ਉਦੋਂ ਕੀਤੀ ਜਾਂਦੀ ਹੈ ਜਦੋਂ ਸਿਰਲੇਖ ਗੈਰਹਾਜ਼ਰ ਹੁੰਦਾ ਹੈ।
 
-| ਹੈਡਰ                          | ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ                                                                                                                                                                               | ਪ੍ਰਭਾਵ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| :---------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `X-OmniRoute-Mode`            | ਇੱਕ ਪ੍ਰੀਸੈੱਟ ਉਪਨਾਮ (`fast`, `balanced`, `quality`, `cheap`, `reliable`, `offline`) ਜਾਂ ਇੱਕ ਮੂਲ ਪੈਕ ਨਾਮ (`ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first`) | ਇਸ ਬੇਨਤੀ ਲਈ ਸਕੋਰਿੰਗ ਭਾਰਾਂ ਨੂੰ ਓਵਰਰਾਈਡ ਕਰਦਾ ਹੈ। `balanced`/`default` ਡਿਫਾਲਟ ਭਾਰਾਂ ਨੂੰ ਲਾਜ਼ਮੀ ਕਰਦੇ ਹਨ (ਕੋਈ ਪੈਕ ਨਹੀਂ)। ਅਣਜਾਣ ਮੁੱਲਾਂ ਨੂੰ ਅਣਡਿੱਠਾ ਕੀਤਾ ਜਾਂਦਾ ਹੈ (ਕੌਂਫਿਗ ਸੁਰੱਖਿਅਤ ਰਹਿੰਦੀ ਹੈ)।                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `X-OmniRoute-Budget`          | ਇੱਕ ਧਨਾਤਮਕ ਸੰਖਿਆ (ਹਰ ਬੇਨਤੀ ਲਈ ਵੱਧ ਤੋਂ ਵੱਧ USD)                                                                                                                                               | ਸਖ਼ਤ ਲਾਗਤ ਸੀਮਾ: ਜਿਨ੍ਹਾਂ ਉਮੀਦਵਾਰਾਂ ਦੀ ਅਨੁਮਾਨਿਤ ਲਾਗਤ ਇਸ ਤੋਂ ਵੱਧ ਹੁੰਦੀ ਹੈ, ਉਨ੍ਹਾਂ ਨੂੰ ਚੋਣ ਤੋਂ ਪਹਿਲਾਂ ਫਿਲਟਰ ਕਰ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ। ਜਦੋਂ **ਹਰੇਕ** ਉਮੀਦਵਾਰ ਇਸ ਸੀਮਾ ਤੋਂ ਵੱਧ ਜਾਂਦਾ ਹੈ, ਤਾਂ ਕੀ ਹੁੰਦਾ ਹੈ, ਇਹ ਹੇਠਾਂ ਦਿੱਤੇ `X-OmniRoute-Budget-Fallback` ਦੁਆਰਾ ਨਿਯੰਤਰਿਤ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `X-OmniRoute-Budget-Fallback` | `cheapest` (ਡਿਫਾਲਟ, ਉਪਨਾਮ: `cheapest-viable`, `soft`) ਜਾਂ `strict` (ਉਪਨਾਮ: `block`, `hard`)                                                                                                  | `cheapest`: ਭਾਵੇਂ ਸਭ ਤੋਂ ਸਸਤਾ ਉਮੀਦਵਾਰ ਵੀ ਸੀਮਾ ਤੋਂ ਵੱਧ ਹੋਵੇ, ਫਿਰ ਵੀ ਗਲੋਬਲ ਤੌਰ 'ਤੇ ਸਭ ਤੋਂ ਸਸਤੇ ਉਮੀਦਵਾਰ ਨੂੰ ਫਾਲਬੈਕ ਵਜੋਂ ਚੁਣਦਾ ਹੈ (ਪੁਰਾਤਨ ਵਿਹਾਰ)। `strict`: ਚੋਣ ਕਰਨ ਤੋਂ ਇਨਕਾਰ ਕਰਦਾ ਹੈ—ਚੁੱਪਚਾਪ ਵੱਧ ਖ਼ਰਚ ਕਰਨ ਦੀ ਬਜਾਏ ਬੇਨਤੀ `HTTP 402` ਨਾਲ ਤੁਰੰਤ ਅਸਫਲ ਹੋ ਜਾਂਦੀ ਹੈ। ਅਣਜਾਣ ਮੁੱਲਾਂ ਨੂੰ ਅਣਡਿੱਠਾ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `X-OmniRoute-Effort`          | `auto` (ਹੋਰ ਮੁੱਲ ਰਾਖਵੇਂ ਹਨ)                                                                                                                                                                  | ਅਨੁਕੂਲ ਸੋਚ ਬਜਟ: ਜਦੋਂ ਬੇਨਤੀ ਵਿੱਚ ਕਿਸੇ ਵੀ ਰੂਪ ਦਾ **ਕੋਈ** ਤਰਕ-ਵਿਚਾਰ ਖੇਤਰ (`reasoning_effort`, `reasoning`, `thinking`) ਨਹੀਂ ਹੁੰਦਾ, ਤਾਂ ਗੇਟਵੇ ਨਿਰਧਾਰਤ ਬੇਨਤੀ-ਆਕਾਰ ਸੰਕੇਤਾਂ (ਆਖਰੀ-ਵਰਤੋਂਕਾਰ-ਸੁਨੇਹੇ ਦੀ ਲੰਬਾਈ, ਆਖਰੀ ਵਰਤੋਂਕਾਰ ਸੁਨੇਹੇ ਤੱਕ ਸੰਦਰਭ ਦਾ ਆਕਾਰ, ਪਿਛਲੇ ਟੂਲ ਨਤੀਜੇ, ਟੂਲ-ਲੂਪ ਦੀ ਡੂੰਘਾਈ) ਦੇ ਆਧਾਰ 'ਤੇ `auto` ਨੂੰ `low`/`medium`/`high` ਵਜੋਂ ਨਿਰਧਾਰਤ ਕਰਦਾ ਹੈ। ਸੰਕੇਤ ਮੌਜੂਦਾ ਟਰਨ ਤੱਕ ਸੀਮਿਤ ਹੁੰਦੇ ਹਨ — ਆਖਰੀ ਵਰਤੋਂਕਾਰ ਸੁਨੇਹੇ ਤੋਂ ਬਾਅਦ ਦੀ ਹਰ ਚੀਜ਼ ਅਣਡਿੱਠੀ ਕੀਤੀ ਜਾਂਦੀ ਹੈ — ਇਸ ਲਈ ਟੂਲ ਲੂਪ ਵਿੱਚ ਹਰ ਬੇਨਤੀ ਇੱਕੋ ਪੱਧਰ 'ਤੇ ਨਿਰਧਾਰਤ ਹੁੰਦੀ ਹੈ (ਸਟੇਟਲੈੱਸ ਪ੍ਰਤੀ-ਟਰਨ ਪਿਨ, ਕੋਈ ਸੈਸ਼ਨ ਸਥਿਤੀ ਨਹੀਂ, ਅਤੇ ਲੂਪ ਦੇ ਵਿਚਕਾਰ ਕੋਈ ਅਜਿਹਾ ਵਾਧਾ ਨਹੀਂ ਜੋ ਅੱਪਸਟ੍ਰੀਮ ਪ੍ਰੌਂਪਟ-ਕੈਸ਼ ਪ੍ਰੀਫਿਕਸਾਂ ਨੂੰ ਤੋੜੇ)। ਕਲਾਇੰਟ ਵੱਲੋਂ ਸਪਸ਼ਟ ਤੌਰ 'ਤੇ ਦਿੱਤਾ ਤਰਕ-ਵਿਚਾਰ ਖੇਤਰ ਹਮੇਸ਼ਾ ਪਹਿਲ ਲੈਂਦਾ ਹੈ। ਇਹ ਉਹਨਾਂ ਬੇਨਤੀਆਂ ਤੱਕ ਸੀਮਿਤ ਹੈ ਜਿਨ੍ਹਾਂ ਦੀ ਅੱਪਸਟ੍ਰੀਮ ਡਿਸਪੈਚ OpenAI Chat Completions ਆਕਾਰ (`targetFormat === FORMATS.OPENAI`) ਵਿੱਚ ਨਿਰਧਾਰਤ ਹੁੰਦੀ ਹੈ — `reasoning_effort` ਇੱਕ OpenAI-ਆਕਾਰ ਵਾਲਾ ਖੇਤਰ ਹੈ, ਇਸ ਲਈ Claude- ਜਾਂ Gemini-ਲਕਸ਼ਿਤ ਬੇਨਤੀ ਉੱਤੇ ਇਹ ਹੈਡਰ ਕੋਈ ਕਾਰਵਾਈ ਨਹੀਂ ਕਰਦਾ (`open-sse/handlers/chatCore/adaptiveEffortWiring.ts` ਵੇਖੋ)। |
+| ਸਿਰਲੇਖ                         | ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ                                                                                                                                                                         | ਪ੍ਰਭਾਵ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| :---------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-Mode`            | ਇੱਕ ਪ੍ਰੀਸੈੱਟ ਉਪਨਾਮ (`fast`, `balanced`, `quality`, `cheap`, `reliable`, `offline`) ਜਾਂ ਇੱਕ ਕੱਚਾ ਪੈਕ ਨਾਮ (`ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first`) | ਇਸ ਬੇਨਤੀ ਲਈ ਸਕੋਰਿੰਗ ਵੇਟਸ ਨੂੰ ਓਵਰਰਾਈਡ ਕਰਦਾ ਹੈ। `balanced`/`default` ਡਿਫੌਲਟ ਵਜ਼ਨ (ਕੋਈ ਪੈਕ ਨਹੀਂ) ਨੂੰ ਮਜਬੂਰ ਕਰਦਾ ਹੈ। ਅਣਜਾਣ ਮੁੱਲਾਂ ਨੂੰ ਅਣਡਿੱਠ ਕੀਤਾ ਜਾਂਦਾ ਹੈ (ਸੰਰਚਨਾ ਸੁਰੱਖਿਅਤ)।                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `X-OmniRoute-Budget`          | ਇੱਕ ਸਕਾਰਾਤਮਕ ਸੰਖਿਆ (ਪ੍ਰਤੀ ਬੇਨਤੀ ਅਧਿਕਤਮ USD )                                                                                                                                              | ਸਖ਼ਤ ਲਾਗਤ ਸੀਲਿੰਗ: ਉਮੀਦਵਾਰ ਜਿਨ੍ਹਾਂ ਦੀ ਅਨੁਮਾਨਿਤ ਲਾਗਤ ਇਸ ਤੋਂ ਵੱਧ ਹੈ, ਨੂੰ ਚੋਣ ਤੋਂ ਪਹਿਲਾਂ ਫਿਲਟਰ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। ਜਦੋਂ ਕੀ ਹੁੰਦਾ ਹੈ** ਹਰ** ਉਮੀਦਵਾਰ ਇਸ ਤੋਂ ਵੱਧ ਜਾਂਦਾ ਹੈ ਹੇਠਾਂ `X-OmniRoute-Budget-Fallback` ਦੁਆਰਾ ਨਿਯੰਤਰਿਤ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `X-OmniRoute-Budget-Fallback` | `cheapest` (ਡਿਫਾਲਟ, ਉਪਨਾਮ: `cheapest-viable`, `soft`) ਜਾਂ `strict` (ਉਪਨਾਮ: `block`, `hard`)                                                                                            | `cheapest`: ਵਿਸ਼ਵ ਪੱਧਰ 'ਤੇ ਸਭ ਤੋਂ ਸਸਤੇ ਉਮੀਦਵਾਰ 'ਤੇ ਵਾਪਸ ਆਉਂਦਾ ਹੈ ਭਾਵੇਂ ਇਹ ਅਜੇ ਵੀ ਕੈਪ (ਪੁਰਾਤਨ ਵਿਹਾਰ) ਤੋਂ ਵੱਧ ਹੈ। `strict`: — ਦੀ ਚੋਣ ਕਰਨ ਤੋਂ ਇਨਕਾਰ ਕਰਦਾ ਹੈ ਬੇਨਤੀ ਚੁੱਪਚਾਪ ਜ਼ਿਆਦਾ ਖਰਚ ਕਰਨ ਦੀ ਬਜਾਏ `HTTP 402` ਨਾਲ ਤੇਜ਼ੀ ਨਾਲ ਅਸਫਲ ਹੋ ਜਾਂਦੀ ਹੈ। ਅਣਜਾਣ ਮੁੱਲਾਂ ਨੂੰ ਅਣਡਿੱਠ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Effort`          | `auto` (ਹੋਰ ਮੁੱਲ ਰਾਖਵੇਂ)                                                                                                                                                                   | OpenAI ਚੈਟ ਸੰਪੂਰਨਤਾ ਟੀਚਿਆਂ 'ਤੇ, ਗੇਟਵੇ ਮੌਜੂਦਾ ਵਾਰੀ ਤੋਂ ਪਹਿਲਾਂ ਆਖਰੀ ਉਪਭੋਗਤਾ ਸੰਦੇਸ਼, ਸੰਦਰਭ ਲੰਬਾਈ ਅਤੇ ਟੂਲ ਨਤੀਜਿਆਂ ਤੋਂ `auto` ਤੋਂ `low`, `medium` ਜਾਂ `high` ਨੂੰ ਹੱਲ ਕਰਦਾ ਹੈ। ਇਹ ਟੂਲ ਲੂਪ ਵਿੱਚ ਕੋਸ਼ਿਸ਼ ਨੂੰ ਸਥਿਰ ਰੱਖਣ ਲਈ ਆਖਰੀ ਉਪਭੋਗਤਾ ਸੰਦੇਸ਼ ਤੋਂ ਬਾਅਦ ਦੀਆਂ ਘਟਨਾਵਾਂ ਨੂੰ ਨਜ਼ਰਅੰਦਾਜ਼ ਕਰਦਾ ਹੈ। ਸਪਸ਼ਟ ਗਾਹਕ ਨਿਯੰਤਰਣ ਤਰਜੀਹ ਲੈਂਦੇ ਹਨ। ਇੱਕ `reasoning` ਆਬਜੈਕਟ ਜਿਸ ਵਿੱਚ ਸਿਰਫ਼ ਇੱਕ ਬੁਲੀਅਨ `exclude` ਹੁੰਦਾ ਹੈ, ਦਿੱਖ ਨੂੰ ਨਿਯੰਤਰਿਤ ਕਰਦਾ ਹੈ, ਇਸਲਈ ਹਰੇਕ ਕੰਬੋ ਟੀਚਾ ਅਜੇ ਵੀ ਆਪਣੀ ਕੋਸ਼ਿਸ਼ ਨੂੰ ਲਾਗੂ ਕਰ ਸਕਦਾ ਹੈ। ਗੇਟਵੇ `exclude` ਸੁਰੱਖਿਅਤ ਰੱਖਦਾ ਹੈ ਅਤੇ ਉਸ ਵਸਤੂ ਨੂੰ ਸਵੀਕਾਰ ਕਰਨ ਵਾਲੇ ਟੀਚਿਆਂ 'ਤੇ `reasoning.effort` ਜੋੜਦਾ ਹੈ। ਸਿਰਲੇਖ ਦਾ Claude ਜਾਂ Gemini ਟੀਚਿਆਂ 'ਤੇ ਕੋਈ ਪ੍ਰਭਾਵ ਨਹੀਂ ਹੁੰਦਾ (ਵੇਖੋ `open-sse/handlers/chatCore/adaptiveEffortWiring.ts`)। ਉਦਾਹਰਨ ਲਈ, `reasoning: {"exclude": true}` ਦੇ ਨਾਲ, ਇੱਕ `-medium` ਪ੍ਰਾਇਮਰੀ ਅਤੇ ਇੱਕ `-xhigh` ਫਾਲਬੈਕ ਦੋਵੇਂ ਲੁਕਵੇਂ ਤਰਕ ਦੀ ਬੇਨਤੀ ਕਰਦੇ ਹਨ ਪਰ ਵੱਖ-ਵੱਖ ਕੋਸ਼ਿਸ਼ ਪੱਧਰਾਂ ਦੀ ਵਰਤੋਂ ਕਰਦੇ ਹਨ। `reasoning: {"exclude": true, "effort": "low"}` ਭੇਜਣਾ ਦੋਵਾਂ ਕੋਸ਼ਿਸ਼ਾਂ 'ਤੇ `low` ਰੱਖਦਾ ਹੈ। ਇਕੱਲਾ ਦਿੱਖ ਫਲੈਗ ਕਦੇ ਵੀ ਅਨੁਕੂਲ ਕੋਸ਼ਿਸ਼ਾਂ ਵਿੱਚ ਬੇਨਤੀ ਦੀ ਚੋਣ ਨਹੀਂ ਕਰਦਾ ਹੈ। |
 
 ```bash
-# ਸਭ ਤੋਂ ਤੇਜ਼ ਪ੍ਰੋਫ਼ਾਈਲ ਨੂੰ ਲਾਜ਼ਮੀ ਕਰੋ, ਇਸ ਬੇਨਤੀ ਨੂੰ $0.05 ਤੱਕ ਸੀਮਿਤ ਕਰੋ, ਅਤੇ ਵੱਧ ਖਰਚ ਕਰਨ ਦੀ ਬਜਾਏ ਸਖ਼ਤੀ ਨਾਲ ਬਲੌਕ ਕਰੋ
+# Force the fastest profile, cap this request at $0.05, and hard-block instead of overspending
 curl -sS http://localhost:20128/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "X-OmniRoute-Mode: fast" \
@@ -305,74 +305,69 @@ curl -sS http://localhost:20128/v1/chat/completions \
   -d '{"model":"auto","messages":[{"role":"user","content":"hi"}]}'
 ```
 
-ਨਿਰਧਾਰਣ ਇੱਕ ਸ਼ੁੱਧ ਫੰਕਸ਼ਨ (`open-sse/services/autoCombo/requestControls.ts`) ਹੈ; ਨਿਰਧਾਰਤ
-ਮੁੱਲ ਇੰਜਣ ਦੇ ਮੌਜੂਦਾ `config.modePack` / `config.budgetCap` /
-`config.budgetFallback` ਇਨਪੁੱਟਾਂ ਨੂੰ ਦਿੱਤੇ ਜਾਂਦੇ ਹਨ। ਕਿਸੇ ਕੌਂਬੋ ਦਾ ਸਟੋਰ ਕੀਤਾ `config.budgetFallback` ("strict" |
-"cheapest") ਸਥਾਈ ਨੀਤੀ ਤੈਅ ਕਰਦਾ ਹੈ; ਹੈਡਰ ਇੱਕ ਇਕੱਲੀ ਬੇਨਤੀ ਲਈ ਇਸ ਨੂੰ ਓਵਰਰਾਈਡ ਕਰਦਾ ਹੈ।
+ਰੈਜ਼ੋਲਿਊਸ਼ਨ ਇੱਕ ਸ਼ੁੱਧ ਫੰਕਸ਼ਨ ਹੈ (`open-sse/services/autoCombo/requestControls.ts`); ਹੱਲ ਕੀਤੇ ਮੁੱਲ ਇੰਜਣ ਦੇ ਮੌਜੂਦਾ `config.modePack` / `config.budgetCap` / `config.budgetFallback` ਇਨਪੁਟਸ ਨੂੰ ਫੀਡ ਕਰਦੇ ਹਨ। ਇੱਕ ਕੰਬੋ ਦਾ ਸਟੋਰ ਕੀਤਾ `config.budgetFallback` ("ਸਖਤ" | "ਸਸਤਾ") ਨਿਰੰਤਰ ਨੀਤੀ ਨੂੰ ਸੈੱਟ ਕਰਦਾ ਹੈ; ਸਿਰਲੇਖ ਇੱਕ ਸਿੰਗਲ ਬੇਨਤੀ ਲਈ ਇਸਨੂੰ ਓਵਰਰਾਈਡ ਕਰਦਾ ਹੈ।
+
+ਇੱਕ ਨਰਮ ਬਜਟ ਲਈ, ਰਾਊਟਰ ਰਣਨੀਤੀ ਦੀ ਪਰਵਾਹ ਕੀਤੇ ਬਿਨਾਂ, ਸ਼ੁਰੂਆਤੀ ਚੋਣ ਅਤੇ ਮੁੜ ਕੋਸ਼ਿਸ਼ਾਂ ਲਈ ਯੋਗ ਮਾਡਲਾਂ ਦਾ ਉਹੀ ਸੈੱਟ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ। ਜੇਕਰ ਘੱਟੋ-ਘੱਟ ਇੱਕ ਮਾਡਲ ਫਿੱਟ ਹੁੰਦਾ ਹੈ, ਤਾਂ ਇੱਕ ਅਸਫਲ ਕੋਸ਼ਿਸ਼ ਉਹਨਾਂ ਮਾਡਲਾਂ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚਦੀ ਜਿਨ੍ਹਾਂ ਦੀ ਅਨੁਮਾਨਿਤ ਲਾਗਤ ਸੀਲਿੰਗ ਤੋਂ ਵੱਧ ਜਾਂਦੀ ਹੈ। ਜੇਕਰ ਸ਼ੁਰੂਆਤੀ ਉਮੀਦਵਾਰਾਂ ਵਿੱਚੋਂ ਕੋਈ ਵੀ ਫਿੱਟ ਨਹੀਂ ਹੁੰਦਾ, ਤਾਂ ਸ਼ੁਰੂਆਤੀ ਮੁੜ-ਕੋਸ਼ਿਸ਼ ਕ੍ਰਮ ਵਿੱਚ ਸਿਰਫ਼ ਸਭ ਤੋਂ ਘੱਟ-ਅਨੁਮਾਨ ਮਾਡਲ ਹੀ ਰਹਿੰਦੇ ਹਨ। ਇੱਕ ਹੋਰ ਯੋਗ-ਪਰਿਵਾਰਕ ਰਿਕਵਰੀ ਅਜੇ ਵੀ ਇੱਕ ਭੈਣ-ਭਰਾ ਦੀ ਵਰਤੋਂ ਕਰ ਸਕਦੀ ਹੈ ਜੋ ਕੰਬੋ ਵਿੱਚ ਸੂਚੀਬੱਧ ਨਹੀਂ ਹੈ, ਪਰ ਸਿਰਫ਼ ਛੱਤ ਦੇ ਅੰਦਰ ਇੱਕ ਜਾਣੇ-ਪਛਾਣੇ ਅੰਦਾਜ਼ੇ ਨਾਲ (ਜਾਂ ਨਰਮ ਫਾਲਬੈਕ ਲਾਗੂ ਹੋਣ 'ਤੇ ਸਭ ਤੋਂ ਘੱਟ ਅਨੁਮਾਨ ਤੋਂ ਵੱਧ ਨਹੀਂ)। ਇੱਕ ਸਖ਼ਤ ਬਜਟ ਦੇ ਨਾਲ, ਰਿਕਵਰੀ ਲਈ ਵੀ ਸੀਲਿੰਗ ਦੇ ਅੰਦਰ ਇੱਕ ਜਾਣਿਆ ਅੰਦਾਜ਼ਾ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ।
 
 ## ਸਾਰੀਆਂ ਰੂਟਿੰਗ ਰਣਨੀਤੀਆਂ
 
-OmniRoute ਦਾ combo engine **22 ਰੂਟਿੰਗ ਰਣਨੀਤੀਆਂ** ਦਾ ਸਮਰਥਨ ਕਰਦਾ ਹੈ (ਜੋ `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES` ਵਿੱਚ ਘੋਸ਼ਿਤ ਹਨ)। Auto Combo engine ਖੁਦ `auto` ਰਣਨੀਤੀ ਦੇ ਅਧੀਨ ਉਪਲਬਧ ਹੈ; ਬਾਕੀ ਰਣਨੀਤੀਆਂ persisted combos ਲਈ ਉਪਲਬਧ ਹਨ।
+OmniRoute ਦੇ ਕੰਬੋ ਇੰਜਣ ਨੂੰ ਸਪੋਰਟ ਕਰਦਾ ਹੈ** 22 ਰੂਟਿੰਗ ਰਣਨੀਤੀਆਂ** ( `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES` ਵਿੱਚ ਘੋਸ਼ਿਤ)। ਆਟੋ ਕੰਬੋ ਇੰਜਣ ਆਪਣੇ ਆਪ ਨੂੰ `auto` ਰਣਨੀਤੀ ਦੇ ਤਹਿਤ ਪ੍ਰਗਟ ਕੀਤਾ ਗਿਆ ਹੈ; ਬਾਕੀ ਲਗਾਤਾਰ ਕੰਬੋਜ਼ ਲਈ ਉਪਲਬਧ ਹਨ।
 
-| Strategy            | Description                                                                                                                                                                                                                                                                                                                                                                       |
-| :------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `priority`          | ਸਪਸ਼ਟ ਤਰਜੀਹ ਵਾਲੀ ਪਹਿਲੇ-ਟਾਰਗੇਟ ਅਨੁਸਾਰ ਕ੍ਰਮਬੱਧ ਸੂਚੀ                                                                                                                                                                                                                                                                                                                                 |
-| `weighted`          | ਟਾਰਗੇਟ ਦੇ ਭਾਰ ਅਨੁਸਾਰ ਹਰ ਬੇਨਤੀ ਲਈ ਅਨੁਪਾਤਿਕ ਰੈਂਡਮ ਚੋਣ; ਬਾਕੀ ਟਾਰਗੇਟ fallback ਬਣ ਜਾਂਦੇ ਹਨ (ਹੇਠਾਂ ਵੇਖੋ)                                                                                                                                                                                                                                                                                |
-| `round-robin`       | sticky ਬੈਚਾਂ ਵਿੱਚ ਟਾਰਗੇਟਾਂ ਨੂੰ ਕ੍ਰਮ ਅਨੁਸਾਰ ਬਦਲਣਾ (ਮੂਲ ਰੂਪ ਵਿੱਚ ਪ੍ਰਤੀ ਟਾਰਗੇਟ 3 ਸਫਲਤਾਵਾਂ; ਹੇਠਾਂ ਵੇਖੋ)                                                                                                                                                                                                                                                                               |
-| `context-relay`     | ਤਰਜੀਹ ਕ੍ਰਮ ਦੇ ਨਾਲ handoff summary, ਜਦੋਂ ਗੱਲਬਾਤ ਕਿਸੇ ਹੋਰ account ਵੱਲ ਜਾਂਦੀ ਹੈ                                                                                                                                                                                                                                                                                                      |
-| `fill-first`        | ਅਗਲੇ ਟਾਰਗੇਟ ਵੱਲ ਜਾਣ ਤੋਂ ਪਹਿਲਾਂ ਹਰ ਟਾਰਗੇਟ ਦਾ quota ਭਰਨਾ                                                                                                                                                                                                                                                                                                                            |
-| `p2c`               | ਦੋ ਟਾਰਗੇਟਾਂ ਦਾ ਨਮੂਨਾ ਲੈ ਕੇ ਵਧੇਰੇ ਸਿਹਤਮੰਦ ਅਤੇ ਤੇਜ਼ ਟਾਰਗੇਟ ਨੂੰ ਤਰਜੀਹ ਦੇਣਾ                                                                                                                                                                                                                                                                                                           |
-| `random`            | ਹਰ ਬੇਨਤੀ ਲਈ ਨਵਾਂ Fisher-Yates shuffling; ਲਗਾਤਾਰ ਬੇਨਤੀਆਂ ਇੱਕੋ ਟਾਰਗੇਟ ਤੋਂ ਸ਼ੁਰੂ ਹੋ ਸਕਦੀਆਂ ਹਨ                                                                                                                                                                                                                                                                                        |
-| `least-used`        | ਇਸ combo ਵਿੱਚ ਸਭ ਤੋਂ ਘੱਟ ਦਰਜ ਕੀਤੀਆਂ ਬੇਨਤੀਆਂ ਵਾਲਾ ਟਾਰਗੇਟ ਚੁਣਨਾ (ਹਰੇਕ model + account ਅਨੁਸਾਰ)                                                                                                                                                                                                                                                                                       |
-| `cost-optimized`    | catalog ਵਿੱਚ ਸਭ ਤੋਂ ਘੱਟ input-token ਕੀਮਤ ਵਾਲੇ ਨੂੰ ਪਹਿਲਾਂ ਅਜ਼ਮਾਉਣਾ; ਅਣਜਾਣ ਕੀਮਤਾਂ ਅੰਤ ਵਿੱਚ ਜਾਂਦੀਆਂ ਹਨ (ਅੰਤਿਮ ਬੇਨਤੀ ਦੀ ਲਾਗਤ ਨਹੀਂ)                                                                                                                                                                                                                                                    |
-| `reset-aware` ⭐    | ਬਾਕੀ session ਅਤੇ weekly quota ਦੇ ਨਾਲ reset ਦੀ ਤਤਕਾਲਤਾ ਦਾ ਸਕੋਰ; ਲਗਭਗ ਬਰਾਬਰ ਮਾਮਲਿਆਂ ਵਿੱਚ ਵਾਰੀ-ਵਾਰੀ ਚੁਣਨਾ                                                                                                                                                                                                                                                                            |
-| `reset-window`      | ਉਹਨਾਂ ਟਾਰਗੇਟਾਂ ਨੂੰ ਤਰਜੀਹ ਦੇਣਾ ਜਿਨ੍ਹਾਂ ਦੀ quota window ਸਭ ਤੋਂ ਜਲਦੀ reset ਹੁੰਦੀ ਹੈ                                                                                                                                                                                                                                                                                                  |
-| `expiry-first`      | ਪਹਿਲਾਂ ਉਸ account ਦਾ quota ਵਰਤਣਾ ਜੋ ਨਹੀਂ ਤਾਂ ਬਿਨਾਂ ਵਰਤੇ expire ਹੋ ਜਾਣਾ ਸੀ — ਸਭ ਤੋਂ ਨੇੜਲੀ reset deadline ਵਾਲਾ ਸਭ ਤੋਂ ਵੱਧ ਬਾਕੀ quota ਪਹਿਲਾਂ ਜਾਂਦਾ ਹੈ                                                                                                                                                                                                                                |
-| `headroom`          | ਸਭ ਤੋਂ ਵੱਧ ਬਾਕੀ quota headroom ਵਾਲਾ ਟਾਰਗੇਟ ਚੁਣਨਾ                                                                                                                                                                                                                                                                                                                                  |
-| `quota-weighted`    | quota ਦੀ ਉਪਲਬਧਤਾ ਅਤੇ in-flight load ਅਨੁਸਾਰ ਬੇਨਤੀਆਂ ਵੰਡਣਾ; session affinity ਨੂੰ ਕਾਇਮ ਰੱਖਣਾ                                                                                                                                                                                                                                                                                         |
-| `strict-random`     | ਹਰ ਕੰਬੋ ਲਈ shuffled deck: reshuffle ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਹਰ target ਇੱਕ ਵਾਰ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ; ਇੱਕ cycle ਦਾ ਆਖਰੀ target ਅਗਲੇ cycle ਦੀ ਸ਼ੁਰੂਆਤ ਨਹੀਂ ਕਰਦਾ                                                                                                                                                                                                                                     |
-| `auto`              | Auto Combo scoring (16-factor) ਵਰਤੋ — **ਸਿਫ਼ਾਰਸ਼ੀ**                                                                                                                                                                                                                                                                                                                               |
-| `lkgp`              | Last-Known-Good Path (ਆਖਰੀ ਸਫਲ provider ਨਾਲ pin ਹੁੰਦਾ ਹੈ, ਫਿਰ rules ’ਤੇ ਵਾਪਸ ਆਉਂਦਾ ਹੈ)                                                                                                                                                                                                                                                                                            |
-| `context-optimized` | ਪਹਿਲਾਂ ਸਭ ਤੋਂ ਵੱਡੀ ਜਾਣੀ-ਪਛਾਣੀ context window ਅਜ਼ਮਾਓ (resolved model-capability limits)                                                                                                                                                                                                                                                                                            |
-| `cache-optimized`   | ਉਸ eligible connection ਨੂੰ ਤਰਜੀਹ ਦਿਓ ਜਿਸ ਵਿੱਚ prompt prefix cache ਵਿੱਚ ਹੋਣ ਦੀ ਸਭ ਤੋਂ ਵੱਧ ਸੰਭਾਵਨਾ ਹੈ (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                     |
-| `fusion` 🧬         | models ਦੇ ਇੱਕ panel ਨੂੰ parallel ਵਿੱਚ fan out ਕਰੋ, ਫਿਰ judge ਰਾਹੀਂ ਇੱਕ ਜਵਾਬ synthesize ਕਰੋ (ਹੇਠਾਂ ਦੇਖੋ)                                                                                                                                                                                                                                                                           |
-| `pipeline`          | targets ਨੂੰ ਕ੍ਰਮਵਾਰ ਚਲਾਓ, ਹਰ step ਦਾ output ਅਗਲੇ step ਦੇ input ਵਿੱਚ ਪਾਸ ਕਰਦੇ ਹੋਏ; ਸਿਰਫ਼ ਆਖਰੀ ਜਵਾਬ ਵਾਪਸ ਕੀਤਾ ਜਾਂਦਾ ਹੈ (#6396)                                                                                                                                                                                                                                                      |
-| `jev`               | User-ranked preference list; TypeSafe Jev ਤੈਅ ਕਰਦਾ ਹੈ ਕਿ ਇਸ request ਲਈ ਕਿਹੜੀਆਂ entries ਚੱਲਣ। Winner ਪਹਿਲਾਂ, ਹੋਰ admitted targets ਤੁਹਾਡਾ ਕ੍ਰਮ ਕਾਇਮ ਰੱਖਦੇ ਹਨ। Opt-in ਅਤੇ paid: ਸਿਰਫ਼ ਉਦੋਂ call ਕੀਤਾ ਜਾਂਦਾ ਹੈ ਜਦੋਂ `COMBO_JEV_STRATEGY_ENABLED` ਚਾਲੂ ਹੋਵੇ (default off); ਹਰ call api.typesafe.ai ਨੂੰ ਸੀਮਿਤ excerpt ਭੇਜਦੀ ਹੈ। ਉਪਲਬਧ ਨਾ ਹੋਣ ’ਤੇ ਤੁਹਾਡੇ ਕ੍ਰਮ ’ਤੇ ਵਾਪਸ ਆਉਂਦਾ ਹੈ (#15276) |
+| ਰਣਨੀਤੀ              | ਵਰਣਨ                                                                                                                                                                                                                                                                                                                                        |
+| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `priority`          | ਸਪਸ਼ਟ ਤਰਜੀਹ ਦੇ ਨਾਲ ਪਹਿਲੀ-ਨਿਸ਼ਾਨਾ ਕ੍ਰਮਬੱਧ ਸੂਚੀ                                                                                                                                                                                                                                                                                                     |
+| `weighted`          | ਟੀਚੇ ਦੇ ਭਾਰ ਦੁਆਰਾ ਪ੍ਰਤੀ ਬੇਨਤੀ ਅਨੁਪਾਤਕ ਬੇਤਰਤੀਬ ਡਰਾਅ; ਦੂਜੇ ਟੀਚੇ ਫਾਲਬੈਕ ਬਣ ਜਾਂਦੇ ਹਨ (ਹੇਠਾਂ ਦੇਖੋ)                                                                                                                                                                                                                                                                |
+| `round-robin`       | ਸਟਿੱਕੀ ਬੈਚਾਂ ਵਿੱਚ, ਕ੍ਰਮ ਵਿੱਚ ਟੀਚਿਆਂ ਦੁਆਰਾ ਚੱਕਰ (ਪੂਰਵ-ਨਿਰਧਾਰਤ ਤੌਰ 'ਤੇ ਪ੍ਰਤੀ ਟੀਚਾ 3 ਸਫਲਤਾਵਾਂ; ਹੇਠਾਂ ਦੇਖੋ)                                                                                                                                                                                                                                                       |
+| `context-relay`     | ਜਦੋਂ ਗੱਲਬਾਤ ਕਿਸੇ ਹੋਰ ਖਾਤੇ ਵਿੱਚ ਚਲੀ ਜਾਂਦੀ ਹੈ ਤਾਂ ਤਰਜੀਹੀ ਆਦੇਸ਼ ਅਤੇ ਇੱਕ ਹੈਂਡਆਫ ਸੰਖੇਪ                                                                                                                                                                                                                                                                             |
+| `fill-first`        | ਅਗਲੇ 'ਤੇ ਜਾਣ ਤੋਂ ਪਹਿਲਾਂ ਹਰੇਕ ਟੀਚੇ ਦਾ ਕੋਟਾ ਭਰੋ                                                                                                                                                                                                                                                                                                        |
+| `p2c`               | ਦੋ ਟੀਚਿਆਂ ਦਾ ਨਮੂਨਾ ਲਓ ਅਤੇ ਸਿਹਤਮੰਦ, ਤੇਜ਼ ਇੱਕ ਨੂੰ ਤਰਜੀਹ ਦਿਓ                                                                                                                                                                                                                                                                                             |
+| `random`            | ਪ੍ਰਤੀ ਬੇਨਤੀ ਤਾਜ਼ਾ ਫਿਸ਼ਰ-ਯੇਟਸ ਸ਼ਫਲ; ਲਗਾਤਾਰ ਬੇਨਤੀਆਂ ਇੱਕੋ ਨਿਸ਼ਾਨੇ 'ਤੇ ਸ਼ੁਰੂ ਹੋ ਸਕਦੀਆਂ ਹਨ                                                                                                                                                                                                                                                                         |
+| `least-used`        | ਇਸ ਕੰਬੋ ਵਿੱਚ ਸਭ ਤੋਂ ਘੱਟ ਰਿਕਾਰਡ ਕੀਤੀਆਂ ਬੇਨਤੀਆਂ ਦੇ ਨਾਲ ਟੀਚਾ ਚੁਣੋ (ਪ੍ਰਤੀ ਮਾਡਲ + ਖਾਤੇ)                                                                                                                                                                                                                                                                        |
+| `cost-optimized`    | ਪਹਿਲਾਂ ਸਭ ਤੋਂ ਘੱਟ ਕੈਟਾਲਾਗ ਇਨਪੁਟ-ਟੋਕਨ ਕੀਮਤ ਦੀ ਕੋਸ਼ਿਸ਼ ਕਰੋ; ਅਗਿਆਤ ਕੀਮਤਾਂ ਆਖਰੀ ਹਨ (ਅੰਤਿਮ ਬੇਨਤੀ ਦੀ ਲਾਗਤ ਨਹੀਂ)                                                                                                                                                                                                                                                  |
+| `reset-aware` ⭐    | ਸਕੋਰ ਬਚੇ ਹੋਏ ਸੈਸ਼ਨ ਅਤੇ ਹਫਤਾਵਾਰੀ ਕੋਟਾ ਪਲੱਸ ਰੀਸੈਟ ਜ਼ਰੂਰੀ; ਨਜ਼ਦੀਕੀ ਸਬੰਧ ਘੁੰਮਦੇ ਹਨ                                                                                                                                                                                                                                                                              |
+| `reset-window`      | ਉਹਨਾਂ ਟੀਚਿਆਂ ਨੂੰ ਤਰਜੀਹ ਦਿਓ ਜਿਨ੍ਹਾਂ ਦੀ ਕੋਟਾ ਵਿੰਡੋ ਜਲਦੀ ਰੀਸੈਟ ਹੁੰਦੀ ਹੈ                                                                                                                                                                                                                                                                                     |
+| `expiry-first`      | ਉਸ ਖਾਤੇ ਨੂੰ ਖਰਚ ਕਰੋ ਜਿਸਦਾ ਕੋਟਾ ਨਹੀਂ ਤਾਂ ਅਣਵਰਤੇ ਪਹਿਲੇ — ਮਿਆਦ ਪੁੱਗ ਜਾਵੇਗੀ, ਸਭ ਤੋਂ ਵੱਧ ਬਚੀ ਹੋਈ ਸਭ ਤੋਂ ਨਜ਼ਦੀਕੀ ਰੀਸੈਟ ਦੀ ਆਖਰੀ ਮਿਤੀ ਪਹਿਲਾਂ ਜਾਂਦੀ ਹੈ।                                                                                                                                                                                                                     |
+| `headroom`          | ਸਭ ਤੋਂ ਵੱਧ ਬਾਕੀ ਬਚੇ ਕੋਟੇ ਹੈੱਡਰੂਮ ਨਾਲ ਟੀਚਾ ਚੁਣੋ                                                                                                                                                                                                                                                                                                         |
+| `quota-weighted`    | ਕੋਟੇ ਦੀ ਉਪਲਬਧਤਾ ਅਤੇ ਇਨ-ਫਲਾਈਟ ਲੋਡ ਦੁਆਰਾ ਬੇਨਤੀਆਂ ਨੂੰ ਵੰਡੋ; ਸੈਸ਼ਨ ਦੀ ਸਾਂਝ ਨੂੰ ਸੁਰੱਖਿਅਤ ਰੱਖੋ                                                                                                                                                                                                                                                                        |
+| `strict-random`     | ਸ਼ੱਫਲਡ ਡੈੱਕ ਪ੍ਰਤੀ ਕੰਬੋ: ਹਰ ਟੀਚੇ ਨੂੰ ਬਦਲਣ ਤੋਂ ਪਹਿਲਾਂ ਇੱਕ ਵਾਰ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ; ਇੱਕ ਚੱਕਰ ਦਾ ਪਿਛਲਾ ਕਦੇ ਵੀ ਅਗਲਾ ਸ਼ੁਰੂ ਨਹੀਂ ਹੁੰਦਾ                                                                                                                                                                                                                                           |
+| `auto`              | ਆਟੋ ਕੰਬੋ ਸਕੋਰਿੰਗ (16-ਫੈਕਟਰ) — ਵਰਤੋਂ ਕਰੋ** ਸਿਫਾਰਸ਼ ਕੀਤੀ**                                                                                                                                                                                                                                                                                              |
+| `lkgp`              | ਆਖਰੀ-ਜਾਣਿਆ-ਚੰਗਾ ਮਾਰਗ (ਆਖਰੀ ਸਫਲ ਪ੍ਰਦਾਤਾ ਨੂੰ ਪਿੰਨ ਕਰਦਾ ਹੈ, ਫਿਰ ਨਿਯਮਾਂ 'ਤੇ ਵਾਪਸ ਆਉਂਦਾ ਹੈ)                                                                                                                                                                                                                                                                |
+| `context-optimized` | ਸਭ ਤੋਂ ਵੱਡੀ ਜਾਣੀ ਜਾਂਦੀ ਸੰਦਰਭ ਵਿੰਡੋ ਨੂੰ ਪਹਿਲਾਂ ਅਜ਼ਮਾਓ (ਸੁਲਝਾਇਆ ਮਾਡਲ-ਸਮਰੱਥਾ ਸੀਮਾਵਾਂ)                                                                                                                                                                                                                                                                        |
+| `cache-optimized`   | ਕੈਸ਼ (`open-sse/services/combo/promptCacheAffinity.ts`, #8008) ਵਿੱਚ ਪ੍ਰੋਂਪਟ ਅਗੇਤਰ ਰੱਖਣ ਦੀ ਸੰਭਾਵਨਾ ਵਾਲੇ ਯੋਗ ਕਨੈਕਸ਼ਨ ਨੂੰ ਤਰਜੀਹ ਦਿਓ।                                                                                                                                                                                                                          |
+| `fusion` 🧬         | ਸਮਾਨਾਂਤਰ ਵਿੱਚ ਮਾਡਲਾਂ ਦੇ ਇੱਕ ਪੈਨਲ ਵਿੱਚ ਪ੍ਰਸ਼ੰਸਕ ਕਰੋ, ਫਿਰ ਇੱਕ ਜੱਜ ਦੁਆਰਾ ਇੱਕ ਜਵਾਬ ਦਾ ਸੰਸ਼ਲੇਸ਼ਣ ਕਰੋ (ਹੇਠਾਂ ਦੇਖੋ)                                                                                                                                                                                                                                                        |
+| `pipeline`          | ਟੀਚੇ ਨੂੰ ਕ੍ਰਮਵਾਰ ਚਲਾਓ, ਹਰੇਕ ਪੜਾਅ ਦੇ ਆਉਟਪੁੱਟ ਨੂੰ ਅਗਲੇ ਪੜਾਅ ਦੇ ਇਨਪੁਟ ਵਿੱਚ ਥ੍ਰੈਡਿੰਗ ਕਰੋ; ਸਿਰਫ਼ ਅੰਤਮ ਜਵਾਬ ਵਾਪਸ ਕੀਤਾ ਜਾਂਦਾ ਹੈ (#6396)                                                                                                                                                                                                                                  |
+| `jev`               | ਉਪਭੋਗਤਾ-ਦਰਜਾ ਪ੍ਰਾਪਤ ਤਰਜੀਹ ਸੂਚੀ; TypeSafe Jev ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ ਕਿ ਇਸ ਬੇਨਤੀ ਲਈ ਕਿਹੜੀਆਂ ਐਂਟਰੀਆਂ ਚੱਲਦੀਆਂ ਹਨ। ਜੇਤੂ ਪਹਿਲਾਂ, ਹੋਰ ਪ੍ਰਵਾਨਿਤ ਟੀਚੇ ਤੁਹਾਡਾ ਆਰਡਰ ਰੱਖਦੇ ਹਨ। ਔਪਟ-ਇਨ ਅਤੇ ਭੁਗਤਾਨ ਕੀਤਾ: ਸਿਰਫ ਉਦੋਂ ਹੀ ਬੁਲਾਇਆ ਜਾਂਦਾ ਹੈ ਜਦੋਂ `COMBO_JEV_STRATEGY_ENABLED` ਚਾਲੂ ਹੁੰਦਾ ਹੈ (ਡਿਫੌਲਟ ਬੰਦ); ਹਰੇਕ ਕਾਲ api.typesafe.ai ਨੂੰ ਇੱਕ ਸੀਮਾਬੱਧ ਅੰਸ਼ ਭੇਜਦੀ ਹੈ। ਅਣਉਪਲਬਧ ਹੋਣ 'ਤੇ ਤੁਹਾਡੇ ਆਰਡਰ 'ਤੇ ਵਾਪਸ ਆਉਂਦਾ ਹੈ (#15276) |
 
 ⭐ = v3.8.0 ਵਿੱਚ ਨਵਾਂ · 🧬 = v3.8.36 ਵਿੱਚ ਨਵਾਂ
 
-`jev` strategy paid TypeSafe calls ਸਿਰਫ਼ ਉਦੋਂ ਕਰਦੀ ਹੈ ਜਦੋਂ `COMBO_JEV_STRATEGY_ENABLED` enabled ਹੋਵੇ।
-ਸਿਰਫ਼ stored TypeSafe key ਇਸਨੂੰ enable ਨਹੀਂ ਕਰਦੀ। Flag off ਹੋਣ ’ਤੇ, combo ਇਹ call ਕੀਤੇ ਬਿਨਾਂ
-operator ਦਾ ਕ੍ਰਮ ਕਾਇਮ ਰੱਖਦਾ ਹੈ (`open-sse/services/combo/jevAsk.ts`)।
+`jev` ਰਣਨੀਤੀ ਸਿਰਫ਼ ਉਦੋਂ ਹੀ ਭੁਗਤਾਨ ਕੀਤੀ TypeSafe ਕਾਲਾਂ ਕਰਦੀ ਹੈ ਜਦੋਂ `COMBO_JEV_STRATEGY_ENABLED` ਸਮਰਥਿਤ ਹੁੰਦਾ ਹੈ। ਇੱਕ ਸਟੋਰ ਕੀਤੀ TypeSafe ਕੁੰਜੀ ਹੀ ਇਸਨੂੰ ਯੋਗ ਨਹੀਂ ਕਰਦੀ ਹੈ। ਫਲੈਗ ਆਫ ਦੇ ਨਾਲ, ਕੰਬੋ ਉਸ ਕਾਲ (`open-sse/services/combo/jevAsk.ts`) ਕੀਤੇ ਬਿਨਾਂ ਆਪਰੇਟਰ ਦੇ ਆਰਡਰ ਨੂੰ ਰੱਖਦਾ ਹੈ।
 
-### `weighted` semantics
+### ਤਰਜੀਹ ਕ੍ਰਮ ਅਤੇ ਅਨੁਰੋਧ ਅਨੁਕੂਲਤਾ
 
-`weighted`, equalizer ਨਹੀਂ, ਸਗੋਂ ਹਰ request ਲਈ **proportional random draw**
-(`open-sse/services/combo/targetSorters.ts` → `selectWeightedTarget`) ਹੈ:
+`priority` ਕੰਬੋ ਵਿੱਚ ਸੁਰੱਖਿਅਤ ਕੀਤੇ ਆਰਡਰ ਨਾਲ ਸ਼ੁਰੂ ਹੁੰਦਾ ਹੈ। ਇਹ ਬੇਸਲਾਈਨ ਹੈ, ਇਹ ਵਾਅਦਾ ਨਹੀਂ ਹੈ ਕਿ ਹਰ ਬੇਨਤੀ ਲਈ ਪਹਿਲੇ ਕੌਂਫਿਗਰ ਕੀਤੇ ਟੀਚੇ ਦੀ ਕੋਸ਼ਿਸ਼ ਕੀਤੀ ਜਾਵੇਗੀ।
 
-- ਹਰ request probability `weight / totalWeight` ਨਾਲ **ਇੱਕ** step ਚੁਣਦੀ ਹੈ; ਬਾਕੀ steps
-  ਉਸ request ਲਈ fallback chain ਵਜੋਂ ਘਟਦੇ weight ਦੇ ਕ੍ਰਮ ਵਿੱਚ ਰੱਖੇ ਜਾਂਦੇ ਹਨ।
-- ਜਿਸ step ਦਾ weight `0` (ਜਾਂ missing) ਹੋਵੇ, ਉਹ ਉਦੋਂ ਤੱਕ **ਕਦੇ draw ਨਹੀਂ ਹੁੰਦਾ** ਜਦੋਂ ਤੱਕ ਕਿਸੇ ਹੋਰ step ਦਾ
-  weight > 0 ਹੋਵੇ — drawn step ਦੇ ਅਸਫਲ ਹੋਣ ਤੋਂ ਬਾਅਦ ਉਹ ਸਿਰਫ਼ fallback ਵਜੋਂ ਕੰਮ ਕਰ ਸਕਦਾ ਹੈ। ਸਿਰਫ਼ ਉਦੋਂ ਜਦੋਂ **ਸਾਰੇ**
-  weights 0 ਹੋਣ, selection uniform ਬਣਦੀ ਹੈ।
-- ਜਿਨ੍ਹਾਂ steps ਦੇ ਸਾਰੇ targets unavailable ਹਨ — provider circuit breaker `OPEN`, connection
-  cooldown, model lockout — ਉਨ੍ਹਾਂ ਨੂੰ draw ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਹਟਾ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ
-  (`open-sse/services/combo/targetResolution.ts`), ਇਸ ਲਈ ਇੱਕ single healthy step ਅਸਥਾਈ ਤੌਰ ’ਤੇ ਹਰ request ਜਿੱਤ ਸਕਦਾ ਹੈ।
-- `stickyWeightedLimit` (combo config, default `1` = off) drawn step ਨੂੰ ਦੁਬਾਰਾ draw ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਉਤਨੀਆਂ ਲਗਾਤਾਰ
-  ਸਫਲਤਾਵਾਂ ਲਈ pin ਕਰਦਾ ਹੈ।
+ਉਦਾਹਰਨ ਲਈ, ਇੱਕ ਛੋਟੀ ਬੇਨਤੀ ਸੁਰੱਖਿਅਤ ਕੀਤੇ ਆਰਡਰ ਨੂੰ ਰੱਖ ਸਕਦੀ ਹੈ, ਜਦੋਂ ਕਿ ਇੱਕ ਲੰਬੀ ਬੇਨਤੀ ਇੱਕ ਹੇਠਲੇ ਦਰਜੇ ਵਾਲੇ ਮਾਡਲ ਨੂੰ ਪਹਿਲਾਂ ਅਜ਼ਮਾ ਸਕਦੀ ਹੈ। ਜੇਕਰ ਬੇਨਤੀ ਇੱਕ ਟੀਚੇ ਦੀ ਜਾਣੀ ਜਾਂਦੀ ਸੰਦਰਭ ਸੀਮਾ ਤੋਂ ਵੱਧ ਹੋਣ ਦਾ ਅਨੁਮਾਨ ਹੈ ਅਤੇ ਇੱਕ ਤੋਂ ਵੱਧ ਉਮੀਦਵਾਰ ਰਹਿੰਦੇ ਹਨ, ਤਾਂ ਅਨੁਕੂਲਤਾ ਫਿਲਟਰ ਉਹਨਾਂ ਟੀਚਿਆਂ ਨੂੰ ਉਤਸ਼ਾਹਿਤ ਕਰ ਸਕਦਾ ਹੈ ਜੋ ਫਿੱਟ ਦਿਖਾਈ ਦਿੰਦੇ ਹਨ। ਅੰਦਾਜ਼ੇ ਵਿੱਚ ਇਨਪੁਟ ਅਤੇ ਬੇਨਤੀ ਕੀਤੇ ਆਉਟਪੁੱਟ ਬਜਟ ਦੋਵੇਂ ਸ਼ਾਮਲ ਹੋ ਸਕਦੇ ਹਨ। ਪ੍ਰਮੋਟ ਕੀਤੇ ਟੀਚੇ ਉਹਨਾਂ ਦੇ ਸੁਰੱਖਿਅਤ ਕੀਤੇ ਕ੍ਰਮ ਨੂੰ ਕਾਇਮ ਰੱਖਦੇ ਹਨ, ਅਤੇ ਇੱਕ ਛੋਟੇ ਆਕਾਰ ਜਾਂ ਅਣਜਾਣ ਸੰਦਰਭ ਵਿੰਡੋ ਵਾਲੇ ਟੀਚੇ ਉਹਨਾਂ ਦੀ ਪਾਲਣਾ ਕਰਦੇ ਹਨ, ਸੁਰੱਖਿਅਤ ਕ੍ਰਮ ਵਿੱਚ ਵੀ। ਇੱਕ ਛੋਟਾ ਜਾਂ ਅਣਜਾਣ ਸੰਦਰਭ ਵਿੰਡੋ, ਆਪਣੇ ਆਪ ਵਿੱਚ, ਇੱਕ ਸਖ਼ਤ ਬੇਦਖਲੀ ਨਹੀਂ ਹੈ। ਇੱਕ ਕੇਸ ਅਜੇ ਵੀ ਫਿਟਿੰਗ ਟੀਚਿਆਂ ਨੂੰ ਮੁੜ ਕ੍ਰਮਬੱਧ ਕਰਦਾ ਹੈ: ਜਦੋਂ ਅਨੁਮਾਨ ਇੱਕ ਮੈਨੂਅਲ ਸੰਦਰਭ ਓਵਰਰਾਈਡ ਤੋਂ ਉੱਪਰ ਹੁੰਦਾ ਹੈ ਪਰ ਇਸ ਤੋਂ ਪੰਜ ਗੁਣਾ ਵੱਧ ਨਹੀਂ ਹੁੰਦਾ, ਤਾਂ ਇੱਕ ਸਟੋਰ ਕੀਤੇ ਓਵਰਰਾਈਡ ਵਾਲੇ ਫਿਟਿੰਗ ਟੀਚੇ ਪਹਿਲਾਂ ਜਾਂਦੇ ਹਨ, ਫਿਰ ਉਹ ਮੈਨੂਅਲ-ਓਵਰਰਾਈਡ ਟੀਚਾ, ਫਿਰ ਫਿਟਿੰਗ ਟੀਚੇ ਜਿਨ੍ਹਾਂ ਦੀ ਸੀਮਾ ਸਿਰਫ਼ ਕੈਟਾਲਾਗ ਤੋਂ ਆਉਂਦੀ ਹੈ। ਇੱਕ ਸਟੋਰ ਕੀਤਾ ਓਵਰਰਾਈਡ ਆਟੋਮੈਟਿਕ ਮਾਡਲ ਖੋਜ ਦੇ ਨਾਲ-ਨਾਲ ਇੱਕ ਆਪਰੇਟਰ ਸੰਪਾਦਨ ਤੋਂ ਆ ਸਕਦਾ ਹੈ।
 
-Strict rotation ਲਈ `round-robin` ਵਰਤੋ; `weighted` ਵਿੱਚ equal weights strict ਨਹੀਂ, ਸਗੋਂ statistical balance ਦਿੰਦੇ ਹਨ।
+ਵੱਖਰੇ ਤੌਰ 'ਤੇ, ਜੇਕਰ `evalRouting` ਸਮਰਥਿਤ ਹੈ, ਯੋਗ ਹਾਲੀਆ ਮੁਲਾਂਕਣ ਨਤੀਜੇ ਅਨੁਕੂਲਤਾ ਫਿਲਟਰ ਦੇ ਚੱਲਣ ਤੋਂ ਪਹਿਲਾਂ ਟੀਚਿਆਂ ਨੂੰ ਮੁੜ ਕ੍ਰਮਬੱਧ ਕਰ ਸਕਦੇ ਹਨ।
 
-### Agentic pipeline mode
+ਕ੍ਰਮ ਵਿੱਚ ਤਬਦੀਲੀ ਦੀ ਜਾਂਚ ਕਰਦੇ ਸਮੇਂ, ਸੁਰੱਖਿਅਤ ਕੀਤੀ ਸੂਚੀ ਨਾਲ ਅਸਲ ਬੇਨਤੀ ਲਈ ਕੋਸ਼ਿਸ਼ ਕੀਤੇ ਟੀਚਿਆਂ ਦੀ ਤੁਲਨਾ ਕਰੋ। eval-ਚਾਲਿਤ ਰੂਟਿੰਗ ਦੇ ਨਾਲ-ਨਾਲ ਟੀਚਿਆਂ ਦੇ ਸੰਦਰਭ ਵਿੰਡੋਜ਼ ਅਤੇ ਓਵਰਰਾਈਡਾਂ ਦੀ ਜਾਂਚ ਕਰੋ। `Trying model N/M` ਲੌਗ ਬੇਨਤੀ ਦੇ ਯਤਨ ਕ੍ਰਮ ਵਿੱਚ ਸਥਿਤੀ ਦਿੰਦਾ ਹੈ, ਨਾ ਕਿ ਕੌਂਫਿਗਰ ਕੀਤੇ ਸਲਾਟ ਵਿੱਚ। MCP ਟੂਲ `omniroute_simulate_route` ਸੰਰਚਿਤ ਸੂਚੀ ਵਿੱਚੋਂ ਇੱਕ ਫਾਲਬੈਕ ਟ੍ਰੀ ਦੀ ਰਿਪੋਰਟ ਕਰਦਾ ਹੈ। ਇਹ ਲਾਗਤ ਦੀ ਗਣਨਾ ਲਈ ਇੱਕ ਟੋਕਨ ਅਨੁਮਾਨ ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ, ਨਾ ਕਿ ਇੱਕ ਬੇਨਤੀ ਬਾਡੀ, ਅਤੇ ਲਾਈਵ ਬੇਨਤੀ ਅਨੁਕੂਲਤਾ ਫਿਲਟਰ ਨੂੰ ਨਹੀਂ ਚਲਾਉਂਦਾ। ਇੱਕ ਛੋਟੀ ਪੜਤਾਲ ਜਾਂ ਸਿਮੂਲੇਸ਼ਨ ਇਸ ਲਈ ਇੱਕ ਲੰਬੀ ਬੇਨਤੀ ਨਾਲੋਂ ਇੱਕ ਵੱਖਰਾ ਕ੍ਰਮ ਦਿਖਾ ਸਕਦਾ ਹੈ।
 
-ਘੱਟੋ-ਘੱਟ ਦੋ models ਵਾਲਾ `pipeline` combo
-`config.agenticOrchestration.enabled` ਰਾਹੀਂ planner/executor routing opt in ਕਰ ਸਕਦਾ ਹੈ। ਪਹਿਲਾ target planning ਅਤੇ
-final answers ਦਾ ਮਾਲਕ ਹੁੰਦਾ ਹੈ; ਦੂਜਾ target client-native tool calls ਜਾਰੀ ਕਰਦਾ ਹੈ। OmniRoute request protocol ਵਿੱਚੋਂ
-tool-result continuations ਪਛਾਣਦਾ ਹੈ, planner ਤੋਂ ਪੁੱਛਦਾ ਹੈ ਕਿ ਹੋਰ tool round ਦੀ ਲੋੜ ਹੈ ਜਾਂ ਨਹੀਂ, ਅਤੇ client-facing final
-step ਵਜੋਂ executor ਜਾਂ planner ਵਿੱਚੋਂ ਕਿਸੇ ਇੱਕ ਨੂੰ dynamic ਢੰਗ ਨਾਲ ਬਣਾਉਂਦਾ ਹੈ।
+### `weighted` ਅਰਥ ਵਿਗਿਆਨ
 
-Optional `config.agenticOrchestration.contextCompaction` ਹਰ planner ਜਾਂ executor dispatch ਤੋਂ ਪਹਿਲਾਂ ਇੱਕ ਵੱਖਰਾ payload
-budget ਲਾਗੂ ਕਰਦਾ ਹੈ। ਇਸਨੂੰ ਸਪਸ਼ਟ ਤੌਰ ’ਤੇ enable ਕਰੋ:
+`weighted` ਹੈ** ਅਨੁਪਾਤਕ ਬੇਤਰਤੀਬ ਡਰਾਅ ਪ੍ਰਤੀ ਬੇਨਤੀ** (`open-sse/services/combo/targetSorters.ts` → `selectWeightedTarget`), ਬਰਾਬਰੀ ਵਾਲਾ ਨਹੀਂ:
+
+- ਹਰੇਕ ਬੇਨਤੀ ਖਿੱਚਦੀ ਹੈ** ਇੱਕ** ਸੰਭਾਵਨਾ `weight / totalWeight` ਨਾਲ ਕਦਮ; ਬਾਕੀ ਦੇ ਕਦਮਾਂ ਨੂੰ ਉਸ ਬੇਨਤੀ ਲਈ ਫਾਲਬੈਕ ਚੇਨ ਦੇ ਰੂਪ ਵਿੱਚ ਘਟਦੇ ਭਾਰ ਦੁਆਰਾ ਆਰਡਰ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।
+- ਇੱਕ ਕਦਮ ਜਿਸਦਾ ਭਾਰ `0` (ਜਾਂ ਗੁੰਮ) ਹੈ** ਕਦੇ ਨਹੀਂ ਖਿੱਚਿਆ** ਜਦੋਂ ਕਿ ਕਿਸੇ ਵੀ ਹੋਰ ਪਗ ਦਾ ਭਾਰ > 0 — ਹੈ, ਇਹ ਖਿੱਚੇ ਗਏ ਕਦਮ ਦੇ ਅਸਫਲ ਹੋਣ ਤੋਂ ਬਾਅਦ ਹੀ ਫਾਲਬੈਕ ਵਜੋਂ ਕੰਮ ਕਰ ਸਕਦਾ ਹੈ। ਕੇਵਲ ਉਦੋਂ ਹੀ** ਸਾਰੇ** ਭਾਰ 0 ਹਨ ਕੀ ਚੋਣ ਇਕਸਾਰ ਹੋ ਜਾਂਦੀ ਹੈ।
+- ਕਦਮ ਜਿਨ੍ਹਾਂ ਦੇ ਟੀਚੇ ਸਾਰੇ ਅਣਉਪਲਬਧ ਹਨ — ਪ੍ਰਦਾਤਾ ਸਰਕਟ ਬ੍ਰੇਕਰ `OPEN`, ਕਨੈਕਸ਼ਨ ਕੂਲਡਾਉਨ, ਮਾਡਲ ਲਾਕਆਉਟ — ਇਸ ਦੇ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਡਰਾਅ ਵਿੱਚੋਂ ਹਟਾ ਦਿੱਤੇ ਜਾਂਦੇ ਹਨ (`open-sse/services/combo/targetResolution.ts`), ਇਸਲਈ ਇੱਕ ਸਿਹਤਮੰਦ ਕਦਮ ਅਸਥਾਈ ਤੌਰ 'ਤੇ ਹਰ ਬੇਨਤੀ ਨੂੰ ਜਿੱਤ ਸਕਦਾ ਹੈ।
+- `stickyWeightedLimit` (ਕੋਂਬੋ ਸੰਰਚਨਾ, ਡਿਫਾਲਟ `1` = ਬੰਦ) ਮੁੜ-ਡਰਾਇੰਗ ਤੋਂ ਪਹਿਲਾਂ ਉਸ ਕਈ ਲਗਾਤਾਰ ਸਫਲਤਾਵਾਂ ਲਈ ਖਿੱਚੇ ਗਏ ਪੜਾਅ ਨੂੰ ਪਿੰਨ ਕਰਦਾ ਹੈ।
+
+ਸਖ਼ਤ ਰੋਟੇਸ਼ਨ ਲਈ `round-robin` ਦੀ ਵਰਤੋਂ ਕਰੋ; `weighted` ਤੇ ਬਰਾਬਰ ਵਜ਼ਨ ਅੰਕੜਾ — ਸਖਤ — ਸੰਤੁਲਨ ਨਹੀਂ ਦਿੰਦੇ ਹਨ।
+
+### ਏਜੰਟ ਪਾਈਪਲਾਈਨ ਮੋਡ
+
+ਘੱਟੋ-ਘੱਟ ਦੋ ਮਾਡਲਾਂ ਵਾਲਾ `pipeline` ਕੰਬੋ `config.agenticOrchestration.enabled` ਨਾਲ planner/executor ਰੂਟਿੰਗ ਦੀ ਚੋਣ ਕਰ ਸਕਦਾ ਹੈ। ਪਹਿਲਾ ਟੀਚਾ ਯੋਜਨਾਬੰਦੀ ਅਤੇ ਅੰਤਮ ਜਵਾਬਾਂ ਦਾ ਮਾਲਕ ਹੈ; ਦੂਜਾ ਨਿਸ਼ਾਨਾ ਕਲਾਇੰਟ-ਨੇਟਿਵ ਟੂਲ ਕਾਲਾਂ ਨੂੰ ਛੱਡਦਾ ਹੈ। OmniRoute ਬੇਨਤੀ ਪ੍ਰੋਟੋਕੋਲ ਤੋਂ ਟੂਲ-ਨਤੀਜਿਆਂ ਦੀ ਨਿਰੰਤਰਤਾ ਦਾ ਪਤਾ ਲਗਾਉਂਦਾ ਹੈ, ਯੋਜਨਾਕਾਰ ਨੂੰ ਪੁੱਛਦਾ ਹੈ ਕਿ ਕੀ ਇੱਕ ਹੋਰ ਟੂਲ ਦੌਰ ਦੀ ਲੋੜ ਹੈ, ਅਤੇ ਗਤੀਸ਼ੀਲ ਤੌਰ 'ਤੇ ਜਾਂ ਤਾਂ ਐਗਜ਼ੀਕਿਊਟਰ ਜਾਂ ਯੋਜਨਾਕਾਰ ਨੂੰ ਕਲਾਇੰਟ ਦਾ ਸਾਹਮਣਾ ਕਰਨ ਵਾਲਾ ਅੰਤਮ ਪੜਾਅ ਬਣਾਉਂਦਾ ਹੈ।
+
+ਵਿਕਲਪਿਕ `config.agenticOrchestration.contextCompaction` ਹਰੇਕ ਯੋਜਨਾਕਾਰ ਜਾਂ ਐਗਜ਼ੀਕਿਊਟਰ ਡਿਸਪੈਚ ਤੋਂ ਪਹਿਲਾਂ ਇੱਕ ਵੱਖਰਾ ਪੇਲੋਡ ਬਜਟ ਲਾਗੂ ਕਰਦਾ ਹੈ। ਇਸਨੂੰ ਸਪਸ਼ਟ ਤੌਰ 'ਤੇ ਸਮਰੱਥ ਕਰੋ:
 
 ```json
 {
@@ -384,32 +379,11 @@ budget ਲਾਗੂ ਕਰਦਾ ਹੈ। ਇਸਨੂੰ ਸਪਸ਼ਟ ਤ�
 }
 ```
 
-ਇਹ operator ਵੱਲੋਂ ਚੁਣੇ ਗਏ serialized JSON character budgets ਹਨ, token
-context windows ਜਾਂ upstream limits ਦੀ ਗਾਰੰਟੀ ਨਹੀਂ। Exact model IDs default ਨੂੰ override ਕਰਦੇ ਹਨ।
-Threshold ਤੋਂ ਉੱਪਰ, compaction identical tool definitions ਹਟਾਉਂਦੀ ਹੈ, oversized tool evidence ਨੂੰ digest ਨਾਲ trim ਕਰਦੀ ਹੈ,
-ਅਤੇ ਪੁਰਾਣੇ complete history groups ਨੂੰ target ratio ਵੱਲ ਹਟਾਉਂਦੀ ਹੈ। ਇਹ system/developer instructions, latest user request,
-parallel calls/results ਸਮੇਤ ਆਖਰੀ tool round, ਅਤੇ Gemini ਦੀ leading routing instruction ਨੂੰ ਕਾਇਮ ਰੱਖਦੀ ਹੈ।
-Top-level instructions ਅਤੇ tool settings ਵੀ preserve ਕੀਤੀਆਂ ਜਾਂਦੀਆਂ ਹਨ। ਇੱਕ omission marker ਹਟਾਏ ਗਏ history ਨੂੰ ਦਰਜ ਕਰਦਾ ਹੈ;
-ਇਹ semantic summary ਨਹੀਂ, deterministic trimming ਹੈ। ਜੇ pinned context ਫਿਰ ਵੀ budget ਤੋਂ ਵੱਧ ਰਹੇ, ਤਾਂ model ਨਾਲ ਸੰਪਰਕ
-ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ request 413 ਵਾਪਸ ਕਰਦੀ ਹੈ। Compaction disabled ਹੋਣ ਜਾਂ threshold ਤੋਂ ਹੇਠਾਂ ਹੋਣ ’ਤੇ request ਬਿਨਾਂ ਬਦਲਾਅ ਦੇ
-pass through ਹੁੰਦੀ ਹੈ।
+ਇਹ ਆਪਰੇਟਰ ਦੁਆਰਾ ਚੁਣੇ ਗਏ ਲੜੀਵਾਰ JSON ਅੱਖਰ ਬਜਟ ਹਨ, ਨਾ ਕਿ ਟੋਕਨ ਸੰਦਰਭ ਵਿੰਡੋਜ਼ ਜਾਂ ਗਰੰਟੀਸ਼ੁਦਾ ਅੱਪਸਟ੍ਰੀਮ ਸੀਮਾਵਾਂ। ਸਟੀਕ ਮਾਡਲ IDs ਡਿਫੌਲਟ ਨੂੰ ਓਵਰਰਾਈਡ ਕਰਦਾ ਹੈ। ਥ੍ਰੈਸ਼ਹੋਲਡ ਦੇ ਉੱਪਰ, ਕੰਪੈਕਸ਼ਨ ਸਮਾਨ ਟੂਲ ਪਰਿਭਾਸ਼ਾਵਾਂ ਨੂੰ ਹਟਾਉਂਦਾ ਹੈ, ਇੱਕ ਡਾਇਜੈਸਟ ਦੇ ਨਾਲ ਵੱਡੇ ਟੂਲ ਸਬੂਤ ਨੂੰ ਟ੍ਰਿਮ ਕਰਦਾ ਹੈ, ਅਤੇ ਨਿਸ਼ਾਨਾ ਅਨੁਪਾਤ ਵੱਲ ਪੁਰਾਣੇ ਪੂਰੇ ਇਤਿਹਾਸ ਸਮੂਹਾਂ ਨੂੰ ਹਟਾਉਂਦਾ ਹੈ। ਇਹ system/developer ਹਦਾਇਤਾਂ, ਨਵੀਨਤਮ ਉਪਭੋਗਤਾ ਬੇਨਤੀ, ਪੈਰਲਲ calls/results ਅਤੇ Gemini ਦੀ ਪ੍ਰਮੁੱਖ ਰੂਟਿੰਗ ਹਦਾਇਤਾਂ ਸਮੇਤ ਆਖਰੀ ਟੂਲ ਰਾਊਂਡ ਨੂੰ ਬਰਕਰਾਰ ਰੱਖਦਾ ਹੈ। ਸਿਖਰ-ਪੱਧਰ ਦੀਆਂ ਹਦਾਇਤਾਂ ਅਤੇ ਟੂਲ ਸੈਟਿੰਗਾਂ ਸੁਰੱਖਿਅਤ ਹਨ। ਇੱਕ ਭੁੱਲ ਮਾਰਕਰ ਰਿਕਾਰਡ ਹਟਾਇਆ ਇਤਿਹਾਸ; ਇਹ ਨਿਰਣਾਇਕ ਟ੍ਰਿਮਿੰਗ ਹੈ, ਨਾ ਕਿ ਸਿਮੈਂਟਿਕ ਸੰਖੇਪ। ਜੇਕਰ ਪਿੰਨ ਕੀਤਾ ਸੰਦਰਭ ਅਜੇ ਵੀ ਬਜਟ ਤੋਂ ਵੱਧ ਹੈ, ਤਾਂ ਬੇਨਤੀ ਮਾਡਲ ਨਾਲ ਸੰਪਰਕ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ 413 ਵਾਪਸ ਕਰਦੀ ਹੈ। ਕੰਪੈਕਸ਼ਨ ਅਯੋਗ ਜਾਂ ਥ੍ਰੈਸ਼ਹੋਲਡ ਤੋਂ ਹੇਠਾਂ ਦੇ ਨਾਲ ਬੇਨਤੀ ਬਿਨਾਂ ਕਿਸੇ ਬਦਲਾਅ ਦੇ ਲੰਘ ਜਾਂਦੀ ਹੈ।
 
-ਟੂਲ-ਨਤੀਜਾ ਜਾਰੀ ਰੱਖਣ ਦੇ ਮਾਮਲਿਆਂ ਵਿੱਚ, OmniRoute ਉਦੋਂ ਵੀ ਐਗਜ਼ਿਕਿਊਸ਼ਨ ਰੋਕਦਾ ਹੈ ਜਦੋਂ ਲਗਾਤਾਰ ਦੋ
-ਪੂਰੇ ਹੋਏ ਰਾਊਂਡਾਂ ਵਿੱਚ ਉਹੀ ਟੂਲ ਕਾਲਾਂ ਬਦਲੇ ਬਿਨਾਂ ਨਤੀਜਿਆਂ ਦੇ ਦੁਹਰਾਈਆਂ ਜਾਣ, ਜਾਂ ਜਦੋਂ
-ਲਗਾਤਾਰ ਦੋ ਰਾਊਂਡਾਂ ਵਿੱਚ ਸਪਸ਼ਟ ਤੌਰ 'ਤੇ ਚਿੰਨ੍ਹਿਤ ਹਰ ਨਤੀਜਾ ਅਸਫਲ ਹੋਵੇ। ਬਦਲੇ ਹੋਏ ਨਤੀਜੇ
-ਦੁਹਰਾਈਆਂ ਕਾਲਾਂ ਦੀ ਇਜਾਜ਼ਤ ਦਿੰਦੇ ਹਨ (ਉਦਾਹਰਨ ਲਈ, ਪੋਲਿੰਗ)। ਇਹ ਗਾਰਡ ਨਵੀਂ ਯੂਜ਼ਰ ਬੇਨਤੀ 'ਤੇ
-ਰੀਸੈੱਟ ਹੁੰਦਾ ਹੈ, ਸਮਾਂਤਰ ਕਾਲਾਂ ਨੂੰ ਇੱਕ ਰਾਊਂਡ ਵਿੱਚ ਸਮੂਹਬੱਧ ਕਰਦਾ ਹੈ, ਅਤੇ Anthropic,
-Chat Completions, Responses ਅਤੇ Gemini ਹਿਸਟਰੀਆਂ ਨੂੰ ਸਮਰਥਨ ਦਿੰਦਾ ਹੈ। ਪਲੈਨਰ ਨੂੰ ਕਾਰਨ
-ਮਿਲਦਾ ਹੈ ਅਤੇ ਅੰਤਿਮ ਜਵਾਬ ਦੀ ਜ਼ਿੰਮੇਵਾਰੀ ਉਸਦੀ ਹੁੰਦੀ ਹੈ, ਭਾਵੇਂ ਉਹ ਕਿਸੇ ਹੋਰ ਟੂਲ ਰਾਊਂਡ ਦੀ
-ਮੰਗ ਕਰੇ।
+ਟੂਲ-ਨਤੀਜਿਆਂ ਦੀ ਨਿਰੰਤਰਤਾ 'ਤੇ, OmniRoute ਉਦੋਂ ਵੀ ਐਗਜ਼ੀਕਿਊਸ਼ਨ ਨੂੰ ਰੋਕਦਾ ਹੈ ਜਦੋਂ ਲਗਾਤਾਰ ਦੋ ਮੁਕੰਮਲ ਹੋਏ ਦੌਰ ਇੱਕੋ ਟੂਲ ਕਾਲਾਂ ਨੂੰ ਨਾ ਬਦਲੇ ਨਤੀਜਿਆਂ ਨਾਲ ਦੁਹਰਾਉਂਦੇ ਹਨ, ਜਾਂ ਜਦੋਂ ਲਗਾਤਾਰ ਦੋ ਗੇੜਾਂ ਵਿੱਚ ਹਰ ਸਪੱਸ਼ਟ ਤੌਰ 'ਤੇ ਚਿੰਨ੍ਹਿਤ ਨਤੀਜਾ ਅਸਫਲ ਹੋ ਜਾਂਦਾ ਹੈ। ਬਦਲੇ ਗਏ ਨਤੀਜੇ ਵਾਰ-ਵਾਰ ਕਾਲਾਂ ਦੀ ਇਜਾਜ਼ਤ ਦਿੰਦੇ ਹਨ (ਉਦਾਹਰਨ ਲਈ, ਪੋਲਿੰਗ)। ਗਾਰਡ ਇੱਕ ਤਾਜ਼ਾ ਉਪਭੋਗਤਾ ਬੇਨਤੀ 'ਤੇ ਰੀਸੈਟ ਕਰਦਾ ਹੈ, ਸਮਾਨਾਂਤਰ ਕਾਲਾਂ ਨੂੰ ਇੱਕ ਦੌਰ ਵਿੱਚ ਸਮੂਹ ਕਰਦਾ ਹੈ, ਅਤੇ Anthropic, ਚੈਟ ਸੰਪੂਰਨਤਾਵਾਂ, ਜਵਾਬਾਂ ਅਤੇ Gemini ਇਤਿਹਾਸ ਦਾ ਸਮਰਥਨ ਕਰਦਾ ਹੈ। ਯੋਜਨਾਕਾਰ ਕਾਰਨ ਪ੍ਰਾਪਤ ਕਰਦਾ ਹੈ ਅਤੇ ਅੰਤਮ ਜਵਾਬ ਦਾ ਮਾਲਕ ਹੁੰਦਾ ਹੈ ਭਾਵੇਂ ਇਹ ਕਿਸੇ ਹੋਰ ਟੂਲ ਦੌਰ ਦੀ ਬੇਨਤੀ ਕਰਦਾ ਹੈ।
 
-ਦੂਜੇ ਟਾਰਗੇਟ ਤੋਂ ਬਾਅਦ ਵਾਲੇ ਵਾਧੂ ਮਾਡਲ ਕ੍ਰਮਵਾਰ ਐਗਜ਼ਿਕਿਊਟਰ ਬੈਕਅੱਪ ਹੁੰਦੇ ਹਨ। ਅਸਫਲ
-HTTP ਜਵਾਬ ਜਾਂ ਟ੍ਰਾਂਸਪੋਰਟ ਅਪਵਾਦ ਅਗਲੇ ਐਗਜ਼ਿਕਿਊਟਰ ਵੱਲ ਵਧਦਾ ਹੈ, ਅਤੇ ਇਸਦੇ ਨਾਲ ਉਹੀ
-ਪਲੈਨਰ ਫੈਸਲਾ ਤੇ ਨੇਟਿਵ ਟੂਲ ਹੁੰਦੇ ਹਨ, ਪਰ ਉਸ ਐਗਜ਼ਿਕਿਊਟਰ ਦਾ ਆਪਣਾ ਸਟੈਪ ਪ੍ਰਾਂਪਟ ਅਤੇ
-ਰਿਜ਼ਾਲਵ ਕੀਤਾ ਕਨੈਕਸ਼ਨ ਹੁੰਦਾ ਹੈ। ਪਹਿਲਾ ਸਫਲ ਜਵਾਬ ਬਿਨਾਂ ਬਦਲਾਅ ਦੇ ਵਾਪਸ ਕੀਤਾ ਜਾਂਦਾ ਹੈ,
-SSE ਸਟ੍ਰੀਮਿੰਗ ਸਮੇਤ; ਸਫਲ ਸਟ੍ਰੀਮ ਸ਼ੁਰੂ ਹੋਣ ਤੋਂ ਬਾਅਦ ਦੀਆਂ ਅਸਫਲਤਾਵਾਂ ਨੂੰ ਇੱਥੇ
-ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਦਾ। ਜੇ ਸਾਰੇ ਐਗਜ਼ਿਕਿਊਟਰ ਅਸਫਲ ਹੋ ਜਾਣ, ਤਾਂ ਆਖਰੀ
-ਅਸਫਲਤਾ ਵਾਪਸ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। ਕਲਾਇੰਟ ਵੱਲੋਂ ਕੀਤਾ ਅਬੋਰਟ ਡਿਸਪੈਚ ਰੋਕ ਦਿੰਦਾ ਹੈ।
+ਦੂਜੇ ਟੀਚੇ ਤੋਂ ਬਾਅਦ ਵਾਧੂ ਮਾਡਲਾਂ ਨੂੰ ਐਗਜ਼ੀਕਿਊਟਰ ਬੈਕਅੱਪ ਦਾ ਆਦੇਸ਼ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ। ਇੱਕ ਅਸਫਲ HTTP ਜਵਾਬ ਜਾਂ ਟ੍ਰਾਂਸਪੋਰਟ ਅਪਵਾਦ ਅਗਲੇ ਐਗਜ਼ੀਕਿਊਟਰ ਨੂੰ ਅੱਗੇ ਵਧਾਉਂਦਾ ਹੈ, ਉਸੇ ਯੋਜਨਾਕਾਰ ਦੇ ਫੈਸਲੇ ਅਤੇ ਨੇਟਿਵ ਟੂਲਸ ਨੂੰ ਲੈ ਕੇ ਪਰ ਉਸ ਐਗਜ਼ੀਕਿਊਟਰ ਦਾ ਆਪਣਾ ਕਦਮ ਪ੍ਰੋਂਪਟ ਅਤੇ ਹੱਲ ਕੀਤਾ ਕੁਨੈਕਸ਼ਨ ਹੁੰਦਾ ਹੈ। ਪਹਿਲਾ ਸਫਲ ਜਵਾਬ SSE ਸਟ੍ਰੀਮਿੰਗ ਸਮੇਤ ਬਿਨਾਂ ਬਦਲੇ ਵਾਪਸ ਕੀਤਾ ਗਿਆ ਹੈ; ਇੱਕ ਸਫਲ ਸਟ੍ਰੀਮ ਸ਼ੁਰੂ ਹੋਣ ਤੋਂ ਬਾਅਦ ਅਸਫਲਤਾਵਾਂ ਦੀ ਇੱਥੇ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਨਹੀਂ ਕੀਤੀ ਜਾ ਸਕਦੀ ਹੈ। ਜੇਕਰ ਸਾਰੇ ਐਗਜ਼ੀਕਿਊਟਰ ਅਸਫਲ ਹੋ ਜਾਂਦੇ ਹਨ, ਤਾਂ ਆਖਰੀ ਅਸਫਲਤਾ ਵਾਪਸ ਆ ਜਾਂਦੀ ਹੈ। ਕਲਾਇੰਟ ਡਿਸਪੈਚ ਬੰਦ ਕਰਦਾ ਹੈ।
 
 ```json
 {
@@ -421,74 +395,27 @@ SSE ਸਟ੍ਰੀਮਿੰਗ ਸਮੇਤ; ਸਫਲ ਸਟ੍ਰੀਮ ਸ�
 }
 ```
 
-ਐਗਜ਼ਿਕਿਊਟਰ ਇੱਕੋ ਜਵਾਬ ਵਿੱਚ ਕਈ ਸੁਤੰਤਰ ਕਾਲਾਂ ਜਾਰੀ ਕਰ ਸਕਦਾ ਹੈ। ਨਿਰਭਰ ਕਾਲਾਂ ਨੂੰ ਬਾਅਦ
-ਵਾਲੇ ਕਲਾਇੰਟ ਟੂਲ-ਨਤੀਜਾ ਟਰਨਾਂ ਵਿੱਚ ਸੰਭਾਲਿਆ ਜਾਂਦਾ ਹੈ, ਜਿੱਥੇ ਪਲੈਨਰ ਹਰ ਨਤੀਜੇ ਦੀ
-ਸਮੀਖਿਆ ਕਰਦਾ ਹੈ। `maxToolRounds` ਦਾ ਡਿਫੌਲਟ `8` ਹੈ ਅਤੇ ਇਹ `1`–`32` ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ;
-ਸੀਮਾ ਪਹੁੰਚਣ 'ਤੇ ਪਲੈਨਰ ਨੂੰ ਉਪਲਬਧ ਸਭ ਤੋਂ ਵਧੀਆ ਅੰਤਿਮ ਜਵਾਬ ਤਿਆਰ ਕਰਨਾ ਲਾਜ਼ਮੀ ਹੈ।
-ਅੰਦਰੂਨੀ ਪਲੈਨਰ ਫੈਸਲੇ ਬਫ਼ਰ ਕੀਤੇ ਜਾਂਦੇ ਹਨ, ਜਦਕਿ ਚੁਣਿਆ ਗਿਆ ਕਲਾਇੰਟ-ਵੱਲੋਂ ਦਿਖਾਈ ਦੇਣ ਵਾਲਾ
-ਜਵਾਬ ਮੂਲ ਸਟ੍ਰੀਮਿੰਗ ਤਰਜੀਹ ਨੂੰ ਕਾਇਮ ਰੱਖਦਾ ਹੈ।
+ਐਗਜ਼ੀਕਿਊਟਰ ਇੱਕ ਜਵਾਬ ਵਿੱਚ ਕਈ ਸੁਤੰਤਰ ਕਾਲਾਂ ਕੱਢ ਸਕਦਾ ਹੈ। ਨਿਰਭਰ ਕਾਲਾਂ ਨੂੰ ਬਾਅਦ ਵਿੱਚ ਕਲਾਇੰਟ ਟੂਲ-ਨਤੀਜਾ ਮੋੜਾਂ ਵਿੱਚ ਸੰਭਾਲਿਆ ਜਾਂਦਾ ਹੈ, ਯੋਜਨਾਕਾਰ ਹਰ ਨਤੀਜੇ ਦੀ ਸਮੀਖਿਆ ਕਰਦਾ ਹੈ। `maxToolRounds` `8` ਲਈ ਡਿਫਾਲਟ ਹੈ ਅਤੇ `1`–`32` ਨੂੰ ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ; ਇੱਕ ਵਾਰ ਪਹੁੰਚਣ 'ਤੇ, ਯੋਜਨਾਕਾਰ ਨੂੰ ਸਭ ਤੋਂ ਵਧੀਆ ਉਪਲਬਧ ਅੰਤਿਮ ਜਵਾਬ ਦੇਣਾ ਚਾਹੀਦਾ ਹੈ। ਅੰਦਰੂਨੀ ਯੋਜਨਾਕਾਰ ਦੇ ਫੈਸਲਿਆਂ ਨੂੰ ਬਫਰ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਜਦੋਂ ਕਿ ਚੁਣੇ ਗਏ ਕਲਾਇੰਟ ਦਾ ਸਾਹਮਣਾ ਕਰਨ ਵਾਲਾ ਜਵਾਬ ਅਸਲ ਸਟ੍ਰੀਮਿੰਗ ਤਰਜੀਹ ਨੂੰ ਸੁਰੱਖਿਅਤ ਰੱਖਦਾ ਹੈ।
 
-### `round-robin` ਸਟਿੱਕੀ ਬੈਚ ਅਤੇ ਖਾਤਾ ਵਿਸਥਾਰ
+### `round-robin` ਸਟਿੱਕੀ ਬੈਚ ਅਤੇ ਖਾਤੇ ਦਾ ਵਿਸਥਾਰ
 
-Round-robin ਬੈਚਾਂ ਵਿੱਚ ਚੱਲਦਾ ਹੈ, ਹਰ ਸਟੈਪ ਲਈ ਇੱਕ ਬੇਨਤੀ ਵਾਂਗ ਨਹੀਂ:
+ਰਾਊਂਡ-ਰੋਬਿਨ ਬੈਚ ਹੈ, ਇੱਕ-ਬੇਨਤੀ-ਪ੍ਰਤੀ-ਕਦਮ ਨਹੀਂ:
 
-- `stickyRoundRobinLimit` (ਕੰਬੋ ਕੌਂਫਿਗ, ਫਿਰ `comboStickyRoundRobinLimit`, ਫਿਰ
-  `settings.stickyRoundRobinLimit`, ਡਿਫੌਲਟ **3**) ਘੁੰਮਣ ਤੋਂ ਪਹਿਲਾਂ ਲਗਾਤਾਰ ਇੰਨੀਆਂ
-  ਸਫਲਤਾਵਾਂ ਲਈ ਉਹੀ ਟਾਰਗੇਟ ਰੱਖਦਾ ਹੈ। ਇੱਕ-ਬੇਨਤੀ ਵਾਲੀ ਰੋਟੇਸ਼ਨ ਲਈ ਕੰਬੋ ਓਵਰਰਾਈਡ ਨੂੰ
-  `1` 'ਤੇ ਸੈੱਟ ਕਰੋ। ਕੰਬੋ ਐਡੀਟਰ ਪ੍ਰਭਾਵੀ ਮੁੱਲ ਅਤੇ ਇਹ ਵੀ ਦਿਖਾਉਂਦਾ ਹੈ ਕਿ ਉਹ ਕਿਸ
-  ਲੇਅਰ ਤੋਂ ਆਇਆ ਹੈ।
-- `connectionAwareExpansion` (ਕੰਬੋ ਕੌਂਫਿਗ, ਫਿਰ ਸੈਟਿੰਗਾਂ, ਡਿਫੌਲਟ `false`) ਰੋਟੇਸ਼ਨ
-  ਤੋਂ ਪਹਿਲਾਂ ਹਰ ਪ੍ਰੋਵਾਈਡਰ-ਪੱਧਰੀ ਸਟੈਪ ਨੂੰ ਪ੍ਰਤੀ-ਖਾਤਾ ਟਾਰਗੇਟਾਂ ਵਿੱਚ ਵਿਸਥਾਰਦਾ ਹੈ।
-  Group-B ਰਣਨੀਤੀਆਂ (priority, weighted, round-robin, random, p2c, least-used,
-  cost-optimized, lkgp, fill-first, strict-random, context-optimized,
-  cache-optimized, context-relay, fusion, pipeline, jev) ਇਸਦੇ ਚਾਲੂ ਹੋਣ ਤੱਕ
-  ਪ੍ਰੋਵਾਈਡਰ-ਪੱਧਰੀ ਦ੍ਰਿਸ਼ਟੀ ਰੱਖਦੀਆਂ ਹਨ। ਕੰਬੋ ਐਡੀਟਰ inherit / on / off ਵਿਕਲਪ ਦਿੰਦਾ ਹੈ;
-  inherit ਗਲੋਬਲ ਡਿਫੌਲਟ (off) ਵਰਤਦਾ ਹੈ।
-- ਪ੍ਰਾਂਪਟ-ਕੈਸ਼ ਲੋਕੈਲਿਟੀ ਰਾਊਟਿੰਗ (`promptCacheAffinityEnabled`, ਡਿਫੌਲਟ **true**)
-  ਪਿੰਨ ਕੀਤੇ ਕਨੈਕਸ਼ਨਾਂ ਨੂੰ ਇਸ ਤਰ੍ਹਾਂ ਮੁੜ-ਕ੍ਰਮਬੱਧ ਕਰਦੀ ਹੈ ਕਿ ਮੇਲ ਖਾਂਦੀਆਂ ਕੈਸ਼ ਕੁੰਜੀਆਂ
-  ਇੱਕੋ ਖਾਤੇ 'ਤੇ ਰਹਿਣ। ਇਹ ਪਿੰਨ ਕੀਤੇ ਪ੍ਰਤੀ-ਖਾਤਾ ਸਟੈਪਾਂ ਵਿੱਚ round-robin ਅਤੇ weighted
-  ਰੋਟੇਸ਼ਨ 'ਤੇ ਤਰਜੀਹ ਲੈਂਦੀ ਹੈ। ਜੇ ਤੁਹਾਨੂੰ ਸਖ਼ਤ ਰੋਟੇਸ਼ਨ ਚਾਹੀਦੀ ਹੈ ਤਾਂ ਇਸਨੂੰ
-  ਸੈਟਿੰਗਾਂ → ਕੰਬੋ ਡਿਫੌਲਟਸ ਵਿੱਚ ਬੰਦ ਕਰੋ। ਪ੍ਰਤੀ-ਕੰਬੋ ਓਵਰਰਾਈਡ ਨਹੀਂ ਹੈ।
+- `stickyRoundRobinLimit` (ਕੰਬੋ ਸੰਰਚਨਾ, ਫਿਰ `comboStickyRoundRobinLimit`, ਫਿਰ `settings.stickyRoundRobinLimit`, ਡਿਫੌਲਟ** 3** ) ਘੁੰਮਣ ਤੋਂ ਪਹਿਲਾਂ ਲਗਾਤਾਰ ਕਈ ਸਫਲਤਾਵਾਂ ਲਈ ਇੱਕੋ ਨਿਸ਼ਾਨਾ ਰੱਖਦਾ ਹੈ। ਇੱਕ-ਬੇਨਤੀ ਰੋਟੇਸ਼ਨ ਲਈ ਕੰਬੋ ਓਵਰਰਾਈਡ ਨੂੰ `1` 'ਤੇ ਸੈੱਟ ਕਰੋ। ਕੰਬੋ ਸੰਪਾਦਕ ਪ੍ਰਭਾਵੀ ਮੁੱਲ ਦਿਖਾਉਂਦਾ ਹੈ ਅਤੇ ਇਹ ਕਿਸ ਲੇਅਰ ਤੋਂ ਆਇਆ ਹੈ।
+- `connectionAwareExpansion` (ਕੋਂਬੋ ਸੰਰਚਨਾ, ਫਿਰ ਸੈਟਿੰਗਾਂ, ਡਿਫੌਲਟ** ਝੂਠਾ** ) ਰੋਟੇਸ਼ਨ ਤੋਂ ਪਹਿਲਾਂ ਹਰੇਕ ਪ੍ਰਦਾਤਾ-ਪੱਧਰ ਦੇ ਪੜਾਅ ਨੂੰ ਪ੍ਰਤੀ-ਖਾਤਾ ਟੀਚਿਆਂ ਵਿੱਚ ਵਿਸਤਾਰ ਕਰਦਾ ਹੈ। ਗਰੁੱਪ-ਬੀ ਰਣਨੀਤੀਆਂ (ਪ੍ਰਾਥਮਿਕਤਾ, ਵਜ਼ਨ, ਰਾਊਂਡ-ਰੋਬਿਨ, ਬੇਤਰਤੀਬ, p2c, ਘੱਟ-ਵਰਤਿਆ, ਲਾਗਤ-ਅਨੁਕੂਲ, lkgp, ਭਰਨ-ਪਹਿਲਾ, ਸਖਤ-ਰੈਂਡਮ, ਸੰਦਰਭ-ਅਨੁਕੂਲ, ਕੈਸ਼-ਅਨੁਕੂਲ, ਸੰਦਰਭ-ਰਿਲੇਅ, ਫਿਊਜ਼ਨ, ਪਾਈਪਲਾਈਨ, ਜੇਵ) ਇੱਕ ਪ੍ਰਦਾਤਾ-ਪੱਧਰ 'ਤੇ ਦ੍ਰਿਸ਼ਟੀਕੋਣ ਹੋਣ ਤੱਕ ਬਣਾਈ ਰੱਖਦੀ ਹੈ। ਕੰਬੋ ਸੰਪਾਦਕ ਇਨਹੇਰਿਟ / ਚਾਲੂ / ਬੰਦ ਦਾ ਖੁਲਾਸਾ ਕਰਦਾ ਹੈ; inherit ਗਲੋਬਲ ਡਿਫਾਲਟ (ਬੰਦ) ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ।
+- ਪ੍ਰੋਂਪਟ-ਕੈਸ਼ ਲੋਕਲਿਟੀ ਰਾਊਟਿੰਗ (`promptCacheAffinityEnabled`, ਡਿਫਾਲਟ** ਸੱਚ ਹੈ** ) ਪਿੰਨ ਕੀਤੇ ਕਨੈਕਸ਼ਨਾਂ ਨੂੰ ਮੁੜ ਕ੍ਰਮਬੱਧ ਕਰਦਾ ਹੈ ਤਾਂ ਕਿ ਮੇਲ ਖਾਂਦੀਆਂ ਕੈਸ਼ ਕੁੰਜੀਆਂ ਇੱਕ ਖਾਤੇ 'ਤੇ ਰਹਿਣ। ਇਹ ਰਾਊਂਡ-ਰੋਬਿਨ ਅਤੇ ਪਿੰਨ ਕੀਤੇ ਪ੍ਰਤੀ-ਖਾਤਾ ਕਦਮਾਂ ਵਿੱਚ ਭਾਰ ਵਾਲੇ ਰੋਟੇਸ਼ਨ ਉੱਤੇ ਤਰਜੀਹ ਲੈਂਦਾ ਹੈ। ਜੇ ਤੁਹਾਨੂੰ ਸਖਤ ਰੋਟੇਸ਼ਨ ਦੀ ਲੋੜ ਹੈ ਤਾਂ ਸੈਟਿੰਗਾਂ → ਕੰਬੋ ਡਿਫੌਲਟ ਦੇ ਅਧੀਨ ਇਸਨੂੰ ਬੰਦ ਕਰੋ। ਕੋਈ ਪ੍ਰਤੀ-ਕੰਬੋ ਓਵਰਰਾਈਡ ਨਹੀਂ ਹੈ।
 
-ਇੱਕ ਮਾਡਲ 'ਤੇ ਬਹੁ-ਖਾਤਾ ਰੋਟੇਸ਼ਨ ਲਈ, ਤਿੰਨ ਪਿੰਨ ਕੀਤੇ `connectionId`s ਦੀ ਬਜਾਏ **ਇੱਕ
-ਡਾਇਨਾਮਿਕ-ਖਾਤਾ ਸਟੈਪ** (ਖਾਲੀ `connectionId`, ਪੂਰਾ ਪੂਲ) ਅਤੇ ਸਟਿੱਕੀ ਸੀਮਾ `1` ਨੂੰ
-ਤਰਜੀਹ ਦਿਓ। ਪਿੰਨ ਕੀਤੇ ਸਟੈਪ ਅਤੇ affinity, RR ਕਾਊਂਟਰ ਅੱਗੇ ਵਧਣ ਦੇ ਬਾਵਜੂਦ, ਇੱਕੋ
-ਖਾਤੇ 'ਤੇ ਸਿਮਟ ਜਾਂਦੇ ਹਨ।
+ਇੱਕ ਮਾਡਲ 'ਤੇ ਬਹੁ-ਖਾਤਾ ਰੋਟੇਸ਼ਨ ਲਈ, ਤਰਜੀਹ ਦਿਓ** ਇੱਕ ਗਤੀਸ਼ੀਲ-ਖਾਤਾ ਕਦਮ** (ਖਾਲੀ `connectionId`, ਪੂਰਾ ਪੂਲ) ਸਟਿੱਕੀ ਸੀਮਾ `1` ਦੇ ਨਾਲ, ਤਿੰਨ ਪਿੰਨ ਕੀਤੇ `connectionId` s ਨਹੀਂ। RR ਕਾਊਂਟਰ ਦੇ ਅੱਗੇ ਵਧਣ ਦੇ ਬਾਵਜੂਦ ਵੀ ਉਸੇ ਖਾਤੇ 'ਤੇ ਪਿੰਨ ਕੀਤੇ ਸਟੈਪਸ ਪਲੱਸ ਐਫੀਨਿਟੀ ਸਮੇਟਦੇ ਹਨ।
 
-### ਰੀਜ਼ਨਿੰਗ ਹੋਲਡਬੈਕ (ਵਿਕਲਪਿਕ)
+### ਤਰਕਸ਼ੀਲ ਰੋਕ (ਔਪਟ-ਇਨ)
 
-ਡਿਫੌਲਟ ਰੂਪ ਵਿੱਚ ਕੋਈ ਕੰਬੋ ਉਸੇ ਪਲ ਸਟ੍ਰੀਮਿੰਗ ਟਾਰਗੇਟ ਨੂੰ ਕਮਿਟ ਕਰਦਾ ਹੈ ਜਦੋਂ ਉਸਦੇ ਪਹਿਲੇ
-ਈਵੈਂਟ ਵਿੱਚ ਰੀਜ਼ਨਿੰਗ ਹੁੰਦੀ ਹੈ। ਜੋ ਟਾਰਗੇਟ ਕੁਝ ਸਮੇਂ ਲਈ ਰੀਜ਼ਨ ਕਰਦਾ ਹੈ ਅਤੇ ਫਿਰ ਕੱਟ ਜਾਂਦਾ
-ਹੈ, ਉਹ ਪਹਿਲਾਂ ਹੀ ਸਟ੍ਰੀਮ ਕਮਿਟ ਕਰ ਚੁੱਕਾ ਹੁੰਦਾ ਹੈ, ਇਸ ਲਈ ਕੰਬੋ ਸਾਫ਼ ਤਰੀਕੇ ਨਾਲ ਫੇਲਓਵਰ
-ਨਹੀਂ ਕਰ ਸਕਦਾ। ਹੋਲਡਬੈਕ ਉਹਨਾਂ ਕੰਬੋਜ਼ ਲਈ ਇਹ ਖਾਲੀ ਥਾਂ ਬੰਦ ਕਰਦਾ ਹੈ ਜੋ ਇਸਦੀ ਮੰਗ ਕਰਦੇ ਹਨ:
+ਡਿਫੌਲਟ ਰੂਪ ਵਿੱਚ ਇੱਕ ਕੰਬੋ ਇੱਕ ਸਟ੍ਰੀਮਿੰਗ ਟਾਰਗਿਟ ਕਮਾਉਂਦਾ ਹੈ ਜਦੋਂ ਇਸਦਾ ਪਹਿਲਾ ਇਵੈਂਟ ਤਰਕ ਰੱਖਦਾ ਹੈ। ਇੱਕ ਟੀਚਾ ਜੋ ਥੋੜ੍ਹੇ ਸਮੇਂ ਲਈ ਕਾਰਨ ਬਣਦਾ ਹੈ ਅਤੇ ਫਿਰ ਕੱਟਿਆ ਜਾਂਦਾ ਹੈ, ਪਹਿਲਾਂ ਹੀ ਸਟ੍ਰੀਮ ਨੂੰ ਪ੍ਰਤੀਬੱਧ ਕਰ ਚੁੱਕਾ ਹੈ, ਇਸਲਈ ਕੰਬੋ ਸਾਫ਼ ਤੌਰ 'ਤੇ ਅਸਫਲ ਨਹੀਂ ਹੋ ਸਕਦਾ ਹੈ। ਹੋਲਡਬੈਕ ਕੰਬੋਜ਼ ਲਈ ਉਸ ਅੰਤਰ ਨੂੰ ਬੰਦ ਕਰਦਾ ਹੈ ਜੋ ਇਸਦੀ ਮੰਗ ਕਰਦੇ ਹਨ:
 
-- ਇਸ ਲਈ ਫੀਚਰ ਫਲੈਗ `COMBO_REASONING_HOLDBACK_ENABLED` (ਡਿਫੌਲਟ **off**) ਅਤੇ ਕੰਬੋ ਦੀ
-  ਆਪਣੀ ਕੌਂਫਿਗ ਵਿੱਚ `retainReasoningBeforeAnswer: true` ਲੋੜੀਂਦਾ ਹੈ। ਸੈਟਿੰਗਾਂ → ਕੰਬੋ
-  ਡਿਫੌਲਟਸ ਇਸਨੂੰ ਕਦੇ ਵੀ ਸਮਰਥਨ ਨਹੀਂ ਦਿੰਦੇ।
-- ਦਾਇਰਾ: ਇੱਕ ਸਟ੍ਰੀਮਿੰਗ, single-choice Chat Completions ਬੇਨਤੀ, ਜਿਸਦੀ ਹਿਸਟਰੀ
-  ਸਧਾਰਨ ਟੈਕਸਟ ਹੋਵੇ (ਕੋਈ ਟੂਲ, ਟੂਲ ਨਤੀਜੇ ਜਾਂ ਮੀਡੀਆ ਨਹੀਂ), ਕੋਈ ਬਾਊਂਡ ਸੈਸ਼ਨ ਜਾਂ ਪਿੰਨ
-  ਕੀਤਾ ਮਾਡਲ ਨਾ ਹੋਵੇ, ਅਤੇ ਡਿਸਪੈਚ ਕ੍ਰਮਵਾਰ ਹੋਵੇ (ਕੋਈ hedging ਜਾਂ protected priority
-  target ਨਹੀਂ)। ਹੋਰ ਹਰ ਸਥਿਤੀ ਅੱਜ ਵਾਲਾ ਵਿਹਾਰ ਹੀ ਰੱਖਦੀ ਹੈ। ਇਹ ਪ੍ਰਤੀ-ਟਾਰਗੇਟ
-  ਪਹਿਲੇ-ਆਉਟਪੁੱਟ ਗੇਟ ਦੇ ਅੰਦਰ ਚੱਲਦਾ ਹੈ, ਇਸ ਲਈ `0` ਤੋਂ ਵੱਧ ਪ੍ਰਤੀ-ਟਾਰਗੇਟ ਟਾਈਮਆਉਟ ਵੀ
-  ਲੋੜੀਂਦਾ ਹੈ: ਟਾਈਮਆਉਟ ਬੰਦ ਹੋਣ 'ਤੇ ਹੋਲਡਬੈਕ ਲਾਗੂ ਨਹੀਂ ਹੁੰਦਾ (ਰੀਜ਼ਨਿੰਗ ਆਮ ਤਰੀਕੇ ਨਾਲ
-  ਸਟ੍ਰੀਮ ਹੁੰਦੀ ਹੈ) ਅਤੇ ਰਨਰ ਟਾਰਗੇਟ ਦਾ ਨਾਮ ਦੇਣ ਵਾਲੀ ਚੇਤਾਵਨੀ ਲੌਗ ਕਰਦਾ ਹੈ।
-- ਜਦੋਂ ਟਾਰਗੇਟ ਸਿਰਫ਼ ਰੀਜ਼ਨਿੰਗ, ਰੋਲ ਈਵੈਂਟ ਜਾਂ ਟਿੱਪਣੀਆਂ ਭੇਜਦਾ ਹੈ, ਤਾਂ ਸਟ੍ਰੀਮ ਰੋਕੀ
-  ਰੱਖੀ ਜਾਂਦੀ ਹੈ। ਪਹਿਲਾ ਜਵਾਬ ਟੋਕਨ, ਟੂਲ ਕਾਲ, ਇਨਕਾਰ, ਫਿਨਿਸ਼ ਕਾਰਨ ਜਾਂ ਅਣਪਛਾਤਾ ਫ੍ਰੇਮ
-  ਇਸਨੂੰ ਕਮਿਟ ਕਰਦਾ ਹੈ ਅਤੇ ਰੋਕੇ ਗਏ ਹਰ ਬਾਈਟ ਨੂੰ ਕਲਾਇੰਟ ਤੱਕ ਇੱਕ ਵਾਰ, ਕ੍ਰਮ ਵਿੱਚ ਪਹੁੰਚਾਇਆ
-  ਜਾਂਦਾ ਹੈ। ਵੱਧ ਤੋਂ ਵੱਧ **64 KiB** ਰੋਕਿਆ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਟਾਰਗੇਟ ਦਾ ਬਾਕੀ ਪਹਿਲਾ-ਆਉਟਪੁੱਟ
-  ਬਜਟ ਲਾਗੂ ਰਹਿੰਦਾ ਹੈ।
-- ਜੇ ਟਾਰਗੇਟ ਰੀਜ਼ਨਿੰਗ ਦੌਰਾਨ ਕੱਟਿਆ ਜਾਂਦਾ ਹੈ, ਟਾਈਮਆਉਟ ਹੁੰਦਾ ਹੈ ਜਾਂ ਸੀਮਾ ਪਾਰ ਕਰਦਾ ਹੈ,
-  ਤਾਂ ਕੰਬੋ ਅਗਲੇ ਟਾਰਗੇਟ ਵੱਲ ਜਾਂਦਾ ਹੈ। ਸਿਰਫ਼ ਕੱਟ ਜਾਂ ਟਾਈਮਆਉਟ ਡਰਾਫਟ ਛੱਡਦੇ ਹਨ;
-  ਓਵਰਫ਼ਲੋ ਕਦੇ ਵੀ ਡਰਾਫਟ ਅੱਗੇ ਨਹੀਂ ਭੇਜਦਾ। ਡਰਾਫਟ ਸਿਰਫ਼ ਉਸ ਟਾਰਗੇਟ ਨੂੰ ਅੱਗੇ ਭੇਜਿਆ
-  ਜਾਂਦਾ ਹੈ ਜਿਸਦਾ ਪ੍ਰੋਵਾਈਡਰ ਕੰਬੋ ਦੀ `reasoningCheckpointProviders` ਸੂਚੀ ਵਿੱਚ ਹੋਵੇ,
-  ਅਤੇ ਇਸਨੂੰ ਅਗਵਾਈ ਵਾਲੇ ਸਿਸਟਮ ਸੁਨੇਹੇ ਵਿੱਚ ਅਣਵਿਸ਼ਵਾਸਯੋਗ JSON ਡੇਟਾ ਵਜੋਂ, ਕ੍ਰੈਡੈਂਸ਼ਲ
-  ਵਰਗੀਆਂ ਸਟ੍ਰਿੰਗਾਂ ਨੂੰ ਲੁਕਾ ਕੇ, ਸ਼ਾਮਲ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। ਜੋ ਟਾਰਗੇਟ ਸੂਚੀਬੱਧ ਨਹੀਂ ਹੈ,
-  ਜਾਂ ਜੋ ਬੇਨਤੀ ਟੂਲ ਕਾਲ ਕਰ ਸਕਦੀ ਹੈ, ਉਸਨੂੰ ਮੂਲ ਬਾਡੀ ਮਿਲਦੀ ਹੈ। ਸਾਈਨ ਕੀਤੀ,
-  ਇਨਕ੍ਰਿਪਟ ਕੀਤੀ ਜਾਂ ਲੁਕਵੀਂ ਰੀਜ਼ਨਿੰਗ ਕਦੇ ਵੀ ਡਰਾਫਟ ਦਾ ਹਿੱਸਾ ਨਹੀਂ ਹੁੰਦੀ।
-- ਡਰਾਫਟ ਸਿਰਫ਼ ਬੇਨਤੀ ਦੀ ਮਿਆਦ ਲਈ ਮੈਮੋਰੀ ਵਿੱਚ ਰਹਿੰਦਾ ਹੈ। ਇਸਨੂੰ ਕਦੇ ਲੌਗ ਨਹੀਂ ਕੀਤਾ
-  ਜਾਂਦਾ, ਅਤੇ ਇਸਨੂੰ ਅੱਗੇ ਭੇਜਣ ਵਾਲਾ ਡਿਸਪੈਚ no-log ਬੇਨਤੀ ਵਾਂਗ ਸੰਭਾਲਿਆ ਜਾਂਦਾ ਹੈ: ਕੋਈ
-  ਕਾਲ ਲੌਗ, ਪਾਈਪਲਾਈਨ ਕੈਪਚਰ ਜਾਂ ਸੰਭਾਲਿਆ ਬੇਨਤੀ ਪੇਲੋਡ ਉਹ ਬਾਡੀ ਨਹੀਂ ਰੱਖਦਾ ਜੋ ਇਸਨੂੰ
-  ਲੈ ਕੇ ਜਾਂਦੀ ਹੈ (ਵਰਤੋਂ ਕਾਊਂਟਰ ਅਤੇ ਨਤੀਜੇ ਫਿਰ ਵੀ ਦਰਜ ਕੀਤੇ ਜਾਂਦੇ ਹਨ)।
+- ਇਸ ਨੂੰ ਵਿਸ਼ੇਸ਼ਤਾ ਫਲੈਗ `COMBO_REASONING_HOLDBACK_ENABLED` (ਡਿਫੌਲਟ** ਬੰਦ** ) ਅਤੇ ਕੰਬੋਜ਼ ਵਿੱਚ `retainReasoningBeforeAnswer: true`** ਆਪਣੇ** ਸੰਰਚਨਾ. ਸੈਟਿੰਗਜ਼ → ਕੰਬੋ ਡਿਫੌਲਟ ਇਸ ਨੂੰ ਕਦੇ ਵੀ ਮਨਜ਼ੂਰੀ ਨਹੀਂ ਦਿੰਦੇ ਹਨ।
+- ਸਕੋਪ: ਇੱਕ ਸਟ੍ਰੀਮਿੰਗ, ਇੱਕ ਪਲੇਨ-ਟੈਕਸਟ ਇਤਿਹਾਸ (ਕੋਈ ਟੂਲ, ਟੂਲ ਨਤੀਜੇ ਜਾਂ ਮੀਡੀਆ ਨਹੀਂ), ਕੋਈ ਬਾਊਂਡ ਸੈਸ਼ਨ ਜਾਂ ਪਿੰਨ ਕੀਤਾ ਮਾਡਲ, ਅਤੇ ਕ੍ਰਮਵਾਰ ਡਿਸਪੈਚ (ਕੋਈ ਹੈਜਿੰਗ ਨਹੀਂ, ਕੋਈ ਸੁਰੱਖਿਅਤ ਤਰਜੀਹੀ ਟੀਚਾ ਨਹੀਂ) ਦੇ ਨਾਲ ਸਿੰਗਲ-ਚੋਣ ਚੈਟ ਸੰਪੂਰਨਤਾ ਬੇਨਤੀ। ਹੋਰ ਕੁਝ ਵੀ ਅੱਜ ਦੇ ਵਿਹਾਰ ਨੂੰ ਰੱਖਦਾ ਹੈ. ਇਹ ਪ੍ਰਤੀ-ਨਿਸ਼ਾਨਾ ਪਹਿਲੇ-ਆਉਟਪੁੱਟ ਗੇਟ ਦੇ ਅੰਦਰ ਚੱਲਦਾ ਹੈ, ਇਸਲਈ ਇਸ ਨੂੰ `0` ਤੋਂ ਉੱਪਰ ਪ੍ਰਤੀ-ਨਿਸ਼ਾਨਾ ਸਮਾਂ ਸਮਾਪਤੀ ਦੀ ਵੀ ਲੋੜ ਹੁੰਦੀ ਹੈ: ਸਮਾਂ ਸਮਾਪਤੀ ਨੂੰ ਅਸਮਰੱਥ ਹੋਣ ਦੇ ਨਾਲ ਹੋਲਡਬੈਕ ਲਾਗੂ ਨਹੀਂ ਹੁੰਦਾ (ਆਮ ਤੌਰ 'ਤੇ ਤਰਕ ਸਟ੍ਰੀਮਜ਼) ਅਤੇ ਦੌੜਾਕ ਇੱਕ ਚੇਤਾਵਨੀ ਲੌਗ ਕਰਦਾ ਹੈ ਜੋ ਟੀਚੇ ਦਾ ਨਾਮ ਦਿੰਦਾ ਹੈ।
+- ਜਦੋਂ ਕਿ ਟੀਚਾ ਸਿਰਫ ਤਰਕ, ਭੂਮਿਕਾ ਦੀਆਂ ਘਟਨਾਵਾਂ ਜਾਂ ਟਿੱਪਣੀਆਂ ਭੇਜਦਾ ਹੈ, ਸਟ੍ਰੀਮ ਰੱਖੀ ਜਾਂਦੀ ਹੈ। ਪਹਿਲਾ ਜਵਾਬ ਟੋਕਨ, ਟੂਲ ਕਾਲ, ਇਨਕਾਰ, ਫਿਨਿਸ਼ ਕਾਰਨ ਜਾਂ ਅਣ-ਪਛਾਣਿਆ ਫਰੇਮ ਇਸ ਨੂੰ ਕਮਿਟ ਕਰਦਾ ਹੈ ਅਤੇ ਹਰ ਹੋਲਡ ਬਾਈਟ ਕ੍ਰਮ ਵਿੱਚ ਇੱਕ ਵਾਰ ਕਲਾਇੰਟ ਤੱਕ ਪਹੁੰਚਦਾ ਹੈ। ਵੱਧ ਤੋਂ ਵੱਧ** 64 KiB** ਰੱਖੀ ਜਾਂਦੀ ਹੈ, ਅਤੇ ਟੀਚੇ ਦਾ ਬਾਕੀ ਬਚਿਆ ਪਹਿਲਾ-ਆਉਟਪੁੱਟ ਬਜਟ ਅਜੇ ਵੀ ਲਾਗੂ ਹੁੰਦਾ ਹੈ।
+- ਜੇਕਰ ਟਾਰਗੇਟ ਕੱਟਿਆ ਜਾਂਦਾ ਹੈ, ਤਰਕ ਕਰਦੇ ਹੋਏ ਸਮਾਂ ਖਤਮ ਹੋ ਜਾਂਦਾ ਹੈ ਜਾਂ ਕੈਪ ਤੋਂ ਵੱਧ ਜਾਂਦਾ ਹੈ, ਤਾਂ ਕੰਬੋ ਅਗਲੇ ਟੀਚੇ 'ਤੇ ਜਾਂਦਾ ਹੈ। ਸਿਰਫ ਇੱਕ ਕੱਟ ਜਾਂ ਸਮਾਂ ਸਮਾਪਤ ਇੱਕ ਡਰਾਫਟ ਛੱਡਦਾ ਹੈ; ਓਵਰਫਲੋ ਕਦੇ ਵੀ ਅੱਗੇ ਨਹੀਂ ਵਧਦਾ। ਡਰਾਫਟ ਸਿਰਫ਼ ਉਸ ਟੀਚੇ ਨੂੰ ਅੱਗੇ ਭੇਜਿਆ ਜਾਂਦਾ ਹੈ ਜਿਸਦਾ ਪ੍ਰਦਾਤਾ ਕੰਬੋ ਦੇ `reasoningCheckpointProviders` ਵਿੱਚ ਸੂਚੀਬੱਧ ਹੁੰਦਾ ਹੈ, ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ-ਆਕਾਰ ਦੀਆਂ ਸਟ੍ਰਿੰਗਾਂ ਨੂੰ ਰੀਡੈਕਟ ਕੀਤੇ ਜਾਣ ਵਾਲੇ ਇੱਕ ਪ੍ਰਮੁੱਖ ਸਿਸਟਮ ਸੁਨੇਹੇ ਵਿੱਚ ਅਵਿਸ਼ਵਾਸੀ JSON ਡੇਟਾ ਵਜੋਂ ਹਵਾਲਾ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ। ਇੱਕ ਟੀਚਾ ਜੋ ਸੂਚੀਬੱਧ ਨਹੀਂ ਹੈ, ਜਾਂ ਇੱਕ ਬੇਨਤੀ ਜੋ ਟੂਲਸ ਨੂੰ ਕਾਲ ਕਰ ਸਕਦੀ ਹੈ, ਨੂੰ ਅਸਲ ਸਰੀਰ ਮਿਲਦਾ ਹੈ। ਦਸਤਖਤ ਕੀਤੇ, ਐਨਕ੍ਰਿਪਟਡ ਜਾਂ ਲੁਕਵੇਂ ਤਰਕ ਕਦੇ ਵੀ ਡਰਾਫਟ ਦਾ ਹਿੱਸਾ ਨਹੀਂ ਹੁੰਦੇ ਹਨ।
+- ਡਰਾਫਟ ਸਿਰਫ ਬੇਨਤੀ ਲਈ ਮੈਮੋਰੀ ਵਿੱਚ ਰਹਿੰਦਾ ਹੈ। ਇਹ ਕਦੇ ਵੀ ਲੌਗ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਡਿਸਪੈਚ ਜੋ ਇਸਨੂੰ ਅੱਗੇ ਭੇਜਦਾ ਹੈ ਇੱਕ ਨੋ-ਲੌਗ ਬੇਨਤੀ ਵਾਂਗ ਹੈਂਡਲ ਕੀਤਾ ਜਾਂਦਾ ਹੈ: ਕੋਈ ਕਾਲ ਲੌਗ, ਪਾਈਪਲਾਈਨ ਕੈਪਚਰ ਜਾਂ ਬਰਕਰਾਰ ਬੇਨਤੀ ਪੇਲੋਡ ਸਰੀਰ ਨੂੰ ਰੱਖਦਾ ਹੈ ਜੋ ਇਸਨੂੰ ਲੈ ਕੇ ਜਾਂਦਾ ਹੈ (ਵਰਤੋਂ ਕਾਊਂਟਰ ਅਤੇ ਨਤੀਜੇ ਅਜੇ ਵੀ ਰਿਕਾਰਡ ਕੀਤੇ ਜਾਂਦੇ ਹਨ)।
 
 ```json
 {
@@ -502,22 +429,15 @@ Round-robin ਬੈਚਾਂ ਵਿੱਚ ਚੱਲਦਾ ਹੈ, ਹਰ ਸਟ�
 }
 ```
 
-### ਕੱਟੀ ਹੋਈ ਸਟ੍ਰੀਮ ਮੁੜ ਸ਼ੁਰੂ ਕਰਨਾ (ਵਿਕਲਪਿਕ)
+### ਕੱਟ ਸਟ੍ਰੀਮ ਨੂੰ ਮੁੜ ਸ਼ੁਰੂ ਕਰਨਾ (ਔਪਟ-ਇਨ)
 
-ਉੱਪਰ ਦਿੱਤਾ ਹੋਲਡਬੈਕ ਰੀਜ਼ਨਿੰਗ ਦੌਰਾਨ ਹੋਈ ਕਟੌਤੀ ਨੂੰ ਸੰਭਾਲਦਾ ਹੈ। ਕਲਾਇੰਟ ਤੱਕ ਜਵਾਬ ਦਾ
-ਕੁਝ ਹਿੱਸਾ ਪਹੁੰਚਣ ਤੋਂ ਬਾਅਦ ਹੋਈ ਕਟੌਤੀ ਵੱਖਰਾ ਮਾਮਲਾ ਹੈ: ਕੰਬੋ ਇਸਨੂੰ ਅਗਲੇ ਟਾਰਗੇਟ 'ਤੇ
-ਮੁੜ ਸ਼ੁਰੂ ਕਰ ਸਕਦਾ ਹੈ।
+ਉਪਰੋਕਤ ਹੋਲਡਬੈਕ ਤਰਕ ਦੇ ਦੌਰਾਨ ਇੱਕ ਕੱਟ ਨੂੰ ਸੰਭਾਲਦਾ ਹੈ। ਕਲਾਇੰਟ ਤੱਕ ਪਹੁੰਚਣ ਵਾਲੇ ਜਵਾਬ ਦੇ ਕੁਝ ਹਿੱਸੇ ਤੋਂ ਬਾਅਦ ਇੱਕ ਕਟੌਤੀ ਇੱਕ ਵੱਖਰਾ ਕੇਸ ਹੈ: ਕੰਬੋ ਇਸਨੂੰ ਅਗਲੇ ਨਿਸ਼ਾਨੇ 'ਤੇ ਦੁਬਾਰਾ ਸ਼ੁਰੂ ਕਰ ਸਕਦਾ ਹੈ।
 
-- ਇਸ ਲਈ ਫੀਚਰ ਫਲੈਗ `COMBO_STREAM_CHECKPOINT_ENABLED` (ਡਿਫ਼ਾਲਟ **ਬੰਦ**),
-  ਕੰਬੋ ਦੀ **ਆਪਣੀ** ਕੌਂਫਿਗ ਵਿੱਚ `resumeStreamFromCheckpoint: true` ਅਤੇ ਇੱਕ ਗੈਰ-ਖਾਲੀ
-  `reasoningCheckpointProviders` ਲੋੜੀਂਦੇ ਹਨ; ਸੂਚੀਬੱਧ ਪ੍ਰੋਵਾਈਡਰ ਦਾ ਸਿਰਫ਼ ਬਾਅਦ ਵਾਲਾ ਟਾਰਗੇਟ ਹੀ ਕੰਟਰੋਲ ਸੰਭਾਲ ਸਕਦਾ ਹੈ।
-  ਇਸ ਲਈ `retainReasoningBeforeAnswer` ਦੀ ਲੋੜ ਨਹੀਂ ਹੈ।
-- ਸਕੋਪ ਹੋਲਡਬੈਕ ਦੇ ਸਮਾਨ ਹੈ (ਸਟ੍ਰੀਮਿੰਗ, single-choice Chat Completions, ਸਿਰਫ਼ ਸਧਾਰਨ-ਟੈਕਸਟ ਹਿਸਟਰੀ,
-  ਕੋਈ ਬਾਊਂਡ ਸੈਸ਼ਨ ਜਾਂ ਪਿੰਨ ਕੀਤਾ ਮਾਡਲ ਨਹੀਂ, ਕ੍ਰਮਵਾਰ ਡਿਸਪੈਚ)।
-- ਹਰ ਕੱਟ ਲਈ ਇੱਕ ਰਿਪਲੇਸਮੈਂਟ, ਜੋ ਆਮ ਗੇਟਾਂ ਰਾਹੀਂ ਮਨਜ਼ੂਰ ਹੋਵੇ, `maxGlobalAttempts` ਦਾ ਇੱਕ ਸਲਾਟ ਵਰਤਦਾ ਹੈ। ਇਸਨੂੰ ਡਿਲੀਵਰ ਕੀਤੇ ਟੈਕਸਟ ਵਿੱਚੋਂ ਇੱਕ ਬਿਲਕੁਲ ਸਹੀ ਐਂਕਰ ਦੁਹਰਾਉਣਾ ਲਾਜ਼ਮੀ ਹੈ; ਇਸ ਤੋਂ ਬਾਅਦ ਕਲਾਇੰਟ ਨੂੰ ਸਿਰਫ਼ ਉਸ ਤੋਂ ਅੱਗੇ ਵਾਲਾ ਹਿੱਸਾ ਮਿਲਦਾ ਹੈ। ਮਿਲਦੇ ਐਂਕਰ ਤੋਂ ਬਿਨਾਂ, ਜਾਂ ਕਿਸੇ ਵੀ ਅਸਫਲਤਾ ਦੀ ਸਥਿਤੀ ਵਿੱਚ, ਕਲਾਇੰਟ ਆਪਣਾ ਪ੍ਰੀਫਿਕਸ ਰੱਖਦਾ ਹੈ ਅਤੇ ਅਸਲ ਅਸਫਲਤਾ ਪ੍ਰਾਪਤ ਕਰਦਾ ਹੈ।
+- ਇਸ ਨੂੰ ਵਿਸ਼ੇਸ਼ਤਾ ਫਲੈਗ `COMBO_STREAM_CHECKPOINT_ENABLED` (ਡਿਫੌਲਟ** ਬੰਦ** ), ਕੰਬੋਜ਼ ਵਿੱਚ `resumeStreamFromCheckpoint: true`** ਆਪਣੇ** config ਅਤੇ ਇੱਕ ਗੈਰ-ਖਾਲੀ `reasoningCheckpointProviders`; ਸੂਚੀਬੱਧ ਪ੍ਰਦਾਤਾ ਦਾ ਸਿਰਫ਼ ਬਾਅਦ ਦਾ ਟੀਚਾ ਹਾਸਿਲ ਕਰ ਸਕਦਾ ਹੈ। ਇਸ ਨੂੰ `retainReasoningBeforeAnswer` ਲੋੜ ਨਹੀਂ ਹੈ।
+- ਸਕੋਪ ਹੋਲਡਬੈਕ (ਸਟ੍ਰੀਮਿੰਗ, ਸਿੰਗਲ-ਚੋਇਸ ਚੈਟ ਸੰਪੂਰਨਤਾ, ਪਲੇਨ-ਟੈਕਸਟ ਇਤਿਹਾਸ, ਕੋਈ ਬਾਊਂਡ ਸੈਸ਼ਨ ਜਾਂ ਪਿੰਨ ਕੀਤਾ ਮਾਡਲ, ਕ੍ਰਮਵਾਰ ਡਿਸਪੈਚ) ਦੇ ਸਮਾਨ ਹੈ।
+- `maxGlobalAttempts` ਦੇ ਇੱਕ ਸਲਾਟ ਦੀ ਵਰਤੋਂ ਕਰਦੇ ਹੋਏ, ਆਮ ਗੇਟਾਂ ਦੁਆਰਾ ਦਾਖਲ ਕੀਤੇ ਗਏ, ਪ੍ਰਤੀ ਕੱਟ ਇੱਕ ਬਦਲੀ। ਇਹ ਡਿਲੀਵਰ ਕੀਤੇ ਟੈਕਸਟ ਤੋਂ ਇੱਕ ਸਹੀ ਐਂਕਰ ਨੂੰ ਗੂੰਜਣਾ ਚਾਹੀਦਾ ਹੈ; ਗਾਹਕ ਤਦ ਹੀ ਪ੍ਰਾਪਤ ਕਰਦਾ ਹੈ ਜੋ ਹੇਠਾਂ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ। ਮੇਲ ਖਾਂਦੇ ਐਂਕਰ ਦੇ ਬਿਨਾਂ, ਜਾਂ ਕਿਸੇ ਅਸਫਲਤਾ 'ਤੇ, ਕਲਾਇੰਟ ਆਪਣਾ ਅਗੇਤਰ ਰੱਖਦਾ ਹੈ ਅਤੇ ਅਸਲ ਅਸਫਲਤਾ ਪ੍ਰਾਪਤ ਕਰਦਾ ਹੈ।
 
-ਵੇਰਵੇ, ਸੀਮਾਵਾਂ ਅਤੇ ਉਸੇ-ਟਾਰਗੇਟ ਦੀ ਜਾਰੀ ਰੱਖਣ ਵਾਲੀ ਕਾਰਵਾਈ ਉੱਤੇ ਤਰਜੀਹ:
-[`REASONING_REPLAY.md`](REASONING_REPLAY.md#resuming-a-cut-stream-at-the-next-target-opt-in).
+ਵੇਰਵੇ, ਸੀਮਾਵਾਂ ਅਤੇ ਸਮਾਨ-ਨਿਸ਼ਾਨਾ ਨਿਰੰਤਰਤਾ ਉੱਤੇ ਤਰਜੀਹ: [`REASONING_REPLAY.md`](REASONING_REPLAY.md#resuming-a-cut-stream-at-the-next-target-opt-in).
 
 ```json
 {
@@ -571,12 +491,12 @@ Round-robin ਬੈਚਾਂ ਵਿੱਚ ਚੱਲਦਾ ਹੈ, ਹਰ ਸਟ�
 ਕੌਂਬੋ ਦੇ `config` ਬਲੌਬ ਉੱਤੇ ਸੰਰਚਿਤ ਕੀਤਾ ਜਾਂਦਾ ਹੈ (ਕਿਸੇ ਸਕੀਮਾ ਮਾਈਗ੍ਰੇਸ਼ਨ ਦੀ ਲੋੜ ਨਹੀਂ — ਇਹ ਮੌਜੂਦਾ
 `combos` ਟੇਬਲ ਨੂੰ ਮੁੜ ਵਰਤਦਾ ਹੈ):
 
-| ਫ਼ੀਲਡ                                    | ਕਿਸਮ     | ਡਿਫੌਲਟ          | ਉਦੇਸ਼                                                                          |
-| :--------------------------------------- | :------- | :-------------- | :----------------------------------------------------------------------------- |
-| `config.judgeModel`                      | `string` | ਪਹਿਲਾ ਪੈਨਲ ਮਾਡਲ | ਅੰਤਿਮ ਜਵਾਬ ਦਾ ਸੰਸਲੇਸ਼ਣ ਕਰਨ ਵਾਲਾ ਮਾਡਲ                                           |
-| `config.fusionTuning.minPanel`           | `number` | `2`             | ਗ੍ਰੇਸ ਟਾਈਮਰ ਸ਼ੁਰੂ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਲੋੜੀਂਦੇ ਸਫਲ ਜਵਾਬ (`[2, panelSize]` ਤੱਕ ਸੀਮਿਤ) |
-| `config.fusionTuning.stragglerGraceMs`   | `number` | `8000`          | ਕੋਰਮ ਪੂਰਾ ਹੋਣ ਤੋਂ ਬਾਅਦ ਪਿੱਛੇ ਰਹਿ ਗਏ ਮਾਡਲਾਂ ਲਈ ਕਿੰਨਾ ਸਮਾਂ ਉਡੀਕ ਕਰਨੀ ਹੈ          |
-| `config.fusionTuning.panelHardTimeoutMs` | `number` | `90000`         | ਪੂਰਨ ਸੀਮਾ ਤਾਂ ਜੋ ਇੱਕ ਅਟਕਿਆ ਹੋਇਆ ਮਾਡਲ ਬੇਨਤੀ ਨੂੰ ਰੋਕ ਨਾ ਸਕੇ                      |
+| ਫ਼ੀਲਡ                                     | ਕਿਸਮ     | ਡਿਫੌਲਟ          | ਉਦੇਸ਼                                                               |
+| :--------------------------------------- | :------- | :------------- | :---------------------------------------------------------------- |
+| `config.judgeModel`                      | `string` | ਪਹਿਲਾ ਪੈਨਲ ਮਾਡਲ | ਅੰਤਿਮ ਜਵਾਬ ਦਾ ਸੰਸਲੇਸ਼ਣ ਕਰਨ ਵਾਲਾ ਮਾਡਲ                                  |
+| `config.fusionTuning.minPanel`           | `number` | `2`            | ਗ੍ਰੇਸ ਟਾਈਮਰ ਸ਼ੁਰੂ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਲੋੜੀਂਦੇ ਸਫਲ ਜਵਾਬ (`[2, panelSize]` ਤੱਕ ਸੀਮਿਤ) |
+| `config.fusionTuning.stragglerGraceMs`   | `number` | `8000`         | ਕੋਰਮ ਪੂਰਾ ਹੋਣ ਤੋਂ ਬਾਅਦ ਪਿੱਛੇ ਰਹਿ ਗਏ ਮਾਡਲਾਂ ਲਈ ਕਿੰਨਾ ਸਮਾਂ ਉਡੀਕ ਕਰਨੀ ਹੈ        |
+| `config.fusionTuning.panelHardTimeoutMs` | `number` | `90000`        | ਪੂਰਨ ਸੀਮਾ ਤਾਂ ਜੋ ਇੱਕ ਅਟਕਿਆ ਹੋਇਆ ਮਾਡਲ ਬੇਨਤੀ ਨੂੰ ਰੋਕ ਨਾ ਸਕੇ                   |
 
 ਡਿਫੌਲਟ `FUSION_DEFAULTS` (`open-sse/services/fusion.ts`) ਵਿੱਚ ਮੌਜੂਦ ਹਨ।
 
@@ -603,19 +523,21 @@ curl -X POST http://localhost:20128/api/combos \
 
 ਫਿਰ ਇਸਨੂੰ ਕਿਸੇ ਵੀ ਕੌਂਬੋ ਵਾਂਗ ਕਾਲ ਕਰੋ: `{"model":"fusion-panel","messages":[...]}`।
 
-## ਵਰਚੁਅਲ ਆਟੋ-ਕੌਂਬੋ ਫੈਕਟਰੀ
+## ਵਰਚੁਅਲ ਆਟੋ-ਕੰਬੋ ਫੈਕਟਰੀ
 
-ਆਟੋ ਕੌਂਬੋ ਇੰਜਣ ਨੂੰ ਪਹਿਲਾਂ ਤੋਂ ਪਰਿਭਾਸ਼ਿਤ ਕੌਂਬੋਆਂ ਦੀ ਲੋੜ ਨਹੀਂ ਹੁੰਦੀ। ਇਸ ਦੀ ਬਜਾਏ, `open-sse/services/autoCombo/virtualFactory.ts` ਤੁਰੰਤ ਉਮੀਦਵਾਰ ਬਣਾਉਂਦੀ ਹੈ:
+ਆਟੋ ਕੰਬੋ ਇੰਜਣ ਨੂੰ ਪਹਿਲਾਂ ਤੋਂ ਪਰਿਭਾਸ਼ਿਤ ਕੰਬੋਜ਼ ਦੀ ਲੋੜ ਨਹੀਂ ਹੁੰਦੀ ਹੈ। ਇਸ ਦੀ ਬਜਾਏ, `open-sse/services/autoCombo/virtualFactory.ts` ਆਨ-ਦ-ਫਲਾਈ ਉਮੀਦਵਾਰ ਬਣਾਉਂਦਾ ਹੈ:
 
-1. `getProviderConnections({ isActive: true })` ਪ੍ਰਾਪਤ ਕਰਦੀ ਹੈ (ਸਾਰੇ ਸਮਰੱਥ ਕੀਤੇ ਕਨੈਕਸ਼ਨ)
-2. ਵੈਧ ਕ੍ਰੈਡੈਂਸ਼ਲਾਂ ਵਾਲਿਆਂ ਤੱਕ ਫਿਲਟਰ ਕਰਦੀ ਹੈ (API ਕੁੰਜੀ ਜਾਂ `hasUsableOAuthToken()` ਰਾਹੀਂ ਮਿਆਦ ਨਾ ਪੁੱਗਿਆ OAuth ਟੋਕਨ)
-3. ਮਾਡਲ ਉਪਲਬਧਤਾ + ਕੀਮਤ ਲਈ `getProviderRegistry()` ਨਾਲ ਕਰਾਸ-ਰੈਫਰੈਂਸ ਕਰਦੀ ਹੈ
-4. ਹਰੇਕ ਟਿਊਪਲ `(provider, model, connection)` ਲਈ, ਇੱਕ `VirtualAutoComboCandidate` ਬਣਾਉਂਦੀ ਹੈ
-5. ਡਿਸਪੈਚ ਟਾਰਗੇਟ ਵਜੋਂ `connection.defaultModel` (ਜਾਂ ਰਜਿਸਟਰੀ ਦਾ ਪਹਿਲਾ ਮਾਡਲ) ਚੁਣਦੀ ਹੈ
-6. 16-ਫੈਕਟਰ `scorePool()` ਅਤੇ ਵੇਰੀਐਂਟ ਦੇ ਵੇਟ ਪੈਕ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਹਰੇਕ ਉਮੀਦਵਾਰ ਨੂੰ ਸਕੋਰ ਦਿੰਦੀ ਹੈ
-7. `handleComboChat()` ਲਈ ਨਤੀਜੇ ਵਜੋਂ ਬਣਿਆ ਇਨ-ਮੈਮਰੀ `AutoComboConfig` ਵਾਪਸ ਕਰਦੀ ਹੈ — ਇਸਨੂੰ ਕਦੇ ਵੀ DB ਵਿੱਚ ਸਥਾਈ ਤੌਰ 'ਤੇ ਸੁਰੱਖਿਅਤ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ
+1. `getProviderConnections({ isActive: true })` ਖਿੱਚਦਾ ਹੈ (ਸਾਰੇ ਸਮਰਥਿਤ ਕਨੈਕਸ਼ਨ)
+2. ਵੈਧ ਪ੍ਰਮਾਣ ਪੱਤਰਾਂ ਵਾਲੇ ਲੋਕਾਂ ਲਈ ਫਿਲਟਰ (API ਕੁੰਜੀ ਜਾਂ `hasUsableOAuthToken()` ਰਾਹੀਂ ਗੈਰ-ਮਿਆਦ ਸਮਾਪਤ OAuth ਟੋਕਨ)
+3. ਮਾਡਲ ਦੀ ਉਪਲਬਧਤਾ + ਕੀਮਤ ਲਈ `getProviderRegistry()` ਨਾਲ ਅੰਤਰ-ਸੰਦਰਭ
+4. ਹਰੇਕ tuple `(provider, model, connection)` ਲਈ, ਇੱਕ `VirtualAutoComboCandidate` ਬਣਾਉਂਦਾ ਹੈ
+5. ਡਿਸਪੈਚ ਟੀਚੇ ਵਜੋਂ `connection.defaultModel` (ਜਾਂ ਰਜਿਸਟਰੀ ਦਾ ਪਹਿਲਾ ਮਾਡਲ) ਚੁਣਦਾ ਹੈ
+6. 16-ਫੈਕਟਰ `scorePool()` ਅਤੇ ਵੇਰੀਐਂਟ ਦੇ ਵੇਟ ਪੈਕ ਦੀ ਵਰਤੋਂ ਕਰਦੇ ਹੋਏ ਹਰੇਕ ਉਮੀਦਵਾਰ ਨੂੰ ਸਕੋਰ ਕਰਦਾ ਹੈ
+7. `handleComboChat()` — ਕਦੇ ਵੀ DB'ਤੇ ਕਾਇਮ ਨਹੀਂ ਰਹੇ ਲਈ ਨਤੀਜੇ ਵਜੋਂ ਇਨ-ਮੈਮੋਰੀ `AutoComboConfig` ਵਾਪਸ ਕਰਦਾ ਹੈ
 
-ਇਸਦਾ ਮਤਲਬ ਹੈ ਕਿ **`auto/*` ਸਮਰੱਥ ਕਿਸੇ ਨਵੇਂ ਪ੍ਰਦਾਤਾ ਨੂੰ ਜੋੜਨ ਨਾਲ ਉਮੀਦਵਾਰ ਪੂਲ ਆਪਣੇ ਆਪ ਵਿਸਤਾਰਿਤ ਹੋ ਜਾਂਦਾ ਹੈ** — ਕੌਂਬੋ ਨੂੰ ਹੱਥੀਂ ਸੰਪਾਦਿਤ ਕਰਨ ਦੀ ਲੋੜ ਨਹੀਂ। ਵਰਚੁਅਲ ਕੌਂਬੋ ਹਰ ਬੇਨਤੀ ਲਈ ਦੁਬਾਰਾ ਬਣਾਇਆ ਜਾਂਦਾ ਹੈ, ਇਸ ਲਈ ਨਵੇਂ ਜੋੜੇ ਗਏ ਜਾਂ ਹੁਣੇ-ਹੁਣੇ ਸਿਹਤਮੰਦ ਹੋਏ ਕਨੈਕਸ਼ਨ ਤੁਰੰਤ ਵਰਤ ਲਏ ਜਾਂਦੇ ਹਨ।
+ਇਸ ਦਾ ਮਤਲੱਬ** `auto/*` ਸਮਰਥਿਤ ਨਾਲ ਇੱਕ ਨਵਾਂ ਪ੍ਰਦਾਤਾ ਜੋੜਨਾ ਆਪਣੇ ਆਪ ਉਮੀਦਵਾਰ ਪੂਲ ਦਾ ਵਿਸਤਾਰ ਕਰਦਾ ਹੈ** — ਕੋਈ ਦਸਤੀ ਕੰਬੋ ਸੰਪਾਦਨ ਦੀ ਲੋੜ ਨਹੀਂ ਹੈ। ਵਰਚੁਅਲ ਕੰਬੋ ਪ੍ਰਤੀ ਬੇਨਤੀ ਨੂੰ ਦੁਬਾਰਾ ਬਣਾਇਆ ਜਾਂਦਾ ਹੈ, ਇਸਲਈ ਨਵੇਂ-ਜੋੜੇ ਗਏ ਜਾਂ ਨਵੇਂ-ਸਿਹਤਮੰਦ ਕਨੈਕਸ਼ਨ ਤੁਰੰਤ ਲਏ ਜਾਂਦੇ ਹਨ।
+
+ਉਮੀਦਵਾਰ ਬਿਲਡਰ ਡੀਕੋਡ ਕੀਤੀਆਂ ਸਿੰਕ ਕੀਤੀਆਂ ਅਤੇ ਕਸਟਮ ਕੈਟਾਲਾਗ ਕਤਾਰਾਂ ਨੂੰ ਸਿਰਫ਼ ਉਦੋਂ ਹੀ ਵਰਤਦਾ ਹੈ ਜਦੋਂ ਮੌਜੂਦਾ SQLite ਮੁੱਲ ਬਦਲਿਆ ਨਹੀਂ ਜਾਂਦਾ ਹੈ। ਇਹ ਉਮੀਦਵਾਰ ਪੂਲ ਨੂੰ ਕੈਸ਼ ਨਹੀਂ ਕਰਦਾ ਹੈ, ਇਸਲਈ ਕੈਟਾਲਾਗ ਸੰਪਾਦਨ ਅਤੇ ਹਟਾਉਣ ਅਗਲੇ ਬਿਲਡ 'ਤੇ ਪ੍ਰਤੀਬਿੰਬਿਤ ਹੁੰਦੇ ਹਨ।
 
 ## ਸਵੈ-ਮੁਰੰਮਤ
 
@@ -763,13 +685,13 @@ interactive coding assistants ਲਈ।
 
 ਹਰ candidate ਨੂੰ ਇਸ ਆਧਾਰ 'ਤੇ score ਕਰਦਾ ਹੈ ਕਿ ਉਹ configured SLO policy ਨੂੰ ਕਿੰਨੀ ਚੰਗੀ ਤਰ੍ਹਾਂ ਪੂਰਾ ਕਰਦਾ ਹੈ:
 
-| ਕਾਰਕ         | ਭਾਰ | ਫਾਰਮੂਲਾ                                           |
-| ------------ | --- | ------------------------------------------------- |
-| ਲੇਟੈਂਸੀ ਸਕੋਰ | 35% | `threshold / max(value, ε)`                       |
-| ਤਰੁੱਟੀ ਸਕੋਰ  | 35% | `threshold / max(value, ε)`                       |
+| ਕਾਰਕ       | ਭਾਰ | ਫਾਰਮੂਲਾ                                            |
+| ---------- | --- | ------------------------------------------------- |
+| ਲੇਟੈਂਸੀ ਸਕੋਰ   | 35% | `threshold / max(value, ε)`                       |
+| ਤਰੁੱਟੀ ਸਕੋਰ   | 35% | `threshold / max(value, ε)`                       |
 | ਹੈਲਥ ਸਕੋਰ    | 15% | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN) |
-| ਲਾਗਤ ਸਕੋਰ    | 10% | `threshold / max(value, ε)` ਜਾਂ ਉਲਟਾ ਨਾਰਮਲਾਈਜ਼ਡ   |
-| ਸਥਿਰਤਾ ਸਕੋਰ  | 5%  | ਉਲਟਾ ਨਾਰਮਲਾਈਜ਼ਡ ਲੇਟੈਂਸੀ stddev                    |
+| ਲਾਗਤ ਸਕੋਰ   | 10% | `threshold / max(value, ε)` ਜਾਂ ਉਲਟਾ ਨਾਰਮਲਾਈਜ਼ਡ     |
+| ਸਥਿਰਤਾ ਸਕੋਰ | 5%  | ਉਲਟਾ ਨਾਰਮਲਾਈਜ਼ਡ ਲੇਟੈਂਸੀ stddev                        |
 
 ਜਦੋਂ `hardConstraints: true` ਹੋਵੇ, candidates ਨੂੰ ਪਹਿਲਾਂ **ਉਲੰਘਣਾ ਸਕੋਰ**
 (ਉਹ ਕਿਸੇ ਵੀ SLO ਤੋਂ ਕਿੰਨਾ ਵੱਧ ਹਨ) ਦੇ ਆਧਾਰ 'ਤੇ, ਫਿਰ ਸੰਯੁਕਤ ਸਕੋਰ ਦੇ ਆਧਾਰ 'ਤੇ sort ਕੀਤਾ ਜਾਂਦਾ ਹੈ। ਨਹੀਂ ਤਾਂ ਇਹ ਸਿਰਫ਼
@@ -900,11 +822,11 @@ account ਚੁਣਦੇ ਹਨ)। Decider combo ਦੇ decision block ਵਿੱ
 ਜਦੋਂ router knobs `config` ਦੇ ਸਿਖਰ 'ਤੇ ਹੋਣ (ਜੋ dashboard ਲਿਖਦਾ ਹੈ), ਜਾਂ
 `config.auto.decision` ਵਿੱਚ, `config.auto.routerStrategy` ਦੇ ਨਾਲ:
 
-| `decider`     | ਕੌਣ ਜਵਾਬ ਦਿੰਦਾ ਹੈ                                                                                                         | ਲੋੜਾਂ                                              |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `systemone`   | TypeSafe System One (`POST https://api.typesafe.ai/v1/systemone`), ਡਿਫ਼ਾਲਟ ਮਾਡਲ `jev-latest`                              | ਇੱਕ `typesafe` ਕਨੈਕਸ਼ਨ ਜਾਂ env key                 |
-| `http`        | `baseUrl` ਉੱਤੇ ਤੁਹਾਡਾ ਆਪਣਾ decider: `wire: "systemone"` (`{baseUrl}/v1/systemone`) ਜਾਂ `"openai-chat"` (chat completions) | `baseUrl` + `model`; key ਵਿਕਲਪਿਕ                   |
-| `combo-model` | ਤੁਹਾਡੇ provider ਮਾਡਲਾਂ ਵਿੱਚੋਂ ਇੱਕ, fusion judge ਵਾਂਗ ਪ੍ਰਕਿਰਿਆ ਵਿੱਚ ਕਾਲ ਕੀਤਾ ਜਾਂਦਾ ਹੈ                                      | `model` ਨੂੰ `provider/model` ਵਜੋਂ (ਕੋਈ combo ਨਹੀਂ) |
+| `decider`     | ਕੌਣ ਜਵਾਬ ਦਿੰਦਾ ਹੈ                                                                                                        | ਲੋੜਾਂ                                          |
+| ------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `systemone`   | TypeSafe System One (`POST https://api.typesafe.ai/v1/systemone`), ਡਿਫ਼ਾਲਟ ਮਾਡਲ `jev-latest`                           | ਇੱਕ `typesafe` ਕਨੈਕਸ਼ਨ ਜਾਂ env key               |
+| `http`        | `baseUrl` ਉੱਤੇ ਤੁਹਾਡਾ ਆਪਣਾ decider: `wire: "systemone"` (`{baseUrl}/v1/systemone`) ਜਾਂ `"openai-chat"` (chat completions) | `baseUrl` + `model`; key ਵਿਕਲਪਿਕ             |
+| `combo-model` | ਤੁਹਾਡੇ provider ਮਾਡਲਾਂ ਵਿੱਚੋਂ ਇੱਕ, fusion judge ਵਾਂਗ ਪ੍ਰਕਿਰਿਆ ਵਿੱਚ ਕਾਲ ਕੀਤਾ ਜਾਂਦਾ ਹੈ                                              | `model` ਨੂੰ `provider/model` ਵਜੋਂ (ਕੋਈ combo ਨਹੀਂ) |
 
 ```json
 {
@@ -1019,15 +941,15 @@ registerStrategy("my-custom", new MyCustomStrategy());
 
 ### Router strategy ਚੋਣ ਗਾਈਡ
 
-| ਵਰਤੋਂ ਦਾ ਮਾਮਲਾ   | Strategy    | ਕਾਰਨ                                            |
-| ---------------- | ----------- | ----------------------------------------------- |
-| ਸੰਤੁਲਿਤ workload | `rules`     | ਡਿਫ਼ਾਲਟ — ਸਾਰੇ factors ਨੂੰ ਧਿਆਨ ਵਿੱਚ ਰੱਖਦਾ ਹੈ   |
-| ਲਾਗਤ ਘੱਟ ਕਰਨੀ    | `cost`      | ਹਮੇਸ਼ਾ ਸਭ ਤੋਂ ਸਸਤਾ ਚੁਣਦਾ ਹੈ                     |
-| latency ਘੱਟ ਕਰਨੀ | `latency`   | ਸਭ ਤੋਂ ਤੇਜ਼ ਭਰੋਸੇਯੋਗ provider ਚੁਣਦਾ ਹੈ          |
+| ਵਰਤੋਂ ਦਾ ਮਾਮਲਾ     | Strategy    | ਕਾਰਨ                                          |
+| ---------------- | ----------- | --------------------------------------------- |
+| ਸੰਤੁਲਿਤ workload   | `rules`     | ਡਿਫ਼ਾਲਟ — ਸਾਰੇ factors ਨੂੰ ਧਿਆਨ ਵਿੱਚ ਰੱਖਦਾ ਹੈ        |
+| ਲਾਗਤ ਘੱਟ ਕਰਨੀ     | `cost`      | ਹਮੇਸ਼ਾ ਸਭ ਤੋਂ ਸਸਤਾ ਚੁਣਦਾ ਹੈ                         |
+| latency ਘੱਟ ਕਰਨੀ  | `latency`   | ਸਭ ਤੋਂ ਤੇਜ਼ ਭਰੋਸੇਯੋਗ provider ਚੁਣਦਾ ਹੈ                 |
 | Strict SLOs      | `sla-aware` | p95/error/cost thresholds ਅਨੁਸਾਰ filter ਕਰਦਾ ਹੈ |
-| Multi-turn chat  | `lkgp`      | Session stickiness                              |
-| Mixed difficulty | `nadir`     | ਹਰ prompt ਅਨੁਸਾਰ model tier ਚੁਣਦਾ ਹੈ            |
-| ਆਪਣਾ classifier  | `decision`  | ਤੁਹਾਡਾ decider ਮਾਡਲ ਚੁਣਦਾ ਹੈ                    |
+| Multi-turn chat  | `lkgp`      | Session stickiness                            |
+| Mixed difficulty | `nadir`     | ਹਰ prompt ਅਨੁਸਾਰ model tier ਚੁਣਦਾ ਹੈ             |
+| ਆਪਣਾ classifier  | `decision`  | ਤੁਹਾਡਾ decider ਮਾਡਲ ਚੁਣਦਾ ਹੈ                     |
 
 SLA-aware fields:
 
@@ -1102,11 +1024,11 @@ offline-friendly) "ਹਰ ਪੈਕ ਲਈ ਵਜ਼ਨ ਪ੍ਰੋਫਾਈਲ
 
 ### ਨਿਯੰਤਰਿਤ live smoke (CI ਵਿੱਚ ਨਹੀਂ — ਅਸਲ providers)
 
-| Command                                | ਇਹ ਕੀ ਕਰਦਾ ਹੈ                                                                              |
-| :------------------------------------- | :----------------------------------------------------------------------------------------- |
+| Command                                | ਇਹ ਕੀ ਕਰਦਾ ਹੈ                                                                           |
+| :------------------------------------- | :------------------------------------------------------------------------------------- |
 | `npm run test:combo:live`              | `RUN_COMBO_LIVE=1` ਨਾਲ in-process real routing; ਇੱਕ live OmniRoute DB ਦਾ snapshot ਲੈਂਦਾ ਹੈ |
-| `npm run test:combo:live:vps`          | live OmniRoute server ਦੇ ਵਿਰੁੱਧ HTTP calls ਕਰਦਾ ਹੈ (`COMBO_LIVE_BASE_URL` ਸੈੱਟ ਕਰੋ)        |
-| `npm run test:combo:live:vps:failover` | ਉਹੀ, deliberate failover scenarios ਦੇ ਨਾਲ                                                  |
+| `npm run test:combo:live:vps`          | live OmniRoute server ਦੇ ਵਿਰੁੱਧ HTTP calls ਕਰਦਾ ਹੈ (`COMBO_LIVE_BASE_URL` ਸੈੱਟ ਕਰੋ)           |
+| `npm run test:combo:live:vps:failover` | ਉਹੀ, deliberate failover scenarios ਦੇ ਨਾਲ                                               |
 
 ਇਹ smoke tests ਅਸਲ wire path (combo → provider → completion) ਨੂੰ exercise ਕਰਦੇ ਹਨ। ਇਹਨਾਂ ਨੂੰ
 CI ਤੋਂ ਜਾਣ-ਬੁੱਝ ਕੇ ਬਾਹਰ ਰੱਖਿਆ ਗਿਆ ਹੈ ਕਿਉਂਕਿ ਇਨ੍ਹਾਂ ਲਈ live credentials ਅਤੇ VPS access ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ।
@@ -1115,15 +1037,15 @@ CI ਤੋਂ ਜਾਣ-ਬੁੱਝ ਕੇ ਬਾਹਰ ਰੱਖਿਆ ਗਿ�
 
 ## ਫਾਈਲਾਂ
 
-| ਫਾਈਲ                                                      | ਮਕਸਦ                                                                                                   |
-| :-------------------------------------------------------- | :----------------------------------------------------------------------------------------------------- |
-| `open-sse/services/autoCombo/scoring.ts`                  | 16-ਫੈਕਟਰ ਸਕੋਰਿੰਗ ਫੰਕਸ਼ਨ, `DEFAULT_WEIGHTS`, ਪੂਲ ਆਦਰਸ਼                                                  |
-| `open-sse/services/autoCombo/taskFitness.ts`              | ਮਾਡਲ × ਟਾਸਕ ਫਿਟਨੈਸ ਲੁੱਕਅੱਪ                                                                             |
-| `open-sse/services/autoCombo/engine.ts`                   | ਚੋਣ ਤਰਕ, ਡਾਕੂ, ਬਜਟ ਕੈਪ                                                                                 |
-| `open-sse/services/autoCombo/selfHealing.ts`              | ਬੇਦਖਲੀ, ਪੜਤਾਲਾਂ, ਘਟਨਾ ਮੋਡ                                                                              |
+| ਫਾਈਲ                                                      | ਮਕਸਦ                                                                                  |
+| :-------------------------------------------------------- | :------------------------------------------------------------------------------------ |
+| `open-sse/services/autoCombo/scoring.ts`                  | 16-ਫੈਕਟਰ ਸਕੋਰਿੰਗ ਫੰਕਸ਼ਨ, `DEFAULT_WEIGHTS`, ਪੂਲ ਆਦਰਸ਼                                        |
+| `open-sse/services/autoCombo/taskFitness.ts`              | ਮਾਡਲ × ਟਾਸਕ ਫਿਟਨੈਸ ਲੁੱਕਅੱਪ                                                                |
+| `open-sse/services/autoCombo/engine.ts`                   | ਚੋਣ ਤਰਕ, ਡਾਕੂ, ਬਜਟ ਕੈਪ                                                                   |
+| `open-sse/services/autoCombo/selfHealing.ts`              | ਬੇਦਖਲੀ, ਪੜਤਾਲਾਂ, ਘਟਨਾ ਮੋਡ                                                                |
 | `open-sse/services/autoCombo/modePacks.ts`                | 6 ਵਜ਼ਨ ਪ੍ਰੋਫਾਈਲ (ਜਹਾਜ਼-ਤੇਜ਼, ਲਾਗਤ-ਸੇਵਰ, ਗੁਣਵੱਤਾ-ਪਹਿਲਾਂ, ਔਫਲਾਈਨ-ਅਨੁਕੂਲ, ਭਰੋਸੇਯੋਗਤਾ-ਪਹਿਲਾਂ, ਅਰਾਜਕਤਾ-ਮੋਡ) |
-| `open-sse/services/autoCombo/autoPrefix.ts`               | `auto/` ਪ੍ਰੀਫਿਕਸ ਪਾਰਸਰ + 6 ਵੇਰੀਐਂਟ                                                                     |
-| `open-sse/services/autoCombo/virtualFactory.ts`           | ਲਾਈਵ ਕਨੈਕਸ਼ਨਾਂ ਤੋਂ ਇਨ-ਮੈਮੋਰੀ `AutoComboConfig` ਬਣਾਉਂਦਾ ਹੈ                                              |
-| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | ਮਖੌਲ ਕਰਨ ਵਾਲੇ ਪ੍ਰਦਾਤਾ ਰਜਿਸਟਰੀ ਲਈ ਟੈਸਟ ਹੁੱਕ                                                             |
-| `src/shared/constants/routingStrategies.ts`               | `ROUTING_STRATEGY_VALUES` (22 ਰਣਨੀਤੀਆਂ)                                                                |
-| `src/sse/handlers/chat.ts`                                | ਏਕੀਕਰਣ: ਆਟੋ-ਅਗੇਤਰ ਸ਼ਾਰਟ-ਸਰਕਟ                                                                           |
+| `open-sse/services/autoCombo/autoPrefix.ts`               | `auto/` ਪ੍ਰੀਫਿਕਸ ਪਾਰਸਰ + 6 ਵੇਰੀਐਂਟ                                                       |
+| `open-sse/services/autoCombo/virtualFactory.ts`           | ਲਾਈਵ ਕਨੈਕਸ਼ਨਾਂ ਤੋਂ ਇਨ-ਮੈਮੋਰੀ `AutoComboConfig` ਬਣਾਉਂਦਾ ਹੈ                                      |
+| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | ਮਖੌਲ ਕਰਨ ਵਾਲੇ ਪ੍ਰਦਾਤਾ ਰਜਿਸਟਰੀ ਲਈ ਟੈਸਟ ਹੁੱਕ                                                  |
+| `src/shared/constants/routingStrategies.ts`               | `ROUTING_STRATEGY_VALUES` (22 ਰਣਨੀਤੀਆਂ)                                                |
+| `src/sse/handlers/chat.ts`                                | ਏਕੀਕਰਣ: ਆਟੋ-ਅਗੇਤਰ ਸ਼ਾਰਟ-ਸਰਕਟ                                                             |

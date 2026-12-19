@@ -466,12 +466,12 @@ Unutar interaktivne sesije:
 
 Dvije OmniRoute zadane postavke mogu tiho sabotirati višesatne Codex CLI sesije. Ni Codex CLI postavka — nije aktivna na OmniRoute strani. Korisnici koji migriraju konfiguraciju s uzvodnih proxyja koji prikvačuju račune i onemogućuju isključenja u mirovanju često pogađaju oba i zaključuju OmniRoute "ne može održati dugu sesiju".
 
-| Simptom                                                                                 | Vjerojatni uzrok                                                   | gumb                     |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------ |
-| Sesija nastavlja mijenjati račune / kontinuitet brze predmemorije gubi se između redova | Afinitet sesije TTL je `0` (onemogućeno)                           | `sessionAffinityTtlMs`   |
-| Veza se prekida usred rasuđivanja bez upita upućenog klijentu                           | Stream idle watchdog aktiviran nakon 10 minuta bez uzvodnog dijela | `STREAM_IDLE_TIMEOUT_MS` |
+| Simptom                                                                                 | Vjerojatni uzrok                                                                  | gumb                     |
+| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------ |
+| Sesija nastavlja mijenjati račune / kontinuitet brze predmemorije gubi se između redova | Afinitet sesije TTL je `0` (onemogućeno)                                          | `sessionAffinityTtlMs`   |
+| Veza se prekida usred rasuđivanja bez upita klijenta                                    | Neaktivni nadzorni pas strujanja aktiviran je nakon 10 minuta bez uzvodnog dijela | `STREAM_IDLE_TIMEOUT_MS` |
 
-Povezane rasprave: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (dugi zadatak pada), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (zašto je afinitet zadano isključen). Praćenje: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
+Povezane rasprave: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (dugi zadatak pada), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (zašto je afinitet isključen). Praćenje: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
 
 ### 1. Afinitet sesije — prikvačite jedan razgovor na jedan račun
 
@@ -483,6 +483,8 @@ Povezane rasprave: [#7126](https://github.com/cheaper-inference/OmniRoute/discus
 - Ili PATCH postavke sa `sessionAffinityTtlMs` in** milisekundi** (Zod raspon `0`–`86_400_000`, tj. do 24 sata)
 
 > Preimenovano u #7274 iz `codexSessionAffinityTtlMs` samo za Codex. Naslijeđeni ključ i dalje se prihvaća kao alias samo za čitanje; nove konfiguracije trebaju koristiti `sessionAffinityTtlMs`. Afinitet se sada odnosi na** bilo koji** pružatelj kada je TTL iznad `0`, ne samo Codex — vidi [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Afinitet sesije.
+
+> **Qoder i drugi pružatelji usluga.** Postavka je globalna i pin se čuva po pružatelju, tako da TTL iznad `0` također zadržava jedan Qoder račun za jednu sesiju. OmniRoute preuzima ključ sesije iz zaglavlja sesije (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), iz tijela (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`) ili iz hasha prve korisničke poruke. Sa TTL na `0` (zadano), kombinacija može poslati svaki potez na drugi Qoder račun, a red koji se premjesti na drugi račun gubi brzu predmemoriju prvog. Na prijenosu PAT OmniRoute pokreće novi `qodercli` proces za svaki zahtjev, tako da afinitet zadržava račun, ali ne i sesiju Qoder klijenta. Pogledajte [Qoder u Vodiču za pružatelje usluga](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **Što se pokvari kad ostane na 0**
 
@@ -506,7 +508,7 @@ Uključivanje je namjerno: onemogućavanje afiniteta favorizira uravnoteženje o
 
 **Što se kvari kod zadanog**
 
-Codex obrazloženje/okret alata koji ostaje tih više od 10 minuta** nema stvarnog uzvodnog dijela** prisilno je zatvoren SSE idle watchdog (`open-sse/utils/stream.ts`). Klijent često vidi pad veze — koji odgovara "automatski zaustavljen bez ikakve obavijesti."
+Codex obrazloženje/okret alata koji ostaje tih više od 10 minuta** nema pravog uzvodnog dijela** prisilno je zatvoren SSE idle watchdog (`open-sse/utils/stream.ts`). Klijent često vidi pad veze — koji odgovara "automatski zaustavljen bez ikakve obavijesti."
 
 Kritični detalj: OmniRoute-ov sintetički SSE** otkucaji srca se ne resetiraju** neaktivan sat. Samo pravi uzvodni dio tijela ažurira `lastChunkTime`. Tihi model koji još uvijek "razmišlja" izgleda identično zaustavljenom uzvodno sa stajališta psa čuvara.
 
@@ -522,7 +524,7 @@ STREAM_IDLE_TIMEOUT_MS=0
 FETCH_BODY_TIMEOUT_MS=0
 ```
 
-Ili ih podignite iznad najduže mirne praznine koju očekujete (vrijednosti su milisekunde):
+Ili ih podignite iznad očekivanog najdužeg tihog razmaka (vrijednosti su milisekunde):
 
 ```bash
 # Example: allow up to 2 hours of silence between upstream chunks
@@ -547,10 +549,10 @@ FETCH_BODY_TIMEOUT_MS=0
 
 ### Odluka o zadanim postavkama (#7287)
 
-| gumb                     | Zadana vrijednost isporuke | Promjena u ovom vodiču?                                                                            |
-| ------------------------ | -------------------------- | -------------------------------------------------------------------------------------------------- |
-| `sessionAffinityTtlMs`   | `0` (isključeno)           | **Ne** — ostaje opt-in (balansiranje opterećenja nasuprot kontinuiteta; pogledajte raspravu #5718) |
-| `STREAM_IDLE_TIMEOUT_MS` | `600000` (10 min)          | **Ne** — ostaje 10 minuta za opći promet; dugi Codex operatori ga podižu ili onemogućuju           |
+| gumb                     | Zadana vrijednost isporuke | Promjena u ovom vodiču?                                                                              |
+| ------------------------ | -------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `sessionAffinityTtlMs`   | `0` (isključeno)           | **Ne** — ostaje opt-in (balansiranje opterećenja u odnosu na kontinuitet; pogledajte raspravu #5718) |
+| `STREAM_IDLE_TIMEOUT_MS` | `600000` (10 min)          | **Ne** — ostaje 10 minuta za opći promet; dugi Codex operatori ga podižu ili onemogućuju             |
 
 Globalno mijenjanje bilo koje zadane vrijednosti promijenilo bi ponašanje svakog klijenta instance, ne samo Codex. Dokumentirajte gumbe; ostavite zadane sve dok eksplicitna odluka operatera ne kaže drugačije.
 

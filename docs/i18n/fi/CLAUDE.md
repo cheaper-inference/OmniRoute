@@ -6,25 +6,8 @@
 
 @AGENTS.md
 
-**Kaikki projektin säännöt elävät [`AGENTS.md`](AGENTS.md)** — ainoa totuuden lähde jokaiselle AI avustajalle; yllä oleva tuonti lataa sen jo. Älä lisää tähän projektisääntöjä uudelleen. Kaikki alla oleva koskee ONLY Claude koodiin. — toiminnalliset tarkennukset sääntöihin, jotka on jo määritetty `AGENTS.md` ssä.
-
-## Työpuun eristäminen — Claude Koodin tiedot
-
-- Vahvista perushaara operaattorilta `AskUserQuestion` (kova sääntö #19), ellei he ole jo kertoneet sinulle.
-- Luo työpuu komennolla `scripts/dev/new-worktree.sh <branch> <confirmed-base>` (se laskeutuu `.claude/worktrees/` alle, linkittää `node_modules` ja kopioi `.husky/_`) ja kutsu sitten `EnterWorktree` `path` llä. Ohita aina kanta: ilman sitä skripti valitsee korkeimman `release/*`, joka ei välttämättä ole operaattorin vahvistama. Työpuussa, jonka `EnterWorktree` luo itsestään, ei ole kovia linkkejä eikä koukkuja, joten siinä ei kulje esisitoumusporttia.
+Jaetun tekijän säännöt sijaitsevat [AGENTS.md](AGENTS.md) kielellä, ja ne ladataan yllä olevan tuonnin avulla.
 
 ## Subagents ja git
 
-Jokainen aliagentti, joka koskettaa gitiä (agenttityökalu tai työnkulkukomentosarja), saa Kovan säännön #22 a:n `git stash` ban sanatarkasti kehotteessaan — tallennetun stash-tapahtuman toistuminen tuli aliagentin kautta.
-
-## Artefaktien suunnittelu — supervoimien polun ohituksia
-
-Supervoimataidot ilmoittavat oletusarvot kohdissa `docs/superpowers/plans/`, `docs/superpowers/specs/` ja `docs/research/`. Kirjoita jokainen uudelleen `_tasks/` -vastineensa `AGENTS.md` → "Planning & Research Artifacts" -kohdassa ennen kirjoittamista ja sitoa se `git -C _tasks …` llä, ei koskaan päärepossa.
-
-## Raaputustiedostot — `_artifacts/`, ei `/tmp`
-
-Tämä projekti ohittaa valjaiden istuntoalustan (`/tmp/claude-*/…`). Kirjoita väliaikaiset tiedostot — -vientit, luodut zip-tiedostot, kertaluonteiset välitulosteet — - `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/`: ohitettu `_*` juuripolku, jotta operaattori löytää ja poistaa kaikki naarmut yhdestä paikasta. Kestävät suunnitelmat, tekniset tiedot, tutkimus ja luovutukset menevät sen sijaan `_tasks/` (Hard Rule #23).
-
-## Punainen pohja
-
-Tyhjennä kerääntynyt punainen tila (peruskärki + red PRs), käytä `/sweep-reds` taitoa.
+Sisällytä Hard Rule #22 a:n `git stash` -kielto, kun annat Git-työn aliagentille.

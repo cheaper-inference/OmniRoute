@@ -143,66 +143,66 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ---
 
-## ካታሎግ — 45 የክህሎት IDዎች
+## ካታሎግ — 45 ችሎታ IDs
 
-### የAPI ክህሎቶች (23)
+### API ችሎታ (23)
 
-| ID                     | ክፍል             | መግቢያ ነጥብ                          |
-| :--------------------- | :-------------- | :-------------------------------- |
-| `omni-auth`            | auth            | ማረጋገጫ + የክፍለ-ጊዜ አስተዳደር            |
-| `omni-providers`       | providers       | የአቅራቢ ግንኙነት አስተዳደር                |
-| `omni-models`          | models          | የሞዴል ካታሎግ እና ችሎታዎች                |
-| `omni-combos-routing`  | combos-routing  | የጥምር ማዘዋወሪያ ስልቶች                  |
-| `omni-api-keys`        | api-keys        | የAPI ቁልፍ አስተዳደር                   |
-| `omni-usage-logs`      | usage-logs      | የአጠቃቀም እና ወጪ ምዝግቦች                |
-| `omni-budget`          | budget          | የበጀት ጥበቃዎች                        |
-| `omni-settings`        | settings        | ዓለም አቀፍ ቅንብሮች                     |
-| `omni-proxies`         | proxies         | የፕሮክሲ ስብስብ አስተዳደር                 |
-| `omni-cache`           | cache           | የፍቺ + የጥያቄ መሸጎጫ                   |
-| `omni-compression`     | compression     | የዐውድ መጭመቂያ ሞተሮች                   |
-| `omni-context-rtk`     | context-rtk     | RTK መጭመቅ                          |
-| `omni-resilience`      | resilience      | የወረዳ ሰባሪዎች + የማቀዝቀዣ ጊዜዎች          |
-| `omni-cli-tools`       | cli-tools       | የCLI መሣሪያዎች REST ፕሮክሲ             |
-| `omni-tunnels`         | tunnels         | የቱነል አስተዳደር                       |
-| `omni-sync-cloud`      | sync-cloud      | የደመና ማመሳሰል                        |
-| `omni-db-backups`      | db-backups      | የውሂብ ጎታ ምትኬዎች                     |
-| `omni-webhooks`        | webhooks        | የWebhook ክስተት አሰራጭ                |
-| `omni-mcp`             | mcp             | የMCP አገልጋይ (110 መሣሪያዎች፣ 3 ማጓጓዣዎች) |
-| `omni-agents-a2a`      | agents-a2a      | የA2A ወኪል ፕሮቶኮል                    |
-| `omni-version-manager` | version-manager | የስሪት እና ዝማኔ አስተዳደር                |
-| `omni-inference`       | inference       | ቀጥተኛ ኢንፈረንስ / ማጠናቀቂያዎች            |
+| ID                     | አካባቢ                | የመግቢያ ነጥብ                         |
+| :--------------------- | :------------------ | :-------------------------------- |
+| `omni-auth`            | ኦውት                 | Auth + ክፍለ ጊዜ አስተዳደር              |
+| `omni-providers`       | አቅራቢዎች              | የአቅራቢ ግንኙነት አስተዳደር                |
+| `omni-models`          | ሞዴሎች                | የሞዴል ካታሎግ እና ችሎታዎች                |
+| `omni-combos-routing`  | combos-መንገድ         | ጥምር የማዞሪያ ስልቶች                    |
+| `omni-api-keys`        | api-keys            | API ቁልፍ አስተዳደር                    |
+| `omni-usage-logs`      | የአጠቃቀም-ምዝግብ ማስታወሻዎች | የአጠቃቀም እና የወጪ ምዝግብ ማስታወሻዎች        |
+| `omni-budget`          | በጀት                 | የበጀት ጠባቂዎች                        |
+| `omni-settings`        | ቅንብሮች               | ዓለም አቀፍ ቅንብሮች                     |
+| `omni-proxies`         | ፕሮክሲዎች              | ተኪ ገንዳ አስተዳደር                     |
+| `omni-cache`           | መሸጎጫ                | የትርጉም + ፈጣን መሸጎጫ                  |
+| `omni-compression`     | መጭመቅ                | የአውድ መጭመቂያ ሞተሮች                   |
+| `omni-context-rtk`     | አውድ-rtk             | RTK መጭመቂያ                         |
+| `omni-resilience`      | የመቋቋም ችሎታ           | የወረዳ የሚላተም + cooldowns            |
+| `omni-cli-tools`       | cli-መሳሪያዎች          | CLI መሳሪያዎች REST proxy             |
+| `omni-tunnels`         | ዋሻዎች                | ዋሻ አስተዳደር                         |
+| `omni-sync-cloud`      | ማመሳሰል-ደመና           | የደመና ማመሳሰል                        |
+| `omni-db-backups`      | db-ምትኬዎች            | የውሂብ ጎታ ምትኬዎች                     |
+| `omni-webhooks`        | የድር መንጠቆዎች          | Webhook ክስተት ላኪ                   |
+| `omni-mcp`             | mcp                 | MCP አገልጋይ (110 መሳሪያዎች ፣ 3 ማጓጓዣዎች) |
+| `omni-agents-a2a`      | agents-a2a          | A2A ወኪል ፕሮቶኮል                     |
+| `omni-version-manager` | ስሪት-አቀናባሪ           | ስሪት እና የዝማኔ አስተዳደር                |
+| `omni-inference`       | ግምት                 | ቀጥተኛ ማጠቃለያ / ማጠናቀቅ                |
 
-### የCLI ክህሎቶች (21)
+### CLI ችሎታ (21)
 
-| ID                    | ክፍል                | የCLI ትዕዛዝ ሥር            |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | አካባቢ           | CLI Command Root        |
+| :-------------------- | :------------- | :---------------------- |
+| `cli-serve`           | ክሊ-ማገልገል       | `omniroute serve`       |
+| `cli-health`          | ክሊ-ጤና          | `omniroute health`      |
+| `cli-providers`       | ክሊ-አቅራቢዎች      | `omniroute providers`   |
+| `cli-keys`            | ክሊ-ቁልፎች        | `omniroute keys`        |
+| `cli-models`          | cli-ሞዴሎች       | `omniroute models`      |
+| `cli-chat`            | ክሊ-ቻት          | `omniroute chat`        |
+| `cli-routing`         | cli-Routing    | `omniroute combo`       |
+| `cli-resilience`      | cli-resilience | `omniroute resilience`  |
+| `cli-compression`     | ክሊ-መጭመቅ        | `omniroute compression` |
+| `cli-contexts`        | cli-contexts   | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-ወጪ-አጠቃቀም   | `omniroute cost`        |
+| `cli-mcp`             | ክሊ-mcp         | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a        | `omniroute a2a`         |
+| `cli-tunnel`          | cli-tonel      | `omniroute tunnel`      |
+| `cli-backup-sync`     | ክሊ-ምትኬ-አመሳስል   | `omniroute backup`      |
+| `cli-policy-audit`    | cli-policy-ኦዲት | `omniroute policy`      |
+| `cli-batches`         | ክሊ-ባችች         | `omniroute batches`     |
+| `cli-eval`            | cli-eval       | `omniroute eval`        |
+| `cli-plugins-skills`  | ክሊ-ፕለጊኖች-ችሎታዎች | `omniroute plugin`      |
+| `cli-setup`           | ክሊ-ማዋቀር        | `omniroute setup`       |
+| `cli-skill-collector` | ክሊ-ማዋቀር        | `omniroute skills`      |
 
-### የውቅረት የሥራ ፍሰት (1)
+### የማዋቀር የስራ ሂደት (1)
 
-| ID                 | ክፍል              | መግቢያ ነጥብ               |
-| :----------------- | :--------------- | :--------------------- |
-| `config-codex-cli` | config-codex-cli | የCodex CLI ውቅር የሥራ ፍሰት |
+| ID                 | አካባቢ             | የመግቢያ ነጥብ             |
+| :----------------- | :--------------- | :-------------------- |
+| `config-codex-cli` | config-codex-cli | Codex CLI ውቅር የስራ ፍሰት |
 
 ---
 

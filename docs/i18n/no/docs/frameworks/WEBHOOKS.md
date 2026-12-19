@@ -20,15 +20,39 @@ Senderen signerer hver levering med HMAC-SHA256, prøver på nytt på forbigåen
 | `request.failed`          | En proxy-forespørsel mislykkes tross alt retries/fallback                                           |
 | `quota.exceeded`          | En API -tast krysser en budget/quota terskel                                                        |
 | `proxy.set_aside`         | Et medlem av proxy-poolen settes til side etter gjentatte avslag (kun overgang)                     |
-| `proxy.pool.exhausted`    | Hvert medlem av en proxy-pool-omfang er satt til side                                               |
+| `proxy.pool.exhausted`    | Hvert medlem av en proxy pool-omfang er satt til side                                               |
 | `provider.reset_redeemed` | Auto-apply banked resets innløste en tilbakestilt kreditt eller Claude ukentlig økt tilbakestilling |
 | `provider.exhausted`      | Hver konto til en leverandør avkjøles (maks én gang per leverandør hvert 10. minutt)                |
+| `connection.auth_failed`  | Én konto mislyktes med autentisering eller trenger re-autentisering (eksplisitt abonnement kreves)  |
 | `token.refresh_failed`    | En OAuth -tokenoppdatering mislykkes for en leverandørtilkobling (eksplisitt abonnement kreves)     |
 | `test.ping`               | Syntetisk hendelse brukt av testendepunktet                                                         |
 
 Abonnementer godtar `"*"` for standardarrangementer. Legg til `"token.refresh_failed"` eksplisitt for å motta OAuth -oppdateringsvarsler, inkludert når du abonnerer med `"*"`. Oppdateringsvarsler har leverandøren, tilkoblingen ID og fast `refresh_failed` -klassifisering. Legitimasjon og oppstrømsfeildetaljer er ekskludert.
 
 > Merk: dispatcher API er kablet, men produksjonsanropssteder for noen av ikke-`test.ping` -hendelsene lander fortsatt. Sjekk `grep dispatchEvent` for å se hvilke stier som for øyeblikket påkaller avsenderen i utgivelsen din.
+
+### `connection.auth_failed`
+
+Navngir den ene kontoen (tilkoblingen) til en leverandørpool som mislyktes med autentisering, slik at en operatør får vite om en tilbakekalt pålogging mens ruteren fortsetter å betjene klienter fra de andre kontoene. To kilder sender det:
+
+- `stage: "request"`: en live-forespørsel fikk en 401/403 -godkjenningsdom for denne kontoen og ruteren gikk videre. Høyst én gang per konto hvert 10. minutt. En forespørsel hvis token ble oppdatert i tide og et nytt forsøk lyktes, sender ingenting.
+- `needsReauth: true`: Kontoens status flyttet til `expired` (et avvist oppdateringstoken, et manglende oppdateringstoken, en tilbakekalt pålogging). Sendt en gang per episode, aldri deduped; `stage` er `"request"` når en direkteforespørsel parkerte kontoen og `"refresh"` for bakgrunnsoppdateringer og helsesjekker. En pensjonert forsørger rapporteres ikke.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` er tilkoblingens visningsnavn, eller dens maskerte e-post. `code` er en kort maskinkode (en oppstrøms feilkode eller OmniRoute feilklasse); fritekst faller bort. Nyttelasten har aldri tokens, oppdateringstokener eller oppstrøms responskropper.
+
+I likhet med `token.refresh_failed` er ikke denne hendelsen dekket av et `*` -abonnement: en webhook mottar den bare når hendelseslisten heter `connection.auth_failed`.
 
 ## Arkitektur
 

@@ -4,13 +4,13 @@
 
 ---
 
-OmniRoute, npm + Docker yapıtlarını yayınlar. Bu geçitler, sürüm iş akışlarına takılı olarak kaynak, envanter (SBOM) ve CVE taraması sağlar; bunların tümü OSS.** Öncelikli tavsiye** duruş — şimdi rapor ediyorlar, 1. yeşil sürümden sonra engellemeye terfi ediyorlar.
+OmniRoute, npm + Docker yapıtlarını yayınlar. Bu geçitler, sürüm iş akışlarına takılı olarak tümü OSS olmak üzere kaynak, envanter (SBOM) ve CVE taraması sağlar.** Öncelikli tavsiye** duruş — şimdi rapor ediyorlar, 1. yeşil sürümden sonra engellemeye terfi ediyorlar.
 
 | Geçit                 | Alet                                                                                              | Nerede                                           | Bloklar mı?                         | Çıkış                                                      |
 | --------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ----------------------------------- | ---------------------------------------------------------- |
 | SLSA menşei (npm)     | `npm --provenance` (OIDC)                                                                         | `npm-publish.yml`                                | yalnızca yayınlama başarısız olursa | rozet npmjs / `npm audit signatures`                       |
 | SBOM npm              | `@cyclonedx/cyclonedx-npm`                                                                        | `npm-publish.yml`                                | yalnızca nesil başarısız olursa     | Varlık + yapıtını serbest bırakın                          |
-| SBOM görseli          | `anchore/sbom-action` (syft)                                                                      | `docker-publish.yml` (birleştirme)               | danışma                             | CycloneDX eseri                                            |
+| SBOM görseli          | `anchore/sbom-action` (syft)                                                                      | `docker-publish.yml` (birleştirme)               | danışma                             | CycloneDX iş akışı çalıştırma yapıtı                       |
 | SBOM resim onayı      | `docker/build-push-action` aracılığıyla BuildKit (`sbom: generator=…`, sabitlenmiş syft tarayıcı) | `docker-publish.yml` (derleme, 4 varyantın tümü) | yalnızca derleme başarısız olursa   | kayıt defterindeki resim dizinine eklenen SPDX SBOM        |
 | Kaynak görseli onayı  | BuildKit aracılığıyla `docker/build-push-action` (`provenance: mode=max`)                         | `docker-publish.yml` (derleme, 4 varyantın tümü) | yalnızca derleme başarısız olursa   | SLSA kaynağı kayıt defterindeki resim dizinine eklenmiştir |
 | Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                                                                       | `docker-publish.yml` (birleştirme)               | danışma                             | SARIF (HIGH+CRITICAL) → Güvenlik sekmesi                   |
@@ -24,7 +24,7 @@ CVE mandalının kullandığı görüntü** iki adım** `docker-publish.yml`: SA
 
 ## Görüntü onaylarının doğrulanması
 
-Onaylanan SPDX SBOM BuildKit varsayılanı olan son görüntü aşamasını kapsar. `merge` işi, `main` dışındaki sürümler için bir iş akışı çalıştırma yapıtı olarak tamamlayıcı bir CycloneDX SBOM yayınlamak için hâlâ `anchore/sbom-action` kullanıyor.
+Onaylanan SPDX SBOM BuildKit varsayılanı olan son görüntü aşamasını kapsar. `merge` işi, `main` dışındaki sürümler için bir iş akışı çalıştırma yapıtı olarak tamamlayıcı bir CycloneDX SBOM yayınlamak için hâlâ `anchore/sbom-action` kullanıyor. GitHub Sürümüne bağlı değildir: işte yalnızca `contents: read` vardır, dolayısıyla eylemin sürüm yüklemesi kapatılır.
 
 `<version>` onayları içeren yayınlanmış bir sürümle değiştirin ve bu komutları çalıştırın.
 

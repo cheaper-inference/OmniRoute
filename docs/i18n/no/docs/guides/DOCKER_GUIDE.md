@@ -229,34 +229,34 @@ Det anbefales ikke å **deaktivere Redis** (hastighetsbegrenseren vil gå over t
 docker compose up -d --scale redis=0
 ```
 
-## Compose for produksjon
+## Produksjon Compose
 
-Bruk `docker-compose.prod.yml` for et isolert produksjonsøyeblikksbilde som kjører parallelt med utviklingsmiljøet.
+For et isolert produksjonsøyeblikksbilde som kjører sammen med dev, bruk `docker-compose.prod.yml`.
 
-| Detalj                    | Verdi                                                                             |
-| ------------------------- | --------------------------------------------------------------------------------- |
-| Fil                       | `docker-compose.prod.yml`                                                         |
-| Standardport for dashbord | `PROD_DASHBOARD_PORT=20130` (tilordnet intern `${DASHBOARD_PORT:-20128}`)         |
-| Standardport for API      | `PROD_API_PORT=20131`                                                             |
-| Avbildning                | `omniroute:prod` (bygget fra målet `runner-cli`)                                  |
-| Redis-beholder            | `omniroute-redis-prod` (`redis:8.6.2`, dedikert `redis-prod-data`-volum)          |
-| Datavolum                 | `omniroute-prod-data` (navngitt, beholdes på tvers av gjenoppbygginger)           |
-| Helsesjekker              | `node healthcheck.mjs` + `redis-cli ping`, med `depends_on` styrt av Redis-helsen |
+| Detalj                | Verdi                                                                            |
+| --------------------- | -------------------------------------------------------------------------------- |
+| Fil                   | `docker-compose.prod.yml`                                                        |
+| Standard dashbordport | `PROD_DASHBOARD_PORT=20130` (tilordnet til intern `${DASHBOARD_PORT:-20128}`)    |
+| Standard API port     | `PROD_API_PORT=20131`                                                            |
+| Bilde                 | `omniroute:prod` (bygget fra `runner-cli` mål)                                   |
+| Redis container       | `omniroute-redis-prod` (`redis:8.8.5`, dedikert `redis-prod-data` volum)         |
+| Datavolum             | `omniroute-prod-data` (navngitt, vedvarte over gjenoppbygginger)                 |
+| Helsesjekker          | `node healthcheck.mjs` + `redis-cli ping`, med `depends_on` gated på Redis helse |
 
-Slik bruker du det:
+Slik bruker du:
 
 ```bash
-# Bygg og start produksjonsstakken
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Strøm logger
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Stopp stakken (behold volumer)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Produksjonsstakken kjører parallelt med Compose-miljøet for utvikling (med ulike beholdernavn, porter og volumer), slik at du kan fortsette den lokale utviklingen mens produksjonsmiljøet kjører.
+Prod-stakken kjører parallelt med dev compose (ulike containernavn, porter og volumer), slik at du kan fortsette å iterere lokalt mens produksjonen holder seg oppe.
 
 ## Dockerfile-stadier
 
@@ -440,7 +440,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy angir standard videresendingshoder for oppstrøms container. OmniRoute bruker `NEXT_PUBLIC_BASE_URL` som den kanoniske offentlige opprinnelsen for OAuth tilbakeringing og genererte offentlige lenker; autentiserte dashbordskriver bruker forespørsler med samme opprinnelse pluss øktbundet CSRF beskyttelse. Aktiver bare `OMNIROUTE_TRUST_PROXY` for avanserte distribusjoner der du med vilje vil at OmniRoute skal utlede den offentlige opprinnelsen fra klarerte videresendte overskrifter i stedet for eksplisitt konfigurasjon.
+Caddy setter standard videresendingshoder for oppstrøms container. OmniRoute bruker `NEXT_PUBLIC_BASE_URL` som kanonisk offentlig opprinnelse for OAuth tilbakeringing og genererte offentlige lenker; autentiserte dashboardskriver bruker samme opprinnelsesforespørsler pluss øktbundet CSRF beskyttelse. Aktiver bare `OMNIROUTE_TRUST_PROXY` for avanserte distribusjoner der du med vilje vil at OmniRoute skal utlede den offentlige opprinnelsen fra klarerte videresendte overskrifter i stedet for eksplisitt konfigurasjon.
 
 ## Cloudflare Quick Tunnel
 

@@ -119,9 +119,9 @@ Aiwatar zuwa: tubalan `system`, duk `messages[].content`, da `tools[].descriptio
 
 Don relays Anthropic na ɓangare na uku waɗanda kawai ke karɓar zirga-zirgar "lambar Claude na gaske":
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` by default
 - Haɗin kai "Enable redact-thinking beta" jujjuya yana ƙara `redact-thinking-2026-02-12` lokacin da CC Mai jituwa na sama yana buƙatar gyara rafukan tunani.
 - Haɗin haɗin kai "Ku kunna taƙaitaccen nunin tunani" kunna ajiyar `providerSpecificData.requestDefaults.summarizeThinking` kuma yana ƙara `display: "summarized"` zuwa CC Buƙatun tunani masu jituwa waɗanda basu riga sun saita yanayin nuni ba.
@@ -263,14 +263,16 @@ Duk MITM endpoints suna buƙatar management auth (`requireCliToolsAuth`). Ana ca
 
 | Mai canzawa         | Tsohuwar                                      |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(Ba a saita ba; duba bayanin kula a ƙasa)_   |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Wanda `open-sse/executors/base.ts::buildHeaders()` ke cinyewa ta hanyar bincike mai ƙarfi.** Kashe waɗannan lokacin da masu samarwa suka fito da sabbin nau'ikan CLI** — stale UA kirtani sun fara ƙi kamar abokan ciniki da suka wuce.
+
+Kiro tana gina asalinta a cikin `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId a hash na mai gano asusun) kuma yana amfani da `KIRO_USER_AGENT` a cikin `open-sse/executors/kiro.ts` kawai lokacin da ya sanya sunan Kiro IDE sigar sabo da fil. Don bin bugun bene mai sigar Kiro, saita `KIRO_IDE_VERSION` maimakon.
 
 ## Maɓallan Kunna/Kashe Yanayin Dacewar CLI (`.env.example` sashe na 13)
 

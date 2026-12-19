@@ -143,66 +143,66 @@ Xem [A2A-SERVER.md](./A2A-SERVER.md) để biết chi tiết giao thức.
 
 ---
 
-## Danh mục — 45 ID kỹ năng
+## Danh mục — 45 Kỹ năng IDs
 
 ### Kỹ năng API (23)
 
-| ID                     | Lĩnh vực        | Điểm truy cập                                     |
-| :--------------------- | :-------------- | :------------------------------------------------ |
-| `omni-auth`            | auth            | Quản lý xác thực + phiên                          |
-| `omni-providers`       | providers       | Quản lý kết nối nhà cung cấp                      |
-| `omni-models`          | models          | Danh mục mô hình và các khả năng                  |
-| `omni-combos-routing`  | combos-routing  | Chiến lược định tuyến tổ hợp                      |
-| `omni-api-keys`        | api-keys        | Quản lý khóa API                                  |
-| `omni-usage-logs`      | usage-logs      | Nhật ký sử dụng và chi phí                        |
-| `omni-budget`          | budget          | Cơ chế bảo vệ ngân sách                           |
-| `omni-settings`        | settings        | Cài đặt toàn cục                                  |
-| `omni-proxies`         | proxies         | Quản lý nhóm proxy                                |
-| `omni-cache`           | cache           | Bộ nhớ đệm ngữ nghĩa + lời nhắc                   |
-| `omni-compression`     | compression     | Công cụ nén ngữ cảnh                              |
-| `omni-context-rtk`     | context-rtk     | Nén RTK                                           |
-| `omni-resilience`      | resilience      | Bộ ngắt mạch + thời gian hồi phục                 |
-| `omni-cli-tools`       | cli-tools       | Proxy REST cho công cụ CLI                        |
-| `omni-tunnels`         | tunnels         | Quản lý đường hầm                                 |
-| `omni-sync-cloud`      | sync-cloud      | Đồng bộ hóa đám mây                               |
-| `omni-db-backups`      | db-backups      | Sao lưu cơ sở dữ liệu                             |
-| `omni-webhooks`        | webhooks        | Bộ điều phối sự kiện webhook                      |
-| `omni-mcp`             | mcp             | Máy chủ MCP (110 công cụ, 3 giao thức truyền tải) |
-| `omni-agents-a2a`      | agents-a2a      | Giao thức tác nhân A2A                            |
-| `omni-version-manager` | version-manager | Quản lý phiên bản và cập nhật                     |
-| `omni-inference`       | inference       | Suy luận / hoàn thành trực tiếp                   |
+| ID                     | Khu vực                 | Điểm vào                                    |
+| :--------------------- | :---------------------- | :------------------------------------------ |
+| `omni-auth`            | xác thực                | Quản lý phiên +                             |
+| `omni-providers`       | nhà cung cấp            | Quản lý kết nối nhà cung cấp                |
+| `omni-models`          | mô hình                 | Danh mục mô hình và khả năng                |
+| `omni-combos-routing`  | định tuyến kết hợp      | Chiến lược định tuyến kết hợp               |
+| `omni-api-keys`        | phím api                | quản lý khóa API                            |
+| `omni-usage-logs`      | nhật ký sử dụng         | Nhật ký sử dụng và chi phí                  |
+| `omni-budget`          | ngân sách               | Người bảo vệ ngân sách                      |
+| `omni-settings`        | cài đặt                 | Cài đặt chung                               |
+| `omni-proxies`         | proxy                   | Quản lý nhóm proxy                          |
+| `omni-cache`           | bộ nhớ đệm              | Bộ đệm nhắc + ngữ nghĩa                     |
+| `omni-compression`     | nén                     | Công cụ nén bối cảnh                        |
+| `omni-context-rtk`     | bối cảnh-rtk            | RTK                                         |
+| `omni-resilience`      | khả năng phục hồi       | Bộ ngắt mạch thời gian hồi chiêu +          |
+| `omni-cli-tools`       | công cụ cli             | công cụ CLI proxy REST                      |
+| `omni-tunnels`         | đường hầm               | Quản lý đường hầm                           |
+| `omni-sync-cloud`      | đồng bộ hóa đám mây     | Đồng bộ đám mây                             |
+| `omni-db-backups`      | sao lưu db              | Sao lưu cơ sở dữ liệu                       |
+| `omni-webhooks`        | webhook                 | Người điều phối sự kiện Webhook             |
+| `omni-mcp`             | mcp                     | máy chủ MCP (110 công cụ, 3 lần vận chuyển) |
+| `omni-agents-a2a`      | agents-a2a              | giao thức đại lý A2A                        |
+| `omni-version-manager` | trình quản lý phiên bản | Quản lý phiên bản và cập nhật               |
+| `omni-inference`       | suy luận                | Suy luận/hoàn thành trực tiếp               |
 
 ### Kỹ năng CLI (21)
 
-| ID                    | Lĩnh vực           | Lệnh CLI gốc            |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | Khu vực                   | Lệnh gốc CLI            |
+| :-------------------- | :------------------------ | :---------------------- |
+| `cli-serve`           | cli-phục vụ               | `omniroute serve`       |
+| `cli-health`          | cli-sức khỏe              | `omniroute health`      |
+| `cli-providers`       | nhà cung cấp cli          | `omniroute providers`   |
+| `cli-keys`            | phím cli                  | `omniroute keys`        |
+| `cli-models`          | mô hình cli               | `omniroute models`      |
+| `cli-chat`            | trò chuyện trực tuyến     | `omniroute chat`        |
+| `cli-routing`         | định tuyến cli            | `omniroute combo`       |
+| `cli-resilience`      | khả năng phục hồi khí hậu | `omniroute resilience`  |
+| `cli-compression`     | nén cli                   | `omniroute compression` |
+| `cli-contexts`        | bối cảnh khí hậu          | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-chi phí-sử dụng       | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp                   | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a                   | `omniroute a2a`         |
+| `cli-tunnel`          | đường hầm cli             | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-sao lưu-đồng bộ hóa   | `omniroute backup`      |
+| `cli-policy-audit`    | cli-policy-kiểm toán      | `omniroute policy`      |
+| `cli-batches`         | lô cli                    | `omniroute batches`     |
+| `cli-eval`            | đánh giá cao              | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-plugin-kỹ năng        | `omniroute plugin`      |
+| `cli-setup`           | thiết lập cli             | `omniroute setup`       |
+| `cli-skill-collector` | thiết lập cli             | `omniroute skills`      |
 
 ### Quy trình cấu hình (1)
 
-| ID                 | Khu vực          | Điểm truy cập                |
-| :----------------- | :--------------- | :--------------------------- |
-| `config-codex-cli` | config-codex-cli | Quy trình cấu hình Codex CLI |
+| ID                 | Khu vực            | Điểm vào                     |
+| :----------------- | :----------------- | :--------------------------- |
+| `config-codex-cli` | cấu hình-codex-cli | quy trình cấu hình Codex CLI |
 
 ---
 

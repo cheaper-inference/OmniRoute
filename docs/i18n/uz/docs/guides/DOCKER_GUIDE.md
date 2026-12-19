@@ -231,34 +231,34 @@ Tegishli muhit oʻzgaruvchilari:
 docker compose up -d --scale redis=0
 ```
 
-## Ishlab chiqarish uchun Compose
+## Ishlab chiqarish kompozitsiyasi
 
-Dasturlash muhiti bilan yonma-yon ishlaydigan izolyatsiyalangan ishlab chiqarish nusxasi uchun `docker-compose.prod.yml` faylidan foydalaning.
+Dev bilan birga ishlaydigan izolyatsiya qilingan ishlab chiqarish surati uchun `docker-compose.prod.yml` foydalaning.
 
-| Tafsilot                            | Qiymat                                                                              |
-| ----------------------------------- | ----------------------------------------------------------------------------------- |
-| Fayl                                | `docker-compose.prod.yml`                                                           |
-| Boshqaruv panelining standart porti | `PROD_DASHBOARD_PORT=20130` (ichki `${DASHBOARD_PORT:-20128}` portiga xaritalanadi) |
-| APIʼning standart porti             | `PROD_API_PORT=20131`                                                               |
-| Tasvir                              | `omniroute:prod` (`runner-cli` maqsadidan yigʻiladi)                                |
-| Redis konteyneri                    | `omniroute-redis-prod` (`redis:8.6.2`, maxsus `redis-prod-data` jildi)              |
-| Maʼlumotlar jildi                   | `omniroute-prod-data` (nomlangan, qayta yigʻishlar orasida saqlanadi)               |
-| Holat tekshiruvlari                 | `node healthcheck.mjs` + `redis-cli ping`, `depends_on` Redis holatiga bogʻlangan   |
+| Tafsilot                        | Qiymat                                                                                |
+| ------------------------------- | ------------------------------------------------------------------------------------- |
+| Fayl                            | `docker-compose.prod.yml`                                                             |
+| Standart boshqaruv paneli porti | `PROD_DASHBOARD_PORT=20130` (ichki `${DASHBOARD_PORT:-20128}` bilan taqqoslangan)     |
+| Standart API porti              | `PROD_API_PORT=20131`                                                                 |
+| Rasm                            | `omniroute:prod` ( `runner-cli` maqsadi asosida yaratilgan)                           |
+| Redis konteyneri                | `omniroute-redis-prod` (`redis:8.8.5`, ajratilgan `redis-prod-data` hajmi)            |
+| Ma'lumotlar hajmi               | `omniroute-prod-data` (nomlangan, qayta qurishda davom etgan)                         |
+| Sog'liqni saqlash tekshiruvlari | `node healthcheck.mjs` + `redis-cli ping`, `depends_on` bilan Redis sog'lig'iga gated |
 
-Foydalanish tartibi:
+Qanday foydalaniladi:
 
 ```bash
-# Ishlab chiqarish stekini yigʻish va ishga tushirish
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Loglarni oqimda koʻrish
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Toʻxtatish va olib tashlash (jildlarni saqlab qolish)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Ishlab chiqarish steki dasturlash compose muhiti bilan parallel ravishda ishlaydi (konteyner nomlari, portlari va jildlari turlicha), shu sababli ishlab chiqarish muhiti ishlab turgan paytda mahalliy tarzda ishni davom ettirishingiz mumkin.
+Mahsulotlar to'plami ishlab chiquvchi tuzilishga parallel ravishda ishlaydi (turli konteyner nomlari, portlar va hajmlar), shuning uchun ishlab chiqarish davom etayotganda mahalliy ravishda takrorlashni davom ettirishingiz mumkin.
 
 ## Dockerfayl bosqichlari
 
@@ -411,7 +411,7 @@ Orkestrlar uchun (Kubernetes, Nomad va boshqalar):
 
 ## Docker Caddy bilan yozish (HTTPS Auto-TLS)
 
-OmniRoute Caddy ning avtomatik SSL provayderi yordamida xavfsiz tarzda ochilishi mumkin. Domeningizning DNS A yozuvi serveringiz IP ga ishora qilishiga ishonch hosil qiling.
+OmniRoute Caddy-ning avtomatik SSL provayderi yordamida xavfsiz tarzda ochilishi mumkin. Domeningizning DNS A yozuvi serveringiz IP ga ishora qilishiga ishonch hosil qiling.
 
 ```yaml
 services:

@@ -8,124 +8,120 @@
 
 Itọ́sọ́nà yìí ṣàlàyé bí a ṣe lè yọ OmniRoute kúrò nínú ètò rẹ ní ọ̀nà tó mọ́ dáadáa.
 
-## Yí ìṣètò oníbàárà padà
+## Yi atunto onibara pada
 
-Olùyọ̀nà máa ń dá ìlànà OmniRoute tí PM2 ń ṣàkóso dúró, bí ó bá wà, ó sì ń fi
-ìṣètò oníbàárà sílẹ̀. Àwọn oníbàárà tí wọ́n ṣì ń tọ́ka sí OmniRoute máa ń pàdánù ìbáṣepọ̀
-wọ́n nígbà tí ó bá dúró. Yíyọ kíkún tún ń pa àpò data rẹ́ rẹ́, `~/.omniroute` ní àìpẹ̀kun,
-pẹ̀lú àwọn ẹ̀dà àfipamọ́ ìṣètò oníbàárà rẹ̀.
+Uninstaller duro ilana OmniRoute ti iṣakoso nipasẹ PM2, ti o ba wa, o si fi iṣeto ni alabara silẹ ni aye. Awọn alabara ti o tun tọka si OmniRoute padanu asopọ wọn ni kete ti o duro. Iyọkuro ni kikun npa iwe ilana data OmniRoute nlo (wo [Awọn Itọsọna Data](#data-directories) ). O kọkọ daakọ awọn afẹyinti atunto atunto alabara lati `<DATA_DIR>/backups/<tool>/` si folda kan lẹgbẹẹ rẹ, bii `~/.omniroute-client-backups-<timestamp>`, o si tẹjade ọna yẹn. Ko da wọn pada. Ẹda naa le mu awọn bọtini ati awọn ami API mu ati pe olumulo rẹ nikan ni o le ka; paarẹ ni kete ti o ko ba nilo rẹ mọ.
 
-### 1. Lo dashboard nígbà tí OmniRoute bá ń ṣiṣẹ́
+### 1. Lo CLI, paapaa pẹlu OmniRoute duro
 
-Ṣí **CLI Code** (`/dashboard/cli-code`) nínú dashboard kí o sì wá káàdì **Claude Code**.
-**Apply** máa ń kọ sí fáìlì ìṣètò Claude Code ti ogun OmniRoute, `~/.claude/settings.json`
-ní àìpẹ̀kun. Bí o bá ní àfipamọ́ kan láti ṣáájú lílo àwọn ìṣètò OmniRoute, ṣí **Backups**
-kí o sì mú un padà bọ̀ sípò. Bí kò bá rí bẹ́ẹ̀, yan **Reset** láti yọ àwọn ìṣètò ẹnubodè kúrò
-ní `env`. Apply àti Reset máa ń ṣe àfipamọ́ fáìlì tó wà tẹ́lẹ̀ kí wọ́n tó ṣe ìyípadà. A máa ń
-fi àwọn àfipamọ́ pamọ́ sí `<DATA_DIR>/backups`.
+Fun koodu Claude ati Codex, ṣiṣe aṣẹ lori ẹrọ nibiti alabara nṣiṣẹ:
 
-Bí `CLI_ALLOW_CONFIG_WRITES=false` bá wà tàbí tí dashboard kò bá sí, yí fáìlì náà padà pẹ̀lú ọwọ́.
-Bí OmniRoute bá ń ṣiṣẹ́ nínú Docker tí oníbàárà sì ń ṣiṣẹ́ lórí ogun, yí ìṣètò ogun padà.
-Àwọn fáìlì inú ilé àpótí tí a kò gbé sínú àpótí ogun kò ní ipa kankan lórí oníbàárà ogun.
+```bash
+omniroute config disconnect claude
+omniroute config disconnect codex
+```
 
-### 2. Yí àwọn ìyípadà tó kù padà pẹ̀lú ọwọ́
+Ilana naa ko nilo ẹnu-ọna. O ṣe atunṣe faili iṣeto ti alabara ati tọju gbogbo eto miiran bi o ti jẹ:
 
-Fún Claude Code, ṣàyẹ̀wò `~/.claude/settings.json`, `settings.json` tó wà nínú
-`CLAUDE_CONFIG_DIR` bí a bá ti ṣètò rẹ̀, àti `.claude/settings.json` ti iṣẹ́ náà. Reset máa ń yọ
-àwọn kọ́kọ́rọ́ tó wà nísàlẹ̀ kúrò ní `env`. Yọ àwọn iye tí o fi kún fún OmniRoute kúrò tàbí
-mú àwọn iye rẹ tó wà tẹ́lẹ̀ padà bọ̀ sípò.
+- Koodu Claude : awọn bọtini `env` ti a ṣe akojọ si ni igbese 3 pada si awọn iye ti wọn ni ninu afẹyinti tuntun ti o ya ṣaaju lilo OmniRoute. Awọn bọtini ti afẹyinti ko ni ni a yọkuro.
+- Codex: `model_provider`, `model` ati `model_context_window` pada ni ọna kanna, ati pe a ti yọ `[model_providers.omniroute]` kuro. Ti OmniRoute ba ko `OPENAI_API_KEY` sinu `~/.codex/auth.json`, bọtini naa ti yọ kuro. awọn ami-iwọle ChatGPT duro.
 
-- `"ANTHROPIC_BASE_URL"`, `"ANTHROPIC_AUTH_TOKEN"`, àti `"ANTHROPIC_API_KEY"`
-- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"`, àti
-  `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
+Ṣaaju kikọ, aṣẹ naa ṣe afẹyinti faili si `<DATA_DIR>/backups/<tool>/`. Lẹhinna alabara firanṣẹ awọn ibeere rẹ taara si olupese rẹ, lori akọọlẹ tirẹ, ita awọn isuna OmniRoute, awọn eto imulo bọtini ati awọn iforukọsilẹ ibeere. Lati yi pada, ṣiṣe `omniroute config reconnect claude` tabi `omniroute config reconnect codex`. O daakọ awọn eto OmniRoute pada lati afẹyinti tuntun ti o ya lakoko ti o ti sopọ alabara. Ṣiṣe boya aṣẹ lẹẹkansi ko yipada ohunkohun.
+
+Dasibodu ntọju awọn afẹyinti marun fun faili kan. Lẹhin ọpọlọpọ Waye ati Tun awọn iyipo pada, afẹyinti lati ṣaaju OmniRoute le lọ, ati `disconnect` lẹhinna yọ awọn eto OmniRoute kuro dipo mimu-pada sipo awọn iye agbalagba. Ti `auth.json` ba mu `OPENAI_API_KEY` tirẹ ṣaaju ki o to sopọ Codex, ṣafikun pada pẹlu ọwọ.
+
+### 2. Lo dasibodu nigba ti OmniRoute nṣiṣẹ
+
+Ṣii**CLI koodu** (`/dashboard/cli-code`) ni dasibodu ki o si wa awọn**Claude koodu** kaadi.** Waye** kọwe si faili eto koodu Claude agbalejo OmniRoute, `~/.claude/settings.json` nipasẹ aiyipada. Ti o ba ni afẹyinti ṣaaju lilo awọn eto OmniRoute, ṣii** Awọn afẹyinti** ki o si mu pada. Bibẹẹkọ, yan** Tunto** lati yọ awọn eto ẹnu-ọna kuro lati `env`. Waye ati Tun ṣe afẹyinti faili ti o wa tẹlẹ. Awọn afẹyinti ti wa ni ipamọ labẹ `<DATA_DIR>/backups`.
+
+Ti `CLI_ALLOW_CONFIG_WRITES=false` tabi dasibodu ko ba si, lo CLI lati igbesẹ 1 tabi yi faili pada pẹlu ọwọ. Ti OmniRoute ba ṣiṣẹ ni Docker ati pe alabara nṣiṣẹ lori agbalejo, yi atunto ogun pada. Awọn faili inu ile eiyan ti a ko gbe silẹ ko ni ipa lori alabara agbalejo.
+
+### 3. Pada awọn ayipada ti o ku pada pẹlu ọwọ
+
+Fun koodu Claude, ṣayẹwo `~/.claude/settings.json`, `settings.json` ni `CLAUDE_CONFIG_DIR` ti o ba ṣeto, ati `.claude/settings.json` ise agbese na. Tunto yoo yọ awọn bọtini atẹle kuro lati `env`. Yọ awọn iye ti o ṣafikun fun OmniRoute kuro tabi mu pada awọn iye rẹ ti tẹlẹ.
+
+- `"ANTHROPIC_BASE_URL"`, `"ANTHROPIC_AUTH_TOKEN"`, ati `"ANTHROPIC_API_KEY"`
+- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"`, ati `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
 - `"API_TIMEOUT_MS"`
 
-Reset máa ń fi `ANTHROPIC_MODEL` sílẹ̀ nínú `env`, ó sì máa ń fi àwọn ìṣètò `model` àti
-`apiKeyHelper` tó wà ní ipele òkè sílẹ̀. Yọ wọ́n kúrò tàbí mú wọn padà bọ̀ sípò pẹ̀lú ọwọ́ bí
-wọ́n bá yan àwòṣe OmniRoute tàbí ẹ̀rí ìdánimọ̀ OmniRoute. Dúró lílo profaili OmniRoute èyíkéyìí
-tí `omniroute setup-claude` ṣẹ̀dá lábẹ́
-`~/.claude/profiles/<name>/`, tàbí yí `settings.json` rẹ̀ padà. Àṣẹ ìṣètò máa ń kọ
-profaili náà láì yí fáìlì ìṣètò àìpẹ̀kun padà tàbí fi àmì aṣàmúlò pamọ́. Yọ àwọn export tó bá
-jẹ́ mọ́ra kúrò tàbí mú wọn padà bọ̀ sípò nínú àwọn fáìlì ìbẹ̀rẹ̀ shell rẹ, kí o sì nu àwọn iye
-àtijọ́ kúrò nínú shell tó wà lọ́wọ́lọ́wọ́. `omniroute launch` àti `omniroute run claude` máa ń
-ṣètò URL ẹnubodè àti àmì aṣàmúlò fún ìlànà ọmọ nìkan.
+Tun awọn leaves `ANTHROPIC_MODEL` pada ni `env` ati `model` ipele oke ati awọn eto `apiKeyHelper` ni aye. Yọọ kuro tabi mu pada wọn pada nipasẹ ọwọ ti wọn ba yan awoṣe OmniRoute tabi iwe-ẹri. Duro lilo profaili OmniRoute eyikeyi ti a ṣẹda nipasẹ `omniroute setup-claude` labẹ `~/.claude/profiles/<name>/`, tabi yi `settings.json` rẹ pada. Aṣẹ iṣeto naa kọ profaili laisi iyipada faili eto aiyipada tabi fifipamọ ami kan. Yọọ kuro tabi mu pada awọn ọja okeere ti o baamu pada ninu awọn faili ibẹrẹ ikarahun rẹ ki o ko awọn iye atijọ kuro lati ikarahun lọwọlọwọ. `omniroute launch` ati `omniroute run claude` ṣeto URL ẹnu-ọna ati ami fun ilana ọmọ nikan.
 
-Fún Codex, mú olùpèsè àti àwòṣe tó wà tẹ́lẹ̀ padà bọ̀ sípò nínú `~/.codex/config.toml` bí ó bá ní
-`model_provider = "omniroute"`. Yọ `[model_providers.omniroute]` kúrò bí a bá fi kún un fún
-ẹnubodè yìí. Mú `openai_base_url` padà bọ̀ sípò tàbí yọ ọ́ kúrò bí ó bá ń tọ́ka sí OmniRoute.
-Fún àwọn oníbàárà tó bá OpenAI mu, mú `OPENAI_BASE_URL` padà bọ̀ sípò tàbí nu un kúrò ní ibikíbi
-tí o bá ti ṣètò rẹ̀ fún OmniRoute.
+Fun Codex, mu pada olupese ati awoṣe tẹlẹ ninu `~/.codex/config.toml` ti o ba ni `model_provider = "omniroute"` ninu. Yọ `[model_providers.omniroute]` kuro ti o ba jẹ afikun fun ẹnu-ọna yii. Mu pada tabi yọ `openai_base_url` kuro ti o ba tọka si OmniRoute. Fun OpenAI-ibaramu awọn onibara, mu pada tabi ko `OPENAI_BASE_URL` kuro nibikibi ti o ba ṣeto fun OmniRoute.
 
-### 3. Ṣàyẹ̀wò pé oníbàárà ń ṣiṣẹ́ pẹ̀lú OmniRoute tí a dá dúró
+### 4. Daju awọn ose ṣiṣẹ pẹlu OmniRoute duro
 
-Ṣàyẹ̀wò àwọn ìṣètò Claude Code àìpẹ̀kun àti àyíká shell tó wà lọ́wọ́lọ́wọ́.
+Ṣayẹwo awọn eto koodu Claude aiyipada ati agbegbe ikarahun lọwọlọwọ.
 
 ```bash
 grep -n ANTHROPIC ~/.claude/settings.json
 env | grep ANTHROPIC
 ```
 
-Kò sí ọ̀kan nínú àwọn àyẹ̀wò méjèèjì tó yẹ kí ó fi `ANTHROPIC_BASE_URL` hàn pé ó ń tọ́ka sí
-OmniRoute. Bí o bá ń lo profaili tàbí ìṣètò iṣẹ́ akanṣe, ṣàyẹ̀wò àwọn fáìlì wọ̀nyí pẹ̀lú. Pẹ̀lú
-OmniRoute tí a dá dúró àti ìfàṣẹsí rẹ tó ṣe déédéé tí a mú padà bọ̀ sípò, ṣiṣẹ́ Claude Code
-taara.
+Bẹni ayẹwo ko yẹ ki o fihan `ANTHROPIC_BASE_URL` ti n tọka si OmniRoute. Ti o ba lo profaili tabi eto ise agbese, ṣayẹwo awọn faili naa paapaa. Pẹlu OmniRoute ti o duro ati pe a ti mu ijẹrisi igbagbogbo rẹ pada, ṣiṣe koodu Claude taara.
 
 ```bash
 claude -p "say hello"
 ```
 
-Claude Code yẹ kí ó dáhùn ní lílo ìṣètò tí a mú padà bọ̀ sípò. Bí ó bá ṣì ń tọ́ka sí ẹnubodè
-tí a dá dúró, ìbéèrè náà máa kùnà pẹ̀lú àṣìṣe ìbáṣepọ̀.
+koodu Claude yẹ ki o dahun ni lilo iṣeto ti a mu pada. Ti o ba tun tọka si ẹnu-ọna ti o da duro, ibeere naa kuna pẹlu aṣiṣe asopọ kan.
 
 ---
 
-## Yíyọ́ Kúrò Kíákíá (v3.6.2+)
+## Yọọ kuro ni iyara (v3.6.2 +)
 
-> [Yípadà iṣètò oníbàárà](#revert-client-configuration) kọ́kọ́, nígbà tí OmniRoute ṣì ń ṣiṣẹ́.
+> [Yi atunto alabara pada](#revert-client-configuration) ni akọkọ, lakoko ti OmniRoute ṣi nṣiṣẹ.
 
-OmniRoute pèsè àwọn script inú rẹ̀ méjì fún yíyọ́ kúrò ní mímọ́:
+Fifi sori ẹrọ npm agbaye ni aṣẹ `omniroute uninstall` (v3.8.56 +). O npa ilana `omniroute` PM2 rẹ, ti ọkan ba wa, o si yọ package npm agbaye kuro. Lati ibi isanwo orisun kan, yiyọ kuro kanna nṣiṣẹ bi `npm run uninstall` ati `npm run uninstall:full`. `npm run uninstall` fo package agbaye, nitorinaa yọ ọkan kuro pẹlu `npm uninstall -g omniroute`.
 
-### Pa Dátà Rẹ Mọ́
+### Jeki rẹ Data
 
 ```bash
+omniroute uninstall
+# from a source checkout:
 npm run uninstall
 ```
 
-Èyí yóò yọ ohun elo OmniRoute kúrò ṣùgbọ́n **yóò pa** ibi ipamọ dátà rẹ, àwọn iṣètò, àwọn kọ́kọ́rọ́ API, àti àwọn iṣètò olùpèsè mọ́ nínú `~/.omniroute/`. Lo èyí tí o bá ń gbero láti tún fi sílẹ̀ lẹ́yìn náà tí o sì fẹ́ pa iṣètò rẹ mọ́.
+Eyi yọ ohun elo OmniRoute kuro ṣugbọn** se itoju** aaye data rẹ, awọn atunto, awọn bọtini API, ati awọn eto olupese ninu iwe ilana data, ati tẹ jade nibiti itọsọna yẹn wa. Lo eyi ti o ba gbero lati tun fi sii nigbamii ati pe o fẹ lati tọju iṣeto rẹ.
 
-### Yíyọ́ Kúrò Kíkún
+### Yiyọ ni kikun
 
 ```bash
+omniroute uninstall --full
+# from a source checkout:
 npm run uninstall:full
 ```
 
-Èyí yóò yọ ohun elo náà kúrò **kí ó sì pa** gbogbo dátà rẹ rẹ́ patapata:
+`omniroute uninstall --full` beere ṣaaju ki o to nu ilana data naa. Fi `--yes` kun lati foju ibeere naa; laisi ebute, bi ninu iwe afọwọkọ, aṣẹ naa duro ayafi ti o ba fun `--yes`. Uninstaller kọ lati nu gbongbo eto faili, ilana ile tabi ilana ti o ni ninu (a ṣeto `DATA_DIR` si `/` tabi `$HOME`, fun apẹẹrẹ) o duro ṣaaju ki o to yipada ohunkohun.
 
-- Ibi ipamọ dátà (`storage.sqlite`)
-- Àwọn iṣètò olùpèsè àti àwọn kọ́kọ́rọ́ API
-- Àwọn fáìlì àfọwọ́kọ
-- Àwọn fáìlì àkọsílẹ̀
-- Gbogbo fáìlì inú àkójọpọ̀ `~/.omniroute/`
+Eyi yọ ohun elo kuro** ati ki o parẹ patapata** gbogbo data:
 
-> ⚠️ **Ìkìlọ̀:** `npm run uninstall:full` kò ṣeé yípadà. Gbogbo àwọn ìsopọ̀ olùpèsè rẹ, àwọn àkópọ̀, àwọn kọ́kọ́rọ́ API, àti ìtàn lílo ni a ó máa pa rẹ́ patapata.
+- Ipilẹ data (`storage.sqlite`)
+- Awọn atunto olupese ati awọn bọtini API
+- Awọn afẹyinti aaye data (awọn afẹyinti iṣeto ni alabara jẹ daakọ jade ni akọkọ, bi a ti ṣe apejuwe rẹ ni [atunto alabara pada](#revert-client-configuration) )
+- Awọn faili wọle
+- Gbogbo awọn faili miiran ninu iwe ilana data. Uninstaller rii i ni ọna kanna ti app ṣe (wo [Awọn Itọsọna Data](#data-directories) ).
+
+> ⚠️** Ikilọ:** `omniroute uninstall --full` ati `npm run uninstall:full` ko le yi pada. Gbogbo awọn asopọ olupese rẹ, awọn akojọpọ, awọn bọtini API, ati itan-akọọlẹ lilo yoo paarẹ patapata.
 
 ---
 
-## Yíyọ Fifi Sori Ẹrọ Pẹ̀lú Ọwọ́
+## Aifi si afọwọṣe
 
-> [Dá àtòpọ̀ oníbàárà padà](#revert-client-configuration) kọ́kọ́, nígbà tí OmniRoute bá ṣì ń ṣiṣẹ́.
+> [Yi atunto alabara pada](#revert-client-configuration) ni akọkọ, lakoko ti OmniRoute ṣi nṣiṣẹ.
 
-### Fifi sori NPM Ní Gbogbogbo
+### NPM Global Fi sori ẹrọ
+
+`omniroute uninstall --full` ṣe awọn igbesẹ mejeeji ni isalẹ ati tọju awọn afẹyinti iṣeto ni alabara (wo [Yiyọ ni kikun](#full-removal) ). Nipa ọwọ:
 
 ```bash
-# Yọ package agbaye kuro
+# Remove the global package
 npm uninstall -g omniroute
 
-# (Àṣàyàn) Yọ àkójọpọ̀ dátà kuro
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
-### Fifi sori pnpm Ní Gbogbogbo
+### pnpm Global Fi sori ẹrọ
 
 ```bash
 pnpm uninstall -g omniroute
@@ -135,80 +131,80 @@ rm -rf ~/.omniroute
 ### Docker
 
 ```bash
-# Dá kontéènà dúró kí o sì yọ ọ́ kuro
+# Stop and remove the container
 docker stop omniroute
 docker rm omniroute
 
-# Yọ volume kuro (ó máa pa gbogbo dátà rẹ́)
+# Remove the volume (deletes all data)
 docker volume rm omniroute-data
 
-# (Àṣàyàn) Yọ image kuro
+# (Optional) Remove the image
 docker rmi cheaperinference/omniroute:latest
-# Àwọn fifi sori àtijọ́ fa orúkọ ìgbàgbọ́ jáde:
+# Older installs pulled the legacy name:
 docker rmi diegosouzapw/omniroute:latest
 ```
 
-### Docker Compose
+### Docker Kọ
 
 ```bash
-# Dá àwọn kontéènà dúró kí o sì yọ wọ́n kuro
+# Stop and remove containers
 docker compose down
 
-# Yọ àwọn volume kúrò pẹ̀lú (ó máa pa gbogbo dátà rẹ́)
+# Also remove volumes (deletes all data)
 docker compose down -v
 ```
 
-### App Ojú-iṣẹ Electron
+### Electron Ojú-iṣẹ App
 
 **Windows:**
 
-- Ṣí `Settings → Apps → OmniRoute → Uninstall`
-- Tàbí ṣiṣẹ́ olùyọ fifi sori NSIS láti inú àkójọpọ̀ fifi sori ẹrọ
+- Ṣii `Settings → Apps → OmniRoute → Uninstall`
+- Tabi ṣiṣẹ uninstaller NSIS lati inu ilana fifi sori ẹrọ
 
 **macOS:**
 
-- Fa `OmniRoute.app` láti `/Applications` lọ sí Trash
-- Yọ dátà kuro: `rm -rf ~/Library/Application Support/omniroute`
+- Fa `OmniRoute.app` lati `/Applications` si idọti
+- Yọ data: `rm -rf ~/Library/Application Support/omniroute`
 
 **Linux:**
 
-- Yọ fáìlì AppImage kuro
-- Yọ dátà kuro: `rm -rf ~/.omniroute`
+- Yọ faili AppImage kuro
+- Yọ data: `rm -rf ~/.omniroute`
 
-### Fifi Sori Ẹrọ Láti Orísun (git clone)
+### Fi sori ẹrọ Orisun (git clone)
 
 ```bash
-# Yọ àkójọpọ̀ tí a ṣe clone kuro
+# Remove the cloned directory
 rm -rf /path/to/omniroute
 
-# (Àṣàyàn) Yọ àkójọpọ̀ dátà kuro
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
 ---
 
-## Àwọn Àkọsílẹ̀ Dátà
+## Data Directories
 
-OmniRoute máa ń tọ́jú dátà sí àwọn ibi wọ̀nyí nípa àìyípadà:
+OmniRoute tọju data ni awọn ipo atẹle nipasẹ aiyipada:
 
-| Pẹpẹ        | Ọ̀nà Àìyípadà                  | Ìyípadà                         |
-| ----------- | ----------------------------- | ------------------------------- |
-| Linux       | `~/.omniroute/`               | àyípadà àyíká `DATA_DIR`        |
-| macOS       | `~/.omniroute/`               | àyípadà àyíká `DATA_DIR`        |
-| Windows     | `%APPDATA%/omniroute/`        | àyípadà àyíká `DATA_DIR`        |
-| Docker      | `/app/data/` (volume tí a so) | àyípadà àyíká `DATA_DIR`        |
-| Tó tẹ̀lé XDG | `$XDG_CONFIG_HOME/omniroute/` | àyípadà àyíká `XDG_CONFIG_HOME` |
+| Platform       | Ona aiyipada                      | Daju                      |
+| -------------- | --------------------------------- | ------------------------- |
+| Linux          | `~/.omniroute/`                   | `DATA_DIR` env var        |
+| macOS          | `~/.omniroute/`                   | `DATA_DIR` env var        |
+| Windows        | `%APPDATA%/omniroute/`            | `DATA_DIR` env var        |
+| Docker         | `/app/data/` (iwọn ti a gbe soke) | `DATA_DIR` env var        |
+| XDG-ni ifaramọ | `$XDG_CONFIG_HOME/omniroute/`     | `XDG_CONFIG_HOME` env var |
 
-### Àwọn fáìlì inú àkọsílẹ̀ dátà
+### Awọn faili ninu awọn data liana
 
-| Fáìlì/Àkọsílẹ̀        | Àpèjúwe                                                    |
-| -------------------- | ---------------------------------------------------------- |
-| `storage.sqlite`     | Ibi ìpamọ́ dátà àkọ́kọ́ (àwọn olùpèsè, àkójọpọ̀, ààtò, kọ́kọ́rọ́) |
-| `storage.sqlite-wal` | Àkọsílẹ̀ SQLite ṣáájú kíkọ (fún ìgbà díẹ̀)                   |
-| `storage.sqlite-shm` | Ìrántí pínpín SQLite (fún ìgbà díẹ̀)                        |
-| `call_logs/`         | Àwọn àpamọ́ payload ìbéèrè                                  |
-| `backups/`           | Àwọn àfẹ́yìntì ibi ìpamọ́ dátà aládàáṣe                      |
-| `log.txt`            | Àkọsílẹ̀ ìbéèrè àtijọ́ (kì í ṣe dandan)                      |
+| File/Directory       | Apejuwe                                                                  |
+| -------------------- | ------------------------------------------------------------------------ |
+| `storage.sqlite`     | Ibi ipamọ data akọkọ (awọn olupese, awọn akojọpọ, awọn eto, awọn bọtini) |
+| `storage.sqlite-wal` | SQLite kikọ-iwaju akọọlẹ (igba diẹ)                                      |
+| `storage.sqlite-shm` | SQLite pín iranti (ibùgbé)                                               |
+| `call_logs/`         | Beere awọn iwe ipamọ fifuye isanwo                                       |
+| `backups/`           | Awọn afẹyinti aaye data ati awọn afẹyinti iṣeto ni alabara               |
+| `log.txt`            | Àkọọ́lẹ̀ ìbéèrè àjogúnbá (àìyàn)                                           |
 
 ---
 

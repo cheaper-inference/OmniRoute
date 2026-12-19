@@ -4,57 +4,59 @@
 
 ---
 
-> **Pe scurt**: Un furnizor este o conexiune la un serviciu de inteligență artificială (precum OpenAI, Anthropic, Google). Aveți nevoie de cel puțin un furnizor pentru a utiliza OmniRoute.
+> **TL;DR** : Un furnizor este o conexiune la un serviciu AI (cum ar fi OpenAI, Anthropic, Google). Aveți nevoie de cel puțin un furnizor pentru a utiliza OmniRoute.
 
 ---
 
 ## Ce este un furnizor?
 
-Gândiți-vă la un furnizor ca la un **operator de telefonie**. La fel cum aveți nevoie de un operator de telefonie pentru a efectua apeluri, aveți nevoie de un furnizor AI pentru a utiliza modele AI. OmniRoute este ca un telefon care funcționează cu **toți operatorii** — puteți comuta automat între aceștia.
+Gândiți-vă la un furnizor ca un** operator de telefonie** . Așa cum aveți nevoie de un operator de telefonie pentru a efectua apeluri, aveți nevoie de un furnizor AI pentru a utiliza modelele AI. OmniRoute este ca un telefon cu care funcționează** toți transportatorii** — puteți comuta automat între ele.
 
 ### Tipuri de furnizori
 
-| Tip            | Ce reprezintă                         | Exemple                         | Cost                                 |
-| -------------- | ------------------------------------- | ------------------------------- | ------------------------------------ |
-| **Gratuit**    | Nu este necesară nicio plată          | Kiro, Pollinations              | $0                                   |
-| **Cheie API**  | Aveți nevoie de o cheie API           | OpenAI, Anthropic, Google       | Plată în funcție de utilizare        |
-| **OAuth**      | Autentificare cu contul dumneavoastră | Claude Code, GitHub Copilot     | Abonament                            |
-| **Cookie web** | Utilizează sesiunea din browser       | ChatGPT Web (Codex), Gemini Web | $0 (utilizează contul dumneavoastră) |
+| Tip            | Ce este                        | Exemple                         | Cost                       |
+| -------------- | ------------------------------ | ------------------------------- | -------------------------- |
+| **Gratuit**    | Nu este necesară nicio plată   | Kiro, Polenizări                | $0                         |
+| **API cheie**  | Ai nevoie de o cheie API       | OpenAI, Anthropic, Google       | Plătiți la utilizare       |
+| **OAuth**      | Conectați-vă cu contul dvs     | Cod Claude, GitHub Copilot      | Abonament                  |
+| **Cookie web** | Utilizează sesiunea de browser | ChatGPT Web (Codex), Gemini Web | $0 (folosește contul dvs.) |
 
-### Furnizori cu cookie-uri web
+### Furnizori de cookie-uri web
 
-Consultați **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** pentru instrucțiuni generale de configurare, limitări, depanare și îndrumări de autentificare specifice fiecărui furnizor.
+Vedea** [WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** pentru instrucțiuni generale de configurare, limitări, depanare și îndrumări de autentificare specifice furnizorului.
 ---
 
-## Pornire rapidă: conectați primul furnizor
+## compatibilitate Kimi API
 
-### Configurare opțională la prima pornire a furnizorilor gratuiți
+Platforma deschisă Moonshot API utilizează furnizorul ID și prefixul modelului `kimi`, de exemplu `kimi/k3`. Solicitările `moonshot/...` existente încă funcționează. Kimi Code, Kimi Code API-key și Kimi Web rămân integrări separate.
 
-Expertul de la prima pornire oferă un card explicit **Configurați furnizorii gratuiți**. Acesta obține lista curentă
-de furnizori eligibili din registrul OmniRoute de furnizori fără autentificare, apoi vă permite să verificați și să deselectați fiecare
-furnizor înainte de confirmare. OmniRoute afișează avertismentul furnizorului și un link către site-ul acestuia,
-astfel încât să puteți consulta mai întâi condițiile terței părți, politica de confidențialitate, disponibilitatea și limitele de utilizare.
+La actualizare, migrarea `20261115232030_canonical_kimi_provider` păstrează IDs de conexiune, acreditările și URLs de bază personalizat, în timp ce îmbină setările furnizorului API salvate, țintele de rutare, regulile de acces și bugetele furnizorului. Utilizarea istorică și jurnalele de apeluri își păstrează numele înregistrate. Setările explicite Kimi câștigă conflicte obișnuite; înlocuirile manuale ale modelului păstrează prioritate. Bugetele pentru token ale furnizorului păstrează utilizarea cheltuită și limita mai strictă activată. Politicile modelului de jetoane păstrează în mod independent șirurile de domeniu exacte, IDs, limitele, programele, contoarele și resetarea jurnalelor. Programele de resetare a furnizorilor activate incompatibile, ferestrele de cotă Kimi active conflictuale sau un conflict de selecție Chaos care ar extinde selecția contului oprește migrarea în mod atomic; rezolvați aceste conflicte înainte de a reîncerca actualizarea. Moștenirea de necitit JSON rămâne păstrată. O suprascriere Chaos stocată numită `kimi` sau `moonshot` oprește, de asemenea, migrarea atunci când o conexiune ID se potrivește cu acel nume și o altă conexiune pre-upgrade folosește același nume brut de furnizor, inclusiv suprascrieri dezactivate și conexiuni inactive; redenumiți conexiunea care se ciocnește sau rezolvați anularea înainte de a reîncerca.
 
-Această acțiune este opțională: finalizarea expertului nu creează niciodată în mod implicit conexiuni la furnizorii gratuiți.
-Sunt creați doar furnizorii care încă lipsesc, conexiunile existente personalizate rămân
-nemodificate, iar furnizorii creați, deja configurați și cei pentru care configurarea a eșuat sunt raportați individual. După un rezultat parțial, puteți
-reîncerca în siguranță doar configurările eșuate.
+Descoperirea modelului utilizează URL de bază a conexiunii selectate, inclusiv punctele finale CN. Atât clienții stream cât și cei nonstream folosesc SSE în amonte; clienții nonstream primesc JSON tamponat.
+
+## Pornire rapidă: Conectați-vă primul furnizor
+
+### Configurare opțională pentru prima rulare gratuită a furnizorului
+
+Vrăjitorul de prima rulare oferă un explicit** Configurați furnizori gratuiti** card. Obține lista actuală eligibilă din registrul furnizorului fără autorizare al OmniRoute, apoi vă permite să examinați și să deselectați fiecare furnizor înainte de a confirma. OmniRoute afișează notificarea de avertizare a furnizorului și un link către site-ul său, astfel încât să puteți consulta mai întâi termenii terților, confidențialitatea, disponibilitatea și limitele de tarif.
+
+Această acțiune este opțională: finalizarea vrăjitorului nu creează niciodată conexiuni cu furnizorul gratuit în tăcere. Acesta creează doar furnizorii care încă lipsesc, lasă neatinsă conexiunile personalizate existente și rapoartele create, deja configurate și furnizorii care au eșuat individual. Puteți reîncerca în siguranță numai eșecurile după un rezultat parțial.
 
 ### Opțiunea A: furnizor gratuit (fără card de credit)
 
-1. Deschideți panoul de control la `http://localhost:20128`
-2. Accesați **Furnizori** → **Adăugați un furnizor**
-3. Selectați unul dintre acești furnizori gratuiți:
-   - **Kiro AI** — Modele Claude gratuite (nu necesită autentificare)
-   - **Pollinations** — GPT-5, Claude și Gemini gratuite (nu necesită cheie)
-   - **LongCat** — 10M de tokenuri gratuite (ofertă unică, necesită cont + KYC)
-   - **Cloudflare AI** — Peste 50 de modele, 10K neuroni/zi
-   - **MLX Gemma 26B** — Model local pentru Apple Silicon (~38.5 tok/s, ~15.9GB RAM)
-   - **MLX Qwen 3.8 27B** — Model local pentru Apple Silicon (~9.1 tok/s, ~13.1GB RAM)
-4. Faceți clic pe **Conectați**
-5. Gata! Acum aveți acces gratuit la AI.
+1. Deschideți tabloul de bord la `http://localhost:20128`
+2. Du-te la** Furnizorii** →** Adăugați furnizorul**
+3. Selectați unul dintre acești furnizori gratuiti:
+   - **Kiro AI** — Modele Claude gratuite (nu este nevoie de autentificare)
+   - **Polenizări** — Free GPT-5, Claude, Gemini (nu este nevoie de cheie)
+   - **LongCat** — 10 milioane de jetoane gratuite (grant unic, necesită un cont + KYC)
+   - **Cloudflare AI** — 50 + modele, 10K neurons/day
+   - **MLX Gemma 26B** — Model local Apple Silicon (~ 38,5 tok/s, ~ 15,9 GB RAM)
+   - **MLX Qwen 3.8 27B** — Model local Apple Silicon (~ 9,1 tok/s, ~ 13,1 GB RAM)
+4. Clic** Conectați-vă**
+5. Făcut! Acum aveți acces gratuit AI.
 
-### Opțiunea B: furnizor cu cheie API (contra cost)
+### Opțiunea B: Furnizor de chei API (plătit)
 
 1. Obțineți o cheie API de pe site-ul furnizorului:
    - **OpenAI**: https://platform.openai.com/api-keys
@@ -62,88 +64,88 @@ reîncerca în siguranță doar configurările eșuate.
    - **Google**: https://aistudio.google.com/apikey
    - **DeepSeek**: https://platform.deepseek.com/
    - **Groq**: https://console.groq.com/
-2. Deschideți panoul de control la `http://localhost:20128`
-3. Accesați **Furnizori** → **Adăugați un furnizor**
-4. Selectați furnizorul
-5. Inserați cheia API
-6. Faceți clic pe **Conectați**
-7. Gata! Acum aveți acces la modelele furnizorului respectiv.
+2. Deschideți tabloul de bord la `http://localhost:20128`
+3. Du-te la** Furnizorii** →** Adăugați furnizorul**
+4. Selectați furnizorul dvs
+5. Lipiți cheia API
+6. Clic** Conectați-vă**
+7. Făcut! Acum aveți acces la modelele furnizorului respectiv.
 
-### Opțiunea C: furnizor OAuth (abonament)
+### Opțiunea C: Furnizor OAuth (abonament)
 
-1. Deschideți panoul de control la `http://localhost:20128`
-2. Accesați **Furnizori** → **Adăugați un furnizor**
-3. Selectați furnizorul (de exemplu, Claude Code, GitHub Copilot)
-4. Faceți clic pe **Conectați-vă cu OAuth**
-5. Autentificați-vă cu contul dvs.
-6. Gata! Acum aveți acces la modelele incluse în abonamentul dvs.
+1. Deschideți tabloul de bord la `http://localhost:20128`
+2. Du-te la** Furnizorii** →** Adăugați furnizorul**
+3. Selectați furnizorul dvs. (de exemplu, cod Claude, GitHub Copilot)
+4. Clic** Conectați-vă cu OAuth**
+5. Conectați-vă cu contul dvs
+6. Făcut! Acum aveți acces la modelele dvs. de abonament.
 
-### Opțiunea D: modele MLX locale (Apple Silicon)
+### Opțiunea D: modele locale MLX (Apple Silicon)
 
-Pentru computerele Mac cu Apple Silicon și memorie unificată, OmniRoute acceptă conectarea la modele MLX locale care rulează prin `mlx-lm.server`, ca furnizori locali obișnuiți compatibili cu OpenAI.
+Pentru Mac-urile Apple Silicon cu memorie unificată, OmniRoute acceptă conectarea la modelele locale MLX care rulează prin `mlx-lm.server` ca furnizori locali obișnuiți compatibili cu OpenAI.
 
 #### Cerințe preliminare
 
-- **Mac cu Apple Silicon** (M1/M2/M3/M4), cu minimum 24GB de memorie unificată recomandată
-- Managerul de pachete **uv**: `curl -LsSf https://astral.sh/uv/install.sh | sh`
-- **mlx-lm**: `uv pip install mlx-lm`
+- **Apple Silicon Mac** (M1/M2/M3/M4) cu memorie unificată + de 24 GB recomandată
+- **uv** manager de pachete: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+- **mlx-lm** : `uv pip install mlx-lm`
 
 #### Pornire rapidă
 
-1. **Instalați dependențele**:
+1. **Instalați dependențe** :
 
    ```bash
-   # Instalați uv dacă nu este deja instalat
+   # Install uv if not already installed
    curl -LsSf https://astral.sh/uv/install.sh | sh
 
-   # Instalați mlx-lm
+   # Install mlx-lm
    uv pip install mlx-lm
    ```
 
 2. **Porniți manual serverele MLX** (în terminale separate):
 
-   ```bash
-   # Terminalul 1: Gemma 4 26B A4B IT-QAT (portul 11435)
+```bash
+   # Terminal 1: Gemma 4 26B A4B IT-QAT (port 11435)
    uv run mlx_lm.server --model mlx-community/gemma-4-26B-A4B-it-qat-q4_0-mlx-aligned --port 11435 --host 127.0.0.1
 
-   # Terminalul 2: Qwen 3.8 27B MLX Mixed (portul 11436)
+   # Terminal 2: Qwen 3.8 27B MLX Mixed (port 11436)
    uv run mlx_lm.server --model maglun/Qwen3.8-27B-MLX-Mixed-3.80bpw --port 11436 --host 127.0.0.1
-   ```
+```
 
-3. **Conectați-vă în panoul de control OmniRoute**:
-   - Accesați **Furnizori** → **Adăugați un furnizor**
-   - Selectați **MLX Gemma 26B** sau **MLX Qwen 3.8 27B**
-   - Faceți clic pe **Conectați** (nu este necesară nicio cheie API)
+3. **Conectați-vă în OmniRoute Dashboard** :
+   - Du-te la** Furnizorii** →** Adăugați furnizorul**
+   - Selecta**MLX Gemma 26B** sau**MLX Qwen 3,8 27B**
+   - Clic** Conectați-vă** (nu este nevoie de cheie API )
 
-4. **Utilizați cu OpenCode**:
+4. **Utilizați cu OpenCode** :
    ```bash
-   # Configurați OpenCode pentru a utiliza OmniRoute
+   # Configure OpenCode to use OmniRoute
    opencode config set api.base_url http://localhost:20128/v1
    opencode config set api.key <your-omniroute-api-key>
 
-   # Utilizați modelele MLX
+   # Use MLX models
    opencode run --model mlx-gemma/gemma-4-26b
    opencode run --model mlx-qwen/qwen3.8-27b
    ```
 
-#### Gestionarea memoriei
+#### Managementul memoriei
 
-**Important**: Cu 24GB de memorie unificată, poate rula simultan doar **un singur model MLX mare**.
+**Important** : Doar cu memorie unificată de 24 GB** un model MLX mare poate rula odată** .
 
-- Gemma 26B: ~15.9GB memorie maximă
-- Qwen 3.8 27B: ~13.1GB memorie maximă
+- Gemma 26B: ~ 15,9 GB memorie de vârf
+- Qwen 3.8 27B: memorie maximă ~ de 13,1 GB
 
-Trebuie să gestionați manual acest lucru:
+Trebuie să gestionați acest lucru manual:
 
-- Rulați doar un singur server MLX odată sau
-- Rulați-le pe amândouă pe computere separate sau
-- Opriți unul înainte de a-l porni pe celălalt
+- Rulați un singur server MLX la un moment dat sau
+- Rulați ambele pe mașini separate sau
+- Opriți unul înainte de a începe celălalt
 
-OmniRoute nu gestionează automat procesele serverelor MLX — doar direcționează solicitările către endpointurile compatibile cu OpenAI pe care le configurați.
+OmniRoute nu gestionează automat procesele serverului MLX — doar direcționează cererile către punctele finale compatibile cu OpenAI pe care le configurați.
 
-#### Compatibilitate cu apelarea instrumentelor
+#### Asistență pentru apelarea instrumentelor
 
-Ambele modele acceptă apelarea instrumentelor în format compatibil cu OpenAI. Testați folosind:
+Ambele modele acceptă apeluri de instrumente compatibile cu OpenAI. Testeaza cu:
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -158,100 +160,100 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 #### Depanare
 
-| Problemă                        | Soluție                                                                                               |
+| Emisiune                        | Soluţie                                                                                               |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Serverul nu pornește            | Verificați `uv run mlx_lm.server --help` și confirmați identificatorii modelelor                      |
-| Memorie insuficientă            | Asigurați-vă că rulează un singur model; închideți alte aplicații; verificați Activity Monitor        |
-| Conexiune refuzată              | Verificați dacă serverul rulează pe portul corect (11435/11436)                                       |
-| Răspunsuri lente                | Prima solicitare încarcă modelul în memorie (~30-60s); solicitările ulterioare sunt rapide            |
-| Apelarea instrumentelor eșuează | Asigurați-vă că modelul acceptă instrumente; verificați jurnalele OmniRoute pentru erori de traducere |
+| Serverul nu pornește            | Verificați `uv run mlx_lm.server --help` și verificați modelul IDs                                    |
+| Din memorie                     | Asigurați-vă că rulează un singur model; închideți alte aplicații; verificați Monitor de activitate   |
+| Conexiune refuzată              | Verificați că serverul rulează pe portul corect (11435/11436)                                         |
+| Răspunsuri lente                | Prima solicitare încarcă modelul în memorie (~ 30-60s); cererile ulterioare sunt rapide               |
+| Apelarea instrumentului eșuează | Asigurați-vă că modelul acceptă instrumente; verificați jurnalele OmniRoute pentru erori de traducere |
 
 ---
 
-## Cei mai buni furnizori gratuiți
+## Cei mai buni furnizori gratuiti
 
-Acești furnizori oferă **acces gratuit** fără card de credit:
+Acești furnizori oferă** acces gratuit** fara card de credit:
 
-| Furnizor          | Cotă gratuită             | Modele                                   | Cum vă conectați          |
-| ----------------- | ------------------------- | ---------------------------------------- | ------------------------- |
-| **Kiro AI**       | 50 de credite/lună        | Claude Sonnet 4.5, Haiku 4.5, Opus 4.6   | Nu necesită autentificare |
-| **Pollinations**  | Nu necesită cheie         | GPT-5, Claude, Gemini, DeepSeek, Llama 4 | Nu necesită autentificare |
-| **LongCat**       | 10M, o singură dată       | LongCat-2.0                              | Cheie API + KYC           |
-| **Cloudflare AI** | 10K neuroni/zi            | Peste 50 de modele                       | Nu necesită autentificare |
-| **NVIDIA NIM**    | ~40 RPM                   | 129 de modele                            | Necesită cheie API        |
-| **Cerebras**      | Credit de $5 la înscriere | GLM 4.7, GPT-OSS 120B                    | Cheie API + card          |
+| Furnizor          | Cotă gratuită                | Modele                                   | Cum să te conectezi          |
+| ----------------- | ---------------------------- | ---------------------------------------- | ---------------------------- |
+| **Kiro AI**       | 50 credits/month             | Claude Sonet 4.5, Haiku 4.5, Opus 4.6    | Nu este nevoie de autorizare |
+| **Polenizări**    | Nu este nevoie de cheie      | GPT-5, Claude, Gemini, DeepSeek, Llama 4 | Nu este nevoie de autorizare |
+| **LongCat**       | 10 milioane o singură dată   | LongCat-2.0                              | API key + KYC                |
+| **Cloudflare AI** | 10K neurons/day              | 50 modele +                              | Nu este nevoie de autorizare |
+| **NVIDIA NIM**    | ~40 RPM                      | 129 de modele                            | este necesară cheia API      |
+| **Cerebras**      | Credit de înscriere de 5 USD | GLM 4.7, GPT-OSS 120B                    | API key card +               |
 
-**Sfat**: Conectați mai mulți furnizori gratuiți pentru **AI gratuit nelimitat**, cu comutare automată în caz de indisponibilitate!
+**Sfat** : Conectați mai mulți furnizori gratuiti pentru** AI gratuit nelimitat** cu fallback automat!
 
 ---
 
-## Cei mai buni furnizori cu plată
+## Cel mai bine plătiți furnizori
 
-Acești furnizori oferă **modele de înaltă calitate** prin intermediul cheilor API:
+Acești furnizori oferă** modele de înaltă calitate** cu chei API :
 
-| Furnizor      | Cele mai bune modele        | Cost                     | Nivel gratuit           |
-| ------------- | --------------------------- | ------------------------ | ----------------------- |
-| **OpenAI**    | GPT-5, GPT-4o               | $2.50-$10/1M tokenuri    | Credite gratuite de $5  |
-| **Anthropic** | Claude Opus 4.6, Sonnet 4.6 | $3-$15/1M tokenuri       | Credite gratuite de $5  |
-| **Google**    | Gemini 2.5 Pro, Flash       | $0.075-$1.25/1M tokenuri | 1,500 cereri/zi gratuit |
-| **DeepSeek**  | DeepSeek V4                 | $0.14-$0.28/1M tokenuri  | 5M tokenuri gratuite    |
-| **Groq**      | Llama 4, Mixtral            | $0.05-$0.27/1M tokenuri  | 30 RPM gratuit          |
-| **xAI**       | Grok 3                      | $0.30-$0.60/1M tokenuri  | —                       |
+| Furnizor      | Cele mai bune modele       | Cost                      | Nivel gratuit                  |
+| ------------- | -------------------------- | ------------------------- | ------------------------------ |
+| **OpenAI**    | GPT-5, GPT-4o              | 10/1M 2,50 USD            | Credite gratuite de 5 USD      |
+| **Anthropic** | Claude Opus 4.6, Sonet 4.6 | jetoane 15/1M de 3 $-$    | Credite gratuite de 5 USD      |
+| **Google**    | Gemini 2.5 Pro, Flash      | jetoane 1.25/1M 0,075 USD | 1.500 req/day gratuit          |
+| **DeepSeek**  | DeepSeek V4                | jetoane 0.28/1M 0,14 USD  | 5 milioane de jetoane gratuite |
+| **Groq**      | Llama 4, Mixtral           | jetoane 0.27/1M 0,05 USD  | 30 RPM gratuit                 |
+| **xAI**       | Grok 3                     | jetoane 0.60/1M 0,30 USD  | —                              |
 
 ---
 
 ## Cum să conectați un furnizor (pas cu pas)
 
-### Pasul 1: Deschideți panoul de control
+### Pasul 1: Deschideți tabloul de bord
 
 Accesați `http://localhost:20128` în browser.
 
 ### Pasul 2: Accesați Furnizori
 
-Faceți clic pe **Furnizori** în bara laterală.
+Clic** Furnizorii** în bara laterală.
 
-### Pasul 3: Faceți clic pe Adăugați un furnizor
+### Pasul 3: faceți clic pe Adăugați furnizor
 
-Faceți clic pe butonul **+ Adăugați un furnizor**.
+Faceți clic pe**+ Adăugați furnizorul** buton.
 
-### Pasul 4: Selectați furnizorul
+### Pasul 4: Selectați furnizorul dvs
 
-Răsfoiți lista sau căutați furnizorul. Faceți clic pe acesta.
+Răsfoiți lista sau căutați furnizorul dvs. Faceți clic pe el.
 
-### Pasul 5: Introduceți datele de autentificare
+### Pasul 5: Introduceți acreditările
 
-- **Furnizori gratuiți**: Nu sunt necesare date de autentificare — faceți clic pe **Conectare**
-- **Furnizori cu cheie API**: Lipiți cheia API
-- **Furnizori OAuth**: Faceți clic pe **Conectare cu OAuth** și autentificați-vă
+- **Furnizori gratuiti** : Nu sunt necesare acreditări — doar faceți clic** Conectați-vă**
+- **furnizorii cheie API** : Lipiți cheia API
+- **furnizorii OAuth** : Faceți clic** Conectați-vă cu OAuth** și conectați-vă
 
 ### Pasul 6: Testați conexiunea
 
-Faceți clic pe **Testați conexiunea** pentru a verifica dacă funcționează.
+Clic** Testează conexiunea** pentru a verifica ca functioneaza.
 
 ### Pasul 7: Gata!
 
-Furnizorul este acum conectat. Îl puteți utiliza cu `model: "auto"` sau puteți specifica direct furnizorul.
+Furnizorul dvs. este acum conectat. Puteți să-l utilizați cu `model: "auto"` sau să specificați direct furnizorul.
 
 ---
 
-## Utilizarea mai multor furnizori
+## Folosind mai mulți furnizori
 
-OmniRoute funcționează cel mai bine cu **mai mulți furnizori**. Acest lucru vă oferă:
+OmniRoute funcționează cel mai bine cu** furnizori multipli** . Aceasta vă oferă:
 
-- **Comutare automată la un furnizor de rezervă** — Dacă un furnizor eșuează, OmniRoute îl încearcă pe următorul
-- **Optimizarea costurilor** — OmniRoute alege cel mai ieftin furnizor pentru fiecare solicitare
-- **Optimizarea vitezei** — OmniRoute alege cel mai rapid furnizor pentru fiecare solicitare
-- **Optimizarea calității** — OmniRoute alege cel mai bun furnizor pentru fiecare sarcină
+- **Retragere automată** — Dacă un furnizor eșuează, OmniRoute îl încearcă pe următorul
+- **Optimizarea costurilor** — OmniRoute alege cel mai ieftin furnizor pentru fiecare cerere
+- **Optimizarea vitezei** — OmniRoute alege cel mai rapid furnizor pentru fiecare cerere
+- **Optimizarea calitatii** — OmniRoute alege cel mai bun furnizor pentru fiecare sarcină
 
 ### Configurare recomandată
 
-Conectați cel puțin **3 furnizori** pentru cea mai bună experiență:
+Conectați-vă cel puțin** 3 furnizori** pentru cea mai bună experiență:
 
-1. **Un furnizor gratuit** (Kiro sau Pollinations) — Disponibil permanent
-2. **Un furnizor rapid** (Groq, Cerebras) — Pentru răspunsuri rapide
-3. **Un furnizor de înaltă calitate** (OpenAI, Anthropic, Google) — Pentru sarcini complexe
+1. **Un singur furnizor gratuit** (Kiro sau Polenizări) — Întotdeauna disponibil
+2. **Un singur furnizor rapid** (Groq, Cerebras) — Pentru răspunsuri rapide
+3. **Un singur furnizor de calitate** (OpenAI, Anthropic, Google) — Pentru sarcini complexe
 
-Apoi utilizați `model: "auto"`, iar OmniRoute îl va alege automat pe cel mai potrivit pentru fiecare solicitare.
+Apoi utilizați `model: "auto"` și OmniRoute îl va alege automat pe cel mai bun pentru fiecare cerere.
 
 ---
 
@@ -259,111 +261,90 @@ Apoi utilizați `model: "auto"`, iar OmniRoute îl va alege automat pe cel mai p
 
 ### OpenAI
 
-1. Obțineți cheia API: https://platform.openai.com/api-keys
-2. În OmniRoute: Furnizori → Adăugați un furnizor → OpenAI
-3. Lipiți cheia API → Conectare
+1. Obțineți cheia API : https://platform.openai.com/api-keys
+2. În OmniRoute: Furnizori → Adăugați furnizorul → OpenAI
+3. Lipiți cheia API → Connect
 
 ### Anthropic
 
-1. Obțineți cheia API: https://console.anthropic.com/
-2. În OmniRoute: Furnizori → Adăugați un furnizor → Anthropic
-3. Lipiți cheia API → Conectare
+1. Obțineți cheia API : https://console.anthropic.com/
+2. În OmniRoute: Furnizori → Adăugați furnizorul → Anthropic
+3. Lipiți cheia API → Connect
 
 ### Google (Gemini)
 
-1. Obțineți cheia API: https://aistudio.google.com/apikey
-2. În OmniRoute: Furnizori → Adăugați un furnizor → Gemini
-3. Lipiți cheia API → Conectare
+1. Obțineți cheia API : https://aistudio.google.com/apikey
+2. În OmniRoute: Furnizori → Adăugați furnizorul → Gemini
+3. Lipiți cheia API → Connect
 
 ### DeepSeek
 
-1. Obțineți cheia API: https://platform.deepseek.com/
-2. În OmniRoute: Furnizori → Adăugați un furnizor → DeepSeek
-3. Lipiți cheia API → Conectare
+1. Obțineți cheia API : https://platform.deepseek.com/
+2. În OmniRoute: Furnizori → Adăugați furnizorul → DeepSeek
+3. Lipiți cheia API → Connect
 
-### Qoder: alegeți metoda de transport a acreditărilor
+### Qoder: alegeți transportul acreditării
 
-Qoder necesită acreditări. Cele două metode de transport au capacități diferite; doar numele unui model
-nu identifică ce poate face o anumită conexiune.
+Qoder necesită acreditări. Cele două transporturi ale sale au capacități diferite; Numele unui model singur nu identifică ceea ce poate face o anumită conexiune.
 
-| Acreditare                           | Transport OmniRoute                          | Apelarea instrumentelor de către client                       | Streaming                                                                          |
-| ------------------------------------ | -------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| PAT care începe cu `pt-`             | Proces local `qodercli` pe gazda OmniRoute   | Neacceptată                                                   | Cu memorare în tampon: SSE este emis doar după ce CLI returnează răspunsul complet |
-| Token de acces non-PAT sau cheie API | Endpoint HTTP DashScope compatibil cu OpenAI | Transmisă mai departe, în funcție de modelul/cheia din amonte | Cale HTTP/SSE din amonte                                                           |
+| Acreditare                           | OmniRoute transport                             | Instrumentul apelantului                      | Streaming                                                              |
+| ------------------------------------ | ----------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------- |
+| PAT începând cu `pt-`                | Proces local `qodercli` pe gazda OmniRoute      | Neacceptat                                    | Buffered: SSE este emis numai după ce CLI returnează răspunsul complet |
+| Jeton de acces non-PAT sau cheie API | DashScope punct final HTTP compatibil cu OpenAI | Trecut prin, sub rezerva model/key din amonte | Calea HTTP/SSE în amonte                                               |
 
-Pentru un PAT, instalați Qoder CLI pe aceeași gazdă sau în același container ca OmniRoute. Executabilul
-trebuie să poată fi găsit ca `qodercli`; alternativ, setați `CLI_QODER_BIN` la calea executabilului. Un CLI
-instalat doar pe gazda Docker nu este prezent automat în container. Executabilele lipsă
-generează o eroare explicită care vă îndrumă către instalare sau configurarea căii.
+Pentru un PAT, instalați Qoder CLI pe aceeași gazdă sau container ca OmniRoute. Executabilul trebuie să poată fi descoperit ca `qodercli` sau setați `CLI_QODER_BIN` la calea sa executabilă. Un CLI instalat numai pe gazda Docker nu este prezent automat în container. Binarele lipsă produc o eroare explicită care vă direcționează către setarea de instalare sau cale.
 
-Calea de chat PAT are un timeout al procesului de 45 de secunde. Aceasta aplatizează conversația într-un
-prompt și invocă CLI în modul de afișare fără streaming. Solicitarea `stream: true` schimbă
-formatul răspunsului în SSE; nu oferă livrarea incrementală a tokenurilor din amonte.
-Validarea CLI/listarea modelelor utilizează un timeout separat de 20 de secunde. Acestea sunt valorile implicite
-actuale din cod, nu setări configurabile din panoul de control.
+Calea de chat PAT are un timeout de proces de 45 de secunde. Aplatizează conversația într-un prompt și invocă CLI în modul de imprimare non-streaming. Solicitarea `stream: true` schimbă plicul de răspuns în SSE; nu oferă livrare incrementală de token în amonte. Lista CLI validation/model folosește un timeout separat de 20 de secunde. Acestea sunt valori implicite curente ale codului, nu setări configurabile pentru tabloul de bord.
 
-Utilizați conexiunile PAT pentru chat simplu. Solicitările de agent care conțin `tools` sau `functions`
-în formatul vechi exclud conturile PAT în timpul selectării acreditărilor, inclusiv țintele combo fixate. Un pool
-Qoder mixt poate selecta în continuare contul său HTTP. Apelurile directe către executorul PAT eșuează, de asemenea,
-în mod explicit înainte de lansarea CLI, în loc să elimine în tăcere definițiile instrumentelor. Această
-restricție se referă la instrumentele furnizate de clientul API, nu la instrumentele interne pe care Qoder
-CLI le-ar putea utiliza. O cheie HTTP nu garantează că fiecare model acceptă instrumente; verificările normale
-privind capacitățile modelului se aplică în continuare.
+Utilizați conexiunile PAT pentru chat simplu. Solicitările agenților care poartă `tools` sau `functions` vechi exclud conturile PAT în timpul selectării acreditărilor, inclusiv ținte combinate fixate. Un grup Qoder mixt își poate selecta în continuare contul HTTP. Apelurile directe către executantul PAT eșuează, de asemenea, în mod explicit înainte de a lansa CLI în loc să scadă în tăcere definițiile instrumentului. Această restricție se referă la instrumentele furnizate de apelantul API, nu la instrumentele interne pe care Qoder CLI le-ar putea folosi. O cheie HTTP nu garantează că fiecare model acceptă instrumente; verificările normale ale capacității modelului încă se aplică.
 
-OAuth prin browser este disponibil numai atunci când administratorul configurează toate cele cinci setări:
-`QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`,
-`QODER_OAUTH_CLIENT_ID` și `QODER_OAUTH_CLIENT_SECRET`. În mod implicit, acestea sunt goale; o
-instalare neconfigurată ar trebui să utilizeze un import de acreditări acceptat, în loc să presupună
-că fluxul de autentificare prin browser este pregătit.
+Browser OAuth este disponibil numai atunci când administratorul configurează toate cele cinci setări: `QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`, `QODER_OAUTH_CLIENT_ID` și `QODER_OAUTH_CLIENT_SECRET`. Implicit, acestea sunt goale; o instalare neconfigurată ar trebui să utilizeze un import de acreditări acceptat în loc să presupună că fluxul de conectare în browser este gata.
 
-Referințe de implementare: [executorul Qoder](../../open-sse/executors/qoder.ts),
-[runtime-ul CLI](../../open-sse/services/qoderCli.ts) și
-[configurația OAuth](../../src/lib/oauth/constants/oauth.ts). Streamingul PAT incremental
-și un timeout configurabil sunt îmbunătățiri separate; acest comportament nu le garantează.
+Referințe de implementare: [Qoder executor](../../open-sse/executors/qoder.ts), [CLI runtime](../../open-sse/services/qoderCli.ts) și [OAuth configuration](../../src/lib/oauth/constants/oauth.ts). Streamingul PAT incremental și un timeout configurabil sunt îmbunătățiri separate; acest comportament nu le promite.
 
 ### Groq
 
-1. Obțineți cheia API: https://console.groq.com/
-2. În OmniRoute: Furnizori → Adăugați un furnizor → Groq
-3. Lipiți cheia API → Conectare
+1. Obțineți cheia API : https://console.groq.com/
+2. În OmniRoute: Furnizori → Adăugați furnizorul → Groq
+3. Lipiți cheia API → Connect
 
 ---
 
-## Întrebări frecvente
+## Întrebări comune
 
-### „Trebuie să plătesc pentru a utiliza OmniRoute?”
+### „Trebuie să plătesc pentru a folosi OmniRoute?”
 
-**Nu!** OmniRoute este gratuit și open-source. Puteți utiliza furnizori gratuiți (Kiro, Pollinations) fără să plătiți nimic. Plătiți doar dacă alegeți să utilizați furnizori contra cost.
+**Nu!** OmniRoute este gratuit și open-source. Puteți folosi furnizori gratuiti (Kiro, Pollinations) fără să plătiți nimic. Plătiți doar dacă alegeți să utilizați furnizori plătiți.
 
 ### „Cu ce furnizor ar trebui să încep?”
 
-Începeți cu **Kiro AI** — este gratuit, nu necesită nicio cheie API și vă oferă acces la modelele Claude. Apoi adăugați alți furnizori, după cum este necesar.
+Începe cu**Kiro AI** — este gratuit, nu necesită cheie API și vă oferă acces la modelele Claude. Apoi adăugați mai mulți furnizori după cum este necesar.
 
-### „Pot utiliza mai mulți furnizori simultan?”
+### „Pot folosi mai mulți furnizori deodată?”
 
-**Da!** Acesta este scopul principal al OmniRoute. Conectați mai mulți furnizori și utilizați `model: "auto"` pentru a permite OmniRoute să îl aleagă pe cel mai bun pentru fiecare solicitare.
+**Da!** Acesta este scopul OmniRoute. Conectați mai mulți furnizori și utilizați `model: "auto"` pentru a-l permite OmniRoute să aleagă pe cel mai bun pentru fiecare solicitare.
 
-### „Ce se întâmplă dacă un furnizor nu mai este disponibil?”
+### „Ce se întâmplă dacă un furnizor cade?”
 
-OmniRoute omite automat furnizorii care au eșuat și îl încearcă pe următorul. Nu trebuie să faceți nimic.
+OmniRoute omite automat furnizorii eșuați și îl încearcă pe următorul. Nu trebuie să faci nimic.
 
 ### „Cum deconectez un furnizor?”
 
-Accesați Furnizori → faceți clic pe furnizor → faceți clic pe **Deconectare**.
+Accesați Furnizori → faceți clic pe furnizorul → faceți clic** Deconecta** .
 
-### „Pot utiliza cheile API pe care le dețin deja?”
+### „Pot folosi cheile mele existente API ?”
 
-**Da!** Dacă aveți deja chei API pentru OpenAI, Anthropic, Google etc., le puteți utiliza în OmniRoute. Trebuie doar să le inserați atunci când conectați furnizorul.
+**Da!** Dacă aveți deja chei API pentru OpenAI, Anthropic, Google etc., le puteți utiliza în OmniRoute. Doar lipiți-le când vă conectați la furnizor.
 
 ---
 
 ## Ce urmează?
 
-- **[Ghidul Auto-Combo](./AUTO-COMBO-GUIDE.md)** — Permiteți OmniRoute să aleagă cel mai bun AI pentru dumneavoastră
-- **[Ghidul nivelurilor gratuite](./FREE-TIERS-GUIDE.md)** — Obțineți acces gratuit la AI fără card de credit
-- **[Depanare](../guides/TROUBLESHOOTING.md)** — Remediați problemele frecvente
-- **[Referință pentru furnizori](../reference/PROVIDER_REFERENCE.md)** — Lista completă a celor 226 de furnizori
+- **[Ghid auto-combo](./AUTO-COMBO-GUIDE.md)** — Lasă OmniRoute să aleagă cel mai bun AI pentru tine
+- **[Ghid gratuit pentru niveluri](./FREE-TIERS-GUIDE.md)** — Obțineți AI gratuit fără card de credit
+- **[Depanare](../guides/TROUBLESHOOTING.md)** — Remediați problemele comune
+- **[Referință furnizor](../reference/PROVIDER_REFERENCE.md)** — Lista completă cu 226 de furnizori
 
-## Imagini Cursor
+## imagini Cursor
 
-Imaginile planului Cursor utilizează `IMAGE_PROVIDERS.cursor` (`cursor-agent-image`). Consultați [CURSOR_IMAGE.md](../providers/CURSOR_IMAGE.md).
+Imaginile planului Cursor folosesc `IMAGE_PROVIDERS.cursor` (`cursor-agent-image`). Vezi [CURSOR_IMAGE.md](../providers/CURSOR_IMAGE.md).

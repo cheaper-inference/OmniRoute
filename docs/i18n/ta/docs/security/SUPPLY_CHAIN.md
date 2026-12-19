@@ -6,17 +6,17 @@
 
 OmniRoute npm + Docker கலைப்பொருட்களை வெளியிடுகிறது. இந்த வாயில்கள் ஆதாரம், சரக்கு (SBOM) மற்றும் CVE ஸ்கேனிங், அனைத்து OSS, வெளியீட்டு பணிப்பாய்வுகளில் செருகப்படுகின்றன.** ஆலோசனை-முதலில்** தோரணை — அவர்கள் இப்போது தெரிவிக்கிறார்கள், 1வது பச்சை வெளியீட்டிற்குப் பிறகு தடுப்பதை ஊக்குவிக்கிறார்கள்.
 
-| வாயில்                  | கருவி                                                                                           | எங்கே                                                 | தொகுதிகளா?                       | வெளியீடு                                                           |
-| ----------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------ |
-| SLSA ஆதாரம் (npm)       | `npm --provenance` (OIDC)                                                                       | `npm-publish.yml`                                     | வெளியீடு தோல்வியடைந்தால் மட்டுமே | பேட்ஜ் npmjs / `npm audit signatures`                              |
-| SBOM npm                | `@cyclonedx/cyclonedx-npm`                                                                      | `npm-publish.yml`                                     | தலைமுறை தோல்வியடைந்தால் மட்டுமே  | சொத்து + கலைப்பொருளை வெளியிடவும்                                   |
-| SBOM படம்               | `anchore/sbom-action` (syft)                                                                    | `docker-publish.yml` (ஒன்று)                          | ஆலோசனை                           | CycloneDX கலைப்பொருள்                                              |
-| SBOM பட சான்றளிப்பு     | `docker/build-push-action` வழியாக BuildKit (`sbom: generator=…`, பின் செய்யப்பட்ட syft ஸ்கேனர்) | `docker-publish.yml` (உருவாக்கம், அனைத்து 4 வகைகளும்) | கட்ட தவறினால் மட்டுமே            | SPDX SBOM பதிவேட்டில் உள்ள பட அட்டவணையில் இணைக்கப்பட்டுள்ளது       |
-| ஆதாரப் பட சான்றளிப்பு   | BuildKit வழியாக `docker/build-push-action` (`provenance: mode=max`)                             | `docker-publish.yml` (உருவாக்கம், அனைத்து 4 வகைகளும்) | கட்ட தவறினால் மட்டுமே            | SLSA ஆதாரம் பதிவேட்டில் உள்ள படக் குறியீட்டுடன் இணைக்கப்பட்டுள்ளது |
-| டிரிவி CVE (SARIF)      | `aquasecurity/trivy-action`                                                                     | `docker-publish.yml` (ஒன்று)                          | ஆலோசனை                           | SARIF (HIGH+CRITICAL) → பாதுகாப்பு தாவல்                           |
-| Trivy CRITICAL கேட்     | `aquasecurity/trivy-action`                                                                     | `docker-publish.yml` (ஒன்று)                          | **தடுப்பது**                     | சரிசெய்யக்கூடிய CRITICAL இல்`exit-code: '1'`                       |
-| osv vulnCount           | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                                  | `ci.yml` (`quality-extended`)                         | **தடுப்பது**                     | ராட்செட்ஸ் `metrics.vulnCount` (திசை: கீழ்)                        |
-| OpenSSF மதிப்பெண் அட்டை | `ossf/scorecard-action`                                                                         | `scorecard.yml` (கிரான்)                              | ஆலோசனை                           | SARIF → பாதுகாப்பு + பேட்ஜ்                                        |
+| வாயில்                | கருவி                                                                                     | எங்கே                                              | தொகுதிகளா?                  | வெளியீடு                                                |
+| -------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------- | --------------------------- | ------------------------------------------------------ |
+| SLSA ஆதாரம் (npm)     | `npm --provenance` (OIDC)                                                                 | `npm-publish.yml`                                 | வெளியீடு தோல்வியடைந்தால் மட்டுமே | பேட்ஜ் npmjs / `npm audit signatures`                    |
+| SBOM npm             | `@cyclonedx/cyclonedx-npm`                                                                | `npm-publish.yml`                                 | தலைமுறை தோல்வியடைந்தால் மட்டுமே | சொத்து + கலைப்பொருளை வெளியிடவும்                          |
+| SBOM படம்             | `anchore/sbom-action` (syft)                                                              | `docker-publish.yml` (ஒன்று)                       | ஆலோசனை                      | CycloneDX பணிப்பாய்வு ரன் கலைப்பொருள்                       |
+| SBOM பட சான்றளிப்பு    | `docker/build-push-action` வழியாக BuildKit (`sbom: generator=…`, பின் செய்யப்பட்ட syft ஸ்கேனர்) | `docker-publish.yml` (உருவாக்கம், அனைத்து 4 வகைகளும்) | கட்ட தவறினால் மட்டுமே          | SPDX SBOM பதிவேட்டில் உள்ள பட அட்டவணையில் இணைக்கப்பட்டுள்ளது    |
+| ஆதாரப் பட சான்றளிப்பு   | BuildKit வழியாக `docker/build-push-action` (`provenance: mode=max`)                       | `docker-publish.yml` (உருவாக்கம், அனைத்து 4 வகைகளும்) | கட்ட தவறினால் மட்டுமே          | SLSA ஆதாரம் பதிவேட்டில் உள்ள படக் குறியீட்டுடன் இணைக்கப்பட்டுள்ளது |
+| டிரிவி CVE (SARIF)   | `aquasecurity/trivy-action`                                                               | `docker-publish.yml` (ஒன்று)                       | ஆலோசனை                      | SARIF (HIGH+CRITICAL) → பாதுகாப்பு தாவல்                 |
+| Trivy CRITICAL கேட்   | `aquasecurity/trivy-action`                                                               | `docker-publish.yml` (ஒன்று)                       | **தடுப்பது**                 | சரிசெய்யக்கூடிய CRITICAL இல்`exit-code: '1'`              |
+| osv vulnCount        | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                            | `ci.yml` (`quality-extended`)                     | **தடுப்பது**                 | ராட்செட்ஸ் `metrics.vulnCount` (திசை: கீழ்)                 |
+| OpenSSF மதிப்பெண் அட்டை | `ossf/scorecard-action`                                                                   | `scorecard.yml` (கிரான்)                           | ஆலோசனை                      | SARIF → பாதுகாப்பு + பேட்ஜ்                               |
 
 `audit:deps` மற்றும் `check:vuln-ratchet` ஆகிய இரண்டும் `config/quality/dependency-audit-exceptions.json` இல் மதிப்பாய்வு செய்யப்பட்ட, காலாவதியான நுழைவு மூலம் உள்ளடக்கப்பட்ட ஆலோசனைகளைத் தவிர்க்கின்றன (dev-only paths, பட்டியலிடப்பட்ட மற்றும் முக்கியமற்ற ஆலோசனைகள் மட்டும்). `docs/architecture/QUALITY_GATES.md` → "சார்பு ஆலோசனை விதிவிலக்குகள்" பார்க்கவும்.
 
@@ -24,9 +24,9 @@ OmniRoute npm + Docker கலைப்பொருட்களை வெளி�
 
 ## பட சான்றளிப்புகளை சரிபார்க்கிறது
 
-சான்றளிக்கப்பட்ட SPDX SBOM ஆனது BuildKit இயல்புநிலையான இறுதிப் படிம நிலையை உள்ளடக்கியது. `merge` வேலை இன்னும் `anchore/sbom-action` பயன்படுத்தி ஒரு நிரப்பு CycloneDX SBOM `main` அல்லாத பிற பதிப்புகளுக்கான பணிப்பாய்வு இயக்க கலைப்பொருளாக வெளியிடுகிறது.
+சான்றளிக்கப்பட்ட SPDX SBOM ஆனது BuildKit இயல்புநிலையான இறுதிப் படிம நிலையை உள்ளடக்கியது. `merge` வேலை இன்னும் `anchore/sbom-action` பயன்படுத்தி ஒரு நிரப்பு CycloneDX SBOM `main` அல்லாத பிற பதிப்புகளுக்கான பணிப்பாய்வு இயக்க கலைப்பொருளாக வெளியிடுகிறது. இது GitHub வெளியீட்டில் இணைக்கப்படவில்லை: வேலையில் `contents: read` மட்டுமே உள்ளது, எனவே செயலின் வெளியீட்டு பதிவேற்றம் முடக்கப்பட்டுள்ளது.
 
-`<version>` சான்றளிப்புகளை உள்ளடக்கிய வெளியிடப்பட்ட பதிப்பில் மாற்றவும் மற்றும் இந்த கட்டளைகளை இயக்கவும்.
+`<version>` பதிலாக சான்றொப்பங்களை உள்ளடக்கிய வெளியிடப்பட்ட பதிப்பில் இந்த கட்டளைகளை இயக்கவும்.
 
 ```sh
 docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'

@@ -121,9 +121,9 @@ Diterapkan pada: blok `system`, semua `messages[].content`, dan `tools[].descrip
 
 Untuk relai Anthropic pihak ketiga yang hanya menerima lalu lintas "Kode Claude asli":
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` secara default
 - Tombol "Aktifkan redact-thinking beta" per koneksi menambahkan `redact-thinking-2026-02-12` ketika upstream yang kompatibel dengan CC secara khusus memerlukan aliran pemikiran yang disunting
 - Tombol per koneksi "Aktifkan tampilan pemikiran yang diringkas" menyimpan `providerSpecificData.requestDefaults.summarizeThinking` dan menambahkan `display: "summarized"` ke CC Permintaan pemikiran yang kompatibel yang belum menyetel mode tampilan
@@ -265,14 +265,16 @@ Semua endpoint MITM memerlukan autentikasi manajemen (`requireCliToolsAuth`). Ka
 
 | Variabel            | Bawaan                                        |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(tidak disetel; lihat catatan di bawah)_     |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Dikonsumsi oleh `open-sse/executors/base.ts::buildHeaders()` melalui pencarian dinamis.** Buang ini ketika penyedia merilis versi CLI baru** — string UA basi mulai ditolak karena klien sudah ketinggalan zaman.
+
+Kiro membangun identitasnya di `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId adalah hash dari pengidentifikasi akun) dan menerapkan `KIRO_USER_AGENT` di `open-sse/executors/kiro.ts` hanya ketika ia menyebutkan versi Kiro IDE yang lebih baru dari pin. Untuk mengikuti perubahan lantai versi Kiro, setel `KIRO_IDE_VERSION` sebagai gantinya.
 
 ## Sakelar Mode Kompatibilitas CLI (`.env.example` bagian 13)
 

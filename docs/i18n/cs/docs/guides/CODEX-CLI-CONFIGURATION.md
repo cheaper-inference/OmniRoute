@@ -476,12 +476,12 @@ V interaktivní relaci:
 
 Dvě výchozí hodnoty OmniRoute mohou tiše sabotovat vícehodinové relace Codex CLI. Ani nastavení Codex CLI — není živé na straně OmniRoute. Uživatelé, kteří migrují konfiguraci z upstream proxy, které připojují účty a deaktivují přerušení nečinnosti, často zasahují do obou a dochází k závěru, OmniRoute „nemůže udržet dlouhou relaci“.
 
-| Příznak                                                                          | Pravděpodobná příčina                                                         | Knoflík                  |
-| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------ |
-| Session neustále přepíná účty / mezi tahy se ztrácí kontinuita rychlé mezipaměti | Afinita relace TTL je `0` (vypnuto)                                           | `sessionAffinityTtlMs`   |
-| Připojení zanikne uprostřed důvodu bez výzvy na straně klienta                   | Sledování nečinnosti streamu se spustilo po 10 minutách bez žádného upstreamu | `STREAM_IDLE_TIMEOUT_MS` |
+| Příznak                                                                     | Pravděpodobná příčina                                                         | Knoflík                  |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------ |
+| Session neustále přepíná účty / mezi tahy se ztrácí kontinuita prompt-cache | Afinita relace TTL je `0` (vypnuto)                                           | `sessionAffinityTtlMs`   |
+| Připojení zanikne uprostřed důvodu bez výzvy na straně klienta              | Sledování nečinnosti streamu se spustilo po 10 minutách bez žádného upstreamu | `STREAM_IDLE_TIMEOUT_MS` |
 
-Související diskuse: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (dlouhá úloha klesá), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (proč je afinita ve výchozím nastavení vypnuta). Sledování: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
+Související diskuze: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (dlouhá úloha klesá), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (proč je afinita ve výchozím nastavení vypnuta). Sledování: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
 
 ### 1. Session affinity — připnout jednu konverzaci k jednomu účtu
 
@@ -493,6 +493,8 @@ Související diskuse: [#7126](https://github.com/cheaper-inference/OmniRoute/di
 - Nebo nastavení PATCH se vstupem `sessionAffinityTtlMs`** milisekundy** ( rozsah Zod `0`–`86_400_000`, tj. až 24 hodin)
 
 > Přejmenováno v #7274 z Codex-only `codexSessionAffinityTtlMs`. Starší klíč je stále přijímán jako alias pouze pro čtení; nové konfigurace by měly používat `sessionAffinityTtlMs`. Afinita se nyní vztahuje na** žádný** poskytovatel, jakmile je TTL nad `0`, nejen Codex — viz [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → afinita relace.
+
+> **Qoder a další poskytovatelé.** Nastavení je globální a PIN je uchováván pro poskytovatele, takže TTL nad `0` také udržuje jeden účet Qoder pro jednu relaci. OmniRoute přebírá klíč relace z hlavičky relace (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), z těla (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`) nebo jinak z hashe první uživatelské zprávy. Se TTL na `0` (výchozí nastavení) může kombo poslat každé kolo na jiný účet Qoder a kolo, které se přesune na jiný účet, ztratí mezipaměť výzev prvního z nich. Na transportu PAT OmniRoute spustí nový proces `qodercli` pro každý požadavek, takže affinity zachová účet, ale ne relaci klienta Qoder. Viz [Qoder v Průvodci poskytovatelů](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **Co se zlomí, když zůstane na 0**
 
@@ -559,7 +561,7 @@ FETCH_BODY_TIMEOUT_MS=0
 
 | Knoflík                  | Výchozí odeslání    | Změnit tuto příručku?                                                                            |
 | ------------------------ | ------------------- | ------------------------------------------------------------------------------------------------ |
-| `sessionAffinityTtlMs`   | `0` (vypnuto)       | **Žádný** — zůstává opt-in (vyrovnávání zátěže versus kontinuita; viz diskuse #5718)             |
+| `sessionAffinityTtlMs`   | `0` (vypnuto)       | **Žádný** — zůstává jako opt-in (vyrovnávání zátěže versus kontinuita; viz diskuse #5718)        |
 | `STREAM_IDLE_TIMEOUT_MS` | `600000` (10 minut) | **Žádný** — zůstává 10 minut pro obecný provoz; Operátoři long Codex jej zvyšují nebo deaktivují |
 
 Globální převrácení obou výchozích hodnot by změnilo chování každého klienta instance, nejen Codex. Zdokumentujte knoflíky; ponechte výchozí hodnoty na pokoji, dokud výslovné rozhodnutí operátora neřekne jinak.

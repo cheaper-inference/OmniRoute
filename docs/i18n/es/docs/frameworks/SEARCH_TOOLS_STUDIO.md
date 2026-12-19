@@ -100,6 +100,20 @@ Ejecuta el mismo query/URL hasta** 4 proveedores en paralelo** (D22):
 
 ## Catálogo de proveedores
 
+### Búsqueda y recuperación de DeepSeek
+
+El**DeepSeek** la tarjeta pertenece a** Proveedores de búsqueda** en `/dashboard/providers`, con capacidades de búsqueda y recuperación. Utiliza las herramientas DeepSeek independientes APIs, independientemente del modelo de chat DeepSeek. Agregue una clave DeepSeek API a `deepseek-search` o permita que las rutas de búsqueda y recuperación reutilicen una conexión de chat `deepseek` activa. Las restricciones de conexión de clave API aún se aplican a ese respaldo.
+
+`POST /v1/search` solo usa DeepSeek Search cuando la solicitud lo nombra. Una solicitud sin `provider` sigue eligiendo entre los otros proveedores de búsqueda, incluso cuando una conexión DeepSeek está activa.
+
+Utilice `provider: "deepseek-search"` con `POST /v1/search` o `POST /v1/web/fetch` (también disponible a través de las herramientas web MCP existentes). La búsqueda también acepta el alias de solicitud `deepseek`. La búsqueda admite resultados web, de 1 a 50 resultados y consultas de 1 a 128 caracteres Unicode, incluidos filtros. `domain_filter`, `language` y day/week/month/year `time_range` se asignan a operadores de consulta. Se conservan los operadores de consulta existentes. `provider_options` admite `need_content`, `ori_question` y `localization` basado en IP; `content_options.full_page` también habilita `need_content`.
+
+El país, el desplazamiento de paginación, los rangos horarios y `content_options.max_characters` se rechazan en lugar de ignorarse silenciosamente. Fetch acepta HTTP(S) URLs sin credenciales integradas, devuelve Markdown únicamente, limita el contenido devuelto a 100 000 caracteres y no admite la profundidad de rastreo ni la espera de selectores. Ambos puntos finales ascendentes están arreglados y las redirecciones están deshabilitadas para proteger la clave API.
+
+Cada solicitud ascendente exitosa y no vacía cuesta** $0.00075** , independiente del recuento de resultados. Los resultados de búsqueda vacíos y las fallas no cuestan nada; las respuestas de búsqueda almacenadas en caché no realizan otra llamada ascendente. Este es el precio independiente API : las búsquedas que el modelo ejecuta a través de las herramientas del lado del servidor de DeepSeek no se facturan por solicitud (solo se facturan los tokens del modelo). Consulta la [guía oficial de búsqueda y recuperación](https://api-docs.deepseek.com/guides/search/).
+
+### Respuesta del catálogo
+
 `ProviderCatalog.tsx` expone la lista completa de proveedores de `GET /api/search/providers` (ampliada en F4 para incluir proveedores de recuperación):
 
 | `kind` | `"search"` (24 proveedores) o `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, paralelo-search, Keenable-search) |

@@ -463,12 +463,12 @@ Interaktiivse seansi sees:
 
 Kaks OmniRoute vaikeseadet võivad vaikselt saboteerida mitmetunniseid Codex CLI seansse. Kumbki ei ole Codex CLI seadistus — mõlemad elavad OmniRoute poolel. Kasutajad, kes migreerivad konfiguratsiooni ülesvoolu puhverserveritelt, mis kinnitavad kontosid ja keelavad jõudeoleku katkestused, tabavad sageli mõlemat ja järeldavad, OmniRoute "ei suuda pikka seanssi säilitada".
 
-| Sümptom                                                                             | Tõenäoline põhjus                                                       | Nupp                     |
-| ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------ |
-| Seanss jätkab kontode vahetamist / viipade vahemälu järjepidevus kaob pöörete vahel | Seansi afiinsus TTL on `0` (keelatud)                                   | `sessionAffinityTtlMs`   |
-| Ühendus katkeb mõtlemise keskel ilma kliendile suunatud viipata                     | Voo jõudeoleku valvekoer tulistas 10 minuti pärast ilma ülesvoolu osata | `STREAM_IDLE_TIMEOUT_MS` |
+| Sümptom                                                                             | Tõenäoline põhjus                                                         | Nupp                     |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------ |
+| Seanss jätkab kontode vahetamist / viipade vahemälu järjepidevus kaob pöörete vahel | Seansi afiinsus TTL on `0` (keelatud)                                     | `sessionAffinityTtlMs`   |
+| Ühendus katkeb mõtlemise keskel ilma kliendile suunatud viipata                     | Voo jõudeoleku valvekoer tulistas 10 minuti pärast ilma ülesvoolu tükkita | `STREAM_IDLE_TIMEOUT_MS` |
 
-Seotud arutelud: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (pika ülesande langemine), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (miks afiinsus on vaikimisi välja lülitatud). Jälgimine: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
+Seotud arutelud: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (pika ülesande langetamine), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (miks on afiinsus vaikimisi välja lülitatud). Jälgimine: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
 
 ### 1. Seansi afiinsus — ühe vestluse kinnitamine ühele kontole
 
@@ -480,6 +480,8 @@ Seotud arutelud: [#7126](https://github.com/cheaper-inference/OmniRoute/discussi
 - Või PATCH seaded `sessionAffinityTtlMs` in** millisekundid** (Zod vahemik `0`–`86_400_000`, st kuni 24 tundi)
 
 > Nimetatud #7274 ümber ainult Codex-i jaoks mõeldud `codexSessionAffinityTtlMs`. Pärandvõtit aktsepteeritakse endiselt kirjutuskaitstud varjunimena; uued konfiguratsioonid peaksid kasutama `sessionAffinityTtlMs`. Afiinsus kehtib nüüd kohta** ükskõik milline** pakkuja, kui TTL on `0` kõrgem, mitte ainult Codex — vaadake [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → seansi afiinsust.
+
+> **Qoder and other providers.** The setting is global and the pin is kept per provider, so a TTL above `0` also keeps one Qoder account for one session. OmniRoute takes the session key from a session header (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), from the body (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), or else from a hash of the first user message. With the TTL at `0` (the default), a combo can send each turn to a different Qoder account, and a turn that moves to another account loses the prompt cache of the first one. On the PAT transport OmniRoute starts a new `qodercli` process for each request, so affinity keeps the account but not a Qoder client session. See [Qoder in the Providers Guide](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **Mis katkeb, kui see jääb 0-le**
 
@@ -497,7 +499,7 @@ Seadke TTL** üle ülesande eeldatava seinakella pikkuse** (UI max on** 86400 se
 
 Lubamine on tahtlik: seotuse keelamine soodustab kontode koormuse tasakaalustamist; selle lubamine soodustab ühe pika agendiseansi järjepidevust. See juhend teeb seda** mitte** muutke vaike- — operaatorid, mis töötavad pikki Codex ülesandeid, peavad selle lubama.
 
-### 2. Voogesituse tühikäigu ajalõpp — ei tapa vaikset arutluskäiku
+### 2. Voo tühikäigu ajalõpp — ei tapa vaikset arutluskäiku
 
 **Vaikimisi:** `STREAM_IDLE_TIMEOUT_MS = 600000` (10 minutit). See pärib `REQUEST_TIMEOUT_MS` kui see on määramata; jagatud baasjoon on samuti 600000. Vt [`docs/guides/SETUP_GUIDE.md`](SETUP_GUIDE.md) → Timeouts.
 
@@ -519,7 +521,7 @@ STREAM_IDLE_TIMEOUT_MS=0
 FETCH_BODY_TIMEOUT_MS=0
 ```
 
-Või tõstke need kõrgemale oodatavast pikimast vaiksest vahest (väärtused on millisekundid):
+Või tõstke need pikimast oodatavast vaiksest vahest kõrgemale (väärtused on millisekundid):
 
 ```bash
 # Example: allow up to 2 hours of silence between upstream chunks
@@ -527,7 +529,7 @@ STREAM_IDLE_TIMEOUT_MS=7200000
 FETCH_BODY_TIMEOUT_MS=7200000
 ```
 
-Taaskäivitage OmniRoute pärast nende env variside muutmist.
+Pärast nende keskkonnamuutuste muutmist taaskäivitage OmniRoute.
 
 ### Konkreetne retsept — mitmetunnine Codex ülesanne
 
@@ -544,10 +546,10 @@ FETCH_BODY_TIMEOUT_MS=0
 
 ### Vaikimisi otsus (#7287)
 
-| Nupp                     | Vaikimisi saatmine | Muudatus selles juhendis?                                                                          |
-| ------------------------ | ------------------ | -------------------------------------------------------------------------------------------------- |
-| `sessionAffinityTtlMs`   | `0` (väljas)       | **Ei** — jääb valikuliseks (koormuse tasakaalustamine vs järjepidevus; vt arutelu #5718)           |
-| `STREAM_IDLE_TIMEOUT_MS` | `600000` (10 min)  | **Ei** — jääb üldiseks liikluseks 10 minutiks; pikad Codex operaatorid tõstavad või keelavad selle |
+| Nupp                     | Vaikimisi saatmine | Muudatus selles juhendis?                                                                    |
+| ------------------------ | ------------------ | -------------------------------------------------------------------------------------------- |
+| `sessionAffinityTtlMs`   | `0` (väljas)       | **Ei** — jääb valikuliseks (koormuse tasakaalustamine vs järjepidevus; vt arutelu #5718)     |
+| `STREAM_IDLE_TIMEOUT_MS` | `600000` (10 min)  | **Ei** — jääb üldliikluseks 10 minutiks; pikad Codex operaatorid tõstavad või keelavad selle |
 
 Kummagi vaikeväärtuse globaalne ümberpööramine muudaks eksemplari iga kliendi käitumist, mitte ainult Codex. Dokumenteerige nupud; jätke vaikeseaded rahule, kuni operaatori selgesõnaline otsus ütleb teisiti.
 

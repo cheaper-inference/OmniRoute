@@ -225,13 +225,11 @@ TTFT/ITL/中断状态会进入 `RoutingEvent`（`ttftMs`、`itlMs`），并由 O
 
 ## 5. 可解释性
 
-- `GET /v1/explain/routing` 返回最近的 `RoutingEvent`（真实决策，最新的在前）
-  以及按提供者/模型划分的质量快照。
-- 身份验证方式与 `/v1/combos` 一致（Bearer API 密钥或仪表板会话；在
-  `REQUIRE_API_KEY=false` 的单用户本地部署中允许匿名访问）。
-- 每次调用的组合级追踪仍可通过现有的 `decisionTrace.ts`
-  获取（请求头 `X-OmniRoute-Combo-Trace`）。
-- 安全性：事件仅携带路由元数据，绝不包含提示词/正文/凭据。
+- `GET /v1/explain/routing`返回最近的`RoutingEvent`（真正的决策，最新的在前）和per-provider/model质量快照。
+- 身份验证镜像`/v1/combos` （承载API密钥或仪表板会话；使用`REQUIRE_API_KEY=false`在单用户本地部署上匿名）。
+- 事件属于其请求的API键。普通键仅读取其自身的事件。 `manage` -scope密钥和没有密钥的仪表板会话读取所有事件。未知或已撤销的密钥会收到 401。使用`REQUIRE_API_KEY=false`时，匿名读取会获取所有事件，因此此作用域仅在需要API密钥时才保护事件。
+- 组合级别的每次调用跟踪仍然可以通过现有的`decisionTrace.ts` （标头`X-OmniRoute-Combo-Trace`）获得。
+- 安全性：事件仅携带路由元数据，从不携带prompts/bodies/credentials.
 
 ## 6. 评估平面集成（面向 Future AGI）
 

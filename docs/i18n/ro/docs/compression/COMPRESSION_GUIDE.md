@@ -377,12 +377,18 @@ Compresia cache-aware este** mereu aprins** — nu este nevoie de configurare. S
 
 OpenRouter contează ca furnizor de stocare în cache numai pentru modelele `anthropic/*` : solicitările de cod Claude își păstrează punctele de întrerupere `cache_control` (cel mult 4) și garda protejează prefixul, în timp ce orice altă familie OpenRouter (`openai/`, `google/`, `qwen/`, …) rămâne nepăzită.
 
+#### Stabilitatea prefixului (puncte de întrerupere de rulare)
+
+Un furnizor se potrivește cu un prefix stocat în cache în funcție de conținut, nu în funcție de locul în care se află punctul de întrerupere —, dar punctul de întrerupere decide ce prefix este stocat în cache** deloc** . Când un client își mută punctul de întrerupere la fiecare rând (Codul Claude marchează al doilea mesaj), o transformare care se comportă diferit pe un bloc marcat produce un corp ale cărui mesaje timpurii se schimbă pe măsură ce markerul avansează. Furnizorul se potrivește apoi numai până la ultimul punct de întrerupere care încă se potrivește — de obicei, promptul de sistem — și refactura totul după acesta.
+
+Prin urmare, compresia trebuie să rămână a** pură funcţie a conţinutului** : `cache_control` sunt metadate care sunt transmise neatins, niciodată un motiv pentru a sări peste un bloc. Această regulă leagă motoarele per mesaj; `session-dedup` (conținutul deja trimis în această sesiune), `read-lifecycle` (doar după ce un read/write ulterioară atinge aceeași cale) și îmbătrânirea progresivă (distanța de viraj) nu sunt funcții numai ale mesajului, motiv pentru care acele id-uri se află în afara listei albe deterministice de memorii (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` comprimă un `tool_result` marcat exact ca unul nemarcat din acest motiv (regresie: `tests/unit/compression/rtk-cache-control-preserve.test.ts`), iar zona live (`liveZone.ts`) impune aceeași regulă cu un nivel mai sus prin reutilizarea unui prefix înghețat, stabil pe octeți și suprapunând doar marcatorii cererii curente.
+
 ### Îmbătrânire progresivă
 
 Conversațiile lungi acumulează multe rânduri de mesaje, dar rândurile mai vechi devin mai puțin relevante. Modulul `progressiveAging.ts`** degradează mesajele prin distanța de viraj** (distanța măsurată de la sfârșitul conversației). Cu valorile implicite livrate (`verbatim: 2, light: 2, moderate: 3`):
 
 - **Ultimele 2 viraje (distanta ≤ 2)** : Păstrat textual
-- **Distanța 3** : compresie Caveman (înlăturarea umpluturii)
+- **Distanta 3** : compresie Caveman (înlăturarea umpluturii)
 - **Distanța 4 +** : Mesajele asistentului rezumate; mesajele utilizatorului reduse la prima linie, limitată la 120 de caractere; alte roluri neatinse. Solicitările de sistem, mesajele deja vechi și cel mai recent mesaj de utilizator sunt întotdeauna păstrate literal, indiferent de distanță. Nimic nu este abandonat definitiv, iar banda `light` este inaccesabilă cu valorile implicite livrate (`light` este egal cu `verbatim`).
 
 #### Exemplu de cod
@@ -418,7 +424,7 @@ const { messages: aged, saved } = applyAging(messages, {
 
 ### Modul de ieșire Caveman
 
-Se adaugă modul de ieșire Caveman** instrucțiuni prompte de sistem** care solicită modelului însuși pentru ieșire concisă — nivelul `lite` solicită răspunsuri concise care păstrează propozițiile complete, `full` îi cere să „răspundă concis ca un om inteligent al peșterilor”, iar `ultra` cere ieșire telegrafică; instrucțiunile cer doar, nu pot garanta. Solicitările le primesc prin `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`): `open-sse/handlers/chatCore.ts` rezolvă mai întâi selecția cu shim-ul back-compat (`resolveOutputStyleSelection()` în `open-sse/services/compression/outputStyles/backCompat.ts`), care, în timp ce `outputStyles` este gol, mapează un `cavemanOutputMode` activat la stilul de ieșire `terse-prose` la `cavemanOutputMode.intensity` (vezi Back-compat mai jos); o selecție `outputStyles` nevide este utilizată așa cum este, iar `cavemanOutputMode.enabled` și `intensity` nu au nici un efect, în timp ce comutatorul său `autoClarity` încă se aplică. `outputMode.ts` deține textele de instrucțiuni (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), bypass-ul de conținut și asistentul de plasare pe care îl folosește injectarea; propriul injector `applyCavemanOutputMode()` nu are apelant de producție.
+Se adaugă modul de ieșire Caveman** instrucțiuni prompte de sistem** care solicită modelului însuși pentru ieșire concisă — nivelul `lite` solicită răspunsuri concise care păstrează propozițiile complete, `full` îi cere să „răspundă concis ca un om inteligent al peșterilor”, iar `ultra` cere ieșire telegrafică; instrucțiunile cer doar, nu pot garanta. Solicitările le primesc prin `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`): `open-sse/handlers/chatCore.ts` rezolvă mai întâi selecția cu shim-ul back-compat (`resolveOutputStyleSelection()` în `open-sse/services/compression/outputStyles/backCompat.ts`), care, în timp ce `outputStyles` este gol, mapează un `cavemanOutputMode` activat la stilul de ieșire `terse-prose` la `cavemanOutputMode.intensity` (vezi Back-compat mai jos); o selecție `outputStyles` nevide este utilizată așa cum este, iar `cavemanOutputMode.enabled` și `intensity` nu au nici un efect, în timp ce comutatorul său `autoClarity` încă se aplică. `outputMode.ts` deține textele de instrucțiuni (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), bypass-ul de conținut și asistentul de plasare pe care îl folosește injecția; propriul injector `applyCavemanOutputMode()` nu are apelant de producție.
 
 #### Cum funcționează
 
@@ -518,7 +524,7 @@ Comprimarea rezultatului sculei este pasul 1 al motorului agresiv (`compressAggr
 
 ### Conductă stivuită
 
-Modul stivuit rulează** mai multe motoare în succesiune** — de obicei RTK mai întâi (economii de 60-90% la ieșirea instrumentului), apoi Caveman pe textul rămas (economii de intrare ~ 46%). Compus, acesta este** 78-95% interval eligibil** (vezi matematica economii în amonte mai sus): `1 - (1 - 0.60..0.90) × (1 - 0.46)` este în medie ≈ 89%.
+Modul stivuit rulează** mai multe motoare în succesiune** — de obicei, RTK mai întâi (60-90% economii la ieșirea instrumentului), apoi Caveman pe textul rămas (~ 46% economii de intrare). Compus, acesta este** 78-95% interval eligibil** (vezi matematica economii în amonte mai sus): `1 - (1 - 0.60..0.90) × (1 - 0.46)` este în medie ≈ 89%.
 
 #### Cum funcționează
 

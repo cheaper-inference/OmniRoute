@@ -123,9 +123,9 @@ Taikoma: `system` blokams, visiems `messages[].content` ir `tools[].description`
 
 Trečiųjų šalių Anthropic relės, kurios priima tik „tikrojo Claude kodo“ srautą:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` pagal nutylėjimą
 - Kiekvienam ryšiui skirtas perjungiklis „Įgalinti redaguoti mąstymo beta versiją“ prideda `redact-thinking-2026-02-12` kai CC suderinamai prieš srovę konkrečiai reikalauja redaguotų mąstymo srautų
 - Kiekvienam ryšiui skirtas perjungiklis „Įgalinti apibendrintą mąstymo rodymą“ išsaugo `providerSpecificData.requestDefaults.summarizeThinking` ir prideda `display: "summarized"` prie CC Suderinamos mąstymo užklausos, kurios dar nenustatė rodymo režimo
@@ -269,14 +269,16 @@ Visuose MITM galiniuose taškuose privalomas valdymo autentifikavimas (`requireC
 
 | Kintamasis          | Numatytoji                                    |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(nustatyta; žr. pastabą žemiau)_             |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
-Naudoja `open-sse/executors/base.ts::buildHeaders()` per dinaminę paiešką.** Sugadinkite juos, kai paslaugų teikėjai išleidžia naujas CLI versijas** — pasenusios UA eilutės pradedamos atmesti kaip pasenę klientai.
+Naudoja `open-sse/executors/base.ts::buildHeaders()` per dinaminę paiešką.** Nukreipkite juos, kai paslaugų teikėjai išleis naujas CLI versijas** — pasenusios UA eilutės pradedamos atmesti kaip pasenę klientai.
+
+Kiro sukuria savo tapatybę `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId yra paskyros identifikatoriaus maiša) ir `KIRO_USER_AGENT` taiko `open-sse/executors/kiro.ts` tik tada, kai įvardija Kiro IDE versiją, naujesnę už PIN kodą. Norėdami sekti Kiro versijos grindų nelygumus, vietoj to nustatykite `KIRO_IDE_VERSION`.
 
 ## CLI suderinamumo režimo perjungikliai (`.env.example` 13 skyrius)
 

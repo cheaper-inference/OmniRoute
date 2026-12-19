@@ -476,7 +476,7 @@ scripts/
 
 Инвентаризация и политики на вратата: [QUALITY_GATES.md](QUALITY_GATES.md).
 
-## `config/` — версияна конфигурация и състояние на портата
+## `config/` — версияна конфигурация и състояние на порта
 
 | Пътека                                   | Цел                                                                                                                                    |
 | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -491,7 +491,6 @@ scripts/
 | `quality/eslint-suppressions.json`       | Замразени ESLint потискания, прилагани от `npm run lint`                                                                               |
 | `quality/gate-manifest.json`             | Манифестът на вратата е проверен от `scripts/quality/gate-manifest.mjs`                                                                |
 | `quality/vitest-exclusions.json`         | Карантинен инвентар за `vitest.quarantine.config.ts`                                                                                   |
-| `quality/skill-templates/`               | Канонични SKILL.md шаблони, проверени от `scripts/quality/check-skill-contract.mjs`                                                    |
 | `quality/release-acceptance.schema.json` | Схема за доказателство за освобождаване-приемане — вижте [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                  |
 | `release/`                               | Съпоставяне на регистъра на промените и родния манифест на wreq-js, инвентаризация на лицензи и известия                               |
 

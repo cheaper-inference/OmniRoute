@@ -100,6 +100,20 @@ Spustí stejnou query/URL napříč až** 4 poskytovatelé paralelně** (D22):
 
 ## Katalog poskytovatele
 
+### DeepSeek Vyhledávání a načítání
+
+The**DeepSeek Hledat** karta patří pod** Poskytovatelé vyhledávání** na `/dashboard/providers` s funkcemi vyhledávání i načítání. Používá samostatné nástroje DeepSeek APIs, nezávisle na modelu chatu DeepSeek. Přidejte klíč DeepSeek API do `deepseek-search` nebo nechte trasy pro vyhledávání a načítání znovu používat aktivní připojení k chatu `deepseek`. Na tuto záložní verzi stále platí omezení připojení pomocí klíče API.
+
+`POST /v1/search` používá pouze vyhledávání DeepSeek když jej požadavek pojmenuje. Požadavek bez `provider` si stále vybírá mezi ostatními poskytovateli vyhledávání, i když je aktivní připojení DeepSeek.
+
+Použijte `provider: "deepseek-search"` s `POST /v1/search` nebo `POST /v1/web/fetch` (dostupné také prostřednictvím existujících webových nástrojů MCP ). Vyhledávání navíc přijímá požadavek alias `deepseek`. Vyhledávání podporuje webové výsledky, 1–50 výsledků a dotazy o 1–128 znacích Unicode včetně filtrů. `domain_filter`, `language` a day/week/month/year `time_range` mapují operátory dotazů. Stávající operátory dotazů jsou zachovány. `provider_options` podporuje `need_content`, `ori_question` a `localization` na bázi IP; `content_options.full_page` také umožňuje `need_content`.
+
+Země, posun stránkování, hodinové rozsahy a `content_options.max_characters` jsou spíše odmítnuty než tiše ignorovány. Fetch přijímá HTTP(S) URLs bez vložených přihlašovacích údajů, vrací pouze Markdown, omezuje vrácený obsah na 100 000 znaků a nepodporuje hloubku procházení ani čekání na selektory. Oba upstream koncové body jsou pevné a přesměrování jsou zakázána, aby byl chráněn klíč API.
+
+Každý úspěšný neprázdný upstream požadavek stojí** 0,00075 USD** , nezávisle na počtu výsledků. Prázdné výsledky hledání a selhání stojí nulu; odpovědi vyhledávání uložené v mezipaměti nevytvářejí další volání proti proudu. Toto je samostatná cena API : vyhledávání, která model provádí prostřednictvím nástrojů na straně serveru DeepSeek, nejsou účtována za požadavek (pouze tokeny modelu). Podívejte se na [oficiálního průvodce vyhledáváním a načítáním](https://api-docs.deepseek.com/guides/search/).
+
+### Odpověď katalogu
+
 `ProviderCatalog.tsx` zpřístupní úplný seznam poskytovatelů ze `GET /api/search/providers` (rozšířený v F4 tak, aby zahrnoval poskytovatele načtení):
 
 | `kind` | `"search"` (24 poskytovatelů) nebo `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, agilní-search, anysearch-search, parallel-search, keenable-search) |

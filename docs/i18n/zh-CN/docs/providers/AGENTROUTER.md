@@ -115,24 +115,23 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 ---
 
-## 线路镜像详情
+## 电线图像细节
 
-作为参考，cc-compatible 桥接器会在每个上游请求中发送以下内容
-（参见 `open-sse/services/claudeCodeCompatible.ts`）：
+作为参考，cc 兼容网桥在每个上游请求上发送以下内容（请参阅`open-sse/services/claudeCodeCompatible.ts`）：
 
-| 请求头                                      | 值                                                                       |
+| 标头                                        | 价值                                                                     |
 | ------------------------------------------- | ------------------------------------------------------------------------ |
 | `Authorization`                             | `Bearer <api-key>`                                                       |
-| `User-Agent`                                | `claude-cli/2.1.280 (external, sdk-cli)`                                 |
+| `User-Agent`                                | `claude-cli/2.1.347 (external, sdk-cli)`                                 |
 | `anthropic-version`                         | `2023-06-01`                                                             |
 | `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24` |
-| 每个连接的思维内容脱敏测试版开关            | 对明确要求思维流经过脱敏的上游添加 `redact-thinking-2026-02-12`          |
-| 每个连接的思维内容摘要开关                  | 对尚未设置显示模式的 CC Compatible 思维请求添加 `display: "summarized"`  |
+| 每个连接的编辑思维 beta 切换                | 为特别需要编辑思维流的上游添加`redact-thinking-2026-02-12`               |
+| 每个连接的总结思维切换                      | 将`display: "summarized"`添加到CC兼容尚未设置显示模式的思维请求          |
 | `anthropic-dangerous-direct-browser-access` | `true`                                                                   |
 | `x-app`                                     | `cli`                                                                    |
-| `X-Stainless-*`                             | 各种 Stainless SDK 请求头（语言、软件包版本、操作系统、架构等）          |
+| `X-Stainless-*`                             | 各种不锈钢SDK标头（lang、包版本、 OS、arch 等）                          |
 
-这使请求能够通过上游 WAF / 客户端白名单。
+这就是允许请求通过上游WAF /客户端白名单的原因。
 
 ---
 

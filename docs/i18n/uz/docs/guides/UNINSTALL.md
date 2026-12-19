@@ -10,124 +10,118 @@ Ushbu qoʻllanmada OmniRouteʼni tizimingizdan toza tarzda olib tashlash usuli t
 
 ## Mijoz konfiguratsiyasini qaytarish
 
-Oʻchiruvchi dastur mavjud boʻlsa, PM2 tomonidan boshqariladigan OmniRoute jarayonini toʻxtatadi va mijoz
-konfiguratsiyasini saqlab qoladi. Hali ham OmniRouteʼga ulanadigan mijozlar u toʻxtatilgach ulanishni
-yoʻqotadi. Toʻliq olib tashlash odatda `~/.omniroute` boʻlgan maʼlumotlar katalogini hamda
-mijoz konfiguratsiyasi zaxira nusxalarini ham oʻchiradi.
+O'chirish dasturi, agar mavjud bo'lsa, PM2 tomonidan boshqariladigan OmniRoute jarayonini to'xtatadi va mijoz konfiguratsiyasini joyida qoldiradi. Hali ham OmniRoute ga ishora qiladigan mijozlar u to'xtagandan so'ng ulanishlarini yo'qotadilar. To'liq o'chirish OmniRoute foydalanadigan ma'lumotlar katalogini o'chiradi ( [Ma'lumotlar kataloglari ga](#data-directories) qarang). U birinchi navbatda mijoz konfiguratsiyasining zahira nusxalarini `<DATA_DIR>/backups/<tool>/` dan `~/.omniroute-client-backups-<timestamp>` kabi yonidagi jildga ko'chiradi va shu yo'lni chop etadi. Bu ularni tiklamaydi. Nusxada API tugmalari va tokenlari bo'lishi mumkin va uni faqat sizning foydalanuvchi o'qiy oladi; sizga kerak bo'lmagandan keyin uni o'chirib tashlang.
 
-### 1. OmniRoute ishlayotgan paytda boshqaruv panelidan foydalaning
+### 1. CLI foydalaning, hatto OmniRoute to'xtatilgan bo'lsa ham
 
-Boshqaruv panelida **CLI Code** (`/dashboard/cli-code`) sahifasini oching va
-**Claude Code** kartasini toping.
-**Apply** tugmasi OmniRoute xostining Claude Code sozlamalar fayliga, sukut boʻyicha
-`~/.claude/settings.json` fayliga yozadi. Agar OmniRoute sozlamalarini qoʻllashdan oldingi zaxira
-nusxangiz boʻlsa, **Backups** boʻlimini ochib, uni tiklang. Aks holda, `env` ichidagi gateway
-sozlamalarini olib tashlash uchun **Reset** ni tanlang.
-**Apply** va **Reset** avval mavjud faylning zaxira nusxasini yaratadi. Zaxira nusxalari
-`<DATA_DIR>/backups` katalogida saqlanadi.
+Claude Code va Codex uchun mijoz ishlaydigan mashinada buyruqni bajaring:
 
-Agar `CLI_ALLOW_CONFIG_WRITES=false` boʻlsa yoki boshqaruv paneli mavjud boʻlmasa, faylni qoʻlda qaytaring.
-Agar OmniRoute Dockerʼda ishlayotgan, mijoz esa xostda ishlayotgan boʻlsa, xost konfiguratsiyasini
-qaytaring. Ulanmagan konteyner home katalogidagi fayllar xostdagi mijozga taʼsir qilmaydi.
+```bash
+omniroute config disconnect claude
+omniroute config disconnect codex
+```
 
-### 2. Qolgan oʻzgarishlarni qoʻlda qaytaring
+Buyruq shlyuzga muhtoj emas. U mijozning konfiguratsiya faylini tahrir qiladi va boshqa barcha sozlamalarni xuddi shunday saqlaydi:
 
-Claude Code uchun `~/.claude/settings.json` faylini, agar sozlangan boʻlsa, `CLAUDE_CONFIG_DIR` ichidagi
-`settings.json` faylini va loyihaning `.claude/settings.json` faylini tekshiring. Reset `env` ichidan
-quyidagi kalitlarni olib tashlaydi. OmniRoute uchun qoʻshgan qiymatlaringizni olib tashlang yoki
-avvalgi qiymatlaringizni tiklang.
+- Claude kodi: 3-bosqichda keltirilgan `env` tugmalari OmniRoute qo'llanilishidan oldin olingan eng yangi zaxiradagi qiymatlarga qaytadi. Zaxira nusxasi mavjud bo'lmagan kalitlar olib tashlanadi.
+- Codex: `model_provider`, `model` va `model_context_window` xuddi shunday orqaga qaytadi va `[model_providers.omniroute]` olib tashlanadi. Agar OmniRoute `OPENAI_API_KEY` `~/.codex/auth.json` ga yozsa, kalit olib tashlanadi. ChatGPT kirish tokenlari qoladi.
+
+Yozishdan oldin buyruq faylni `<DATA_DIR>/backups/<tool>/` ga zaxiralaydi. Shundan so'ng mijoz o'z so'rovlarini to'g'ridan-to'g'ri o'z provayderiga, sizning shaxsiy hisobingizga, OmniRoute byudjetlari, asosiy siyosatlari va so'rovlar jurnallaridan tashqari yuboradi. Orqaga o'tish uchun `omniroute config reconnect claude` yoki `omniroute config reconnect codex` ni ishga tushiring. U OmniRoute sozlamalarini mijoz ulanganda olingan eng yangi zahiradan nusxa ko'chiradi. Ikkala buyruqni qayta ishga tushirish hech narsani o'zgartirmaydi.
+
+Boshqaruv paneli har bir fayl uchun beshta zaxira nusxasini saqlaydi. Ko'p "Qo'llash" va "Qayta tiklash" davrlaridan so'ng, OmniRoute dan oldingi zaxira nusxasi yo'qolishi mumkin va `disconnect` keyin eski qiymatlarni tiklash o'rniga OmniRoute sozlamalarini o'chiradi. Agar Codex ulashdan oldin `auth.json` o'z `OPENAI_API_KEY` ushlab turgan bo'lsa, uni qo'l bilan qo'shing.
+
+### 2. OmniRoute ishlayotgan vaqtda asboblar panelidan foydalaning
+
+Ochiq**CLI kodi** (`/dashboard/cli-code`) asboblar panelida va toping**Claude kodi** karta.** Murojaat qiling** OmniRoute xostining Claude Code sozlamalari fayliga yozadi, sukut bo'yicha `~/.claude/settings.json`. Agar sizda OmniRoute sozlamalarini qo'llashdan oldin zaxirangiz bo'lsa, oching** Zaxira nusxalari** va uni qayta tiklang. Aks holda, tanlang** Qayta tiklash** `env` dan shlyuz sozlamalarini olib tashlash uchun. Avval mavjud faylning zaxira nusxasini qo'llang va qayta o'rnating. Zaxira nusxalari `<DATA_DIR>/backups` ostida saqlanadi.
+
+Agar `CLI_ALLOW_CONFIG_WRITES=false` yoki asboblar paneli mavjud bo'lmasa, 1-bosqichdan boshlab CLI dan foydalaning yoki faylni qo'lda qaytaring. Agar OmniRoute Docker da ishlasa va mijoz hostda ishlasa, xost konfiguratsiyasini qaytaring. O'rnatilmagan konteyner uyidagi fayllar xost mijoziga ta'sir qilmaydi.
+
+### 3. Qolgan o'zgarishlarni qo'lda qaytaring
+
+Claude Code uchun `~/.claude/settings.json`, o'rnatilgan bo'lsa `CLAUDE_CONFIG_DIR` dagi `settings.json` va loyihaning `.claude/settings.json` tekshiring. Reset quyidagi tugmalarni `env` dan olib tashlaydi. OmniRoute uchun qo'shgan qiymatlaringizni olib tashlang yoki oldingi qiymatlaringizni tiklang.
 
 - `"ANTHROPIC_BASE_URL"`, `"ANTHROPIC_AUTH_TOKEN"` va `"ANTHROPIC_API_KEY"`
-- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"` va
-  `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
+- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"` va `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
 - `"API_TIMEOUT_MS"`
 
-Reset `env` ichidagi `ANTHROPIC_MODEL` hamda yuqori darajadagi `model` va `apiKeyHelper` sozlamalarini
-saqlab qoladi. Agar ular OmniRoute modeli yoki hisob maʼlumotlarini tanlasa, ularni qoʻlda olib tashlang
-yoki tiklang.
-`omniroute setup-claude` tomonidan `~/.claude/profiles/<name>/` ichida yaratilgan har qanday
-OmniRoute profilidan foydalanishni toʻxtating yoki uning `settings.json` faylini qaytaring. Oʻrnatish
-buyrugʻi standart sozlamalar faylini oʻzgartirmasdan yoki tokenni saqlamasdan profilni yozadi.
-Shell ishga tushirish fayllarida mos keluvchi eksportlarni olib tashlang yoki tiklang va joriy shellʼdagi
-eski qiymatlarni tozalang. `omniroute launch` va `omniroute run claude` gateway URL manzili va tokenini
-faqat farzand jarayon uchun oʻrnatadi.
+Qayta tiklash `ANTHROPIC_MODEL` `env` da va yuqori darajadagi `model` va `apiKeyHelper` sozlamalarini joyida qoldiradi. Agar ular OmniRoute modeli yoki hisob ma'lumotlarini tanlasa, ularni qo'lda olib tashlang yoki tiklang. `~/.claude/profiles/<name>/` ostida `omniroute setup-claude` tomonidan yaratilgan har qanday OmniRoute profilidan foydalanishni to'xtating yoki uning `settings.json` qaytaring. O'rnatish buyrug'i standart sozlamalar faylini o'zgartirmasdan yoki tokenni saqlamasdan profilni yozadi. Shell ishga tushirish fayllaringizdagi mos eksportlarni olib tashlang yoki tiklang va joriy qobiqdan eski qiymatlarni tozalang. `omniroute launch` va `omniroute run claude` shlyuz URL va tokenni faqat bola jarayoni uchun o'rnatadi.
 
-Codex uchun, agar `~/.codex/config.toml` faylida `model_provider = "omniroute"` boʻlsa, avvalgi
-provayder va modelni tiklang. Agar ushbu gateway uchun qoʻshilgan boʻlsa,
-`[model_providers.omniroute]` ni olib tashlang. OmniRouteʼga koʻrsatsa, `openai_base_url` ni tiklang
-yoki olib tashlang.
-OpenAI bilan mos keluvchi mijozlar uchun OmniRouteʼga oʻrnatgan joylaringizdagi
-`OPENAI_BASE_URL` ni tiklang yoki tozalang.
+Codex uchun oldingi provayder va modelni `~/.codex/config.toml` ichida tiklang, agar u `model_provider = "omniroute"` bo'lsa. Agar ushbu shlyuz uchun qo'shilgan bo'lsa, `[model_providers.omniroute]` olib tashlang. OmniRoute ga ishora qilsa `openai_base_url` tiklang yoki olib tashlang. OpenAI-mos keluvchi mijozlar uchun `OPENAI_BASE_URL` OmniRoute uchun o'rnatgan joyingizdan qat'iy nazar tiklang yoki tozalang.
 
-### 3. OmniRoute toʻxtatilgan holda mijoz ishlashini tekshiring
+### 4. Mijozning OmniRoute to'xtatilgan holda ishlashini tekshiring
 
-Standart Claude Code sozlamalari va joriy shell muhitini tekshiring.
+Standart Claude Code sozlamalarini va joriy qobiq muhitini tekshiring.
 
 ```bash
 grep -n ANTHROPIC ~/.claude/settings.json
 env | grep ANTHROPIC
 ```
 
-Ikkala tekshiruvda ham OmniRouteʼga koʻrsatuvchi `ANTHROPIC_BASE_URL` chiqmasligi kerak. Agar profil yoki
-loyiha sozlamalaridan foydalansangiz, ushbu fayllarni ham tekshiring. OmniRoute toʻxtatilgan va odatiy
-autentifikatsiyangiz tiklangan holda, Claude Codeʼni bevosita ishga tushiring.
+Hech bir chekda OmniRoute ga ishora qiluvchi `ANTHROPIC_BASE_URL` ko'rsatilmasligi kerak. Agar profil yoki loyiha sozlamalaridan foydalansangiz, ushbu fayllarni ham tekshiring. OmniRoute to'xtatilganda va odatiy autentifikatsiyangiz tiklanganda, Claude kodini to'g'ridan-to'g'ri ishga tushiring.
 
 ```bash
 claude -p "say hello"
 ```
 
-Claude Code tiklangan konfiguratsiyadan foydalanib javob berishi kerak. Agar u hali ham toʻxtatilgan
-gatewayʼga koʻrsatsa, soʻrov ulanish xatosi bilan muvaffaqiyatsiz tugaydi.
+Claude Code qayta tiklangan konfiguratsiya yordamida javob berishi kerak. Agar u hali ham to'xtatilgan shlyuzga ishora qilsa, so'rov ulanish xatosi bilan bajarilmaydi.
 
 ---
 
-## Tezkor o‘chirish (v3.6.2+)
+## Tez oʻchirish (v3.6.2 +)
 
-> OmniRoute hali ishlayotgan paytda avval [mijoz konfiguratsiyasini qaytaring](#revert-client-configuration).
+> OmniRoute ishlayotganda avval [mijoz konfiguratsiyasini qaytaring](#revert-client-configuration).
 
-OmniRoute toza olib tashlash uchun ikkita o‘rnatilgan skriptni taqdim etadi:
+Global npm o'rnatish `omniroute uninstall` buyrug'iga ega (v3.8.56 +). `omniroute` PM2 jarayonini, agar mavjud bo'lsa, o'chiradi va global npm paketini o'chiradi. Manba tekshiruvidan bir xil o'chirish dasturi `npm run uninstall` va `npm run uninstall:full` kabi ishlaydi. `npm run uninstall` global paketni o'tkazib yuboradi, shuning uchun `npm uninstall -g omniroute` bilan birini olib tashlang.
 
-### Ma’lumotlaringizni saqlang
+### Ma'lumotlaringizni saqlang
 
 ```bash
+omniroute uninstall
+# from a source checkout:
 npm run uninstall
 ```
 
-Bu OmniRoute ilovasini olib tashlaydi, ammo `~/.omniroute/` ichidagi ma’lumotlar bazasi, konfiguratsiyalar, API kalitlari va provayder sozlamalarini **saqlab qoladi**. Agar keyinroq qayta o‘rnatishni rejalashtirayotgan bo‘lsangiz va sozlamalaringizni saqlamoqchi bo‘lsangiz, bundan foydalaning.
+Bu OmniRoute ilovasini olib tashlaydi, lekin** saqlaydi** ma'lumotlar katalogingizdagi ma'lumotlar bazasi, konfiguratsiyalar, API kalitlari va provayder sozlamalari va ushbu katalogning qaerdaligini chop etadi. Agar keyinroq qayta oʻrnatishni rejalashtirsangiz va sozlashni davom ettirmoqchi boʻlsangiz, bundan foydalaning.
 
-### To‘liq olib tashlash
+### To'liq olib tashlash
 
 ```bash
+omniroute uninstall --full
+# from a source checkout:
 npm run uninstall:full
 ```
 
-Bu ilovani olib tashlaydi **va barcha ma’lumotlarni butunlay o‘chiradi**:
+`omniroute uninstall --full` ma'lumotlar katalogini o'chirishdan oldin so'raydi. Savolni o'tkazib yuborish uchun `--yes` qo'shing; terminalsiz, skriptdagi kabi, `--yes` berilmasa, buyruq to'xtaydi. O'chirish dasturi fayl tizimining ildizini, uy katalogini yoki uni o'z ichiga olgan katalogni (masalan, `/` yoki `$HOME` ga o'rnatilgan `DATA_DIR` ) o'chirishni rad etadi va biror narsani o'zgartirishdan oldin to'xtaydi.
 
-- Ma’lumotlar bazasi (`storage.sqlite`)
-- Provayder konfiguratsiyalari va API kalitlari
-- Zaxira fayllari
+Bu ilovani olib tashlaydi** va doimiy ravishda o'chiradi** barcha ma'lumotlar:
+
+- Ma'lumotlar bazasi (`storage.sqlite`)
+- Provayder konfiguratsiyasi va API kalitlari
+- Ma'lumotlar bazasi zahira nusxalari (mijoz konfiguratsiyasining zaxira nusxalari avval [mijoz konfiguratsiyasini qaytarish](#revert-client-configuration) bo'limida tasvirlanganidek nusxalanadi)
 - Jurnal fayllari
-- `~/.omniroute/` katalogidagi barcha fayllar
+- Ma'lumotlar katalogidagi barcha boshqa fayllar. O'chirish dasturi uni xuddi ilova kabi topadi ( [Ma'lumotlar kataloglari](#data-directories) ga qarang).
 
-> ⚠️ **Ogohlantirish:** `npm run uninstall:full` amalini qaytarib bo‘lmaydi. Barcha provayder ulanishlaringiz, kombolaringiz, API kalitlaringiz va foydalanish tarixingiz butunlay o‘chirib tashlanadi.
+> ⚠️** Ogohlantirish:** `omniroute uninstall --full` va `npm run uninstall:full` qaytarilmasdir. Barcha provayder ulanishlari, kombinatsiyalar, API kalitlari va foydalanish tarixi butunlay oʻchirib tashlanadi.
 
 ---
 
-## Qo‘lda o‘chirish
+## Qo'lda o'chirish
 
-> OmniRoute hali ishlayotgan vaqtda avval [mijoz konfiguratsiyasini qaytaring](#revert-client-configuration).
+> OmniRoute ishlayotganda avval [mijoz konfiguratsiyasini qaytaring](#revert-client-configuration).
 
-### NPM global o‘rnatilishi
+### NPM Global o'rnatish
+
+`omniroute uninstall --full` quyidagi ikkala bosqichni ham bajaradi va mijoz konfiguratsiyasining zaxira nusxalarini saqlaydi ( [toʻliq oʻchirish ga](#full-removal) qarang). Qo'l bilan:
 
 ```bash
-# Global paketni o‘chirish
+# Remove the global package
 npm uninstall -g omniroute
 
-# (Ixtiyoriy) Ma’lumotlar katalogini o‘chirish
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
-### pnpm global o‘rnatilishi
+### pnpm Global o'rnatish
 
 ```bash
 pnpm uninstall -g omniroute
@@ -137,26 +131,26 @@ rm -rf ~/.omniroute
 ### Docker
 
 ```bash
-# Konteynerni to‘xtatish va o‘chirish
+# Stop and remove the container
 docker stop omniroute
 docker rm omniroute
 
-# Tomni o‘chirish (barcha ma’lumotlar o‘chiriladi)
+# Remove the volume (deletes all data)
 docker volume rm omniroute-data
 
-# (Ixtiyoriy) Imijni o‘chirish
+# (Optional) Remove the image
 docker rmi cheaperinference/omniroute:latest
-# Eski o‘rnatishlarda eski nom yuklangan:
+# Older installs pulled the legacy name:
 docker rmi diegosouzapw/omniroute:latest
 ```
 
-### Docker Compose
+### Docker Yozish
 
 ```bash
-# Konteynerlarni to‘xtatish va o‘chirish
+# Stop and remove containers
 docker compose down
 
-# Tomlarni ham o‘chirish (barcha ma’lumotlar o‘chiriladi)
+# Also remove volumes (deletes all data)
 docker compose down -v
 ```
 
@@ -165,52 +159,52 @@ docker compose down -v
 **Windows:**
 
 - `Settings → Apps → OmniRoute → Uninstall` ni oching
-- Yoki o‘rnatish katalogidan NSIS o‘chirish dasturini ishga tushiring
+- Yoki o'rnatish katalogidan NSIS uninstallerni ishga tushiring
 
 **macOS:**
 
-- `OmniRoute.app` faylini `/Applications` katalogidan Savatga torting
-- Ma’lumotlarni o‘chirish: `rm -rf ~/Library/Application Support/omniroute`
+- `OmniRoute.app` `/Applications` dan Chiqindiga torting
+- Ma'lumotlarni o'chirish: `rm -rf ~/Library/Application Support/omniroute`
 
 **Linux:**
 
-- AppImage faylini o‘chiring
-- Ma’lumotlarni o‘chirish: `rm -rf ~/.omniroute`
+- AppImage faylini olib tashlang
+- Ma'lumotlarni o'chirish: `rm -rf ~/.omniroute`
 
-### Manbadan o‘rnatish (git clone)
+### Manba o'rnatish (git clone)
 
 ```bash
-# Klonlangan katalogni o‘chirish
+# Remove the cloned directory
 rm -rf /path/to/omniroute
 
-# (Ixtiyoriy) Ma’lumotlar katalogini o‘chirish
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
 ---
 
-## Ma’lumotlar kataloglari
+## Ma'lumotlar kataloglari
 
-Odatiy holatda OmniRoute ma’lumotlarni quyidagi joylarda saqlaydi:
+OmniRoute sukut bo'yicha ma'lumotlarni quyidagi joylarda saqlaydi:
 
-| Platforma     | Standart yo‘l                 | Qayta belgilash                       |
-| ------------- | ----------------------------- | ------------------------------------- |
-| Linux         | `~/.omniroute/`               | `DATA_DIR` muhit o‘zgaruvchisi        |
-| macOS         | `~/.omniroute/`               | `DATA_DIR` muhit o‘zgaruvchisi        |
-| Windows       | `%APPDATA%/omniroute/`        | `DATA_DIR` muhit o‘zgaruvchisi        |
-| Docker        | `/app/data/` (ulangan jild)   | `DATA_DIR` muhit o‘zgaruvchisi        |
-| XDG bilan mos | `$XDG_CONFIG_HOME/omniroute/` | `XDG_CONFIG_HOME` muhit o‘zgaruvchisi |
+| Platforma         | Standart yoʻl                   | Bekor qilish              |
+| ----------------- | ------------------------------- | ------------------------- |
+| Linux             | `~/.omniroute/`                 | `DATA_DIR` env var        |
+| macOS             | `~/.omniroute/`                 | `DATA_DIR` env var        |
+| Windows           | `%APPDATA%/omniroute/`          | `DATA_DIR` env var        |
+| Docker            | `/app/data/` (oʻrnatilgan hajm) | `DATA_DIR` env var        |
+| XDG-ga mos keladi | `$XDG_CONFIG_HOME/omniroute/`   | `XDG_CONFIG_HOME` env var |
 
-### Ma’lumotlar katalogidagi fayllar
+### Ma'lumotlar katalogidagi fayllar
 
-| Fayl/katalog         | Tavsif                                                                          |
-| -------------------- | ------------------------------------------------------------------------------- |
-| `storage.sqlite`     | Asosiy ma’lumotlar bazasi (provayderlar, kombinatsiyalar, sozlamalar, kalitlar) |
-| `storage.sqlite-wal` | SQLite yozishdan oldingi jurnali (vaqtinchalik)                                 |
-| `storage.sqlite-shm` | SQLite umumiy xotirasi (vaqtinchalik)                                           |
-| `call_logs/`         | So‘rov yuklamalari arxivlari                                                    |
-| `backups/`           | Ma’lumotlar bazasining avtomatik zaxira nusxalari                               |
-| `log.txt`            | Eski so‘rovlar jurnali (ixtiyoriy)                                              |
+| File/Directory       | Tavsif                                                                                 |
+| -------------------- | -------------------------------------------------------------------------------------- |
+| `storage.sqlite`     | Asosiy ma'lumotlar bazasi (provayderlar, kombinatsiyalar, sozlamalar, kalitlar)        |
+| `storage.sqlite-wal` | SQLite oldindan yozish jurnali (vaqtinchalik)                                          |
+| `storage.sqlite-shm` | SQLite umumiy xotira (vaqtinchalik)                                                    |
+| `call_logs/`         | Foydali yuk arxivlarini so'rang                                                        |
+| `backups/`           | Ma'lumotlar bazasining zaxira nusxalari va mijoz konfiguratsiyasining zaxira nusxalari |
+| `log.txt`            | Eski so'rovlar jurnali (ixtiyoriy)                                                     |
 
 ---
 

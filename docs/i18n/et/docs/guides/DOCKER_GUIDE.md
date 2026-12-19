@@ -229,34 +229,34 @@ Seotud keskkonnamuutujad:
 docker compose up -d --scale redis=0
 ```
 
-## Tootmiskeskkonna Compose
+## Tootmine Koosta
 
-Arenduskeskkonnaga paralleelselt töötava isoleeritud tootmiskeskkonna hetktõmmise jaoks kasutage faili `docker-compose.prod.yml`.
+Koos arendajaga töötava isoleeritud tootmise hetketõmmise jaoks kasutage `docker-compose.prod.yml`.
 
-| Üksikasjad            | Väärtus                                                                             |
-| --------------------- | ----------------------------------------------------------------------------------- |
-| Fail                  | `docker-compose.prod.yml`                                                           |
-| Juhtpaneeli vaikeport | `PROD_DASHBOARD_PORT=20130` (vastendatud sisemisele `${DASHBOARD_PORT:-20128}`)     |
-| API vaikeport         | `PROD_API_PORT=20131`                                                               |
-| Tõmmis                | `omniroute:prod` (koostatud sihtmärgist `runner-cli`)                               |
-| Redis-konteiner       | `omniroute-redis-prod` (`redis:8.6.2`, eraldiseisev andmeköide `redis-prod-data`)   |
-| Andmeköide            | `omniroute-prod-data` (nimega, säilib pärast uuesti koostamist)                     |
-| Tervisekontrollid     | `node healthcheck.mjs` + `redis-cli ping`, kus `depends_on` sõltub Redise tervisest |
+| Detail                      | Väärtus                                                                                 |
+| --------------------------- | --------------------------------------------------------------------------------------- |
+| Fail                        | `docker-compose.prod.yml`                                                               |
+| Vaikimisi armatuurlaua port | `PROD_DASHBOARD_PORT=20130` (kaardistatud sisemisele `${DASHBOARD_PORT:-20128}`)        |
+| Vaikimisi API port          | `PROD_API_PORT=20131`                                                                   |
+| Pilt                        | `omniroute:prod` (ehitatud `runner-cli` sihtmärgist)                                    |
+| Redis konteiner             | `omniroute-redis-prod` (`redis:8.8.5`, spetsiaalne `redis-prod-data` helitugevus)       |
+| Andmemaht                   | `omniroute-prod-data` (nimega, püsis üle ümberehituste)                                 |
+| Tervisekontrollid           | `node healthcheck.mjs` + `redis-cli ping`, mille `depends_on` on seotud Redis tervisega |
 
-Kasutamine:
+Kuidas kasutada:
 
 ```bash
-# Koosta ja käivita tootmiskeskkonna pinu
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Voogedasta logisid
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Peata ja eemalda pinu (säilita andmeköited)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Tootmiskeskkonna pinu töötab arenduskeskkonna compose'i pinuga paralleelselt (konteinerite nimed, pordid ja andmeköited on erinevad), seega saate jätkata kohalikku arendamist, samal ajal kui tootmiskeskkond jääb tööle.
+Prod-pinn töötab paralleelselt arendaja koostamisega (erinevad konteinerite nimed, pordid ja mahud), nii et saate jätkata kohapeal itereerimist, kuni tootmine seisab.
 
 ## Dockerfile'i etapid
 

@@ -6,9 +6,9 @@
 
 ## Descripción general
 
-Todas las rutas de la API de administración de OmniRoute se clasifican en uno de tres niveles de
-protección. La clasificación es estática, se define en `src/server/authz/routeGuard.ts`
-y se evalúa antes de que se ejecute cualquier otra rama de autenticación.
+Todas las rutas API de gestión OmniRoute se clasifican en uno de tres niveles de protección. La clasificación es estática, se define en `src/server/authz/routeGuard.ts` y se evalúa antes de que se ejecute cualquier otra rama de autenticación.
+
+En la edición Microsoft Store, la política de administración aplica `LOCAL_ONLY` primero y luego devuelve `403 STORE_EDITION_DISABLED` para rutas restringidas. Bloquea todos los métodos en los controladores de servicios integrados en `/api/services`, incluidas las lecturas de estado y modelo, y en la búsqueda de actualizaciones de CLIProxyAPI en `/api/version-manager/check-update`. También bloquea mutaciones en `/api/local` (lanzadores de servicios locales), `/api/vnc-session`, `/api/system/version` (actualizaciones del panel) y `/api/plugins/marketplace/install`, junto con operaciones restringidas MITM, inspección de tráfico, binario de túnel y administrador de versiones. La canalización de autorización responde directamente a las comprobaciones previas CORS. Las habilidades integradas `eval_code` y `execute_command` imponen la restricción de edición antes de invocar el corredor de sandbox.
 
 ## Niveles
 
@@ -67,30 +67,31 @@ Estas rutas generan procesos secundarios o ejecutan código de tiempo de ejecuci
 
 También se puede acceder a un subconjunto de rutas LOCAL_ONLY MAY desde un sistema sin loopback si y solo si la solicitud lleva un `Authorization: Bearer <api-key>` cuyos metadatos incluyen el alcance `manage` (o `admin`). La exclusión se bloquea explícitamente por ruta a través de `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`, por lo que el valor predeterminado para cualquier ruta LOCAL_ONLY nueva sigue siendo un bucle invertido estricto. Las solicitudes no autenticadas y las solicitudes con claves no administradas aún se rechazan con `403 LOCAL_ONLY`.
 
-Los prefijos que se pueden omitir por defecto son `/api/mcp/` y `/api/resilience/connections`. El segundo es JSON de sólo lectura que no genera nada; está en la lista para que Resilience > Connections se cargue en un panel remoto (instancia administrada, túnel, proxy inverso) para una sesión de panel autenticada o una clave `manage`, mientras que una persona que llama remotamente anónima aún obtiene `403 LOCAL_ONLY` — también cuando `requireLogin=false`. Una instalación que almacenó su propia lista mantiene esa lista. `/api/cli-tools/runtime/` y `/api/services/` se excluyen intencionalmente porque pueden generar subprocesos arbitrarios (`npm install`, `node`), que es la clase CVE exacta para la cual el nivel LOCAL_ONLY existe.
+Los prefijos que se pueden omitir por defecto son `/api/mcp/` y `/api/resilience/connections`. El segundo es JSON de sólo lectura que no genera nada; está en la lista para que Resilience > Connections se cargue en un panel remoto (instancia administrada, túnel, proxy inverso) para una sesión de panel autenticada o una clave `manage`, mientras que una persona que llama remotamente anónima aún obtiene `403 LOCAL_ONLY` — también cuando `requireLogin=false`. Una instalación que almacenó su propia lista mantiene esa lista. `/api/cli-tools/runtime/` y `/api/services/` se excluyen intencionalmente porque pueden generar subprocesos arbitrarios (`npm install`, `node`), que es la clase CVE exacta para la cual existe el nivel LOCAL_ONLY.
 
 #### Exenciones del método de lectura
 
 Algunas rutas LOCAL_ONLY están exentas solo para `GET`/`HEAD`/`OPTIONS`, por ruta exacta (`LOCAL_ONLY_API_GET_EXEMPTIONS`): la lectura no genera generación, los métodos de escritura sí. `GET /api/skills/executions` es uno de ellos — enumera las filas de ejecución almacenadas (dos lecturas SQLite ), por lo que Skills > Executions se carga en un panel remoto, mientras que `POST /api/skills/executions`, que ejecuta una habilidad y llega al contenedor sandbox, permanece solo en bucle invertido. Una lectura exenta cae al nivel MANAGEMENT.
 
-**#7895 — `mcp:connect` alcance limitado:** el `/api/mcp/` carve-out ALSO acepta una clave portadora que contiene el alcance estrecho `mcp:connect` (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), verificado mediante `hasMcpConnectOrManageScope()` en `src/server/authz/policies/management.ts`. Esto tiene como alcance `/api/mcp/` ONLY — `mcp:connect` no otorga nada en ninguna otra ruta de administración (incluido cualquier otro prefijo de derivación LOCAL_ONLY, en caso de que alguna vez se agregue uno), y se excluye deliberadamente de `MANAGEMENT_API_KEY_SCOPES`. Una clave que contiene `manage`/`admin` todavía pasa la exclusión exactamente como antes; `mcp:connect` es una alternativa con menores privilegios para personas que llaman remotamente solo con MCP y que no deberían necesitar un amplio acceso de administración.
+**#7895 — `mcp:connect` alcance limitado:** el `/api/mcp/` carve-out ALSO acepta una clave portadora que contiene el alcance estrecho `mcp:connect` (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), verificado a través `hasMcpConnectOrManageScope()` en `src/server/authz/policies/management.ts`. Esto tiene como alcance las rutas de transporte MCP ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` en la política) — todas las demás rutas `/api/mcp/*`, incluido `/api/mcp/restart`, necesitan `manage`/`admin`. `mcp:connect` no otorga nada en ninguna otra ruta de administración (incluido cualquier otro prefijo de derivación LOCAL_ONLY, en caso de que alguna vez se agregue uno) y se excluye deliberadamente de `MANAGEMENT_API_KEY_SCOPES`. Una clave que contiene `manage`/`admin` todavía pasa la exclusión exactamente como antes; `mcp:connect` es una alternativa con menores privilegios para personas que llaman remotamente solo con MCP y que no deberían necesitar un acceso de administración amplio.
 
-| Pedido                                                   | Camino                     | Resultado                  |
-| -------------------------------------------------------- | -------------------------- | -------------------------- |
-| Sin loopback, sin portador                               | `/api/mcp/*`               | 403 LOCAL_ONLY             |
-| Sin bucle invertido, portador con alcance `manage`       | `/api/mcp/*`               | Permitir                   |
-| Sin bucle invertido, portador con alcance `mcp:connect`  | `/api/mcp/*`               | Permitir                   |
-| Sin bucle invertido, portador sin `manage`/`mcp:connect` | `/api/mcp/*`               | 403 LOCAL_ONLY             |
-| Sin bucle invertido, portador con alcance `mcp:connect`  | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY             |
-| Sin bucle invertido, portador con alcance `manage`       | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY             |
-| Bucle invertido, portador any/no                         | cualquier LOCAL_ONLY       | Permitir (pases de puerta) |
+| Pedido                                                   | Camino                                     | Resultado                  |
+| -------------------------------------------------------- | ------------------------------------------ | -------------------------- |
+| Sin loopback, sin portador                               | `/api/mcp/*`                               | 403 LOCAL_ONLY             |
+| Sin bucle invertido, portador con alcance `manage`       | `/api/mcp/*`                               | Permitir                   |
+| Sin bucle invertido, portador con alcance `mcp:connect`  | `/api/mcp/{stream,sse,status,tools}`       | Permitir                   |
+| Sin bucle invertido, portador con alcance `mcp:connect`  | otro `/api/mcp/*` (por ejemplo, `restart`) | 403 LOCAL_ONLY             |
+| Sin bucle invertido, portador sin `manage`/`mcp:connect` | `/api/mcp/*`                               | 403 LOCAL_ONLY             |
+| Sin bucle invertido, portador con alcance `mcp:connect`  | `/api/cli-tools/runtime/*`                 | 403 LOCAL_ONLY             |
+| Sin bucle invertido, portador con alcance `manage`       | `/api/cli-tools/runtime/*`                 | 403 LOCAL_ONLY             |
+| Bucle invertido, portador any/no                         | cualquier LOCAL_ONLY                       | Permitir (pases de puerta) |
 
 #### Orientación y auditoría del operador
 
 Si ejecuta OmniRoute detrás de un túnel o proxy inverso (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok), la verificación de loopback aún protege las rutas con capacidad de generación por encima de — Una solicitud cuya dirección de cliente no sea loopback se rechaza con `403 LOCAL_ONLY`** antes de que se ejecute la autenticación** , por lo que un JWT filtrado no puede llegar a un lugar de generación. Quedan dos responsabilidades del operador:
 
 - **No "arregle" un 403 falsificando el cliente IP como loopback.** Al configurar `X-Forwarded-For: 127.0.0.1`, o un proxy que reescribe la dirección de origen en bucle invertido, se vuelve a abrir exactamente la clase RCE que cierra este nivel. Exponga el dashboard/API a través del proxy — nunca las rutas con capacidad de generación.
-- **Mantenga la omisión del alcance de gestión al mínimo.** De forma predeterminada, solo se pueden omitir `/api/mcp/` y `/api/resilience/connections` de solo lectura, y solo con una clave `manage` -scoped API o una sesión de panel autenticada. El `SPAWN_CAPABLE_PREFIXES` nunca se puede agregar a la lista de omisión. — el esquema zod los rechaza y `isLocalOnlyBypassableByManageScope` los niega en tiempo de ejecución (defensa en profundidad), que es lo que el panel quiere decir con "no se puede omitir". La misma lista de denegación también contiene algunas rutas LOCAL_ONLY que no se generan pero que nunca deben ser accesibles de forma remota ni — `/api/oauth/kiro/auto-import` (lee archivos de credenciales Kiro locales del host), `/api/discovery/` y `/api/issue-agent/`. El cargador de instantáneas en tiempo de ejecución también elimina dichas entradas de una fila de configuración almacenada, y la importación JSON heredada (`/api/settings/import-json`) nunca escribe las claves de omisión. Cada entrada `LOCAL_ONLY_API_PREFIXES` debe estar en la lista de denegación o ser revisada como apta para omitir (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Las rutas con capacidad de generación de segmentos dinámicos y rutas estáticas bajo `/api/providers/` (por ejemplo, `/login`, `/refresh-cursor`) están cubiertas por el compañero `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` basado en expresiones regulares en `src/shared/constants/spawnCapablePrefixes.ts`, no por la matriz `SPAWN_CAPABLE_PREFIXES` plana — la matriz plana tendría que cubrir todo el prefijo `/api/providers/` para capturarlas, ampliando demasiado un árbol de rutas que los paneles remotos usan legítimamente para el proveedor CRUD.
+- **Mantenga la omisión del alcance de gestión al mínimo.** De forma predeterminada, solo se pueden omitir `/api/mcp/` y `/api/resilience/connections` de solo lectura, y solo con una clave `manage` -scoped API o una sesión de panel autenticada. El `SPAWN_CAPABLE_PREFIXES` nunca se puede agregar a la lista de omisión. — el esquema zod los rechaza y `isLocalOnlyBypassableByManageScope` los niega en tiempo de ejecución (defensa en profundidad), que es lo que el panel quiere decir con "no se puede omitir". La misma lista de denegación también contiene algunas rutas LOCAL_ONLY que no se generan pero que nunca deben ser accesibles de forma remota ni — `/api/oauth/kiro/auto-import` (lee archivos de credenciales Kiro locales del host), `/api/discovery/` y `/api/issue-agent/`. El cargador de instantáneas en tiempo de ejecución también elimina dichas entradas de una fila de configuración almacenada, y la importación JSON heredada (`/api/settings/import-json`) nunca escribe las claves de omisión. Cada entrada `LOCAL_ONLY_API_PREFIXES` debe estar en la lista de denegación o ser revisada como apta para omitir (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Las rutas con capacidad de generación de segmentos dinámicos y rutas estáticas bajo `/api/providers/` (por ejemplo, `/login`, `/refresh-cursor`) están cubiertas por el compañero `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` basado en expresiones regulares en `src/shared/constants/spawnCapablePrefixes.ts`, no por la matriz plana `SPAWN_CAPABLE_PREFIXES` — la matriz plana tendría que cubrir todo el prefijo `/api/providers/` para capturarlas, ampliando demasiado un árbol de rutas que los paneles remotos usan legítimamente para el proveedor CRUD.
 
 **Acceso de auditoría** — para verificar que nada fuera del host llegue a estas rutas:
 
@@ -100,16 +101,18 @@ Si ejecuta OmniRoute detrás de un túnel o proxy inverso (nginx, Caddy, Cloudfl
 
 #### Rutas de acceso remoto con una puerta de sonda en el sitio de llamada
 
-Algunas rutas deben permanecer accesibles desde un panel remoto pero ejecutar una sonda del lado del host (`which <binary>`, `<binary> --version`, `tailscale status --json`) para las personas que llaman localmente. No son LOCAL_ONLY por `GET`; en su lugar, el controlador lee el veredicto del par confiable con `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) y solo ejecuta la sonda para las personas que llaman `loopback` / `lan`. Una persona que llama `remote` obtiene la misma forma de respuesta creada a partir de fuentes que no se generan (estado persistente, configuraciones, comprobaciones de fs), marcadas como `probed: false`.
+Algunas rutas deben permanecer accesibles desde un panel remoto pero ejecutar una sonda del lado del host (`which <binary>`, `<binary> --version`, `tailscale status --json`) para las personas que llaman localmente. No son LOCAL_ONLY por `GET`; en su lugar, el controlador lee el veredicto del par confiable con `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) y solo ejecuta la sonda para las personas que llaman `loopback` / `lan`. Una persona que llama `remote` obtiene la misma forma de respuesta creada a partir de fuentes que no generan (estado persistente, configuraciones, comprobaciones fs), marcadas como `probed: false`.
 
-| Ruta                                                             | Sonda omitida para llamadas remotas                                                         |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | Sonda de tiempo de ejecución CLI (`allowLocalRuntimeProbe`) y generación de respaldo de CLI |
-| `GET /api/headroom/status`                                       | `which headroom` y las sondas python `--version`                                            |
-| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`                           |
-| `GET /api/tunnels/cloudflared` (GET-exento de LOCAL_ONLY)        | búsqueda `which cloudflared` PATH                                                           |
+| Ruta                                                             | Sonda omitida para llamadas remotas                                                                 |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | Sonda de tiempo de ejecución CLI (`allowLocalRuntimeProbe`) y generación de respaldo de CLI         |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Descubrimiento del catálogo Rosebud CLI ; una persona que llama remotamente recibe el 403           |
+| `POST /api/v1/images/generations`                                | Generación Rosebud CLI ; una persona que llama remotamente recibe el 403 antes de cualquier trabajo |
+| `GET /api/headroom/status`                                       | `which headroom` y las sondas python `--version`                                                    |
+| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`                                   |
+| `GET /api/tunnels/cloudflared` (GET-exento de LOCAL_ONLY)        | búsqueda `which cloudflared` PATH                                                                   |
 
-Una nueva ruta de lectura que sondea el host sigue el mismo patrón o se clasifica como LOCAL_ONLY directamente.
+Una nueva ruta de lectura que sondea el host sigue el mismo patrón o se clasifica directamente como LOCAL_ONLY.
 
 ### Nivel 2 — ALWAYS_PROTECTED
 
@@ -147,7 +150,7 @@ El nivel anterior solo decide si se requiere _alguna_ credencial. Las rutas que 
 
 ### El arranque de instalación nueva es — de loopback únicamente por parte de un par real, no `Host`
 
-Sin contraseña de administración configurada (y sin `INITIAL_PASSWORD`), `isAuthRequired()` en `src/shared/utils/apiAuth.ts` mantiene abierto el arranque anónimo** sólo para pares de loopback** . El loopback se decide a partir de las señales de pares confiables, en orden: el par TCP real estampado con token (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, lo que ve la política), el propio veredicto `AUTHZ_HEADER_PEER_LOCALITY` de la canalización (lo que ven los controladores de ruta, confiable solo mientras `OMNIROUTE_PEER_STAMP_TOKEN` está configurado) o un par de socket real para llamadores directos. `Host` / `nextUrl.hostname` nunca se consultan, y la escritura de la primera contraseña (`POST /api/settings/require-login`) está bajo la misma restricción en lugar de estar abierta a todos los pares de la red (GHSA-7pq4-8pvv-rx7r). `managementPolicy` transmite su propio veredicto `peerContext` explícitamente, por lo que los encabezados de la solicitud ORIGINAL (pre-strip) nunca lo deciden.
+Sin contraseña de administración configurada (y sin `INITIAL_PASSWORD`), `isAuthRequired()` en `src/shared/utils/apiAuth.ts` mantiene abierto el arranque anónimo** sólo para pares de loopback** . El loopback se decide a partir de las señales de pares confiables, en orden: el par TCP real estampado con token (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, lo que ve la política), el propio veredicto `AUTHZ_HEADER_PEER_LOCALITY` de la tubería (lo que ven los controladores de ruta, confiable solo mientras `OMNIROUTE_PEER_STAMP_TOKEN` está configurado) o un par de socket real para llamadores directos. `Host` / `nextUrl.hostname` nunca se consultan, y la escritura de la primera contraseña (`POST /api/settings/require-login`) está bajo la misma restricción en lugar de estar abierta a todos los pares de la red (GHSA-7pq4-8pvv-rx7r). `managementPolicy` transmite su propio veredicto `peerContext` explícitamente, por lo que los encabezados de la solicitud ORIGINAL (pre-strip) nunca lo deciden.
 
 ### Nivel 3 — MANAGEMENT (predeterminado)
 
@@ -207,34 +210,32 @@ base de datos caducada no se degrade silenciosamente a «denegar».
 | `tests/unit/authz/routeGuard.test.ts`        | Pruebas unitarias de auxiliares de nivel |
 | `tests/unit/authz/management-policy.test.ts` | Pruebas unitarias de evaluate()          |
 
-## Documentación de los niveles de seguridad en OpenAPI
+## Documentar los niveles de seguridad en OpenAPI
 
-Al añadir una nueva ruta a `docs/openapi.yaml`, aplique la extensión de proveedor
-correspondiente si la ruta está clasificada por `routeGuard.ts`:
+Al agregar una nueva ruta a `docs/openapi.yaml`, aplique la extensión del proveedor correspondiente si la ruta está clasificada por `routeGuard.ts`:
 
-| Clasificación de routeGuard.ts            | Anotación YAML             | Aplicación                                                        |
-| ----------------------------------------- | -------------------------- | ----------------------------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`                 | `x-loopback-only: true`    | Bloqueada incondicionalmente para conexiones que no sean loopback |
-| `ALWAYS_PROTECTED_API_PATHS`              | `x-always-protected: true` | Se requiere autenticación incluso con `requireLogin=false`        |
-| Ruta interna de administración/depuración | `x-internal: true`         | Oculta de /dashboard/api-endpoints de forma predeterminada        |
-| Ninguna (pública/autenticación estándar)  | (no se necesita anotación) | Acceso estándar controlado por `requireLogin`                     |
+| clasificación routeGuard.ts              | anotación YAML                 | Aplicación                                                                   |
+| ---------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`                | `x-loopback-only: true`        | Se aplica el nivel de localidad a menos que esté exento                      |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS`          | ninguno en la operación exenta | Los métodos seguros (GET/HEAD/OPTIONS) permanecen accesibles en esos caminos |
+| `ALWAYS_PROTECTED_API_PATHS`             | `x-always-protected: true`     | Se requiere autenticación incluso con `requireLogin=false`                   |
+| Ruta admin/debug interna                 | `x-internal: true`             | Oculto de /dashboard/api-endpoints de forma predeterminada                   |
+| Ninguno (autenticación pública/estándar) | (no se necesita anotación)     | Acceso estándar `requireLogin` -controlled                                   |
 
 ### Validación
 
-Dos scripts garantizan la coherencia entre las anotaciones YAML y `routeGuard.ts`:
+Dos scripts imponen coherencia entre las anotaciones YAML y `routeGuard.ts`:
 
-- `scripts/check/check-openapi-coverage.mjs` — falla si la cobertura es < 99%
-- `scripts/check/check-openapi-security-tiers.mjs` — falla si las anotaciones
-  `x-loopback-only` o `x-always-protected` difieren de las constantes en tiempo de compilación
+- `scripts/check/check-openapi-coverage.mjs` — falla si la cobertura < del 99%
+- `scripts/check/check-openapi-security-tiers.mjs` — falla si las anotaciones `x-loopback-only` o `x-always-protected` divergen de las constantes de tiempo de compilación
 
-Ambos scripts se ejecutan en el hook de pre-commit y en CI.
+Ambos scripts se ejecutan en el enlace de confirmación previa y en CI.
 
-### Regla de falsos positivos
+### Regla del falso positivo
 
-Si `x-always-protected` o `x-loopback-only` está anotado en una ruta que NO se encuentra en
-la constante de `routeGuard.ts`, el script de cobertura falla. La solución siempre consiste en alinear el
-YAML con lo que `routeGuard.ts` aplica realmente, no en añadir rutas a `routeGuard.ts`
-sin implementar también la lógica de aplicación.
+Una ruta listada en `LOCAL_ONLY_API_GET_EXEMPTIONS` no debe llevar `x-loopback-only` en sus operaciones de método seguro: el tiempo de ejecución los mantiene accesibles a propósito (un panel de control servido por túnel los sondea), por lo que la anotación sobreestimaría. El inspector también hace cumplir esta dirección.
+
+Si se anota `x-always-protected` o `x-loopback-only` en una ruta que es NOT en la constante `routeGuard.ts`, el script de cobertura falla. La solución es siempre alinear YAML con lo que `routeGuard.ts` realmente impone. — no agrega rutas a `routeGuard.ts` sin implementar también la lógica de aplicación.
 
 ---
 

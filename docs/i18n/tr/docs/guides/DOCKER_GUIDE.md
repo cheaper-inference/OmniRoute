@@ -229,34 +229,34 @@ OmniRoute, dağıtık hız sınırlayıcıyı ve paylaşılan önbelleği destek
 docker compose up -d --scale redis=0
 ```
 
-## Üretim Compose Yapılandırması
+## Üretim Oluşturma
 
-Geliştirme ortamıyla birlikte çalışan yalıtılmış bir üretim anlık görüntüsü için `docker-compose.prod.yml` dosyasını kullanın.
+Dev ile birlikte çalışan yalıtılmış bir üretim anlık görüntüsü için `docker-compose.prod.yml` kullanın.
 
-| Ayrıntı               | Değer                                                                             |
-| --------------------- | --------------------------------------------------------------------------------- |
-| Dosya                 | `docker-compose.prod.yml`                                                         |
-| Varsayılan pano portu | `PROD_DASHBOARD_PORT=20130` (dahili `${DASHBOARD_PORT:-20128}` portuna eşlenir)   |
-| Varsayılan API portu  | `PROD_API_PORT=20131`                                                             |
-| İmaj                  | `omniroute:prod` (`runner-cli` hedefinden derlenir)                               |
-| Redis konteyneri      | `omniroute-redis-prod` (`redis:8.6.2`, ayrılmış `redis-prod-data` birimi)         |
-| Veri birimi           | `omniroute-prod-data` (adlandırılmış, yeniden derlemeler arasında kalıcı)         |
-| Sağlık denetimleri    | `node healthcheck.mjs` + `redis-cli ping`; `depends_on`, Redis sağlığına bağlıdır |
+| Detay                                      | Değer                                                                                |
+| ------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Dosya                                      | `docker-compose.prod.yml`                                                            |
+| Varsayılan kontrol paneli bağlantı noktası | `PROD_DASHBOARD_PORT=20130` (dahili `${DASHBOARD_PORT:-20128}` ile eşlendi)          |
+| Varsayılan API bağlantı noktası            | `PROD_API_PORT=20131`                                                                |
+| Resim                                      | `omniroute:prod` ( `runner-cli` hedefinden oluşturulmuştur)                          |
+| Redis konteyneri                           | `omniroute-redis-prod` (`redis:8.8.5`, ayrılmış `redis-prod-data` birimi)            |
+| Veri hacmi                                 | `omniroute-prod-data` (adlandırıldı, yeniden oluşturmalarda kalıcı oldu)             |
+| Durum kontrolleri                          | `node healthcheck.mjs` + `redis-cli ping`, `depends_on` Redis sağlığına bağlı olduğu |
 
-Kullanım:
+Nasıl kullanılır:
 
 ```bash
-# Üretim yığınını derleyin ve başlatın
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Günlükleri akış hâlinde görüntüleyin
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Kapatın (birimleri koruyun)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Üretim yığını, geliştirme compose yapılandırmasıyla paralel çalışır (konteyner adları, portlar ve birimler farklıdır); böylece üretim çalışmaya devam ederken yerel olarak geliştirmeyi sürdürebilirsiniz.
+Ürün yığını, geliştirme oluşturma işlemiyle paralel olarak çalışır (farklı kapsayıcı adları, bağlantı noktaları ve birimler), böylece üretim devam ederken yerel olarak yinelemeye devam edebilirsiniz.
 
 ## Docker Dosyası Aşamaları
 
@@ -409,7 +409,7 @@ Orkestratörler için (Kubernetes, Nomad vb.):
 
 ## Docker Caddy ile Oluşturun (HTTPS Auto-TLS)
 
-OmniRoute Caddy'nin otomatik SSL provizyonu kullanılarak güvenli bir şekilde açığa çıkarılabilir. Etki alanınızın DNS A kaydının sunucunuzun IP işaret ettiğinden emin olun.
+OmniRoute Caddy'nin otomatik SSL provizyonu kullanılarak güvenli bir şekilde açığa çıkarılabilir. Alan adınızın DNS A kaydının sunucunuzun IP kaydına işaret ettiğinden emin olun.
 
 ```yaml
 services:

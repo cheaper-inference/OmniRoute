@@ -4,9 +4,9 @@
 
 ---
 
-> Marshrutlash, kesh, siqish, xotira, ko‘nikmalar, proksi, pul, Radar va kontekst manbasi operatsiyalarini qamrab oluvchi 110 ta vositaga ega Model Context Protocol serveri.
+> Marshrutlash, kesh, siqish, xotira, ko'nikmalar, proksi-server, hovuz, radar va kontekst manba operatsiyalari bo'yicha 129 ta asbobga ega model kontekst protokoli serveri.
 >
-> Ishonchli manba: `open-sse/mcp-server/server.ts` faylidagi `countUniqueMcpTools()` funksiyasi **110 ta noyob vosita**ni hisoblaydi: 45 ta kanonik ta’rif (jumladan, oltita CCR hayotiy sikl vositasi, agent ko‘nikmalarining uchligi, `omniroute_radar_catalog` va `omniroute_x_search`), shuningdek, xotira (3), ko‘nikmalar (4), GitHub ko‘nikmalari (3), pul (6), geymifikatsiya (8), plaginlar (8), Notion (6), Obsidian (22), mahalliy korpus (3) va faqat RTK uchun mo‘ljallangan ikkita siqish vositasi.
+> Haqiqat manbai: `open-sse/mcp-server/server.ts` computes** 110 ta noyob vositalar** `countUniqueMcpTools()` bilan: 45 ta kanonik taʼriflar (shu jumladan, oltita CCR hayotiy sikli vositalari, agent-koʻnikmalar triosi, `omniroute_radar_catalog` va `omniroute_x_search`), ortiqcha xotira (3), koʻnikmalar (4), GitHub koʻnikmalari (3), hovuz (6), oʻyinlashtirish (8), plaginlar (8), Notion (6), Obsidian (2) va ikkita siqish vositalari (22K),
 
 ## O'rnatish
 
@@ -51,6 +51,8 @@ Faol HTTP transporti (`sse` yoki `streamable-http`) `mcpTransport` sozlamasi bil
 
 ### Masofaviy kirish (ko'lamni aylanib o'tishni boshqarish)
 
+[Rosebud aktivi va oʻyin vositalari](../providers/ROSEBUD.md) boshqaruv hisob maʼlumotlari va mahalliy yoki LAN qoʻngʻiroq qiluvchini talab qiladi. API kalitiga ulanish cheklovlari ham qo'llaniladi.
+
 `/api/mcp/*` LOCAL_ONLY darajasida (`src/server/authz/routeGuard.ts`) joylashgan. Marshrut qo'riqchisi loopback va ishonchli shaxsiy LAN tengdoshlarini taniydi. Boshqa mijozlar konfiguratsiya qilingan `/api/mcp/` bypass yoqilganda va `mcp:connect`, `manage` yoki `admin` bilan `Authorization: Bearer <api-key>` taqdim etganda transportlarga erishishlari mumkin. Autentifikatsiya qilingan asboblar paneli seansi ham ushbu chetlab o'tishni qondirishi mumkin.
 
 Faqat MCP uchun masofaviy mijoz uchun `mcp:connect` va unga kerak bo'lgan vositalar doirasini bering; masalan, `mcp:connect` va `read:health` `omniroute_get_health` ulash va chaqirishga ruxsat beradi. Faqat ulanish doirasi asbob operatsiyalariga ruxsat bermaydi. Asbob doirasini tekshirish `OMNIROUTE_MCP_ENFORCE_SCOPES` dan qat'i nazar, `manage` yoki `admin` bo'lmagan HTTP/SSE kalitlari uchun majburiydir.
@@ -79,7 +81,7 @@ Autentifikatsiyadan so'ng, `status`, `tools`, `audit` va `restart` — kabi tran
 - **Ruxsat berilgan `Origin`** har qanday portdagi → `localhost`, `127.0.0.1` yoki `[::1]` yoki OmniRoute ning oʻzining umumiy manbasi: `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`, ishonchli teskari proksi-serverning yoʻnaltirilgan kelib chiqishi (`OMNIROUTE_TRUST_PROXY`, faqat URL bazasi oʻrnatilmaganda) yoki toʻgʻridan-toʻgʻri loopback/LAN IP xost. Faqat `Host` sarlavhasi hech qachon kelib chiqishni ishonchli qilmaydi.
 - **Boshqa har qanday `Origin`, shu jumladan `null`** JSON-RPC xato tanasi bilan → `403` : `id: null`, `error.code: -32000`, `error.data.code: "INVALID_ORIGIN"`. Boshqa asboblar panelidagi yozuvlarda bo'lgani kabi, haqiqiy CSRF tokenini taqdim etadigan asboblar paneli seansi hamon qabul qilinadi.
 
-Teskari proksi-server ortida xizmat ko'rsatadigan brauzer MCP mijoziga `OMNIROUTE_PUBLIC_BASE_URL` kerak; boshqa kelib chiqishi uchun ruxsat-ro'yxati yo'q. CORS preflight (`OPTIONS`) kelib chiqishi tekshirilmagan; quyidagi so'rov.
+Teskari proksi-server ortida xizmat ko'rsatadigan brauzer MCP mijozi `OMNIROUTE_PUBLIC_BASE_URL` kerak; boshqa kelib chiqishi uchun ruxsat-ro'yxati yo'q. CORS preflight (`OPTIONS`) kelib chiqishi tekshirilmagan; quyidagi so'rov.
 
 ## IDE konfiguratsiyasi
 
@@ -429,30 +431,30 @@ MCP vositalari, ko‘rsatmalari va resurslari reyestrlari mijozlarga taqdim etil
 
 ---
 
-## Vositalar sonini kamaytirish (F4.3)
+## Asbobning muhimligini kamaytirish (F4.3)
 
-Tavsifni siqish har bir vositaning metamaʼlumotlarini qisqartiradi; **vositalar sonini kamaytirish** esa bundan ham oldinga borib, umuman eʼlon qilinadigan vositalar _sonini_ kamaytiradi. `tools/list` manifestida kamroq vositani ko‘rsatish mijoz modeli vositalar katalogi uchun har bir so‘rovda sarflaydigan tokenlar sonini kamaytiradi (“5-qatlam” siqilishi). Amalga oshirish `open-sse/mcp-server/toolCardinality.ts` faylidagi (`reduceToolManifest`) sof, holatsiz filtr bo‘lib, `createMcpServer()` ichidagi (`open-sse/mcp-server/server.ts`) ro‘yxatdan o‘tkazish sikliga ulangan.
+Tavsifni siqish har bir vositaning metamaʼlumotlarini qisqartiradi;** vosita-kardinallikni kamaytirish** umuman e'lon qilingan _qancha_ vositalarni qisqartirish orqali bir qadam oldinga boradi. `tools/list` manifestidagi kamroq vositalarni reklama qilish har bir so'rov uchun token narxini pasaytiradi, mijoz modeli asboblar katalogi uchun to'laydi ("qatlam 5" siqish). Amalga oshirish `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`) dagi sof, fuqaroligi bo‘lmagan filtr bo‘lib, `createMcpServer()` (`open-sse/mcp-server/server.ts`) da ro‘yxatga olish sikliga ulangan.
 
-**Ixtiyoriy, standart holatda o‘chiq.** Filtr faqat ikkita muhit o‘zgaruvchisidan kamida bittasi o‘rnatilganda ishlaydi; ikkalasi ham o‘rnatilmagan bo‘lsa, barcha 110 ta vosita o‘zgarishsiz eʼlon qilinadi.
+**Roʻyxatdan oʻtish, sukut boʻyicha oʻchirilgan.** Filtr faqat ikkita muhit o'zgaruvchisidan kamida bittasi o'rnatilganda ishlaydi; hech bir to'siq bilan, barcha 129 vositalari o'zgarishsiz e'lon qilinadi.
 
-| O‘zgaruvchi      | Rejim                                                                                                            |
-| :--------------- | :--------------------------------------------------------------------------------------------------------------- |
-| `MCP_TOOL_DENY`  | Qora ro‘yxat — `tools/list`dan doimo chiqarib tashlanadigan, vergul bilan ajratilgan vosita nomlari              |
-| `MCP_TOOL_ALLOW` | Ruxsat ro‘yxati — vergul bilan ajratilgan vosita nomlari; faqat shular saqlanadi, qolganlari chiqarib tashlanadi |
+| Oʻzgaruvchan     | Rejim                                                                                                                 |
+| :--------------- | :-------------------------------------------------------------------------------------------------------------------- |
+| `MCP_TOOL_DENY`  | Qora roʻyxatga — vergul bilan ajratilgan asbob nomlari har doim `tools/list` dan olib tashlanadi                      |
+| `MCP_TOOL_ALLOW` | Ruxsat berilgan — vergul bilan ajratilgan asbob nomlari; faqat bular omon qoladi, qolgan hamma narsa tashlab ketiladi |
 
-`deny` `allow`dan ustun turadi. Nomlar vergul bilan ajratiladi, chetlaridagi bo‘shliqlar olib tashlanadi va bo‘sh elementlar eʼtiborsiz qoldiriladi. Misollar:
+`deny` `allow` dan ustun turadi. Ismlar vergul bilan ajratiladi, kesiladi va bo'sh yozuvlar e'tiborga olinmaydi. Misollar:
 
 ```bash
-# Katalogdan ikkita vositani chiqarib tashlash
+# Drop two tools from the catalog
 MCP_TOOL_DENY="omniroute_get_health,omniroute_list_combos" omniroute --mcp
 
-# Faqat marshrutlash va kvota vositalarini eʼlon qilish (ruxsat ro‘yxati rejimi)
+# Announce only the routing + quota tools (allow-list mode)
 MCP_TOOL_ALLOW="omniroute_route_request,omniroute_check_quota" omniroute --mcp
 ```
 
-**Filtrlangan vositalar qanday olib tashlanadi:** ro‘yxatdan o‘tkazish har doim muvaffaqiyatli yakunlanadi; profil rad etgan vosita keyin MCP SDK tutqichida `.disable()` qilinadi, shu sababli u `tools/list`da hech qachon ko‘rinmaydi, biroq ulanishlar o‘z holicha qoladi (toza yoqish/o‘chirish, qayta ro‘yxatdan o‘tkazishsiz). Profil tahlilchisi `readMcpToolProfileFromEnv(process.env)` bo‘lib, ikkala o‘zgaruvchi ham bo‘sh bo‘lganda `null` (filtrlash yo‘q) qaytaradi.
+**Filtrlangan vositalar qanday olib tashlanadi:** ro'yxatdan o'tish har doim muvaffaqiyatli bo'ladi; Profil rad etgan vosita MCP SDK tutqichida `.disable()` d bo'ladi, shuning uchun u hech qachon `tools/list` da ko'rinmaydi, lekin simlar o'zgarmas qoladi (toza enable/disable, qayta ro'yxatdan o'tkazilmaydi). Profil tahlilchisi `readMcpToolProfileFromEnv(process.env)` bo'lib, u ikkala parametr bo'sh bo'lganda `null` (filtrlashsiz) qaytaradi.
 
-`reduceToolManifest` ortidagi yanada boy `ToolProfile` tuzilmasi, shuningdek, qamrovlar kesishmasi bo‘yicha filtrlashni (`allowScopes`, `read:*` uslubidagi joker belgi mosligi bilan) va deterministik `maxTools` cheklovini qo‘llab-quvvatlaydi, ammo bu ikki sozlama ro‘yxatdan o‘tkazish vaqtida to‘liq manifestni talab qiladi va hozirda muhit o‘zgaruvchilari orqali **taqdim etilmaydi** (`tools/list` darajasidagi hook rejalashtirilgan keyingi vazifa hisoblanadi). Manifestning kamaytirishdan oldingi va keyingi token xarajatini solishtirish uchun `estimateManifestTokens()` mavjud.
+`reduceToolManifest` orqasidagi boyroq `ToolProfile` shakli, shuningdek, kesishuv doirasini filtrlashni (`allowScopes`, `read:*` -style joker belgisiga mos keladigan) va deterministik `maxTools` qopqog'ini qo'llab-quvvatlaydi, ammo bu ikkita tugma ro'yxatdan o'tish vaqtida to'liq manifestga muhtoj va** emas** bugungi kunda atrof-muhit o'zgaruvchilari orqali ta'sir ko'rsatadi ( `tools/list` -level kancasi kuzatilgan kuzatuvdir). `estimateManifestTokens()` manifest token narxini pasayishdan oldin va keyin solishtirish uchun mavjud.
 
 ---
 

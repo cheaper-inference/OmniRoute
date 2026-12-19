@@ -116,11 +116,17 @@ Saita `"geminiSanitization": false` don kashe shi.
 | Alama                                     | Dalili                                                                                                                               |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | Picker yana nuna babu samfurin OmniRoute  | Babu maɓalli da aka warware (duba gargaɗin farawa), ko ƙofa ba ta isa ba                                                             |
-| Raw model ids, babu combos, babu farashin | Ƙarshen abubuwan gudanarwa sun ƙi alamar — saita `managementReadToken`                                                               |
+| Raw model ids, babu combos, babu farashin | Ƙarshen wuraren gudanarwa sun ƙi alamar — saita `managementReadToken`                                                                |
 | Gajere ko fanko `freeOnly` catalog        | Babu alamar gudanarwa ko alamar da aka ƙi — karanta layin taƙaitawar wartsake (ƙididdigar `unmatched-free` ) a cikin log ɗin runduna |
 | Wani zaman manne da `opencode-<id>/...`   | The v1 plugin buga `opencode-<id>`; v2 yana buga `<id>` bare, don haka sake zabar samfurin a ƙarƙashin `<id>/...`                    |
 
 Dole ne masu canjin yanayi su isa tsarin uwar garken buɗe code: lokacin da mai watsa shiri ke gudana azaman sabis, harsashin da ke gudanar da `opencode models` da yanayin uwar garken sun bambanta, don haka fitar da maɓallin inda uwar garken ya karanta ta.
+
+### abubuwan da aka makala PDF akan samfuran Codex OAuth
+
+OpenCode v2 yana amfani da hanyoyin shigar da aka tallata ta hanyar ƙofar OmniRoute ɗin ku. Haɗin OpenAI kai tsaye yana da katalogin kansa, don haka sunan samfurin iri ɗaya na iya nuna iyakoki daban-daban. Gabanin `cx/` yana zaɓar OmniRoute's Codex OAuth mai badawa, ba kai tsaye OpenAI API ba.
+
+Idan shigarwar `cx/` a cikin `GET /v1/models` ɗin ƙofarku ya lissafa `text` da `image` kawai a cikin `input_modalities`, plugin ɗin baya tallata shigarwar PDF don wannan shigarwar. Tutar haɗe-haɗen hoto baya nufin goyan bayan PDF. Idan ƙofa ta riga ta lissafta `pdf` amma OpenCode ba ta yi ba, ƙyale plugin ɗin ya sabunta kasidarsa ta cache sannan kuma ta sake kunna OpenCode idan har yanzu mai zaɓin bai tsaya ba. Canji ga hanyoyin shigar da shi kaɗai na iya sabunta kas ɗin da aka adana ba tare da haifar da sakewa a cikin runduna mai gudana ba. Idan ƙofa ba ta lissafta `pdf` ba, ba refresh ko sake kunnawa ba zai ƙara shi. Yi amfani da hanyar da ke tallata shigarwar PDF a sarari lokacin da kuke buƙatar abubuwan haɗin PDF.
 
 ## Duba kuma
 

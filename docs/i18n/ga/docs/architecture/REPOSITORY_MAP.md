@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-Cosáin áitiúla, ghinte nó phríobháideacha (go léir gitiginithe, níor tiománaíodh riamh, gan cur síos breise orthu):
+Cosáin áitiúla, ghinte nó phríobháideacha (ginearálta go léir, níor tiománaíodh riamh, níor cuireadh síos a thuilleadh orthu):
 
 ```
 node_modules/            # npm dependencies
@@ -491,7 +491,6 @@ Fardal geata agus polasaithe: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Forálacha reoite ESLint arna gcur i bhfeidhm ag `npm run lint`                                                             |
 | `quality/gate-manifest.json`             | Léiriú geata seiceáilte ag `scripts/quality/gate-manifest.mjs`                                                             |
 | `quality/vitest-exclusions.json`         | Fardal coraintín le haghaidh `vitest.quarantine.config.ts`                                                                 |
-| `quality/skill-templates/`               | Teimpléid canonical SKILL.md seiceáilte ag `scripts/quality/check-skill-contract.mjs`                                      |
 | `quality/release-acceptance.schema.json` | Scéimre fianaise scaoileadh-ghlactha — féach [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                  |
 | `release/`                               | Réitigh Changelog agus an léiriú dúchais wreq-js, fardal ceadúnais agus fógraí                                             |
 

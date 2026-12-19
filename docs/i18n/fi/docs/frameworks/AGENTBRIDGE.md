@@ -20,7 +20,7 @@ Kun IDE agentti (esim. GitHub Copilot, Cursor, Claude Code) soittaa API puhelun,
 
 Tämä tarkoittaa, että voit:
 
-- **Ohjaa kaikki edustajat mille tahansa palveluntarjoajalle** : Copilot puhuu OpenAI:lle? Ohjaa se Anthropic Claude, Gemini tai johonkin OmniRoute:n 541 palveluntarjoajalta.
+- **Ohjaa kaikki edustajat mille tahansa palveluntarjoajalle** : Copilot puhuu OpenAI:lle? Ohjaa se Anthropic Claude, Gemini tai jollekin OmniRoute:n 541 palveluntarjoajalta.
 - **Käytä mallikartoituksia** : `gemini-3-flash` → `claude-sonnet-4.7` läpinäkyvästi ohjaajan tasolla.
 - **Tarkkaile kaikkea agenttiliikennettä** : jokainen pysäytetty pyyntö julkaistaan [liikennetarkastajalle](./TRAFFIC_INSPECTOR.md).
 - **Käytä OmniRoute kimmoisuutta** : yhdistelmäreititys, katkaisijat, varaosat ja kustannusseurantatyöt myös IDE -agenttiliikenteelle.
@@ -183,24 +183,24 @@ jaetun hyppykohtaisia otsakkeita ja kehystystä koskevan estoluettelon mukaiset 
 
 ---
 
-## §3 Määritys
+## §3 Asetukset
 
-### 3.1 MITM-palvelimen käynnistäminen/pysäyttäminen
+### 3.1 Start/stop MITM palvelimelle
 
-Käytä AgentBridge-palvelinkorttia osoitteessa `/dashboard/tools/agent-bridge`:
+Käytä AgentBridge -palvelinkorttia osoitteessa `/dashboard/tools/agent-bridge`:
 
-| Toiminto                     | Kuvaus                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Käynnistä palvelin           | Käynnistää tiedoston `src/mitm/server.cjs` portissa 443. Juurivarmennemallissa se luo tiedoston `ca.crt` ensimmäisen käynnistyksen yhteydessä ja lisää aktiivisen varmenteen luotetuksi, kun sudo-salasana on käytettävissä                                                                                                                                                                                                                 |
-| Pysäytä palvelin             | Sammuttaa aliprosessin hallitusti                                                                                                                                                                                                                                                                                                                                                                                                           |
-| Käynnistä palvelin uudelleen | Pysäyttää ja käynnistää palvelimen (ottaa kohdemuutokset ja uudelleen luodun varmenteen käyttöön)                                                                                                                                                                                                                                                                                                                                           |
-| Luota varmenteeseen          | Asentaa aktiivisen varmenteen käyttöjärjestelmän luotettujen varmenteiden säilöön: juurivarmennemallissa `DATA_DIR/mitm/ca.crt`, vanhassa lehtivarmenneasennuksessa `DATA_DIR/mitm/server.crt`                                                                                                                                                                                                                                              |
-| Lataa varmenne               | Lataa aktiivisen varmenteen manuaalista asennusta varten (`omniroute-mitm-ca.crt` = `ca.crt` tai vanhassa lehtivarmenneasennuksessa `omniroute-mitm.crt` = `server.crt`)                                                                                                                                                                                                                                                                    |
-| Luo varmenne uudelleen       | Ei koskaan muuta varmennemallia. Vanha lehtivarmenneasennus: luo uuden `server.crt`/`server.key`-parin (käynnistä palvelin uudelleen, jotta se käyttää sitä). Juurivarmennemalli: vaihtaa tiedostot `ca.crt`/`ca.key`; toimintoa ei sallita palvelimen ollessa käynnissä. Vanhan luotetun CA:n luottamus poistetaan ensin (vaatii sudo-salasanan), tai vaihto keskeytetään. Asiakkaiden on tämän jälkeen luotettava uuteen CA:han uudelleen |
+| Toiminta                     | Kuvaus                                                                                                                                                                                                                                                                                                                                                                               |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Käynnistä palvelin           | Muodostaa `src/mitm/server.cjs` portissa 443. Root-CA-mallissa se luo `ca.crt` ensimmäisellä käynnistyksellä ja luottaa aktiiviseen varmenteeseen, kun sudo-salasana on saatavilla                                                                                                                                                                                                   |
+| Pysäytä palvelin             | Sulkee sulavasti lapsiprosessin                                                                                                                                                                                                                                                                                                                                                      |
+| Käynnistä palvelin uudelleen | Lopeta + start (poimii tavoitemuutokset ja uudelleen luodun sertifikaatin)                                                                                                                                                                                                                                                                                                           |
+| Trust Cert                   | Asentaa aktiivisen varmenteen OS -luottamussäilöön: `DATA_DIR/mitm/ca.crt` juuri-CA-mallissa, `DATA_DIR/mitm/server.crt` vanhan lehden asennuksessa                                                                                                                                                                                                                                  |
+| Lataa Cert                   | Lataa aktiivisen varmenteen manuaalista asennusta varten (`omniroute-mitm-ca.crt` = `ca.crt` tai `omniroute-mitm.crt` = `server.crt` vanhan lehden asennuksessa)                                                                                                                                                                                                                     |
+| Luo sertifikaatti uudelleen  | Älä koskaan muuta sertifiointimallia. Legacy-leaf -asennus: luo uuden `server.crt`/`server.key` (käynnistä palvelin uudelleen palvelemaan sitä). Root-CA-malli: kiertää `ca.crt`/`ca.key`, hylätty palvelimen ollessa käynnissä; luotettu vanha CA on ensin epäluotettava (vaatii sudo-salasanan), tai kierto keskeytyy. Asiakkaiden tulee luottaa uuteen CA ään uudelleen myöhemmin |
 
-### 3.2 Varmenteeseen luottaminen
+### 3.2 Luota varmenteeseen
 
-Käyttöjärjestelmän on luotettava AgentBridge-CA-varmenteeseen, ennen kuin IDE:t hyväksyvät MITM-yhteyden.
+AgentBridge :n on luotettava OS CA, ennen kuin IDEs hyväksyy MITM yhteyden.
 
 **Linux (NSS — Chrome/Firefox):**
 
@@ -208,7 +208,7 @@ Käyttöjärjestelmän on luotettava AgentBridge-CA-varmenteeseen, ennen kuin ID
 certutil -A -d sql:$HOME/.pki/nssdb -n "OmniRoute AgentBridge" -t CT,, -i ~/.omniroute/mitm/ca.crt
 ```
 
-**macOS (Avainnippu):**
+**macOS (avaimenperä):**
 
 ```bash
 sudo security add-trusted-cert -d -r trustRoot \
@@ -221,112 +221,87 @@ sudo security add-trusted-cert -d -r trustRoot \
 certutil -addstore -f Root $env:USERPROFILE\.omniroute\mitm\ca.crt
 ```
 
-Voit myös käyttää hallintapaneelin Luota varmenteeseen -painiketta (se suorittaa käyttöjärjestelmällesi sopivan komennon ja pyytää tarvittaessa sudo-salasanan).
+Tai käytä "Trust Cert" -painiketta kojelaudassa (suorittaa asianmukaisen komennon OS-laitteellesi tarvittaessa sudo-kehotteen avulla).
 
-#### Electron-pohjaiset IDE:t ohittavat käyttöjärjestelmän luotettujen varmenteiden säilön (`NODE_EXTRA_CA_CERTS`)
+#### Elektronipohjainen IDEs ohittaa OS -luottamussäilön (`NODE_EXTRA_CA_CERTS`)
 
-Jotkin IDE:t — erityisesti **Antigravity IDE** sekä muut Electron- tai VS Code -pohjaiset sovellukset — sisältävät
-oman Node.js-suoritusympäristönsä, joka **ei käytä käyttöjärjestelmän luotettujen varmenteiden säilöä** lähteville
-`fetch`/HTTPS-yhteyksille. CA:han luottaminen käyttöjärjestelmä-/NSS-tasolla riittää IDE:n natiiville **taustajärjestelmälle**
-(esimerkiksi Go-kielipalvelimelle, joka käyttää käyttöjärjestelmän CA-varmennepakettia), mutta **Electron-käyttöliittymän**
-TLS-yhteys epäonnistuu edelleen — tämä ilmenee sovelluksen _uloskirjautuneena_ tilana tai _"yhteysvirheenä"_,
-vaikka MITM-loki osoittaisi taustajärjestelmän alustuspyyntöjen palauttavan tilakoodin `200`. Tarvitaan kaksi vaihetta,
-ja molemmat ovat välttämättömiä:
+Jotkut IDEs — erityisesti**Antigravity IDE** ja muut Electron / VS koodiperäiset sovellukset — yhdistävät oman Node.js ajoaikansa, joka** ei ota yhteyttä OS luottamuskauppaan** lähteville `fetch`/HTTPS. CA luottaminen OS/NSS tasolla riittää IDE:n alkuperäiselle** tausta** (esim. Go-kielipalvelin, joka käyttää OS CA -pakettia. Antigravity 2.25.0:ssa olevan macOS n ilmoitettiin hylkäävän käyttöjärjestelmän luotetun CA, katso Tunnetut rajoitukset kohdassa §5), mutta**Electron käyttöliittymä** silti epäonnistuu TLS — se tulee esiin, kun sovellus _kirjataan ulos_ tai näyttää _"yhteysvirheen"_, vaikka MITM loki näyttää taustaohjelman bootstrap-kutsut, jotka palauttavat `200`. Tarvitaan kaksi vaihetta, ja molemmilla on merkitystä:
 
-1. Osoita suoritusympäristö käyttämään CA:ta eksplisiittisesti:
+1. Osoita suoritusaika selkeästi CA :
    ```bash
    export NODE_EXTRA_CA_CERTS=/path/to/omniroute-agentbridge-ca.crt
    ```
-2. **Käynnistä IDE kyseisestä komentotulkista.** Sen käynnistäminen työpöytäkuvakkeesta / Dockista / Käynnistä-valikosta
-   **ei** peri komentotulkin vientimäärityksiä, ja `~/.config/environment.d/*.conf` otetaan käyttöön vasta
-   uuden graafisen kirjautumisen jälkeen. Sulje IDE ensin kokonaan — Electronin yhden ilmentymän lukitus tarkoittaa, että toinen
-   käynnistys vain aktivoi olemassa olevan prosessin, jolloin uusi ympäristö ohitetaan.
+2. **Käynnistä IDE tuosta kuoresta.** Käynnistäminen työpöydän kuvakkeesta / Dock / Käynnistä-valikosta tekee** ei** perii shell-vientit, ja `~/.config/environment.d/*.conf` on voimassa vain uuden graafisen kirjautumisen jälkeen. Lopeta kokonaan IDE first — Electron singleton lock tarkoittaa, että toinen käynnistys vain keskittyy olemassa olevaan prosessiin ja uusi ympäristö jätetään huomiotta.
 
-Edellä kuvattu käyttöjärjestelmäluottamuksen ja NSS:n määritys on edelleen tarpeen (joidenkin todennusprosessien käyttämä Chromiumin
-verkkopino lukee käyttäjäkohtaisen NSS-säilön ja sisältää omat staattiset varmennesidoksensa `*.googleapis.com`-osoitteille, jotka
-paikallisesti luotettu CA ohittaa). `NODE_EXTRA_CA_CERTS` kattaa lisäksi Node-ympäristön `fetch`-polun.
+Yllä oleva OS-trust + NSS -vaihe on edelleen välttämätön (joidenkin todennusvirtojen käyttämä Chromium-verkkopino lukee käyttäjäkohtaisen NSS säilön, ja sillä on omat staattiset nastansa `*.googleapis.com`, jotka paikallisesti luotettu CA ohittaa). `NODE_EXTRA_CA_CERTS` peittää Solmun `fetch` -polun sen päällä.
 
-### 3.3 DNS-reititys
+### 3.3 DNS reititys
 
-Jokaisen siepattavan agentin API-isäntänimien on osoitettava osoitteeseen `127.0.0.1`. AgentBridge hallitsee `/etc/hosts`-merkintöjä automaattisesti, kun otat agentin DNS-reitityksen käyttöön tai poistat sen käytöstä ohjatussa määrityksessä.
+Jokaisen agentin, jonka haluat siepata, sen API isäntä(e)n on määritettävä muotoon `127.0.0.1`. AgentBridge hallitsee `/etc/hosts` -merkintöjä automaattisesti, kun vaihdat agentin DNS asetuksen ohjatussa asennustoiminnossa.
 
-Esimerkkejä GitHub Copilotin `/etc/hosts`-merkinnöistä:
+Esimerkki `/etc/hosts` -merkinnöistä GitHub Copilot:
 
 ```
 127.0.0.1 api.githubcopilot.com
 127.0.0.1 copilot-proxy.githubusercontent.com
 ```
 
-### 3.4 Mallimääritykset
+### 3.4 Mallikartoitus
 
-Määritä lähde → kohde -määritykset kunkin agenttikortin mallimääritystaulukossa:
+Käytä kunkin agenttikortin mallin kartoitustaulukkoa määrittääksesi lähde → kohdekartoitukset:
 
-| Lähdemalli (agentin natiivi malli) | Kohdemalli (OmniRoute) |
-| ---------------------------------- | ---------------------- |
-| `gpt-4o`                           | `claude-sonnet-4.7`    |
-| `*` (jokerimerkki)                 | `claude-haiku-4.7`     |
+| Lähdemalli (agentin natiivi) | Kohdemalli (OmniRoute) |
+| ---------------------------- | ---------------------- |
+| `gpt-4o`                     | `claude-sonnet-4.7`    |
+| `*` (jokeri kortti)          | `claude-haiku-4.7`     |
 
-Jokerimerkki `*` yhdistää kaikki tunnistamattomat mallit määritettyyn kohteeseen. Määritykset tallennetaan `agent_bridge_mappings`-tauluun.
+Jokerimerkki `*` kartoittaa minkä tahansa tunnistamattoman mallin määritettyyn kohteeseen. Pysyi `agent_bridge_mappings` taulukossa.
 
-> **Vinkki — selvitä agentin todelliset mallitunnukset.** IDE voi lähettää mallinimiä, jotka poikkeavat
-> sen käyttöliittymän nimikkeistä ja muuttuvat pääversioiden välillä. Esimerkiksi **Antigravity 2** lähettää
-> verkon kautta arvot `gemini-3.1-pro-low`, `gemini-pro-agent` ja `gemini-3.1-flash-lite` — ei
-> vanhemmissa ohjeissa näkyvää arvoa `gemini-2.5-pro`. Lähetä yksi keskustelu ilman vastaavaa määritystä: MITM
-> kirjaa tarkan saapuvan `model:`-arvon lokiin ja välittää pyynnön eteenpäin. Määritä tämä täsmällinen arvo, jolloin
-> seuraava pyyntö siepataan ja reititetään kohteeseesi.
+> **Vihje — löytää agentin todellinen malli IDs.** IDE voi lähettää mallinimiä, jotka eroavat sen UI -tarroista ja jotka vaihtelevat pääversioiden välillä. Esimerkiksi**Antigravity 2** lähettää `gemini-3.1-pro-low`, `gemini-pro-agent` ja `gemini-3.1-flash-lite` langan yli — ei vanhemmissa dokumenteissa näkyvää `gemini-2.5-pro`. Lähetä yksi keskustelu ilman vastaavaa kartoitusta: MITM kirjaa tarkan saapuvan `model:` ja välittää pyynnön. Kartoita tämä kirjaimellinen arvo, sitten seuraava pyyntö siepataan ja reititetään kohteeseen.
 
-### 3.5 Riski-ilmoitus
+### 3.5 Riskiilmoitus
 
-AgentBridge sieppaa tunnistetiedot (OAuth-tunnukset, API-avaimet), joita IDE käyttää todentautuessaan palveluntarjoajien taustapalveluihin. Ne **peitetään ennen lokiin kirjaamista** (katso §2.7), mutta ne näkyvät OmniRouten MITM-kerrokselle. Kunkin agentin ensimmäisen aktivoinnin yhteydessä näytetään suljettava riski-ilmoitusikkuna.
+AgentBridge sieppaa tunnistetiedot (OAuth tunnukset, API -avaimet), joita IDE käyttää todentaessaan ylävirran palveluntarjoajia. Nämä ovat** peitetty ennen kirjaamista** (katso §2.7), mutta ne näkyvät OmniRoute:n MITM tasolle. Kunkin agentin ensimmäinen aktivointi näyttää hylättävän riskiilmoituksen.
 
-### 3.6 Ylläpito ja diagnostiikka
+### 3.6 Huolto ja diagnostiikka
 
-Hallintapaneelissa on **Ylläpito ja diagnostiikka** -kortti (`AgentBridgeMaintenanceCard`, hakemistossa `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`), joka tuo näkyviin MITM:n operatiiviset reitit, joilla ei aiemmin ollut käyttöliittymää. Sen alaotsikko on: _"Testaa sieppausputki, kumoa järjestelmään jääneet muutokset ja siirrä määrityksesi koneiden välillä."_ Kortin asiakassovelluksen apufunktiot sijaitsevat tiedostossa `src/lib/inspector/agentBridgeMaintenanceApi.ts`.
+Kojelauta paljastaa a** Huolto ja diagnostiikka** kortti (`AgentBridgeMaintenanceCard`, `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`:ssä), joka paljastaa operatiiviset MITM -reitit, joissa ei aiemmin ollut UI. Sen alaotsikko: _"Testaa sieppausputken itse, kumoa jäljellä oleva järjestelmän tila ja siirrä asetuksiasi koneiden välillä."_ Korttiasiakasapulaiset asuvat `src/lib/inspector/agentBridgeMaintenanceApi.ts`:ssä.
 
-| Painike             | Reitti                                 | Toiminto                                                                                                                                                                                                                                                |
-| ------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Diagnosoi**       | `GET /api/tools/agent-bridge/diagnose` | Suorittaa sieppausputken itsetestin ja näyttää tarkistuskohtaisen raportin (✓/✗ + korjausvihje).                                                                                                                                                        |
-| **Korjaa**          | `POST /api/tools/agent-bridge/repair`  | Kumoaa kaatumisen tai SIGKILL-signaalin jäljiltä jääneen irrallisen MITM-järjestelmätilan (DNS-väärennösmerkinnät, juurivarmenteen myöntäjä, järjestelmän välityspalvelin). Idempotentti — ilmoittaa "Ei korjattavaa", kun tila on puhdas.              |
-| **Poista CA**       | `DELETE /api/tools/agent-bridge/cert`  | Poistaa MITM-juurivarmenteen myöntäjän luottamuksen ja poistaa sen käyttöjärjestelmän luottamussäilöstä (eksplisiittinen, idempotentti). Näytetään vain, kun varmenteen myöntäjään luotetaan; edellyttää rivinsisäistä "Poistetaanko CA?" -vahvistusta. |
-| **Vie määritykset** | `GET /api/tools/agent-bridge/config`   | Lataa siirrettävän JSON-määrityksen (katso §3.7).                                                                                                                                                                                                       |
-| **Tuo määritykset** | `POST /api/tools/agent-bridge/config`  | Lähettää aiemmin viedyn JSON-määrityksen palvelimelle (katso §3.7).                                                                                                                                                                                     |
+| Painike               | Reitti                                 | Mitä se tekee                                                                                                                                                                                                    |
+| --------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Diagnoosi**         | `GET /api/tools/agent-bridge/diagnose` | Suorittaa sieppausputkilinjan itsetestin ja näyttää tarkistuskohtaisen raportin (✓/✗ + korjausvihje ).                                                                                                           |
+| **Korjaus**           | `POST /api/tools/agent-bridge/repair`  | Kumoaa kaatumisen tai SIGKILL n jälkeen jääneet orvot MITM -järjestelmän tilat (DNS huijausmerkinnät, root CA, järjestelmän välityspalvelin). Idempotent — raportoi "Ei mitään korjattavaa", kun tila on puhdas. |
+| **Poista CA**         | `DELETE /api/tools/agent-bridge/cert`  | Ei luota ja poistaa MITM -juuren CA OS -luottamusvarastosta (eksplisiittinen, idempotentinen). Näytetään vain, kun CA on tällä hetkellä luotettu; vaatii rivin "Poista CA?" vahvistus.                           |
+| **Vie konfiguraatio** | `GET /api/tools/agent-bridge/config`   | Lataa kannettavan konfiguraation JSON (katso §3.7).                                                                                                                                                              |
+| **Tuo konfiguraatio** | `POST /api/tools/agent-bridge/config`  | Lataa aiemmin viedyn konfiguraation JSON (katso §3.7).                                                                                                                                                           |
 
-Jokaisella agenttikortilla on myös oma **Palauta oletusasetukset** -painikkeensa (`POST
-/api/tools/agent-bridge/agents/{id}/reset`) — yhden napsautuksen agenttikohtainen kumoamistoiminto, joka poistaa väärennöksen vain kyseisen
-agentin isäntänimistä, tyhjentää sen tallennetut mallimääritykset ja nollaa sen `dns_enabled`/`setup_completed`-
-tilan, jotta IDE muodostaa täydellisen uudelleenkäynnistyksen jälkeen jälleen yhteyden todelliseen taustapalveluun. Se **ei** vaikuta
-jaettuun MITM-palvelimeen tai juurivarmenteen myöntäjään (muut agentit saattavat edelleen olla niistä riippuvaisia) — ne ovat edelleen käytettävissä
-Palvelinkortin ja yllä olevan **Poista CA** -toiminnon kautta. Windowsissa se suorittaa lisäksi mahdollisuuksien mukaan
-komennon `ipconfig /flushdns`, sillä Windowsin DNS Client tallentaa hosts-tiedoston merkinnät välimuistiin eikä muuten poista
-juuri poistettua väärennöstä.
+Jokaisella agenttikortilla on myös oma** Palauta oletusarvo** painike (`POST /api/tools/agent-bridge/agents/{id}/reset`) — yhden napsautuksen, agenttikohtainen kumoaminen, joka poistaa vain kyseisen agentin isännät, tyhjentää tallennetut mallikartoitukset ja nollaa `dns_enabled`/`setup_completed` -tilan, joten IDE puhuu todelliselle ylävirran puolelle, kun se on käynnistetty kokonaan uudelleen. Se tekee** ei** kosketa jaettua MITM palvelinta tai CA -pääpalvelinta (muut agentit saattavat silti riippua heistä) — ne pysyvät tavoitettavissa palvelinkortin ja** Poista CA** yllä oleva toimenpide. Windows ssä se myös parhaiten ajaa `ipconfig /flushdns`, koska Windows DNS -asiakas tallentaa välimuistiin isäntätiedostojen merkinnät eikä muuten pudota juuri poistettua huijausta.
 
-**Diagnostiikkatarkistukset** (`summarizeDiagnostics()` tiedostossa `src/mitm/inspector/diagnostics.ts`). Reitti suorittaa kullekin tarkistukselle sivuvaikutuksellisen koetuksen ja syöttää totuusarvot puhtaalle yhteenvetofunktiolle; vastauksena palautetaan yksi `healthy`-arvio sekä vihje kutakin epäonnistumista varten:
+**Diagnostiset tarkastukset** (`summarizeDiagnostics()` in `src/mitm/inspector/diagnostics.ts`). Reitti suorittaa tehokkaan koettimen jokaiselle ja syöttää loogiset arvot puhtaaseen summaajaan; palautetaan yksi `healthy` -tuomio ja virhekohtainen vihje:
 
-| Tarkistuksen nimi  | Mitä se tarkistaa                                                     | Vihje epäonnistumistilanteessa                                                                                                                                                    |
-| ------------------ | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `server-running`   | MITM-palvelinprosessi on käynnissä                                    | "MITM-palvelin ei ole käynnissä. Käynnistä se AgentBridge-välilehdeltä."                                                                                                          |
-| `server-reachable` | MITM-palvelin hyväksyy yhteyksiä portissaan (TCP-koetus)              | "MITM-palvelin ei hyväksy yhteyksiä portissaan. Tarkista, että portti on vapaa ja että sinulla on oikeudet sitoutua siihen."                                                      |
-| `cert-exists`      | MITM-varmenne on luotu levylle                                        | "MITM-varmennetta ei ole vielä luotu. Luo se AgentBridge-välilehdeltä."                                                                                                           |
-| `cert-trusted`     | MITM-juurivarmenteen myöntäjä on käyttöjärjestelmän luottamussäilössä | "Käyttöjärjestelmän varmennesäilö ei luota MITM-juurivarmenteen myöntäjään, joten TLS-sieppaus epäonnistuu. Luota varmenteeseen AgentBridge-välilehdeltä."                        |
-| `dns-configured`   | Kohdeisäntänimet on väärennetty tiedostossa `/etc/hosts`              | "Kohdeisäntänimiä ei ole väärennetty tiedostossa /etc/hosts, joten liikenne ei koskaan saavuta välityspalvelinta. Ota DNS käyttöön agenteille, joiden liikenteen haluat siepata." |
+| Tarkista nimi      | Mitä se vahvistaa                                        | Vihje epäonnistumiseen                                                                                                                                          |
+| ------------------ | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `server-running`   | MITM -palvelinprosessi on aktiivinen                     | " MITM palvelin ei ole käynnissä. Käynnistä se AgentBridge välilehdeltä."                                                                                       |
+| `server-reachable` | MITM palvelin hyväksyy yhteydet portissaan (TCP -anturi) | " MITM -palvelin ei hyväksy yhteyksiä portissaan. Tarkista, että portti on vapaa ja että sinulla on oikeudet sen sitomiseen."                                   |
+| `cert-exists`      | MITM sertifikaatti on luotu levylle                      | " MITM -varmennetta ei ole vielä luotu. Luo sellainen AgentBridge välilehdeltä."                                                                                |
+| `cert-trusted`     | MITM -juuri CA on OS -luottamuskaupassa                  | " OS -kauppa ei luota MITM -juureen CA, joten TLS -kuuntelu epäonnistuu. Luota AgentBridge välilehden varmenteeseen."                                           |
+| `dns-configured`   | Kohdepalvelinten nimet on huijattu `/etc/hosts` kielellä | "Kohdepalvelinnimiä ei huijata tiedostossa /etc/hosts, joten liikenne ei koskaan saavuta välityspalvelinta. Ota DNS käyttöön agenteille, jotka haluat kaapata." |
 
-**Irrallisen tilan banneri:** kun sivu havaitsee kaatumisen jäljiltä jäänyttä tilaa (DNS-väärennös / CA / järjestelmän välityspalvelin), kortissa näytetään meripihkanvärinen banneri — _"Edellisestä istunnosta jäi järjestelmätilaa (DNS-väärennös, CA tai järjestelmän välityspalvelin). Siivoa se suorittamalla Korjaa."_ — ja **Korjaa**-painike korostetaan. `Repair` on ProxyBridgen `--cleanup`-valitsimen sovelluskerroksen vastine (se delegoi toiminnon tiedoston `src/mitm/manager.ts` funktiolle `repairMitm()`).
+**Orpovaltion banneri:** kun sivu havaitsee kaatumisen jälkeen jääneen tilan (DNS spoof / CA / system proxy), kortissa näkyy keltainen banneri — _"Edellinen istunto jätti järjestelmän tilan taakse (DNS spoof, CA tai järjestelmän välityspalvelin). Puhdista se suorittamalla korjaus."_ — ja korostaa** Korjaus** -painiketta. `Repair` on ProxyBridge:n `--cleanup` -lipun sovellustason analogi (se delegoituu `repairMitm()` lle `src/mitm/manager.ts`).
 
-> MITM-juurivarmenteen asennus säilytetään pysäytyksen ja käynnistyksen välillä toistuvien sudo-
-> kehotteiden välttämiseksi (sama toimintatapa kuin mitmproxyssa/Charlesissa), joten sen poistaminen on erillinen
-> **Poista CA** -toiminto eikä jotain, mikä tapahtuu automaattisesti pysäytyksen yhteydessä.
+> MITM -juuri CA pidetään asennettuna stop/start ssä toistuvien sudo-kehotteiden välttämiseksi (sama käyttäytyminen kuin mitmproxy/Charles), joten sen poistaminen on eksplisiittinen** Poista CA** toimintaa eikä jotain, joka tapahtuu automaattisesti pysähtyessä.
 
-### 3.7 Siirrettävien määritysten tuonti/vienti
+### 3.7 Kannettava konfigurointi import/export
 
-AgentBridge voi sarjoittaa **operaattorin säädettävissä olevan** tilan versioiduksi JSON-objektiksi, jotta määritykset voidaan kopioida koneelta toiselle. Sarjoitin on `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), ja sen validoinnista vastaa `AgentBridgeConfigSchema`.
+AgentBridge voi sarjoida** operaattorin viritettävä** tila versioiduksi JSON blobiksi, jotta asetukset voidaan replikoida eri koneilla. Serialisointi on `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), jonka `AgentBridgeConfigSchema` vahvistaa.
 
-Vienti sisältää täsmälleen kolme osaa (sisäänrakennettuja oletusarvoja **EI** tarkoituksella viedä, joten tuonti ei koskaan monista niitä tai aiheuta ristiriitoja niiden kanssa):
+Vienti sisältää tarkalleen kolme kappaletta (sisäänrakennettu oletusarvo on tarkoituksella**NOT** viedään, joten tuonti ei koskaan kopioi niitä tai torju niitä):
 
-| Kenttä           | Lähde                                                             | Huomautukset                                                                     |
-| ---------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `bypassPatterns` | käyttäjän määrittämät ohitusmallit (`agent_bridge_bypass`)        | pankkien, viranomaisten ja Oktan oletusmallit jätetään pois                      |
-| `customHosts`    | Traffic Inspectorin mukautetut isännät (`inspector_custom_hosts`) | kukin: `{ host, kind: "llm"\|"app"\|"custom", label? }`                          |
-| `agentMappings`  | agenttikohtaiset mallimääritykset (`agent_bridge_mappings`)       | `{ [agentId]: [{ source, target }] }` jokaiselle agentille, jolla on määrityksiä |
+| Ala              | Lähde                                                             | Huomautuksia                                                                      |
+| ---------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `bypassPatterns` | käyttäjän määrittämät ohituskuviot (`agent_bridge_bypass`)        | oletus- bank/gov/okta -kuviot jätetään pois                                       |
+| `customHosts`    | Liikennetarkastajan mukautetut isännät (`inspector_custom_hosts`) | jokainen: `{ host, kind: "llm"\|"app"\|"custom", label? }`                        |
+| `agentMappings`  | agenttikohtaiset mallikartoitukset (`agent_bridge_mappings`)      | `{ [agentId]: [{ source, target }] }` jokaiselle agentille, jolla on kartoituksia |
 
 ```jsonc
 // GET /api/tools/agent-bridge/config
@@ -334,19 +309,17 @@ Vienti sisältää täsmälleen kolme osaa (sisäänrakennettuja oletusarvoja **
   "version": 1,
   "bypassPatterns": ["*.internal.example.com"],
   "customHosts": [{ "host": "api.example.com", "kind": "llm", "label": null }],
-  "agentMappings": {
-    "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }],
-  },
+  "agentMappings": { "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }] },
 }
 ```
 
-**Tuonnin toiminta** (`POST /api/tools/agent-bridge/config`): ohitusmallit ja agenttikohtaiset määritykset **korvataan kokonaisuudessaan**; mukautetut isännät lisätään **idempotentisti** (`INSERT OR IGNORE`). Vastaus ilmoittaa, kuinka monta kutakin otettiin käyttöön:
+**Tuontikäyttäytyminen** (`POST /api/tools/agent-bridge/config`): ohituskuviot ja agenttikohtaiset kartoitukset** korvata tukkumyynti** ; mukautettuja isäntiä lisätään** kyvyttömästi** (`INSERT OR IGNORE`). Vastauksessa kerrotaan, kuinka monta kutakin on käytetty:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
 ```
 
-Mitä määritykset **EIVÄT** sisällä: palvelimen käyntitila, varmenteiden polut, agenttikohtainen DNS-tila, ylävirran CA-polku ja TPROXY-asetukset — ne ovat isäntä- tai suorituksenaikaista tilaa, eivät siirrettäviä asetuksia.
+Mikä on**NOT** konfiguraatiossa: palvelimen toimintatila, varmennepolut, agenttikohtainen DNS tila, ylävirran CA polku ja TPROXY -asetukset — ne ovat host/runtime -tila, eivät kannettavat asetukset.
 
 ---
 
@@ -385,90 +358,85 @@ Tunnistus käyttää käyttöjärjestelmäkohtaisia polkuja ja binääritarkistu
 
 ---
 
-## §5 Tietoturva
+## §5 Turvallisuus
 
-### Sovellettavat ehdottomat säännöt
+### Kovia sääntöjä sovellettiin
 
-| Sääntö                                     | Soveltaminen                                                                                           |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| **#12** `sanitizeErrorMessage`             | Kaikki käsittelijävirheet puhdistetaan ennen vastausta tai puskurimerkintää                            |
-| **#13** Ympäristön välitys komentotulkille | `/etc/hosts`-muokkaukset käyttävät `env`-valintaa — polkuja ei interpoloida merkkijonoihin             |
-| **#15 + #17** `isLocalOnlyPath()`          | `/api/tools/agent-bridge/` on LOCAL_ONLY + SPAWN_CAPABLE — loopback-yhteys pakotetaan ennen todennusta |
+| Sääntö                            | Sovellus                                                                                               |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| **#12** `sanitizeErrorMessage`    | Kaikki käsittelijän virheet desinfioidaan ennen vastausta tai puskurin syöttämistä                     |
+| **#13** Shell env-läpäisevä       | `/etc/hosts` -muokkaukset käyttävät `env` -vaihtoehtoa — ei polkujen merkkijonointerpolointia          |
+| **#15 + #17** `isLocalOnlyPath()` | `/api/tools/agent-bridge/` on LOCAL_ONLY + SPAWN_CAPABLE — takaisinsilmukka pakotettu ennen todennusta |
 
-### Ohitusluettelo arkaluonteisille isännille
+### Ohituslista herkille isännille
 
-Ohitusluettelo varmistaa, että rahoituslaitosten, OAuth-/SSO-palveluntarjoajien ja muiden arkaluonteisten isäntien liikennettä **ei koskaan pureta**. Niiden TLS-liikenne kulkee läpinäkyvän TCP-tunnelin kautta — OmniRoute ei koskaan näe salaamatonta sisältöä.
+Ohitusluettelo varmistaa, että rahoituslaitokset, OAuth/SSO palveluntarjoajat ja muut herkät isännät ovat** ei koskaan purettu** . Heidän TLS -liikenne kulkee läpinäkyvänä TCP tunnelina — OmniRoute ei koskaan näe selkeää tekstiä.
 
-Oletusarvoiset ohitusmallit sisältävät:
+Oletusohituskuvioita ovat:
 
-- `*.bank.*`, `*.gov.*` (rahoitussektori/julkishallinto)
-- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/identiteetti)
+- `*.bank.*`, `*.gov.*` (financial/government)
+- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/identity)
 - `*.apple.com`, `*.icloud.com` (Applen järjestelmäpalvelut)
 
-Käyttäjän lisäämät ohitusmallit tallennetaan `agent_bridge_bypass`-tauluun, ja ne ovat etusijalla kaikkeen muuhun nähden.
+Käyttäjän lisäämät ohituskuviot tallennetaan `agent_bridge_bypass` taulukkoon ja ovat kaiken edelle.
 
-### Salaisuuksien peittäminen
+### Salainen naamiointi
 
-Tiedoston `src/mitm/maskSecrets.ts` funktiota `maskSecrets()` käytetään:
+`maskSecrets()` `src/mitm/maskSecrets.ts` :stä käytetään:
 
-- Jokaisen pyyntörungon kohdalla ennen `TrafficBuffer.push()`-kutsua
-- Jokaisen otsakkeen kohdalla ennen lokiin kirjaamista tai lähettämistä vastaanottajille
+- Jokaisesta pyynnöstä elin ennen `TrafficBuffer.push()`
+- Jokaisessa otsikossa ennen kirjaamista tai lähetystä
 
-Mallit: etuliitteillä `sk-`/`ak-`/`pk-` varustetut tunnukset, `Bearer`-tunnukset ja yleiset vähintään 40 merkkiä pitkät tunnukset.
+Mallit: `sk-`/`ak-`/`pk-` -etuliitetunnukset, `Bearer` -tunnukset ja yleiset tunnukset ≥ 40 merkkiä.
 
-### Ylävirran CA-varmenne
+### Ylävirran CA sertifikaatti
 
-Kun `AGENTBRIDGE_UPSTREAM_CA_CERT` on asetettu, tiedosto luetaan käynnistyksen yhteydessä. Jos polku on olemassa, mutta tiedostoa ei voida lukea, AgentBridge kirjaa selkeän virheen lokiin ja kieltäytyy käynnistymästä (tämä estää huomaamattomat TLS-virheet yritysympäristöissä).
+Kun `AGENTBRIDGE_UPSTREAM_CA_CERT` on asetettu, tiedosto luetaan käynnistyksen yhteydessä. Jos polku on olemassa, mutta tiedostoa ei voi lukea, AgentBridge kirjaa selkeän virheen ja kieltäytyy käynnistymästä (estää hiljaiset TLS virheet yritysympäristöissä).
 
 ### Tunnetut rajoitukset
 
-- **Portti 443 vaatii erityisoikeuksia**: Linuxissa AgentBridge tarvitsee Node-binäärille asetuksen `setcap 'cap_net_bind_service=+ep'`, tai se on suoritettava `authbind`-ohjelmalla. Ohjattu määritys näyttää käyttöjärjestelmäkohtaiset ohjeet.
-- **IDE on käynnistettävä uudelleen**: DNS-uudelleenohjauksen jälkeen IDE on käynnistettävä uudelleen, jotta uusi isäntänimen selvitys tulee voimaan.
-- **Kiinteästi määritetyt OAuth-tunnukset**: Jotkin agentit (Kiro, Antigravity) tallentavat OAuth-päivitystunnukset paikallisesti. Ne ovat AgentBridgelle läpinäkyviä — se näkee kunkin pyynnön Bearer-tunnuksen, joka peitetään ennen lokiin kirjaamista.
-- **Electron-käyttöliittymät tarvitsevat `NODE_EXTRA_CA_CERTS`-muuttujan**: IDE:t, joiden käyttöliittymä toimii mukana toimitettavassa Node-/Electron-ajoympäristössä, ohittavat käyttöjärjestelmän/NSS:n luottamussäilön, ja ne on käynnistettävä komentotulkista siten, että `NODE_EXTRA_CA_CERTS` on asetettu (katso §3.2). Puuttuvan asetuksen oire: IDE:n taustajärjestelmä todentautuu (MITM näyttää `200`-vastauksia), mutta käyttöliittymä pysyy uloskirjautuneena.
-- **Saman IDE:n useat asennukset ovat toisistaan riippumattomia**: järjestelmäasennus (esim. `/usr/share/antigravity/antigravity`) ja käyttäjäkohtainen paikallinen ”Full”-asennus (esim. `~/AntigravityIDE_Full/antigravity-ide`) ovat erillisiä prosesseja, joilla on omat ajoympäristönsä — jokainen niistä on käynnistettävä uudelleen CA-varmenne lisättynä. Selvitä ennen uudelleenkäynnistystä binääripolun perusteella, mikä niistä on käynnissä.
-- **Identiteetti määräytyy agentin järjestelmäkehotteen, ei reititetyn mallin perusteella**: kun agentin malli määritetään käyttämään toista palveluntarjoajaa, vastaus väittää silti edustavansa agentin alkuperäistä identiteettiä (esim. Antigravity vastaa ”Gemini antaa minulle tehon”), koska IDE lisää tämän järjestelmäkehotteeseen. Varmista todellinen taustajärjestelmä tauluista `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`) äläkä kysymällä mallilta, mikä se on.
+- **Portti 443 vaatii oikeudet** : Linux:ssa AgentBridge tarvitsee `setcap 'cap_net_bind_service=+ep'` Node-binäärissä tai suorittaa `authbind` kautta. Ohjattu asennustoiminto näyttää käyttöjärjestelmäkohtaiset ohjeet.
+- **IDE uudelleenkäynnistys vaaditaan** : DNS -uudelleenohjauksen jälkeen IDE on käynnistettävä uudelleen, jotta uusi isäntäresoluutio tulee voimaan.
+- **Kovakoodatut OAuth -merkit** : Jotkut agentit (Kiro, Antigravity) tallentavat OAuth -päivitystunnisteita paikallisesti. Nämä ovat läpinäkyviä AgentBridge — lle, se näkee siirtotietunnuksen jokaisessa pyynnössä, joka peitetään ennen kirjaamista.
+- **Electron -käyttöliittymät tarvitsevat `NODE_EXTRA_CA_CERTS`** : IDEs, jonka käyttöliittymä toimii niputetussa Node/Electron ajoajassa, jättää huomiotta OS/NSS -luottamusvaraston ja se on käynnistettävä komentotulkista, jossa on `NODE_EXTRA_CA_CERTS` -asetus (katso §3.2). Oire puuttuessa: IDE taustaohjelma todentaa (MITM näyttää `200` s), mutta UI pysyy kirjautuneena ulos.
+- **Antigravity 2.25.0 macOS:ssä: kielipalvelin ei hyväksy siltaa CA** : Antigravity 2.25.0 (#18016) -raportissa Go `language_server` epäonnistuu `x509: certificate signed by unknown authority` kanssa, kun taas `security verify-cert` ja `curl` hyväksyvät siltavarmenteen samassa koneessa. Binääri sisältää upotetun Google juuriluettelon, eikä siinä ole mukautettujen juurien lippua. Sen merkkijonot nimeävät `ca_cert_path` kentän, mutta mitään sen määrittävää ei löytynyt. Mitään tuettua tapaa saada tämä rakennus hyväksymään silta CA ei tunneta, joten AgentBridge ei voi siepata sitä. Muita Antigravity versioita ja muita alustoja ei tarkistettu.
+- **Saman IDE useat asennukset ovat riippumattomia** : järjestelmän asennus (esim. `/usr/share/antigravity/antigravity`) ja käyttäjän paikallinen "täysi" asennus (esim. `~/AntigravityIDE_Full/antigravity-ide`) ovat erillisiä prosesseja, joilla on omat ajonaikansa. — kukin on käynnistettävä uudelleen CA kanssa. Tunnista, mikä niistä on käynnissä sen binääripolun perusteella, ennen kuin käynnistät sen uudelleen.
+- **Identiteetin määrittää agentin järjestelmäkehote, ei reititetty malli** : kun yhdistät agentin mallin uudelleen toiselle palveluntarjoajalle, vastaus väittää edelleen agentin alkuperäisen identiteetin (esim. Antigravity vastaa "Minulle toimii Gemini"), koska IDE lisää sen järjestelmäkehotteeseen. Vahvista todellinen taustaohjelma muodossa `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`), äläkä kysymällä mallilta, kuka se on.
 
 ---
 
-## §6 Vianmääritys
+## §6 Vianetsintä
 
 ### Portin 443 ristiriita
 
-Jos jokin toinen prosessi kuuntelee jo porttia 443 (verkkopalvelin, VPN jne.):
+Jos toinen prosessi jo kuuntelee porttia 443 (verkkopalvelin, VPN jne.):
 
 ```bash
-lsof -i :443          # etsi prosessi
-sudo fuser -k 443/tcp  # pakota lopetus (käytä varoen)
+lsof -i :443          # find the process
+sudo fuser -k 443/tcp  # force-kill (use with care)
 ```
 
-Vaihtoehtoisesti voit määrittää AgentBridgen asetuksissa ei-etuoikeutetun portin ja ottaa käyttöön `iptables`- / `pf`-uudelleenohjaussäännöt.
+Vaihtoehtoisesti määritä etuoikeutettu portti AgentBridge -asetuksissa ja määritä `iptables` / `pf` -uudelleenohjaussäännöt.
 
-### Varmenne ei ole luotettu
+### Sertifikaattia ei luoteta
 
-Jos IDE näyttää TLS-virheitä AgentBridgen käynnistämisen jälkeen:
+Jos IDE näyttää TLS -virheitä AgentBridge käynnistämisen jälkeen:
 
 1. Varmista, että varmenne on asennettu: `security find-certificate -c "OmniRoute AgentBridge"` (macOS) tai `certutil -L -d sql:$HOME/.pki/nssdb` (Linux/NSS)
-2. Jotkin sovellukset ylläpitävät omaa luottamusvarastoaan (Firefox, Chrome Linuxissa). Suorita "Luota varmenteeseen" uudelleen ja tarkista NSS-/Firefox-kohtainen varmennevarasto.
-3. Käynnistä IDE uudelleen varmenteeseen luottamisen jälkeen — käynnissä olevat TLS-istunnot käyttävät vanhaa luottamustilaa.
+2. Jotkut sovellukset ylläpitävät omaa luottamuskauppaansa (Firefox, Chrome on Linux). Suorita "Trust Cert" uudelleen ja tarkista NSS/Firefox-specific sertifikaattikauppa.
+3. Käynnistä IDE uudelleen luotettuasi — lennon aikana TLS istunnot käyttävät vanhaa luottamustilaa.
 
-### IDE on kirjautunut ulos / "yhteysvirhe" luotetusta CA:sta huolimatta
+### IDE kirjautui ulos / "yhteysvirhe" huolimatta luotetusta CA
 
-Oire: DNS:n uudelleenohjauksen ja CA:han luottamisen jälkeen Electron-pohjainen IDE (esim. Antigravity)
-avautuu **uloskirjautuneena** tai näyttää todennus-/yhteysvirheen, vaikka MITM-loki osoittaa
-käynnistyskutsujen (`loadCodeAssist`, `fetchAvailableModels`, …) palauttavan tilakoodin `200`.
+Oire: Kun DNS on uudelleenohjattu ja CA luotettu, elektronipohjainen IDE (esim. Antigravity) avautuu** kirjautunut ulos** tai näyttää authentication/connection virheen, mutta MITM loki näyttää bootstrap-kutsut (`loadCodeAssist`, `fetchAvailableModels`, …) palauttavat `200`.
 
-Syy: IDE:n **mukana toimitettu Node/Electron-ajoaikaympäristö ohittaa käyttöjärjestelmän luottamusvaraston**. Natiivi
-taustajärjestelmä (Go-kielipalvelin) luottaa käyttöjärjestelmän CA:han ja todentuu, mutta Electron-käyttöliittymä
-ei luota — joten käyttöliittymä tulkitsee olevansa offline-tilassa.
+Syy: IDE's** niputettu Node/Electron ajoaika jättää huomiotta OS -luottamussäilön** . Alkuperäinen taustaohjelma (Go-kielipalvelin) luottaa OS CA hen ja todentaa, mutta Electron käyttöliittymä ei —, joten UI uskoo olevansa offline-tilassa.
 
-Korjaus (molemmat vaiheet): vie `NODE_EXTRA_CA_CERTS=<ca.crt>` **ja käynnistä IDE uudelleen kyseisestä
-komentotulkista**, älä työpöydän kuvakkeesta. Sulje IDE ensin kokonaan — Electronin yhden instanssin lukitus tarkoittaa,
-että toinen käynnistys vain siirtää kohdistuksen olemassa olevaan prosessiin ja uusi ympäristö ohitetaan. Katso §3.2.
-Tämä vastaa avointa upstream-raporttia, jossa itsenäinen agentti toimii MITM:n kautta, mutta IDE-versio
-epäonnistuu samoilla asetuksilla.
+Jos kielipalvelimen lokissa (`~/Library/Logs/Antigravity/language_server.log` on macOS) näkyy `x509: certificate signed by unknown authority`, backend itse hylkää CA eikä alla oleva korjaus päde. Katso Tunnetut rajoitukset kohdasta §5.
 
-### DNS-muutokset eivät ole levinneet
+Korjaa (molemmat vaiheet): vie `NODE_EXTRA_CA_CERTS=<ca.crt>`** ja käynnistä IDE uudelleen kyseisestä kuoresta** , ei työpöydän kuvakkeesta. Lopeta kokonaan IDE first — Electron singleton lock tarkoittaa, että toinen käynnistys vain keskittyy olemassa olevaan prosessiin ja uusi ympäristö jätetään huomiotta. Katso §3.2. Tämä heijastaa avointa ylävirran raporttia, jossa erillinen agentti toimii MITM kautta, mutta IDE -muunnos epäonnistuu samassa asetuksessa.
+
+### DNS ei ole levitetty
 
 Tarkista, että `/etc/hosts` on päivitetty:
 
@@ -476,7 +444,7 @@ Tarkista, että `/etc/hosts` on päivitetty:
 grep "omniroute\|127.0.0.1.*github\|127.0.0.1.*cursor" /etc/hosts
 ```
 
-Tyhjennä DNS-välimuisti:
+Tyhjennä DNS -välimuisti:
 
 ```bash
 # macOS
@@ -487,19 +455,19 @@ sudo systemctl restart systemd-resolved
 ipconfig /flushdns
 ```
 
-### IDE:tä ei havaittu
+### IDE ei havaittu
 
-Automaattinen tunnistus käyttää yleisiä asennuspolkuja. Jos tunnistus epäonnistuu, vaikka IDE on asennettu:
+Automaattinen tunnistus käyttää yleisiä asennuspolkuja. Jos tunnistus epäonnistuu, mutta IDE on asennettu:
 
-- Tarkista, sijaitseeko IDE:n binaaritiedosto poikkeavassa sijainnissa
-- Ohjattu asennustoiminto toimii silti — tunnistuksen epäonnistuminen tarkoittaa vain sitä, ettei tunniste näytä asennuspolkua
+- Tarkista, onko IDE binaari ei-standardissa paikassa
+- Ohjattu asennustoiminto toimii edelleen — -tunnistusvirhe tarkoittaa vain sitä, että merkki ei näytä asennuspolkua
 
-### Käsittelijän virheet (upstream-haku epäonnistuu)
+### Käsittelijän virheet (ylävirran nouto epäonnistuu)
 
-Jos AgentBridge sieppaa pyynnöt, mutta kaikki pyynnöt epäonnistuvat:
+Jos AgentBridge sieppaa, mutta kaikki pyynnöt epäonnistuvat:
 
-1. Varmista, että vähintään yksi palveluntarjoaja on yhdistetty osoitteessa `/dashboard/providers`
-2. Tarkista OmniRoute-palvelimen lokit: `APP_LOG_LEVEL=debug` tiedostossa `.env`
+1. Varmista, että vähintään yksi palveluntarjoaja on yhdistetty `/dashboard/providers`
+2. Tarkista OmniRoute -palvelimen lokit: `APP_LOG_LEVEL=debug` in `.env`
 3. Varmista, että `OMNIROUTE_BASE_URL` osoittaa oikeaan reitittimen päätepisteeseen (oletus: `http://127.0.0.1:20128`)
 
 ---

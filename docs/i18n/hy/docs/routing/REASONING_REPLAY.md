@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 Գրավումը տեղի է ունենում `open-sse/handlers/chatCore.ts` ում (երկու կայք, երկու `cacheReasoningFromAssistantMessage` զանգի կայքերում): Կրկնումը տեղի է ունենում `open-sse/translator/index.ts` ում սխեմայի հարկադրանքից հետո, բայց նախքան ուղարկելը:
 
-Գործիքների կանչի գրառումները պահվում են `buildToolCallCacheKey()` ում, հարցման շրջանակի և գործիքի կանչի id-ի ամփոփում, ուստի մեկ այլ API ստեղնի կամ նիստի կողմից օգտագործվող նույն ID-ն չի ընտրում մուտքը: Շրջանակը գալիս է `buildReasoningCacheScope()` ից՝ API ստեղնի id-ից, գումարած նիստի ստեղնը, երբ հարցումն ունի մեկ: Հետևաբար, `tool_call_id` սյունակը և վահանակը ցույց են տալիս այս ամփոփագիրը այդ գրառումների համար:
+Գործիքների կանչի գրառումները պահվում են `buildToolCallCacheKey()` ում, հարցումի շրջանակի, մատակարարի և մոդելի ամփոփում, ինչպես նաև գործիքի կանչի ID-ն, ուստի մեկ այլ API ստեղնի, նստաշրջանի կամ թիրախի կողմից օգտագործվող նույն ID-ն չի ընտրում կամ վերագրում մուտքը: Շրջանակը գալիս է `buildReasoningCacheScope()` ից՝ API ստեղնի id-ից, գումարած նիստի ստեղնը, երբ հարցումն ունի մեկ: Հետևաբար, `tool_call_id` սյունակը և վահանակը ցույց են տալիս այս ամփոփագիրը այդ գրառումների համար: Լուսանկարել և վերարտադրել երկուսն էլ օգտագործում են պահանջված provider/model նույնականացումը, նախքան կյանքի ցիկլի փոխանունները կամ ջանքերի փոփոխման նորմալացումը փոխում են վերին հոսքի մոդելը, այնպես որ երկու կողմերն էլ ստեղնավորում և վավերացնում են նույն մուտքը:
 
-Օգնականի պարզ (ոչ գործիքային) շրջադարձերը ստեղնավորված են այլ կերպ. `buildAssistantMessageCacheKey()` մարսում է նիստի շրջանակը, գումարած մինչև այդ շրջադարձը նորմալացված OpenAI ձևաչափի տառադարձումը, քանի որ DeepSeek պահանջում է _every_ նախորդ հերթի հիմնավորումը, երբ `tools` առկա է: Responses-API թիրախների համար (օրինակ `opencode-go/deepseek-v4-flash`, ուղղորդված դեպի `/responses`) վերին հոսքի մարմինը կրում է `input`, ոչ թե `messages`, այնպես որ `translateRequest()` (`open-sse/translator/index.ts`) հաղորդում է առանցքային տառադարձումը, որը մարսվել է հետ կանչի տարբերակի միջոցով, և գրավման կայքերը մարսում են այդ նույն տառադարձումը: Responses replay pass-ը աշխատում է OpenAI առանցքում յուրաքանչյուր աղբյուրի ձևաչափի համար, այնպես որ Anthropic Messages-ի հաճախորդները (Claude → OpenAI → Responses) նույնպես վերարտադրվում են:
+Օգնականի պարզ (ոչ գործիքային) շրջադարձերը ստեղնավորված են այլ կերպ. `buildAssistantMessageCacheKey()` մարսում է աշխատաշրջանի շրջանակը, մատակարարին և մոդելին, գումարած մինչև այդ շրջադարձը նորմալացված OpenAI ձևաչափի տառադարձումը, քանի որ DeepSeek պահանջում է _every_ նախորդ հերթի հիմնավորումը, երբ `tools` առկա է: Responses-API թիրախների համար (օրինակ `opencode-go/deepseek-v4-flash`, ուղղորդված դեպի `/responses`) վերին հոսքի մարմինը կրում է `input`, ոչ թե `messages`, այնպես որ `translateRequest()` (`open-sse/translator/index.ts`) հաղորդում է առանցքային տառադարձումը, որը մարսվել է հետ կանչի տարբերակի միջոցով, և գրավման կայքերը մարսում են այդ նույն տառադարձումը: Responses replay pass-ը աշխատում է OpenAI առանցքում յուրաքանչյուր աղբյուրի ձևաչափի համար, այնպես որ Anthropic Messages-ի հաճախորդները (Claude → OpenAI → Responses) նույնպես վերարտադրվում են:
 
 ## Պահպանման — հիբրիդային հիշողություն + SQLite
 
@@ -156,8 +156,9 @@ Replay-ը միացված է, երբ `requiresReasoningReplay(provider, model)` �
 
 ## Գործառնական նշումներ
 
-- **Մաքրում:** `cleanupReasoningCache()` մաքրում է ժամկետանց հիշողության գրառումները և գործարկում `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`: Առողջության ստուգման աշխատողները պարբերաբար զանգահարում են դրան:
-- **Վթարի վերականգնում.** Վերագործարկումից հետո հիշողությունը դատարկ է, սակայն DB դեռևս պահում է չսպառված գրառումները: Առաջին որոնումը տրված `tool_call_id` համար DB հարվածն է. հետագա որոնումները հիշողության հարվածներ են:
+- **Մաքրում:** `cleanupReasoningCache()` մաքրում է հիշողության ժամկետանց գրառումները և գործարկում `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`: Առողջության ստուգման աշխատողները պարբերաբար զանգահարում են դրան:
+- **Վթարի վերականգնում.** Վերագործարկումից հետո հիշողությունը դատարկ է, սակայն DB դեռևս պահում է չսպառված գրառումները: Տրված `tool_call_id` ի առաջին որոնումը DB հարվածն է. հետագա որոնումները հիշողության հարվածներ են:
+- **Թարմացման նշում.** գրառումները պահպանվել են նախքան provider/model անվանատարածքի փոփոխությունը օգտագործել նախորդ ամփոփումը և այլևս չեն համընկնում. նրանք մնում են SQLite ում մինչև իրենց 2 h TTL ժամկետը լրանա, և այնուհետև մաքրվում են:
 - **Ոչ հիմնավորում, ոչ քեշ.** `cacheReasoningFromAssistantMessage` վերադարձնում է `0` երբ օգնականի հաղորդագրությունը չունի `reasoning_content` / `reasoning` դաշտ, ուստի չմտածող պատասխանները ոչինչ չեն արժենա:
 - **Գրել նաև փակված է.** երկու զանգերի կայքերը `chatCore.ts` ում (չհոսքային և հոսքային) զանգում են `cacheReasoningFromAssistantMessage()` միայն այն դեպքում, երբ `requiresReasoningReplay(provider, model)` `true` — նույն պրեդիկատը, որը ստուգում է ընթերցված կողմը: Տեղադրումները, որոնք երբեք չեն դիպչում վերարտադրող մատակարարին, դադարում են վճարել գրելու, ինդեքսի թարմացման և try/catch համար յուրաքանչյուր պատճառաբանող պատասխանի համար:
 - **Ոչ խիստ մատակարարներ.** Երբ `requiresReasoningReplay` `false` է, իսկ թիրախային ձևաչափը՝ OpenAI, թարգմանիչը** շերտեր** ցանկացած `reasoning_content` դաշտ ելքային հաղորդագրություններից — OpenAI Զրույցի ավարտումները չի ընդունում այն:

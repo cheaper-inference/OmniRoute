@@ -100,13 +100,27 @@ Gudun query/URL iri ɗaya har zuwa** 4 masu samarwa a layi daya** (D22):
 
 ## Kataloji mai bayarwa
 
+### DeepSeek Search and Fetch
+
+The**DeepSeek Search** katin yana ƙarƙashin** Masu Bayar da Bincike** a `/dashboard/providers`, tare da duka Bincika da Samar da damar. Yana amfani da kayan aikin DeepSeek na tsaye APIs, ba tare da ƙirar taɗi DeepSeek ba. Ƙara maɓallin DeepSeek API zuwa `deepseek-search`, ko bari bincike da ɗauko hanyoyin sake amfani da haɗin `deepseek` mai aiki. Haɗin maɓalli na API har yanzu yana aiki ga waccan koma baya.
+
+`POST /v1/search` yana amfani da bincike DeepSeek kawai lokacin da buƙatar ta sanya masa suna. Buƙatar ba tare da `provider` ba yana ci gaba da zaɓar tsakanin sauran masu samar da bincike, koda lokacin da haɗin DeepSeek ke aiki.
+
+Yi amfani da `provider: "deepseek-search"` tare da `POST /v1/search` ko `POST /v1/web/fetch` (kuma ana samunsu ta kayan aikin gidan yanar gizo MCP da ke wanzu). Bincike kuma yana karɓar buƙatun wanda aka yi masa lakabi da `deepseek`. Bincike yana goyan bayan sakamakon yanar gizo, sakamako 1-50, da tambayoyin haruffan Unicode 1-128 gami da masu tacewa. `domain_filter`, `language`, da taswirar day/week/month/year `time_range` zuwa masu aiki da tambaya. Ana adana masu gudanar da bincike na yanzu. `provider_options` yana goyan bayan `need_content`, `ori_question`, da `localization` na tushen IP; `content_options.full_page` kuma yana kunna `need_content`.
+
+Ƙasa, ɓoyayyiyar ɓangarori, sa'o'i na sa'o'i, da `content_options.max_characters` ana ƙi su maimakon yin watsi da shiru. Fetch yana karɓar HTTP(S) URLs ba tare da haɗaɗɗun takaddun shaida ba, yana dawo da Markdown kawai, madaukai sun dawo da abun ciki a haruffa 100,000, kuma baya goyan bayan zurfin rarrafe ko jiran masu zaɓa. Duk madaidaicin madaidaicin madaidaicin kafafe kuma an kashe turawa don kare maɓallin API.
+
+Duk farashin buƙatun mai nasara mara fankowa** $0.00075** , mai zaman kansa daga ƙidayar sakamako. Sakamakon bincike mara komai da gazawar farashi sifili; Amsoshin binciken da aka adana baya yin wani kiran sama. Wannan shi ne kadai farashin API : bincika samfurin yana gudana ta hanyar kayan aikin gefen uwar garke na DeepSeek ba a cajin kowane buƙata (alamu na ƙira kawai). Dubi [jagorar Bincike & Dauki na hukuma](https://api-docs.deepseek.com/guides/search/).
+
+### Amsar kasida
+
 `ProviderCatalog.tsx` yana fallasa cikakken jerin masu bada sabis daga `GET /api/search/providers` (wanda aka shimfida a cikin F4 don haɗa da masu samarwa):
 
 | `kind` | `"search"` (masu samar da 24) ko `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, Keenable-Search) |
 
 Matsayin shine** samu a lokacin bukata** ta hanyar duba ko akwai takaddun shaida da ko duk maɓallan suna cikin sanyi a halin yanzu.
 
-`codex-search` ( Binciken Yanar Gizo Codex ) ba shi da maɓalli na kansa: yana sake amfani da asusun Codex (ChatGPT) da aka haɗa, don haka kowane bincike yana kashe adadin kuɗin kuɗin ChatGPT kuma yana ɗaukar kusan 10-40 s. Yana gudana lokacin da buƙatun sunansa; Zaɓin atomatik yana buƙatar alamar fasalin `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` (kashe ta tsohuwa).
+`codex-search` ( Binciken Yanar Gizo Codex ) ba shi da maɓalli na kansa: yana sake amfani da asusun Codex (ChatGPT) da aka haɗa, don haka kowane bincike yana ciyar da ƙimar biyan kuɗin ChatGPT kuma yana ɗaukar kusan 10-40 s. Yana gudana lokacin da buƙatun sunansa; Zaɓin atomatik yana buƙatar alamar fasalin `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` (kashe ta tsohuwa).
 
 ---
 

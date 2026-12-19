@@ -133,34 +133,34 @@ Tiek izmantota pirmā atbilstība. Tas nozīmē, ka globālo starpniekserveri va
 
 ---
 
-## Starpniekserveru reģistrs (CRUD)
+## Starpniekservera reģistrs (CRUD)
 
-Starpniekserveru reģistrs ir SQLite tabula (`proxy_registry`), kurā tiek glabāti visi jūsu starpniekserveri. Katram starpniekserverim ir:
+Starpniekservera reģistrs ir SQLite tabula (`proxy_registry`), kurā tiek glabāti visi jūsu starpniekserveri. Katram starpniekserveram ir:
 
-| Lauks      | Tips            | Apraksts                                                  |
-| ---------- | --------------- | --------------------------------------------------------- |
-| `id`       | UUID            | Unikāls identifikators                                    |
-| `name`     | Virkne          | Cilvēkam saprotama etiķete                                |
-| `type`     | Virkne          | Protokols: `http`, `https`, `socks5`                      |
-| `host`     | Virkne          | Starpniekservera resursdatora nosaukums vai IP            |
-| `port`     | Vesels skaitlis | Porta numurs                                              |
-| `username` | Virkne          | Autentifikācijas lietotājvārds (šifrēts glabāšanas laikā) |
-| `password` | Virkne          | Autentifikācijas parole (šifrēta glabāšanas laikā)        |
-| `region`   | Virkne          | Ģeogrāfiskā reģiona etiķete                               |
-| `notes`    | Virkne          | Brīvas formas piezīmes                                    |
-| `status`   | Virkne          | `active` vai `inactive`                                   |
-| `source`   | Virkne          | `manual` vai `oneproxy`                                   |
+| Lauks      | Tips            | Apraksts                                         |
+| ---------- | --------------- | ------------------------------------------------ |
+| `id`       | UUID            | Unikāls identifikators                           |
+| `name`     | Stīga           | Cilvēkam salasāma etiķete                        |
+| `type`     | Stīga           | Protokols: `http`, `https`, `socks5`             |
+| `host`     | Stīga           | Starpniekservera saimniekdatora nosaukums vai IP |
+| `port`     | Vesels skaitlis | Porta numurs                                     |
+| `username` | Stīga           | Auth lietotājvārdu (šifrēts miera stāvoklī)      |
+| `password` | Stīga           | Auth parole (šifrēta miera stāvoklī)             |
+| `region`   | Stīga           | Ģeogrāfiskā reģiona etiķete                      |
+| `notes`    | Stīga           | Brīvā teksta piezīmes                            |
+| `status`   | Stīga           | `active` vai `inactive`                          |
+| `source`   | Stīga           | `manual` vai `oneproxy`                          |
 
 ### Starpniekservera izveide
 
 **Izmantojot informācijas paneli:**
 
-1. Dodieties uz **Iestatījumi → Starpniekserveris**
-2. Noklikšķiniet uz **Pievienot starpniekserveri**
-3. Norādiet tipu, resursdatoru, portu un, ja nepieciešams, autentifikācijas datus
-4. Saglabājiet
+1. Dodieties uz** Iestatījumi → starpniekserveris**
+2. Noklikšķiniet** Pievienojiet starpniekserveri**
+3. Ievadiet veidu, resursdatoru, portu un neobligātos autentifikācijas akreditācijas datus
+4. Saglabāt
 
-**Izmantojot API:**
+**Pa API:**
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies \
@@ -188,54 +188,58 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Piezīme:** Akreditācijas dati tiek saglabāti, ja vien skaidri nenosūtāt aizstājošas vērtības, kas nav tukšas. Nosūtot tukšas virknes laukiem `username`/`password`, saglabātās vērtības netiks mainītas.
+Lai saglabātu saglabātos akreditācijas datus HTTP, HTTPS un SOCKS5 izlaidiet `username` un `password`. Skaidra tukša virkne notīra šo lauku.
+
+### Releja rediģēšana
+
+Attiecībā uz Cloudflare, Vercel un Deno mainiet resursdatoru tikai uz uzticamu galapunktu tam pašam relejam. OmniRoute nosūta šī releja akreditācijas datus konfigurētajam resursdatoram. Parastie labojumi to saglabā, ieskaitot šifrēto attēlojumu. Informācijas panelis atsevišķi rediģē operatora piezīmes. Tukšas vai nulles piezīmes notīra tikai šo tekstu. 1000 rakstzīmju ierobežojums ietver visus privātos metadatus. Lai pārslēgtu aizmugurprogrammas, izveidojiet atsevišķu ierakstu.
 
 ### Starpniekservera dzēšana
 
 ```bash
-# Neizdodas, ja starpniekserveris ir piešķirts kādam tvērumam
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Piespiedu dzēšana (noņem arī piešķīrumus)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Starpniekserveru uzskaitīšana
+### Sarakstu starpniekserveri
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### Starpniekserveru piešķiršana tvērumiem
+### Starpniekserveru piešķiršana tvērumam
 
 ```bash
-# Piešķirt globālajam tvērumam
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Piešķirt konkrētam pakalpojumu sniedzējam
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Piešķirt konkrētam savienojumam/atslēgai
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### Efektīvā starpniekservera noteikšana
+### Efektīva starpniekservera atrisināšana
 
-Pārbaudiet, kurš starpniekserveris tiktu izmantots konkrētam savienojumam:
+Pārbaudiet, kurš starpniekserveris tiks izmantots konkrētajam savienojumam:
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-Atgriež noteikto starpniekserveri kopā ar tā līmeni (`account`, `provider` vai `global`) un avotu.
+Atgriež atrisināto starpniekserveri ar tā līmeni (`account`, `provider` vai `global`) un avotu.
 
-### Lielapjoma piešķiršana
+### Lielapjoma uzdevums
 
 Piešķiriet vienu starpniekserveri vairākiem pakalpojumu sniedzējiem vai savienojumiem vienlaikus:
 
@@ -249,25 +253,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### Importēšana/eksportēšana
+### Import/Export
 
-Starpniekserveri ir iekļauti **dublēšanas/atjaunošanas** sistēmā. Eksportējot OmniRoute konfigurāciju:
+Starpniekserveri ir iekļauti**Backup/Restore** sistēma. Kad eksportējat savu OmniRoute konfigurāciju:
 
-1. Dodieties uz **Informācijas panelis → Iestatījumi → Dublēšana**
-2. Noklikšķiniet uz **Eksportēt** — tiks iekļauts starpniekserveru reģistrs un piešķīrumi
-3. Lai atjaunotu, noklikšķiniet uz **Importēt** un augšupielādējiet dublējuma failu
+1. Dodieties uz** Informācijas panelis → Iestatījumi → Dublēšana**
+2. Noklikšķiniet** Eksportēt** — starpniekservera reģistrs un uzdevumi ir iekļauti
+3. Lai atjaunotu, noklikšķiniet uz** Importēt** un augšupielādējiet dublējuma failu
 
-Starpniekserveru reģistrs atbalsta arī **ievietošanu vai atjaunināšanu pēc resursdatora+porta** — ja importējat jau esošu starpniekserveri (ar to pašu resursdatoru un portu), tas tiek atjaunināts, nevis izveidots dublikāts.
+Atbalsta arī starpniekservera reģistrs** upsert by uzņēmēja + ports** — ja importējat jau esošu starpniekserveri (tas pats resursdators un ports), tas tiek atjaunināts, nevis izveidots dublikāts.
 
-### Mantotās konfigurācijas migrācija
+### Mantotā migrācija
 
-Ja konfigurējāt starpniekserverus vecākā versijā (pirms reģistra ieviešanas), OmniRoute tos automātiski migrē:
+Ja starpniekserverus konfigurējāt vecākā versijā (iepriekšreģistrā), OmniRoute tos automātiski migrē:
 
 ```
-Mantotā key_value krātuve → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-Tas notiek vienreiz, veicot pirmo palaišanu pēc jaunināšanas. Lai migrāciju palaistu atkārtoti, izmantojiet `migrateLegacyProxyConfigToRegistry({ force: true })`.
+Tas notiek vienu reizi, pirmo reizi startējot pēc jaunināšanas. Izmantojiet `migrateLegacyProxyConfigToRegistry({ force: true })`, lai atkārtoti palaistu.
 
 ---
 

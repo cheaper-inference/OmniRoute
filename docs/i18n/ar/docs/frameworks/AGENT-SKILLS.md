@@ -93,7 +93,7 @@ description: "إدارة اتصالات المزوّدين: إضافة بيان�
 | `/api/agent-skills/{id}`     | GET     | الحصول على البيانات الوصفية لمهارة واحدة                        | لا توجد  |
 | `/api/agent-skills/{id}/raw` | GET     | جلب SKILL.md بصيغة `text/markdown`                              | لا توجد  |
 | `/api/agent-skills/coverage` | GET     | إحصاءات التغطية (عدد ملفات SKILL.md الموجودة)                   | لا توجد  |
-| `/api/agent-skills/generate` | POST    | تشغيل المولّد (dryRun/prune/onlyIds)                            | إدارية   |
+| `/api/agent-skills/generate` | POST    | تشغيل المولّد (dryRun/prune/onlyIds)                             | إدارية   |
 
 مثال — عرض جميع مهارات API:
 
@@ -143,66 +143,66 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ---
 
-## الكتالوج — 45 معرّف مهارة
+## كتالوج — 45 مهارة IDs
 
 ### مهارات API (23)
 
-| المعرّف                | المجال          | نقطة الدخول                              |
-| :--------------------- | :-------------- | :--------------------------------------- |
-| `omni-auth`            | auth            | إدارة المصادقة والجلسات                  |
-| `omni-providers`       | providers       | إدارة اتصالات المزوّدين                  |
-| `omni-models`          | models          | كتالوج النماذج وإمكاناتها                |
-| `omni-combos-routing`  | combos-routing  | استراتيجيات توجيه المجموعات              |
-| `omni-api-keys`        | api-keys        | إدارة مفاتيح API                         |
-| `omni-usage-logs`      | usage-logs      | سجلات الاستخدام والتكلفة                 |
-| `omni-budget`          | budget          | ضوابط الميزانية                          |
-| `omni-settings`        | settings        | الإعدادات العامة                         |
-| `omni-proxies`         | proxies         | إدارة مجموعة الوكلاء                     |
-| `omni-cache`           | cache           | ذاكرة التخزين المؤقت الدلالية وللمطالبات |
-| `omni-compression`     | compression     | محركات ضغط السياق                        |
-| `omni-context-rtk`     | context-rtk     | ضغط RTK                                  |
-| `omni-resilience`      | resilience      | قواطع الدارات وفترات التهدئة             |
-| `omni-cli-tools`       | cli-tools       | وكيل REST لأدوات CLI                     |
-| `omni-tunnels`         | tunnels         | إدارة الأنفاق                            |
-| `omni-sync-cloud`      | sync-cloud      | المزامنة السحابية                        |
-| `omni-db-backups`      | db-backups      | النسخ الاحتياطية لقاعدة البيانات         |
-| `omni-webhooks`        | webhooks        | موزّع أحداث Webhook                      |
-| `omni-mcp`             | mcp             | خادم MCP (110 أداة، 3 وسائل نقل)         |
-| `omni-agents-a2a`      | agents-a2a      | بروتوكول وكيل A2A                        |
-| `omni-version-manager` | version-manager | إدارة الإصدارات والتحديثات               |
-| `omni-inference`       | inference       | الاستدلال المباشر / الإكمالات            |
+| ID                     | منطقة                        | نقطة الدخول                        |
+| :--------------------- | :--------------------------- | :--------------------------------- |
+| `omni-auth`            | مصادقة                       | إدارة جلسة مصادقة +                |
+| `omni-providers`       | مقدمي الخدمات                | إدارة اتصال المزود                 |
+| `omni-models`          | نماذج                        | كتالوج النموذج والقدرات            |
+| `omni-combos-routing`  | توجيه المجموعات              | استراتيجيات التوجيه التحرير والسرد |
+| `omni-api-keys`        | مفاتيح واجهة برمجة التطبيقات | إدارة المفاتيح API                 |
+| `omni-usage-logs`      | سجلات الاستخدام              | سجلات الاستخدام والتكلفة           |
+| `omni-budget`          | ميزانية                      | حراس الميزانية                     |
+| `omni-settings`        | إعدادات                      | الإعدادات العالمية                 |
+| `omni-proxies`         | وكلاء                        | إدارة تجمع الوكيل                  |
+| `omni-cache`           | مخبأ                         | ذاكرة التخزين المؤقت + الدلالية    |
+| `omni-compression`     | ضغط                          | محركات ضغط السياق                  |
+| `omni-context-rtk`     | سياق-rtk                     | ضغط RTK                            |
+| `omni-resilience`      | صمود                         | قواطع الدائرة + فترات التهدئة      |
+| `omni-cli-tools`       | أدوات cli                    | أدوات CLI وكيل REST                |
+| `omni-tunnels`         | الأنفاق                      | إدارة الأنفاق                      |
+| `omni-sync-cloud`      | sync-cloud                   | المزامنة السحابية                  |
+| `omni-db-backups`      | النسخ الاحتياطية ديسيبل      | النسخ الاحتياطية لقاعدة البيانات   |
+| `omni-webhooks`        | خطافات الويب                 | مرسل حدث Webhook                   |
+| `omni-mcp`             | mcp                          | خادم MCP (110 أدوات، 3 عمليات نقل) |
+| `omni-agents-a2a`      | agents-a2a                   | بروتوكول وكيل A2A                  |
+| `omni-version-manager` | مدير الإصدار                 | إدارة الإصدار والتحديث             |
+| `omni-inference`       | الاستدلال                    | الاستدلال المباشر / الإكمال        |
 
 ### مهارات CLI (21)
 
-| المعرّف               | المجال             | جذر أمر CLI             |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | منطقة                      | جذر الأمر CLI           |
+| :-------------------- | :------------------------- | :---------------------- |
+| `cli-serve`           | خدمة كلي                   | `omniroute serve`       |
+| `cli-health`          | cli-health                 | `omniroute health`      |
+| `cli-providers`       | موفري cli                  | `omniroute providers`   |
+| `cli-keys`            | مفاتيح cli                 | `omniroute keys`        |
+| `cli-models`          | نماذج cli                  | `omniroute models`      |
+| `cli-chat`            | دردشة كلي                  | `omniroute chat`        |
+| `cli-routing`         | توجيه cli                  | `omniroute combo`       |
+| `cli-resilience`      | مرونة المناخ               | `omniroute resilience`  |
+| `cli-compression`     | ضغط cli                    | `omniroute compression` |
+| `cli-contexts`        | سياقات cli                 | `omniroute contexts`    |
+| `cli-cost-usage`      | تكلفة الاستخدام            | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp                    | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a                    | `omniroute a2a`         |
+| `cli-tunnel`          | نفق cli                    | `omniroute tunnel`      |
+| `cli-backup-sync`     | مزامنة النسخ الاحتياطي cli | `omniroute backup`      |
+| `cli-policy-audit`    | cli-policy-audit           | `omniroute policy`      |
+| `cli-batches`         | دفعات cli                  | `omniroute batches`     |
+| `cli-eval`            | cli-eval                   | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-plugins-skills         | `omniroute plugin`      |
+| `cli-setup`           | cli-setup                  | `omniroute setup`       |
+| `cli-skill-collector` | cli-setup                  | `omniroute skills`      |
 
-### سير عمل الإعداد (1)
+### سير عمل التكوين (1)
 
-| المعرّف            | المجال           | نقطة الدخول             |
-| :----------------- | :--------------- | :---------------------- |
-| `config-codex-cli` | config-codex-cli | سير عمل تهيئة Codex CLI |
+| ID                 | منطقة                | نقطة الدخول             |
+| :----------------- | :------------------- | :---------------------- |
+| `config-codex-cli` | التكوين-المخطوطة-cli | سير عمل تكوين Codex CLI |
 
 ---
 

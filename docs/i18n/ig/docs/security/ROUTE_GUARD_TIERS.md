@@ -6,9 +6,9 @@
 
 ## Nchịkọta
 
-A na-ekewa ụzọ API njikwa OmniRoute niile n’otu n’ime ọkwa nchekwa atọ.
-Nhazi a anaghị agbanwe agbanwe, akọwapụtara ya na `src/server/authz/routeGuard.ts`,
-a na-enyochakwa ya tupu ngalaba nyocha njirimara ọ bụla ọzọ amalite.
+A na-ekewa ụzọ API njikwa OmniRoute niile n'ime otu n'ime ọkwa nchebe atọ. Nhazi bụ ihe kwụ ọtọ, akọwara na `src/server/authz/routeGuard.ts`, wee nyochaa tupu alaka ọ bụla ọzọ autth agba ọsọ.
+
+Na mbipụta ụlọ ahịa Microsoft, amụma njikwa na-emetụta `LOCAL_ONLY` na mbụ, wee weghachi `403 STORE_EDITION_DISABLED` maka ụzọ amachibidoro. Ọ na-egbochi usoro ọ bụla na ndị na-ahụ maka ọrụ agbakwunyere n'okpuru `/api/services`, gụnyere ọkwa na ihe nlereanya na-agụ, yana na nchọta CLIProxyAPI n'okpuru `/api/version-manager/check-update`. Ọ na-egbochikwa mmụgharị n'okpuru `/api/local` (ndị na-ebupute ọrụ mpaghara), `/api/vnc-session`, `/api/system/version` (mmelite dashboard), na `/api/plugins/marketplace/install`, n'akụkụ MITM amachibidoro, nyocha okporo ụzọ, ọnụọgụ abụọ ọwara, na ọrụ njikwa ụdị. Pipeline ikike na-aza ụgbọ elu CORS ozugbo. Nka arụnyere n'ime `eval_code` na `execute_command` na-akwado mmachi mbipụta tupu ịkpọọ onye na-agba ọsọ igbe ájá.
 
 ## Ọkwa
 
@@ -73,17 +73,18 @@ prefixes ndabara na-agafe agafe bụ `/api/mcp/` na `/api/resilience/connections
 
 Ụzọ LOCAL_ONLY ole na ole bụ nke a na-ahapụ maka `GET`/`HEAD`/`OPTIONS` naanị, site na ụzọ ziri ezi (`LOCAL_ONLY_API_GET_EXEMPTIONS`): ọgụgụ ahụ anaghị arụ ọrụ ọ bụla, usoro ederede na-eme. `GET /api/skills/executions` bụ otu n'ime ha — ọ na-edepụta ahịrị igbu egbu echekwara (abụọ SQLite na-agụ) yabụ Skills > Executions loads on a remote dashboard, while `POST /api/skills/executions`, nke na-agba ọsọ a nka wee rute igbe igbe igbe spawn, na-anọ loopback-naanị. Ọgụgụ agụpụrụ na-adaba n'ọkwa MANAGEMENT.
 
-**#7895 — `mcp:connect` oghere dị warara:** `/api/mcp/` a kpụrụ akpụ ALSO na-anabata igodo na-ebu ibu nke na-ejide oghere `mcp:connect` dị warara (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), enyocha ya site na `hasMcpConnectOrManageScope()` na `src/server/authz/policies/management.ts`. Nke a na-eme ka `/api/mcp/` ONLY — `mcp:connect` enyeghị ihe ọ bụla n'ụzọ njikwa ọ bụla (gụnyere prefix LOCAL_ONLY ọ bụla ọzọ, ọ bụrụ na etinyere ya), a na-ama ụma wepụ ya na `MANAGEMENT_API_KEY_SCOPES`. Igodo jide `manage`/`admin` ka na-agafe ihe a kpụrụ akpụ dịka ọ dị na mbụ; `mcp:connect` bụ nhọrọ dị ala maka ndị na-akpọ MCP naanị ndị na-ekwesịghị ịchọ ohere njikwa sara mbara.
+**#7895 — `mcp:connect` oghere dị warara:** `/api/mcp/` a kpụrụ akpụ ALSO na-anabata igodo na-ebu ibu nke na-ejide oghere `mcp:connect` dị warara (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), enyocha ya site na `hasMcpConnectOrManageScope()` na `src/server/authz/policies/management.ts`. Nke a dabere na ụzọ njem MCP ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` na amụma) — ụzọ `/api/mcp/*` ọ bụla ọzọ, `/api/mcp/restart` gụnyere, chọrọ `manage`/`admin`. `mcp:connect` enyeghị ihe ọ bụla n'ụzọ njikwa ọ bụla (gụnyere prefix LOCAL_ONLY ọ bụla ọzọ, ọ bụrụ na etinyere ya), a kpachakwara ewepu ya na `MANAGEMENT_API_KEY_SCOPES`. Igodo jide `manage`/`admin` ka na-agafe ihe a kpụrụ akpụ dịka ọ dị na mbụ; `mcp:connect` bụ ihe ùgwù dị ala maka ndị na-akpọ MCP naanị ndị na-ekwesịghị ịnweta ohere njikwa sara mbara.
 
-| Arịrịọ                                                             | Ụzọ                        | Nsonaazụ                 |
-| ------------------------------------------------------------------ | -------------------------- | ------------------------ |
-| Na-abụghị loopback, ọ dịghị onye na-ebu                            | `/api/mcp/*`               | 403 LOCAL_ONLY           |
-| Ndị na-abụghị loopback, Bearer nwere oke `manage`                  | `/api/mcp/*`               | kwe                      |
-| Ndị na-abụghị loopback, Bearer nwere oke `mcp:connect`             | `/api/mcp/*`               | kwe                      |
-| Ndị na-abụghị loopback, Onye na-ebu enweghị `manage`/`mcp:connect` | `/api/mcp/*`               | 403 LOCAL_ONLY           |
-| Ndị na-abụghị loopback, Bearer nwere oke `mcp:connect`             | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY           |
-| Ndị na-abụghị loopback, Bearer nwere oke `manage`                  | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY           |
-| Loopback, any/no Bearer                                            | nke ọ LOCAL_ONLY           | Kwe ka ( ngafe ọnụ ụzọ ) |
+| Arịrịọ                                                             | Ụzọ                                   | Nsonaazụ                 |
+| ------------------------------------------------------------------ | ------------------------------------- | ------------------------ |
+| Na-abụghị loopback, ọ dịghị onye na-ebu                            | `/api/mcp/*`                          | 403 LOCAL_ONLY           |
+| Ndị na-abụghị loopback, Bearer nwere oke `manage`                  | `/api/mcp/*`                          | kwe                      |
+| Ndị na-abụghị loopback, Bearer nwere oke `mcp:connect`             | `/api/mcp/{stream,sse,status,tools}`  | kwe                      |
+| Ndị na-abụghị loopback, Bearer nwere oke `mcp:connect`             | `/api/mcp/*` ndị ọzọ (dịka `restart`) | 403 LOCAL_ONLY           |
+| Ndị na-abụghị loopback, Onye na-ebu enweghị `manage`/`mcp:connect` | `/api/mcp/*`                          | 403 LOCAL_ONLY           |
+| Ndị na-abụghị loopback, Bearer nwere oke `mcp:connect`             | `/api/cli-tools/runtime/*`            | 403 LOCAL_ONLY           |
+| Ndị na-abụghị loopback, Bearer nwere oke `manage`                  | `/api/cli-tools/runtime/*`            | 403 LOCAL_ONLY           |
+| Loopback, any/no Bearer                                            | nke ọ LOCAL_ONLY                      | Kwe ka ( ngafe ọnụ ụzọ ) |
 
 #### Ntuziaka onye ọrụ & nyocha
 
@@ -102,12 +103,14 @@ prefixes ndabara na-agafe agafe bụ `/api/mcp/` na `/api/resilience/connections
 
 Ụfọdụ ụzọ ga-adịrịrị site na dashboard dịpụrụ adịpụ mana mee nyocha nke ndị ọbịa (`which <binary>`, `<binary> --version`, `tailscale status --json`) maka ndị na-akpọ mpaghara. Ha abụghị LOCAL_ONLY maka `GET`; kama onye njikwa na-eji `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) na-agụ mkpebi ndị ọgbọ ntụkwasị obi ma na-agba naanị nyocha maka ndị na-akpọ `loopback` / `lan`. Onye na-akpọ `remote` na-enweta otu nzaghachi nzaghachi sitere na isi mmalite na-adịghị agbasa (steeti na-adịgide adịgide, ntọala, fs checks), ọkọlọtọ `probed: false`.
 
-| Ụzọ                                                              | Awụsara nyocha maka ndị na-akpọ oku dịpụrụ adịpụ                   |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime probe (`allowLocalRuntimeProbe`) na CLI-fallback spawn |
-| `GET /api/headroom/status`                                       | `which headroom` na python `--version` nyocha                      |
-| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`  |
-| `GET /api/tunnels/cloudflared` (GET-nwepụrụ na LOCAL_ONLY)       | `which cloudflared` PATH                                           |
+| Ụzọ                                                              | Awụsara nyocha maka ndị na-akpọ oku dịpụrụ adịpụ                              |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime probe (`allowLocalRuntimeProbe`) na CLI-fallback spawn            |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Rosebud CLI nchọpụta katalọgụ; onye na-akpọ ebe dịpụrụ adịpụ na-enweta 403    |
+| `POST /api/v1/images/generations`                                | Rosebud CLI ọgbọ; onye na-akpọ ebe dịpụrụ adịpụ na-enweta 403 tupu ọrụ ọ bụla |
+| `GET /api/headroom/status`                                       | `which headroom` na python `--version` nyocha                                 |
+| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`             |
+| `GET /api/tunnels/cloudflared` (GET-nwepụrụ na LOCAL_ONLY)       | `which cloudflared` PATH                                                      |
 
 Ụzọ ọgụgụ ọhụrụ nke na-enyocha onye ọbịa na-agbaso otu ụkpụrụ ahụ, ma ọ bụ nkewapụtara LOCAL_ONLY kpam kpam.
 
@@ -139,15 +142,15 @@ prefixes ndabara na-agafe agafe bụ `/api/mcp/` na `/api/resilience/connections
 
 **Azịza ya maka mmebi iwu:** `401 Authentication required`
 
-`/api/settings/obsidian` na-ekpuchi nwa `/webdav` ya: `POST` na-atụ aka WebDAV faịlụ ọrụ — jere ozi site omenala Node oyi akwa tupu Next.js, n'èzí pipeline — a na-akpọ mgbọrọgwụ-ahọrọ na-ekwughachi ọhụrụ minted Basic nzere, `DELETE` na-atụgharị ha, na nne na nna `POST` na-echekwa Obsidian REST API akara. GHSA-62vw kpuchiri naanị mkpughe paswọọdụ `GET` ; mbipụta ahụ ka dị n'ọkwa dara oghe (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` na-ajụkwa oghere nke bụ, nọdụ n'ime, ma ọ bụ nwere ndekọ data.
+`/api/settings/obsidian` na-ekpuchi nwa `/webdav` ya: `POST` na-atụ aka WebDAV faịlụ ọrụ — jere ozi site omenala Node oyi akwa tupu Next.js, n'èzí pipeline — a na-akpọ mgbọrọgwụ-ahọrọ na-ekwughachi ọhụrụ minted Basic nzere, `DELETE` na-atụgharị ha, na nne na nna `POST` na-echekwa Obsidian REST API akara. GHSA-62vw kpuchiri naanị mkpughe paswọọdụ `GET` ; mbipụta ahụ ka dị n'ọkwa dara oghe (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` jụkwara oghere nke bụ, nọdụ n'ime, ma ọ bụ nwere ndekọ data.
 
 #### Mbupụ nzere na iweghachi bụ naanị onye ọrụ
 
-Ọkwa dị n'elu na-ekpebi naanị ma achọrọ nzere _some_. Ụzọ ndị na-ebudata nzere echekwara na-agbakwunye nlele nke abụọ na onye njikwa: `GET /api/settings/export-json` (njikọ ndị na-eweta decrypted na raw API igodo), `GET /api/db-backups/export` (faịlụ SQLite ) na `GET /api/db-backups/exportAll` (ebe nchekwa zuru ezu) kpọọ `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`). Ọ na-anabata nnọkọ dashboard, isiokwu CLI mpaghara, ma ọ bụ ihe atụ nwere nkwarụ nbanye, wee zaa `403` na igodo API nke oke ọ bụla (gụnyere `manage` na `admin`) yana nye akara ohere `oma_`. Ndị otu na-emebi emebi na-ejide otu oke: `POST /api/db-backups/import` (ebugoro `.sqlite`, `dryRun=true` gụnyere), `POST /api/db-backups` (weghachite ndabere echekwara site na id) na `POST /api/settings/import-json` (legacy JSON restore) dochie nchekwa data dị ndụ ma ọ bụ usoro settings/connections/API-key dum, yabụ nzere igwe enweghị ike ịkpalite ha. Ikpochapụ ihe nkwụghachi azụ na-ejide otu oke: `DELETE /api/db-backups` (nhicha — na-edebe N / dobe ọhụrụ karịa ụbọchị D) na `PATCH /api/db-backups` (ntọala njide), n'ihi na njide na-adịgide adịgide bụ kpọmkwem ihe `cleanupDbBackups()` na-emetụta mgbe ọ bụla nkwado ndabere na mpaghara (`src/lib/db/backup.ts`), ya mere, nzere igwe nke nwere ike ịchekwa `keepLatest: 1` ga-ewepụ ihe niile na foto na-esote. Ndepụta na ịmepụta nkwado ndabere na mpaghara (`GET`/`PUT /api/db-backups`) na-echekwa njikwa njikwa nkịtị. Mwepụta token mmekọrịta (`POST /api/sync/tokens`) na-eji otu ihe enyemaka, gbakwunyere ntụkwasị obi loopback token ọrụ.
+Ọkwa dị n'elu na-ekpebi naanị ma achọrọ nzere _some_. Ụzọ ndị na-ebudata nzere echekwara na-agbakwunye nlele nke abụọ na onye njikwa: `GET /api/settings/export-json` (njikọ ndị na-eweta decrypted na raw API igodo), `GET /api/db-backups/export` (faịlụ SQLite ) na `GET /api/db-backups/exportAll` (ebe nchekwa zuru ezu) kpọọ `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`). Ọ na-anabata nnọkọ dashboard, isiokwu CLI mpaghara, ma ọ bụ ihe atụ nwere nkwarụ nbanye, wee zaa `403` na igodo API nke oke ọ bụla (gụnyere `manage` na `admin`) yana nye akara ohere `oma_`. Ndị otu na-emebi emebi na-ejide otu oke: `POST /api/db-backups/import` (ebugoro `.sqlite`, `dryRun=true` gụnyere), `POST /api/db-backups` (weghachite ndabere echekwara site na id) na `POST /api/settings/import-json` (legacy JSON restore) dochie nchekwa data dị ndụ ma ọ bụ usoro settings/connections/API-key dum, yabụ nzere igwe enweghị ike ịkpalite ha. Ikpochapụ ihe nkwụghachi azụ na-ejide otu oke: `DELETE /api/db-backups` (nhicha — na-edebe N / dobe ọhụrụ karịa ụbọchị D) na `PATCH /api/db-backups` (ntọala njide), n'ihi na njide na-adịgide adịgide bụ kpọmkwem ihe `cleanupDbBackups()` na-emetụta mgbe ọ bụla nkwado ndabere na mpaghara (`src/lib/db/backup.ts`), ya mere, nzere igwe nke nwere ike ịchekwa `keepLatest: 1` ga-ewepụ ihe niile na foto na-esote. Ndepụta na ịmepụta nkwado ndabere na mpaghara (`GET`/`PUT /api/db-backups`) na-edebe akwụkwọ nchịkwa nkịtị. Mwepụta token mmekọrịta (`POST /api/sync/tokens`) na-eji otu ihe inyeaka, gbakwunyere ntụkwasị obi loopback token ọrụ.
 
 ### Bootstrap arụnyere ọhụrụ bụ loopback-naanị — site na ezigbo ndị ọgbọ, ọ bụghị `Host`
 
-Na-enweghị paswọọdụ njikwa ahaziri (na enweghị `INITIAL_PASSWORD`), `isAuthRequired()` na `src/shared/utils/apiAuth.ts` na-eme ka akpụkpọ ụkwụ na-amaghị aha mepee.** naanị maka ndị ọgbọ loopback** . A na-ekpebi loopback site na nrịbama ndị ọgbọ tụkwasịrị obi, ka ọ bụrụ: token-stamped real TCP peer (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, ihe amụma ahụ na-ahụ), mkpebi `AUTHZ_HEADER_PEER_LOCALITY` nke pipeline (ihe ndị na-ahụ maka ụzọ na-ahụ, tụkwasịrị obi naanị mgbe `OMNIROUTE_PEER_STAMP_TOKEN` edobere), ma ọ bụ ezigbo onye na-ahụ maka oghere maka ndị na-akpọ oku ozugbo. `Host` / `nextUrl.hostname` adịghị ajụ ase, na okwuntughe mbụ dee (`POST /api/settings/require-login`) nọ n'okpuru otu ihe mgbochi kama imeghe ndị ọgbọ netwọk ọ bụla (GHSA-7pq4-8pvv-rx7r). `managementPolicy` na-agafe mkpebi `peerContext` nke ya n'ụzọ doro anya, yabụ ORIGINAL (tupu-strip) nkụnye eji isi mee arịrịọ agaghị ekpebi ya.
+Na-enweghị paswọọdụ njikwa ahaziri (na enweghị `INITIAL_PASSWORD`), `isAuthRequired()` na `src/shared/utils/apiAuth.ts` na-eme ka akpụkpọ ụkwụ na-amaghị aha mepee.** naanị maka ndị ọgbọ loopback** . A na-ekpebi loopback site na nrịbama ndị ọgbọ tụkwasịrị obi, ka ọ bụrụ: token-stamped real TCP peer (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, ihe amụma ahụ na-ahụ), mkpebi `AUTHZ_HEADER_PEER_LOCALITY` nke pipeline (ihe ndị na-ahụ maka ụzọ na-ahụ, tụkwasịrị obi naanị mgbe emebere `OMNIROUTE_PEER_STAMP_TOKEN` ), ma ọ bụ ezigbo onye na-ahụ maka oghere maka ndị na-akpọ oku kpọmkwem. `Host` / `nextUrl.hostname` adịghị ajụ ase, na okwuntughe mbụ dee (`POST /api/settings/require-login`) nọ n'okpuru otu ihe mgbochi kama imeghe ndị ọgbọ netwọk ọ bụla (GHSA-7pq4-8pvv-rx7r). `managementPolicy` na-agafe mkpebi `peerContext` nke ya n'ụzọ doro anya, yabụ ORIGINAL (tupu-strip) nkụnye eji isi mee arịrịọ agaghị ekpebi ya.
 
 ### Tier 3 — MANAGEMENT (nke ndabara)
 
@@ -210,34 +213,32 @@ LOCAL_ONLY; ọnọdụ ọdịda auth-backend na-eweghachi 503 (ọ bụghị 4
 | `tests/unit/authz/routeGuard.test.ts`        | Ule unit maka ndị enyemaka tier |
 | `tests/unit/authz/management-policy.test.ts` | Ule unit maka evaluate()        |
 
-## Idekọ Tier Nchekwa na OpenAPI
+## Ịdekọ ọkwa nchekwa na OpenAPI
 
-Mgbe ị na-agbakwunye ụzọ ọhụrụ na `docs/openapi.yaml`, tinye vendor extension
-dabara adaba ma ọ bụrụ na `routeGuard.ts` ekewala ụzọ ahụ n'ụdị:
+Mgbe ị na-agbakwunye ụzọ ọhụrụ na `docs/openapi.yaml`, tinye mgbakwunye ndị na-ere ahịa kwekọrọ ma ọ bụrụ na nkewa ụzọ ahụ site na `routeGuard.ts`:
 
-| Nkewa routeGuard.ts          | Nkọwa YAML                 | Mmanye                                          |
-| ---------------------------- | -------------------------- | ----------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`    | `x-loopback-only: true`    | A na-egbochi non-loopback n'enweghị ihe ọzọ     |
-| `ALWAYS_PROTECTED_API_PATHS` | `x-always-protected: true` | A chọrọ auth ọbụna mgbe `requireLogin=false`    |
-| Ụzọ admin/debug dị n'ime     | `x-internal: true`         | Ezoro ya na /dashboard/api-endpoints na ndabara |
-| Enweghị (auth ọha / ọkọlọtọ) | (ọ dịghị nkọwa achọrọ)     | Nnweta ọkọlọtọ nke `requireLogin` na-achịkwa    |
+| routeGuard.ts ọkwa                | YAML nkọwa                       | Mmanye                                                      |
+| --------------------------------- | -------------------------------- | ----------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`         | `x-loopback-only: true`          | Ọkwa mpaghara na-emetụta ọ gwụla ma ewepụrụ ya              |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS`   | ọnweghị onye na-arụ ọrụ a gụpụrụ | Ụzọ nchekwa (GET/HEAD/OPTIONS) ga-adị mfe iru n'ụzọ ndị ahụ |
+| `ALWAYS_PROTECTED_API_PATHS`      | `x-always-protected: true`       | Arịrịọ chọrọ ọbụlagodi na `requireLogin=false`              |
+| Ụzọ ime admin/debug               | `x-internal: true`               | Ezochiri site na /dashboard/api-endpoints na ndabara        |
+| Ọ dịghị onye (ọha / ọkọlọtọ auth) | (enweghị nkọwa achọrọ)           | Nweta `requireLogin` -controlled ọkọlọtọ                    |
 
-### Nkwado izi ezi
+### Nkwado
 
-Skrip abụọ na-amanye nkwekọrịta n'etiti nkọwa YAML na `routeGuard.ts`:
+Ederede abụọ na-amanye nkwekọ n'etiti nkọwa YAML na `routeGuard.ts`:
 
-- `scripts/check/check-openapi-coverage.mjs` — na-ada ma ọ bụrụ na mkpuchi < 99%
-- `scripts/check/check-openapi-security-tiers.mjs` — na-ada ma ọ bụrụ na nkọwa `x-loopback-only` ma ọ bụ
-  `x-always-protected` dị iche na konstants oge compile
+- `scripts/check/check-openapi-coverage.mjs` — dara ma ọ bụrụ na mkpuchi < 99%
+- `scripts/check/check-openapi-security-tiers.mjs` — na-ada ma ọ bụrụ na nkọwa `x-loopback-only` ma ọ bụ `x-always-protected` dị iche na nchikota oge.
 
-Skrip abụọ ahụ na-agba na hook pre-commit nakwa na CI.
+Edemede abụọ a na-agba ọsọ na nko tupu emee na CI.
 
-### Iwu False Positive
+### Iwu Ezi Ụgha
 
-Ọ bụrụ na e tinyere nkọwa `x-always-protected` ma ọ bụ `x-loopback-only` na ụzọ nke NA-ADỊGHỊ na
-konstant `routeGuard.ts`, skrip mkpuchi ahụ ga-ada. Ndozi ya bụ mgbe niile ime ka
-YAML kwekọọ n'ihe `routeGuard.ts` na-amanye n'ezie — ọ bụghị ịgbakwunye ụzọ na `routeGuard.ts`
-n'etinyeghịkwa lojiik mmanye ahụ.
+Ụzọ e depụtara na `LOCAL_ONLY_API_GET_EXEMPTIONS` agaghị ebu `x-loopback-only` n'ụzọ ọ na-arụ ọrụ nchekwa: oge ịgba ọsọ na-eme ka ha nwee ike iru na ebumnuche (dashboard a na-enye ọwara na-enyocha ha), ya mere nkọwa ahụ ga-agafe. Onye nyocha na-akwadokwa ntụzịaka a.
+
+Ọ bụrụ na akọwara `x-always-protected` ma ọ bụ `x-loopback-only` n'ụzọ bụ NOT na `routeGuard.ts` mgbe niile, edemede mkpuchi ahụ ada ada. Ndozi mgbe niile bụ ịhazi YAML n'ihe `routeGuard.ts` na-amanye — n'ezie ka ọ ghara itinye ụzọ na `routeGuard.ts` na-etinyeghịkwa usoro iwu mmanye.
 
 ---
 

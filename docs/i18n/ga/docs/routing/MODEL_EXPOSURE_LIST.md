@@ -51,7 +51,7 @@ Cosúil leis na liostaí thuas, ní athraíonn sé ach fógra:
 
 ## catalóg lean (`leanCatalog`)
 
-An tríú rogha an diúltaithe boolean, `false` de réir réamhshocraithe, do chliaint a tachtadh ar liosta fada `/v1/models` iomlán de leaganacha sintéiseacha (#9418, #13562). Baineann lasc amháin, leis an liostú poiblí amháin:
+Boole rogha an diúltaithe, `false` de réir réamhshocraithe, do chliaint a bhíonn ag tachtadh ar liosta fada `/v1/models` atá lán de leaganacha sintéiseacha (#9418, #13562). Baineann lasc amháin, leis an liostú poiblí amháin:
 
 - `hideAutoCombos` — ní fhógraítear na teaglama `auto/*` ionsuite;
 - `hideNoThinkVariants` — ní fhógraítear na scátháin `no-think/*` ;
@@ -61,3 +61,11 @@ An tríú rogha an diúltaithe boolean, `false` de réir réamhshocraithe, do ch
 Fanann do chuid combos féin ar an liosta. Scoránaigh isteach é** Socruithe → Routing → Models API liostú** , nó le `PATCH /api/settings {"leanCatalog": true}`.
 
 Cosúil leis na liostaí eile ar an leathanach seo ní athraíonn sé ach fógra: téann gach id fholaithe fós nuair a sheoltar go sainráite é, agus ní cúngaítear catalóg an deais (`GET /api/models/catalog`).
+
+## Soláthraí in ainmneacha samhlacha (`catalogProviderInName`)
+
+Boole rogha an diúltaithe, `false` de réir réamhshocraithe, do chliaint nach dtaispeánann ach `name` samhail agus nach féidir leo a rá cén soláthróir a théann sraith as a chéile (#20369, #4516). Nuair atá sé `true`, críochnaíonn `name` gach soláthraí sa liosta poiblí le ` · <Provider>`, mar shampla `Claude Haiku 5.5 · OpenRouter`. Ní mór an bhratach `MODEL_CATALOG_INCLUDE_NAMES` a chumasú don lipéad seo, agus is é sin a réamhshocrú. Nuair a bhíonn an bhratach sin díchumasaithe, baineann an liostú `name` de gach ró, mar sin ní bhíonn an iarmhír le feiceáil fiú nuair atá `catalogProviderInName` fíor.
+
+Scoránaigh isteach é** Socruithe → Routing → Models API liostú** , nó le `PATCH /api/settings {"catalogProviderInName": true}`.
+
+Athraíonn an socrú ainmneacha taispeána agus na scagairí samhail IDs, ródú agus catalóg á gcaomhnú. Is féidir é a chumasú go neamhspleách ar `leanCatalog`.

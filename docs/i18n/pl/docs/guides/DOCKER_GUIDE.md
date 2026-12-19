@@ -230,34 +230,34 @@ Powiązane zmienne środowiskowe:
 docker compose up -d --scale redis=0
 ```
 
-## Compose dla środowiska produkcyjnego
+## Produkcja Komponuj
 
-Aby uruchomić odizolowaną produkcyjną instancję równolegle ze środowiskiem deweloperskim, użyj pliku `docker-compose.prod.yml`.
+Aby uzyskać izolowaną migawkę produkcyjną działającą razem z deweloperem, użyj `docker-compose.prod.yml`.
 
-| Szczegół             | Wartość                                                                           |
-| -------------------- | --------------------------------------------------------------------------------- |
-| Plik                 | `docker-compose.prod.yml`                                                         |
-| Domyślny port panelu | `PROD_DASHBOARD_PORT=20130` (mapowany na wewnętrzny `${DASHBOARD_PORT:-20128}`)   |
-| Domyślny port API    | `PROD_API_PORT=20131`                                                             |
-| Obraz                | `omniroute:prod` (zbudowany z etapu docelowego `runner-cli`)                      |
-| Kontener Redis       | `omniroute-redis-prod` (`redis:8.6.2`, dedykowany wolumin `redis-prod-data`)      |
-| Wolumin danych       | `omniroute-prod-data` (nazwany, zachowywany między przebudowaniami)               |
-| Kontrole stanu       | `node healthcheck.mjs` + `redis-cli ping`, z `depends_on` zależnym od stanu Redis |
+| Szczegół                            | Wartość                                                                               |
+| ----------------------------------- | ------------------------------------------------------------------------------------- |
+| Plik                                | `docker-compose.prod.yml`                                                             |
+| Domyślny port pulpitu nawigacyjnego | `PROD_DASHBOARD_PORT=20130` (mapowany do wewnętrznego `${DASHBOARD_PORT:-20128}`)     |
+| Domyślny port API                   | `PROD_API_PORT=20131`                                                                 |
+| Obraz                               | `omniroute:prod` (zbudowany z celu `runner-cli` )                                     |
+| pojemnik Redis                      | `omniroute-redis-prod` (`redis:8.8.5`, dedykowany wolumin `redis-prod-data` )         |
+| Ilość danych                        | `omniroute-prod-data` (nazwany, utrwalony podczas przebudowy)                         |
+| Kontrole stanu                      | `node healthcheck.mjs` + `redis-cli ping`, z `depends_on` bramkowanym na Redis health |
 
-Sposób użycia:
+Jak używać:
 
 ```bash
-# Zbuduj i uruchom stos produkcyjny
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Wyświetlaj logi na bieżąco
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Zatrzymaj i usuń stos (zachowaj woluminy)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Stos produkcyjny działa równolegle ze stosem deweloperskim compose (używa innych nazw kontenerów, portów i woluminów), dzięki czemu możesz kontynuować lokalne prace, podczas gdy środowisko produkcyjne pozostaje uruchomione.
+Stos prod działa równolegle z kompilacją deweloperską (różne nazwy kontenerów, porty i woluminy), dzięki czemu możesz wykonywać iteracje lokalnie, gdy produkcja nie działa.
 
 ## Etapy pliku Docker
 
@@ -441,7 +441,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy ustawia standardowe nagłówki przesyłania dla kontenera nadrzędnego. OmniRoute używa `NEXT_PUBLIC_BASE_URL` jako kanonicznego źródła publicznego dla wywołań zwrotnych OAuth i generowanych łączy publicznych; uwierzytelnione zapisy w panelu kontrolnym wykorzystują żądania tego samego źródła oraz ochronę CSRF związaną z sesją. Włącz `OMNIROUTE_TRUST_PROXY` tylko w przypadku zaawansowanych wdrożeń, w których celowo chcesz, aby OmniRoute pobierał publiczne pochodzenie z zaufanych przekazanych nagłówków zamiast jawnej konfiguracji.
+Caddy ustawia standardowe nagłówki przesyłania dla kontenera nadrzędnego. OmniRoute używa `NEXT_PUBLIC_BASE_URL` jako kanonicznego źródła publicznego dla wywołań zwrotnych OAuth i generowanych łączy publicznych; uwierzytelnione zapisy na pulpicie nawigacyjnym wykorzystują żądania tego samego źródła oraz ochronę CSRF związaną z sesją. Włącz `OMNIROUTE_TRUST_PROXY` tylko w przypadku zaawansowanych wdrożeń, w których celowo chcesz, aby OmniRoute pobierał publiczne pochodzenie z zaufanych przekazywanych nagłówków zamiast jawnej konfiguracji.
 
 ## Szybki tunel Cloudflare
 

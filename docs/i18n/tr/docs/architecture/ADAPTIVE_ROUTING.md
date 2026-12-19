@@ -241,10 +241,11 @@ Dosyalar: `open-sse/services/routing/otel.ts`
 
 ## 5. Açıklanabilirlik
 
-- `GET /v1/explain/routing`, son `RoutingEvent` olaylarını (gerçek kararlar, en yenisi önce) ve sağlayıcı/model başına kalite anlık görüntüsünü döndürür.
-- Kimlik doğrulama `/v1/combos` ile aynıdır (Bearer API anahtarı veya pano oturumu; `REQUIRE_API_KEY=false` olan tek kullanıcılı yerel dağıtımlarda anonim erişim).
-- Combo düzeyindeki çağrı başına izler, mevcut `decisionTrace.ts` (`X-OmniRoute-Combo-Trace` üstbilgisi) üzerinden kullanılabilir olmaya devam eder.
-- Güvenlik: olaylar yalnızca yönlendirme meta verilerini taşır; istemleri/gövdeleri/kimlik bilgilerini asla taşımaz.
+- `GET /v1/explain/routing` en son `RoutingEvent` s'yi (gerçek kararlar, önce en yenisi) ve per-provider/model kalitesindeki anlık görüntüyü döndürür.
+- Kimlik doğrulama `/v1/combos` yansıtır (Taşıyıcı API anahtarı veya kontrol paneli oturumu; `REQUIRE_API_KEY=false` ile tek kullanıcılı yerel dağıtımlarda anonim).
+- Bir etkinlik, isteğinin API anahtarına aittir. Sıradan bir anahtar yalnızca kendi olaylarını okur. Bir `manage` -scope anahtarı ve anahtarı olmayan bir kontrol paneli oturumu tüm etkinlikleri okur. Bilinmeyen veya iptal edilen bir anahtar 401 alır. `REQUIRE_API_KEY=false` ile anonim bir okuma tüm olayları alır, dolayısıyla bu kapsam yalnızca API anahtarları gerekli olduğunda olayları korur.
+- Çağrı başına birleşik düzeydeki izler mevcut `decisionTrace.ts` ( `X-OmniRoute-Combo-Trace` üstbilgisi) aracılığıyla kullanılabilir durumda kalır.
+- Güvenlik: olaylar yalnızca yönlendirme meta verilerini taşır, prompts/bodies/credentials. asla taşımaz
 
 ## 6. Değerlendirme düzlemi entegrasyonu (Future AGI hazırlığı)
 

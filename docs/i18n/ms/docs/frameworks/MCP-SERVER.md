@@ -4,9 +4,9 @@
 
 ---
 
-> Pelayan Model Context Protocol dengan 110 alat merangkumi operasi penghalaan, cache, pemampatan, memori, kemahiran, proksi, pool, Radar dan sumber konteks.
+> Pelayan Protokol Konteks Model dengan 129 alatan merentas penghalaan, cache, mampatan, memori, kemahiran, proksi, kolam, Radar dan operasi sumber konteks.
 >
-> Sumber rujukan utama: `open-sse/mcp-server/server.ts` mengira **110 alat unik** dengan `countUniqueMcpTools()`: 45 takrif kanonik (termasuk enam alat kitar hayat CCR, trio agent-skills, `omniroute_radar_catalog` dan `omniroute_x_search`), serta memori (3), kemahiran (4), kemahiran GitHub (3), pool (6), gamifikasi (8), pemalam (8), Notion (6), Obsidian (22), korpus setempat (3) dan dua alat pemampatan RTK sahaja.
+> Sumber kebenaran: `open-sse/mcp-server/server.ts` mengira** 110 alat unik** dengan `countUniqueMcpTools()`: 45 takrifan berkanun (termasuk enam alat kitar hayat CCR, trio kemahiran ejen, `omniroute_radar_catalog` dan `omniroute_x_search`), ditambah memori (3), kemahiran (4), kemahiran GitHub (3), kumpulan (6), gamifikasi (8), pemalam (8), Notion (6), Obsidian (22), alat pemampatan tempatan (3) dan dua alat pemampat RT (3) dan dua
 
 ## Pemasangan
 
@@ -50,6 +50,8 @@ Pelayan MCP mendedahkan tiga pengangkutan, semuanya disokong oleh kilang `create
 Pengangkutan HTTP aktif (`sse` atau `streamable-http`) dipilih oleh tetapan `mcpTransport`. Menukar pengangkutan menutup sesi sedia ada pada pengangkutan lain.
 
 ### Akses jauh (urus pintasan skop)
+
+[Aset dan alatan permainan Rosebud](../providers/ROSEBUD.md) memerlukan bukti kelayakan pengurusan dan pemanggil tempatan atau LAN. Sekatan sambungan kunci API juga dikenakan.
 
 `/api/mcp/*` berada dalam peringkat LOCAL_ONLY (`src/server/authz/routeGuard.ts`). Pengawal laluan mengenali gelung balik dan rakan LAN persendirian yang dipercayai. Pelanggan lain boleh mencapai pengangkutan apabila pintasan `/api/mcp/` yang dikonfigurasikan didayakan dan mereka membentangkan `Authorization: Bearer <api-key>` dengan `mcp:connect`, `manage` atau `admin`. Sesi papan pemuka yang disahkan juga boleh memenuhi pintasan ini.
 
@@ -432,28 +434,28 @@ Daftar alat, gesaan, dan sumber MCP boleh memampatkan perihalan semasa pendaftar
 
 ## Pengurangan Kardinaliti Alat (F4.3)
 
-Pemampatan perihalan mengecilkan metadata setiap alat; **pengurangan kardinaliti alat** melangkah lebih jauh dengan mengurangkan _bilangan_ alat yang diumumkan. Mengiklankan lebih sedikit alat dalam manifes `tools/list` mengurangkan kos token bagi setiap permintaan yang perlu ditanggung oleh model klien untuk katalog alat (pemampatan "lapisan 5"). Pelaksanaannya ialah penapis tulen tanpa keadaan dalam `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), yang disepadukan ke dalam gelung pendaftaran dalam `createMcpServer()` (`open-sse/mcp-server/server.ts`).
+Mampatan perihalan mengecilkan setiap metadata alat;** pengurangan alat-kardinaliti** melangkah lebih jauh dengan mengurangkan _berapa banyak_ alatan yang diumumkan sama sekali. Mengiklankan lebih sedikit alat dalam manifes `tools/list` mengurangkan kos token setiap permintaan yang model pelanggan bayar untuk katalog alat (mampatan "lapisan 5"). Pelaksanaannya ialah penapis tulen tanpa kewarganegaraan dalam `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), berwayar ke dalam gelung pendaftaran dalam `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Perlu didayakan secara pilihan, dilumpuhkan secara lalai.** Penapis hanya berjalan apabila sekurang-kurangnya satu daripada dua pemboleh ubah persekitaran ditetapkan; apabila kedua-duanya tidak ditetapkan, kesemua 110 alat diumumkan tanpa perubahan.
+**Ikut serta, dimatikan secara lalai.** Penapis hanya berjalan apabila sekurang-kurangnya satu daripada dua pembolehubah persekitaran ditetapkan; tanpa ditetapkan, kesemua 129 alatan diumumkan tidak berubah.
 
-| Pemboleh ubah    | Mod                                                                                                  |
-| :--------------- | :--------------------------------------------------------------------------------------------------- |
-| `MCP_TOOL_DENY`  | Senarai hitam — nama alat yang dipisahkan koma dan sentiasa digugurkan daripada `tools/list`         |
-| `MCP_TOOL_ALLOW` | Senarai dibenarkan — nama alat yang dipisahkan koma; hanya alat ini dikekalkan, yang lain digugurkan |
+| Pembolehubah     | Mod                                                                                               |
+| :--------------- | :------------------------------------------------------------------------------------------------ |
+| `MCP_TOOL_DENY`  | Senarai hitamkan nama alat yang dipisahkan koma — yang sentiasa digugurkan daripada `tools/list`  |
+| `MCP_TOOL_ALLOW` | Benarkan senarai nama alat yang dipisahkan koma — ; hanya ini yang bertahan, yang lain digugurkan |
 
-`deny` diberi keutamaan berbanding `allow`. Nama dipisahkan dengan koma, ruang kosong di awal dan akhir dibuang, dan entri kosong diabaikan. Contoh:
+`deny` lebih mengutamakan `allow`. Nama dipisahkan koma, dipangkas dan entri kosong diabaikan. Contoh:
 
 ```bash
-# Gugurkan dua alat daripada katalog
+# Drop two tools from the catalog
 MCP_TOOL_DENY="omniroute_get_health,omniroute_list_combos" omniroute --mcp
 
-# Umumkan hanya alat penghalaan + kuota (mod senarai dibenarkan)
+# Announce only the routing + quota tools (allow-list mode)
 MCP_TOOL_ALLOW="omniroute_route_request,omniroute_check_quota" omniroute --mcp
 ```
 
-**Cara alat yang ditapis dialih keluar:** pendaftaran sentiasa berjaya; alat yang ditolak oleh profil kemudiannya dikenakan `.disable()` pada pemegang MCP SDK, jadi alat itu tidak pernah muncul dalam `tools/list` tetapi pendawaiannya kekal utuh (pengaktifan/penyahaktifan yang bersih, tanpa pendaftaran semula). Penghurai profil ialah `readMcpToolProfileFromEnv(process.env)`, yang mengembalikan `null` (tiada penapisan) apabila kedua-dua pemboleh ubah kosong.
+**Cara alat yang ditapis dialih keluar:** pendaftaran sentiasa berjaya; alat yang ditolak oleh profil ialah `.disable()` d pada pemegang MCP SDK, jadi ia tidak pernah muncul dalam `tools/list` tetapi pendawaian kekal utuh ( enable/disable bersih, tiada pendaftaran semula). Penghurai profil ialah `readMcpToolProfileFromEnv(process.env)`, yang mengembalikan `null` (tiada penapisan) apabila kedua-dua vars kosong.
 
-Bentuk `ToolProfile` yang lebih kaya di sebalik `reduceToolManifest` turut menyokong penapisan persilangan skop (`allowScopes`, dengan pemadanan kad bebas gaya `read:*`) dan had `maxTools` yang deterministik, tetapi kedua-dua tetapan tersebut memerlukan manifes penuh pada waktu pendaftaran dan **tidak** didedahkan melalui pemboleh ubah persekitaran pada masa ini (cangkuk peringkat `tools/list` ialah susulan yang sedang dijejaki). `estimateManifestTokens()` tersedia untuk membandingkan kos token manifes sebelum dan selepas pengurangan.
+Bentuk `ToolProfile` yang lebih kaya di belakang `reduceToolManifest` juga menyokong penapisan persimpangan skop (`allowScopes`, dengan padanan kad liar `read:*` -style ) dan had `maxTools` yang menentukan, tetapi kedua-dua tombol tersebut memerlukan manifes penuh pada masa pendaftaran dan** bukan** terdedah melalui pembolehubah persekitaran hari ini (cangkuk `tools/list` -level ialah susulan yang dijejaki). `estimateManifestTokens()` tersedia untuk membandingkan kos token manifes sebelum dan selepas pengurangan.
 
 ---
 

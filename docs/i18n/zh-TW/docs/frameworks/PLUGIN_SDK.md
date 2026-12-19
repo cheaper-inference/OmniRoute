@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+掛鉤結果是具有固定範圍的補丁。 `stream`始終保留請求被允許的值，因此掛鉤無法在串流和非串流之間切換呼叫。 A hook that changes `model` is checked again against the API key's model rules: a model the key may use is applied, and a model the key may not use blocks the request with the labelled API `plugin_block` (the logline `plugin_body_patch_denied`訊息和採樣字段仍然可以更改。
+
 ### `addMetadata(metadata): PluginResult`
 
 將元資料附加到請求上下文。
@@ -164,9 +166,9 @@ onRequest: (ctx) => {
 
 開啟該標誌會破壞那些讀取自己目錄以外的檔案的插件（例如從父`node_modules`解析的模組）、在其資料目錄之外的任何地方寫入或在不聲明`exec`情況下產生進程。即使插件上有標誌，也會保持網路存取並以OmniRoute用戶身份運行，因此僅安裝您信任來源的插件。
 
-## 設定結構描述
+## 配置模式
 
-在 `configSchema` 中定義可設定的選項：
+在`configSchema`中定義可配置設定：
 
 ```json
 {
@@ -179,11 +181,15 @@ onRequest: (ctx) => {
 }
 ```
 
-欄位類型：`string`、`number`、`boolean`、`select`
+欄位類型： `string`、 `number`、 `boolean`、 `select`
 
-欄位選項：`default`、`min`、`max`、`enum`、`description`
+欄位選項： `default`、 `min`、 `max`、 `enum`、 `description`
 
-設定值會持久儲存在資料庫中，並可透過儀表板的設定頁面存取。
+配置值保留在資料庫中，並可透過儀表板配置頁面存取。
+
+磁碟安裝的插件在每個鉤子上都會收到自己的配置作為`ctx.config` ： `configSchema`預設值被保存的值覆蓋，在呼叫時讀取。 `onResponse`稱為`(ctx, response)` ， `onError`稱為`(ctx, error)`， `error`簡化為`{ name, message }`；這兩個值也可用作`ctx.response`和`ctx.error`。
+
+`onRequest`寫入`ctx.metadata`的內容（無論是否回傳）對於相同客戶端請求的`onResponse`和`onError`都是可見的，包括跳過`onRequest`的故障轉移嘗試。流完成事件不攜帶元資料：透過`requestId`關聯它。
 
 ## 內建事件
 

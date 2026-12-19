@@ -18,7 +18,7 @@
 
 | الخلفية                     | الاستمرارية                                | التكلفة                | الإعداد                                         |
 | --------------------------- | ------------------------------------------ | ---------------------- | ----------------------------------------------- |
-| **Cloudflare Quick Tunnel** | مؤقتة (يتغير عنوان URL عند كل إعادة تشغيل) | مجاني                  | لا شيء — يثبّت `cloudflared` تلقائيًا           |
+| **Cloudflare Quick Tunnel** | مؤقتة (يتغير عنوان URL عند كل إعادة تشغيل) | مجاني                  | لا شيء — يثبّت `cloudflared` تلقائيًا             |
 | **ngrok**                   | ثابتة عند إعداد خطة مدفوعة أو نطاق ثابت    | فئة مجانية + مدفوعة    | يتطلب حساب ngrok ورمز authtoken                 |
 | **Tailscale Funnel**        | ثابتة لكل عقدة ضمن tailnet الخاصة بك       | مجاني للاستخدام الشخصي | يتطلب تثبيت Tailscale وتسجيل الدخول وFunnel ACL |
 
@@ -115,58 +115,55 @@ curl -X POST http://localhost:20128/api/tunnels/cloudflared \
 
 ### متغيرات البيئة الاختيارية
 
-| المتغير                                              | الغرض                                                                                                                                                            |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CLOUDFLARED_BIN`                                    | تجاوز مسار الملف التنفيذي. إذا كان معيّنًا وصالحًا، فسيستخدمه OmniRoute بدلًا من تنزيله.                                                                         |
-| `CLOUDFLARED_PROTOCOL` / `TUNNEL_TRANSPORT_PROTOCOL` | بروتوكول النقل (الافتراضي `http2`؛ ويتوفر أيضًا `quic` و`auto`).                                                                                                 |
+| المتغير                                              | الغرض                                                                                                                                                     |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLOUDFLARED_BIN`                                    | تجاوز مسار الملف التنفيذي. إذا كان معيّنًا وصالحًا، فسيستخدمه OmniRoute بدلًا من تنزيله.                                                                      |
+| `CLOUDFLARED_PROTOCOL` / `TUNNEL_TRANSPORT_PROTOCOL` | بروتوكول النقل (الافتراضي `http2`؛ ويتوفر أيضًا `quic` و`auto`).                                                                                           |
 | `CLOUDFLARED_CONFIG`                                 | مسار ملف `config.yml` الخاص بـ cloudflared والمدار محليًا. عند تعيينه، يشغّل OmniRoute نفقًا **مُسمّى/دائمًا** (`tunnel --config <path> run`) بدلًا من نفق سريع. |
-| `CLOUDFLARED_HOSTNAME`                               | يتجاوز اسم المضيف العام المُبلّغ عنه للنفق المُسمّى (مثل `ai.example.com`). وعند عدم تعيينه، يُقرأ من أول اسم مضيف ضمن `ingress` في ملف الإعداد.                 |
+| `CLOUDFLARED_HOSTNAME`                               | يتجاوز اسم المضيف العام المُبلّغ عنه للنفق المُسمّى (مثل `ai.example.com`). وعند عدم تعيينه، يُقرأ من أول اسم مضيف ضمن `ingress` في ملف الإعداد.               |
 
 ## 2. ngrok
 
-يستخدم `src/lib/ngrokTunnel.ts` **حزمة SDK ‏`@ngrok/ngrok`** (داخل العملية، من دون عملية فرعية لـ CLI). تُستورد الوحدة الأصلية بشكل كسول عند أول تشغيل، كي لا تتسبب المنصات التي لا تتوفر لها ملفات ثنائية مسبقة البناء في تعطّل التطبيق عند الإقلاع.
+يستخدم `src/lib/ngrokTunnel.ts`**`@ngrok/ngrok` SDK** (قيد المعالجة، لا توجد عملية فرعية CLI ). يتم استيراد الوحدة الأصلية بتكاسل عند البداية لأول مرة حتى لا تؤدي الأنظمة الأساسية التي لا تحتوي على ثنائيات مُنشأة مسبقًا إلى تعطيل التطبيق عند التمهيد.
 
 ### المتطلبات الأساسية
 
-1. أنشئ حسابًا في <https://ngrok.com>.
-2. انسخ رمز المصادقة الخاص بك من لوحة تحكم ngrok.
-3. وفّره بإحدى الطرق التالية:
-   - عبر `.env`:‏ `NGROK_AUTHTOKEN=<token>`، أو
-   - عبر لوحة التحكم: **الإعدادات → الأنفاق → ngrok**، أو
-   - عبر جسم طلب REST (لمرة واحدة):‏ `{"action":"enable","authToken":"<token>"}`.
+1. قم بالتسجيل في <https://ngrok.com>.
+2. انسخ رمز المصادقة الخاص بك من لوحة معلومات ngrok.
+3. تقديمه إما عن طريق:
+   - `.env`: `NGROK_AUTHTOKEN=<token>`، أو
+   - لوحة القيادة:** إعدادات أنفاق → → ngrok** ، أو
+   - جسم REST (لقطة واحدة): `{"action":"enable","authToken":"<token>"}`، يتم قبوله فقط من هذا الجهاز أو من شبكته المحلية (الاسترجاع أو LAN الخاص، وليس من خلال وكيل عكسي أبدًا). تعمل لوحة المعلومات البعيدة على تمكين النفق باستخدام `NGROK_AUTHTOKEN` الخاص بالخادم.
 
-إذا لم تتم تهيئة أيٍّ منهما، فستُرجع الحالة `phase: "needs_auth"`.
+إذا لم يتم تكوين أي منهما، فستُرجع الحالة `phase: "needs_auth"`.
 
-### التمكين / التعطيل عبر REST
+### تمكين / تعطيل عبر REST
 
 ```bash
-# التمكين (يستخدم NGROK_AUTHTOKEN من البيئة)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# التمكين باستخدام رمز مضمّن
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# الحالة
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# التعطيل
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-تتضمن الاستجابة `publicUrl` المُعيَّن (مثل
-`https://abcd-1234.ngrok-free.app`). يجب تهيئة النطاقات المخصصة والمناطق وقواعد السياسات
-في لوحة تحكم ngrok — لا يقوم OmniRoute نفسه سوى بتمرير عنوان URL للهدف المحلي
-إلى حزمة SDK.
+تتضمن الاستجابة `publicUrl` المعينة (على سبيل المثال `https://abcd-1234.ngrok-free.app`). يجب تكوين المجالات والمناطق وقواعد السياسة المخصصة في لوحة معلومات ngrok ، حيث يقوم — OmniRoute نفسه بإعادة توجيه الهدف المحلي URL إلى SDK.
 
 ## 3. Tailscale Funnel
 
@@ -195,15 +192,15 @@ curl -X POST http://localhost:20128/api/tunnels/ngrok \
 يقدم Tailscale واجهة أوسع من الواجهات الخلفية الأخرى، لأن التثبيت
 وتسجيل الدخول والبرنامج الخفي والنفق جوانب منفصلة.
 
-| نقطة النهاية                          | الطريقة | الغرض                                                                              |
-| ------------------------------------- | ------- | ---------------------------------------------------------------------------------- |
+| نقطة النهاية                          | الطريقة | الغرض                                                                             |
+| ------------------------------------- | ------- | --------------------------------------------------------------------------------- |
 | `/api/tunnels/tailscale`              | `GET`   | حالة النفق المجمّعة (`phase` و`tunnelUrl` و`apiUrl` وما إلى ذلك)                   |
 | `/api/tunnels/tailscale/check`        | `GET`   | فحص منخفض المستوى: هل هو مثبّت؟ هل تم تسجيل الدخول؟ هل البرنامج الخفي قيد التشغيل؟ |
-| `/api/tunnels/tailscale/install`      | `POST`  | تثبيت Tailscale (أحداث تقدم متدفقة عبر SSE) — Linux/macOS                          |
-| `/api/tunnels/tailscale/start-daemon` | `POST`  | بدء `tailscaled` على Linux/macOS                                                   |
+| `/api/tunnels/tailscale/install`      | `POST`  | تثبيت Tailscale (أحداث تقدم متدفقة عبر SSE) — Linux/macOS                         |
+| `/api/tunnels/tailscale/start-daemon` | `POST`  | بدء `tailscaled` على Linux/macOS                                                  |
 | `/api/tunnels/tailscale/login`        | `POST`  | بدء تدفق تسجيل الدخول؛ يُرجع `authUrl` لفتحه في متصفح                              |
-| `/api/tunnels/tailscale/enable`       | `POST`  | بدء Funnel لمنفذ API                                                               |
-| `/api/tunnels/tailscale/disable`      | `POST`  | إيقاف Funnel                                                                       |
+| `/api/tunnels/tailscale/enable`       | `POST`  | بدء Funnel لمنفذ API                                                              |
+| `/api/tunnels/tailscale/disable`      | `POST`  | إيقاف Funnel                                                                      |
 
 تتطلب جميع نقاط نهاية Tailscale مصادقة الإدارة (راجع `routeUtils.ts ::
 requireTailscaleAuth`).
@@ -226,24 +223,25 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
 | --------------- | ------------------------------------ |
 | `TAILSCALE_BIN` | تجاوز مسار الملف الثنائي `tailscale` |
 
-## ملخص نقاط النهاية
+## ملخص نقطة النهاية
 
-| نقطة النهاية                          | الطريقة | النص                                | المصادقة |
-| ------------------------------------- | ------- | ----------------------------------- | -------- |
-| `/api/tunnels/cloudflared`            | `GET`   | —                                   | الإدارة  |
-| `/api/tunnels/cloudflared`            | `POST`  | `{action: "enable" \| "disable"}`   | الإدارة  |
-| `/api/tunnels/ngrok`                  | `GET`   | —                                   | الإدارة  |
-| `/api/tunnels/ngrok`                  | `POST`  | `{action, authToken?}`              | الإدارة  |
-| `/api/tunnels/tailscale`              | `GET`   | —                                   | الإدارة  |
-| `/api/tunnels/tailscale/check`        | `GET`   | —                                   | الإدارة  |
-| `/api/tunnels/tailscale/install`      | `POST`  | `{sudoPassword?}` (SSE)             | الإدارة  |
-| `/api/tunnels/tailscale/start-daemon` | `POST`  | `{sudoPassword?}`                   | الإدارة  |
-| `/api/tunnels/tailscale/login`        | `POST`  | `{hostname?}`                       | الإدارة  |
-| `/api/tunnels/tailscale/enable`       | `POST`  | `{sudoPassword?, hostname?, port?}` | الإدارة  |
-| `/api/tunnels/tailscale/disable`      | `POST`  | `{sudoPassword?}`                   | الإدارة  |
+| نقطة النهاية                          | طريقة  | جسم                                 | مصادقة |
+| ------------------------------------- | ------ | ----------------------------------- | ------ |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | إدارة  |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | إدارة  |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | إدارة  |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | إدارة  |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | إدارة  |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | إدارة  |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | إدارة  |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | إدارة  |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | إدارة  |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | إدارة  |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | إدارة  |
 
-لا توجد نقطة نهاية مركزية باسم `/api/settings/tunnels` — فكل واجهة خلفية
-مستقلة.
+لا توجد نقطة نهاية مركزية `/api/settings/tunnels` — كل واجهة خلفية مستقلة.
+
+يقبل ngrok `POST` `authToken` في النص فقط من الاسترجاع أو LAN الخاص؛ يحصل المتصل عن بعد `403` ويقوم بتمكين النفق باستخدام `NGROK_AUTHTOKEN` الخاص بالخادم.
 
 ## اعتبارات رد نداء OAuth
 
@@ -283,35 +281,27 @@ Tunnels المؤقتة بعد كل إعادة تشغيل، لذا يُفضَّل
 
 ## استكشاف الأخطاء وإصلاحها
 
-### "لم يُعثر على الملف الثنائي cloudflared"
+### "لم يتم العثور على الثنائي cloudflared"
 
-يحاول OmniRoute إجراء التثبيت تلقائيًا عند الاستخدام الأول. إذا كان التثبيت محظورًا
-(بسبب شبكة مقيّدة أو عدم توفر الوصول إلى GitHub)، فنزّل `cloudflared` يدويًا من
-<https://github.com/cloudflare/cloudflared/releases> وعيّن
+يحاول OmniRoute التثبيت التلقائي عند الاستخدام الأول. إذا تم حظر التثبيت (شبكة مقيدة، لا يوجد وصول إلى GitHub )، فقم بتنزيل `cloudflared` يدويًا من
+<https://github.com/cloudflare/cloudflared/releases> وتعيين
 `CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### "ngrok: يلزم authtoken"
+### "ngrok: رمز المصادقة مطلوب"
 
-تعني `phase: "needs_auth"` أنه لم يتم العثور على authtoken. عيّن `NGROK_AUTHTOKEN` في
-`.env`، أو اضبطه من خلال لوحة المعلومات، أو مرّر `authToken` في نص طلب POST
-الخاص بالتمكين.
+`phase: "needs_auth"` يعني عدم العثور على رمز مصادقة. قم بتعيين `NGROK_AUTHTOKEN` في `.env`، وقم بتكوينه عبر لوحة المعلومات، أو من هذا الجهاز أو شبكته المحلية، قم بتمرير `authToken` في نص تمكين POST.
 
-### "tailscale: لم يتم تمكين Funnel"
+### "مقياس الذيل: مسار التحويل غير ممكّن"
 
-عندما تتضمن استجابة التمكين `funnelNotEnabled: true`، فهذا يعني أن Funnel معطّل
-لشبكة tailnet الخاصة بك. افتح `enableUrl` المُعاد (أو صفحة الميزة في وحدة تحكم
-المشرف) وفعّل Funnel.
+عندما تتضمن استجابة التمكين `funnelNotEnabled: true`، يتم تعطيل مسار التحويل للشبكة الخلفية الخاصة بك. افتح `enableUrl` الذي تم إرجاعه (أو صفحة ميزات وحدة تحكم المشرف) وقم بتشغيل المسار.
 
-### تغييرات عنوان URL للنفق تؤدي إلى تعطّل OAuth
+### نفق URL يتغير كسر OAuth
 
-استخدم ngrok مع نطاق محجوز أو Tailscale Funnel (كلاهما ثابت لكل عقدة).
-تُعد Cloudflare Quick Tunnels مؤقتة بطبيعتها، ولا يُنصح بها
-لردود نداء OAuth طويلة الأمد.
+استخدم ngrok مع مجال محجوز أو Tailscale Funnel (كلاهما مستقر لكل عقدة). تعد الأنفاق السريعة Cloudflare سريعة الزوال حسب التصميم ولا يوصى بها لعمليات الاسترجاعات OAuth طويلة الأمد.
 
-### رفض الإذن على Linux/macOS عند استخدام Tailscale
+### تم رفض الإذن على Linux/macOS لـ Tailscale
 
-يحتاج `tailscaled` إلى صلاحيات root. قدّم `sudoPassword` إلى نقطة نهاية POST ذات الصلة،
-أو شغّل البرنامج الخفي بنفسك (`sudo systemctl start tailscaled`).
+`tailscaled` يحتاج إلى الجذر. قم بتوفير `sudoPassword` إلى نقطة نهاية POST ذات الصلة، أو قم بتشغيل البرنامج الخفي بنفسك (`sudo systemctl start tailscaled`).
 
 ## انظر أيضًا
 

@@ -86,7 +86,7 @@ const redis = new Redis(REDIS_URL, {
 
 - `maxRetriesPerRequest: null` + `retryStrategy` — مفضل للإنتاج، لذلك لا تفشل عمليات إعادة تشغيل Redis العابرة على الفور في كل طلب. يمتص الاحتياطي في الذاكرة في `checkRateLimit()` مسار الفشل.
 - يتجنب `lazyConnect: true` — اعتماد بدء التشغيل على تشغيل Redis قبل أن يبدأ الخادم في قبول الاتصالات.
-- يعمل `enableAutoPipelining: true` — على تقليل الرحلات ذهابًا وإيابًا لإجراء فحوصات الحد الأقصى للسعر المتزامنة؛ مفيد في > 50 RPS على اتصال واحد.
+- يعمل `enableAutoPipelining: true` — على تقليل الرحلات ذهابًا وإيابًا لإجراء فحوصات متزامنة لحدود السعر؛ مفيد في > 50 RPS على اتصال واحد.
 
 ### 2. تكوين خادم Redis (`redis.conf`)
 
@@ -110,15 +110,15 @@ hz 10                                # default; 100 for latency‑sensitive
 activedefrag yes                     # auto‑defragment when fragmentation >10%
 ```
 
-**المقايضة ل `maxmemory-policy allkeys-lru`:** قد يتم طرد إدخالات ذاكرة التخزين المؤقت للمصادقة تحت ضغط الذاكرة. هذا أمر آمن، ويتم إعادة تعبئة — `setCachedApiKey` دائمًا في حالة عدم وجوده، ويكون الإجراء الاحتياطي SQLite موثوقًا. يقوم برنامج Lua النصي المحدد للمعدل بإنشاء مفاتيح صغيرة قصيرة العمر حسب التصميم.
+**المقايضة ل `maxmemory-policy allkeys-lru`:** قد يتم طرد إدخالات ذاكرة التخزين المؤقت للمصادقة تحت ضغط الذاكرة. هذا أمر آمن، ويتم دائمًا إعادة ملء — `setCachedApiKey` عند الخطأ، ويكون الإجراء الاحتياطي SQLite موثوقًا. يقوم برنامج Lua النصي المحدد للمعدل بإنشاء مفاتيح صغيرة قصيرة العمر حسب التصميم.
 
 ### 3. إعدادات الإنشاء Docker
 
-المنتج يؤلف (`docker-compose.prod.yml`) يستخدم `redis:8.6.2-alpine`. يضيف:
+المنتج يؤلف (`docker-compose.prod.yml`) يستخدم `redis:8.8.5-alpine`. يضيف:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -143,7 +143,7 @@ redis:
 
 **Redis واحدة لجميع النسخ المتماثلة** — يعتمد البرنامج النصي Lua المحدد للمعدل على مساحة مفتاح موثوقة واحدة. ستفقد مثيلات Redis المتعددة الموجودة خلف النسخ المتماثلة ذريتها وتضاعف الميزانية. استخدم مجموعة Redis واحدة (أو مجموعة Redis Sentinel مع تجاوز الفشل) لجميع النسخ المتماثلة للتطبيق.
 
-**عدد الاتصال:** يتم فتح كل نسخة طبق الأصل من التطبيق** 2 وصلات TCP** إلى Redis (عميل محدد السعر عميل مخزن الحصص + ). عند 10 نسخ متماثلة → 20 اتصالاً، ضمن سقف الاتصال الافتراضي لمثيل Redis وهو 10 كيلو بايت.
+**عدد الاتصال:** يتم فتح كل نسخة طبق الأصل من التطبيق** 2 وصلات TCP** إلى Redis (عميل محدد السعر عميل مخزن الحصص + ). عند 10 نسخ متماثلة → 20 اتصالاً، ضمن سقف اتصال 10 كيلو بايت لمثيل Redis الافتراضي.
 
 ### 5. المراقبة
 
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | مصادقة ذاكرة التخزين المؤقت — Redis→SQLite الاحتياطي                |
 | `src/lib/quota/redisQuotaStore.ts` | عميل Redis منفصل لمخزن الحصص الاختياري                              |
 | `src/lib/quota/storeFactory.ts`    | التبديل بين برامج تشغيل الحصص `sqlite` و `redis`                    |
-| `docker-compose.prod.yml`          | حاوية Prod Redis (صورة `redis:8.6.2-alpine`)                        |
+| `docker-compose.prod.yml`          | حاوية Prod Redis (صورة `redis:8.8.5-alpine`)                        |
 | `.env.example`                     | وثائق Redis env vars                                                |
 | `src/app/api/local/redis/`         | طرق API لتنسيق حاوية التطوير                                        |
 | `bin/cli/commands/redis.mjs`       | أوامر CLI لتنسيق حاوية التطوير                                      |

@@ -483,7 +483,7 @@ Gatebeholdning og retningslinjer: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `i18n.json` / `i18n-schema.json`         | Støttede lokaliteter (kilde til lokalitetsantallet) og deres skjema                                                      |
 | `payloadRules.json`                      | Oppstrøms nyttelastregler (`open-sse/services/payloadRules.ts`)                                                          |
 | `cli-tools-manifest.json`                | Manifest av integrerbare CLI verktøy (`bin/cli/cli-manifest.mjs`)                                                        |
-| `alibaba-free-tier-allowlist.json`       | Alibaba free-tier modell tillatelsesliste                                                                                |
+| `alibaba-free-tier-allowlist.json`       | Alibaba free-tier modell godkjenningsliste                                                                               |
 | `ci/toolchain.json`                      | CI verktøykjede versjoner                                                                                                |
 | `quality/quality-baseline.json`          | Multimetrisk skralle-grunnlinje (dekning, advarsler, duplisering, ...)                                                   |
 | `quality/*-baseline.json`                | Frosne grunnlinjer for individuelle porter (kompleksitet, duplisering, filstørrelse, typesjekkskiver, testoppdagelse, …) |
@@ -491,7 +491,6 @@ Gatebeholdning og retningslinjer: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Frosne ESLint -undertrykkelser brukt av `npm run lint`                                                                   |
 | `quality/gate-manifest.json`             | Portmanifest sjekket av `scripts/quality/gate-manifest.mjs`                                                              |
 | `quality/vitest-exclusions.json`         | Karantenebeholdning for `vitest.quarantine.config.ts`                                                                    |
-| `quality/skill-templates/`               | Kanoniske SKILL.md -maler sjekket av `scripts/quality/check-skill-contract.mjs`                                          |
 | `quality/release-acceptance.schema.json` | Bevisskjema for utgivelsesgodkjenning — se [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                  |
 | `release/`                               | Endringsloggavstemminger og wreq-js native manifest, lisensbeholdning og merknader                                       |
 

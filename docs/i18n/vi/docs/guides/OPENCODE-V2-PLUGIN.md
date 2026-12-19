@@ -117,7 +117,7 @@ tham chiếu sẽ mở rộng schema thành "chấp nhận mọi thứ".
 
 ## Khắc phục sự cố
 
-| Triệu chứng                                  | Gây ra                                                                                                                              |
+| triệu chứng                                  | Gây ra                                                                                                                              |
 | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | Bộ chọn không hiển thị mô hình OmniRoute     | Không có khóa nào được giải quyết (kiểm tra cảnh báo khởi động) hoặc không thể truy cập được cổng                                   |
 | Id mô hình thô, không có combo, không có giá | Các điểm cuối quản lý đã từ chối mã thông báo — set `managementReadToken`                                                           |
@@ -125,6 +125,12 @@ tham chiếu sẽ mở rộng schema thành "chấp nhận mọi thứ".
 | Một phiên được ghim vào `opencode-<id>/...`  | Plugin v1 đã xuất bản `opencode-<id>`; v2 xuất bản `<id>` trần, vì vậy hãy chọn lại mô hình trong `<id>/...`                        |
 
 Các biến môi trường phải đạt đến quy trình máy chủ mã mở: khi máy chủ chạy dưới dạng dịch vụ, shell chạy `opencode models` và môi trường máy chủ khác nhau, vì vậy hãy xuất khóa nơi máy chủ đọc nó.
+
+### tệp đính PDF trên các mô hình Codex OAuth
+
+OpenCode v2 sử dụng các phương thức đầu vào được quảng cáo bởi cổng OmniRoute của bạn. Kết nối OpenAI trực tiếp có danh mục riêng, do đó, cùng một tên kiểu máy có thể hiển thị các khả năng khác nhau. Tiền tố `cx/` chọn nhà cung cấp Codex OAuth của OmniRoute, không phải OpenAI API trực tiếp.
+
+Nếu mục nhập `cx/` trong `GET /v1/models` của cổng của bạn chỉ liệt kê `text` và `image` trong `input_modalities` thì plugin không quảng cáo đầu vào PDF cho mục nhập đó. Cờ đính kèm hình ảnh không ngụ ý hỗ trợ PDF. Nếu cổng đã liệt kê `pdf` nhưng OpenCode thì không, hãy cho phép plugin làm mới danh mục được lưu trong bộ nhớ đệm rồi khởi động lại OpenCode nếu bộ chọn vẫn cũ. Chỉ riêng việc thay đổi phương thức đầu vào có thể cập nhật danh mục được lưu trong bộ nhớ đệm mà không cần kích hoạt quá trình tải lại trên máy chủ đang chạy. Nếu cổng không liệt kê `pdf` thì việc làm mới hay khởi động lại sẽ không thêm nó. Sử dụng tuyến quảng cáo rõ ràng đầu vào PDF khi bạn cần tệp đính kèm PDF.
 
 ## Xem thêm
 

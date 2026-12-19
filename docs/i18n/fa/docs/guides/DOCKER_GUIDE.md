@@ -209,7 +209,7 @@ OmniRoute برای پشتیبانی از محدودکنندهٔ نرخ توزی�
 | پورت میزبان (قابل تغییر) | `REDIS_PORT` (مقدار پیشفرض `6379`)           |
 | رابط میزبان (قابل تغییر) | `REDIS_BIND_HOST` (مقدار پیشفرض `127.0.0.1`) |
 | والیوم                   | `omniroute-redis-data` → `/data`             |
-| بررسی سلامت              | `redis-cli ping` (با فاصلهٔ زمانی 10 ثانیه)  |
+| بررسی سلامت              | `redis-cli ping` (با فاصلهٔ زمانی 10 ثانیه)   |
 
 متغیرهای محیطی مرتبط:
 
@@ -229,34 +229,34 @@ OmniRoute برای پشتیبانی از محدودکنندهٔ نرخ توزی�
 docker compose up -d --scale redis=0
 ```
 
-## Compose محیط تولید
+## تولید آهنگسازی
 
-برای اجرای یک نمونهٔ مستقل تولید در کنار محیط توسعه، از `docker-compose.prod.yml` استفاده کنید.
+برای یک عکس فوری تولید ایزوله که در کنار dev اجرا می شود، `docker-compose.prod.yml` استفاده کنید.
 
-| جزئیات              | مقدار                                                                           |
-| ------------------- | ------------------------------------------------------------------------------- |
-| فایل                | `docker-compose.prod.yml`                                                       |
-| پورت پیشفرض داشبورد | `PROD_DASHBOARD_PORT=20130` (نگاشتشده به پورت داخلی `${DASHBOARD_PORT:-20128}`) |
-| پورت پیشفرض API     | `PROD_API_PORT=20131`                                                           |
-| ایمیج               | `omniroute:prod` (ساختهشده از هدف `runner-cli`)                                 |
-| کانتینر Redis       | `omniroute-redis-prod` (`redis:8.6.2`، با والیوم اختصاصی `redis-prod-data`)     |
-| والیوم داده         | `omniroute-prod-data` (نامگذاریشده و ماندگار در بازسازیها)                      |
-| بررسیهای سلامت      | `node healthcheck.mjs` + `redis-cli ping`، با `depends_on` مشروط به سلامت Redis |
+| جزئیات               | ارزش                                                                            |
+| -------------------- | ------------------------------------------------------------------------------- |
+| فایل                 | `docker-compose.prod.yml`                                                       |
+| پورت پیش فرض داشبورد | `PROD_DASHBOARD_PORT=20130` (نگاشت به `${DASHBOARD_PORT:-20128}` داخلی)         |
+| پورت پیش فرض API     | `PROD_API_PORT=20131`                                                           |
+| تصویر                | `omniroute:prod` (ساخته شده از هدف `runner-cli` )                               |
+| ظرف Redis            | `omniroute-redis-prod` (`redis:8.8.5`، جلد اختصاصی `redis-prod-data` )          |
+| حجم داده ها          | `omniroute-prod-data` (نامگذاری شده، در طول بازسازی ها ادامه داشت)              |
+| بررسی های سلامت      | `node healthcheck.mjs` + `redis-cli ping`، با `depends_on` دردار بر Redis سلامت |
 
-نحوهٔ استفاده:
+نحوه استفاده:
 
 ```bash
-# استک تولید را بسازید و اجرا کنید
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# گزارشها را بهصورت زنده مشاهده کنید
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# استک را متوقف و حذف کنید (والیومها حفظ شوند)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-استک تولید بهصورت موازی با compose توسعه اجرا میشود (نام کانتینرها، پورتها و والیومهای متفاوتی دارد)، بنابراین درحالیکه محیط تولید فعال باقی میماند، میتوانید توسعهٔ محلی را ادامه دهید.
+پشته پرود به موازات برنامه توسعه (نام کانتینرها، پورتها و حجمهای مختلف) اجرا میشود، بنابراین میتوانید تا زمانی که تولید ادامه دارد، به صورت محلی به تکرار ادامه دهید.
 
 ## مراحل Dockerfile
 

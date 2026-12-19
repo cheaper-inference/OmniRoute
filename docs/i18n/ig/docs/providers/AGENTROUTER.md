@@ -120,24 +120,23 @@ Ma ọ bụ tinye ya na combo maka routing, fallback, na njikwa quota dịka ony
 
 ---
 
-## Nkọwa wire image
+## Nkọwa onyonyo waya
 
-Maka ntụaka, bridge cc-compatible na-eziga ihe ndị na-esonụ na request upstream
-ọ bụla (lee `open-sse/services/claudeCodeCompatible.ts`):
+Maka ntụnye aka, àkwà mmiri cc dakọtara na-eziga ihe ndị a na arịrịọ ọ bụla dị elu (lee `open-sse/services/claudeCodeCompatible.ts`):
 
-| Header                                              | Uru                                                                                                   |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `Authorization`                                     | `Bearer <api-key>`                                                                                    |
-| `User-Agent`                                        | `claude-cli/2.1.280 (external, sdk-cli)`                                                              |
-| `anthropic-version`                                 | `2023-06-01`                                                                                          |
-| `anthropic-beta`                                    | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                              |
-| Mgbanwe beta redact-thinking maka connection ọ bụla | Na-agbakwunye `redact-thinking-2026-02-12` maka upstream ndị chọrọ kpọmkwem stream echiche e zoro ezo |
-| Mgbanwe summarized thinking maka connection ọ bụla  | Na-agbakwunye `display: "summarized"` na request echiche CC Compatible ndị na-edobebeghị ọnọdụ ngosi  |
-| `anthropic-dangerous-direct-browser-access`         | `true`                                                                                                |
-| `x-app`                                             | `cli`                                                                                                 |
-| `X-Stainless-*`                                     | Header Stainless SDK dị iche iche (asụsụ, ụdị package, OS, arch, wdg.)                                |
+| nkụnye eji isi mee                          | Uru                                                                                                |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `Authorization`                             | `Bearer <api-key>`                                                                                 |
+| `User-Agent`                                | `claude-cli/2.1.347 (external, sdk-cli)`                                                           |
+| `anthropic-version`                         | `2023-06-01`                                                                                       |
+| `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                           |
+| Ngbanwe beta na-atụgharị uche n'otu-njikọ   | Na-agbakwụnye `redact-thinking-2026-02-12` maka elu mmiri na-achọ kpọmkwem iyi echiche echegharịrị |
+| Otu njikọ chịkọtara echiche tụgharịa        | Na-agbakwụnye `display: "summarized"` na CC Arịrịọ echiche dakọtara na-edobebeghị ụdị ngosi        |
+| `anthropic-dangerous-direct-browser-access` | `true`                                                                                             |
+| `x-app`                                     | `cli`                                                                                              |
+| `X-Stainless-*`                             | Ihe nkụnye eji isi mee SDK igwe anaghị agba nchara (lang, ụdị ngwugwu, OS, arch, wdg)              |
 
-Nke a bụ ihe na-enye request ohere ịgafe WAF / whitelist client nke upstream.
+Nke a bụ ihe na-enye ohere ịrịọ arịrịọ gafere WAF /list whitelist ndị ahịa.
 
 ---
 

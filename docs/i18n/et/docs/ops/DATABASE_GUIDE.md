@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Puhkeolekus andmete krüpteerimine
+## Krüpteerimine puhkeolekus
 
-Tundlikud väljad (API-võtmed, OAuthi pääsutõendid, ühendusstringid) krüpteeritakse puhkeolekus algoritmiga **AES-256-GCM**.
+Tundlikud väljad (API võtmed, OAuth märgid, ühendusstringid) krüpteeritakse puhkeolekus kasutades**AES-256-GCM** .
 
-### Kuidas see toimib
+### Kuidas see töötab
 
 ```ts
-// src/lib/db/encryption.ts (lihtsustatud)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -342,33 +342,36 @@ return { encrypted, iv, authTag };
 
 ### Kus seda kasutatakse
 
-- `provider_connections.api_key` — krüpteeritud rakenduse tasemel
-- `provider_connections.access_token`, `refresh_token`, `id_token` — krüpteeritud rakenduse tasemel
-- `key_value` kirjed, mille puhul `namespace = "secrets"` — krüpteeritud rakenduse tasemel
-- `proxy_registry.auth` — krüpteeritud rakenduse tasemel (kui see on olemas)
+- `provider_connections.api_key` — krüptitud rakenduse tasemel
+- `provider_connections.access_token`, `refresh_token`, `id_token` — krüptitud rakenduse tasemel
+- `key_value` kirjed, mille `namespace = "secrets"` — on krüpteeritud rakenduse tasemel
+- `proxy_registry.password` — krüptitud rakenduse tasemel
+- `webhooks.secret` — krüptitud rakenduse tasemel (võti, millega veebihaagi allkiri tehakse)
+
+Puhverserveri paroolid ja veebihaagi saladused krüpteeritakse, kui need salvestatakse `STORAGE_ENCRYPTION_KEY` komplektiga. Enne võtme määramist salvestatud ridu käivitamisel ümber ei kirjutata: need jäävad lihttekstina seni, kuni neid redigeeritakse ja uuesti salvestatakse, ning jätkavad vahepeal töötamist. Vana rea krüptimiseks avage armatuurlaual puhverserver või veebihaak ja salvestage see uuesti.
 
 ### Krüpteerimisvõti
 
-Krüpteerimisvõti tuletatakse **paroolifraasist** (määratakse keskkonnamuutuja `STORAGE_ENCRYPTION_KEY` kaudu) ja **soolast** (salvestatakse andmebaasi). Andmete dekrüpteerimiseks on vaja mõlemat.
+Krüpteerimisvõti on tuletatud a** paroolifraas** (seadistatud `STORAGE_ENCRYPTION_KEY` env var kaudu) ja a** soola** (salvestatud DB). Mõlemad on andmete dekrüpteerimiseks vajalikud.
 
 ```bash
-# Genereerige turvaline paroolifraas
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Määrake failis .env
-STORAGE_ENCRYPTION_KEY=<teie-võti>
+# Set in .env
+STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Kriitiline**: krüpteerimisvõtme kaotamine tähendab juurdepääsu kaotamist kõigile krüpteeritud andmetele. **Varundage võti andmebaasist eraldi**.
+> **Kriitiline** : krüpteerimisvõtme kaotamine tähendab juurdepääsu kaotamist kõigile krüptitud andmetele.** Varundage võti andmebaasist eraldi** .
 
-### Mida EI krüpteerita
+### Mis on NOT krüptitud
 
-Jõudluse huvides salvestatakse järgmine teave avatekstina:
+Toimivuse huvides salvestatakse lihttekstina järgmised andmed:
 
-- Teenusepakkujate kuvatavad nimed
-- Mudelite definitsioonid (juba avalikud)
-- Marsruutimisreeglid
-- Kasutusandmed (isikuandmed puuduvad)
+- Pakkuja kuvatavad nimed
+- Mudeli määratlused (juba avalikud)
+- Marsruutimise reeglid
+- Kasutuskirjed (ilma PII)
 
 ---
 

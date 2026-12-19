@@ -133,29 +133,29 @@ Atau melalui papan pemuka: **Tetapan → Terowong → Cloudflare**.
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` menggunakan **SDK `@ngrok/ngrok`** (dalam proses, tanpa subproses CLI). Modul asli diimport secara malas ketika dimulakan buat kali pertama supaya platform tanpa binari prabina tidak menyebabkan aplikasi gagal semasa but.
+`src/lib/ngrokTunnel.ts` menggunakan**`@ngrok/ngrok` SDK** (dalam proses, tiada subproses CLI ). Modul asli diimport secara malas pada permulaan pertama supaya platform tanpa binari prabina tidak memecahkan apl semasa but.
 
 ### Prasyarat
 
 1. Daftar di <https://ngrok.com>.
-2. Salin authtoken anda daripada papan pemuka ngrok.
-3. Sediakannya melalui salah satu cara berikut:
+2. Salin authtoken anda dari papan pemuka ngrok.
+3. Sediakannya sama ada melalui:
    - `.env`: `NGROK_AUTHTOKEN=<token>`, atau
-   - Papan pemuka: **Settings → Tunnels → ngrok**, atau
-   - Isi REST (sekali sahaja): `{"action":"enable","authToken":"<token>"}`.
+   - Papan pemuka:** Tetapan → Terowong → ngrok** , atau
+   - REST body (one-shot): `{"action":"enable","authToken":"<token>"}`, diterima hanya daripada mesin ini atau rangkaian setempatnya (loopback atau private LAN, tidak pernah melalui proksi terbalik). Papan pemuka jauh membolehkan terowong dengan `NGROK_AUTHTOKEN` pelayan.
 
-Jika kedua-duanya tidak dikonfigurasikan, status akan mengembalikan `phase: "needs_auth"`.
+Jika kedua-duanya tidak dikonfigurasikan, status mengembalikan `phase: "needs_auth"`.
 
-### Dayakan / nyahdayakan melalui REST
+### Dayakan / lumpuhkan melalui REST
 
 ```bash
-# Dayakan (menggunakan NGROK_AUTHTOKEN daripada env)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# Dayakan dengan token sebaris
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
@@ -165,17 +165,14 @@ curl -X POST http://localhost:20128/api/tunnels/ngrok \
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# Nyahdayakan
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-Respons merangkumi `publicUrl` yang ditetapkan (contohnya
-`https://abcd-1234.ngrok-free.app`). Domain tersuai, rantau dan peraturan dasar
-mesti dikonfigurasikan dalam papan pemuka ngrok — OmniRoute sendiri hanya memajukan
-URL sasaran setempat kepada SDK.
+Respons termasuk `publicUrl` yang diberikan (cth `https://abcd-1234.ngrok-free.app`). Domain tersuai, wilayah dan peraturan dasar mesti dikonfigurasikan dalam papan pemuka ngrok — OmniRoute itu sendiri hanya memajukan URL sasaran setempat ke SDK.
 
 ## 3. Tailscale Funnel
 
@@ -235,9 +232,9 @@ Jika Funnel tidak didayakan dalam konsol pentadbir, respons akan merangkumi
 | --------------- | ---------------------------------- |
 | `TAILSCALE_BIN` | Gantikan laluan binari `tailscale` |
 
-## Ringkasan endpoint
+## Ringkasan titik akhir
 
-| Endpoint                              | Kaedah | Badan                               | Pengesahan |
+| Titik akhir                           | Kaedah | Badan                               | Pengesahan |
 | ------------------------------------- | ------ | ----------------------------------- | ---------- |
 | `/api/tunnels/cloudflared`            | `GET`  | —                                   | pengurusan |
 | `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | pengurusan |
@@ -251,8 +248,9 @@ Jika Funnel tidak didayakan dalam konsol pentadbir, respons akan merangkumi
 | `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | pengurusan |
 | `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | pengurusan |
 
-Tiada endpoint pusat `/api/settings/tunnels` — setiap bahagian belakang adalah
-bebas.
+Tiada titik akhir `/api/settings/tunnels` pusat — setiap hujung belakang adalah bebas.
+
+ngrok `POST` menerima `authToken` dalam badan hanya dari loopback atau LAN persendirian; pemanggil jauh mendapat `403` dan mendayakan terowong dengan `NGROK_AUTHTOKEN` pelayan.
 
 ## Pertimbangan panggil balik OAuth
 
@@ -290,37 +288,29 @@ Untuk pemantauan secara pengaturcaraan, tinjau endpoint `GET` bagi setiap bahagi
 daripada satu bahagian belakang secara serentak dibenarkan; OmniRoute akan menjejaki setiap satunya
 secara bebas.
 
-## Penyelesaian masalah
+## Menyelesaikan masalah
 
-### "binari cloudflared tidak ditemukan"
+### "perduaan berawan tidak ditemui"
 
-OmniRoute cuba memasangnya secara automatik pada penggunaan pertama. Jika pemasangan disekat
-(rangkaian terhad, tiada akses GitHub), muat turun `cloudflared` secara manual daripada
+OmniRoute cuba memasang automatik pada penggunaan pertama. Jika pemasangan disekat (rangkaian terhad, tiada akses GitHub ), muat turun `cloudflared` secara manual daripada
 <https://github.com/cloudflare/cloudflared/releases> dan tetapkan
 `CLOUDFLARED_BIN=/path/to/cloudflared`.
 
 ### "ngrok: authtoken diperlukan"
 
-`phase: "needs_auth"` bermaksud tiada authtoken ditemukan. Tetapkan `NGROK_AUTHTOKEN` dalam
-`.env`, konfigurasikannya melalui papan pemuka, atau hantarkan `authToken` dalam badan POST
-pengaktifan.
+`phase: "needs_auth"` bermakna tiada autoken ditemui. Tetapkan `NGROK_AUTHTOKEN` dalam `.env`, konfigurasikannya melalui papan pemuka atau, daripada mesin ini atau rangkaian setempatnya, lulus `authToken` dalam badan POST dayakan.
 
-### "tailscale: funnel tidak didayakan"
+### "skala ekor: corong tidak didayakan"
 
-Apabila respons pengaktifan mengandungi `funnelNotEnabled: true`, Funnel dinyahdayakan
-untuk tailnet anda. Buka `enableUrl` yang dikembalikan (atau halaman ciri konsol
-pentadbir) dan aktifkan Funnel.
+Apabila respons dayakan termasuk `funnelNotEnabled: true`, Corong dilumpuhkan untuk tailnet anda. Buka `enableUrl` yang dikembalikan (atau halaman ciri konsol pentadbir) dan hidupkan Corong.
 
-### Perubahan URL terowong menjejaskan OAuth
+### Terowong URL berubah pecah OAuth
 
-Gunakan ngrok dengan domain yang dikhaskan atau Tailscale Funnel (kedua-duanya stabil bagi setiap nod).
-Cloudflare Quick Tunnel bersifat sementara mengikut reka bentuk dan tidak disyorkan untuk
-panggil balik OAuth jangka panjang.
+Gunakan ngrok dengan domain terpelihara atau Corong Tailscale (kedua-duanya stabil per nod). Terowong Pantas Cloudflare bersifat sementara mengikut reka bentuk dan tidak disyorkan untuk panggilan balik OAuth yang berpanjangan.
 
 ### Kebenaran dinafikan pada Linux/macOS untuk Tailscale
 
-`tailscaled` memerlukan akses root. Berikan `sudoPassword` kepada endpoint POST yang berkaitan,
-atau jalankan daemon sendiri (`sudo systemctl start tailscaled`).
+`tailscaled` perlukan root. Sediakan `sudoPassword` ke titik akhir POST yang berkaitan, atau jalankan daemon sendiri (`sudo systemctl start tailscaled`).
 
 ## Lihat juga
 

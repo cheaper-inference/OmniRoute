@@ -36,41 +36,40 @@ Pentru catalogul de abilități de agent, generator, instrumente MCP și abilita
 
 ## Concepte
 
-### Sursele skill-urilor
+### Surse de competențe
 
-Trei surse de skill-uri coexistă în același registru:
+Trei surse de competențe coexistă în același registru:
 
-1. **Skill-uri integrate** (`src/lib/skills/builtins.ts`) — livrate împreună cu OmniRoute. Acoperă cazurile uzuale:
-   - `file_read`, `file_write` — spațiu de lucru izolat per cheie API în `<DATA_DIR>/skills/workspaces/<hashed-key>/`
-   - `http_request` — solicitări HTTP de ieșire prin `safeOutboundFetch` cu `guard: "public-only"`
-   - `web_search` — furnizor de căutare interschimbabil, cu stocare în cache (`executeWebSearch`)
-   - `eval_code` — execuție `node` sau `python` izolată prin Docker
-   - `execute_command` — comandă shell executată într-un mediu izolat prin Docker
-   - `browser` — structură de bază susținută de Playwright, dezactivată implicit (`builtin/browser.ts`)
-2. **SkillsMP** (marketplace-ul OmniRoute) — preluate de la `https://skillsmp.com/api/v1/skills/search`. Necesită `skillsmpApiKey` în Settings.
-3. **SkillsSH** (catalogul comunității `skills.sh`) — preluate de la `https://skills.sh/api/search`. Nu necesită autentificare; conținutul SKILL.md este preluat direct din GitHub raw.
+1. **Abilități încorporate** (`src/lib/skills/builtins.ts`) — livrat cu OmniRoute. Acoperiți cazurile comune:
+   - `file_read`, `file_write` — per-API-key spațiu de lucru sandbox sub `<DATA_DIR>/skills/workspaces/<hashed-key>/`
+   - `http_request` — de ieșire HTTP prin `safeOutboundFetch` cu `guard: "public-only"`
+   - Furnizor de căutare conectabil `web_search` — cu stocare în cache (`executeWebSearch`)
+   - `eval_code` — Execuție `node` sau `python` în sandbox Docker
+   - `execute_command` — Comandă de shell Docker-sandbox
+2. **SkillsMP** (Piața OmniRoute ) — preluat de la `https://skillsmp.com/api/v1/skills/search`. Necesită `skillsmpApiKey` în Setări.
+3. **SkillsSH** ( catalogul comunității `skills.sh` ) — preluat de la `https://skills.sh/api/search`. Nu este nevoie de autorizare; conținut SKILL.md extras din GitHub brut.
 
-Un singur „furnizor activ” controlează catalogul din care dashboard-ul efectuează instalările (`src/lib/skills/providerSettings.ts`). Îl puteți schimba din **Settings → Memory & Skills**. Valoare implicită: `skillsmp`.
+Un singur „furnizor activ” controlează din ce catalog se instalează tabloul de bord (`src/lib/skills/providerSettings.ts`). Comutați-l sub** Setări → Memorie și abilități** . Implicit: `skillsmp`.
 
-### Identitatea skill-urilor
+### Identitatea aptitudinilor
 
-Skill-urile sunt indexate după `name@version` în registrul din memorie (`src/lib/skills/registry.ts`). Versiunea trebuie să respecte semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` înțelege constrângerile `^`, `~`, `>`, `>=`, `<`, `<=`, `==` și cele de corespondență exactă.
+Abilitățile sunt introduse de `name@version` în registrul din memorie (`src/lib/skills/registry.ts`). Versiunea trebuie să fie semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` înțelege `^`, `~`, `>`, `>=`, `<`, `<=`, `==` și constrângerile de potrivire exactă.
 
-### Modul skill-urilor
+### Modul Skill
 
-Fiecare skill are un mod de rulare care controlează momentul în care este injectat:
+Fiecare abilitate are un mod de rulare care controlează când este injectată:
 
-| Mod    | Comportament                                                                                                   |
-| ------ | -------------------------------------------------------------------------------------------------------------- |
-| `on`   | Este injectat întotdeauna ca definiție de instrument                                                           |
-| `off`  | Nu este injectat niciodată și nu poate fi executat                                                             |
-| `auto` | Este evaluat în raport cu solicitarea primită; este injectat numai dacă scorul ≥ `AUTO_MIN_SCORE` (implicit 3) |
+| Modul  | Comportament                                                                                  |
+| ------ | --------------------------------------------------------------------------------------------- |
+| `on`   | Întotdeauna injectat ca definiție a instrumentului                                            |
+| `off`  | Niciodată injectat, niciodată executabil                                                      |
+| `auto` | Punctajul față de cererea primită; injectat numai dacă scorul ≥ `AUTO_MIN_SCORE` (implicit 3) |
 
-`auto` este valoarea implicită pentru skill-urile instalate din marketplace. `enabled=true` și `mode="off"` împreună înseamnă „înregistrat, dar inactiv” — comutarea valorii `enabled` prin coloana moștenită actualizează și `mode`, astfel încât fluxurile de cod mai vechi să rămână consecvente (`src/app/api/skills/[id]/route.ts`).
+`auto` este implicit pentru competențele instalate pe piață. `enabled=true` și `mode="off"` împreună înseamnă „înregistrat, dar inactiv” — comutarea `enabled` prin coloana moștenită crește și `mode` astfel încât căile de cod mai vechi rămân consecvente (`src/app/api/skills/[id]/route.ts`).
 
 ### Stare (execuții)
 
-Execuțiile skill-urilor sunt urmărite în tabelul `skill_executions` folosind următoarele stări (`src/lib/skills/types.ts`):
+Execuțiile abilităților sunt urmărite în tabelul `skill_executions` cu următoarele stări (`src/lib/skills/types.ts`):
 
 ```ts
 enum SkillStatus {
@@ -82,46 +81,46 @@ enum SkillStatus {
 }
 ```
 
-### Cache-ul registrului
+### Registry Cache
 
-`SkillRegistry` este un singleton cu un cache TTL de 60 de secunde (`registry.ts:14`). `loadFromDatabase()` este idempotent și deduplică apelurile concurente prin `pendingLoad`. Orice operație de scriere (`register`/`unregister`/`unregisterById`) invalidează cache-ul. Căutați versiunile prin `getSkillVersions(name)` și `resolveVersion(name, constraint)`.
+`SkillRegistry` este un singleton cu un cache TTL de 60 de secunde (`registry.ts:14`). `loadFromDatabase()` este idempotent și dedupește apelurile concurente prin `pendingLoad`. Orice scriere (`register`/`unregister`/`unregisterById`) invalidează memoria cache. Căutați versiuni prin `getSkillVersions(name)` și `resolveVersion(name, constraint)`.
 
-### Injectare adaptată furnizorului
+### Injecție conștientă de furnizor
 
-`injectSkills()` din `src/lib/skills/injection.ts` este punctul de intrare care transformă skill-urile înregistrate în definiții de instrumente specifice furnizorului:
+`injectSkills()` în `src/lib/skills/injection.ts` este punctul de intrare care transformă abilitățile înregistrate în definiții de instrumente specifice furnizorului:
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-Numele instrumentului este codificat ca `name@version`, astfel încât handlerul să poată selecta versiunea corectă atunci când modelul îl apelează.
+Numele instrumentului este codificat ca `name@version` astfel încât manipulatorul să poată alege versiunea potrivită atunci când modelul o solicită înapoi.
 
-### Punctajul AUTO
+### AUTO Scoring
 
-Când `mode="auto"`, fiecare abilitate candidată primește un punctaj în raport cu contextul solicitării (`scoreAutoSkill()` din `injection.ts`):
+Când `mode="auto"`, fiecare abilitate candidată este punctată în funcție de contextul cererii (`scoreAutoSkill()` în `injection.ts`):
 
-| Semnal                                                                    | Puncte       |
-| ------------------------------------------------------------------------- | ------------ |
-| Numele abilității apare textual în context                                | +6           |
-| Fiecare token din nume corespunde unui token din context                  | +2           |
-| Fiecare subșir din etichete corespunde contextului                        | +3           |
-| Fiecare token din descriere corespunde contextului                        | +1           |
-| Motivul de fundal corespunde unui token din nume                          | +2 per token |
-| Motivul de fundal corespunde unei etichete                                | +2 per token |
-| Indiciul despre furnizor din etichete corespunde furnizorului solicitării | +2 / −2      |
+| Semnal                                                                     | Puncte        |
+| -------------------------------------------------------------------------- | ------------- |
+| Numele aptitudinii apare literal în context                                | +6            |
+| Fiecare simbol de nume se potrivește cu un simbol de context               | +2            |
+| Fiecare subșir de etichetă se potrivește cu contextul                      | +3            |
+| Fiecare simbol de descriere se potrivește cu contextul                     | +1            |
+| Motivul de fundal se potrivește cu un simbol de nume                       | + 2 per jeton |
+| Motivul de fundal se potrivește cu o etichetă                              | + 2 per jeton |
+| Sfatul furnizorului din etichete se potrivește cu furnizorul de solicitare | +2 / −2       |
 
-Primele `AUTO_MAX_SKILLS = 5` abilități cu `score >= AUTO_MIN_SCORE = 3` sunt injectate. Egalitățile sunt departajate după `installCount` (descrescător), apoi după numele în ordine alfabetică (`injection.ts:225-235`).
+Cele mai bune abilități `AUTO_MAX_SKILLS = 5` cu `score >= AUTO_MIN_SCORE = 3` sunt injectate. Legăturile sunt rupte de `installCount` (desc), apoi de numele alfabetic (`injection.ts:225-235`).
 
-### Interceptarea apelurilor de instrumente
+### Instrument de interceptare a apelurilor
 
-`handleToolCallExecution()` din `src/lib/skills/interception.ts` este invocată de handlerul de chat după ce serviciul din amonte returnează un răspuns care apelează instrumente:
+`handleToolCallExecution()` în `src/lib/skills/interception.ts` este invocat de handler-ul de chat după ce în amonte returnează un răspuns de apelare a instrumentului:
 
-1. `extractToolCalls()` citește formatele specifice furnizorilor (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
-2. Aliasurile instrumentelor încorporate (de exemplu, `omniroute_web_search` → `web_search`) sunt rezolvate mai întâi. Handlerele încorporate rulează inline.
-3. Orice altceva este direcționat prin `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
-4. Rezultatele sunt inserate înapoi în răspuns — elemente `tool_results`, `function_call_output` sau blocuri Anthropic `tool_result`, după caz.
+1. `extractToolCalls()` citește forme specifice furnizorului (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
+2. Aliasurile de instrumente încorporate (de exemplu, `omniroute_web_search` → `web_search`) sunt rezolvate mai întâi. Manipulatoarele încorporate rulează în linie.
+3. Orice altceva trece prin `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
+4. Rezultatele sunt îmbinate înapoi în răspunsul — `tool_results`, elementele `function_call_output` sau blocurile Anthropic `tool_result`, după caz.
 
-`customSkillExecutionEnabled` din contextul de execuție poate fi setat la `false` pentru a permite doar interceptarea încorporată (utilizată de căile de solicitare care dezactivează explicit handlerele definite de utilizator).
+`customSkillExecutionEnabled` în contextul de execuție poate fi setat la `false` pentru a permite doar interceptarea încorporată (utilizată de căile de solicitare care dezactivează în mod explicit handlerele definite de utilizator).
 
 ---
 
@@ -183,12 +182,6 @@ Imaginile permise în mod implicit: `alpine:3.20`, `node:22-alpine`, `python:3.1
 
 ---
 
-## Executor hibrid (previzualizare)
-
-`src/lib/skills/hybrid.ts` definește un `HybridExecutor` care alege pentru fiecare apel între execuția `direct` (în cadrul procesului) și `sandbox`, cu o cale de reîncercare `autoUpgrade` în cazul erorilor de expirare a timpului sau de memorie. Implementările integrate `directExecutor` / `sandboxRunner` sunt provizorii (`executeDirect`, `executeInSandbox` returnează obiecte substitutive) — considerați acest modul drept un contract în curs de dezvoltare. Execuția reală se realizează în continuare prin `skillExecutor` + `SandboxRunner`.
-
----
-
 ## Stocare
 
 Schema se află în două migrări:
@@ -238,7 +231,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-`handlerCode` este a** căutarea numelui handlerului** — nu este un cod executabil. Executorul îl mapează prin `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Instalările de pe piață stochează textul SKILL.md în acest câmp ca documentație și execuția rutei prin apeluri de instrumente generate de model. Sursa arbitrară furnizată de utilizator nu este evaluată.
+`handlerCode` este a** căutarea numelui handlerului** — nu este un cod executabil. Executorul îl mapează prin `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`). Instalările Marketplace stochează textul `SKILL.md` în acest câmp: atunci când modelul apelează un astfel de instrument, OmniRoute returnează acel text ca rezultat al instrumentului, până la 32.000 de caractere și cu o notificare când a fost trunchiat. Sursa arbitrară furnizată de utilizator nu este evaluată și nu este executat niciun cod de la o piață.
 
 ---
 
@@ -257,20 +250,14 @@ Consultați [MCP-SERVER.md](./MCP-SERVER.md) pentru configurarea transportului �
 
 ---
 
-## Integrarea A2A
+## Adăugarea unei noi abilități încorporate
 
-`src/lib/skills/a2a.ts` exportă descriptorul skill-ului A2A `memory_aware_routing` și un helper `registerA2ASkill(registry)`. Skill-urile A2A personalizate se află în `src/lib/a2a/skills/` și sunt distribuite prin `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`). Consultați [A2A-SERVER.md](./A2A-SERVER.md) pentru ciclul de viață complet al sarcinii.
-
----
-
-## Adăugarea unui skill integrat nou
-
-1. **Definiți handlerul** în `src/lib/skills/builtins.ts` (sau într-un fișier alăturat din `src/lib/skills/builtin/`). Semnătură: `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **Cale de cod izolată?** Apelați `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Utilizați `normalizeImage()` în raport cu lista de permisiuni.
-3. **Cale din sistemul de fișiere?** Treceți-o întotdeauna prin `resolveWorkspacePath(input, context)` înainte de a accesa discul.
-4. **Apel de rețea?** Utilizați `safeOutboundFetch` cu `guard: "public-only"`; igienizați anteturile prin `sanitizeHeaders()`.
-5. **Înregistrați** prin adăugarea intrării în `builtinSkills` (sau prin apelarea unei funcții de tipul `registerBrowserSkill(executor)` la pornire).
-6. **Conectați aliasurile instrumentelor integrate** (opțional) în `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) dacă modelul din amonte emite un nume diferit.
+1. **Definiți handlerul** în `src/lib/skills/builtins.ts`. Semnătura: `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **Calea codului cu nisip?** Sună `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Utilizați `normalizeImage()` împotriva listei de permise.
+3. **Calea sistemului de fișiere?** Treceți întotdeauna prin `resolveWorkspacePath(input, context)` înainte de a atinge discul.
+4. **Apel de rețea?** Utilizați `safeOutboundFetch` cu `guard: "public-only"`; dezinfectează anteturile prin `sanitizeHeaders()`.
+5. **Registru** prin adăugarea intrării la `builtinSkills`.
+6. **Conectați aliasuri de instrumente încorporate** (opțional) în `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) dacă modelul din amonte emite un alt nume.
 7. **Teste** în `src/lib/skills/__tests__/` (Vitest).
 
 ---
@@ -297,93 +284,89 @@ Consultați [MCP-SERVER.md](./MCP-SERVER.md) pentru configurarea transportului �
 
 ---
 
-## Ciclul de viață al execuției (v3.8.16+)
+## Ciclul de viață al execuției (v3.8.16 +)
 
-`SkillExecutor` (`src/lib/skills/executor.ts`) este un **singleton** care gestionează fiecare invocare a unei abilități. Înțelegerea ciclului său de viață este esențială pentru depanarea expirărilor, reîncercărilor și stării execuției.
+`SkillExecutor` (`src/lib/skills/executor.ts`) este a** singleton** care gestionează fiecare invocare a aptitudinilor. Înțelegerea ciclului său de viață este esențială pentru depanare, reîncercări și stare de execuție.
 
 ### Ciclul de viață în 5 etape
 
 ```
-   execute() apelată
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← în coadă, neîncepută încă (rând creat în BD)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ pornirea gestionarului
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← gestionar invocat cu un timp-limită
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (nicio altă cale — oprită de procesul părinte)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   Rândul din BD este actualizat cu starea, rezultatul, durationMs
+   DB row updated with status, output, durationMs
 ```
 
-### Configurația implicită
+### Configurație implicită
 
-| Setare       | Valoare implicită | Configurabilă prin                   |
-| ------------ | ----------------- | ------------------------------------ |
-| `timeout`    | `30000` (30s)     | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`               | `skillExecutor.setMaxRetries(count)` |
+| Setare    | Implicit            | Configurabil prin              |
+| --------- | ------------------- | ------------------------------ |
+| `timeout` | `30000` (30 de ani) | `skillExecutor.setTimeout(ms)` |
 
-> **Important**: Executorul este un singleton — apelarea `setTimeout()` afectează la nivel global toate invocările ulterioare. Timpii-limită individuali pentru fiecare abilitate nu sunt acceptați momentan; dacă aveți nevoie de timpi-limită diferiți pentru fiecare abilitate, trimiteți procese separate sau creați un fork al executorului.
+> **Important** : Executorul este un singleton — care apelează `setTimeout()` afectează toate invocările ulterioare la nivel global. Timeout-urile per abilitate nu sunt acceptate în prezent; dacă aveți nevoie de timeout-uri diferite pentru fiecare abilitate, trimiteți procese separate sau trimiteți executantului.
 
-### Valorile stării
+### Valori de stare
 
 Din `src/lib/skills/types.ts`:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // În coadă, neîncepută încă
-  RUNNING = "running", // Gestionar invocat
-  SUCCESS = "success", // Gestionarul a returnat un rezultat valid
-  ERROR = "error", // Gestionarul a generat o excepție
-  TIMEOUT = "timeout", // A depășit timpul-limită al executorului
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **Notă**: Starea `TIMEOUT` este definită în enumerare, dar **nu este scrisă efectiv în BD** de implementarea actuală a executorului — expirările sunt raportate ca `ERROR`, cu mesajul `"Skill execution timed out"`. Enumerarea stărilor este rezervată pentru utilizare viitoare.
+> **Nota** : starea `TIMEOUT` este definită în enumerare, dar este** nu este de fapt scris la DB** de implementarea executorului curent — timeouts apare ca `ERROR` cu mesajul `"Skill execution timed out"`. Enumerarea stării este rezervată pentru utilizare ulterioară.
 
-### Inspectarea execuțiilor
+### Inspectarea Execuțiilor
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// Obține o anumită execuție după ID
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
   console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// Listează execuțiile recente pentru o cheie API
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// Numără toate execuțiile
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### Comportamentul reîncercărilor
+### Reîncercați comportamentul
 
-Setarea `maxRetries` este stocată, dar **nu este utilizată momentan** de metoda `execute()` a executorului — aceasta efectuează o singură încercare. Valoarea `maxRetries` este expusă pentru implementări viitoare și pentru hook-urile care trebuie să o citească.
+Executorul nu mai încearcă. Metoda sa `execute()` face o singură încercare. `maxRetries` este încă un câmp al skill config (`SkillConfigSchema` în `src/lib/skills/schemas.ts`, implicit `3`), dar executorul nu îl citește.
 
-Deocamdată, reîncercările trebuie implementate în interiorul gestionarului abilității. Abilitățile
-încorporate sunt înregistrate în executor (de exemplu, `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` în `src/lib/skills/builtin/`); orice gestionar
-înregistrați poate include propria buclă de reîncercare:
+Deocamdată, reîncercările trebuie implementate în interiorul skill handler-ului însuși. Abilitățile încorporate sunt înregistrate împotriva executorului (ex. `registerBuiltinSkills(executor)`); oricare handler pe care îl înregistrați își poate încheia propria buclă de reîncercare:
 
 ```ts
-// în interiorul unui gestionar de abilitate
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -439,38 +422,23 @@ document; nu există niciun prag în virgulă mobilă de tip `0.6` și niciun ca
 
 ---
 
-## Catalogul skill-urilor încorporate
+## Catalog de competențe încorporat
 
-OmniRoute este livrat cu un set atent selecționat de skill-uri încorporate în `src/lib/skills/builtin/`. Cele mai comune sunt:
-
-### Skill pentru automatizarea browserului
-
-Skill-ul pentru browser (`src/lib/skills/builtin/browser.ts`) oferă automatizarea unui browser fără interfață grafică prin Playwright/Puppeteer. **Este implementat, dar nu este inclus în catalogul implicit de skill-uri** — pentru a-l utiliza, instalați separat pluginul extensiei pentru browser.
-
-```ts
-// Activați în configurație
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // Necesită întotdeauna invocare explicită
-  allowedSkills: ["browser"],
-  timeout: 60000, // 60 s pentru încărcarea paginilor
-  maxRetries: 1,
-};
-```
+OmniRoute este livrat cu un set organizat de abilități încorporate (`src/lib/skills/builtins.ts`). Cele mai comune:
 
 ### Alte categorii încorporate
 
-| Categorie    | Skill-uri                                   | Mod    |
-| ------------ | ------------------------------------------- | ------ |
-| I/O fișiere  | `file_read`, `file_write`                   | AUTO   |
-| HTTP         | `http_request`                              | AUTO   |
-| Căutare      | `web_search`                                | AUTO   |
-| Execuție cod | `eval_code` (JavaScript/Python în sandbox)  | HYBRID |
-| Sistem       | `execute_command` (execuție CLI în sandbox) | MANUAL |
+| Categorie    | Abilități                                 | Modul  |
+| ------------ | ----------------------------------------- | ------ |
+| Fișierul I/O | `file_read`, `file_write`                 | AUTO   |
+| HTTP         | `http_request`                            | AUTO   |
+| Căutare      | `web_search`                              | AUTO   |
+| Cod Exec     | `eval_code` ( JavaScript/Python cu nisip) | HYBRID |
+| Sistem       | `execute_command` (execuție CLI cu nisip) | MANUAL |
 
-### Adăugarea unui skill personalizat
+### Adăugarea unei aptitudini personalizate
 
-Consultați [SDK-ul pentru pluginuri și integrarea skill-urilor](./PLUGIN_SDK.md) pentru a afla cum să adăugați un skill personalizat prin sistemul de pluginuri.
+Consultați [Plugin SDK & Skills Integration](./PLUGIN_SDK.md) pentru a afla cum să adăugați o abilitate personalizată prin sistemul de pluginuri.
 
 ---
 

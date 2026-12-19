@@ -4,9 +4,9 @@
 
 ---
 
-> Model Context Protocol serveris su 110 įrankių, skirtų maršruto parinkimo, podėlio, glaudinimo, atminties, įgūdžių, tarpinio serverio, telkinio, Radar ir konteksto šaltinių operacijoms.
+> Modelio kontekstinio protokolo serveris su 129 įrankiais, skirtais maršruto parinkimo, talpyklos, glaudinimo, atminties, įgūdžių, tarpinio serverio, telkinio, radaro ir kontekstinio šaltinio operacijoms.
 >
-> Pirminis tiesos šaltinis: `open-sse/mcp-server/server.ts`, naudodamas `countUniqueMcpTools()`, apskaičiuoja **110 unikalių įrankių**: 45 kanoninius aprašus (įskaitant šešis CCR gyvavimo ciklo įrankius, agento įgūdžių trejetą, `omniroute_radar_catalog` ir `omniroute_x_search`), taip pat atminties (3), įgūdžių (4), GitHub įgūdžių (3), telkinio (6), žaidybinimo (8), papildinių (8), Notion (6), Obsidian (22), vietinio tekstyno (3) ir du tik RTK skirtus glaudinimo įrankius.
+> Tiesos šaltinis: `open-sse/mcp-server/server.ts` skaičiuoja** 110 unikalių įrankių** su `countUniqueMcpTools()`: 45 kanoniniai apibrėžimai (įskaitant šešis CCR gyvavimo ciklo įrankius, agento įgūdžių trejetą, `omniroute_radar_catalog` ir `omniroute_x_search`), taip pat atmintį (3), įgūdžius (4), GitHub įgūdžius (3), telkinį (6), žaidimus (8), papildinius (8), Notion (6), Obsidian du ir vietinius įrankius (-32)
 
 ## Montavimas
 
@@ -47,9 +47,11 @@ MCP serveris atskleidžia tris transportus, kuriuos visus palaiko ta pati `creat
 | `sse`             | `POST/GET /api/mcp/sse` per `httpTransport` | Browser/agent klientams, kuriems reikia įvykių srauto  |
 | `streamable-http` | `POST/GET/DELETE /api/mcp/stream`           | Kelių seansų HTTP klientai (`mcp-session-id` antraštė) |
 
-Aktyvus HTTP transportavimas (`sse` arba `streamable-http`) pasirenkamas `mcpTransport` nustatymu. Perjungus transportą, uždaromi esami kito transportavimo seansai.
+Aktyvus HTTP transportavimas (`sse` arba `streamable-http`) pasirenkamas `mcpTransport` nustatymu. Perjungiant transportą uždaromos esamos sesijos kitame transporte.
 
 ### Nuotolinė prieiga (valdyti aprėptį)
+
+[„Rosebud“ ištekliui ir žaidimų įrankiams](../providers/ROSEBUD.md) reikia valdymo kredencialų ir vietinio arba LAN skambinančiojo. Taip pat taikomi API rakto ryšio apribojimai.
 
 `/api/mcp/*` yra LOCAL_ONLY pakopoje (`src/server/authz/routeGuard.ts`). Maršruto apsauga atpažįsta grįžtamąjį ryšį ir patikimus privataus LAN bendraamžius. Kiti klientai gali pasiekti transportavimą, kai įjungtas sukonfigūruotas `/api/mcp/` apėjimas ir jie pateikia `Authorization: Bearer <api-key>` su `mcp:connect`, `manage` arba `admin`. Autentifikuota prietaisų skydelio sesija taip pat gali patenkinti šį apėjimą.
 
@@ -430,30 +432,30 @@ MCP įrankių, užklausų ir išteklių registrai gali glaudinti aprašus regist
 
 ---
 
-## Įrankių kardinalumo mažinimas (F4.3)
+## Įrankio kardinalumo mažinimas (F4.3)
 
-Aprašų glaudinimas sumažina kiekvieno įrankio metaduomenų apimtį; **įrankių kardinalumo mažinimas** žengia dar vieną žingsnį ir sumažina _paskelbiamų_ įrankių skaičių. Pateikiant mažiau įrankių `tools/list` manifeste, sumažinamos kiekvienos užklausos žymų sąnaudos, kurias kliento modelis patiria dėl įrankių katalogo („5 sluoksnio“ glaudinimas). Įgyvendinimas yra grynas, būsenos nekaupiantis filtras faile `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), integruotas į registravimo ciklą funkcijoje `createMcpServer()` (`open-sse/mcp-server/server.ts`).
+Aprašymo glaudinimas sumažina kiekvieno įrankio metaduomenis;** įrankio-kardinalumo mažinimas** žengia dar vieną žingsnį, sumažindamas _kiek_ įrankių apskritai paskelbiama. Reklamuojant mažiau įrankių `tools/list` manifeste sumažinamos užklausos prieigos rakto išlaidos, kurias kliento modelis moka už įrankių katalogą („5 sluoksnio“ glaudinimas). Diegimas yra grynas, be būsenos filtras `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), prijungtas prie `createMcpServer()` (`open-sse/mcp-server/server.ts`) registracijos kilpos.
 
-**Pasirenkama funkcija, pagal numatytuosius nustatymus išjungta.** Filtras vykdomas tik tada, kai nustatytas bent vienas iš dviejų aplinkos kintamųjų; jei nenustatytas nė vienas, visi 110 įrankių paskelbiami nepakeisti.
+**Pasirinkti, išjungta pagal numatytuosius nustatymus.** Filtras veikia tik tada, kai nustatytas bent vienas iš dviejų aplinkos kintamųjų; be nei vieno rinkinio, visi 129 įrankiai skelbiami nepakeisti.
 
-| Kintamasis       | Režimas                                                                                                  |
-| :--------------- | :------------------------------------------------------------------------------------------------------- |
-| `MCP_TOOL_DENY`  | Juodasis sąrašas — kableliais atskirti įrankių pavadinimai, kurie visada pašalinami iš `tools/list`      |
-| `MCP_TOOL_ALLOW` | Leidžiamųjų sąrašas — kableliais atskirti įrankių pavadinimai; paliekami tik jie, o visa kita pašalinama |
+| Kintamasis       | Režimas                                                                                                        |
+| :--------------- | :------------------------------------------------------------------------------------------------------------- |
+| `MCP_TOOL_DENY`  | Į juodąjį sąrašą įtraukite kableliais atskirtus — įrankių pavadinimus, kurie visada pašalinami iš `tools/list` |
+| `MCP_TOOL_ALLOW` | Leidžiamo sąrašo — kableliais atskirti įrankių pavadinimai; tik šie išgyvena, visa kita numesta                |
 
-`deny` turi pirmenybę prieš `allow`. Pavadinimai atskiriami kableliais, pašalinami jų pradžioje ir pabaigoje esantys tarpai, o tušti įrašai ignoruojami. Pavyzdžiai:
+`deny` turi pirmenybę prieš `allow`. Vardai atskiriami kableliais, apkarpomi, o tušti įrašai nepaisomi. Pavyzdžiai:
 
 ```bash
-# Pašalinti du įrankius iš katalogo
+# Drop two tools from the catalog
 MCP_TOOL_DENY="omniroute_get_health,omniroute_list_combos" omniroute --mcp
 
-# Paskelbti tik maršruto parinkimo ir kvotų įrankius (leidžiamųjų sąrašo režimas)
+# Announce only the routing + quota tools (allow-list mode)
 MCP_TOOL_ALLOW="omniroute_route_request,omniroute_check_quota" omniroute --mcp
 ```
 
-**Kaip pašalinami išfiltruoti įrankiai:** registracija visada pavyksta; profilio atmestam įrankiui tada MCP SDK deskriptoriuje iškviečiamas `.disable()`, todėl jis niekada nepasirodo `tools/list`, tačiau susiejimas išlieka nepakitęs (tvarkingas įjungimas ir išjungimas, be pakartotinės registracijos). Profilio analizatorius yra `readMcpToolProfileFromEnv(process.env)`, kuris grąžina `null` (nefiltruojama), kai abu kintamieji yra tušti.
+**Kaip pašalinami filtruoti įrankiai:** registracija visada sėkminga; įrankis, kurį profilis atmeta, yra `.disable()` d ant MCP SDK rankenos, todėl jis niekada nerodomas `tools/list`, bet laidai lieka nepažeisti (švarus enable/disable, nereikia perregistruoti). Profilio analizatorius yra `readMcpToolProfileFromEnv(process.env)`, kuris grąžina `null` (be filtravimo), kai abu parametrai yra tušti.
 
-Išsamesnė `ToolProfile` struktūra, naudojama už `reduceToolManifest`, taip pat palaiko filtravimą pagal aprėpčių sankirtą (`allowScopes`, su `read:*` tipo pakaitos simbolių atitiktimi) ir deterministinę `maxTools` ribą, tačiau šioms dviem parinktims registravimo metu reikia viso manifesto, todėl šiuo metu jos **nepasiekiamos** per aplinkos kintamuosius (`tools/list` lygmens sąsaja suplanuota kaip tolesnis darbas). `estimateManifestTokens()` galima naudoti manifesto žymų sąnaudoms prieš sumažinimą ir po jo palyginti.
+Turtingesnė `ToolProfile` forma už `reduceToolManifest` taip pat palaiko apimties ir sankirtos filtravimą (`allowScopes`, su `read:*` -style pakaitos simbolių atitikimu) ir deterministinę `maxTools` ribą, tačiau toms dviem rankenėlėms registracijos metu reikalingas visas aprašas ir** ne** šiandien veikia per aplinkos kintamuosius ( `tools/list` -level kabliukas yra sekamas tolesnis veiksmas). `estimateManifestTokens()` galima palyginti manifesto prieigos rakto kainą prieš ir po sumažinimo.
 
 ---
 

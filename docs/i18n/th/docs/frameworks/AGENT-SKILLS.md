@@ -87,12 +87,12 @@ description: "จัดการการเชื่อมต่อผู้ใ
 
 ## การค้นหา REST API
 
-| Endpoint                     | Method | Description                                                              | Auth      |
-| :--------------------------- | :----- | :----------------------------------------------------------------------- | :-------- |
-| `/api/agent-skills`          | GET    | แสดงรายการแค็ตตาล็อก (ระบุ `?category=api\|cli\|config&area=<area>` ได้) | ไม่มี     |
-| `/api/agent-skills/{id}`     | GET    | รับข้อมูลเมตาของสกิลรายการเดียว                                          | ไม่มี     |
-| `/api/agent-skills/{id}/raw` | GET    | ดึงข้อมูล SKILL.md ในรูปแบบ `text/markdown`                              | ไม่มี     |
-| `/api/agent-skills/coverage` | GET    | สถิติความครอบคลุม (จำนวนไฟล์ SKILL.md ที่มีอยู่)                         | ไม่มี     |
+| Endpoint                     | Method | Description                                                          | Auth     |
+| :--------------------------- | :----- | :------------------------------------------------------------------- | :------- |
+| `/api/agent-skills`          | GET    | แสดงรายการแค็ตตาล็อก (ระบุ `?category=api\|cli\|config&area=<area>` ได้) | ไม่มี      |
+| `/api/agent-skills/{id}`     | GET    | รับข้อมูลเมตาของสกิลรายการเดียว                                           | ไม่มี      |
+| `/api/agent-skills/{id}/raw` | GET    | ดึงข้อมูล SKILL.md ในรูปแบบ `text/markdown`                              | ไม่มี      |
+| `/api/agent-skills/coverage` | GET    | สถิติความครอบคลุม (จำนวนไฟล์ SKILL.md ที่มีอยู่)                              | ไม่มี      |
 | `/api/agent-skills/generate` | POST   | เรียกใช้ตัวสร้าง (dryRun/prune/onlyIds)                                  | การจัดการ |
 
 ตัวอย่าง — แสดงรายการสกิล API ทั้งหมด:
@@ -113,11 +113,11 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 มีการลงทะเบียนเครื่องมือ MCP สามรายการภายใต้ขอบเขต `read:catalog`:
 
-| Tool                              | Description                                          |
-| :-------------------------------- | :--------------------------------------------------- |
-| `omniroute_agent_skills_list`     | แสดงรายการสกิล (ใช้ตัวกรอง `category` / `area` ได้)  |
-| `omniroute_agent_skills_get`      | รับข้อมูลเมตา + SKILL.md ของสกิลหนึ่งรายการตาม `id`  |
-| `omniroute_agent_skills_coverage` | สถิติความครอบคลุม (จำนวนที่มี/ทั้งหมดสำหรับ API/CLI) |
+| Tool                              | Description                                     |
+| :-------------------------------- | :---------------------------------------------- |
+| `omniroute_agent_skills_list`     | แสดงรายการสกิล (ใช้ตัวกรอง `category` / `area` ได้) |
+| `omniroute_agent_skills_get`      | รับข้อมูลเมตา + SKILL.md ของสกิลหนึ่งรายการตาม `id`   |
+| `omniroute_agent_skills_coverage` | สถิติความครอบคลุม (จำนวนที่มี/ทั้งหมดสำหรับ API/CLI)     |
 
 ดูการเชื่อมโยงขอบเขตและการยืนยันตัวตนได้ที่ [MCP-SERVER.md](./MCP-SERVER.md)
 
@@ -143,66 +143,66 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ---
 
-## แค็ตตาล็อก — ID สกิล 45 รายการ
+## แคตตาล็อก — 45 ทักษะ IDs
 
-### สกิล API (23)
+### ทักษะ API (23)
 
-| ID                     | Area            | Entry Point                                          |
-| :--------------------- | :-------------- | :--------------------------------------------------- |
-| `omni-auth`            | auth            | การยืนยันตัวตน + การจัดการเซสชัน                     |
-| `omni-providers`       | providers       | การจัดการการเชื่อมต่อผู้ให้บริการ                    |
-| `omni-models`          | models          | แค็ตตาล็อกโมเดลและความสามารถ                         |
-| `omni-combos-routing`  | combos-routing  | กลยุทธ์การกำหนดเส้นทางแบบผสม                         |
-| `omni-api-keys`        | api-keys        | การจัดการคีย์ API                                    |
-| `omni-usage-logs`      | usage-logs      | บันทึกการใช้งานและค่าใช้จ่าย                         |
-| `omni-budget`          | budget          | กลไกควบคุมงบประมาณ                                   |
-| `omni-settings`        | settings        | การตั้งค่าส่วนกลาง                                   |
-| `omni-proxies`         | proxies         | การจัดการกลุ่มพร็อกซี                                |
-| `omni-cache`           | cache           | แคชเชิงความหมาย + แคชพรอมต์                          |
-| `omni-compression`     | compression     | กลไกการบีบอัดบริบท                                   |
-| `omni-context-rtk`     | context-rtk     | การบีบอัด RTK                                        |
-| `omni-resilience`      | resilience      | เซอร์กิตเบรกเกอร์ + ช่วงพัก                          |
-| `omni-cli-tools`       | cli-tools       | พร็อกซี REST สำหรับเครื่องมือ CLI                    |
-| `omni-tunnels`         | tunnels         | การจัดการทันเนล                                      |
-| `omni-sync-cloud`      | sync-cloud      | การซิงค์กับคลาวด์                                    |
-| `omni-db-backups`      | db-backups      | การสำรองข้อมูลฐานข้อมูล                              |
-| `omni-webhooks`        | webhooks        | ตัวกระจายเหตุการณ์ Webhook                           |
-| `omni-mcp`             | mcp             | เซิร์ฟเวอร์ MCP (110 เครื่องมือ, 3 วิธีรับส่งข้อมูล) |
-| `omni-agents-a2a`      | agents-a2a      | โปรโตคอลเอเจนต์ A2A                                  |
-| `omni-version-manager` | version-manager | การจัดการเวอร์ชันและการอัปเดต                        |
-| `omni-inference`       | inference       | การอนุมาน / การเติมข้อความโดยตรง                     |
+| ID                     | พื้นที่                 | จุดเข้า                                |
+| :--------------------- | :------------------ | :----------------------------------- |
+| `omni-auth`            | รับรองความถูกต้อง      | การจัดการเซสชันการรับรองความถูกต้อง +     |
+| `omni-providers`       | ผู้ให้บริการ            | การจัดการการเชื่อมต่อของผู้ให้บริการ         |
+| `omni-models`          | โมเดล               | แคตตาล็อกโมเดลและความสามารถ           |
+| `omni-combos-routing`  | คอมโบการกำหนดเส้นทาง | กลยุทธ์การกำหนดเส้นทางแบบผสม            |
+| `omni-api-keys`        | คีย์ API              | การจัดการคีย์API                        |
+| `omni-usage-logs`      | บันทึกการใช้งาน        | บันทึกการใช้งานและค่าใช้จ่าย               |
+| `omni-budget`          | งบประมาณ            | ยามงบประมาณ                          |
+| `omni-settings`        | การตั้งค่า             | การตั้งค่าส่วนกลาง                       |
+| `omni-proxies`         | ผู้รับมอบฉันทะ          | การจัดการพูลพร็อกซี                      |
+| `omni-cache`           | แคช                 | แคชพรอมต์ + ความหมาย                  |
+| `omni-compression`     | การบีบอัด             | เอ็นจิ้นการบีบอัดบริบท                     |
+| `omni-context-rtk`     | บริบท-RTK            | การบีบอัด RTK                          |
+| `omni-resilience`      | ความยืดหยุ่น           | เซอร์กิตเบรกเกอร์ + คูลดาวน์              |
+| `omni-cli-tools`       | cli-เครื่องมือ         | เครื่องมือ CLI พร็อกซี REST               |
+| `omni-tunnels`         | อุโมงค์               | การจัดการอุโมงค์                        |
+| `omni-sync-cloud`      | ซิงค์คลาวด์            | การซิงค์บนคลาวด์                        |
+| `omni-db-backups`      | การสำรองข้อมูล db     | การสำรองฐานข้อมูล                      |
+| `omni-webhooks`        | เว็บฮุค               | ผู้มอบหมายงานกิจกรรม Webhook            |
+| `omni-mcp`             | เอ็มซีพี               | เซิร์ฟเวอร์MCP (110 เครื่องมือ, 3 การขนส่ง) |
+| `omni-agents-a2a`      | agents-a2a          | โปรโตคอลตัวแทน A2A                    |
+| `omni-version-manager` | ผู้จัดการเวอร์ชัน        | การจัดการเวอร์ชันและการอัพเดต            |
+| `omni-inference`       | การอนุมาน            | การอนุมานโดยตรง / ความสำเร็จ           |
 
-### สกิล CLI (21)
+### ทักษะ CLI (21)
 
-| ID                    | Area               | คำสั่งหลักของ CLI       |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | พื้นที่                  | รูทคำสั่ง CLI              |
+| :-------------------- | :------------------- | :---------------------- |
+| `cli-serve`           | cli-เสิร์ฟ             | `omniroute serve`       |
+| `cli-health`          | cli-สุขภาพ            | `omniroute health`      |
+| `cli-providers`       | ผู้ให้บริการ cli         | `omniroute providers`   |
+| `cli-keys`            | cli-คีย์               | `omniroute keys`        |
+| `cli-models`          | cli-รุ่น               | `omniroute models`      |
+| `cli-chat`            | คลิแชท                | `omniroute chat`        |
+| `cli-routing`         | การกำหนดเส้นทาง cli   | `omniroute combo`       |
+| `cli-resilience`      | cli-ความยืดหยุ่น        | `omniroute resilience`  |
+| `cli-compression`     | การบีบอัด cli          | `omniroute compression` |
+| `cli-contexts`        | cli-บริบท             | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-ต้นทุนการใช้งาน     | `omniroute cost`        |
+| `cli-mcp`             | คลิ-mcp               | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a              | `omniroute a2a`         |
+| `cli-tunnel`          | cli-อุโมงค์            | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-สำรองข้อมูลซิงค์     | `omniroute backup`      |
+| `cli-policy-audit`    | cli-นโยบายการตรวจสอบ | `omniroute policy`      |
+| `cli-batches`         | cli-แบทช์             | `omniroute batches`     |
+| `cli-eval`            | cli-ประเมิน           | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-ปลั๊กอินทักษะ        | `omniroute plugin`      |
+| `cli-setup`           | cli-การตั้งค่า          | `omniroute setup`       |
+| `cli-skill-collector` | cli-การตั้งค่า          | `omniroute skills`      |
 
 ### เวิร์กโฟลว์การกำหนดค่า (1)
 
-| ID                 | พื้นที่          | จุดเริ่มต้น                      |
-| :----------------- | :--------------- | :------------------------------- |
-| `config-codex-cli` | config-codex-cli | เวิร์กโฟลว์การกำหนดค่า Codex CLI |
+| ID                 | พื้นที่                     | จุดเข้า                        |
+| :----------------- | :---------------------- | :--------------------------- |
+| `config-codex-cli` | config-codex-cli.config | เวิร์กโฟลว์การกำหนดค่า Codex CLI |
 
 ---
 

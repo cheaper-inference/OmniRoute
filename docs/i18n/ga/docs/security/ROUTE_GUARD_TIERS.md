@@ -4,11 +4,11 @@
 
 ---
 
-## Forléargas
+## Forbhreathnú
 
-Aicmítear gach bealach API bainistíochta OmniRoute i gceann amháin de thrí shraith
-chosanta. Tá an t-aicmiú statach, sainmhínithe in `src/server/authz/routeGuard.ts`,
-agus déantar é a mheas sula ritear aon bhrainse fíordheimhnithe eile.
+Tá gach bealach bainistíochta OmniRoute API rangaithe i gceann de thrí shraith chosanta. Tá an t-aicmiú statach, sainmhínithe i `src/server/authz/routeGuard.ts`, agus déantar é a mheas sula ritheann brainse údaráis ar bith eile.
+
+In eagrán Microsoft Store, feidhmíonn an beartas bainistíochta `LOCAL_ONLY` ar dtús, ansin filleann `403 STORE_EDITION_DISABLED` ar bhealaí srianta. Blocann sé gach modh ag láimhseálaithe seirbhíse leabaithe faoi `/api/services`, lena n-áirítear stádas agus léite múnla, agus ag an CLIProxyAPI nuashonraithe cuardaigh faoi `/api/version-manager/check-update`. Blocann sé freisin sócháin faoi `/api/local` (lainseálaithe seirbhíse áitiúla), `/api/vnc-session`, `/api/system/version` (nuashonruithe ar an bpainéal), agus `/api/plugins/marketplace/install`, in éineacht le MITM srianta , cigireacht tráchta, dénártha tolláin, agus oibríochtaí bainisteoir leagan. Freagraíonn an píblíne údaraithe réamheitiltí CORS go díreach. Déanann na scileanna ionsuite `eval_code` agus `execute_command` an srian eagrán a fhorfheidhmiú sula n-iarrtar rádala an bhosca gainimh.
 
 ## Sraitheanna
 
@@ -73,17 +73,18 @@ Is iad na réimíreanna réamhshocraithe do sheachbhóthar ná `/api/mcp/` agus 
 
 Tá cúpla cosán LOCAL_ONLY díolmhaithe do `GET`/`HEAD`/`OPTIONS` amháin, de réir cosán beacht (`LOCAL_ONLY_API_GET_EXEMPTIONS`): ní fheidhmíonn an léamh aon sceith, ní dhéanann na modhanna scríbhneoireachta. Tá `GET /api/skills/executions` ar cheann acu — liostaíonn sé sraitheanna forghníomhaithe stóráilte (dhá léann SQLite ) agus mar sin lódálann Scileanna > Forghníomhaithe ar phainéal iargúlta, agus fanann `POST /api/skills/executions`, a ritheann scil agus a shroicheann an coimeádán bosca gainimh, loopback amháin. Titeann léamh díolmhaithe leis an gciseal MANAGEMENT.
 
-**#7895 — `mcp:connect` raon feidhme caol:** glacann an `/api/mcp/` carve-out ALSO eochair Iompróra a bhfuil an raon feidhme caol `mcp:connect` (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), seiceáilte trí `hasMcpConnectOrManageScope()` in `src/server/authz/policies/management.ts`. Déantar é seo a scóip chun `/api/mcp/` ONLY — `mcp:connect` a dheonú ar aon bhealach bainistíochta eile (lena n-áirítear gach réimír sheachbhóthar LOCAL_ONLY eile, ar cheart ceann amháin a chur leis), agus tá sé eisiata d'aon ghnó ó `MANAGEMENT_API_KEY_SCOPES`. Gabhann eochair-shealbhú `manage`/`admin` an carve-amach díreach mar a bhí roimhe; Is rogha eile lena mbaineann pribhléid níos ísle é `mcp:connect` do ghlaoiteoirí cianda MCP amháin nár cheart go mbeadh rochtain leathan bainistíochta de dhíth orthu.
+**#7895 — `mcp:connect` raon feidhme caol:** glacann an `/api/mcp/` carve-out ALSO eochair Iompróra a bhfuil an raon feidhme caol `mcp:connect` (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), seiceáilte trí `hasMcpConnectOrManageScope()` in `src/server/authz/policies/management.ts`. Tá sé seo scóipe do na bealaí iompair MCP ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` sa pholasaí) — gach bealach eile `/api/mcp/*`, `/api/mcp/restart` san áireamh, riachtanais `manage`/`admin`. Ní dheonaíonn `mcp:connect` aon ní ar aon bhealach bainistíochta eile (lena n-áirítear gach réimír sheachbhóthar LOCAL_ONLY eile, ar cheart ceann a chur leis riamh), agus déantar é a eisiamh d’aon ghnó ó `MANAGEMENT_API_KEY_SCOPES`. Gabhann eochair-shealbhú `manage`/`admin` an carve-amach díreach mar a bhí roimhe; Is rogha eile lena mbaineann pribhléid níos ísle é `mcp:connect` do ghlaoiteoirí cianda MCP amháin nár cheart go mbeadh rochtain leathan bainistíochta de dhíth orthu.
 
-| Iarratas                                          | Conair                     | Toradh               |
-| ------------------------------------------------- | -------------------------- | -------------------- |
-| Neamh-lúb, gan Iompróir                           | `/api/mcp/*`               | 403 LOCAL_ONLY       |
-| Neamh-lúb, Iompróir le raon feidhme `manage`      | `/api/mcp/*`               | Ceadaigh             |
-| Neamh-lúb, Iompróir le raon feidhme `mcp:connect` | `/api/mcp/*`               | Ceadaigh             |
-| Neamh-lúb, Iompróir gan `manage`/`mcp:connect`    | `/api/mcp/*`               | 403 LOCAL_ONLY       |
-| Neamh-lúb, Iompróir le raon feidhme `mcp:connect` | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY       |
-| Neamh-lúb, Iompróir le raon feidhme `manage`      | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY       |
-| Lúb, any/no Iompróir                              | aon LOCAL_ONLY             | Ceadaigh (pas geata) |
+| Iarratas                                          | Conair                               | Toradh               |
+| ------------------------------------------------- | ------------------------------------ | -------------------- |
+| Neamh-lúb, gan Iompróir                           | `/api/mcp/*`                         | 403 LOCAL_ONLY       |
+| Neamh-lúb, Iompróir le raon feidhme `manage`      | `/api/mcp/*`                         | Ceadaigh             |
+| Neamh-lúb, Iompróir le raon feidhme `mcp:connect` | `/api/mcp/{stream,sse,status,tools}` | Ceadaigh             |
+| Neamh-lúb, Iompróir le raon feidhme `mcp:connect` | `/api/mcp/*` eile (m.sh. `restart`)  | 403 LOCAL_ONLY       |
+| Neamh-lúb, Iompróir gan `manage`/`mcp:connect`    | `/api/mcp/*`                         | 403 LOCAL_ONLY       |
+| Neamh-lúb, Iompróir le raon feidhme `mcp:connect` | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY       |
+| Neamh-lúb, Iompróir le raon feidhme `manage`      | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY       |
+| Lúb, any/no Iompróir                              | aon LOCAL_ONLY                       | Ceadaigh (pas geata) |
 
 #### Treoir agus iniúchadh oibreoirí
 
@@ -105,6 +106,8 @@ Caithfidh bealaí áirithe fanacht insroichte ó chianchlár ach taiscéalaí ta
 | Bealach                                                          | Léiríodh an taiscéalaí do ghlaoiteoirí cianda                               |
 | ---------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI taiscéalaí ama rite (`allowLocalRuntimeProbe`) agus sceith CLI-fallback |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | fionnachtain catalóige Rosebud CLI ; faigheann glaoiteoir cianda 403        |
+| `POST /api/v1/images/generations`                                | giniúint Rosebud CLI ; faigheann cianghlaoire 403 roimh aon obair           |
 | `GET /api/headroom/status`                                       | `which headroom` agus na tóireadóirí python `--version`                     |
 | `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`           |
 | `GET /api/tunnels/cloudflared` (GET-díolmhaithe ó LOCAL_ONLY)    | cuardaigh `which cloudflared` PATH                                          |
@@ -147,7 +150,7 @@ Ní chinneann an tsraith thuas ach an bhfuil _some_ credential ag teastáil. Cui
 
 ### Is éard atá i bootstrap úr-shuiteála ná loopback-amháin — ag piaraí fíor, ní `Host`
 
-Gan focal faire bainistíochta ar bith cumraithe (agus gan `INITIAL_PASSWORD`), coinníonn `isAuthRequired()` in `src/shared/utils/apiAuth.ts` an bootstrap gan ainm ar oscailt** ach amháin le haghaidh piaraí loopback** . Déantar loopback a chinneadh ó na comharthaí piaraí iontaofa, in ord: an piaraí TCP fíor-stampáilte comhartha (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, cad a fheiceann an polasaí), fíorasc `AUTHZ_HEADER_PEER_LOCALITY` an phíblíne féin (an rud a fheiceann láimhseálaithe bealaigh, nach bhfuil iontaofa ach amháin nuair a leagtar `OMNIROUTE_PEER_STAMP_TOKEN` ), nó piaraí fíor-soicéad do ghlaoiteoirí díreacha. Ní théitear i gcomhairle riamh le `Host` / `nextUrl.hostname`, agus tá an scríobh céad-fhocal faire (`POST /api/settings/require-login`) faoin srian céanna seachas a bheith oscailte do gach piaraí líonra (GHSA-7pq4-8pvv-rx7r). Gabhann `managementPolicy` a bhreithiúnas `peerContext` féin síos go sainráite, mar sin ní shocraíonn ceanntásca an iarratais ORIGINAL (réamh-stiall) riamh é.
+Gan focal faire bainistíochta ar bith cumraithe (agus gan `INITIAL_PASSWORD`), coinníonn `isAuthRequired()` in `src/shared/utils/apiAuth.ts` an bootstrap gan ainm ar oscailt** ach amháin le haghaidh piaraí loopback** . Déantar loopback a chinneadh ó na comharthaí piaraí iontaofa, in ord: an piaraí TCP fíor-stampáilte comhartha (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, cad a fheiceann an polasaí ), fíorasc `AUTHZ_HEADER_PEER_LOCALITY` an phíblíne féin (cad a fheiceann láimhseálaithe bealaigh, nach bhfuil iontaofa ach amháin nuair a leagtar `OMNIROUTE_PEER_STAMP_TOKEN` ), nó piaraí fíor-soicéad do ghlaoiteoirí díreacha. Ní théitear i gcomhairle riamh le `Host` / `nextUrl.hostname`, agus tá an scríobh céad-fhocal faire (`POST /api/settings/require-login`) faoin srian céanna seachas a bheith oscailte do gach piaraí líonra (GHSA-7pq4-8pvv-rx7r). Gabhann `managementPolicy` a bhreithiúnas `peerContext` féin síos go sainráite, mar sin ní shocraíonn ceanntásca an iarratais ORIGINAL (réamh-stiall) riamh é.
 
 ### Leibhéal 3 — MANAGEMENT (réamhshocraithe)
 
@@ -213,34 +216,32 @@ rabhadh.
 | `tests/unit/authz/routeGuard.test.ts`        | Tástálacha aonaid do chúntóirí sraithe |
 | `tests/unit/authz/management-policy.test.ts` | Tástálacha aonaid do evaluate()        |
 
-## Sraitheanna Slándála a Dhoiciméadú in OpenAPI
+## Na Sraitheanna Slándála a dhoiciméadú i OpenAPI
 
-Agus bealach nua á chur le `docs/openapi.yaml`, cuir an iarmhír chomhfhreagrach
-ón díoltóir i bhfeidhm má tá an bealach aicmithe ag `routeGuard.ts`:
+Agus bealach nua á chur le `docs/openapi.yaml`, cuir an síneadh díoltóra comhfhreagrach i bhfeidhm má tá an bealach rangaithe ag `routeGuard.ts`:
 
-| Aicmiú routeGuard.ts                       | Anótáil YAML               | Forfheidhmiú                                                |
-| ------------------------------------------ | -------------------------- | ----------------------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`                  | `x-loopback-only: true`    | Cuirtear bac air ó neamh-loopback gan choinníoll            |
-| `ALWAYS_PROTECTED_API_PATHS`               | `x-always-protected: true` | Tá fíordheimhniú riachtanach fiú le `requireLogin=false`    |
-| Bealach inmheánach admin/debug             | `x-internal: true`         | Folaithe ó /dashboard/api-endpoints de réir réamhshocraithe |
-| Dada (poiblí / fíordheimhniú caighdeánach) | (níl anótáil de dhíth)     | Rochtain chaighdeánach faoi rialú `requireLogin`            |
+| aicmiú routeGuard.ts                       | nóta YAML                               | Forfheidhmiú                                                             |
+| ------------------------------------------ | --------------------------------------- | ------------------------------------------------------------------------ |
+| `LOCAL_ONLY_API_PREFIXES`                  | `x-loopback-only: true`                 | Tá feidhm ag sraith na gceantar mura bhfuil sé díolmhaithe               |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS`            | aon cheann ar an oibríocht dhíolmhaithe | Fanann modhanna sábháilte (GET/HEAD/OPTIONS) insroichte ar na cosáin sin |
+| `ALWAYS_PROTECTED_API_PATHS`               | `x-always-protected: true`              | Údar ag teastáil fiú le `requireLogin=false`                             |
+| Bealach inmheánach admin/debug             | `x-internal: true`                      | Folaithe ó /dashboard/api-endpoints de réir réamhshocraithe              |
+| Ceann ar bith (údar poiblí / caighdeánach) | (níl aon nóta ag teastáil)              | Rochtain caighdeánach `requireLogin` -controlled                         |
 
 ### Bailíochtú
 
-Forfheidhmíonn dhá script comhsheasmhacht idir anótálacha YAML agus `routeGuard.ts`:
+Forfheidhmíonn dhá script comhsheasmhacht idir nótaí YAML agus `routeGuard.ts`:
 
-- `scripts/check/check-openapi-coverage.mjs` — teipeann air má tá an clúdach < 99%
-- `scripts/check/check-openapi-security-tiers.mjs` — teipeann air má imíonn anótálacha
-  `x-loopback-only` nó `x-always-protected` ó na tairisigh ag am tiomsaithe
+- Teipeann `scripts/check/check-openapi-coverage.mjs` — má tá clúdach < 99%
+- Teipeann `scripts/check/check-openapi-security-tiers.mjs` — má imíonn nótaí `x-loopback-only` nó `x-always-protected` ó na tairisigh ama tiomsaithe
 
-Ritheann an dá script sa chrúca réamh-churtha agus in CI.
+Ritheann an dá script sa duán réamhthiomanta agus i CI.
 
-### Riail na mBréagdheimhneach
+### Riail Dhearfach Bréagach
 
-Má chuirtear `x-always-protected` nó `x-loopback-only` mar anótáil ar bhealach NACH bhfuil
-sa tairiseach `routeGuard.ts`, teipeann ar an script chlúdaigh. Is é an réiteach i gcónaí
-ná an YAML a ailíniú leis an méid a fhorfheidhmíonn `routeGuard.ts` i ndáiríre — ní bealaí
-a chur le `routeGuard.ts` gan an loighic forfheidhmithe a chur i bhfeidhm chomh maith.
+Ní ceadmhach do chosán atá liostaithe in `LOCAL_ONLY_API_GET_EXEMPTIONS` `x-loopback-only` a iompar ar a oibríochtaí modh sábháilte: coimeádann an t-am rite iad insroichte de réir a chéile (vótálann painéal a fhreastalaítear ar tholláin iad), agus mar sin bheadh an nóta ró-éilitheach. Forfheidhmíonn an seiceálaí an treo seo freisin.
+
+Má tá `x-always-protected` nó `x-loopback-only` anótáilte ar bhealach atá NOT sa tairiseach `routeGuard.ts`, teipeann ar an script chlúdaigh. Is é an socrú i gcónaí ná an YAML a ailíniú leis an méid a chuireann `routeGuard.ts` i bhfeidhm i ndáiríre — gan bealaí a chur leis `routeGuard.ts` gan an loighic forfheidhmithe a chur i bhfeidhm freisin.
 
 ---
 

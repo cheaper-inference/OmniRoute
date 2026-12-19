@@ -8,7 +8,7 @@
 
 Redis הוא an** תלות אופציונלית, רכה** ב- OmniRoute — האפליקציה מתדרדרת בחן (חסרונות בזיכרון) כאשר Redis אינו זמין. בייצור, כוונון Redis מפחית את זמן ההשהיה עבור ארבעה עומסי עבודה שונים:
 
-| עומס עבודה  | נֶהָג                         | מפעל לקוח                                     | דפוס מפתח                                 |
+| עומס עבודה  | נֶהָג                           | מפעל לקוח                                     | דפוס מפתח                                 |
 | ----------- | ----------------------------- | --------------------------------------------- | ----------------------------------------- |
 | הגבלת שיעור | `rateLimiter.ts`              | `getRedisClient()` — עצלן `ioredis` singleton | `<prefix>rl:*` Lua-אטומי מגבלת קצב חלונות |
 | מטמון אישור | `apiKeys.ts`                  | עושה שימוש חוזר בלקוח של `rateLimiter`        | `<prefix>auth:api_key:<sha256>` עם TTL    |
@@ -21,7 +21,7 @@ Redis הוא an** תלות אופציונלית, רכה** ב- OmniRoute — הא
 
 ## תצורה נוכחית (ברירות מחדל של קוד)
 
-| סְבִיבָה                        | עֵרֶך                                                          | אֵיפֹה                                                                                |
+| סְבִיבָה                           | עֵרֶך                                                            | אֵיפֹה                                                                                  |
 | ------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | `REDIS_URL` env var             | `redis://redis:6379` (לחן), אופציונלי                          | `rateLimiter.ts:5`, `.env.example`                                                    |
 | `REDIS_KEY_PREFIX` env var      | `omniroute:` (ברירת מחדל)                                      | `rateLimiter.ts`, `redisQuotaStore.ts`, `redisCircuitBreakerStore.ts`, `.env.example` |
@@ -84,7 +84,7 @@ const redis = new Redis(REDIS_URL, {
 
 **פשרות מרכזיות:**
 
-- `maxRetriesPerRequest: null` + `retryStrategy` — מועדף לייצור כך Redis מחדש חולף לא ייכשל מיד בכל בקשה. ה-fallback בזיכרון ב- `checkRateLimit()` סופג את נתיב הכשל.
+- `maxRetriesPerRequest: null` + `retryStrategy` — מועדף לייצור כך שהתחלות מחדש Redis חולפות לא ייכשלו מיד בכל בקשה. ה-fallback בזיכרון ב- `checkRateLimit()` סופג את נתיב הכשל.
 - `lazyConnect: true` — נמנע מתלות הפעלה בכך ש- Redis פועל לפני שהשרת מתחיל לקבל חיבורים.
 - `enableAutoPipelining: true` — מפחית נסיעות הלוך ושוב עבור בדיקות מגבלת שיעור במקביל; מועיל ב- > 50 RPS בחיבור יחיד.
 
@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Compose Settings
 
-ה-prod compose (`docker-compose.prod.yml`) משתמש ב- `redis:8.6.2-alpine`. לְהוֹסִיף:
+ה-prod compose (`docker-compose.prod.yml`) משתמש ב- `redis:8.8.5-alpine`. לְהוֹסִיף:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -141,9 +141,9 @@ redis:
 
 ### 4. שיקולי ריבוי מופעים / קנה מידה
 
-**Redis יחיד לכל ההעתקים** — הסקריפט Lua מגביל הקצב תלוי במרחב מפתח סמכותי יחיד. מופעי Redis מרובים מאחורי העתקים יאבדו את האטומיות ויכפילו את התקציב. השתמש ב- Redis יחיד (או Redis Sentinel cluster עם failover) עבור כל העתקים של האפליקציות.
+**Redis יחיד לכל ההעתקים** — הסקריפט Lua מגביל הקצב תלוי במרחב מפתח סמכותי יחיד. מופעי Redis מרובים מאחורי העתקים יאבדו את האטומיות ויכפילו את התקציב. השתמש ב- Redis יחיד (או Redis Sentinel cluster עם failover) עבור כל העתקים של היישומים.
 
-**ספירת חיבורים:** כל עותק של יישום נפתח** 2 חיבורי TCP** ל- Redis (לקוח מגביל תעריפים + quota store client). ב-10 העתקים של → 20 חיבורים, הרבה בתוך תקרת החיבור של 10k של מופע Redis של ברירת מחדל.
+**ספירת חיבורים:** כל עותק של יישום נפתח** 2 חיבורי TCP** ל- Redis (לקוח מגביל תעריפים + quota store client). ב-10 העתקים של חיבורי → 20, הרבה בתוך תקרת החיבור של 10k של מופע Redis המוגדר כברירת מחדל.
 
 ### 5. ניטור
 
@@ -191,13 +191,13 @@ flowchart LR
 
 ## הפניות
 
-| קוֹבֶץ                             | מַטָרָה                                             |
+| קוֹבֶץ                               | מַטָרָה                                                |
 | ---------------------------------- | --------------------------------------------------- |
 | `src/shared/utils/rateLimiter.ts`  | לקוח Redis ראשי, סקריפט מגבלת קצב Lua, חזרה בזיכרון |
 | `src/lib/db/apiKeys.ts`            | Auth cache — Redis→SQLite fallback                  |
 | `src/lib/quota/redisQuotaStore.ts` | לקוח Redis נפרד לחנות מכסה אופציונלית               |
 | `src/lib/quota/storeFactory.ts`    | מעבר בין נהגי מכסת `sqlite` ל- `redis`              |
-| `docker-compose.prod.yml`          | מיכל תוצרת Redis (תמונה `redis:8.6.2-alpine`)       |
+| `docker-compose.prod.yml`          | מיכל תוצרת Redis (תמונה `redis:8.8.5-alpine`)       |
 | `.env.example`                     | תיעוד Redis env vars                                |
 | `src/app/api/local/redis/`         | מסלולי API לתזמור קונטיינר ל-dev                    |
 | `bin/cli/commands/redis.mjs`       | פקודות CLI לתזמור קונטיינר ל-dev                    |

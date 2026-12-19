@@ -64,7 +64,7 @@ SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
 - `FINGERPRINT_SALT = "59cf53e54c78"` (mã hóa cứng; khớp với khách hàng chính thức)
-- Đầu vào: các ký tự ở chỉ số 4, 7, 20 của chuỗi phiên bản + văn bản tin nhắn của người dùng đầu tiên
+- Đầu vào: ký tự ở chỉ mục 4, 7, 20 của chuỗi phiên bản + văn bản tin nhắn người dùng đầu tiên
 - Đầu ra: tiền tố hex 3-char
 
 ### `claudeCodeCCH.ts` (Băm nội dung khách hàng)
@@ -99,11 +99,11 @@ aider, continue.dev, copilot, avante, codecompanion
 
 Đối với chuyển tiếp Anthropic của bên thứ ba chỉ chấp nhận lưu lượng truy cập "Mã Claude thực":
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` theo mặc định
-- Nút chuyển đổi "Bật phiên bản beta tư duy sắp xếp lại" trên mỗi kết nối sẽ thêm `redact-thinking-2026-02-12` khi dòng ngược tương thích CC đặc biệt yêu cầu các luồng suy nghĩ được sắp xếp lại
+- Nút chuyển đổi "Bật phiên bản beta tư duy sắp xếp lại" trên mỗi kết nối sẽ thêm `redact-thinking-2026-02-12` khi dòng ngược tương thích CC đặc biệt yêu cầu luồng suy nghĩ được sắp xếp lại
 - Nút chuyển đổi "Bật hiển thị tư duy tóm tắt" trên mỗi kết nối lưu trữ `providerSpecificData.requestDefaults.summarizeThinking` và thêm `display: "summarized"` vào CC Các yêu cầu tư duy tương thích chưa đặt chế độ hiển thị
 - `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (gia đình Opus/Sonnet 4.x)
 - Đường dẫn mặc định: `/v1/messages?beta=true`
@@ -245,14 +245,16 @@ Tất cả endpoint MITM đều yêu cầu xác thực quản lý (`requireCliTo
 
 | Biến                | Mặc định                                      |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(không đặt; xem ghi chú bên dưới)_           |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Được sử dụng bởi `open-sse/executors/base.ts::buildHeaders()` thông qua tra cứu động.** Hãy tăng cường những điều này khi nhà cung cấp phát hành phiên bản CLI mới** Các chuỗi UA cũ — bắt đầu bị từ chối vì là ứng dụng khách lỗi thời.
+
+Kiro xây dựng danh tính của nó theo `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId hàm băm của số nhận dạng tài khoản) và chỉ áp dụng `KIRO_USER_AGENT` trong `open-sse/executors/kiro.ts` khi nó đặt tên cho phiên bản Kiro IDE mới hơn mã pin. Để theo dõi phiên bản Kiro, thay vào đó hãy đặt `KIRO_IDE_VERSION`.
 
 ## Công tắc chế độ tương thích CLI (`.env.example` mục 13)
 

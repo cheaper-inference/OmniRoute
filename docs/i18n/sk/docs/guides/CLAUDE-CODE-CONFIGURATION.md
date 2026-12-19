@@ -289,11 +289,17 @@ potrebné žiadne ďalšie príznaky. Pre jednotlivé spustenie môžete toto sp
 
 ## Riešenie problémov
 
+### Anthropic zamietla definície odložených nástrojov
+
+`tool_addition` uprostred konverzácie, ktorá obsahuje úplnú definíciu nástroja, vyžaduje beta verziu Anthropic `inline-tools-2026-09-15`. Keď OmniRoute odošle tento blok do oficiálneho koncového bodu Anthropic Messages, zachová požadovanú beta verziu pri poslednej požiadavke, aj keď operátor nakonfiguruje iné beta tokeny. To platí aj pre kompatibilné pripojenia, ktoré smerujú priamo na oficiálny koncový bod Anthropic. Odkaz na nástroj už deklarovaný v požiadavke môže namiesto toho ponechať klientom dohodnutú beta verziu `mid-conversation-tool-changes-2026-07-01`, ktorá OmniRoute preposiela iba oficiálny koncový bod správ Anthropic.
+
+V prípade koncových bodov tretích strán kompatibilných s Anthropic, OmniRoute preposiela podporované klientom dohodnuté beta verzie okrem `mid-conversation-tool-changes-2026-07-01` a neodvodzuje podporu vložených nástrojov z požiadavky. Dostupnosť a podporované formáty nájdete [v príručke zmien nástroja uprostred konverzácie od Anthropic](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages).
+
 **Claude kód ignoruje bránu** — potvrdiť `ANTHROPIC_BASE_URL` má** žiadne `/v1`** a reštartujte `claude` (env sa načíta raz pri spustení). `omniroute launch` to rieši za vás.
 
 **`/model` picker je prázdny / chýbajú modely brány** — potrebuje kód Claude v2.1.219 + a `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Vo výbere sa zobrazí iba model `claude*` / `anthropic*` IDs ; vynútiť akýkoľvek iný model pomocou `ANTHROPIC_MODEL=<id>` (toto robia profily).
 
-**`400 Ambiguous model 'claude-…'`** — Claude Kód sa vždy odošle** bez predpony** model IDs (napr. `claude-opus-4-8`), takže keď sú poskytovatelia Claude Code (`cc/…`) aj Claude (`claude/…`) prepojení, holé id sa zhoduje s dvomi cestami a OmniRoute odmieta uhádnuť. Opravte to jedným alebo druhým spôsobom: pripnite id s predponou pomocou `ANTHROPIC_MODEL=cc/claude-opus-4-8` alebo povoľte** Pre modely Claude bez predpony uprednostňujte kód Claude** — prepínač na stránke poskytovateľa Claude alebo `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (predvolene vypnuté; pozri [Prostredie](../reference/ENVIRONMENT.md) ) — ktorý namiesto toho nasmeruje holé `claude-*` IDs do kódu Claude. Explicitné predpony poskytovateľa vždy vyhrávajú.
+**`400 Ambiguous model 'claude-…'`** — Claude Kód sa vždy odošle** bez predpony** model IDs (napr. `claude-opus-4-8`), takže keď sú poskytovatelia Claude Code (`cc/…`) aj Claude (`claude/…`) prepojení, holé id sa zhoduje s dvomi cestami a OmniRoute odmieta uhádnuť. Opravte to jedným alebo druhým spôsobom: pripnite predponu ID pomocou `ANTHROPIC_MODEL=cc/claude-opus-4-8` alebo zapnite** Predvolený kód Claude** — prepínač na stránke poskytovateľa kódu Claude alebo `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (predvolene vypnuté; pozri [Prostredie](../reference/ENVIRONMENT.md) ) — ktorý namiesto toho smeruje holý `claude-*` IDs na kód Claude. Explicitné predpony poskytovateľa vždy vyhrávajú. Ak nie je pripojené ani jedno, id s pomlčkou, ako napríklad `claude-sonnet-4-6` sa zhoduje aj s bodkovanou formou zoznamu ostatných poskytovateľov (`claude-sonnet-4.6`): žiadosť dostane jeden aktívny poskytovateľ, ktorý ho obsluhuje, a keď tak urobí viacero, dostane ju Anthropic ak je jedným z nich ( [ako si vyberá poskytovateľa holé ID modelu](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) ).
 
 **"automatický režim... táto relácia nie je vhodná" (účtované požiadavky klasifikátora)** — v automatickom režime kód Claude žiada server, aby skontroloval akcie v rámci vlastných požiadaviek modelu ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). To si vyžaduje hodnotu `anthropic-beta` `dangerous-tool-use-2026-09-03` a pole tela `safeguards`, aby dosiahli Anthropic ako pár, a `safeguard_results` plus nástroj IDs proti prúdu, aby sa vrátili nezmenené. OmniRoute to robí, keď je požiadavka smerovaná do natívneho poskytovateľa `claude` alebo do uzla `anthropic-compatible-*`, streamovaného alebo nie (ochrana regresie: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Iné ciele nemôžu vrátiť recenziu, takže Claude Code sa vráti k svojim vlastným požiadavkám klasifikátora a zobrazí upozornenie:
 
@@ -303,6 +309,6 @@ potrebné žiadne ďalšie príznaky. Pre jednotlivé spustenie môžete toto sp
 
 Spustite `/status` v kóde Claude : the** Server automatického režimu** riadok číta `Enabled` zatiaľ čo kontrola servera je aktívna. O tom, či sú tieto požiadavky účtované, rozhoduje Anthropic, nie OmniRoute.
 
-**Chyby overenia** — profil neobsahuje žiadny token. Použite `omniroute launch --profile` (vstrekne ho) alebo exportujte `ANTHROPIC_AUTH_TOKEN`.
+**Chyby pri overovaní** — profil neobsahuje žiadny token. Použite `omniroute launch --profile` (vstrekne ho) alebo exportujte `ANTHROPIC_AUTH_TOKEN`.
 
 **Profily neizolujú** — každý profil je odlišný `CLAUDE_CONFIG_DIR`; overte `echo $CLAUDE_CONFIG_DIR` vo vnútri bodov relácie na `~/.claude/profiles/<name>`.

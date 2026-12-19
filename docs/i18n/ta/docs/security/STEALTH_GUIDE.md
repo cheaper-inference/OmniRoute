@@ -39,13 +39,13 @@ web-cookie பரிமாற்றங்களுக்கான பகிர�
 பயன்படுத்துகிறது; அதேசமயம் ஒவ்வொரு கோரிக்கையும் `cookieMode: "ephemeral"`-ஐப் பயன்படுத்துகிறது. எனவே கணக்குகளும்
 கோரிக்கைகளும் பரிமாற்ற-நிலை இணைப்புகளைப் பகிர்ந்துகொள்கின்றன, ஆனால் ஒரு wreq அமர்வையோ cookie jar-ஐயோ ஒருபோதும் பகிர்வதில்லை.
 
-| வழங்குநர்  | சுயவிவரம்     | பாவனை செய்யப்பட்ட OS | ஸ்ட்ரீம் EOF கொள்கை                      |
-| ---------- | ------------- | -------------------- | ---------------------------------------- |
-| Claude     | `chrome_146`  | Linux                | `[DONE]`-ஐச் சேர்க்கும்                  |
-| Perplexity | `firefox_151` | macOS                | `event: end_of_stream`-ஐச் சேர்க்கும்    |
-| Grok       | `chrome_146`  | Linux                | `[DONE]`-ஐ விலக்கும்                     |
-| Notion     | `chrome_146`  | Windows              | `[DONE]`-ஐச் சேர்க்கும்                  |
-| LMArena    | `chrome_146`  | Windows              | சென்டினல் இல்லை; நேட்டிவ் EOF-இல் மூடும் |
+| வழங்குநர்    | சுயவிவரம்      | பாவனை செய்யப்பட்ட OS | ஸ்ட்ரீம் EOF கொள்கை                    |
+| ---------- | ------------- | ----------------- | --------------------------------- |
+| Claude     | `chrome_146`  | Linux             | `[DONE]`-ஐச் சேர்க்கும்               |
+| Perplexity | `firefox_151` | macOS             | `event: end_of_stream`-ஐச் சேர்க்கும் |
+| Grok       | `chrome_146`  | Linux             | `[DONE]`-ஐ விலக்கும்                |
+| Notion     | `chrome_146`  | Windows           | `[DONE]`-ஐச் சேர்க்கும்               |
+| LMArena    | `chrome_146`  | Windows           | சென்டினல் இல்லை; நேட்டிவ் EOF-இல் மூடும் |
 
 - ஸ்ட்ரீமிங் நேட்டிவ் response `ReadableStream`-ஐ நேரடியாகப் பயன்படுத்துகிறது; தற்காலிகக் கோப்போ sidecar-ஓ
   உருவாக்கப்படுவதில்லை.
@@ -90,7 +90,7 @@ SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 
 ### `claudeCodeCCH.ts` (வாடிக்கையாளர் உள்ளடக்க ஹாஷ்)
 
-`xxhash-wasm` உடன் Bun/Zig. OmniRoute reimplements மூலம் அதிகாரப்பூர்வ Claude குறியீடு CLI கணக்கீடுகளை சர்வர் பக்க ஒருமைப்பாடு சரிபார்க்கவும்:
+`xxhash-wasm` உடன் Bun/Zig. OmniRoute reimplements மூலம் அதிகாரப்பூர்வ Claude கோட் CLI கணக்கீடுகளை சர்வர் பக்க ஒருமைப்பாடு சரிபார்க்கவும்:
 
 1. `cch=00000;` ஒதுக்கிடத்துடன் உடலை வரிசைப்படுத்தவும்
 2. இந்த வரிசையில் (`hashView()`) இரண்டு எளிய உரை மாற்றீடுகளுடன் ஹாஷ் காட்சியை உருவாக்கவும்:
@@ -102,7 +102,7 @@ SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 
 மாறிலிகள்:
 
-- விதை: `0x4d659218e32a3268` ( Claude கோட் 2.1.252 மற்றும் 2.1.322 இன் லூப்பேக் கேப்சர்களுடன் பொருந்துகிறது)
+- விதை: `0x4d659218e32a3268` ( Claude குறியீடு 2.1.252 மற்றும் 2.1.322 இன் லூப்பேக் கேப்சர்களுடன் பொருந்துகிறது)
 - முறை: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
@@ -120,9 +120,9 @@ aider, continue.dev, copilot, avante, codecompanion
 
 "உண்மையான Claude குறியீடு" போக்குவரத்தை மட்டுமே ஏற்கும் மூன்றாம் தரப்பு Anthropic ரிலேக்களுக்கு:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - முன்னிருப்பாக `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
 - ஒரு CC இணக்கமான அப்ஸ்ட்ரீமுக்கு குறிப்பாக திருத்தப்பட்ட சிந்தனை ஸ்ட்ரீம்கள் தேவைப்படும்போது ஒவ்வொரு இணைப்பிற்கும் "ரீடாக்ட்-திங்கிங் பீட்டாவை இயக்கு" நிலைமாற்றம் `redact-thinking-2026-02-12` சேர்க்கிறது.
 - ஒரு இணைப்பு "சுருக்க சிந்தனை காட்சியை இயக்கு" நிலைமாற்று `providerSpecificData.requestDefaults.summarizeThinking` சேர்ப்பதுடன் `display: "summarized"` CC க்கு சேர்க்கும் இணக்கமான சிந்தனை கோரிக்கைகள் ஏற்கனவே காட்சி பயன்முறையை அமைக்கவில்லை
@@ -180,10 +180,10 @@ Please submit an appeal to continue using this product.
 
 **Gemini மாதிரிகளுக்கான அங்கீகரிக்கப்பட்ட API இடைமுகங்கள்.** Google அதன் APIs மூலம் Gemini க்கு நிரல் அணுகலை வழங்குகிறது, இது OmniRoute சாதாரண API-விசை வழங்குநர்களாக ஆதரிக்கிறது:
 
-| வழங்குநர் ஐடி | டாஷ்போர்டு பெயர்          | நற்சான்றிதழ்                                                                          |
-| ------------- | ------------------------- | ------------------------------------------------------------------------------------- |
-| `gemini`      | Gemini (Google AI Studio) | Google AI Studio இலிருந்துGemini API விசை (இலவச அடுக்கு உள்ளது)                       |
-| `vertex`      | உச்சி AI                  | சேவை கணக்கு JSON, OAuth அணுகல் டோக்கன் அல்லது வெர்டெக்ஸ் எக்ஸ்பிரஸ் API விசை (Gemini) |
+| வழங்குநர் ஐடி | டாஷ்போர்டு பெயர்             | நற்சான்றிதழ்                                                                  |
+| ----------- | ------------------------- | -------------------------------------------------------------------------- |
+| `gemini`    | Gemini (Google AI Studio) | Google AI Studio இலிருந்துGemini API விசை (இலவச அடுக்கு உள்ளது)               |
+| `vertex`    | உச்சி AI                   | சேவை கணக்கு JSON, OAuth அணுகல் டோக்கன் அல்லது வெர்டெக்ஸ் எக்ஸ்பிரஸ் API விசை (Gemini) |
 
 இந்த வழங்குநர்கள் API அணுகலுக்கான நற்சான்றிதழ்கள் Google சிக்கல்களைப் பயன்படுத்துகின்றனர், Antigravity தயாரிப்பு அமர்வு போலல்லாமல். அவை ஒவ்வொரு பயன்பாட்டையும் இணக்கமாகச் செய்வதில்லை அல்லது அமலாக்கத்தின் ஆபத்தை அகற்றுவதில்லை: ஒவ்வொன்றும் அதன் சொந்த விதிமுறைகளால் நிர்வகிக்கப்படுகிறது, ஆபரேட்டர் அவற்றின் வரிசைப்படுத்தலைச் சரிபார்க்க வேண்டும். எடுத்துக்காட்டாக, [Gemini API கூடுதல் சேவை விதிமுறைகள்,](https://ai.google.dev/gemini-api/terms) API கிளையண்டுகள் ஐரோப்பிய பொருளாதாரப் பகுதி, சுவிட்சர்லாந்து அல்லது யுனைடெட் கிங்டம் ஆகியவற்றில் உள்ள பயனர்களுக்குக் கிடைக்கும்போது, கட்டணச் சேவைகளை மட்டுமே அனுமதிக்கும், மேலும் Google இன் தயாரிப்புகளை மேம்படுத்த, செலுத்தப்படாத சேவைகளுக்கு அனுப்பப்படும் உள்ளடக்கம் பயன்படுத்தப்படலாம். Vertex AI பதிலாக Google கிளவுட் விதிமுறைகளின் கீழ் வருகிறது ( [சேவை குறிப்பிட்ட விதிமுறைகள்](https://cloud.google.com/terms/service-terms) ). விலை மற்றும் ஒதுக்கீடுகள் Antigravity சந்தாவை விட அந்த API விதிமுறைகளைப் பின்பற்றுகின்றன.
 
@@ -218,13 +218,13 @@ interface CliFingerprint {
 
 `OPENAI_BASE_URL` வழியாகத் திருப்பிவிட முடியாத இருமக் கோப்புகளைக் கொண்ட CLI-களுக்காக, OmniRoute ஒரு உள்ளூர் TLS-முடிவுறுத்தும் பதிலாளை இயக்குகிறது. இறுதிப்புள்ளிகள் `src/app/api/cli-tools/antigravity-mitm/`-இன் கீழ் உள்ளன.
 
-| முறை   | இறுதிப்புள்ளி                           | நோக்கம்                                            |
-| ------ | --------------------------------------- | -------------------------------------------------- |
+| முறை   | இறுதிப்புள்ளி                             | நோக்கம்                                             |
+| ------ | --------------------------------------- | ------------------------------------------------- |
 | GET    | `/api/cli-tools/antigravity-mitm`       | நிலை — இயங்குகிறது, pid, dnsConfigured, certExists |
-| POST   | `/api/cli-tools/antigravity-mitm`       | MITM-ஐத் தொடங்கு (`apiKey` + `sudoPassword` தேவை)  |
+| POST   | `/api/cli-tools/antigravity-mitm`       | MITM-ஐத் தொடங்கு (`apiKey` + `sudoPassword` தேவை)   |
 | DELETE | `/api/cli-tools/antigravity-mitm`       | MITM-ஐ நிறுத்து                                    |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | மாதிரி மாற்றுப்பெயர்களைப் பட்டியலிடு               |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | ஒரு கருவிக்கான மாதிரி மாற்றுப்பெயர்களைச் சேமி      |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | மாதிரி மாற்றுப்பெயர்களைப் பட்டியலிடு                   |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | ஒரு கருவிக்கான மாதிரி மாற்றுப்பெயர்களைச் சேமி          |
 
 இடைமறிக்கப்படும் இலக்கு புரவலன்: **`daily-cloudcode-pa.googleapis.com`** (Antigravity-யின் மேல்நிலைச் சேவை).
 
@@ -240,7 +240,7 @@ interface CliFingerprint {
 
 `getLinuxCertConfig()` முன்னுரிமைப் பட்டியலில் சென்று, முதலில் இருக்கும் கோப்பகத்தைத் தேர்ந்தெடுக்கிறது:
 
-| விநியோகக் குடும்பம்      | கோப்பகம்                                    | புதுப்பிப்புக் கட்டளை    |
+| விநியோகக் குடும்பம்         | கோப்பகம்                                      | புதுப்பிப்புக் கட்டளை        |
 | ------------------------ | ------------------------------------------- | ------------------------ |
 | Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
 | Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
@@ -262,31 +262,33 @@ interface CliFingerprint {
 
 ## பயனர் முகவர் — env vars (`.env.example` பிரிவு 12)
 
-| மாறி                | இயல்புநிலை                                    |
+| மாறி                | இயல்புநிலை                                     |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(அமைக்கப்படவில்லை; கீழே உள்ள குறிப்பைப் பார்க்கவும்)_  |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 டைனமிக் லுக்அப் மூலம் `open-sse/executors/base.ts::buildHeaders()` ஆல் உட்கொள்ளப்படுகிறது.** வழங்குநர்கள் புதிய CLI பதிப்புகளை வெளியிடும் போது இவற்றை பம்ப் செய்யவும்** — பழமையான UA சரங்கள் காலாவதியான வாடிக்கையாளர்களாக நிராகரிக்கத் தொடங்குகின்றன.
 
+Kiro அதன் அடையாளத்தை `open-sse/shared/kiroIdentity.ts` இல் உருவாக்குகிறது (`KiroIDE-<version>-<machineId>`, கணக்கு அடையாளங்காட்டியின் machineId a ஹாஷ்) மற்றும் `open-sse/executors/kiro.ts` இல் `KIRO_USER_AGENT` பயன்படுத்துகிறது, அது பின்னை விட புதிய Kiro IDE பதிப்பை பெயரிடும் போது மட்டுமே. Kiro பதிப்பு-தள பம்பைப் பின்பற்ற, அதற்குப் பதிலாக `KIRO_IDE_VERSION` அமைக்கவும்.
+
 ## CLI இணக்கத்தன்மைப் பயன்முறை மாற்றிகள் (`.env.example` பிரிவு 13)
 
-| மாறி                       | விளைவு                       |
-| -------------------------- | ---------------------------- |
-| `CLI_COMPAT_CODEX=1`       | Codex கைரேகை                 |
-| `CLI_COMPAT_CLAUDE=1`      | claude-cli கைரேகை            |
-| `CLI_COMPAT_GITHUB=1`      | GitHub Copilot Chat கைரேகை   |
-| `CLI_COMPAT_ANTIGRAVITY=1` | Antigravity கைரேகை           |
-| `CLI_COMPAT_KIRO=1`        | Kiro                         |
-| `CLI_COMPAT_CURSOR=1`      | Cursor                       |
-| `CLI_COMPAT_KIMI_CODING=1` | Kimi Coding                  |
-| `CLI_COMPAT_KILOCODE=1`    | KiloCode                     |
-| `CLI_COMPAT_CLINE=1`       | Cline                        |
-| `CLI_COMPAT_ALL=1`         | மேலே உள்ள அனைத்தையும் இயக்கு |
+| மாறி                       | விளைவு                     |
+| -------------------------- | -------------------------- |
+| `CLI_COMPAT_CODEX=1`       | Codex கைரேகை               |
+| `CLI_COMPAT_CLAUDE=1`      | claude-cli கைரேகை          |
+| `CLI_COMPAT_GITHUB=1`      | GitHub Copilot Chat கைரேகை |
+| `CLI_COMPAT_ANTIGRAVITY=1` | Antigravity கைரேகை         |
+| `CLI_COMPAT_KIRO=1`        | Kiro                       |
+| `CLI_COMPAT_CURSOR=1`      | Cursor                     |
+| `CLI_COMPAT_KIMI_CODING=1` | Kimi Coding                |
+| `CLI_COMPAT_KILOCODE=1`    | KiloCode                   |
+| `CLI_COMPAT_CLINE=1`       | Cline                      |
+| `CLI_COMPAT_ALL=1`         | மேலே உள்ள அனைத்தையும் இயக்கு   |
 
 வழங்குநரின் IP **எப்போதும் பாதுகாக்கப்படுகிறது** — இந்த மாற்றி கோரிக்கையின் கம்பிவழி வடிவத்தை மட்டுமே மறுவடிவமைக்கிறது; இது வெளியேறும் IP-ஐ மாற்றாது.
 

@@ -60,20 +60,23 @@ Podobnie jak powyższe listy, zmienia tylko reklamę:
 - katalog deski rozdzielczej (`GET /api/models/catalog`, używany przez osoby poszukujące modeli) nie jest zawężony;
 - nie jest ona odzwierciedlana w pulach kandydatów `auto/*`, więc kombinacje `auto/*` zachowują pełną pulę.
 
-## Lean catalog (`leanCatalog`)
+## Katalog Lean (`leanCatalog`)
 
-Trzeci opcjonalny przełącznik logiczny, domyślnie ustawiony na `false`, przeznaczony dla klientów, które nie radzą sobie z długą listą `/v1/models`
-pełną syntetycznych wariantów (#9418, #13562). Jeden przełącznik obejmuje wyłącznie publiczne wyświetlanie:
+Opcjonalna wartość logiczna, domyślnie `false`, dla klientów, którzy dławią się długą listą `/v1/models` pełną syntetycznych wariantów (#9418, #13562). Obowiązuje jedna zmiana, tylko w przypadku notowań publicznych:
 
 - `hideAutoCombos` — wbudowane kombinacje `auto/*` nie są reklamowane;
-- `hideNoThinkVariants` — duplikaty `no-think/*` nie są reklamowane;
-- brak wariantów z przyrostkiem poziomu rozumowania (`-low` / `-medium` / `-high`), taki sam efekt jak w przypadku
-  `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
-- tylko kanoniczne prefiksy — każdy model jest wyświetlany raz pod prawdziwym identyfikatorem dostawcy zamiast
-  dwukrotnie (alias + kanoniczny). Jawne zapytanie `?prefix=alias|canonical|dual` ma nadal pierwszeństwo.
+- `hideNoThinkVariants` — lustra `no-think/*` nie są reklamowane;
+- brak wariantów przyrostka wysiłku (`-low` / `-medium` / `-high`), taki sam efekt jak `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- tylko przedrostki kanoniczne — każdy model jest wymieniony raz pod swoim prawdziwym identyfikatorem dostawcy zamiast dwa razy (alias + canonical). Wyraźne zapytanie `?prefix=alias|canonical|dual` nadal wygrywa.
 
-Własne kombinacje pozostają na liście. Włącz tę opcję w **Ustawienia → Routing → Lista modeli API** albo za pomocą
-`PATCH /api/settings {"leanCatalog": true}`.
+Twoje własne kombinacje pozostają na liście. Włącz to** Ustawienia → Routing → Modele API Lista** lub z `PATCH /api/settings {"leanCatalog": true}`.
 
-Podobnie jak inne listy na tej stronie, zmienia ona tylko sposób reklamowania: każdy ukryty identyfikator nadal jest obsługiwany po
-jawnym przesłaniu, a katalog pulpitu (`GET /api/models/catalog`) nie jest zawężany.
+Podobnie jak inne listy na tej stronie, zmienia tylko reklamę: każdy ukryty identyfikator nadal jest trasowany, gdy zostanie wysłany jawnie, a katalog panelu kontrolnego (`GET /api/models/catalog`) nie jest zawężony.
+
+## Dostawca w nazwach modeli (`catalogProviderInName`)
+
+Opcjonalna wartość logiczna, domyślnie `false`, dla klientów, którzy pokazują tylko `name` modelu i dlatego nie mogą określić, do którego dostawcy prowadzi wiersz (#20369, #4516). Gdy jest to `true`, `name` każdego wiersza dostawcy na liście publicznej kończy się na ` · <Provider>`, na przykład `Claude Haiku 5.5 · OpenRouter`. Ta etykieta wymaga włączenia flagi `MODEL_CATALOG_INCLUDE_NAMES`, która jest jej domyślną. Gdy ta flaga jest wyłączona, lista usuwa `name` z każdego wiersza, więc przyrostek nie pojawia się nawet wtedy, gdy `catalogProviderInName` ma wartość true.
+
+Włącz to** Ustawienia → Routing → Modele API Lista** lub z `PATCH /api/settings {"catalogProviderInName": true}`.
+
+To ustawienie zmienia wyświetlane nazwy, zachowując model IDs, filtry routingu i katalogu. Można go włączyć niezależnie od `leanCatalog`.

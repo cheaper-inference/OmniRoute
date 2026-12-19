@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Encryption ng Nakaimbak na Data
+## Encryption sa Rest
 
-Ang mga sensitibong field (mga API key, OAuth token, at connection string) ay ine-encrypt habang nakaimbak gamit ang **AES-256-GCM**.
+Ang mga sensitibong field (API keys, OAuth token, connection strings) ay naka-encrypt habang nakatigil gamit ang**AES-256-GCM** .
 
 ### Paano Ito Gumagana
 
 ```ts
-// src/lib/db/encryption.ts (pinasimple)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,34 +340,37 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Saan Ito Ginagamit
+### Kung Saan Ito Ginagamit
 
-- `provider_connections.api_key` — ine-encrypt sa antas ng application
-- `provider_connections.access_token`, `refresh_token`, `id_token` — ine-encrypt sa antas ng application
-- Mga entry ng `key_value` na may `namespace = "secrets"` — ine-encrypt sa antas ng application
-- `proxy_registry.auth` — ine-encrypt sa antas ng application (kung mayroon)
+- `provider_connections.api_key` — na naka-encrypt sa antas ng aplikasyon
+- `provider_connections.access_token`, `refresh_token`, `id_token` — na naka-encrypt sa antas ng application
+- `key_value` entry na may `namespace = "secrets"` — na naka-encrypt sa antas ng application
+- `proxy_registry.password` — na naka-encrypt sa antas ng aplikasyon
+- `webhooks.secret` — na naka-encrypt sa antas ng aplikasyon (ang susi kung saan ginawa ang lagda ng webhook)
+
+Ang mga proxy na password at mga lihim ng webhook ay naka-encrypt kapag na-save ang mga ito gamit ang `STORAGE_ENCRYPTION_KEY` set. Ang mga row na na-save bago naitakda ang key ay hindi muling isinulat sa pagsisimula: nananatili silang plaintext hanggang sa ma-edit at ma-save muli ang mga ito, at patuloy silang gumagana sa ngayon. Upang i-encrypt ang isang lumang row, buksan ang proxy o webhook sa dashboard at i-save itong muli.
 
 ### Encryption Key
 
-Ang encryption key ay kinukuha mula sa isang **passphrase** (itinakda sa pamamagitan ng `STORAGE_ENCRYPTION_KEY` env var) at isang **salt** (nakaimbak sa DB). Kinakailangan ang dalawang ito upang ma-decrypt ang data.
+Ang encryption key ay nagmula sa a** passphrase** (itinakda sa pamamagitan ng `STORAGE_ENCRYPTION_KEY` env var) at a** asin** (naka-imbak sa DB). Parehong kinakailangan upang i-decrypt ang data.
 
 ```bash
-# Bumuo ng ligtas na passphrase
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Itakda sa .env
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Kritikal**: Kapag nawala ang encryption key, mawawala rin ang access sa lahat ng naka-encrypt na data. **I-back up ang key nang hiwalay sa database**.
+> **Kritikal** : Ang pagkawala ng encryption key ay nangangahulugan ng pagkawala ng access sa lahat ng naka-encrypt na data.** I-back up ang key nang hiwalay sa database** .
 
-### Ano ang HINDI Naka-encrypt
+### Ano ang NOT Naka-encrypt
 
-Para sa performance, ang mga sumusunod ay iniimbak bilang plaintext:
+Para sa mga kadahilanan ng pagganap, ang mga sumusunod ay iniimbak sa plaintext:
 
 - Mga display name ng provider
-- Mga depinisyon ng model (pampubliko na)
-- Mga routing rule
+- Mga kahulugan ng modelo (publiko na)
+- Mga panuntunan sa pagruruta
 - Mga tala ng paggamit (walang PII)
 
 ---

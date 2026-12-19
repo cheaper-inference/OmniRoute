@@ -17,18 +17,42 @@ Tipul `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) definește evenim
 | Eveniment                 | Incendii când                                                                                                            |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `request.completed`       | O solicitare proxy s-a finalizat cu succes                                                                               |
-| `request.failed`          | O solicitare proxy eșuează după toate retries/fallback                                                                   |
+| `request.failed`          | O solicitare proxy nu reușește după toate retries/fallback                                                               |
 | `quota.exceeded`          | O cheie API depășește un prag budget/quota                                                                               |
 | `proxy.set_aside`         | Un membru al grupului de proxy este pus deoparte după refuzuri repetate (doar tranziție)                                 |
-| `proxy.pool.exhausted`    | Fiecare membru al domeniului unui pool de proxy este pus deoparte                                                        |
+| `proxy.pool.exhausted`    | Fiecare membru al unui grup de proxy este pus deoparte                                                                   |
 | `provider.reset_redeemed` | Aplicarea automată a resetărilor bancare a valorificat un credit de resetare sau resetarea săptămânală a sesiunii Claude |
 | `provider.exhausted`      | Fiecare cont al unui furnizor se răcește (cel mult o dată pentru fiecare furnizor la fiecare 10 minute)                  |
+| `connection.auth_failed`  | Un cont nu a reușit autentificarea sau necesită re-autentificare (este necesar un abonament explicit)                    |
 | `token.refresh_failed`    | O reîmprospătare a simbolului OAuth nu reușește pentru o conexiune la furnizor (este necesar un abonament explicit)      |
 | `test.ping`               | Eveniment sintetic utilizat de punctul final al testului                                                                 |
 
 Abonamentele acceptă `"*"` pentru evenimente standard. Adăugați `"token.refresh_failed"` în mod explicit pentru a primi alerte de reîmprospătare OAuth, inclusiv atunci când vă abonați cu `"*"`. Alertele de reîmprospătare poartă furnizorul, conexiunea ID și clasificarea `refresh_failed` fixă. Acreditările și detaliile erorilor din amonte sunt excluse.
 
 > Notă: dispecerul API este conectat, dar site-urile de apel de producție pentru unele dintre evenimentele non-`test.ping` sunt încă în curs de aterizare. Verificați `grep dispatchEvent` pentru a vedea ce căi invocă în prezent dispecerul în versiunea dvs.
+
+### `connection.auth_failed`
+
+Denumește un singur cont (conexiune) al unui grup de furnizori care a eșuat autentificarea, astfel încât un operator să învețe despre o autentificare revocată în timp ce routerul continuă să servească clienții din celelalte conturi. Două surse îl trimit:
+
+- `stage: "request"`: o solicitare live a primit un verdict de autentificare 401/403 pentru acest cont și routerul a continuat. Cel mult o dată pe cont la fiecare 10 minute. O solicitare al cărei simbol a fost reîmprospătat la timp și a cărei reîncercare a reușit nu trimite nimic.
+- `needsReauth: true`: starea contului a fost mutată în `expired` (un simbol de reîmprospătare respins, un simbol de reîmprospătare lipsă, o autentificare revocată). Trimis o dată pe episod, niciodată deducat; `stage` este `"request"` atunci când o solicitare live a parcat contul și `"refresh"` pentru reîmprospătarea fundalului și verificările de sănătate. Un furnizor pensionar nu este raportat.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` este numele afișat al conexiunii sau e-mailul mascat al acesteia. `code` este un cod scurt de mașină (un cod de eroare în amonte sau clasa de eroare a lui OmniRoute); textul liber este abandonat. Sarcina utilă nu transportă niciodată jetoane, jetoane de reîmprospătare sau corpuri de răspuns în amonte.
+
+La fel ca `token.refresh_failed`, acest eveniment nu este acoperit de un abonament `*` : un webhook îl primește numai atunci când lista de evenimente numește `connection.auth_failed`.
 
 ## Arhitectură
 

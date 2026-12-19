@@ -229,34 +229,34 @@ Pemboleh ubah persekitaran berkaitan:
 docker compose up -d --scale redis=0
 ```
 
-## Compose Produksi
+## Karang Pengeluaran
 
-Untuk petikan produksi terpencil yang berjalan bersama persekitaran pembangunan, gunakan `docker-compose.prod.yml`.
+Untuk syot kilat pengeluaran terpencil yang berjalan bersama dev, gunakan `docker-compose.prod.yml`.
 
-| Butiran                 | Nilai                                                                                          |
-| ----------------------- | ---------------------------------------------------------------------------------------------- |
-| Fail                    | `docker-compose.prod.yml`                                                                      |
-| Port papan pemuka lalai | `PROD_DASHBOARD_PORT=20130` (dipetakan kepada `${DASHBOARD_PORT:-20128}` dalaman)              |
-| Port API lalai          | `PROD_API_PORT=20131`                                                                          |
-| Imej                    | `omniroute:prod` (dibina daripada sasaran `runner-cli`)                                        |
-| Bekas Redis             | `omniroute-redis-prod` (`redis:8.6.2`, volum `redis-prod-data` khusus)                         |
-| Volum data              | `omniroute-prod-data` (bernama, dikekalkan merentas binaan semula)                             |
-| Semakan kesihatan       | `node healthcheck.mjs` + `redis-cli ping`, dengan `depends_on` bergantung pada kesihatan Redis |
+| Perincian               | Nilai                                                                                        |
+| ----------------------- | -------------------------------------------------------------------------------------------- |
+| Fail                    | `docker-compose.prod.yml`                                                                    |
+| Port papan pemuka lalai | `PROD_DASHBOARD_PORT=20130` (dipetakan ke `${DASHBOARD_PORT:-20128}` dalaman )               |
+| Port API lalai          | `PROD_API_PORT=20131`                                                                        |
+| Imej                    | `omniroute:prod` (dibina daripada sasaran `runner-cli` )                                     |
+| bekas Redis             | `omniroute-redis-prod` (`redis:8.8.5`, volum `redis-prod-data` khusus)                       |
+| Jumlah data             | `omniroute-prod-data` (bernama, berterusan merentasi binaan semula)                          |
+| Pemeriksaan kesihatan   | `node healthcheck.mjs` + `redis-cli ping`, dengan `depends_on` berpagar pada kesihatan Redis |
 
-Cara penggunaan:
+cara menggunakan:
 
 ```bash
-# Bina & mulakan tindanan produksi
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Strim log
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Hentikan tindanan (kekalkan volum)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Tindanan produksi berjalan selari dengan compose pembangunan (nama bekas, port dan volum yang berbeza), jadi anda boleh terus membuat perubahan secara setempat sementara produksi kekal berjalan.
+Timbunan prod berjalan selari dengan karang dev (nama bekas, port dan jilid yang berbeza), jadi anda boleh terus mengulang secara tempatan sementara pengeluaran kekal.
 
 ## Peringkat Dockerfile
 
@@ -440,7 +440,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy menetapkan pengepala pemajuan standard untuk bekas huluan. OmniRoute menggunakan `NEXT_PUBLIC_BASE_URL` sebagai asal awam berkanun untuk panggilan balik OAuth dan pautan awam yang dijana; penulisan papan pemuka yang disahkan menggunakan permintaan asal yang sama serta perlindungan CSRF terikat sesi. Hanya dayakan `OMNIROUTE_TRUST_PROXY` untuk penempatan lanjutan di mana anda sengaja mahu OmniRoute memperoleh sumber awam daripada pengepala yang dimajukan dipercayai dan bukannya konfigurasi eksplisit.
+Caddy menetapkan pengepala pemajuan standard untuk bekas huluan. OmniRoute menggunakan `NEXT_PUBLIC_BASE_URL` sebagai asal awam berkanun untuk panggilan balik OAuth dan pautan awam yang dijana; penulisan papan pemuka yang disahkan menggunakan permintaan asal yang sama serta perlindungan CSRF terikat sesi. Hanya dayakan `OMNIROUTE_TRUST_PROXY` untuk penempatan lanjutan di mana anda sengaja mahu OmniRoute memperoleh asal umum daripada pengepala yang dimajukan dipercayai dan bukannya konfigurasi eksplisit.
 
 ## Terowong Pantas Cloudflare
 

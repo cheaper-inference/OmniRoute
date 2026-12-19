@@ -93,12 +93,12 @@ SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 
 ### `claudeCodeCCH.ts` (razpršitev vsebine odjemalca)
 
-Preverjanje integritete na strani strežnika uradna koda Claude, ki jo CLI izračuna prek Bun/Zig., ponovna implementacija OmniRoute z `xxhash-wasm`:
+Preverjanje integritete na strani strežnika, uradna koda Claude, ki jo CLI izračuna prek Bun/Zig., ponovna implementacija OmniRoute z `xxhash-wasm`:
 
 1. Serializirajte telo z nadomestnim znakom `cch=00000;`
 2. Zgradite zgoščeni pogled z dvema zamenjavama navadnega besedila v tem vrstnem redu (`hashView()`):
    - vsako ujemanje `/"model":"[^"]*"/g` postane `"model":""` — ujemanje se ustavi pri prvem `"`, tako da se vrednost z ubežnim narekovajem (`"model":"a\"b"`) izprazni le do tega narekovaja, kot to stori odjemalec
-   - vsako ujemanje `/"max_tokens":\d+,|,?"max_tokens":\d+/g` se odstrani — samo številske vrednosti, na kateri koli globini
+   - vsako ujemanje `/"max_tokens":\d+,|,?"max_tokens":\d+/g` se odstrani samo — številske vrednosti, na kateri koli globini
 3. `xxhash64(view_bytes, seed) & 0xFFFFF`
 4. Šestnajstiški 5-mestni mali črki z ničelno podlago
 5. Zamenjajte `cch=00000;` z izračunanim žetonom
@@ -121,13 +121,13 @@ Uporabljeno za: bloke `system`, vse `messages[].content` in `tools[].description
 
 ### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` ponudniki
 
-Za releje Anthropic tretjih oseb, ki sprejemajo samo promet "resnične kode Claude ":
+Za releje Anthropic tretjih oseb, ki sprejemajo samo promet "prave kode Claude ":
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` privzeto
-- Preklop za posamezno povezavo »Omogoči redact-thinking beta« doda `redact-thinking-2026-02-12`, ko CC Compatible upstream posebej zahteva redact-thinking tokove
+- Preklop za posamezno povezavo »Omogoči redact-thinking beta« doda `redact-thinking-2026-02-12`, ko CC združljiv navzgor izrecno zahteva redact-thinking tokove
 - Preklop »Omogoči prikaz povzetega razmišljanja« za posamezno povezavo shrani `providerSpecificData.requestDefaults.summarizeThinking` in doda `display: "summarized"` zahtevam združljivega razmišljanja CC, ki še niso nastavile načina prikaza
 - `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (družina Opus/Sonnet 4.x)
 - Privzeta pot: `/v1/messages?beta=true`
@@ -267,14 +267,16 @@ Vse končne točke MITM zahtevajo preverjanje pristnosti za upravljanje (`requir
 
 | Spremenljivka       | Privzeto                                      |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(nenastavljeno; glejte spodnjo opombo)_      |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Porabi `open-sse/executors/base.ts::buildHeaders()` prek dinamičnega iskanja.** Obrnite se na te, ko ponudniki izdajo nove različice CLI** — stale UA nizi se začnejo zavračati kot zastareli odjemalci.
+
+Kiro zgradi svojo identiteto v `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId zgoščena vrednost identifikatorja računa) in uporabi `KIRO_USER_AGENT` v `open-sse/executors/kiro.ts` le, če poimenuje različico Kiro IDE ki je novejša od pin-a. Če želite slediti nadstropju različice Kiro, namesto tega nastavite `KIRO_IDE_VERSION`.
 
 ## Preklopniki načina združljivosti CLI-ja (`.env.example`, razdelek 13)
 

@@ -249,11 +249,17 @@ export ANTHROPIC_DEFAULT_HAIKU_MODEL="glm/glm-4.7-flash"
 
 ## 故障排除
 
+### Anthropic拒絕的延遲工具定義
+
+完整工具定義的中間對話`tool_addition`需要Anthropic的`inline-tools-2026-09-15` beta。當OmniRoute將該區塊發送到官方Anthropic訊息端點時，即使操作員配置了其他 beta 代幣，它也會在最終請求中保留所需的 beta 代幣。這也適用於直接指向Anthropic官方端點的兼容連接。對請求中已聲明的工具的引用可以保留客戶端協商的`mid-conversation-tool-changes-2026-07-01` beta， OmniRoute僅將其轉發到官方Anthropic訊息端點。
+
+對於第三方 Anthropic 相容端點， OmniRoute轉送除`mid-conversation-tool-changes-2026-07-01`之外受支援的用戶端協商的 beta，並且不會從請求推斷內聯工具支援。請參閱[Anthropic的對話中工具變更指南，](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages)以了解可用性和支援的格式。
+
 **Claude代碼忽略網關**—確認`ANTHROPIC_BASE_URL`有**沒有`/v1`**並重新啟動`claude` （env在啟動時讀取一次）。 `omniroute launch`為您處理這個問題。
 
 **`/model`選擇器為空/缺少網關模型**—需要Claude代碼 v2.1.219 +和`CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`。選擇器中僅出現`claude*` / `anthropic*`型號IDs ；使用`ANTHROPIC_MODEL=<id>`強制任何其他模型（這就是設定檔所做的）。
 
-**`400 Ambiguous model 'claude-…'`** — Claude代碼總是發送**無前綴**模型IDs （例如`claude-opus-4-8`），因此當Claude代碼（`cc/…`）和Claude （`claude/…`）提供者都連接時，裸 ID 匹配兩條路由，並且OmniRoute拒絕猜測。可以透過以下任一方式修復此問題：使用`ANTHROPIC_MODEL=cc/claude-opus-4-8`固定前綴 id，或啟用**對於無前綴的Claude模型，首選Claude程式碼**— Claude提供者頁面上的開關，或`OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` （預設為關閉；請參閱[環境](../reference/ENVIRONMENT.md)） —將裸`claude-*` IDs路由到Claude代碼。顯式提供者前綴總是獲勝。
+**`400 Ambiguous model 'claude-…'`** — Claude代碼總是發送**無前綴**模型IDs （例如`claude-opus-4-8`），因此當Claude代碼（`cc/…`）和Claude （`claude/…`）提供者都連接時，裸 ID 匹配兩條路由，並且OmniRoute拒絕猜測。可以透過以下任一方式修復此問題：使用`ANTHROPIC_MODEL=cc/claude-opus-4-8`固定前綴 id，或開啟**Claude代碼預設**— Claude代碼提供者頁面上的開關，或`OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` （預設為關閉；請參閱[環境](../reference/ENVIRONMENT.md)） —將裸`claude-*` IDs路由到Claude代碼。顯式提供者前綴總是獲勝。如果兩者均未連接，則連字符 id（例如`claude-sonnet-4-6`也與點形式的其他提供者清單（`claude-sonnet-4.6`）匹配：為其提供服務的一個活動提供者獲取請求，當有多個提供者這樣做時，如果它是其中之一， Anthropic獲取請求（[裸模型 id 如何選擇其提供者](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider)）。
 
 **「自動模式......此會話不符合資格」（分類器請求計費）**自動模式下的— Claude程式碼要求伺服器檢查自己的模型請求中的操作（ [Anthropic文件](https://code.claude.com/docs/en/auto-mode-classifier-billing)）。這需要`anthropic-beta`值`dangerous-tool-use-2026-09-03`和`safeguards`主體欄位成對到達Anthropic ，並且`safeguard_results`加上上游工具-使用IDs不變地返回。當請求路由到本機`claude`提供者或`anthropic-compatible-*`節點（無論是否串流）時， OmniRoute都會執行此操作（回歸防護： `tests/integration/claude-auto-mode-classifier-e2e.test.ts`）。其他目標無法返回評論，因此Claude Code 退回到其自己的分類器請求並顯示通知：
 

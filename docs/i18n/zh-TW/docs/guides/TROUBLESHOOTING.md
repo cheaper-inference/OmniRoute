@@ -33,43 +33,45 @@ OmniRoute 的常見問題與解決方案。
 
 ---
 
-## 詳細疑難排解
+## 詳細故障排除
 
 ---
 
-### 免費提供者的速率限制（429 / 400 / 401）
+### 免費提供者的速率限制 (429 / 400 / 401)
 
-**症狀**：使用 `model: "auto"` 搭配免費／無驗證提供者（auggie 等）時，偶爾會收到 `HTTP 429`、`400` 或 `401`，而不是答案。稍後片刻重試相同提示時請求會成功，但自動化工作流程（cron 工作、代理程式、指令碼）會在第一次失敗時中斷。
+**症狀**：當將`model: "auto"`與free/no-auth提供者（auggie 等）一起使用時，您會間歇性地得到`HTTP 429`、 `400`或`401`而不是答案。稍後重試相同的提示時，請求會成功，但自動化（cron 作業、代理、腳本）會在第一次失敗時中斷。
 
-**根本原因**：三種獨立的失敗模式疊加在一起：
+**根本原因**：三種獨立的故障模式疊加：
 
-1. **提供者速率限制（`429`）**：免費方案可能會執行每個時間視窗的配額限制。大量平行呼叫會耗盡配額，因此下一個請求會遭拒，直到時間視窗重設。
-2. **直通模式中的損壞模型（`400`/`401`）**：`auto/*` 集合可能包含已在目錄中註冊、但沒有有效認證資訊的直通模型（→ `401`）。自動路由器嘗試使用其中一個模型並失敗，錯誤會在啟動回退機制前向外傳播。
-3. **並行放大效應（負載下的 `429`）**：當多個代理程式／cron 工作階段同時呼叫 `auto` 時，累積請求速率會超過免費提供者可承受的程度，因此正常請求也會被標記為濫用。
+1. **提供者速率限制 (`429`)** ：免費套餐可以強制執行每個視窗的配額。突發的平行呼叫耗盡了它，因此下一個請求將被拒絕，直到視窗重置。
+2. **直通中的損壞模型 (`400`/`401`)** ： `auto/*`池可以包含在目錄中註冊但沒有即時憑證 (→ `401`) 的直通模型。自動路由器嘗試其中一種，但失敗了，並且錯誤在回退啟動之前傳播。
+3. **並發放大（`429`負載下）** ：當多個agent/cron會話同時命中`auto`時，聚合請求率超出了免費提供者的容忍範圍，因此合法呼叫會被標記為濫用。
 
-**已驗證的修正方式（社群回報，2026-08-10）**：調整三個環境變數，讓輪替、並行處理與回退機制吸收免費方案的波動，而不是因此失敗：
+**已驗證的修復（社區報告，2026-08-10）** ：調整三個環境變量，以便輪換、並發和回退吸收免費層的流失，而不是死在它上面：
 
 ```bash
-export OMNIROUTE_ROTATE_ON_400=true           # 在 400/401 時切換至其他模型／提供者（略過損壞的直通模型）
-export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # 明確的高負載請求上限（預設未設定：不限制請求數量，請參閱下方注意事項）
-export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # 將有限等待時間提高到高於慢速上游的 RATE_LIMIT_MAX_WAIT_MS 預設值
+export OMNIROUTE_ROTATE_ON_400=true           # hop to another model/provider on 400/401 (skips broken passthrough models)
+export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # explicit heavyweight admission ceiling (unset by default: no request-count cap, see note below)
+export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # raise the bounded wait past the RATE_LIMIT_MAX_WAIT_MS default for slow upstreams
 ```
 
-請在 OmniRoute 程序環境中設定這些變數（守護程式，例如透過 LaunchAgent plist 或 `systemctl edit`），然後重新啟動 OmniRoute。輪替旗標是影響力最高的單一設定：它會將硬性失敗轉換為針對集合中健康提供者的透明重試。
+在OmniRoute進程環境（守護進程，例如透過LaunchAgent plist 或`systemctl edit`）中設定這些，然後重新啟動OmniRoute。輪換標誌是單一最高槓桿：它將硬故障轉換為針對池中健康提供者的透明重試。
 
-**注意**：`OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` 限制同時執行的高負載（長內容）請求數量；此限制是請求准入閘門，而不是提供者速率限制。**#503-fanout 更新：** 此變數現在預設不再設定（只有在明確設定時才會生效，如上所示）——高負載請求准入現在改由自動衍生的位元組預算（`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`）控制，該預算會根據主機的實際記憶體上限自行調整。因此，新的部署即使完全不設定此變數，也應該會大幅減少 `503 chat_admission_busy` 拒絕；在此處明確設定仍完全按照文件說明運作。明確的位元組預算覆寫值會限制在 8 MiB–2 GiB。`413 body_exceeds_budget` 並非暫時性錯誤：請提高該位元組預算、降低 `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` 或已儲存的請求本文限制，或提高程序的記憶體上限。`inflight_bytes_budget` 造成的卸載是暫時性競爭，仍可重試。每個提供者的速率限制（`open-sse/services/rateLimitManager.ts`）則由 `RATE_LIMIT_MAX_WAIT_MS`、`RATE_LIMIT_MAX_QUEUE_DEPTH` 和 `RATE_LIMIT_AUTO_ENABLE` 分別管理——請參閱 `.env.example`。
+**筆記**： `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT`限制一次運行多少個重量級—長上下文—請求；界限是准入門，而不是提供者速率限制器。**#503扇出更新：**預設不再設定此變數（現在僅在明確配置時才綁定，如上所述） —重量級准入由自動派生的位元組預算（`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`）控制，該預算從主機的實際記憶體上限進行擴展，因此全新部署應該會看到更少的`503 chat_admission_busy`拒絕，而無需設定此變數；在這裡明確設定它仍然完全按照記錄工作。顯式位元組預算將箝制覆蓋為 8 MiB–2 GiB。 `413 body_exceeds_budget`不是暫時的：增加位元組預算、降低`OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`或儲存的請求正文限制，或增加進程記憶體上限。 `inflight_bytes_budget` shed 是臨時爭用，仍然可以重試。每個提供者的速率限制 (`open-sse/services/rateLimitManager.ts`) 由`RATE_LIMIT_MAX_WAIT_MS`、 `RATE_LIMIT_MAX_QUEUE_DEPTH`和`RATE_LIMIT_AUTO_ENABLE` —分別控制，請參閱`.env.example`。
 
-**升級注意事項：已儲存的請求本文限制現在也會套用至聊天功能。** 先前在 Settings > Advanced > Request Body Limit 下儲存的限制（`maxBodySizeMb`），現在也會套用至 `/v1/chat/completions` 和 `/v1/responses`。在此變更之前，無論儲存了什麼設定，這兩個路由最多都接受 50 MB，因此儲存較低限制的安裝現在會開始拒絕超過該限制的聊天本文。從未儲存限制的安裝則會維持 50 MB 預設值。
+**升級說明：保存的請求正文限制現在也適用於聊天。**先前在「設定>高級>請求主體限制 (`maxBodySizeMb`)」下保存的限制現在也適用於`/v1/chat/completions`和`/v1/responses`。在此變更之前，這兩條路由最多接受 50 MB所保存的內容，因此具有較低保存限制的安裝開始拒絕高於其的聊天正文。從未儲存限制的安裝將保留 50 MB預設值。
 
-拒絕回應的 HTTP 狀態碼為 `413`，其中 `error.code` 設為 `PAYLOAD_TOO_LARGE`，`error.type` 設為 `payload_too_large`。訊息會指出目前生效的限制：當宣告的 `Content-Length` 超過限制時，訊息為 `Request body too large. Maximum allowed: 10 MB`；當實際讀取的位元組超過限制時，訊息為 `Request body too large for chat completions (max 10 MB).`。這與上方的 `413 body_exceeds_budget` 不同；後者來自記憶體預算，不會受到此設定變更影響。
+拒絕是HTTP `413`其中`error.code`設定為`PAYLOAD_TOO_LARGE` ， `error.type`設定為`payload_too_large`。此訊息指定有效的限制：當宣告的`Content-Length`超過它時為`Request body too large. Maximum allowed: 10 MB` ，或當實際讀取的位元組超過時為`Request body too large for chat completions (max 10 MB).` 。這和上面的`413 body_exceeds_budget`不一樣，zqj來自記憶體預算，不會被這個設定改變。
 
-若要提高限制，請在 `/dashboard/settings/advanced` 儲存較高的值，或傳送 `PATCH /api/settings` 並附上 `{"maxBodySizeMb": 50}`。接受的值為 1 至 500 MB，套用時不需要重新啟動，而設定為 50 可還原先前的聊天限制。另外仍有兩個限制可能會阻止較大的本文：設定後的限制還會受到 `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`（若已設定）的上限限制；此外，Kubernetes ingress 註解 `proxy-body-size`（隨附資訊清單中為 `50m`）也必須另外提高，才能允許超過 50 MB 的內容。
+若要提高限制，請在`/dashboard/settings/advanced`中儲存較高的值，或使用`{"maxBodySizeMb": 50}`發送`PATCH /api/settings` 。接受 1 到 500 MB的值，無需重新啟動即可應用，50 恢復之前的聊天限制。其他兩個限制仍然可以阻止更大的主體： `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`在設定時也會限制已保存的限制，並且對於超過 50 MB任何內容，必須單獨提高 Kubernetes 入口註釋`proxy-body-size` （發貨清單中的`50m` ）。
 
-**如何驗證是否生效**：快速連續執行代理程式／cron 工作兩次，確認兩次都成功。在修正前，第二次執行通常會擲出 `429`／`401`。修正後，即使發生失敗，也會透明地進行重試並完成呼叫。你也可以執行 `curl /monitoring/health`，並查看提供者連線上的 `rateLimitedUntil` 欄位，以及受影響提供者的 `circuitBreakers.providerBreakers[].state`——狀態值為 `CLOSED`、`DEGRADED`、`OPEN` 或 `HALF_OPEN` 之一（請參閱 `src/shared/utils/circuitBreaker.ts`）；持續失敗的提供者會在重設視窗允許探測請求通過（`HALF_OPEN`）之前，依序從 `CLOSED → DEGRADED → OPEN` 轉換。
+**請求正文限制實際讀取的位元組數。**現在，一旦在`/v1/embeddings`、 `/v1/messages/count_tokens`和`/v1beta/models/*`上通過了路由限制，沒有`Content-Length` （分塊）發送的正文將被`413`拒絕。
 
-**如果仍然看到 429**：該提供者的作用中帳戶確實已耗盡其 _配額_（不只是速率限制）。請在 OmniRoute 儀表板 → Providers → Accounts 中，為相同提供者新增第二個帳戶，或混用其他免費提供者（例如 `routeway`、`auggie`）。輪替只能協助處理暫時性的速率／400／401 問題；硬性配額耗盡則需要第二組認證資訊或改用其他提供者。
+**如何驗證它是否有效**：快速連續運行agent/cron兩次並確認兩次都成功。在修復之前，第二次運行通常會拋出`429`/`401`。修復後，將透明地重試失敗（如果有）並完成呼叫。您也可以`curl /monitoring/health`並觀察提供者連接上的`rateLimitedUntil`欄位以及受影響提供者的`circuitBreakers.providerBreakers[].state` —狀態是`CLOSED`、 `DEGRADED`、 `OPEN`或`HALF_OPEN`之一（請參閱`src/shared/utils/circuitBreaker.ts`），並且持續失敗的提供者將在重置視窗允許探測通過之前翻轉`CLOSED → DEGRADED → OPEN` (`HALF_OPEN`)。
 
-**如果在視覺模型（`auto/vision`、`bazaarlink/*`）上看到 403**：已連線的帳戶缺少包含視覺功能的付費方案，或 API 金鑰的權限不足。請在提供者儀表板中確認金鑰範圍包含視覺／多模態功能，或連線至付費方案帳戶，並將其保留為視覺目標。
+**如果您仍然看到 429** ：該提供者的活動帳戶確實已用盡其_配額_（而不僅僅是費率）。在OmniRoute儀表板→提供者→帳戶中為同一提供者新增第二個帳戶，或混合另一個免費提供者（例如`routeway`、 `auggie`）。旋轉僅對瞬態rate/400/401有幫助；硬配額耗盡需要第二個憑證或不同的提供者。
+
+**如果您在視覺模型（`auto/vision`、 `bazaarlink/*`）上看到 403** ：連結的帳戶缺少包含願景的付費計劃，或API金鑰權限不足。在提供者儀表板中驗證關鍵範圍是否包含vision/multimodal，或連接付費層帳戶並將其保留為願景目標。
 
 ---
 

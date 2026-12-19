@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Bekleyen Verilerin Şifrelenmesi
+## Kullanımda Olmayan Şifreleme
 
-Hassas alanlar (API anahtarları, OAuth belirteçleri, bağlantı dizeleri) bekleme durumundayken **AES-256-GCM** kullanılarak şifrelenir.
+Hassas alanlar (API anahtarları, OAuth belirteçleri, bağlantı dizeleri), kullanımda değilken kullanılarak şifrelenir**AES-256-GCM** .
 
 ### Nasıl Çalışır?
 
 ```ts
-// src/lib/db/encryption.ts (basitleştirilmiş)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Nerelerde Kullanılır?
+### Nerede Kullanılır?
 
-- `provider_connections.api_key` — uygulama düzeyinde şifrelenir
-- `provider_connections.access_token`, `refresh_token`, `id_token` — uygulama düzeyinde şifrelenir
-- `namespace = "secrets"` değerine sahip `key_value` girdileri — uygulama düzeyinde şifrelenir
-- `proxy_registry.auth` — mevcutsa uygulama düzeyinde şifrelenir
+- `provider_connections.api_key` — uygulama düzeyinde şifrelendi
+- `provider_connections.access_token`, `refresh_token`, `id_token` — uygulama düzeyinde şifrelenmiş
+- uygulama düzeyinde şifrelenmiş `namespace = "secrets"` — içeren `key_value` girişleri
+- `proxy_registry.password` — uygulama düzeyinde şifrelendi
+- uygulama düzeyinde şifrelenmiş `webhooks.secret` — (webhook imzasının oluşturulduğu anahtar)
+
+Proxy şifreleri ve webhook sırları, `STORAGE_ENCRYPTION_KEY` seti ile kaydedildiğinde şifrelenir. Anahtar ayarlanmadan önce kaydedilen satırlar başlangıçta yeniden yazılmaz: Düzenlenip tekrar kaydedilene kadar düz metin olarak kalırlar ve bu arada çalışmaya devam ederler. Eski bir satırı şifrelemek için kontrol panelinde proxy veya webhook'u açın ve tekrar kaydedin.
 
 ### Şifreleme Anahtarı
 
-Şifreleme anahtarı, bir **paroladan** (`STORAGE_ENCRYPTION_KEY` ortam değişkeni aracılığıyla ayarlanır) ve bir **salt değerinden** (veritabanında saklanır) türetilir. Verilerin şifresini çözmek için her ikisi de gereklidir.
+Şifreleme anahtarı bir türetilir** parola** ( `STORAGE_ENCRYPTION_KEY` env var aracılığıyla ayarlanır) ve bir** tuz** ( DB saklanır). Verilerin şifresini çözmek için her ikisi de gereklidir.
 
 ```bash
-# Güvenli bir parola oluşturun
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# .env dosyasında ayarlayın
-STORAGE_ENCRYPTION_KEY=<anahtarınız>
+# Set in .env
+STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Kritik**: Şifreleme anahtarının kaybedilmesi, şifrelenmiş tüm verilere erişimin kaybedilmesi anlamına gelir. **Anahtarı veritabanından ayrı olarak yedekleyin**.
+> **Kritik** : Şifreleme anahtarını kaybetmek, tüm şifrelenmiş verilere erişimi kaybetmek anlamına gelir.** Anahtarı veritabanından ayrı olarak yedekleyin** .
 
-### Şifrelenmeyenler
+### NOT Şifreli Nedir?
 
-Performans nedenleriyle aşağıdakiler düz metin olarak saklanır:
+Performans nedeniyle aşağıdakiler düz metin olarak saklanır:
 
 - Sağlayıcı görünen adları
 - Model tanımları (zaten herkese açık)
 - Yönlendirme kuralları
-- Kullanım kayıtları (kişisel olarak tanımlanabilir bilgi içermez)
+- Kullanım kayıtları ( PII yok)
 
 ---
 

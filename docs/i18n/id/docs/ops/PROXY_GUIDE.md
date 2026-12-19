@@ -132,32 +132,32 @@ Kecocokan pertama akan digunakan. Artinya, Anda dapat menetapkan proxy global se
 
 ---
 
-## Registri Proxy (CRUD)
+## Registri Proksi (CRUD)
 
-Registri proxy adalah tabel SQLite (`proxy_registry`) yang menyimpan semua proxy Anda. Setiap proxy memiliki:
+Registri proksi adalah tabel SQLite (`proxy_registry`) yang menyimpan semua proksi Anda. Setiap proksi memiliki:
 
-| Bidang     | Tipe    | Deskripsi                                             |
-| ---------- | ------- | ----------------------------------------------------- |
-| `id`       | UUID    | Pengidentifikasi unik                                 |
-| `name`     | String  | Label yang mudah dibaca manusia                       |
-| `type`     | String  | Protokol: `http`, `https`, `socks5`                   |
-| `host`     | String  | Nama host atau IP proxy                               |
-| `port`     | Integer | Nomor port                                            |
-| `username` | String  | Nama pengguna autentikasi (terenkripsi saat disimpan) |
-| `password` | String  | Kata sandi autentikasi (terenkripsi saat disimpan)    |
-| `region`   | String  | Label wilayah geografis                               |
-| `notes`    | String  | Catatan teks bebas                                    |
-| `status`   | String  | `active` atau `inactive`                              |
-| `source`   | String  | `manual` atau `oneproxy`                              |
+| Bidang     | Jenis          | Keterangan                                            |
+| ---------- | -------------- | ----------------------------------------------------- |
+| `id`       | UUID           | Pengidentifikasi unik                                 |
+| `name`     | Rangkaian      | Label yang dapat dibaca manusia                       |
+| `type`     | Rangkaian      | Protokol: `http`, `https`, `socks5`                   |
+| `host`     | Rangkaian      | Nama host proxy atau IP                               |
+| `port`     | Bilangan bulat | Nomor pelabuhan                                       |
+| `username` | Rangkaian      | Nama pengguna autentikasi (dienkripsi saat istirahat) |
+| `password` | Rangkaian      | Kata sandi autentikasi (dienkripsi saat istirahat)    |
+| `region`   | Rangkaian      | Label wilayah geografis                               |
+| `notes`    | Rangkaian      | Catatan teks bebas                                    |
+| `status`   | Rangkaian      | `active` atau `inactive`                              |
+| `source`   | Rangkaian      | `manual` atau `oneproxy`                              |
 
-### Membuat Proxy
+### Membuat Proksi
 
 **Melalui Dasbor:**
 
-1. Buka **Pengaturan → Proxy**
-2. Klik **Tambah Proxy**
-3. Isi tipe, host, port, dan kredensial autentikasi opsional
-4. Simpan
+1. Pergi ke** Pengaturan → Proksi**
+2. Klik** Tambahkan Proksi**
+3. Isi jenis, host, port, dan kredensial autentikasi opsional
+4. Menyimpan
 
 **Melalui API:**
 
@@ -175,7 +175,7 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-### Memperbarui Proxy
+### Memperbarui Proksi
 
 ```bash
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
@@ -187,54 +187,58 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Catatan:** Kredensial dipertahankan kecuali Anda secara eksplisit mengirimkan nilai pengganti yang tidak kosong. Mengirim string kosong untuk `username`/`password` akan mempertahankan nilai yang tersimpan.
+Untuk HTTP, HTTPS dan SOCKS5, hilangkan `username` dan `password` untuk menyimpan kredensial yang disimpan. String kosong yang eksplisit menghapus bidang itu.
 
-### Menghapus Proxy
+### Mengedit relai
+
+Untuk Cloudflare, Vercel dan Deno, ubah host hanya ke titik akhir tepercaya untuk relai yang sama. OmniRoute mengirimkan kredensial relai tersebut ke host yang dikonfigurasi. Pengeditan biasa melestarikannya, termasuk representasi terenkripsinya. Dasbor mengedit catatan operator secara terpisah. Catatan kosong atau nol hanya menghapus teks itu. Batas 1.000 karakter mencakup metadata pribadi apa pun. Untuk berpindah backend, buat entri terpisah.
+
+### Menghapus Proksi
 
 ```bash
-# Gagal jika proxy ditetapkan ke cakupan apa pun
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Hapus paksa (juga menghapus penetapan)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Menampilkan Daftar Proxy
+### Daftar Proksi
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### Menetapkan Proxy ke Cakupan
+### Menetapkan Proksi ke Cakupan
 
 ```bash
-# Tetapkan ke cakupan global
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Tetapkan ke penyedia tertentu
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Tetapkan ke koneksi/kunci tertentu
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### Meresolusikan Proxy Efektif
+### Menyelesaikan Proxy yang Efektif
 
-Periksa proxy yang akan digunakan untuk koneksi tertentu:
+Periksa proxy mana yang akan digunakan untuk koneksi tertentu:
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-Mengembalikan proxy hasil resolusi beserta tingkatnya (`account`, `provider`, atau `global`) dan sumbernya.
+Mengembalikan proksi yang terselesaikan beserta levelnya (`account`, `provider`, atau `global`) dan sumbernya.
 
-### Penetapan Massal
+### Penugasan Massal
 
 Tetapkan satu proxy ke beberapa penyedia atau koneksi sekaligus:
 
@@ -248,25 +252,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### Impor/Ekspor
+### Import/Export
 
-Proxy disertakan dalam sistem **Pencadangan/Pemulihan**. Saat Anda mengekspor konfigurasi OmniRoute:
+Proksi disertakan dalam**Backup/Restore** sistem. Saat Anda mengekspor konfigurasi OmniRoute Anda:
 
-1. Buka **Dasbor → Pengaturan → Pencadangan**
-2. Klik **Ekspor** — registri proxy dan penetapannya akan disertakan
-3. Untuk memulihkan, klik **Impor** dan unggah file cadangan
+1. Pergi ke** Dasbor → Pengaturan → Cadangan**
+2. Klik** Ekspor** registri dan penugasan proxy — disertakan
+3. Untuk memulihkan, klik** Impor** dan unggah file cadangan
 
-Registri proxy juga mendukung **upsert berdasarkan host+port** — jika Anda mengimpor proxy yang sudah ada (host dan port yang sama), proxy tersebut akan diperbarui alih-alih membuat duplikat.
+Registri proxy juga mendukung** dimasukkan oleh port host +** — jika Anda mengimpor proxy yang sudah ada (host dan port yang sama), proxy tersebut akan diperbarui alih-alih membuat duplikat.
 
-### Migrasi Lama
+### Migrasi Warisan
 
-Jika Anda mengonfigurasi proxy pada versi lama (sebelum registry), OmniRoute akan memigrasikannya secara otomatis:
+Jika Anda mengonfigurasi proxy di versi yang lebih lama (prapendaftaran), OmniRoute secara otomatis memigrasikannya:
 
 ```
-Penyimpanan key_value lama → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-Proses ini hanya terjadi sekali saat startup pertama setelah upgrade. Gunakan `migrateLegacyProxyConfigToRegistry({ force: true })` untuk menjalankannya kembali.
+Ini terjadi sekali pada permulaan pertama setelah pemutakhiran. Gunakan `migrateLegacyProxyConfigToRegistry({ force: true })` untuk menjalankan kembali.
 
 ---
 

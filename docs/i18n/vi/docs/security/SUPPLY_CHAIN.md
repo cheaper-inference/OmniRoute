@@ -10,7 +10,7 @@ OmniRoute xuất bản các tạo phẩm npm + Docker. Các cổng này cung c�
 | --------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------- |
 | xuất xứ SLSA (npm)          | `npm --provenance` (OIDC)                                                              | `npm-publish.yml`                              | chỉ khi xuất bản thất bại           | huy hiệu npmjs / `npm audit signatures`                          |
 | SBOM npm                    | `@cyclonedx/cyclonedx-npm`                                                             | `npm-publish.yml`                              | chỉ khi thế hệ thất bại             | Phát hành tạo phẩm + nội dung                                    |
-| hình ảnh SBOM               | `anchore/sbom-action` (syft)                                                           | `docker-publish.yml` (hợp nhất)                | tư vấn                              | hiện vật CycloneDX                                               |
+| hình ảnh SBOM               | `anchore/sbom-action` (syft)                                                           | `docker-publish.yml` (hợp nhất)                | tư vấn                              | tạo tác chạy quy trình công việc CycloneDX                       |
 | chứng thực hình ảnh SBOM    | BuildKit qua `docker/build-push-action` (`sbom: generator=…`, máy quét syft được ghim) | `docker-publish.yml` (bản dựng, cả 4 biến thể) | chỉ khi quá trình xây dựng thất bại | SPDX SBOM được đính kèm vào chỉ mục hình ảnh trong sổ đăng ký    |
 | Chứng thực hình ảnh xuất xứ | BuildKit qua `docker/build-push-action` (`provenance: mode=max`)                       | `docker-publish.yml` (bản dựng, cả 4 biến thể) | chỉ khi quá trình xây dựng thất bại | xuất xứ SLSA được đính kèm với chỉ mục hình ảnh trong sổ đăng ký |
 | Trivy CVE (SARIF)           | `aquasecurity/trivy-action`                                                            | `docker-publish.yml` (hợp nhất)                | tư vấn                              | SARIF (HIGH+CRITICAL) → Tab bảo mật                              |
@@ -24,7 +24,7 @@ Hình ảnh CVE ratchet sử dụng** hai bước** trong `docker-publish.yml`: 
 
 ## Xác minh chứng thực hình ảnh
 
-SPDX SBOM được chứng thực bao gồm giai đoạn hình ảnh cuối cùng, là mặc định của BuildKit. Công việc `merge` vẫn sử dụng `anchore/sbom-action` để xuất bản CycloneDX SBOM bổ sung dưới dạng tạo phẩm chạy quy trình làm việc cho các phiên bản khác ngoài `main`.
+SPDX SBOM được chứng thực bao gồm giai đoạn hình ảnh cuối cùng, là mặc định của BuildKit. Công việc `merge` vẫn sử dụng `anchore/sbom-action` để xuất bản CycloneDX SBOM bổ sung dưới dạng tạo phẩm chạy quy trình làm việc cho các phiên bản khác ngoài `main`. Nó không được đính kèm với bản phát hành GitHub : công việc chỉ có `contents: read`, do đó tính năng tải lên bản phát hành của hành động bị tắt.
 
 Thay thế `<version>` bằng phiên bản đã xuất bản bao gồm chứng thực và chạy các lệnh này.
 

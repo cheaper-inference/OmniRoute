@@ -20,6 +20,16 @@ Oletusarvoinen palveluntarjoajien välinen käytäntö sallii enintään kolme p
   - Yhteyteen kiinnitetty pyyntö (`x-omniroute-connection`) pysyy siinä.
   - Etuliitettyä tunnusta (`provider/model`) ei koskaan reititetä uudelleen toiselle palveluntarjoajalle.
 
+## Kuinka paljas mallitunnus valitsee tarjoajansa
+
+Mallin tunnus ilman `provider/` etuliitettä menee mallin omalle toimittajalle, josta OmniRoute voi kertoa. Säännöt elävät `resolveModelByProviderInference` ssä (`open-sse/services/model.ts`), ja ne nimeävät vain Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic ja Gemini. Mikään sääntö ei nimeä sponsorin tarjoajaa; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` epäonnistuu, jos joku epäonnistuu.
+
+- OpenAI:n luettelossa oleva tunnus, kuten `gpt-5.5`, menee OpenAI, vaikka sinulla ei olisi OpenAI yhteyttä. Poikkeuksena on Codex. Kun Codex -yhteys on aktiivinen, Codex CLI:n oletusmallit, kuten `gpt-5.5`, siirtyvät kohtaan Codex vaikka myös OpenAI on yhdistetty, ja muut molempien luetteloiden yhteiset tunnukset siirtyvät Codex, kun OpenAI ei ole yhteydessä.
+- Claude Code saa paljaat `claude-*` -tunnukset vain, kun kytket sen päälle**Claude -koodi oletusarvo** Vaihda Claude -koodintarjoajasivulla. Se on oletuksena pois päältä.
+- Claude Coden tavutustunnukset, kuten `claude-sonnet-4-6`, vastaavat myös muiden luetteloiden käyttämää pisteviivamuotoa (`claude-sonnet-4.6`). Jos yksi aktiivinen tarjoaja palvelee katkoviivaa, se vastaanottaa pyynnön. Jos useat tekevät ja Anthropic on yksi niistä, Anthropic saa sen. Muuten tunnus on epäselvä ja vaatii etuliitettä.
+- Jos sääntöä ei sovelleta, luettelojärjestyksessä ensimmäinen aktiivinen toimittaja palvelee tunnusta: OmniRoute sisäänrakennetun malliluettelon järjestys ja sitten palveluntarjoajat, joiden synkronoidulla malliluettelolla on tunnus. Muista aktiivisista palveluntarjoajista, jotka palvelevat sitä, tulee vikasietokohteita (katso yllä). Jos ehdokkaita on useita eikä yksikään ole aktiivinen, pyyntö epäonnistuu epäselvänä.
+- `provider/model` etuliite voittaa aina.
+
 Piirin tilat ovat `closed`, `open` ja `half_open`. Jäähdytys ajoittaa rajoitetun luotain; onnistunut anturi sulkee piirin ja epäonnistunut anturi avaa sen uudelleen.
 
 Palveluntarjoajan vikasieto tapahtuu yhdyskäytävän sisällä. Katso [Kun OmniRoute itsessään ei ole tavoitettavissa](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) asiakkaan käyttäytymiselle yhdyskäytäväkatkon aikana.

@@ -143,66 +143,66 @@ Consulte [A2A-SERVER.md](./A2A-SERVER.md) para obter detalhes do protocolo.
 
 ---
 
-## Catálogo — 45 IDs de habilidades
+## Catálogo — 45 Habilidade IDs
 
-### Habilidades da API (23)
+### Habilidades API (23)
 
-| ID                     | Área            | Ponto de entrada                              |
-| :--------------------- | :-------------- | :-------------------------------------------- |
-| `omni-auth`            | auth            | Autenticação + gerenciamento de sessões       |
-| `omni-providers`       | providers       | Gerenciamento de conexões com provedores      |
-| `omni-models`          | models          | Catálogo e recursos de modelos                |
-| `omni-combos-routing`  | combos-routing  | Estratégias de roteamento combinado           |
-| `omni-api-keys`        | api-keys        | Gerenciamento de chaves de API                |
-| `omni-usage-logs`      | usage-logs      | Logs de uso e custos                          |
-| `omni-budget`          | budget          | Controles de orçamento                        |
-| `omni-settings`        | settings        | Configurações globais                         |
-| `omni-proxies`         | proxies         | Gerenciamento do pool de proxies              |
-| `omni-cache`           | cache           | Cache semântico + de prompts                  |
-| `omni-compression`     | compression     | Mecanismos de compactação de contexto         |
-| `omni-context-rtk`     | context-rtk     | Compactação RTK                               |
-| `omni-resilience`      | resilience      | Disjuntores + períodos de espera              |
-| `omni-cli-tools`       | cli-tools       | Proxy REST para ferramentas de CLI            |
-| `omni-tunnels`         | tunnels         | Gerenciamento de túneis                       |
-| `omni-sync-cloud`      | sync-cloud      | Sincronização com a nuvem                     |
-| `omni-db-backups`      | db-backups      | Backups de banco de dados                     |
-| `omni-webhooks`        | webhooks        | Despachante de eventos de webhook             |
-| `omni-mcp`             | mcp             | Servidor MCP (110 ferramentas, 3 transportes) |
-| `omni-agents-a2a`      | agents-a2a      | Protocolo de agentes A2A                      |
-| `omni-version-manager` | version-manager | Gerenciamento de versões e atualizações       |
-| `omni-inference`       | inference       | Inferência direta / completações              |
+| ID                     | Área                      | Ponto de entrada                              |
+| :--------------------- | :------------------------ | :-------------------------------------------- |
+| `omni-auth`            | autenticação              | Gerenciamento de sessão de autenticação +     |
+| `omni-providers`       | provedores                | Gerenciamento de conexão do provedor          |
+| `omni-models`          | modelos                   | Catálogo de modelos e recursos                |
+| `omni-combos-routing`  | roteamento de combos      | Estratégias de roteamento combinadas          |
+| `omni-api-keys`        | chaves de API             | gerenciamento de chaves API                   |
+| `omni-usage-logs`      | logs de uso               | Registros de uso e custo                      |
+| `omni-budget`          | orçamento                 | Guardas de orçamento                          |
+| `omni-settings`        | configurações             | Configurações globais                         |
+| `omni-proxies`         | procuradores              | Gerenciamento de pool de proxy                |
+| `omni-cache`           | esconderijo               | Cache de prompt semântico +                   |
+| `omni-compression`     | compressão                | Mecanismos de compactação de contexto         |
+| `omni-context-rtk`     | contexto-rtk              | compressão RTK                                |
+| `omni-resilience`      | resiliência               | Resfriamentos dos disjuntores +               |
+| `omni-cli-tools`       | ferramentas cli           | ferramentas CLI proxy REST                    |
+| `omni-tunnels`         | túneis                    | Gerenciamento de túnel                        |
+| `omni-sync-cloud`      | nuvem de sincronização    | Sincronização na nuvem                        |
+| `omni-db-backups`      | backups de banco de dados | Backups de banco de dados                     |
+| `omni-webhooks`        | webhooks                  | Despachante de eventos Webhook                |
+| `omni-mcp`             | MCP                       | servidor MCP (110 ferramentas, 3 transportes) |
+| `omni-agents-a2a`      | agents-a2a                | protocolo do agente A2A                       |
+| `omni-version-manager` | gerenciador de versão     | Gerenciamento de versões e atualizações       |
+| `omni-inference`       | inferência                | Inferência/conclusões diretas                 |
 
-### Habilidades da CLI (21)
+### Habilidades CLI (21)
 
-| ID                    | Área               | Comando raiz da CLI     |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | Área                        | Raiz do comando CLI     |
+| :-------------------- | :-------------------------- | :---------------------- |
+| `cli-serve`           | atendimento ao cliente      | `omniroute serve`       |
+| `cli-health`          | cli-saúde                   | `omniroute health`      |
+| `cli-providers`       | provedores cli              | `omniroute providers`   |
+| `cli-keys`            | teclas cli                  | `omniroute keys`        |
+| `cli-models`          | modelos cli                 | `omniroute models`      |
+| `cli-chat`            | cli-chat                    | `omniroute chat`        |
+| `cli-routing`         | roteamento cli              | `omniroute combo`       |
+| `cli-resilience`      | resiliência cli             | `omniroute resilience`  |
+| `cli-compression`     | compressão cli              | `omniroute compression` |
+| `cli-contexts`        | contextos cli               | `omniroute contexts`    |
+| `cli-cost-usage`      | uso de custo cli            | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp                     | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a                     | `omniroute a2a`         |
+| `cli-tunnel`          | túnel cli                   | `omniroute tunnel`      |
+| `cli-backup-sync`     | sincronização de backup cli | `omniroute backup`      |
+| `cli-policy-audit`    | auditoria de política cli   | `omniroute policy`      |
+| `cli-batches`         | lotes cli                   | `omniroute batches`     |
+| `cli-eval`            | avaliação cli               | `omniroute eval`        |
+| `cli-plugins-skills`  | habilidades de plug-ins cli | `omniroute plugin`      |
+| `cli-setup`           | configuração do cli         | `omniroute setup`       |
+| `cli-skill-collector` | configuração do cli         | `omniroute skills`      |
 
 ### Fluxo de trabalho de configuração (1)
 
-| ID                 | Área             | Ponto de entrada                               |
-| :----------------- | :--------------- | :--------------------------------------------- |
-| `config-codex-cli` | config-codex-cli | Fluxo de trabalho de configuração da Codex CLI |
+| ID                 | Área             | Ponto de entrada                            |
+| :----------------- | :--------------- | :------------------------------------------ |
+| `config-codex-cli` | config-codex-cli | Fluxo de trabalho de configuração Codex CLI |
 
 ---
 

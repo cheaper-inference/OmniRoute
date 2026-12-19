@@ -51,22 +51,37 @@ jeton n’est nécessaire.
 
 1. Dans le tableau de bord, ajoutez une connexion pour**OpenAI Codex (serveur d'applications)** . Aucune clé ou jeton API n'est requis (c'est un fournisseur sans authentification — le side-car possède l'authentification).
 2. Si le Codex CLI du side-car est** pas encore connecté** , le contrôle de l'état de la connexion indique _"en cours d'exécution mais non connecté"_ (pas une erreur d'authentification rouge). Utiliser** Connectez-vous avec ChatGPT** : cela exécute le périphérique Codex standard-OAuth dans votre navigateur, puis écrit `~/.codex/auth.json` dans le volume partagé via** Appliquer l'authentification** (la même connexion sert à la fois les fournisseurs `codex` et `codex-app-server` ).
-3. Une fois connecté, le bilan de santé passe au vert (il vérifie à la fois `/readyz`** et** `account/read` — c'est-à-dire up _and_ authentifié) et tourne au travail.
+3. Exécutez le test de connexion après vous être connecté. Cela nécessite que `/readyz` renvoie HTTP 200 et que le transport WebSocket de OmniRoute soit disponible. Il sonde `account/read` et signale une exigence de connexion si le CLI est connu comme étant déconnecté. Une enquête de compte non concluante peut toujours laisser le test vert.
 
-Le tableau de bord n'écrase jamais un `~/.codex/auth.json` — existant en bonne santé, il n'écrit que lorsque le fichier est absent ou que son jeton est périmé (une sauvegarde est toujours effectuée).
+Le tableau de bord n'écrase jamais un `~/.codex/auth.json` — existant et sain, il n'écrit que lorsque le fichier est absent ou que son jeton est périmé (une sauvegarde est toujours effectuée).
+
+### Utilisation du compte et crédits
+
+Ouvrir** Limites d'utilisation du fournisseur →** pour voir les fenêtres d'utilisation du compte Codex App Server connecté, le solde créditeur payé et les crédits de réinitialisation en banque lorsqu'ils sont fournis par Codex. Cela fonctionne également pour les connexions Codex explicitement configurées pour utiliser le transport App Server. Connectez-vous au tableau de bord, puis sélectionnez et confirmez un crédit en banque dans le sélecteur de crédit pour réinitialiser les limites d'utilisation du compte App Server. Les clients API ont besoin d'informations d'identification de gestion pour répertorier ou échanger des crédits bancaires. Les versions ou les comptes d'App Server qui omettent les détails du crédit de réinitialisation peuvent afficher un décompte sans proposer de réinitialisation.
+
+Une réinitialisation confirmée n'efface pas par défaut le temps de recharge du quota local de OmniRoute pour la connexion : le temps de recharge se termine. Activez l'indicateur de fonctionnalité `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` pour l'effacer, ainsi que le verrouillage du modèle de famille de quotas Codex de la connexion, dès qu'une nouvelle lecture du même démon et du même compte signale que l'utilisation ordinaire est à nouveau autorisée.
 
 ## 4. Scénarios de déploiement
 
-- **Opérateur disposant déjà d’une CLI Codex authentifiée** — montez le répertoire
-  `~/.codex` de votre hôte dans le side-car (`codex-appserver-home`) et ignorez
-  l’étape de connexion.
-- **Utilisateur public sans Codex installé localement** — sans importance : le
-  side-car contient la CLI. L’utilisateur s’authentifie uniquement via le tableau
-  de bord.
-- **OmniRoute sur machine physique (sans side-car, Codex sur l’hôte)** — faites
-  pointer `OMNIROUTE_CODEX_APPSERVER_WS` vers votre propre `codex app-server` et
-  assurez-vous que Codex est connecté sur l’hôte ; l’indication « codex non
-  installé » apparaît si le binaire est absent.
+- **Opérateur avec un Codex CLI déjà authentifié** — montez votre hôte `~/.codex` dans le side-car (`codex-appserver-home`) et ignorez l'étape de connexion.
+- **Utilisateur public, aucun codex installé localement** — non pertinent : le side-car a le CLI. L'utilisateur s'authentifie uniquement via le tableau de bord.
+- **OmniRoute nu-métal (pas de side-car, codex hôte)** — pointez `OMNIROUTE_CODEX_APPSERVER_WS` vers votre propre `codex app-server` et assurez-vous que le codex hôte est connecté ; l'indice "codex non installé" apparaît si le binaire est manquant.
+
+### Récupérer lorsqu'un modèle plus récent échoue
+
+Identifiez d’abord le transport sur la connexion concernée. Un Codex CLI local configuré pour envoyer des requêtes à OmniRoute est un** client** ; vérifiez sa version sur la machine sur laquelle vous le lancez. Le fournisseur `codex-app-server` (ou une connexion `codex` utilisant le transport du serveur d'applications) utilise à la place le CLI derrière le serveur d'applications configuré URL. Vérifiez ce moteur d'exécution, pas un `codex` différent sur votre poste de travail ou dans le conteneur d'application OmniRoute. Une connexion `codex` simple utilisant HTTP ou Responses WebSocket n'utilise pas d'hôte CLI pour les requêtes en amont.
+
+- **Side-car Compose expédié :** depuis le répertoire du projet Compose, vérifiez le CLI installé dans le side-car :
+
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+
+- **Votre propre serveur d'applications :** exécutez `codex --version` sur son hôte sous le même utilisateur et le même environnement qui lance le service. Si sa commande de lancement utilise un chemin d'exécutable explicite, exécutez plutôt cet exécutable avec `--version`.
+
+Si vous confirmez que le runtime est obsolète, mettez-le à jour via sa méthode d'installation existante. Le side-car expédié hérite de la broche `@openai/codex` exacte du [Dockerfile](../../Dockerfile), donc la reconstruction de la même source conserve la même version CLI. Recréez le side-car à partir d'une image compatible qui contient déjà le plus récent CLI, ou reconstruisez à partir de la source avec une broche plus récente avant de le recréer. Pour une installation hôte, redémarrez le service du serveur d'applications après avoir mis à jour l'exécutable. Revérifiez la version, testez la même connexion OmniRoute et réessayez le même modèle.
+
+Un test de connexion vert confirme la préparation, pas nécessairement la connexion ou l'accès au modèle. Si le même modèle échoue toujours, vérifiez que le CLI est connecté et que le modèle est disponible pour cette connexion et ce compte avant de supposer que le CLI est obsolète.
 
 ## 5. Sortie résidentielle / UDP (option opérateur, non fournie)
 

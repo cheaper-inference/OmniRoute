@@ -51,7 +51,7 @@ Tako kot zgornji seznami spreminja samo oglas:
 
 ## Lean katalog (`leanCatalog`)
 
-Tretja logična vrednost za izbiro, privzeto `false`, za stranke, ki se zadušijo na dolgem seznamu `/v1/models` polnem sintetičnih različic (#9418, #13562). Velja eno stikalo, samo za javno kotacijo:
+Logična vrednost za izbiro, privzeto `false`, za stranke, ki se zadušijo na dolgem seznamu `/v1/models` polnem sintetičnih različic (#9418, #13562). Velja eno stikalo, samo za javno kotacijo:
 
 - `hideAutoCombos` — vgrajene kombinacije `auto/*` se ne oglašujejo;
 - `hideNoThinkVariants` — ogledala `no-think/*` se ne oglašujejo;
@@ -61,3 +61,11 @@ Tretja logična vrednost za izbiro, privzeto `false`, za stranke, ki se zadušij
 Vaše lastne kombinacije ostanejo na seznamu. Vklopite ga** Nastavitve → Usmerjanje → Modeli API seznam** , ali z `PATCH /api/settings {"leanCatalog": true}`.
 
 Tako kot drugi seznami na tej strani spreminja samo oglaševanje: vsak skriti ID še vedno usmerja, ko je izrecno poslan, in katalog nadzorne plošče (`GET /api/models/catalog`) ni zožen.
+
+## Ponudnik v imenih modelov (`catalogProviderInName`)
+
+Logična vrednost za privolitev, privzeto `false`, za odjemalce, ki prikazujejo samo `name` modela in tako ne morejo povedati, do katerega ponudnika usmerja vrstica (#20369, #4516). Ko je `true`, `name` vsake vrstice ponudnika v javnem seznamu konča z ` · <Provider>`, na primer `Claude Haiku 5.5 · OpenRouter`. Za to oznako mora biti omogočena zastavica `MODEL_CATALOG_INCLUDE_NAMES`, ki je privzeta. Ko je ta zastavica onemogočena, seznam odstrani `name` iz vsake vrstice, tako da se pripona ne prikaže, tudi če je `catalogProviderInName` true.
+
+Vklopite ga** Nastavitve → Usmerjanje → Modeli API seznam** , ali z `PATCH /api/settings {"catalogProviderInName": true}`.
+
+Nastavitev spremeni prikazna imena, hkrati pa ohrani model IDs, usmerjanje in kataloške filtre. Lahko se omogoči neodvisno od `leanCatalog`.

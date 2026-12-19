@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-Hanyoyi na gida, ƙirƙira ko masu zaman kansu (duk waɗanda ba a san su ba, ba a taɓa yin su ba, ba a fayyace su ba):
+Hanyoyi na gida, da aka ƙirƙira ko masu zaman kansu (duk waɗanda ba a san su ba, ba a taɓa yin su ba, ba a fayyace su ba):
 
 ```
 node_modules/            # npm dependencies
@@ -478,22 +478,21 @@ Wuraren shigarwa da ake yawan amfani da su:
 
 ## `config/` — mai sigar tsari da yanayin kofa
 
-| Hanya                                    | Manufar                                                                                         |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `i18n.json` / `i18n-schema.json`         | Wuraren da aka goyan baya (tushen ƙidaya yankin) da tsarin su                                   |
-| `payloadRules.json`                      | Dokokin biya na sama (`open-sse/services/payloadRules.ts`)                                      |
-| `cli-tools-manifest.json`                | Bayyanar kayan aikin CLI masu haɗaka (`bin/cli/cli-manifest.mjs`)                               |
-| `alibaba-free-tier-allowlist.json`       | Alibaba free-tier model allowlist                                                               |
-| `ci/toolchain.json`                      | CI Toolchain versions                                                                           |
-| `quality/quality-baseline.json`          | Matsakaicin ratchet mai-metric da yawa (rufewa, faɗakarwa, kwafi,…)                             |
-| `quality/*-baseline.json`                | Daskararrun tushen ƙofofin guda ɗaya (haɗuwa, kwafi, girman fayil, yankan rubutu, gano gwaji,…) |
-| `quality/*-allowlist.json`               | Lissafin izini na Ƙofar (dogara, lasisi, halayen AI, gwajin ƴan uwan da aka manta,…)            |
-| `quality/eslint-suppressions.json`       | Daskararrun daskararrun ESLint da `npm run lint` ke yi                                          |
-| `quality/gate-manifest.json`             | Ƙofar bayyanuwar `scripts/quality/gate-manifest.mjs` ta duba                                    |
-| `quality/vitest-exclusions.json`         | Keɓe kayan ƙira don `vitest.quarantine.config.ts`                                               |
-| `quality/skill-templates/`               | Samfurin SKILL.md canonical wanda `scripts/quality/check-skill-contract.mjs` ya duba            |
-| `quality/release-acceptance.schema.json` | Tsarin shaidar yarda-karɓar — [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)      |
-| `release/`                               | Canje-canjen sulhu da bayyanar wreq-js na asali, lissafin lasisi da sanarwa                     |
+| Hanya                                    | Manufar                                                                                            |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `i18n.json` / `i18n-schema.json`         | Wuraren da aka goyan baya (tushen ƙidaya yanki) da tsarin su                                       |
+| `payloadRules.json`                      | Dokokin biya na sama (`open-sse/services/payloadRules.ts`)                                         |
+| `cli-tools-manifest.json`                | Bayyanar kayan aikin CLI masu haɗaka (`bin/cli/cli-manifest.mjs`)                                  |
+| `alibaba-free-tier-allowlist.json`       | Alibaba free-tier model allowlist                                                                  |
+| `ci/toolchain.json`                      | CI Toolchain versions                                                                              |
+| `quality/quality-baseline.json`          | Matsakaicin ratchet mai-metric da yawa (rufewa, faɗakarwa, kwafi,…)                                |
+| `quality/*-baseline.json`                | Daskararrun tushen ƙofofin guda ɗaya (rikitarwa, kwafi, girman fayil, yankan rubutu, gano gwaji,…) |
+| `quality/*-allowlist.json`               | Lissafin izini na Ƙofar (dogara, lasisi, halayen AI, gwaje-gwajen ƴan uwan da aka manta,…)         |
+| `quality/eslint-suppressions.json`       | Daskararrun daskararrun ESLint da `npm run lint` ke yi                                             |
+| `quality/gate-manifest.json`             | Ƙofar bayyanuwar `scripts/quality/gate-manifest.mjs` ta duba                                       |
+| `quality/vitest-exclusions.json`         | Keɓe kayan ƙira don `vitest.quarantine.config.ts`                                                  |
+| `quality/release-acceptance.schema.json` | Tsarin shaidar yarda-karɓar — [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)         |
+| `release/`                               | Canje-canjen sulhu da bayyanar wreq-js na asali, lissafin lasisi da sanarwa                        |
 
 ## `changelog.d/` — canza tarkace
 

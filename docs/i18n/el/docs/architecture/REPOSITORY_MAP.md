@@ -491,7 +491,6 @@ scripts/
 | `quality/eslint-suppressions.json`       | Παγωμένες καταστολές ESLint που εφαρμόζονται από `npm run lint`                                                                         |
 | `quality/gate-manifest.json`             | Το μανιφέστο πύλης ελέγχθηκε από `scripts/quality/gate-manifest.mjs`                                                                    |
 | `quality/vitest-exclusions.json`         | Απογραφή καραντίνας για `vitest.quarantine.config.ts`                                                                                   |
-| `quality/skill-templates/`               | Κανονικά πρότυπα SKILL.md ελεγμένα από `scripts/quality/check-skill-contract.mjs`                                                       |
 | `quality/release-acceptance.schema.json` | Σχήμα αποδείξεων έκδοσης-αποδοχής — βλέπε [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                  |
 | `release/`                               | Συμφωνίες καταγραφής αλλαγών και το εγγενές μανιφέστο wreq-js, απόθεμα αδειών και ειδοποιήσεις                                          |
 

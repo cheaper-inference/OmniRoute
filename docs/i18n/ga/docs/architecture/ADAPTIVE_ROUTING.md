@@ -245,15 +245,13 @@ Comhaid: `open-sse/services/routing/otel.ts`
   `OTEL_EXPORTER_OTLP_ENDPOINT`) a shocrú; murach sin ní chláraítear an glacadóir
   agus ní ritheann aon chód OTel.
 
-## 5. Inmhínitheacht
+## 5. Inmhíniú
 
-- Tugann `GET /v1/explain/routing` na `RoutingEvent`anna is déanaí ar ais (na
-  cinntí iarbhír, an ceann is nuaí ar dtús) agus an léargas cáilíochta de réir soláthraí/samhla.
-- Is ionann an fíordheimhniú agus fíordheimhniú `/v1/combos` (eochair API Bearer nó seisiún deais; rochtain anaithnid ar
-  imscaradh áitiúil aonúsáideora le `REQUIRE_API_KEY=false`).
-- Tá rianta in aghaidh agairt ar leibhéal teaglama fós ar fáil tríd an
-  `decisionTrace.ts` atá ann cheana (ceanntásc `X-OmniRoute-Combo-Trace`).
-- Sábháilteacht: ní bhíonn i dteagmhais ach meiteashonraí ródúcháin, agus ní bhíonn leideanna/coirp/dintiúir iontu riamh.
+- Tugann `GET /v1/explain/routing` ar ais na `RoutingEvent` s le déanaí (na cinntí fíor, is nuaí ar dtús) agus an pictiúr cáilíochta per-provider/model.
+- Auth mirrors `/v1/combos` (Eochrach Iompróir API nó seisiún deais; gan ainm ar imscaradh áitiúil aon-úsáideoir le `REQUIRE_API_KEY=false`).
+- Baineann imeacht le heochair API a iarratas. Ní léann gnátheochair ach a imeachtaí féin. Léann eochair `manage` -scope agus seisiún deais gan eochair gach imeacht. Faigheann eochair anaithnid nó cúlghairthe 401. Le `REQUIRE_API_KEY=false`, faigheann léamh gan ainm gach imeacht, mar sin ní chosnaíonn an raon feidhme seo imeachtaí ach amháin nuair a bhíonn eochracha API ag teastáil.
+- Tá rianta comhleibhéil in aghaidh na n-agairt fós ar fáil tríd an `decisionTrace.ts` reatha (ceanntásc `X-OmniRoute-Combo-Trace`).
+- Sábháilteacht: ní iompraíonn imeachtaí ach meiteashonraí ródaithe, ní prompts/bodies/credentials. riamh
 
 ## 6. Comhtháthú an phlána meastóireachta (ullmhacht do Future AGI)
 

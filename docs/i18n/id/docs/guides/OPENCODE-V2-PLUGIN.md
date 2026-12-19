@@ -123,11 +123,17 @@ Atur `"geminiSanitization": false` untuk menonaktifkannya.
 | Gejala                                    | Menyebabkan                                                                                                                    |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | Picker tidak menunjukkan model OmniRoute  | Tidak ada kunci yang terselesaikan (periksa peringatan pengaktifan), atau gateway tidak dapat dijangkau                        |
-| ID model mentah, tanpa kombo, tanpa harga | Titik akhir manajemen menolak token — set `managementReadToken`                                                                |
+| Id model mentah, tanpa kombo, tanpa harga | Titik akhir manajemen menolak token — set `managementReadToken`                                                                |
 | Katalog `freeOnly` pendek atau kosong     | Tidak ada token manajemen atau token yang ditolak — membaca baris ringkasan penyegaran ( jumlah `unmatched-free` ) di log host |
 | Sesi disematkan ke `opencode-<id>/...`    | Plugin v1 menerbitkan `opencode-<id>`; v2 menerbitkan `<id>` telanjang, jadi pilih kembali model di bawah `<id>/...`           |
 
-Variabel lingkungan harus mencapai proses server kode terbuka: ketika host dijalankan sebagai layanan, shell yang menjalankan `opencode models` dan lingkungan server berbeda, jadi ekspor kunci tempat server membacanya.
+Variabel lingkungan harus mencapai proses server kode terbuka: ketika host berjalan sebagai layanan, shell yang menjalankan `opencode models` dan lingkungan server berbeda, jadi ekspor kunci tempat server membacanya.
+
+### lampiran PDF pada model Codex OAuth
+
+OpenCode v2 menggunakan modalitas input yang diiklankan oleh gateway OmniRoute Anda. Koneksi OpenAI langsung memiliki katalognya sendiri, sehingga nama model yang sama dapat menunjukkan kemampuan yang berbeda. Awalan `cx/` memilih penyedia OAuth Codex OmniRoute, bukan OpenAI API langsung.
+
+Jika entri `cx/` di `GET /v1/models` gateway Anda hanya mencantumkan `text` dan `image` di `input_modalities`, plugin tidak mengiklankan masukan PDF untuk entri tersebut. Bendera lampiran gambar tidak menyiratkan dukungan PDF. Jika gateway sudah mencantumkan `pdf` tetapi OpenCode tidak, izinkan plugin menyegarkan katalog cache-nya lalu mulai ulang OpenCode jika pemilih masih basi. Perubahan pada modalitas input saja dapat memperbarui katalog cache tanpa memicu pemuatan ulang pada host yang sedang berjalan. Jika gateway tidak mencantumkan `pdf`, penyegaran atau pengaktifan ulang tidak akan menambahkannya. Gunakan rute yang secara eksplisit mengiklankan masukan PDF saat Anda memerlukan lampiran PDF.
 
 ## Lihat juga
 

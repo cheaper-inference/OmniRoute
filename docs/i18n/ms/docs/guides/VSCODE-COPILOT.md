@@ -12,13 +12,13 @@
 | **Pasang (Buka VSX)** | [Buka VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — memerlukan pembekal model bahasa yang serasi dan APIs sembang |
 | **Sumber / isu**      | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                  |
 | **Memerlukan**        | Kod VS 1.104 + (1.122 + untuk menggunakannya tanpa log masuk GitHub atau pelan Copilot )                                            |
-| **Keluaran semasa**   | OmniCopilot v1.5.3 pada kedua-dua kedai (dikeluarkan 2026-11-29)                                                                    |
+| **Keluaran semasa**   | OmniCopilot v1.5.5 pada kedua-dua kedai (dikeluarkan 2026-12-13)                                                                    |
 
 Simpan syot kilat hidup** 2026-12-02 (13:25 UTC)** , keluaran semasa:** 54,469 pemasangan Marketplace** dan** 23,856 Buka muat turun VSX** . Ini adalah metrik kedai yang berbeza, bukan gabungan kiraan pengguna. Sumber: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) dan [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
 Ketersediaan VSX terbuka tidak dengan sendirinya mewujudkan keserasian dengan setiap editor yang menggunakan pendaftaran itu. Semak sembang editor dan sokongan API model bahasa.
 
-> **Tiada langganan Copilot diperlukan untuk sembang BYOK dalam Kod VS 1.122 +.** Microsoft menyokong sembang, alatan dan MCP tanpa log masuk GitHub apabila pembekal dikonfigurasikan. Pada Kod VS 1.104–1.121 sambungan masih berfungsi, tetapi Kod VS memerlukan pelan Copilot yang dilog masuk. Cadangan sebaris dan ciri berasaskan benam kekal di luar API pembekal dan masih memerlukan Copilot; pentadbir Copilot Business/Enterprise boleh melumpuhkan pembekal model pihak ketiga mengikut dasar; garpu menunjukkan model hanya jika ia melaksanakan penyedia sembang API. Penggunaan pembekal huluan masih boleh dikenakan caj. Lihat [nota keluaran Kod VS 1.122](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) dan [panduan model bahasa](https://code.visualstudio.com/docs/agent-customization/language-models).
+> **Tiada langganan Copilot diperlukan untuk sembang BYOK dalam Kod VS 1.122 +.** Microsoft menyokong sembang, alatan dan MCP tanpa log masuk GitHub apabila pembekal dikonfigurasikan. Pada Kod VS 1.104–1.121 sambungan masih berfungsi, tetapi Kod VS memerlukan pelan Copilot yang dilog masuk. Cadangan sebaris dan ciri berasaskan benam kekal di luar API pembekal dan masih memerlukan Copilot; pentadbir Copilot Business/Enterprise boleh melumpuhkan pembekal model pihak ketiga mengikut dasar; garpu menunjukkan model hanya jika ia melaksanakan penyedia sembang API. Penggunaan penyedia huluan masih boleh dikenakan caj. Lihat [nota keluaran Kod VS 1.122](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) dan [panduan model bahasa](https://code.visualstudio.com/docs/agent-customization/language-models).
 
 ---
 

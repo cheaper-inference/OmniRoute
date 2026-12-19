@@ -51,22 +51,37 @@ is niet nodig.
 
 1. Voeg in het dashboard een verbinding toe voor**OpenAI Codex (app-server)** . Er is geen API sleutel of token vereist (het is een no-auth-provider — de zijspan is eigenaar van auth).
 2. Als de zijspan Codex CLI is** nog niet aangemeld** , meldt de statuscontrole van de verbinding _"actief maar niet aangemeld"_ (geen rode auth-fout). Gebruik** Meld u aan met ChatGPT** : dit voert de standaard Codex device-OAuth uit in uw browser en schrijft vervolgens `~/.codex/auth.json` naar het gedeelde volume via** Autorisatie toepassen** (dezelfde login bedient zowel de `codex` als `codex-app-server` providers).
-3. Eenmaal ingelogd, wordt de statuscheck groen (deze verifieert zowel `/readyz`** En** `account/read` — dwz omhoog _en_ geverifieerd) en werkt.
+3. Voer de verbindingstest uit nadat u zich heeft aangemeld. Het vereist dat `/readyz` HTTP 200 retourneert en dat WebSocket transport van OmniRoute beschikbaar is. Het onderzoekt `account/read` en rapporteert een aanmeldingsvereiste als bekend is dat de CLI is uitgelogd. Een onbesliste accounttest kan nog steeds een groene test opleveren.
 
 Het dashboard ondermijnt nooit een gezonde bestaande `~/.codex/auth.json` — het schrijft alleen als het bestand afwezig is of als het token verouderd is (er wordt altijd een back-up gemaakt).
 
+### Accountgebruik en tegoeden
+
+Open** Gebruik → Providerlimieten** om de gebruiksperioden van het ingelogde Codex App Server-account, het betaalde tegoed en het geresettegoed te bekijken indien verstrekt door Codex. Dit werkt ook voor Codex verbindingen die expliciet zijn geconfigureerd om het App Server-transport te gebruiken. Meld u aan bij het dashboard en selecteer en bevestig vervolgens een banktegoed in de kredietkiezer om de gebruikslimieten van het App Server-account opnieuw in te stellen. API klanten hebben een managementreferentie nodig om banktegoeden te vermelden of in te wisselen. App Server-versies of -accounts waarin de gegevens over het opnieuw instellen van het krediet ontbreken, kunnen een telling weergeven zonder een reset aan te bieden.
+
+Een bevestigde reset wist OmniRoute's lokale quota-afkoelperiode voor de verbinding niet standaard: de afkoelperiode loopt tot het einde. Schakel de `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` -functievlag in om deze te wissen, en de Codex quota-family model-vergrendeling van de verbinding, zodra een nieuwe lezing van dezelfde daemon en hetzelfde account meldt dat normaal gebruik weer is toegestaan.
+
 ## 4. Implementatiescenario's
 
-- **Beheerder met een reeds geauthenticeerde Codex CLI** — koppel je
-  `~/.codex` op de host aan de sidecar (`codex-appserver-home`) en sla de
-  aanmeldingsstap over.
-- **Publieke gebruiker zonder lokaal geïnstalleerde Codex** — niet relevant: de
-  sidecar bevat de CLI. De gebruiker authenticeert zich alleen via het
-  dashboard.
-- **Bare-metal OmniRoute (geen sidecar, Codex op de host)** — laat
-  `OMNIROUTE_CODEX_APPSERVER_WS` verwijzen naar je eigen `codex app-server` en
-  zorg ervoor dat Codex op de host is aangemeld; de melding "Codex is niet
-  geïnstalleerd" verschijnt als het binaire bestand ontbreekt.
+- **Operator met een reeds geverifieerde Codex CLI** — koppelt uw host `~/.codex` aan de zijspan (`codex-appserver-home`) en slaat de aanmeldingsstap over.
+- **Openbare gebruiker, geen codex lokaal geïnstalleerd** — niet relevant: het zijspan heeft de CLI. De gebruiker authenticeert alleen via het dashboard.
+- **Bare-metal OmniRoute (geen zijspan, hostcodex)** — wijs `OMNIROUTE_CODEX_APPSERVER_WS` naar uw eigen `codex app-server` en zorg ervoor dat de hostcodex is aangemeld; de hint "codex niet geïnstalleerd" verschijnt als het binaire bestand ontbreekt.
+
+### Herstel wanneer een nieuwer model faalt
+
+Identificeer eerst het transport op de getroffen verbinding. Een lokale Codex CLI die is geconfigureerd om verzoeken naar OmniRoute te verzenden is een** cliënt** ; controleer de versie op de machine waarop u het start. De `codex-app-server` provider (of een `codex` verbinding die gebruik maakt van het app-server-transport) gebruikt in plaats daarvan de CLI achter de geconfigureerde app-server URL. Controleer die runtime, niet een andere `codex` op uw werkstation of in de OmniRoute -app-container. Een gewone `codex` verbinding die HTTP of Responses WebSocket gebruikt, gebruikt geen host- CLI voor upstream-aanvragen.
+
+- **Verzonden Samenstellen zijspan:** controleer vanuit de Compose-projectmap de CLI die in de zijspan is geïnstalleerd:
+
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+
+- **Uw eigen app-server:** voer `codex --version` uit op zijn host onder dezelfde gebruiker en omgeving die de service start. Als het startcommando een expliciet uitvoerbaar pad gebruikt, voer dat uitvoerbare bestand dan uit met `--version`.
+
+Als u bevestigt dat de runtime verouderd is, update deze dan via de bestaande installatiemethode. De verzonden zijspan neemt de exacte `@openai/codex` pin over van de [Dockerfile](../../Dockerfile), dus bij het opnieuw opbouwen van dezelfde bron blijft dezelfde CLI versie behouden. Maak de zijspan opnieuw op basis van een compatibele afbeelding die al de nieuwere CLI bevat, of bouw de broncode opnieuw op met een nieuwere pin voordat u deze opnieuw maakt. Voor een hostinstallatie start u de app-serverservice opnieuw nadat u het uitvoerbare bestand hebt bijgewerkt. Controleer de versie opnieuw, test dezelfde OmniRoute verbinding en probeer hetzelfde model opnieuw.
+
+Een groene verbindingstest bevestigt de gereedheid, niet noodzakelijkerwijs aanmelding of modeltoegang. Als hetzelfde model nog steeds faalt, controleer dan of de CLI is aangemeld en of het model beschikbaar is voor die verbinding en account voordat u ervan uitgaat dat de CLI verouderd is.
 
 ## 5. Residentiële/UDP-uitgaande verbindingen (extra voor beheerders, niet meegeleverd)
 

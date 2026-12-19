@@ -12,13 +12,13 @@
 | **התקן (פתח VSX)** | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — דורש ספק מודל שפה תואם וצ'אט APIs                  |
 | **מקור / בעיות**   | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                       |
 | **דורש**           | קוד VS 1.104 + (1.122 + כדי להשתמש בו ללא כניסה של GitHub או תוכנית Copilot )                                            |
-| **שחרור נוכחי**    | OmniCopilot v1.5.3 בשתי החנויות (פורסם ב-2026-11-29)                                                                     |
+| **שחרור נוכחי**    | OmniCopilot v1.5.5 בשתי החנויות (פורסם ב-2026-12-13)                                                                     |
 
-אחסן את תמונת המצב** 2026-12-02 (13:25 UTC)** , מהדורה נוכחית:** 54,469 התקנות ב-Marketplace** ו** 23,856 הורדות VSX פתוחות** . אלו מדדי חנות שונים, לא ספירת משתמשים משולבת. מקורות: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) ו- [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
+אחסן את תמונת המצב** 2026-12-02 (13:25 UTC)** , מהדורה נוכחית:** 54,469 התקנות ב-Marketplace** ו** 23,856 פתחו הורדות VSX** . אלו מדדי חנות שונים, לא ספירת משתמשים משולבת. מקורות: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) ו- [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
 זמינות VSX פתוחה אינה כשלעצמה קובעת תאימות לכל עורך המשתמש ברישום זה. בדוק את הצ'אט של העורך ואת תמיכת API במודל השפה.
 
-> **אין צורך במנוי Copilot לצ'אט BYOK בקוד VS 1.122 +.** Microsoft תומך בצ'אט, בכלים וב- MCP ללא כניסה עם GitHub כאשר ספק מוגדר. בקוד VS 1.104–1.121 התוסף עדיין עובד, אבל VS Code דורש תוכנית Copilot מחוברת. הצעות מוטבעות ותכונות מבוססות הטמעות נשארות מחוץ לספק API ועדיין דורשות Copilot; מנהלי Copilot Business/Enterprise יכולים להשבית ספקי מודלים של צד שלישי לפי מדיניות; מזלג מציג את הדגמים רק אם הוא מיישם את ספק הצ'אט API. שימוש בספקים במעלה הזרם עדיין עלול לגרור חיובים. עיין [בהערות הגרסה של VS Code 1.122](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) ובמדריך [מודל השפה](https://code.visualstudio.com/docs/agent-customization/language-models).
+> **אין צורך במנוי Copilot לצ'אט BYOK בקוד VS 1.122 +.** Microsoft תומך בצ'אט, בכלים וב- MCP ללא כניסה עם GitHub כאשר ספק מוגדר. בקוד VS 1.104–1.121 התוסף עדיין עובד, אבל VS Code דורש תוכנית Copilot מחוברת. הצעות מוטבעות ותכונות מבוססות הטמעות נשארות מחוץ לספק API ועדיין דורשות Copilot; מנהלי Copilot Business/Enterprise יכולים להשבית ספקי מודלים של צד שלישי לפי מדיניות; מזלג מציג את הדגמים רק אם הוא מיישם את ספק הצ'אט API. שימוש בספקים במעלה הזרם עדיין יכול לגרור חיובים. עיין [בהערות הגרסה של VS Code 1.122](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) ובמדריך [מודל השפה](https://code.visualstudio.com/docs/agent-customization/language-models).
 
 ---
 
@@ -104,7 +104,7 @@ npm start
 
 ## פתרון בעיות
 
-| סִימפּטוֹם                                   | סיבה/תיקון                                                                                                                                                                                                                   |
+| סִימפּטוֹם                                      | סיבה/תיקון                                                                                                                                                                                                                   |
 | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | אין דגמי OmniRoute בבורר                     | לא ניתן להגיע לשרת. נקודת שורת המצב הופכת לאפורה; לרוץ `OmniRoute: Check Connection`. דיסקברי שותק בעיצובו ואינו תורם דגמים במקום הנחיה.                                                                                     |
 | כל דגם מופיע פעמיים                          | אתה נמצא בעדכון OmniCopilot ישן מ-1.0.1 —. התוסף מבקש כעת `?prefix=alias`.                                                                                                                                                   |

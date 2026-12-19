@@ -132,34 +132,34 @@ Nke mbụ dakọtara na-emeri. Nke a pụtara na ị nwere ike ịtọ proxy izu
 
 ---
 
-## Ndebanye Proxy (CRUD)
+## Ndebanye aha proxy (CRUD)
 
-Ndebanye proxy bụ tebụl SQLite (`proxy_registry`) nke na-echekwa proxy gị niile. Proxy nke ọ bụla nwere:
+Ihe ndekọ proxy bụ tebụl SQLite (`proxy_registry`) nke na-echekwa proxies gị niile. Onye nnọchiteanya ọ bụla nwere:
 
-| Ogige      | Ụdị     | Nkọwa                                          |
-| ---------- | ------- | ---------------------------------------------- |
-| `id`       | UUID    | Ihe njirimara pụrụ iche                        |
-| `name`     | String  | Akara mmadụ nwere ike ịgụ                      |
-| `type`     | String  | Protocol: `http`, `https`, `socks5`            |
-| `host`     | String  | Aha host ma ọ bụ IP proxy                      |
-| `port`     | Integer | Nọmba port                                     |
-| `username` | String  | Aha njirimara ikike (ezoro ezo mgbe echekwara) |
-| `password` | String  | Okwuntughe ikike (ezoro ezo mgbe echekwara)    |
-| `region`   | String  | Akara mpaghara ala                             |
-| `notes`    | String  | Ihe ndetu ederede ọ bụla                       |
-| `status`   | String  | `active` ma ọ bụ `inactive`                    |
-| `source`   | String  | `manual` ma ọ bụ `oneproxy`                    |
+| Ubi        | Ụdị    | Nkọwa                                     |
+| ---------- | ------ | ----------------------------------------- |
+| `id`       | UUID   | Ihe nchọpụta pụrụ iche                    |
+| `name`     | Ụdọ    | Akara akara mmadụ nwere ike ịgụ           |
+| `type`     | Ụdọ    | Protocol: `http`, `https`, `socks5`       |
+| `host`     | Ụdọ    | Aha nnabata proxy ma ọ bụ IP              |
+| `port`     | Ọnụọgụ | Nọmba ọdụ ụgbọ mmiri                      |
+| `username` | Ụdọ    | Aha njirimara Auth (ezoro ezo na ezumike) |
+| `password` | Ụdọ    | Okwuntughe nkwenye (ezoro ezo na ezumike) |
+| `region`   | Ụdọ    | Akara mpaghara mpaghara                   |
+| `notes`    | Ụdọ    | ndetu ederede efu                         |
+| `status`   | Ụdọ    | `active` ma ọ bụ `inactive`               |
+| `source`   | Ụdọ    | `manual` ma ọ bụ `oneproxy`               |
 
-### Ịmepụta Proxy
+### Ịmepụta onye nnọchiteanya
 
 **Site na Dashboard:**
 
-1. Gaa na **Settings → Proxy**
-2. Pịa **Add Proxy**
-3. Dejupụta ụdị, host, port, na ozi ikike nhọrọ
-4. Chekwaa
+1. Gaa na** Ntọala → Proxy**
+2. Pịa** Tinye Proxy**
+3. Dejupụta ụdị, onye ọbịa, ọdụ ụgbọ mmiri, yana nzere nyocha nhọrọ
+4. Chekwa
 
-**Site na API:**
+**Site API:**
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies \
@@ -175,7 +175,7 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-### Imelite Proxy
+### Na-emelite Proxy
 
 ```bash
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
@@ -187,56 +187,60 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Rịba ama:** A na-echekwa ozi ikike belụsọ ma i zipụ nnọchi ndị na-adịghị efu n’ụzọ doro anya. Izipụ eriri efu maka `username`/`password` ga-edobe ụkpụrụ ndị echekwara.
+Maka HTTP, HTTPS na SOCKS5, hapụ `username` na `password` ka idowe nzere echekwara. Ụdọ efu doro anya na-ekpochapụ ogige ahụ.
 
-### Ihichapụ Proxy
+### Na-edezi relay
+
+Maka Cloudflare, Vercel na Deno, gbanwee onye ọbịa naanị ka ọ bụrụ ebe njedebe ntụkwasị obi maka otu mgbagharị ahụ. OmniRoute na-eziga nzere relay ahụ na onye nnabata ahaziri. Ndezigharị nkịtị na-echekwa ya, gụnyere ihe nnochite anya ya ezoro ezo. Dashboard na-edezi ndetu onye ọrụ iche iche. Ihe ndetu efu ma ọ bụ efu doro anya naanị ederede ahụ. Oke mkpụrụedemede 1,000 gụnyere metadata nkeonwe ọ bụla. Ka ịgbanwee azụ azụ, mepụta ntinye dị iche.
+
+### Na-ehichapụ onye nnọchiteanya
 
 ```bash
-# Ọ ga-ada ma ọ bụrụ na e kenyere proxy ahụ n’ókè ọ bụla
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Manye nhichapụ (na-ewepụkwa nkesa ndị ahụ)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Idepụta Proxy
+### Ndepụta Proxies
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### Ikenye Proxy n’Ókè Dị Iche Iche
+### Na-ekenye Proxies na Oke
 
 ```bash
-# Kenye n’ókè izugbe
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Kenye otu onye na-eweta kpọmkwem
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Kenye otu njikọ/key kpọmkwem
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### Ikpebi Proxy Dị Irè
+### Na-edozi Proxy dị irè
 
-Lelee proxy a ga-eji maka otu njikọ enyere:
+Lelee proxy nke a ga-eji maka njikọ enyere:
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-Ọ na-eweghachi proxy e kpebiri yana ọkwa ya (`account`, `provider`, ma ọ bụ `global`) na ebe o si bịa.
+Weghachite proxy edoziziri na ọkwa ya (`account`, `provider`, ma ọ bụ `global`) na isi mmalite ya.
 
-### Nkesa N’Otu Nnukwu Otu
+### Oke ọrụ
 
-Kenye otu proxy nye ọtụtụ ndị na-eweta ma ọ bụ njikọ n’otu oge:
+Kenye otu proxy na ọtụtụ ndị na-eweta ma ọ bụ njikọ ozugbo:
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
@@ -248,25 +252,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### Mbubata/Mbupụ
+### Import/Export
 
-A na-etinye proxy na sistemụ **Nkwado/Mweghachi**. Mgbe ị na-ebupụ nhazi OmniRoute gị:
+Agụnyere proxies na**Backup/Restore** usoro. Mgbe ị na-ebupụ nhazi OmniRoute gị:
 
-1. Gaa na **Dashboard → Settings → Backup**
-2. Pịa **Export** — a na-etinye ndebanye proxy na nkesa ya
-3. Iji weghachi, pịa **Import** ma bulite faịlụ nkwado ahụ
+1. Gaa na** Dashboard → Ntọala → ndabere**
+2. Pịa** Mbupụ** — ndebanye aha proxy na ọrụ agụnyere
+3. Iji weghachi, pịa** Bubata** ma bulite faịlụ ndabere
 
-Ndebanye proxy na-akwadokwa **upsert site na host+port** — ọ bụrụ na ibubata proxy dịbu adị (otu host na port), ọ ga-emelite ya kama ịmepụta oyiri.
+Ndebanye aha proxy na-akwadokwa** nkwalite site n'ọdụ ụgbọ mmiri +** — ma ọ bụrụ na ibubata proxy dị adị (otu onye ọbịa na ọdụ ụgbọ mmiri), ọ na-emelite kama imepụta oyiri.
 
-### Mbugharị Sistemụ Ochie
+### Mbugharị nke akata
 
-Ọ bụrụ na ị haziri proxies na ụdị ochie (tupu registry), OmniRoute ga-ebufe ha na-akpaghị aka:
+Ọ bụrụ na ị haziri proxies na ụdị ochie (tupu ndekọ), OmniRoute na-akwaga ha na-akpaghị aka:
 
 ```
-Ebe nchekwa key_value ochie → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-Nke a na-eme naanị otu ugboro na mbido mbụ mgbe emelitechara. Jiri `migrateLegacyProxyConfigToRegistry({ force: true })` mee ya ọzọ.
+Nke a na-eme otu ugboro na mmalite mbụ mgbe nkwalite. Jiri `migrateLegacyProxyConfigToRegistry({ force: true })` ka ịmalitegharịa.
 
 ---
 

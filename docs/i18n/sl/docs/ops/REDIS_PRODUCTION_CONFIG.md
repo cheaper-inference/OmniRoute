@@ -106,11 +106,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Compose Settings
 
-Prod compose (`docker-compose.prod.yml`) uporablja `redis:8.6.2-alpine`. Dodaj:
+Prod compose (`docker-compose.prod.yml`) uporablja `redis:8.8.5-alpine`. Dodaj:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -160,7 +160,7 @@ Ključne meritve, ki si jih morate ogledati:
 
 Vsak strežnik, uporabljen tukaj, mora izvajati skripte Lua: omejevalnik hitrosti je en `EVAL`. Na strežniku brez Lua `checkRateLimit()` beleži `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` in šteje na proces, tako da vsaka replika sama uveljavi omejitev. Opt-in deljena trgovina afinitete seje (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) prav tako bere in posodablja zatiče z `EVAL`; brez Lua beleži `[SESSION_AFFINITY] Redis error; falling back to SQLite.` in vsaka replika hrani svoje zatiče. Druge delovne obremenitve uporabljajo navadne ukaze (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, zgoščene vrednosti in nabori), zaledje Redis semantičnega predpomnilnika pa ne pošilja ukazov `FT.*`.
 
-Preizkušeno z OmniRoute 3.8.52: KiviDB 1.2.0 s sliko Lua (`kividb/kividb:v1.2.0-lua`). Omejevalnik hitrosti (vključno z drugim postopkom, ki si deli števce), predpomnilnik za preverjanje avtorizacije, shramba kvot, prekinjevalec tokokroga za ogrevanje, semantična shramba predpomnilnika in zahteva `/v1/chat/completions` prek upravljalnika klepeta so prestali 18 od 19 preverjanj, ki prehajajo na Redis 8.10.3. Tisti, ki se razlikuje: `INCRBYFLOAT` shrani `0.1 + 0.2` kot `0.30000000000000004`, kjer Redis shrani `0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). Shramba kvot razčleni obe z `parseFloat`, vendar se številki razlikujeta v zadnjih števkah, tako da se lahko primerjava, ki pade točno na mejo kvote, izkaže drugače. Shramba afinitete seje ni bila del tega izvajanja. ( [nastavitev](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [rezultati](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
+Preizkušeno z OmniRoute 3.8.52: KiviDB 1.2.0 s svojo sliko Lua (`kividb/kividb:v1.2.0-lua`). Omejevalnik hitrosti (vključno z drugim postopkom, ki si deli števce), predpomnilnik za preverjanje avtorizacije, shramba kvot, prekinjevalec tokokroga za ogrevanje, semantična shramba predpomnilnika in zahteva `/v1/chat/completions` prek upravljalnika klepeta so prestali 18 od 19 preverjanj, ki prehajajo na Redis 8.10.3. Tisti, ki se razlikuje: `INCRBYFLOAT` shrani `0.1 + 0.2` kot `0.30000000000000004`, kjer Redis shrani `0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). Shramba kvot razčleni obe z `parseFloat`, vendar se številki razlikujeta v zadnjih števkah, tako da se lahko primerjava, ki pade točno na mejo kvote, izkaže drugače. Shramba afinitete seje ni bila del tega izvajanja. ( [nastavitev](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [rezultati](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
 
 ---
 
@@ -189,7 +189,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Auth cache — Redis→SQLite backback                                                 |
 | `src/lib/quota/redisQuotaStore.ts` | Ločen odjemalec Redis za izbirno shranjevanje kvot                                 |
 | `src/lib/quota/storeFactory.ts`    | Preklaplja med gonilniki kvote `sqlite` in `redis`                                 |
-| `docker-compose.prod.yml`          | Prod Redis vsebnik (slika `redis:8.6.2-alpine`)                                    |
+| `docker-compose.prod.yml`          | Vsebnik Prod Redis (slika `redis:8.8.5-alpine`)                                    |
 | `.env.example`                     | Redis env vars dokumentacija                                                       |
 | `src/app/api/local/redis/`         | poti API za orkestracijo vsebnika za razvijalce                                    |
 | `bin/cli/commands/redis.mjs`       | ukazi CLI za orkestracijo vsebnika za razvijalce                                   |

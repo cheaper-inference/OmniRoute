@@ -229,34 +229,34 @@ OmniRoute използва Redis за разпределения огранич�
 docker compose up -d --scale redis=0
 ```
 
-## Production Compose
+## Производство Съставяне
 
-За изолиран production snapshot, работещ паралелно със средата за разработка, използвайте `docker-compose.prod.yml`.
+За изолирана производствена моментна снимка, работеща заедно с dev, използвайте `docker-compose.prod.yml`.
 
-| Детайл                          | Стойност                                                                                    |
-| ------------------------------- | ------------------------------------------------------------------------------------------- |
-| Файл                            | `docker-compose.prod.yml`                                                                   |
-| Порт на таблото по подразбиране | `PROD_DASHBOARD_PORT=20130` (съпоставен към вътрешния `${DASHBOARD_PORT:-20128}`)           |
-| API порт по подразбиране        | `PROD_API_PORT=20131`                                                                       |
-| Образ                           | `omniroute:prod` (изграден от целта `runner-cli`)                                           |
-| Redis контейнер                 | `omniroute-redis-prod` (`redis:8.6.2`, специализиран том `redis-prod-data`)                 |
-| Том за данни                    | `omniroute-prod-data` (именуван, запазва се при повторни изграждания)                       |
-| Проверки на състоянието         | `node healthcheck.mjs` + `redis-cli ping`, като `depends_on` зависи от състоянието на Redis |
+| детайл                          | Стойност                                                                             |
+| ------------------------------- | ------------------------------------------------------------------------------------ |
+| Файл                            | `docker-compose.prod.yml`                                                            |
+| Порт на таблото по подразбиране | `PROD_DASHBOARD_PORT=20130` (съпоставен към вътрешен `${DASHBOARD_PORT:-20128}`)     |
+| API порт по подразбиране        | `PROD_API_PORT=20131`                                                                |
+| Изображение                     | `omniroute:prod` (изграден от `runner-cli` target)                                   |
+| Redis контейнер                 | `omniroute-redis-prod` (`redis:8.8.5`, специален `redis-prod-data` обем)             |
+| Обем на данните                 | `omniroute-prod-data` (именуван, продължаващ при преустройства)                      |
+| Здравни проверки                | `node healthcheck.mjs` + `redis-cli ping`, с `depends_on` затворено при Redis здраве |
 
-Начин на използване:
+Как да използвате:
 
 ```bash
-# Изграждане и стартиране на production стека
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Проследяване на логовете в реално време
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Спиране и премахване (томовете се запазват)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Production стекът работи паралелно с dev compose конфигурацията (с различни имена на контейнери, портове и томове), така че можете да продължите локалната разработка, докато production средата остава активна.
+Продуктовият стек работи успоредно с съставянето на разработчиците (различни имена на контейнери, портове и томове), така че можете да продължите да итерирате локално, докато производството продължава.
 
 ## Етапи на Dockerfile
 

@@ -36,41 +36,40 @@ OmniRoute دو الگ لیکن تکمیلی مہارت کے نظام ہیں:
 
 ## تصورات
 
-### اسکل کے ذرائع
+### مہارت کے ذرائع
 
-اسکلز کے تین ذرائع ایک ہی رجسٹری میں بیک وقت موجود ہوتے ہیں:
+مہارت کے تین ذرائع ایک ہی رجسٹری میں ایک ساتھ رہتے ہیں:
 
-1. **بلٹ اِن اسکلز** (`src/lib/skills/builtins.ts`) — OmniRoute کے ساتھ فراہم کیے جاتے ہیں۔ یہ عام استعمال کے حالات کا احاطہ کرتے ہیں:
-   - `file_read`, `file_write` — `<DATA_DIR>/skills/workspaces/<hashed-key>/` کے تحت ہر API کلید کے لیے الگ سینڈ باکس ورک اسپیس
-   - `http_request` — `guard: "public-only"` کے ساتھ `safeOutboundFetch` کے ذریعے بیرونی HTTP
-   - `web_search` — کیشنگ کے ساتھ قابلِ تبدیل سرچ فراہم کنندہ (`executeWebSearch`)
-   - `eval_code` — Docker سینڈ باکس میں `node` یا `python` کا عمل درآمد
-   - `execute_command` — Docker سینڈ باکس میں شیل کمانڈ
-   - `browser` — Playwright پر مبنی بنیادی ڈھانچا، بطور ڈیفالٹ غیر فعال (`builtin/browser.ts`)
-2. **SkillsMP** (OmniRoute مارکیٹ پلیس) — `https://skillsmp.com/api/v1/skills/search` سے حاصل کیا جاتا ہے۔ Settings میں `skillsmpApiKey` درکار ہے۔
-3. **SkillsSH** (`skills.sh` کمیونٹی کیٹلاگ) — `https://skills.sh/api/search` سے حاصل کیا جاتا ہے۔ کسی تصدیق کی ضرورت نہیں؛ SKILL.md کا مواد GitHub raw سے حاصل کیا جاتا ہے۔
+1. **بلٹ ان ہنر** (`src/lib/skills/builtins.ts`) — OmniRoute کے ساتھ بھیج دیا گیا۔ عام معاملات کا احاطہ کریں:
+   - `file_read`، `file_write` — فی API کلیدی سینڈ باکس ورک اسپیس `<DATA_DIR>/skills/workspaces/<hashed-key>/` کے تحت
+   - `http_request` — آؤٹ باؤنڈ HTTP کے ذریعے `safeOutboundFetch` کے ساتھ `guard: "public-only"`
+   - کیشنگ کے ساتھ `web_search` — پلگ ایبل سرچ فراہم کنندہ (`executeWebSearch`)
+   - `eval_code` — Docker-sandboxed `node` یا `python` پر عمل درآمد
+   - `execute_command` — ڈوکر سینڈ باکسڈ شیل کمانڈ
+2. **SkillsMP** ( OmniRoute مارکیٹ پلیس) — `https://skillsmp.com/api/v1/skills/search` سے حاصل کیا گیا۔ ترتیبات میں `skillsmpApiKey` کی ضرورت ہے۔
+3. **SkillsSH** (`skills.sh` کمیونٹی کیٹلاگ) — `https://skills.sh/api/search` سے حاصل کیا گیا۔ کسی سند کی ضرورت نہیں؛ SKILL.md مواد GitHub خام سے نکالا گیا۔
 
-ایک واحد "فعال فراہم کنندہ" یہ کنٹرول کرتا ہے کہ ڈیش بورڈ کس کیٹلاگ سے انسٹال کرے (`src/lib/skills/providerSettings.ts`)۔ اسے **Settings → Memory & Skills** کے تحت تبدیل کریں۔ ڈیفالٹ: `skillsmp`۔
+ایک واحد "فعال فراہم کنندہ" کنٹرول کرتا ہے کہ ڈیش بورڈ کون سا کیٹلاگ (`src/lib/skills/providerSettings.ts`) سے انسٹال کرتا ہے۔ اسے نیچے سوئچ کریں۔** سیٹنگز → میموری اور ہنر** . پہلے سے طے شدہ: `skillsmp`۔
 
-### اسکل کی شناخت
+### ہنر کی شناخت
 
-درونِ میموری رجسٹری (`src/lib/skills/registry.ts`) میں اسکلز کی کلید `name@version` ہوتی ہے۔ ورژن کا semver (`^\d+\.\d+\.\d+$`) ہونا ضروری ہے۔ `resolveVersion()`، `^`، `~`، `>`، `>=`، `<`، `<=`، `==`، اور عین مماثلت کی پابندیوں کو سمجھتا ہے۔
+ان میموری رجسٹری (`src/lib/skills/registry.ts`) میں مہارتوں کو `name@version` کے ذریعے کلید کیا جاتا ہے۔ ورژن semver (`^\d+\.\d+\.\d+$`) ہونا چاہیے۔ `resolveVersion()` `^`, `~`, `>`, `>=`, `<`, `<=`, `==`, اور عین مطابق مماثل رکاوٹوں کو سمجھتا ہے۔
 
-### اسکل موڈ
+### ہنر کا موڈ
 
-ہر اسکل کا ایک رن ٹائم موڈ ہوتا ہے جو یہ کنٹرول کرتا ہے کہ اسے کب شامل کیا جائے:
+ہر ہنر میں ایک رن ٹائم موڈ ہوتا ہے جو کنٹرول کرتا ہے جب اسے انجکشن لگایا جاتا ہے:
 
-| موڈ    | طرزِ عمل                                                                                                            |
-| ------ | ------------------------------------------------------------------------------------------------------------------- |
-| `on`   | ہمیشہ ٹول کی تعریف کے طور پر شامل کیا جاتا ہے                                                                       |
-| `off`  | کبھی شامل نہیں کیا جاتا اور کبھی قابلِ عمل نہیں ہوتا                                                                |
-| `auto` | آنے والی درخواست کے مقابل اسکور کیا جاتا ہے؛ صرف اس صورت میں شامل ہوتا ہے جب اسکور ≥ `AUTO_MIN_SCORE` ہو (ڈیفالٹ 3) |
+| موڈ    | رویہ                                                                                                                         |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `on`   | ہمیشہ ٹول کی تعریف کے طور پر انجیکشن لگایا جاتا ہے۔                                                                          |
+| `off`  | کبھی انجکشن نہیں لگایا گیا، کبھی قابل عمل نہیں۔                                                                              |
+| `auto` | آنے والی درخواست کے خلاف اسکور کیا گیا؛ صرف اس صورت میں انجیکشن لگایا جاتا ہے جب اسکور ≥ `AUTO_MIN_SCORE` (پہلے سے طے شدہ 3) |
 
-مارکیٹ پلیس سے انسٹال کردہ اسکلز کے لیے `auto` ڈیفالٹ ہے۔ `enabled=true` اور `mode="off"` کا ایک ساتھ مطلب "رجسٹرڈ مگر غیر فعال" ہے — قدیم کالم کے ذریعے `enabled` کو ٹوگل کرنے سے `mode` بھی تبدیل ہوتا ہے، تاکہ پرانے کوڈ راستے ہم آہنگ رہیں (`src/app/api/skills/[id]/route.ts`)۔
+`auto` مارکیٹ پلیس میں نصب مہارتوں کے لیے ڈیفالٹ ہے۔ `enabled=true` اور `mode="off"` ایک ساتھ مطلب ہے "رجسٹرڈ لیکن غیر فعال" — `enabled` لیگیسی کالم کے ذریعے ٹوگل کرنے سے `mode` بھی ٹکرایا جاتا ہے تاکہ پرانے کوڈ پاتھ مستقل رہیں (`src/app/api/skills/[id]/route.ts`)۔
 
-### اسٹیٹس (عمل درآمد)
+### حیثیت (پھانسی)
 
-اسکل کے عمل درآمد کو `skill_executions` ٹیبل میں درج ذیل اسٹیٹسز کے ساتھ ٹریک کیا جاتا ہے (`src/lib/skills/types.ts`):
+مندرجہ ذیل `src/lib/skills/types.ts` `skill_executions` :
 
 ```ts
 enum SkillStatus {
@@ -84,44 +83,44 @@ enum SkillStatus {
 
 ### رجسٹری کیش
 
-`SkillRegistry` ایک سنگلٹن ہے جس میں 60 سیکنڈ کا TTL کیش موجود ہے (`registry.ts:14`)۔ `loadFromDatabase()` idempotent ہے اور `pendingLoad` کے ذریعے بیک وقت ہونے والی کالز کی نقل ختم کرتا ہے۔ ہر تحریری کارروائی (`register`/`unregister`/`unregisterById`) کیش کو غیر مؤثر کر دیتی ہے۔ ورژنز تلاش کرنے کے لیے `getSkillVersions(name)` اور `resolveVersion(name, constraint)` استعمال کریں۔
+`SkillRegistry` ایک سنگلٹن ہے جس میں 60 سیکنڈ کے TTL کیشے (`registry.ts:14`) ہے۔ `loadFromDatabase()` idempotent ہے اور `pendingLoad` کے ذریعے کنکرنٹ کالوں کو ڈیڈیپ کرتا ہے۔ کوئی بھی تحریر (`register`/`unregister`/`unregisterById`) کیشے کو باطل کر دیتی ہے۔ `getSkillVersions(name)` اور `resolveVersion(name, constraint)` کے ذریعے ورژن دیکھیں۔
 
-### فراہم کنندہ سے آگاہ اندراج
+### فراہم کنندہ آگاہ انجیکشن
 
-`src/lib/skills/injection.ts` میں موجود `injectSkills()` وہ نقطۂ آغاز ہے جو رجسٹرڈ اسکلز کو فراہم کنندہ کے لیے مخصوص ٹول تعریفوں میں تبدیل کرتا ہے:
+`injectSkills()` in `src/lib/skills/injection.ts` وہ داخلی نقطہ ہے جو رجسٹرڈ مہارتوں کو فراہم کنندہ کے مخصوص ٹول کی تعریفوں میں بدل دیتا ہے:
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-ٹول کا نام `name@version` کی صورت میں انکوڈ کیا جاتا ہے تاکہ جب ماڈل اسے واپس کال کرے تو ہینڈلر درست ورژن منتخب کر سکے۔
+ٹول کا نام `name@version` کے بطور انکوڈ کیا گیا ہے تاکہ ہینڈلر صحیح ورژن منتخب کر سکے جب ماڈل اسے واپس کال کرے۔
 
-### AUTO اسکورنگ
+### AUTO سکورنگ
 
-جب `mode="auto"` ہو، تو ہر امیدوار اسکل کو درخواست کے سیاق و سباق کے مقابل اسکور کیا جاتا ہے (`injection.ts` میں `scoreAutoSkill()`):
+جب `mode="auto"`، ہر امیدوار کی مہارت کو درخواست کے سیاق و سباق کے خلاف اسکور کیا جاتا ہے ( `injection.ts` میں `scoreAutoSkill()` ):
 
-| اشارہ                                                         | پوائنٹس    |
-| ------------------------------------------------------------- | ---------- |
-| اسکل کا نام سیاق و سباق میں بعینہٖ موجود ہو                   | +6         |
-| نام کا ہر ٹوکن سیاق و سباق کے کسی ٹوکن سے مماثل ہو            | +2         |
-| ہر ٹیگ کا ذیلی اسٹرنگ سیاق و سباق سے مماثل ہو                 | +3         |
-| وضاحت کا ہر ٹوکن سیاق و سباق سے مماثل ہو                      | +1         |
-| پس منظر کی وجہ نام کے کسی ٹوکن سے مماثل ہو                    | +2 فی ٹوکن |
-| پس منظر کی وجہ کسی ٹیگ سے مماثل ہو                            | +2 فی ٹوکن |
-| ٹیگز میں موجود پرووائیڈر ہنٹ درخواست کے پرووائیڈر سے مماثل ہو | +2 / −2    |
+| سگنل                                                          | پوائنٹس     |
+| ------------------------------------------------------------- | ----------- |
+| سیاق و سباق میں مہارت کا نام لفظی طور پر ظاہر ہوتا ہے۔        | +6          |
+| ہر نام کا ٹوکن سیاق و سباق کے ٹوکن سے ملتا ہے۔                | +2          |
+| ہر ٹیگ سبسٹرنگ سیاق و سباق سے میل کھاتا ہے۔                   | +3          |
+| ہر تفصیل ٹوکن سیاق و سباق سے مماثل ہے۔                        | +1          |
+| پس منظر کی وجہ نام کے ٹوکن سے مماثل ہے۔                       | + 2 فی ٹوکن |
+| پس منظر کی وجہ ٹیگ سے ملتی ہے۔                                | + 2 فی ٹوکن |
+| ٹیگز میں فراہم کنندہ کا اشارہ درخواست فراہم کنندہ سے ملتا ہے۔ | +2 / −2     |
 
-`score >= AUTO_MIN_SCORE = 3` والی سرفہرست `AUTO_MAX_SKILLS = 5` اسکلز انجیکٹ کی جاتی ہیں۔ برابری کی صورت میں پہلے `installCount` (نزولی ترتیب)، اور پھر حروفِ تہجی کے مطابق نام سے فیصلہ کیا جاتا ہے (`injection.ts:225-235`)۔
+`score >= AUTO_MIN_SCORE = 3` کے ساتھ ٹاپ `AUTO_MAX_SKILLS = 5` مہارتیں انجیکشن کی جاتی ہیں۔ تعلقات `installCount` (desc) سے ٹوٹ جاتے ہیں، پھر حروف تہجی کے نام (`injection.ts:225-235`) سے۔
 
-### ٹول کال کی انٹرسیپشن
+### ٹول کال انٹرسیپشن
 
-اپ اسٹریم کی جانب سے ٹول کال کرنے والا رسپانس واپس آنے کے بعد چیٹ ہینڈلر، `src/lib/skills/interception.ts` میں موجود `handleToolCallExecution()` کو طلب کرتا ہے:
+`src/lib/skills/interception.ts` میں `handleToolCallExecution()` چیٹ ہینڈلر کے ذریعہ اپ اسٹریم کی طرف سے ٹول کالنگ جواب دینے کے بعد طلب کیا جاتا ہے:
 
-1. `extractToolCalls()` پرووائیڈر کے لیے مخصوص ساختیں پڑھتا ہے (OpenAI کے `tool_calls` / Responses کے `function_call`، Anthropic کے `tool_use`، Gemini کے `functionCalls`)۔
-2. پہلے بلٹ اِن ٹول کے عرفی نام (مثلاً `omniroute_web_search` → `web_search`) ریزولو کیے جاتے ہیں۔ بلٹ اِن ہینڈلرز اِن لائن چلتے ہیں۔
-3. باقی ہر چیز کو `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })` کے ذریعے روٹ کیا جاتا ہے۔
-4. نتائج کو مناسب انداز میں رسپانس میں واپس شامل کر دیا جاتا ہے — `tool_results`، `function_call_output` آئٹمز، یا Anthropic کے `tool_result` بلاکس۔
+1. `extractToolCalls()` فراہم کنندہ کی مخصوص شکلیں پڑھتا ہے (OpenAI `tool_calls` / جوابات `function_call`, Anthropic `tool_use`, Gemini `functionCalls`)۔
+2. بلٹ ان ٹول عرفی نام (جیسے `omniroute_web_search` → `web_search`) پہلے حل کیے جاتے ہیں۔ بلٹ ان ہینڈلرز ان لائن چلتے ہیں۔
+3. کوئی بھی چیز `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })` کے ذریعے جاتی ہے۔
+4. نتائج کو جواب — `tool_results`، `function_call_output` آئٹمز، یا Anthropic `tool_result` بلاکس میں جیسا کہ مناسب ہو تقسیم کیا جاتا ہے۔
 
-ایگزیکیوشن سیاق و سباق میں `customSkillExecutionEnabled` کو `false` پر سیٹ کیا جا سکتا ہے تاکہ صرف بلٹ اِن انٹرسیپشن کی اجازت ہو (یہ ان درخواست راستوں میں استعمال ہوتا ہے جو صارف کی وضاحت کردہ ہینڈلرز کو واضح طور پر غیر فعال کرتے ہیں)۔
+ایگزیکیوشن سیاق و سباق میں `customSkillExecutionEnabled` صرف بلٹ ان انٹرسیپشن کی اجازت دینے کے لیے `false` پر سیٹ کیا جا سکتا ہے (درخواست کے راستوں کے ذریعے استعمال کیا جاتا ہے جو صارف کے بیان کردہ ہینڈلرز کو واضح طور پر غیر فعال کرتے ہیں)۔
 
 ---
 
@@ -144,7 +143,7 @@ enum SkillStatus {
 | ---------------- | --------------- | ----------------------------------------------------------- |
 | `cpuLimit`       | 100 (= 0.1 CPU) | `--cpus` کو پاس کرنے سے پہلے 1000 سے تقسیم کیا جاتا ہے      |
 | `memoryLimit`    | 256 MB          | قطعی حد                                                     |
-| `timeout`        | 30000 ms        | `SIGTERM` + `docker kill` کے ذریعے سافٹ کِل                 |
+| `timeout`        | 30000 ms        | `SIGTERM` + `docker kill` کے ذریعے سافٹ کِل                  |
 | `networkEnabled` | `false`         | `--network none` بن جاتا ہے                                 |
 | `readOnly`       | `true`          | روٹ FS صرف پڑھنے کے لیے؛ `/tmp` اور `/workspace`، tmpfs ہیں |
 
@@ -154,14 +153,14 @@ enum SkillStatus {
 
 `src/lib/skills/builtins.ts` میں `process.env` کے ذریعے کنفیگر کیے گئے ہیں:
 
-| ماحولیاتی متغیر                   | ڈیفالٹ           | مقصد                                                                                |
-| --------------------------------- | ---------------- | ----------------------------------------------------------------------------------- |
-| `SKILLS_MAX_FILE_BYTES`           | `1048576` (1 MB) | `file_read` اور `file_write` کے لیے حد                                              |
-| `SKILLS_MAX_HTTP_RESPONSE_BYTES`  | `256000`         | `http_request` کے رسپانس باڈی کے لیے حد                                             |
-| `SKILLS_MAX_SANDBOX_OUTPUT_CHARS` | `100000`         | کالر کو واپس کیے جانے والے stdout/stderr کے لیے حد                                  |
-| `SKILLS_SANDBOX_TIMEOUT_MS`       | `10000`          | سینڈ باکس کمانڈز کے لیے ڈیفالٹ ٹائم آؤٹ؛ زیادہ سے زیادہ 60 s                        |
+| ماحولیاتی متغیر                   | ڈیفالٹ           | مقصد                                                                               |
+| --------------------------------- | ---------------- | ---------------------------------------------------------------------------------- |
+| `SKILLS_MAX_FILE_BYTES`           | `1048576` (1 MB) | `file_read` اور `file_write` کے لیے حد                                             |
+| `SKILLS_MAX_HTTP_RESPONSE_BYTES`  | `256000`         | `http_request` کے رسپانس باڈی کے لیے حد                                            |
+| `SKILLS_MAX_SANDBOX_OUTPUT_CHARS` | `100000`         | کالر کو واپس کیے جانے والے stdout/stderr کے لیے حد                                 |
+| `SKILLS_SANDBOX_TIMEOUT_MS`       | `10000`          | سینڈ باکس کمانڈز کے لیے ڈیفالٹ ٹائم آؤٹ؛ زیادہ سے زیادہ 60 s                       |
 | `SKILLS_SANDBOX_NETWORK_ENABLED`  | `false`          | ایگریس کے لیے ماسٹر گیٹ۔ فی کال آپٹ اِن کی اجازت دینے کے لیے `1` یا `true` سیٹ کریں |
-| `SKILLS_ALLOWED_SANDBOX_IMAGES`   | (ذیل میں دیکھیں) | Docker امیجز کی کوما سے علیحدہ کردہ اجازت فہرست                                     |
+| `SKILLS_ALLOWED_SANDBOX_IMAGES`   | (ذیل میں دیکھیں) | Docker امیجز کی کوما سے علیحدہ کردہ اجازت فہرست                                    |
 
 ڈیفالٹ مجاز امیجز: `alpine:3.20`, `node:22-alpine`, `python:3.12-alpine`۔ `SKILLS_ALLOWED_SANDBOX_IMAGES` کے ذریعے کیے گئے اضافے ڈیفالٹس کے ساتھ ضم کر دیے جاتے ہیں؛ نامعلوم امیجز کو `normalizeImage()` مسترد کر دیتا ہے۔
 
@@ -180,12 +179,6 @@ enum SkillStatus {
 - ری ڈائریکٹس غیر فعال (`allowRedirect: false`)
 - `guard: "public-only"` کے ساتھ `safeOutboundFetch` کے ذریعے روٹ کیا جاتا ہے (نجی/لوپ بیک رینجز بلاک ہیں)
 - رسپانس کو `SKILLS_MAX_HTTP_RESPONSE_BYTES` پر مختصر کر دیا جاتا ہے؛ کلائنٹ کو `truncated: true` نظر آتا ہے
-
----
-
-## ہائبرڈ ایگزیکیوٹر (پیش منظر)
-
-`src/lib/skills/hybrid.ts` ایک `HybridExecutor` کی وضاحت کرتا ہے جو ہر کال کے لیے `direct` (اسی پراسیس کے اندر) اور `sandbox` عمل درآمد میں سے انتخاب کرتا ہے، جبکہ ٹائم آؤٹ/میموری کی خرابیوں پر `autoUpgrade` کے ذریعے دوبارہ کوشش کرنے کا راستہ بھی فراہم کرتا ہے۔ اس میں شامل `directExecutor` / `sandboxRunner` امپلیمنٹیشنز اسٹب ہیں (`executeDirect`، `executeInSandbox` پلیس ہولڈر آبجیکٹس واپس کرتے ہیں) — اس ماڈیول کو زیرِ تعمیر معاہدہ سمجھیں۔ حقیقی عمل درآمد اب بھی `skillExecutor` + `SandboxRunner` کے ذریعے ہوتا ہے۔
 
 ---
 
@@ -238,7 +231,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-`handlerCode` تار a ہے۔** ہینڈلر کا نام تلاش کریں۔** — قابل عمل کوڈ نہیں ہے۔ ایگزیکیوٹر اسے `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`) کے ذریعے نقشہ بناتا ہے۔ مارکیٹ پلیس انسٹالز اس فیلڈ میں SKILL.md ٹیکسٹ کو بطور دستاویزات اور ماڈل سے تیار کردہ ٹول کالز کے ذریعے روٹ ایگزیکیوشن کے طور پر اسٹور کرتی ہیں۔ صوابدیدی صارف کی طرف سے فراہم کردہ ذریعہ کی تشخیص نہیں کی جاتی ہے۔
+`handlerCode` تار ہے a** ہینڈلر کا نام تلاش کریں۔** — قابل عمل کوڈ نہیں ہے۔ ایگزیکیوٹر اسے `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`) کے ذریعے نقشہ بناتا ہے۔ مارکیٹ پلیس انسٹال `SKILL.md` ٹیکسٹ کو اس فیلڈ میں اسٹور کرتا ہے: جب ماڈل ایسے ٹول کو کال کرتا ہے، OmniRoute اس ٹیکسٹ کو ٹول کے نتیجے کے طور پر، 32,000 حروف تک اور ایک نوٹس کے ساتھ واپس کرتا ہے جب اسے چھوٹا کیا گیا تھا۔ صوابدیدی صارف کی طرف سے فراہم کردہ ذریعہ کی تشخیص نہیں کی جاتی ہے، اور بازار سے کسی کوڈ پر عمل درآمد نہیں کیا جاتا ہے۔
 
 ---
 
@@ -257,21 +250,15 @@ curl -X POST http://localhost:20128/api/skills/install \
 
 ---
 
-## A2A انٹیگریشن
+## ایک نیا بلٹ ان اسکل شامل کرنا
 
-`src/lib/skills/a2a.ts`، `memory_aware_routing` A2A اسکل ڈسکرپٹر اور ایک `registerA2ASkill(registry)` ہیلپر ایکسپورٹ کرتا ہے۔ کسٹم A2A اسکلز `src/lib/a2a/skills/` میں موجود ہوتی ہیں اور `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`) کے ذریعے ڈسپیچ کی جاتی ہیں۔ ٹاسک کے مکمل لائف سائیکل کے لیے [A2A-SERVER.md](./A2A-SERVER.md) دیکھیں۔
-
----
-
-## نئی بلٹ اِن اسکل شامل کرنا
-
-1. **ہینڈلر کی تعریف کریں** `src/lib/skills/builtins.ts` میں (یا `src/lib/skills/builtin/` کے تحت کسی ملحقہ فائل میں)۔ سگنیچر: `(input, { apiKeyId, sessionId }) => Promise<output>`۔
-2. **سینڈ باکسڈ کوڈ پاتھ؟** `sandboxRunner.run(image, command, env, sandboxConfig({...}))` کال کریں۔ الاو لسٹ کے مقابلے میں `normalizeImage()` استعمال کریں۔
-3. **فائل سسٹم پاتھ؟** ڈسک تک رسائی سے پہلے اسے ہمیشہ `resolveWorkspacePath(input, context)` سے گزاریں۔
-4. **نیٹ ورک کال؟** `guard: "public-only"` کے ساتھ `safeOutboundFetch` استعمال کریں؛ ہیڈرز کو `sanitizeHeaders()` کے ذریعے سینیٹائز کریں۔
-5. **رجسٹر کریں** `builtinSkills` میں اندراج شامل کرکے (یا بوٹ کے وقت `registerBrowserSkill(executor)` جیسے فنکشن کو کال کرکے)۔
-6. اگر اپ اسٹریم ماڈل کوئی مختلف نام خارج کرتا ہے تو **بلٹ اِن ٹول عرفیات کو وائر کریں** (اختیاری) `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) میں۔
-7. **ٹیسٹس** `src/lib/skills/__tests__/` میں (Vitest)۔
+1. **ہینڈلر کی وضاحت کریں۔** `src/lib/skills/builtins.ts` میں دستخط: `(input, { apiKeyId, sessionId }) => Promise<output>`۔
+2. **سینڈ باکسڈ کوڈ کا راستہ؟** `sandboxRunner.run(image, command, env, sandboxConfig({...}))` کو کال کریں۔ اجازت دینے والی فہرست کے خلاف `normalizeImage()` استعمال کریں۔
+3. **فائل سسٹم کا راستہ؟** ڈسک کو چھونے سے پہلے ہمیشہ `resolveWorkspacePath(input, context)` سے گزریں۔
+4. **نیٹ ورک کال؟** `safeOutboundFetch` `guard: "public-only"` کے ساتھ استعمال کریں۔ `sanitizeHeaders()` کے ذریعے ہیڈر کو سینیٹائز کریں۔
+5. **رجسٹر کریں۔** `builtinSkills` میں اندراج شامل کرکے
+6. **وائر بلٹ ان ٹول عرفی نام** (اختیاری) `BUILTIN_TOOL_ALIASES` میں (`interception.ts:23`) اگر اپ اسٹریم ماڈل ایک مختلف نام خارج کرتا ہے۔
+7. **ٹیسٹ** `src/lib/skills/__tests__/` (Vitest) میں۔
 
 ---
 
@@ -297,93 +284,89 @@ curl -X POST http://localhost:20128/api/skills/install \
 
 ---
 
-## عمل درآمد کا لائف سائیکل (v3.8.16+)
+## ایگزیکیوشن لائف سائیکل (v3.8.16 +)
 
-`SkillExecutor` (`src/lib/skills/executor.ts`) ایک **singleton** ہے جو ہر skill invocation کو منظم کرتا ہے۔ timeouts، retries، اور execution state کی debugging کے لیے اس کے lifecycle کو سمجھنا انتہائی اہم ہے۔
+`SkillExecutor` (`src/lib/skills/executor.ts`) a ہے۔** سنگلٹن** جو ہر مہارت کی درخواست کا انتظام کرتا ہے۔ اس کے لائف سائیکل کو سمجھنا ٹائم آؤٹ، دوبارہ کوششوں اور عمل درآمد کی حالت کو ڈیبگ کرنے کے لیے اہم ہے۔
 
-### 5 مراحل پر مشتمل لائف سائیکل
+### 5-اسٹیج لائف سائیکل
 
 ```
-   execute() کو کال کیا گیا
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← قطار میں، ابھی شروع نہیں ہوا (DB row تخلیق کی گئی)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ handler شروع کریں
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← handler کو timeout کے ساتھ invoke کیا گیا
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (کوئی دوسرا راستہ نہیں — parent نے ختم کر دیا)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   DB row کو status، output، durationMs کے ساتھ اپ ڈیٹ کیا گیا
+   DB row updated with status, output, durationMs
 ```
 
 ### ڈیفالٹ کنفیگریشن
 
-| ترتیب        | ڈیفالٹ        | جس کے ذریعے کنفیگر کیا جا سکتا ہے    |
-| ------------ | ------------- | ------------------------------------ |
-| `timeout`    | `30000` (30s) | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`           | `skillExecutor.setMaxRetries(count)` |
+| ترتیب     | طے شدہ        | کے ذریعے قابل ترتیب            |
+| --------- | ------------- | ------------------------------ |
+| `timeout` | `30000` (30s) | `skillExecutor.setTimeout(ms)` |
 
-> **اہم**: executor ایک singleton ہے — `setTimeout()` کو کال کرنے سے بعد کی تمام invocations عالمی طور پر متاثر ہوتی ہیں۔ فی skill timeouts فی الحال معاونت یافتہ نہیں ہیں؛ اگر آپ کو ہر skill کے لیے مختلف timeouts درکار ہوں تو علیحدہ processes submit کریں یا executor کو fork کریں۔
+> **اہم** : ایگزیکیوٹر ایک سنگلٹن — کالنگ `setTimeout()` ہے جو عالمی سطح پر بعد کی تمام درخواستوں کو متاثر کرتا ہے۔ فی ہنر ٹائم آؤٹ فی الحال تعاون یافتہ نہیں ہے۔ اگر آپ کو فی ہنر مختلف ٹائم آؤٹ کی ضرورت ہے تو، علیحدہ عمل جمع کروائیں یا ایگزیکیوٹر کو فورک کریں۔
 
-### Status کی اقدار
+### سٹیٹس ویلیوز
 
 `src/lib/skills/types.ts` سے:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // قطار میں، ابھی شروع نہیں ہوا
-  RUNNING = "running", // Handler کو invoke کیا گیا
-  SUCCESS = "success", // Handler نے درست output واپس کیا
-  ERROR = "error", // Handler نے exception پھینکا
-  TIMEOUT = "timeout", // Executor کا timeout تجاوز کر گیا
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **نوٹ**: `TIMEOUT` status کی enum میں تعریف موجود ہے، لیکن executor کا موجودہ implementation اسے **حقیقتاً DB میں نہیں لکھتا** — timeouts، `"Skill execution timed out"` پیغام کے ساتھ `ERROR` کی صورت میں ظاہر ہوتے ہیں۔ status enum مستقبل کے استعمال کے لیے محفوظ ہے۔
+> **نوٹ** : `TIMEOUT` حیثیت enum میں بیان کی گئی ہے لیکن ہے۔** اصل میں DB کو نہیں لکھا گیا۔** موجودہ ایگزیکیوٹر کے نفاذ کے ذریعے — ٹائم آؤٹ سطح `ERROR` کے ساتھ پیغام `"Skill execution timed out"` کے ساتھ۔ اسٹیٹس enum مستقبل کے استعمال کے لیے محفوظ ہے۔
 
-### Executions کا معائنہ
+### پھانسیوں کا معائنہ کرنا
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// ID کے ذریعے ایک مخصوص execution حاصل کریں
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
   console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// ایک API key کے لیے حالیہ executions کی فہرست حاصل کریں
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// کل executions شمار کریں
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### Retry کا طرزِ عمل
+### رویے کی دوبارہ کوشش کریں۔
 
-`maxRetries` ترتیب محفوظ کی جاتی ہے، لیکن executor کا `execute()` method اسے **فی الحال استعمال نہیں کرتا** — یہ صرف ایک کوشش کرتا ہے۔ `maxRetries` کی قدر مستقبل کے implementation اور اسے پڑھنے کے خواہش مند hooks کے لیے دستیاب رکھی گئی ہے۔
+ایگزیکیوٹر دوبارہ کوشش نہیں کرتا ہے۔ اس کا `execute()` طریقہ ایک ہی کوشش کرتا ہے۔ `maxRetries` اب بھی مہارت کی تشکیل کا ایک فیلڈ ہے ( `src/lib/skills/schemas.ts` میں `SkillConfigSchema`, default `3`)، لیکن عمل کرنے والا اسے نہیں پڑھتا ہے۔
 
-فی الحال retries کو خود skill handler کے اندر implement کرنا ضروری ہے۔ Built-in
-skills کو executor کے ساتھ register کیا جاتا ہے (مثلاً `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` در `src/lib/skills/builtin/`)؛ آپ جو بھی handler
-register کریں، وہ اپنے retry loop کو wrap کر سکتا ہے:
+ابھی کے لیے، دوبارہ کوششوں کو اسکل ہینڈلر کے اندر ہی لاگو کیا جانا چاہیے۔ بلٹ ان سکلز ایگزیکیوٹر کے خلاف رجسٹرڈ ہیں (جیسے `registerBuiltinSkills(executor)`)؛ آپ جو بھی ہینڈلر رجسٹر کرتے ہیں وہ اپنا دوبارہ کوشش کرنے کا لوپ لپیٹ سکتا ہے:
 
 ```ts
-// ایک skill handler کے اندر
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -420,7 +403,7 @@ enum SkillMode {
 
 ### ہر Mode کب استعمال کریں
 
-| Mode     | LLM کا طرزِ عمل                                                                     | استعمال کی صورت                                       |
+| Mode     | LLM کا طرزِ عمل                                                                      | استعمال کی صورت                                       |
 | -------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------- |
 | `AUTO`   | جب LLM ضروری سمجھے تو skill کو call کر سکتا ہے                                      | عمومی مقاصد کی skills (فائل پڑھنا، HTTP درخواستیں)    |
 | `MANUAL` | LLM skill کو call نہیں کر سکتا؛ صرف واضح `executeSkill` API call اسے invoke کرتی ہے | حساس کارروائیاں (database writes، payments)           |
@@ -439,38 +422,23 @@ inject کی جاتی ہیں، جبکہ برابر اسکور کی صورت می�
 
 ---
 
-## Built-in Skills کی فہرست
+## بلٹ ان سکلز کیٹلاگ
 
-OmniRoute میں `src/lib/skills/builtin/` کے اندر منتخب شدہ built-in skills کا ایک مجموعہ شامل ہے۔ سب سے عام skills یہ ہیں:
+OmniRoute بحری جہاز بلٹ ان اسکلز (`src/lib/skills/builtins.ts`) کے کیوریٹڈ سیٹ کے ساتھ۔ سب سے زیادہ عام:
 
-### Browser Automation Skill
+### دیگر بلٹ ان زمرہ جات
 
-browser skill (`src/lib/skills/builtin/browser.ts`) Playwright/Puppeteer کے ذریعے headless browser automation فراہم کرتی ہے۔ **یہ implement کی گئی ہے، لیکن default skills catalog میں شامل نہیں** — اسے استعمال کرنے کے لیے browser extension plugin الگ سے install کریں۔
+| زمرہ       | ہنر                                             | موڈ    |
+| ---------- | ----------------------------------------------- | ------ |
+| فائل I/O   | `file_read`, `file_write`                       | AUTO   |
+| HTTP       | `http_request`                                  | AUTO   |
+| تلاش کریں۔ | `web_search`                                    | AUTO   |
+| کوڈ Exec   | `eval_code` (سینڈ باکسڈ JavaScript/Python)      | HYBRID |
+| سسٹم       | `execute_command` (سینڈ باکسڈ CLI پر عمل درآمد) | MANUAL |
 
-```ts
-// اپنی config میں فعال کریں
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // ہمیشہ واضح invocation درکار ہو
-  allowedSkills: ["browser"],
-  timeout: 60000, // page loads کے لیے 60s
-  maxRetries: 1,
-};
-```
+### اپنی مرضی کی مہارت کو شامل کرنا
 
-### دیگر Built-in زمرے
-
-| زمرہ      | Skills                                      | Mode   |
-| --------- | ------------------------------------------- | ------ |
-| File I/O  | `file_read`, `file_write`                   | AUTO   |
-| HTTP      | `http_request`                              | AUTO   |
-| تلاش      | `web_search`                                | AUTO   |
-| Code Exec | `eval_code` (sandboxed JavaScript/Python)   | HYBRID |
-| سسٹم      | `execute_command` (sandboxed CLI execution) | MANUAL |
-
-### اپنی Custom Skill شامل کرنا
-
-plugin system کے ذریعے custom skill شامل کرنے کا طریقہ جاننے کے لیے [Plugin SDK اور Skills Integration](./PLUGIN_SDK.md) دیکھیں۔
+پلگ ان سسٹم کے ذریعے اپنی مرضی کے مطابق مہارت کو کیسے شامل کیا جائے اس کے لیے [پلگ ان SDK اور اسکلز انٹیگریشن](./PLUGIN_SDK.md) دیکھیں۔
 
 ---
 

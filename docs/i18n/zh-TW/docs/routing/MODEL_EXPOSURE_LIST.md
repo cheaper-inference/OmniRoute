@@ -51,7 +51,7 @@
 
 ## 精實目錄（`leanCatalog`）
 
-第三個選擇布林值，預設為`false` ，適用於那些因充滿合成變體（#9418、 #13562）的長`/v1/models`列表而窒息的客戶端。一種開關僅適用於公開上市：
+一個選擇加入的布林值，預設為`false` ，適用於那些因充滿合成變體（#9418、 #13562）的長`/v1/models`列表而窒息的客戶端。一種開關僅適用於公開上市：
 
 - `hideAutoCombos` —內建`auto/*`組合不做廣告；
 - `hideNoThinkVariants` — `no-think/*`鏡像不做廣告；
@@ -61,3 +61,11 @@
 您自己的組合保留在清單中。切換它**設定→路由→型號API列表**，或使用`PATCH /api/settings {"leanCatalog": true}`。
 
 與此頁面上的其他清單一樣，它僅更改廣告：每個隱藏的 id 在明確發送時仍會路由，且儀表板目錄（`GET /api/models/catalog`）不會縮小。
+
+## 模型名稱中的提供者 (`catalogProviderInName`)
+
+預設選擇加入的布林值`false` ，適用於僅顯示模型的`name`的客戶端，因此無法判斷行路由到哪個提供者（#20369、 #4516）。當它是`true`，公共清單中每個提供者行的`name`都以` · <Provider>`結尾，例如`Claude Haiku 5.5 · OpenRouter`。此標籤需要啟用`MODEL_CATALOG_INCLUDE_NAMES`標誌，這是其預設值。當該標誌停用時，清單將從每一行中刪除`name` ，因此即使`catalogProviderInName`為 true，後綴也不會出現。
+
+切換它**設定→路由→型號API列表**，或使用`PATCH /api/settings {"catalogProviderInName": true}`。
+
+此設定更改顯示名稱，同時保留模型IDs、路由和目錄過濾器。它可以獨立於`leanCatalog`啟用。

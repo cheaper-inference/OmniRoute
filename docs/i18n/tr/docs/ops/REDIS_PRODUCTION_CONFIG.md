@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Oluşturma Ayarları
 
-Prod compose (`docker-compose.prod.yml`) `redis:8.6.2-alpine` kullanır. Eklemek:
+Prod compose (`docker-compose.prod.yml`) `redis:8.8.5-alpine` kullanır. Eklemek:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -141,7 +141,7 @@ redis:
 
 ### 4. Çoklu Örnek / Ölçeklendirmeyle İlgili Hususlar
 
-**Tüm kopyalar için tek Redis** — hız sınırlayıcı Lua betiği tek bir yetkili anahtar alanına bağlıdır. Replikaların arkasındaki birden fazla Redis örneği atomikliği kaybeder ve bütçeyi ikiye katlar. Tüm uygulama replikaları için tek bir Redis (veya yük devretme özelliğine sahip Redis Sentinel kümesi) kullanın.
+**Tüm kopyalar için tek Redis** — hız sınırlayıcı Lua betiği tek bir yetkili anahtar alanına bağlıdır. Replikaların arkasındaki birden fazla Redis örneği atomikliği kaybedecek ve bütçeyi iki katına çıkaracaktır. Tüm uygulama replikaları için tek bir Redis (veya yük devretme özelliğine sahip Redis Sentinel kümesi) kullanın.
 
 **Bağlantı sayısı:** Her uygulama kopyası açılır** 2 TCP bağlantısı** Redis (hız sınırlayıcı istemcisi + kota depolama istemcisi). 10 kopya → 20 bağlantıda, varsayılan Redis bulut sunucusunun 10.000 bağlantı tavanı dahilindedir.
 
@@ -166,7 +166,7 @@ Durum denetimi uç noktası aracılığıyla kullanıma sunma:
 
 ### 6. Redis Uyumlu Sunucular
 
-Burada kullanılan herhangi bir sunucunun Lua komut dosyalarını çalıştırması gerekir: hız sınırlayıcı bir `EVAL`. Lua'sız bir sunucuda `checkRateLimit()`, `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` günlüğe kaydeder ve işlem başına sayım yapar; böylece her kopya, sınırı kendi başına uygular. İsteğe bağlı paylaşılan oturum benzeşimi deposu (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) ayrıca `EVAL` ile pinleri okur ve günceller; Lua olmadan `[SESSION_AFFINITY] Redis error; falling back to SQLite.` günlüğe kaydeder ve her kopya kendi pinlerini tutar. Diğer iş yükleri düz komutlar kullanır (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, hash'ler ve setler) ve anlamsal önbelleğin Redis arka ucu hiçbir `FT.*` komutu göndermez.
+Burada kullanılan herhangi bir sunucunun Lua komut dosyalarını çalıştırması gerekir: hız sınırlayıcı bir `EVAL`. Lua'sız bir sunucuda `checkRateLimit()`, `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` günlüğe kaydeder ve işlem başına sayar; böylece her kopya, sınırı kendi başına uygular. İsteğe bağlı paylaşılan oturum benzeşimi deposu (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) ayrıca `EVAL` ile pinleri okur ve günceller; Lua olmadan `[SESSION_AFFINITY] Redis error; falling back to SQLite.` günlüğe kaydeder ve her kopya kendi pinlerini tutar. Diğer iş yükleri düz komutlar kullanır (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, hash'ler ve setler) ve anlamsal önbelleğin Redis arka ucu hiçbir `FT.*` komutu göndermez.
 
 OmniRoute 3.8.52: KiviDB 1.2.0 ile Lua görüntüsü (`kividb/kividb:v1.2.0-lua`) ile test edilmiştir. Hız sınırlayıcı (sayaçları paylaşan ikinci bir işlem dahil), kimlik doğrulama önbelleği, kota deposu, ısınma devre kesicisi, anlamsal önbellek deposu ve sohbet işleyicisi aracılığıyla yapılan `/v1/chat/completions` isteği, Redis 8.10.3'te geçen 19 denetimden 18'ini geçti. Farklı olan: `INCRBYFLOAT` `0.1 + 0.2` `0.30000000000000004` olarak saklar; burada Redis `0.3` saklar ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). Kota deposu her ikisini de `parseFloat` ile ayrıştırır, ancak iki sayı son basamaklarda farklılık gösterir, dolayısıyla tam olarak kota sınırına düşen bir karşılaştırma farklı şekilde ortaya çıkabilir. Oturum benzeşimi deposu bu çalıştırmanın bir parçası değildi. ( [kurulum](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [sonuçlar](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
 
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Kimlik doğrulama önbelleği — Redis→SQLite geri dönüşü                         |
 | `src/lib/quota/redisQuotaStore.ts` | İsteğe bağlı kota deposu için ayrı Redis istemcisi                            |
 | `src/lib/quota/storeFactory.ts`    | `sqlite` ve `redis` kota sürücüleri arasında geçiş yapar                      |
-| `docker-compose.prod.yml`          | Prod Redis kapsayıcısı (görüntü `redis:8.6.2-alpine`)                         |
+| `docker-compose.prod.yml`          | Prod Redis kapsayıcısı (görüntü `redis:8.8.5-alpine`)                         |
 | `.env.example`                     | Redis env değişken belgeleri                                                  |
 | `src/app/api/local/redis/`         | dev konteyner orkestrasyonu için API rotaları                                 |
 | `bin/cli/commands/redis.mjs`       | dev konteyner orkestrasyonu için CLI komutları                                |

@@ -206,40 +206,41 @@ Ang lahat ng ito ay nangangailangan ng pamamahala ng auth (loopback/JWT, sa pama
 
 ## CLI
 
-Inilalantad ng CLI ng OmniRoute ang mga command para sa gastos, paggamit, at pagpepresyo (nakarehistro sa
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)).
+Inilalantad ng OmniRoute's CLI ang gastos, paggamit, at mga utos sa pagpepresyo (nakarehistro sa [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
 
 ### `omniroute cost`
 
-Isang ulat ng gastos na pinagsama-sama mula sa `/api/usage/analytics`.
+Isang ulat sa gastos na pinagsama-sama mula sa `/api/usage/analytics`.
 
 ```bash
-omniroute cost                          # huling 30d, pinangkat ayon sa provider
-omniroute cost --period 7d              # huling 7 araw
-omniroute cost --group-by model         # pagpangkat ayon sa provider | model | combo | api-key | day
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-Mga column: pangkat, mga request, mga token na papasok/palabas, gastos (USD), at % ng kabuuan. Isang linya ng kabuuang halaga
-ang inilalabas sa dulo (hindi ipinapakita kapag ginamit ang `--quiet` o `--output json`).
+Mga Column: pangkat, mga kahilingan, mga token in/out, gastos (USD), at % ng kabuuan. Isang malaking kabuuang linya ang naka-print sa dulo (pinigilan ng `--quiet` o `--output json`).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # buod ng gastos para sa bawat provider
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Mga badyet
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+Patakbuhin ang `omniroute usage agy` sa makina kung saan ka nagsa-sign in sa Antigravity CLI. Ipinapasa nito [ang ulat ng katutubong quota](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) mula sa `agy usage`. Parehong ibinabalik ng `--json` at `--output json` ang katutubong tugon JSON. Ang ulat ay nabibilang sa account na naka-sign in sa lokal na CLI na iyon. Para sa mga biniling balanse sa credit, buksan ang native [`/credits` panel](https://antigravity.google/docs/cli/commands/credits/). Ang paggamit ng credit ay opt-in. I-enable [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) sa mga setting Antigravity CLI para sa isang karapat-dapat na personal na account na gumastos ng mga credit pagkatapos maubos ang quota ng iyong plano.
 
 ### `omniroute pricing`
 
@@ -252,8 +253,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> Binabasa ng `pricing defaults show` ang `GET /api/pricing/defaults`. Upang baguhin sa halip ang mga presyo ng indibidwal na model,
-> gamitin ang pahina ng dashboard na **Pricing** o ang `PATCH /api/pricing`.
+> `pricing defaults show` nagbabasa ng `GET /api/pricing/defaults`. Upang i-edit ang mga presyo ng indibidwal na modelo sa halip, gamitin ang** Pagpepresyo** pahina ng dashboard o `PATCH /api/pricing`.
 
 ---
 

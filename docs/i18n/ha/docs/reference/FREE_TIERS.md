@@ -12,19 +12,19 @@
 
 Waɗannan alkalumman sun bayyana keɓancewar asusun ɓangare na uku da yanayin cancanta a cikin kundin. OmniRoute baya bayar da wannan kasafin kuɗi: dole ne ku sami asusun da ake buƙata ko takaddun shaida, haɗa masu samar da cancanta, kuma ku mutunta iyakokinsu. Ƙimar da za a iya amfani da ita na iya zama ƙasa da ƙasa, gami da sifili akan sabon shigarwa ba tare da wata hanyar da ta dace ba. Ana cire masu ba da alamar `tos: avoid` daga tuƙi ta atomatik ta tsohuwa.
 
-**An duba 2026-10-08:** [Cerebras](https://www.cerebras.ai/pricing) tana ba da rancen talla na $5 na lokaci guda wanda ke buƙatar hanyar biyan kuɗi, yana ƙarewa bayan kwanaki 30. [Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) yana buga iyakokin ƙimar project/model/tier ; ya kasance a waje da ƙayyadaddun kanun labaran kowane wata.
+**An duba 2026-10-08:** [Cerebras](https://www.cerebras.ai/pricing) tana ba da rancen talla na $5 na lokaci guda wanda ke buƙatar hanyar biyan kuɗi, yana ƙarewa bayan kwanaki 30. [Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) yana buga iyakokin ƙimar project/model/tier ; ya kasance a waje da kididdigar kanun labarai na wata-wata.
 
-| Ma'auni                                          | Alamu / wata           | Ma'ana                                                                                                                                                                                                                                                               |
-| ------------------------------------------------ | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Taimako mai maimaitawa da aka rubuta (tsaye)** | **~ 111M**             | Matsayin kyauta** wuraren waha** (Katalojin kowane samfuri), kowane tafkin da aka raba yana ƙidaya** sau ɗaya** . Madogara mai rai a bayan `/api/free-tier/summary` da dashboard's Free-Tier Budget page.** Yi amfani da wannan lambar.**                            |
-| **+ watan farko tare da ƙimar rajista**          | **~ 111M**             | Tsayayye + ƙididdige ƙididdiga na lokaci ɗaya, ana cirewa kowane asusu.** Watan farko kawai** — baya maimaitawa.** A yau ya yi daidai da tsayayyen adadi:** babu alamar rajista a cikin kasidar da ke da adadin alamar jama'a, don haka babu wanda aka ƙara.         |
-| **+ kyauta ta dindindin, babu bugu da aka buga** | _ba a iya ƙididdigewa_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — na gaske mai maimaitawa, rate/concurrency-limited,** babu hular alama don ƙidaya** . An jera, ba a taƙaita su ba (ƙidaya su a `RPM×24/7` shine hauhawar farashin da muka ƙi). |
-| **+ ajiya-buɗe haɓaka**                          | **+~ 24M**             | A lokaci guda** $10** OpenRouter top-up yana ɗaga tafkinsa kyauta daga 50 → 1000 req/day. An ruwaito daban don haka ba zai taɓa ƙara tsayayyen lamba ba.                                                                                                             |
-| **+ a bayan binciken sanin yanki**               | **+~ 7m**              | `modelscope` (Alibaba Cloud daure + babban yankin-China tabbataccen suna). Ƙidaya mai maimaita gaske, fallasa azaman `gatedRecurringTokens` / `gatedProviders` kuma akan dashboard. Kada a taƙaice cikin kanun labarai: +~ 7M bayan tabbatar da asalin yanki.        |
+| Ma'auni                                          | Alamu / wata           | Ma'ana                                                                                                                                                                                                                                                            |
+| ------------------------------------------------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Taimako mai maimaitawa da aka rubuta (tsaye)** | **~ 135M**             | Matsayin kyauta** wuraren waha** (Katalojin kowane samfuri), kowane tafkin da aka raba yana ƙidaya** sau ɗaya** . Madogara mai rai a bayan `/api/free-tier/summary` da dashboard's Free-Tier Budget page.** Yi amfani da wannan lambar.**                         |
+| **+ watan farko tare da ƙimar rajista**          | **~ 266M**             | Tsayayye + ƙididdige ƙididdiga na lokaci ɗaya, ana cirewa kowane asusu.** Watan farko kawai** — baya maimaitawa.** A yau ya yi daidai da tsayayyen adadi:** babu alamar rajista a cikin kasidar da ke da adadin alamar jama'a, don haka babu wanda aka ƙara.      |
+| **+ kyauta ta dindindin, babu bugu da aka buga** | _ba a iya ƙididdigewa_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — na gaske mai maimaitawa, rate/concurrency-limited,** babu hular alama don ƙidaya** . An jera, ba a taƙaice ba (ƙidaya su a `RPM×24/7` shine hauhawar farashin da muka ƙi). |
+| **+ ajiya-buɗe haɓaka**                          | **+~ 24M**             | A lokaci guda** $10** OpenRouter top-up yana ɗaga tafkinsa kyauta daga 50 → 1000 req/day. An ruwaito daban don haka ba zai taɓa ƙara tsayayyen lamba ba.                                                                                                          |
+| **+ a bayan binciken sanin yanki**               | **+~ 12M**             | `modelscope` (Alibaba Cloud daure + babban yankin-China tabbataccen suna). Ƙidaya mai maimaita gaske, fallasa azaman `gatedRecurringTokens` / `gatedProviders` kuma akan dashboard. Kada a taƙaice cikin kanun labarai: +~ 12M bayan tabbatar da asalin yanki.    |
 
-**Kanun labarai na gaskiya:** _Kataloji na OmniRoute**~ 111M alamun kyauta** wata daya da za ku iya amfani da shi a zahiri, daga wuraren tafki 26 tare da adadin da aka buga, da dogon wutsiya na kyauta na dindindin, masu ba da hula. RTK + Caveman matsawa (15-95% ajiyar alamar alama) yana kara hakan._
+**Kanun labarai na gaskiya:** _Kataloji na Hanyar Omni**~ 135M alamun kyauta** wata guda da za ku iya amfani da shi a zahiri, daga wuraren tafki 34 tare da adadin da aka buga, da dogon wutsiya na kyauta na dindindin, masu ba da hula. RTK + Caveman matsawa (15-95% ajiyar alamar alama) yana kara hakan._
 
-> _Labaran tarihi. Alƙaluman da ke ƙasa sun bayyana kasida a lokacin; ba lambobin yau bane._
+> _Labaran tarihi. Alƙaluman da ke ƙasa suna bayyana kasidar a lokacin; ba lambobin yau bane._
 >
 > **Me yasa wannan ya ragu daga biliyan 1.94 da suka gabata.** Wartsakarwa ta 2026-06-17 gyara ce ta gaskiya, ba asara ba: yanzu `gemini` ta kasance tafki-deduped (an ƙirga kowane bambance-bambancen Flash daban, 462M → 60M), `cloudflare-ai` ya gyara zuwa ainihin 10k-Neurons/day ɗinsa (122M → 30M), `doubao` reclassified as a (ba a sake buɗewa ba)`chutes`/`phind`/`kluster` daina). Wani ɓangare na `llm7` (daidai 5M/day → 150M) da sabbin masu samarwa kyauta (Kilo, OpenCode Zen, Z.AI GLM-Flash).
 >
@@ -32,7 +32,7 @@ Waɗannan alkalumman sun bayyana keɓancewar asusun ɓangare na uku da yanayin c
 >
 > **An sabunta shi akan 2026-08-26 bayan ritayar Felo Web:** An cire Felo Web yayin da GPL wanda aka samu provenance/licensing ya kasance akan HOLD; Majiyar ta ruwaito makullin tafkin 38 a lokacin.
 >
-> **An sake yin nazari akan 2026-09-02 akan shafukan masu samarwa** (Madogararsa: sharhin `// evidence:` kusa da kowane shigarwar da aka sake duba cikin `open-sse/config/freeModelCatalog.data.ts`): `gemini` da `ollama-cloud` ba su sake buga alamar alama ba (Google cire teburin kyauta na kowane samfuri akan 2025-12-23; Tsarin kyauta na Ollama shine "ƙididdigar amfani da farawa") kuma yanzu an jera su azaman** wanda ba a rufe ba** , ba a taƙaice ba (− 80M); `groq` biyar ne** kowane samfurin** 200K-TPD iyakoki (6M kowannensu, + 15M) tare da IDs mai ritaya uku ya ragu; `nara` guga 7M/day daya ne (+ 60M, 210M). `mistral`'s 1B ana iya gani kawai a cikin na'ura mai ba da hanya tsakanin hanyoyin sadarwa — duba _Darussan Hujja_ a ƙarƙashin Hanyar.
+> **An sake yin nazari akan 2026-09-02 akan shafukan masu samarwa** (Madogararsa: sharhin `// evidence:` kusa da kowane shigarwar da aka sake duba cikin `open-sse/config/freeModelCatalog.data.ts`): `gemini` da `ollama-cloud` ba su sake buga alamar alama ba (Google cire teburin kyauta na kowane samfuri akan 2025-12-23; Tsarin kyauta na Ollama shine "ƙididdigar amfani da farawa") kuma yanzu an jera su azaman** wanda ba a rufe ba** , ba a taƙaice ba (− 80M); `groq` biyar ne** kowane samfurin** 200K-TPD iyakoki (6M kowannensu, + 15M) tare da IDs mai ritaya uku ya ragu; `nara` guga 7M/day daya ne (+ 60M, 210M). `mistral`'s 1B ana iya gani kawai a cikin na'ura wasan bidiyo — duba _Darussan Hujja_ a ƙarƙashin Hanyar.
 >
 > **An sabunta ta 2026-11-09 (#19334):** An cire `ollama-cloud` daga kas ɗin kyauta bayan Ollama ya ƙare matakin sa na kyauta kuma ya canza duk samfuran gajimare zuwa biyan-kamar yadda kuke tafiya.
 >
@@ -40,24 +40,24 @@ Waɗannan alkalumman sun bayyana keɓancewar asusun ɓangare na uku da yanayin c
 >
 > **Plus xKiro (2026-09-03):** sabon tafkin `xkiro-free` (150M/mo) yana ƙara maɓallin tafkin mai maimaitawa na 35. Felo Web yana tsayawa yayin da provenance/licensing sa na GPL ya kasance akan HOLD. A lokacin majiyar ta ba da rahoton makullin tafkin 34 da alamun biliyan 1.62 a wata (a tsaye).
 
-Mafi girma** rubuce** masu ba da gudummawa ga adadi na ainihi a yau: `groq` 24M (4 kowane nau'in ƙira), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7.5M. `api-airforce` baya ƙidaya: samfuran sa na kyauta da aka jera sun yi ritaya daga kasida. `longcat` baya ƙidaya ko ɗaya: tayin LongCat-2.0 ɗin sa alama an daina.
+Mafi girma** rubuce** masu ba da gudummawa ga adadi na ainihi a yau: `groq` 24M (4 kowane nau'in ƙira), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7.5M. `api-airforce` baya ƙidaya: samfuran sa na kyauta da aka jera sun yi ritaya daga kasida. `longcat` baya ƙidaya ko ɗaya: tayin LongCat-2.0 ɗin sa an daina alama.
 
 ## Gyara, Nuwamba 2026
 
-Har zuwa wannan sakin, wannan shafi da README sun ce alamun kyauta biliyan 1.62 a wata. Wannan ba daidai ba ne. Wuraren ruwa guda huɗu sun ɗauki kashi 93% na shi, kuma duk huɗun sun canza a mai bayarwa yayin da kasidarmu ta kasance iri ɗaya. Ainihin adadi a yau shine ~ 111M alamun kyauta a wata. Tebur yana sanya abin da ya canza a kowane mai bayarwa kusa da abin da muka samu ba daidai ba.
+Har zuwa wannan sakin, wannan shafi da README sun ce alamun kyauta biliyan 1.62 a wata. Wannan ba daidai ba ne. Wuraren ruwa guda huɗu sun ɗauki kashi 93% na shi, kuma duk huɗun sun canza a mai bayarwa yayin da kasidarmu ta kasance iri ɗaya. Ainihin adadi a yau shine ~ 135M alamun kyauta a wata. Tebur yana sanya abin da ya canza a kowane mai bayarwa kusa da abin da muka samu ba daidai ba.
 
-| Abin da ya canza a mai bayarwa (kwanan wata, tushe)                                                                          | Abin da muka samu kuskure (menene, tun yaushe)                                                                         |
-| ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Mistral: yanayin kyauta baya haɗa da samun damar API (docs.mistral.ai, karanta akan 2026-11-18)                              | Mun ci gaba da kirga alamun biliyan 1 kowane wata daga karatun wasan bidiyo na 2026-09-02 kuma ba mu sake duba shi ba. |
-| Nara: Shirin Kyauta ya lissafa babu samfura ( `router.bynara.id/api/plans` mai bayarwa, karanta a 2026-11-18)                | Mun kirga alamu miliyan 210 a wata                                                                                     |
-| xKiro: Alamu 500k a kowace rana a kowane asusu (xkiro.com, karanta a 2026-11-18)                                             | IDs 30 samfurin da ba ya wanzu ya kasance a cikin kasida                                                               |
-| LLM7: shafin iyakoki ya tafi kuma babu wani shafi na hukuma da ya buga keɓaɓɓen keɓaɓɓen kyauta (2026-11-23)                 | Mun kirga alamu miliyan 150 a wata ba tare da kwanan wata shaida ba                                                    |
-| Groq: samfurin daya a cikin tafkin kyauta ya yi ritaya (2026-09-14)                                                          | Tafkin ya kiyaye tsohon girmansa                                                                                       |
-| AgentRouter: mai bayarwa ya lissafa kuɗin shiga $25 kowace rana da ƙarin $50 don rajistar gayyata (karanta a kan 2026-11-23) | Mun jera kiredit ɗin rajista na $200                                                                                   |
-| Predibase: samfurin ya ƙare                                                                                                  | Har yanzu muna ƙididdige ƙimar rajista a cikin watan farko                                                             |
-| (babu)                                                                                                                       | Masu samarwa 16 sun kiyaye tutar tayin kyauta bayan tayin ta ya ƙare                                                   |
-| (babu)                                                                                                                       | README ta yi alkawarin sake tantancewa duk bayan mako biyu. Na ƙarshe kafin wannan shine 2026-09-02                    |
-| (babu)                                                                                                                       | Binciken takaddun ya ba da izinin 0.05B kuma ya kasa karanta adadi a cikin miliyoyin                                   |
+| Abin da ya canza a mai bayarwa (kwanan wata, tushe)                                                                     | Abin da muka samu kuskure (menene, tun yaushe)                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Mistral: yanayin kyauta baya haɗa da samun damar API (docs.mistral.ai, karanta ranar 2026-11-18)                        | Mun ci gaba da kirga alamun biliyan 1 kowane wata daga karatun wasan bidiyo na 2026-09-02 kuma ba mu sake duba shi ba. |
+| Nara: Shirin Kyauta ya lissafa babu samfura ( `router.bynara.id/api/plans` mai bayarwa, karanta a 2026-11-18)           | Mun kirga alamu miliyan 210 a wata                                                                                     |
+| xKiro: Alamu 500k a kowace rana a kowane asusu (xkiro.com, karanta a 2026-11-18)                                        | IDs 30 samfurin da ba ya wanzu ya kasance a cikin kundin                                                               |
+| LLM7: shafin iyakoki ya tafi kuma babu wani shafi na hukuma da ya buga keɓaɓɓen keɓaɓɓen kyauta (2026-11-23)            | Mun kirga alamu miliyan 150 a wata ba tare da kwanan wata shaida ba                                                    |
+| Groq: samfurin daya a cikin tafkin kyauta ya yi ritaya (2026-09-14)                                                     | Tafkin ya kiyaye tsohon girmansa                                                                                       |
+| AgentRouter: mai bada lissafin kuɗin shiga $25 kowace rana da ƙarin $50 don rajistar gayyata (karanta a kan 2026-11-23) | Mun jera kiredit ɗin rajista na $200                                                                                   |
+| Predibase: samfurin ya ƙare                                                                                             | Har yanzu muna ƙididdige ƙimar rajistar sa a cikin watan farko                                                         |
+| (babu)                                                                                                                  | Masu samarwa 16 sun kiyaye tutar tayin kyauta bayan tayin ta ya ƙare                                                   |
+| (babu)                                                                                                                  | README ta yi alkawarin sake tantancewa duk bayan mako biyu. Na ƙarshe kafin wannan shine 2026-09-02                    |
+| (babu)                                                                                                                  | Binciken takaddun ya ba da izinin 0.05B kuma ya kasa karanta adadi a cikin miliyoyin                                   |
 
 Ƙirƙirar kaso ɗaya a kowane jere yana haɓaka kowane kasida, namu ya haɗa. README ta yi alama da adadi mai jeri tare da alamar alama kuma ya bayyana duka lambobi a cikin bayanin sa.
 
@@ -73,8 +73,8 @@ Jeri yana ƙirga zuwa alkaluman kyauta lokacin da duk wannan yana riƙe:
 
 Abin da kowace jama'a ke nufi:
 
-- **Masu ba da damar shiga kyauta** (50 yau: 47 tare da maɓallin API, 2 ba tare da maɓalli ba, 1 ta hanyar asusun kayan aiki): masu samar da aƙalla jeri ɗaya na kasida wanda ke ba da damar shiga kyauta, ta yadda kuka isa gare shi.
-- **Layukan kasida tare da samun dama kyauta** (214 a yau): jere ɗaya ga kowane mai bayarwa da samfuri.
+- **Masu ba da damar shiga kyauta** (78 yau: 75 tare da maɓallin API, 1 ba tare da maɓalli ba, 2 ta hanyar asusun kayan aiki): masu samar da aƙalla jeri guda ɗaya wanda ke ba da damar shiga kyauta, ta yadda kuka isa gare shi.
+- **Layukan kasida tare da shiga kyauta** (214 a yau): jere ɗaya ga kowane mai bayarwa da samfuri.
 - **Pools tare da adadin da aka buga** (12 a yau): rabon da aka raba a bayan ainihin adadi, kowanne an ƙidaya sau ɗaya.
 - **Samfuran kyauta masu bambanta** (185 a yau): Layukan da aka haɗa ta hanyar ƙirar ID.
 - **Tuta tare da tayin kyauta** (140 + a yau): kowane mai bada wanda shigarwar rajista ke ɗauke da `hasFree`, gami da bincike, masu samar da murya da kafofin watsa labarai, gwaji da ƙimar rajista.
@@ -85,9 +85,9 @@ Kowane ƙididdiga ana ƙididdige shi, ba a gwada kowane kira ba: yana faɗi abin
 
 Lambobi uku sun fito daga kasidar guda ɗaya, waɗanda aka duba akan 2026-11-23:
 
-- **Ainihin adadi, ~ 111M alamun kyauta a wata.** Ana ƙidaya kowace adadin da aka raba sau ɗaya, don haka samfura biyar a bayan alawus ɗaya na yau da kullun shine alawus ɗaya. Wannan shine abin da asusun ɗaya a kowane mai badawa zai iya amfani da shi. Ƙididdigar rajista ba ta ƙara komai a gare ta a yau.
-- **Babban adadi, ~ 11.7B an tattara shi a jere** , ƙare tayin hada. Wannan ita ce hanyar da sauran kasidu ke ƙidaya. Kusan duka tarihi ne: 94.2% daga tayin da ba ya wanzu. README yana yiwa wannan adadi alama da alamar alama. Bayanan sawun sa yana ba da lakabin jimlar jeri, ainihin adadi da hanyar haɗi zuwa wannan sashe.
-- **Katalogi mai rai, ~ 650M wanda aka tara akan kowane layi na kai tsaye** : jimlar jere-bi-jeri ɗaya ba tare da ƙarewar tayi ba.
+- **Ainihin adadi, ~ 135M alamun kyauta a wata.** Ana ƙidaya kowace adadin da aka raba sau ɗaya, don haka samfura biyar a bayan alawus ɗaya na yau da kullun shine alawus ɗaya. Wannan shine abin da asusun ɗaya a kowane mai badawa zai iya amfani da shi. Ƙididdigar rajista ba ta ƙara komai a gare ta a yau.
+- **Babban adadi, ~ 11.8B an tattara shi a jere** , ƙare tayin hada. Wannan ita ce hanyar da sauran kasidu ke ƙidaya. Kusan duka tarihi ne: 94.2% daga tayin da ba su wanzu. README yana yiwa wannan adadi alama da alamar alama. Bayanan sawun sa yana ba da lakabin jimlar jeri, ainihin adadi da hanyar haɗi zuwa wannan sashe.
+- **Katalogi mai rai, ~ 680M wanda aka taƙaita kowane jere na kai tsaye** : jimlar jere-bi-jeri ɗaya ba tare da ƙarewar tayi ba.
 
 Hanyar jere-bi-jere (`row-sum-v1`) tana biye da dokoki huɗu:
 
@@ -104,6 +104,7 @@ Masu ba da kyauta waɗanda tayin su ya ƙare ko ba za a iya tabbatar da su ba. S
 
 | Mai bayarwa              | Tunda      | Me yasa                                                                              | Source                                      |
 | ------------------------ | ---------- | ------------------------------------------------------------------------------------ | ------------------------------------------- |
+| `logfare`                | 2026-12-17 | An rufe kamfani (site da API duhu); an cire mai bada cikakken bayani                 | logfare.ai                                  |
 | `mistral`                | 2026-11-23 | Yanayin kyauta baya haɗa da shiga API                                                | docs.mistral.ai (iyakan amfani)             |
 | `nara`                   | 2026-11-23 | Shirin kyauta ya lissafa babu samfuri                                                | `router.bynara.id/api/plans`                |
 | `llm7`                   | 2026-11-23 | Babu wani shafi na hukuma da ya buga adadin kyauta                                   | shafin mai badawa                           |
@@ -116,18 +117,18 @@ Masu ba da kyauta waɗanda tayin su ya ƙare ko ba za a iya tabbatar da su ba. S
 | `stepfun`                | 2026-11-23 | Farashin biyan-kowa-amfani kawai                                                     | shafi farashin mai bayarwa                  |
 | `predibase`              | 2026-11-23 | An daina samfur                                                                      | predibase.com                               |
 | `poolside`               | 2026-10-31 | An rufe bayanin kai tsaye                                                            | dandamali.poolside.ai                       |
-| `amazon-q`               | 2026-05-15 | Babu sabon rajistan Tier na Kyauta                                                   | shafi mai bayarwa                           |
+| `amazon-q`               | 2026-05-15 | Babu sabon rajistan Tier na Kyauta                                                   | shafi na mai bayarwa                        |
 | `chat-oripe`             | 2026-11-23 | Mai masaukin API ya amsa HTTP 530                                                    | API mai gida                                |
 | `naga-ai`                | 2026-11-23 | Kwafi na mai bada Naga.ac                                                            | api.naga.ac                                 |
 | `dxnt`                   | 2026-11-23 | Kyautar rajista ta wanzu, amma babu samfurin da ya karɓi sa                          | dxnt.com                                    |
 | `ollama-cloud`           | 2026-11-09 | Samfuran gajimare ana biyan su kowace alama ko tsare-tsaren da aka biya suna rufe su | ollama.com (#19334)                         |
-| `chutes`                 | 2026-03    | Free matakin ya ƙare                                                                 | shafi mai bayarwa                           |
-| `phind`                  | 2026-01    | Kamfanin ya rufe                                                                     | shafi mai bayarwa                           |
-| `kluster`                | 2026-06-09 | Faɗuwar rana (an ƙaura zuwa MITO)                                                    | shafi mai bayarwa                           |
-| `gitlawb`, `gitlawb-gmi` | 2026-05-24 | MiMo free soke; Ci gaban Nemotron ya ƙare 2026-06 (sake tabbatarwa 2026-06-18)       | shafi mai bayarwa                           |
-| `aimlapi`                | 2026-06-18 | An dakatar da matakin kyauta                                                         | shafi mai bayarwa                           |
-| `yi`                     | 2026-06-18 | Yi-Light yayi ritaya, biya-kamar yadda kuke tafiya                                   | shafi mai bayarwa                           |
-| `featherless-ai`         | 2026-06    | Babu matakin kyauta na yanzu                                                         | shafi mai bayarwa                           |
+| `chutes`                 | 2026-03    | Free matakin ya ƙare                                                                 | shafi na mai bayarwa                        |
+| `phind`                  | 2026-01    | Kamfanin ya rufe                                                                     | shafi na mai bayarwa                        |
+| `kluster`                | 2026-06-09 | Faɗuwar rana (an ƙaura zuwa MITO)                                                    | shafi na mai bayarwa                        |
+| `gitlawb`, `gitlawb-gmi` | 2026-05-24 | MiMo free soke; Ci gaban Nemotron ya ƙare 2026-06 (sake tabbatarwa 2026-06-18)       | shafi na mai bayarwa                        |
+| `aimlapi`                | 2026-06-18 | An dakatar da matakin kyauta                                                         | shafi na mai bayarwa                        |
+| `yi`                     | 2026-06-18 | Yi-Light yayi ritaya, biya-kamar yadda kuke tafiya                                   | shafi na mai bayarwa                        |
+| `featherless-ai`         | 2026-06    | Babu matakin kyauta na yanzu                                                         | shafi na mai bayarwa                        |
 | `chipotle`               | 2026-09-15 | Widget din taɗi a bayansa yana amsa 404 akan kowace hanya (#13131, #4037)            | amelia.chipotle.com                         |
 
 `iflytek` / `sparkdesk` da aka jera tare da bayanin kula na ToS: Spark Lite kyauta ne, amma ToS yana hana wakili da amfani da relay.
@@ -201,7 +202,7 @@ da gangan.
 ## Hanyar & faɗakarwa
 
 - Lambobi ne** kimomi na sama** daga kowane ma'auni na iyakoki na kyauta na kowane mai bayarwa, an bincika ƙarshe** 2026-11-23** ga kowane layi tare da rabo. Matakan kyauta suna canzawa koyaushe — sake tabbatarwa kafin dogaro da adadi.
-- **Abin da shigarwa a zahiri vouches domin.** Babu shigarwar da ke ɗauke da ƙimar amincewar kowane jeri, kuma API ba ta yin amfani da — da ke kula da kowane adadi a sama a matsayin ƙididdigewa iri ɗaya, ingancin da ba a bayyana ba. Bayanai guda biyu sun bambanta, saboda ana sarrafa su da hannu maimakon a fayyace su: shigarwar 89 suna ɗauke da tasha mai ƙarfi (39 daga cikinsu layuka xKiro, waɗanda duk ke raba izinin yau da kullun), shigarwar 41 kuma suna ɗauke da sanarwar horon gaggawa. An saita `hardStopGuaranteed` ne kawai lokacin da sharuɗɗan mai bayarwa suka faɗi cewa wuce gona da iri na kyauta ya ƙi buƙatar maimakon yin shiru da fara lissafin ku, tare da tushen a cikin sharhi kusa da shigarwar; ba a taɓa ƙetare shi zuwa `true` ba, kuma shigarwar ba wanda ya tabbatar ya tsaya ba a saita ba. Don haka tuta mai wuyar tsayawa tana nufin "ba a kafa ba", ba "an san ku ba".** yanayin STRICT** (mai gadi na zaɓen `freeAccessPolicy=strict` ) yana dogara ne kawai da shigarwar da ke ɗauke da tuta; kowane matakin kyauta an cire shi azaman `no-hard-stop` (duba `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Lokacin da mai gadi ya tace tafki, gunkin ganuwa mai aiki yana ba da rahoton ƙididdiga na keɓancewa da rabonsa `no-hard-stop`.
+- **Abin da shigarwa a zahiri vouches domin.** Babu shigarwar da ke ɗauke da ƙimar amincewar kowane jeri, kuma API ba ta yin amfani da — da ke kula da kowane adadi a sama a matsayin ƙididdigewa iri ɗaya, ingancin da ba a bayyana ba. Gaskiya guda biyu sun bambanta, saboda ana sarrafa su da hannu maimakon a fayyace su: shigarwar 89 suna ɗauke da tasha mai ƙarfi (39 daga cikinsu layuka xKiro, waɗanda duk ke raba izinin yau da kullun), kuma shigarwar 64 suna ɗauke da sanarwar horon gaggawa. An saita `hardStopGuaranteed` ne kawai lokacin da sharuɗɗan mai bayarwa suka faɗi cewa wuce gona da iri na kyauta ya ƙi buƙatar maimakon yin shiru da fara lissafin ku, tare da tushen a cikin sharhi kusa da shigarwar; ba a taɓa ƙetare shi zuwa `true` ba, kuma shigarwar ba wanda ya tabbatar ya tsaya ba a saita ba. Don haka tuta mai wuyar tsayawa tana nufin "ba a kafa ba", ba "an san ku ba".** yanayin STRICT** (mai gadi na zaɓen `freeAccessPolicy=strict` ) yana dogara ne kawai da shigarwar da ke ɗauke da tuta; kowane matakin kyauta an cire shi azaman `no-hard-stop` (duba `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Lokacin da mai gadi ya tace tafki, gunkin ganuwa mai aiki yana ba da rahoton ƙididdiga na keɓancewa da rabonsa `no-hard-stop`.
 - `estMonthlyFreeTokens` = alamu na kowane wata kawai.** Ƙididdigar rajista na lokaci ɗaya ba sa maimaitawa** kuma a ƙidaya kamar 0. Tiers ɗin da aka dakatar su ma 0 ne.
 - Daily token cap → `monthly = daily × 30`. RPD kawai an rubuta → `RPD × ~800 output tokens × 30`. RPM/TPM kawai (babu kullun yau da kullun) →** wanda ba a rufe ba** (duba ƙasa).
 - **Samun damar kyauta, amma babu alamar alamar da aka buga** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): Waɗannan su ne rate/concurrency-limited. Mukan rarraba su `recurring-uncapped` da** kar a taqaita su** — ninka `RPM × 24/7 × 30d` zai haifar da rufin fantasy (farashin farashin da muka ƙi). NVIDIA's API gwaji-amfani ne kawai; duba ta ToS caveat a kasa.
@@ -217,9 +218,9 @@ Yawancin "alamu na kyauta a kowane wata" a cikin wannan sarari jimillar alamomin
 
 - **Ana ƙidaya kowane tafkin da aka raba sau ɗaya.** Samfura biyar a bayan alawus ɗaya alawus ɗaya ne, ba biyar ba. Karatun layi-bi-jere na kasida ɗaya, da dalilin da yasa muke buga shi, yana kan [Yadda muke ƙirga](#how-we-count).
 - **Ana canza ma'auni na yau da kullun, farashin ba sa.** Rubutun tokens/day hula ya zama `× 30`; kwafin requests/day da aka rubuta ya zama `RPD × ~800 tokens × 30`; mai badawa wanda ke buga buƙatun-da-minti kawai yana da** a'a** adadi na wata-wata kuma an jera shi azaman _uncapped_, ba a taƙaita shi ba. Rarraba iyaka ta hanyar 24/7 shine hauhawar farashin da muka ƙi.
-- **Ana nuna ƙididdiga a bayan binciken tantance asalin yanki** (`+~7M behind regional identity verification`), domin yawancin masu karatu ba za su iya amfani da su ba.
+- **Ana nuna ƙididdiga a bayan binciken tantance asalin yanki** (+~ 12M a bayan tabbatar da asalin yanki), saboda yawancin masu karatu ba za su iya amfani da su ba.
 - **Ƙididdigar rajista na farkon watan ne kawai** kuma an ruwaito shi azaman adadi na biyu, bai taɓa haɗawa cikin tsayayyen lamba ba.
-- **Abin da binciken docs yayi.** `npm run check:docs-counts` (yanayin saki) yana ƙididdige adadi na ainihi, adadi na wata na farko da jimlar jere-bi-biyu daga cikin kasidar, kuma ta kasa lokacin da README, wannan shafi ko Jagoran Tiers Free buga wata ƙima daban ko buga babban adadi ba tare da lakabin sa ba da kuma ainihin ɗaya. An sake zana katin kasafin kuɗi daga ainihin gaskiyar lokacin saki.
+- **Abin da docs check yayi.** `npm run check:docs-counts` (yanayin saki) yana ƙididdige adadi na ainihi, adadi na wata na farko da jimlar jere-bi-biyu daga cikin kasidar, kuma ta kasa lokacin da README, wannan shafi ko Jagoran Tiers Free buga wata ƙima daban ko buga babban adadi ba tare da lakabin sa ba da kuma ainihin ɗaya. An sake zana katin kasafin kuɗi daga ainihin gaskiyar lokacin saki.
 
 ---
 
@@ -328,14 +329,15 @@ Yawancin "alamu na kyauta a kowane wata" a cikin wannan sarari jimillar alamomin
 
 ---
 
-## Matsayi na kyauta na kowane mai bayarwa (kasidar da aka duba 2026-12-04)
+## Matsayi na kyauta na kowane mai bayarwa (kasidar da aka duba 2026-12-16)
 
-> An ƙirƙira shi daga kundin tsarin kowane nau'i (`open-sse/config/freeModelCatalog.data.ts`) ta hanyar annashuwa da aka samu. Don canza jere, canza kasida; gyare-gyare a nan an sake rubuta su. Layukan da ke da jimlar jama'a na wata-wata sun zo na farko, mafi girma duka na farko. Sa'an nan kuma zo da tayin da ba a cika ba ta mafi girma na wata na farko, tayi mai maimaitawa ba tare da jimlar jama'a na wata-wata ta mai bada ID, tayin ƙididdiga mai maimaitawa ta mai bada ID, ƙididdige ƙididdiga ta mafi girma na wata na farko, da tayin marasa maɓalli ta mai bada ID. Ana yin oda daidai adadin ta mai bada ID, tare da ɓatattun ƙididdiga na ƙarshe. `uncapped*` yana nufin samun dama mai maimaitawa kyauta ba tare da buga alamar alama ba kuma yana ba da gudummawar babu alamun wata-wata ga jama'a. `not counted` yana nufin tayin maimaituwa bashi da tabbataccen adadin jama'a na wata-wata a cikin kundin. `not counted` yana biye da (`avoid`) alamomin ƙididdiga masu maimaitawa waɗanda ba a cire su ta hanyar hukuncin ToS ɗinsu. `behind a … check` yana nufin kowane rikodin kyauta na mai bayarwa an rufe shi, tare da nuna kofa ta farko. `—` yana nufin kundin ba shi da adadin jama'a na wannan tantanin halitta. Masu bayarwa waɗanda tayin su ya ƙare suna cikin [Cire / babu matakin kyauta](#removed--no-free-tier).
+> An ƙirƙira shi daga kundin tsarin kowane nau'i (`open-sse/config/freeModelCatalog.data.ts`) ta hanyar annashuwa da aka samu. Don canja jere, canza kasida; gyare-gyare a nan an sake rubuta su. Layukan da ke da jimlar jama'a na wata-wata sun zo na farko, mafi girma duka na farko. Sa'an nan kuma zo uncapped tayin ta mafi girma-watanni na bashi, maimaituwa tayi ba tare da jama'a na wata-wata jimlar ta mai bada ID, akai-akai-credit tayi ta mai bada ID, rajista credits ta mafi girma-watanni credit, da keyless tayi ta mai bada ID. Ana yin oda daidai adadin ta mai bada ID, tare da ɓatattun ƙididdiga na ƙarshe. `uncapped*` yana nufin samun dama mai maimaitawa kyauta ba tare da buga alamar alama ba kuma yana ba da gudummawar babu alamun wata-wata ga jama'a. `not counted` yana nufin tayin maimaituwa bashi da tabbataccen adadin jama'a na wata-wata a cikin kundin. `not counted` yana biye da (`avoid`) alamomin ƙididdiga masu maimaitawa waɗanda ba a cire su ta hanyar hukuncin ToS ɗinsu. `behind a … check` yana nufin kowane rikodin kyauta na mai bayarwa an rufe shi, tare da nuna kofa ta farko. `—` yana nufin kundin ba shi da adadin jama'a na wannan tantanin halitta. Masu bayarwa waɗanda tayin su ya ƙare suna cikin [Cire / babu matakin kyauta](#removed--no-free-tier).
 
 | Mai bayarwa      | Nau'in kyauta      | Real tokens/mo                 | Kiredit na watan farko | ToS                | Samfura |
 | ---------------- | ------------------ | ------------------------------ | ---------------------- | ------------------ | ------- |
 | `groq`           | maimaituwa         | ~ 24M (4 per-model iyakoki)    | —                      | taka tsantsan      | 4       |
 | `cloudflare-ai`  | maimaituwa         | ~ 23M                          | —                      | taka tsantsan      | 6       |
+| `dreamprompting` | maimaituwa         | ~ 15M                          | —                      | taka tsantsan      | 1       |
 | `xkiro`          | maimaituwa         | ~ 15M                          | —                      | taka tsantsan      | 38      |
 | `plugsky`        | maimaituwa         | ~ 7.5M                         | —                      | taka tsantsan      | 2       |
 | `zylo-api`       | maimaituwa         | ~ 6m                           | —                      | taka tsantsan      | 10      |
@@ -343,11 +345,16 @@ Yawancin "alamu na kyauta a kowane wata" a cikin wannan sarari jimillar alamomin
 | `routeway`       | maimaituwa         | ~ 4.8M                         | —                      | taka tsantsan      | 7       |
 | `gitlawb`        | maimaituwa         | ~ 3.6M                         | —                      | ko                 | 1       |
 | `onomeo`         | maimaituwa         | ~ 3.5M                         | —                      | taka tsantsan      | 6       |
+| `jamaibase`      | maimaituwa         | ~ 3M                           | —                      | m                  | 1       |
 | `meldport`       | maimaituwa         | ~ 3M                           | —                      | taka tsantsan      | 6       |
 | `dgrid`          | maimaituwa         | ~ 2.4M                         | —                      | taka tsantsan      | 1       |
 | `naga-ac`        | maimaituwa         | ~ 2.4M                         | —                      | taka tsantsan      | 13      |
+| `bee-heossi`     | maimaituwa         | ~ 2M                           | —                      | taka tsantsan      | 1       |
 | `lucidity`       | maimaituwa         | ~ 1.9M                         | —                      | taka tsantsan      | 8       |
+| `synap`          | maimaituwa         | ~ 1.5M                         | —                      | taka tsantsan      | 1       |
 | `bazaarlink`     | maimaituwa         | ~ 1.4M                         | —                      | taka tsantsan      | 1       |
+| `hanzo`          | maimaituwa         | ~ 1.2M                         | —                      | taka tsantsan      | 1       |
+| `inferbase`      | maimaituwa         | ~ 1.2M                         | —                      | taka tsantsan      | 1       |
 | `kenari`         | maimaituwa         | ~ 1.2M                         | —                      | taka tsantsan      | 15      |
 | `kiosapi`        | maimaituwa         | ~ 1.2M                         | —                      | taka tsantsan      | 3       |
 | `meganova-ai`    | maimaituwa         | ~ 1.2M                         | —                      | taka tsantsan      | 8       |
@@ -357,28 +364,52 @@ Yawancin "alamu na kyauta a kowane wata" a cikin wannan sarari jimillar alamomin
 | `free-ai`        | maimaituwa         | ~ 800k                         | —                      | ko                 | 10      |
 | `sambanova`      | maimaituwa         | ~ 480k                         | —                      | taka tsantsan      | 2       |
 | `morph`          | maimaituwa         | ~ 160k                         | —                      | ko                 | 2       |
+| `rewind`         | maimaituwa         | ~ 150k                         | —                      | taka tsantsan      | 1       |
+| `miapi`          | maimaituwa         | ~ 80k                          | —                      | taka tsantsan      | 1       |
+| `agy`            | wanda ba a rufe ba | ba a rufe ba\*                 | —                      | kauce              | 4       |
+| `aihubmix`       | wanda ba a rufe ba | ba a rufe ba\*                 | —                      | taka tsantsan      | 1       |
+| `anyapi`         | wanda ba a rufe ba | ba a rufe ba\*                 | —                      | taka tsantsan      | 3       |
+| `bigmodel`       | wanda ba a rufe ba | a bayan wayar duba             | —                      | taka tsantsan      | 6       |
+| `empiriolabs`    | wanda ba a rufe ba | ba a rufe ba\*                 | —                      | taka tsantsan      | 3       |
 | `gemini`         | wanda ba a rufe ba | ba a rufe ba\*                 | —                      | taka tsantsan      | 4       |
 | `gizmo`          | wanda ba a rufe ba | bayan binciken yanki           | —                      | taka tsantsan      | 6       |
-| `glm`            | wanda ba a rufe ba | ba a rufe ba\*                 | —                      | ko                 | 2       |
 | `iflytek`        | wanda ba a rufe ba | ba a rufe ba\*                 | —                      | kauce              | 1       |
+| `infron`         | wanda ba a rufe ba | ba a rufe ba\*                 | —                      | taka tsantsan      | 1       |
 | `kilo-gateway`   | wanda ba a rufe ba | ba a rufe ba\*                 | —                      | taka tsantsan      | 4       |
+| `kilocode`       | wanda ba a rufe ba | ba a rufe ba\*                 | —                      | taka tsantsan      | 12      |
+| `llm-kiwi`       | wanda ba a rufe ba | ba a rufe ba\*                 | —                      | taka tsantsan      | 1       |
+| `merkium`        | wanda ba a rufe ba | ba a rufe ba\*                 | —                      | ko                 | 7       |
+| `mixlayer`       | wanda ba a rufe ba | ba a rufe ba\*                 | —                      | ko                 | 1       |
 | `nlpcloud`       | wanda ba a rufe ba | ba a rufe ba\*                 | —                      | kauce              | 1       |
-| `nvidia`         | wanda ba a rufe ba | ba a rufe ba\*                 | —                      | taka tsantsan      | 1       |
+| `nvidia`         | wanda ba a rufe ba | ba a rufe ba\*                 | —                      | taka tsantsan      | 7       |
+| `opper`          | wanda ba a rufe ba | ba a rufe ba\*                 | —                      | ko                 | 4       |
 | `sealion`        | wanda ba a rufe ba | ba a rufe ba\*                 | —                      | ko                 | 5       |
+| `siliconflow-cn` | wanda ba a rufe ba | a bayan KYC cak                | —                      | taka tsantsan      | 2       |
 | `sparkdesk`      | wanda ba a rufe ba | ba a rufe ba\*                 | —                      | taka tsantsan      | 1       |
 | `tokenharbor`    | wanda ba a rufe ba | ba a rufe ba\*                 | —                      | taka tsantsan      | 2       |
+| `typhoon`        | wanda ba a rufe ba | ba a rufe ba\*                 | —                      | taka tsantsan      | 1       |
+| `zai`            | wanda ba a rufe ba | ba a rufe ba\*                 | —                      | taka tsantsan      | 3       |
+| `zro`            | wanda ba a rufe ba | ba a rufe ba\*                 | —                      | ko                 | 1       |
 | `aion`           | maimaituwa         | bayan duban kati               | —                      | ko                 | 6       |
+| `gigachat`       | maimaituwa         | a bayan wayar duba             | —                      | taka tsantsan      | 2       |
+| `gonka-broker`   | maimaituwa         | a bayan wayar duba             | —                      | ko                 | 3       |
 | `kiro`           | maimaituwa         | ba a ƙidaya (`avoid`)          | —                      | kauce              | 7       |
 | `modelscope`     | maimaituwa         | a bayan binciken shaidar yanki | —                      | taka tsantsan      | 2       |
+| `nabh-cloud`     | maimaituwa         | ba a kirga                     | —                      | taka tsantsan      | 1       |
 | `nara`           | maimaituwa         | a bayan Telegram cak           | —                      | taka tsantsan      | 1       |
 | `navy`           | maimaituwa         | a bayan Discord cak            | —                      | taka tsantsan      | 5       |
 | `t3-web`         | maimaituwa         | ba a ƙidaya (`avoid`)          | —                      | kauce              | 23      |
 | `bytez`          | bashi (rec.)       | —                              | —                      | m                  | 1       |
+| `dahl`           | rajista bashi      | —                              | 100M                   | taka tsantsan      | 3       |
+| `regolo`         | rajista bashi      | —                              | 30M                    | ko                 | 1       |
+| `gonkarouter`    | rajista bashi      | —                              | 1M                     | taka tsantsan      | 3       |
 | `agentrouter`    | rajista bashi      | —                              | —                      | taka tsantsan      | 1       |
 | `ai21`           | rajista bashi      | —                              | —                      | kauce              | 2       |
-| `baichuan`       | rajista bashi      | —                              | —                      | m                  | 1       |
+| `alibaba`        | rajista bashi      | —                              | —                      | taka tsantsan      | 2       |
+| `alibaba-cn`     | rajista bashi      | —                              | —                      | taka tsantsan      | 3       |
 | `byteplus`       | rajista bashi      | —                              | —                      | taka tsantsan      | 14      |
 | `cerebras`       | rajista bashi      | —                              | —                      | taka tsantsan      | 1       |
+| `crazyrouter`    | rajista bashi      | —                              | —                      | taka tsantsan      | 1       |
 | `doubao`         | rajista bashi      | —                              | —                      | m                  | 3       |
 | `freemodel-dev`  | rajista bashi      | —                              | —                      | wanda ba a sani ba | 4       |
 | `monsterapi`     | rajista bashi      | —                              | —                      | m                  | 1       |
@@ -387,11 +418,9 @@ Yawancin "alamu na kyauta a kowane wata" a cikin wannan sarari jimillar alamomin
 | `scaleway`       | rajista bashi      | —                              | —                      | ko                 | 3       |
 | `sensenova`      | rajista bashi      | —                              | —                      | taka tsantsan      | 1       |
 | `vertex`         | rajista bashi      | —                              | —                      | taka tsantsan      | 5       |
-| `agy`            | mara key           | —                              | —                      | kauce              | 3       |
-| `aihorde`        | mara key           | —                              | —                      | ko                 | 3       |
+| `aihorde`        | mara key           | —                              | —                      | ko                 | 2       |
 | `duckduckgo-web` | mara key           | —                              | —                      | kauce              | 6       |
 | `muse-spark-web` | mara key           | —                              | —                      | kauce              | 3       |
-| `ovhcloud`       | mara key           | —                              | —                      | ko                 | 5       |
 
 ---
 
@@ -423,14 +452,14 @@ Yawancin "alamu na kyauta a kowane wata" a cikin wannan sarari jimillar alamomin
 - **`doubao`** — freeNote ɗin da aka aika "Kyakkyawan Samfuran Doubao (ByteDance)" daidai yake akan shugabanci amma ba a fayyace shi ba. Gaskiyar yanzu ta fi tsari: akwai ƙididdiga mai maimaitawa yau da kullun kyauta (2M tokens/day v…
 - **`duckduckgo-web`** — Babban bayanin "hanyar shiga ba tare da izini ba" har yanzu yana riƙe, amma sabis ɗin ya girma sosai: yanzu yana da ƙayyadaddun matakan biya (Plus/Pro) tare da iyaka mafi girma yana nuna matakin kyauta shine ƙima…
 - **`exa-search`** — Catalog jiragen ruwa freeNote "(babu)" amma Exa yana da rubuce-rubuce maimaituwa matakin kyauta na 1,000 requests/month. Wannan babban gibi — ne matakin kyauta ya wanzu kuma yana dindindin.
-- **`featherless-ai`** — da aka aika freeNote ɗinmu yana cewa "akwai matakin kyauta" amma babu babban matakin kyauta. Hanya guda ɗaya ta kyauta ita ce ta hanyar shirin invitation/application-based Builder Series, wanda ba daidaitaccen kyauta bane…
+- **`featherless-ai`** — da aka aika freeNote ɗinmu yana cewa "akwai matakin kyauta" amma babu babban matakin kyauta. Hanya ɗaya tilo ta kyauta ita ce ta hanyar shirin Jerin Gine-gine na invitation/application-based, wanda ba daidaitaccen tsari bane…
 - **`firecrawl`** — Katalogin mu ya aika freeNote "(babu)", yana nuna babu matakin kyauta. A hakikanin gaskiya Firecrawl yana da tsari mai maimaitawa kyauta tare da 1,000 credits/month — shigarwar kasida ba daidai bane.
-- **`freemodel-dev`** — da aka aika freeNote ɗinmu shine "(babu)" — wannan wataƙila ma'auni ne ma'ana har yanzu ba a ƙididdige mai bayarwa ba. A zahiri mai bayarwa yana da tayin kiredit na gwaji na lokaci guda $300. Koyaya, wannan shine…
+- **`freemodel-dev`** — freeNote ɗinmu da aka aika shine "(babu)" — wannan wataƙila ma'auni ne ma'ana har yanzu ba a ƙididdige mai bayarwa ba. A zahiri mai bayarwa yana da tayin kiredit na gwaji na lokaci guda $300. Koyaya, wannan shine…
 - **`friendliai`** — freeNote ɗin da aka aika ("Matsayi na kyauta don ƙididdigewar uwar garken") daidai ne kaɗan amma yaudara. Akwai damar samun kyauta ta hanyar Tier 0 da samfuran da aka zayyana kyauta, amma iyakokin ƙimar ba a bayyana su ba kuma ada…
 - **`gemini`** — freeNote ɗin da Google aika ya ce " Gemini req/day don Gemini 2.5 Flash" — wannan yayi daidai kafin Disamba 2025.
 - **`gitlawb`** — freeNote ɗin da aka aika "akwai matakin kyauta" ya tsaya tsayin daka. An cire asalin damar MiMo kyauta a watan Mayu 2026; kawai zaɓin "kyauta" shine samfurin talla na ɗan lokaci (Nemotron 3 U…
 - **`gitlawb-gmi`** — Har yanzu akwai daidaitaccen matakin — na kyauta amma yanzu an rage shi zuwa ƙirar ƙira ɗaya (Nemotron 3 Ultra) bayan an soke damar MiMo a ƙarshen Mayu 2026. Bayanin da aka aika "Tsarin kyauta akwai" unders…
-- **`groq`** — freeNote ɗin da aka aika "30 RPM / 14.4K RPD" daidai ne kawai don llama-3.1-8b-nan take. Yawancin sauran samfura (ciki har da llama-3.3-70b-m) suna da ƙarancin 1K RPD cap. Bayanan kula ya tsallake takamaiman samfurin…** An canza 2026-09-02** `freeNote` yanzu yana karanta "Shirin kyauta: kowane nau'i na nau'i-nau'i (200K tokens/day ta hanyar hira; duba console.groq.com/docs/rate-limits don RPM/RPD) — babu hanyar biyan kuɗi akan fayil." kuma kundin yana ɗauke da iyakoki guda biyar akan kowane nau'i na 6M (llama-3.3-70b-mai yawan ritaya daga matakin kyauta akan 2026-08-16) — duba [bayanin sake dubawa na 2026-09-02](#tldr--how-much-free-inference-does-omniroute-actually-aggregate).
+- **`groq`** — freeNote ɗin da aka aika "30 RPM / 14.4K RPD" daidai ne kawai don llama-3.1-8b-nan take. Yawancin sauran samfura (ciki har da llama-3.3-70b-m) suna da ƙarancin 1K RPD cap. Bayanan kula ya tsallake takamaiman samfurin…** An sabunta: 09-02-2026** `freeNote` yanzu yana karanta "Shirin kyauta: kowane nau'i na nau'i-nau'i (200K tokens/day ta hanyar hira; duba console.groq.com/docs/rate-limits don RPM/RPD) — babu hanyar biyan kuɗi akan fayil." kuma kundin yana ɗauke da iyakoki guda biyar akan kowane nau'i na 6M (llama-3.3-70b-mai yawan ritaya daga matakin kyauta akan 2026-08-16) — duba [bayanin sake dubawa na 2026-09-02](#tldr--how-much-free-inference-does-omniroute-actually-aggregate).
 - **`huggingchat`** — freeNote ɗin da aka aika (" LLM chat ɗin kyauta — babu biyan kuɗi da ake buƙata. Ana amfani da iyakacin ƙima.") daidai ne kaɗan amma yana nuna ƙayyadaddun ƙuntatawa. Matsayin kyauta yanzu yana aiki akan wuyar $0.10/…
 - **`huggingface`** — Mahimmanci an ƙarasa. freeNote ɗin da aka aika ("Free Inference API ga dubban samfura") yana nuna damar unlimited/generous kyauta, amma daga mid-2025 matakin kyauta yana kan $0.10/month a maimaitawa…
 - **`hyperbolic`** — da aka aika freeNote ɗinmu ya ce "Kiredit ɗin gwaji $1-5 akan rajista" — rabon kiredit na $1 daidai ne, amma adadi na "$5" yana nufin mafi ƙarancin ajiya da ake buƙata don buɗe hayar GPU (ba kyauta kyauta g…
@@ -439,25 +468,26 @@ Yawancin "alamu na kyauta a kowane wata" a cikin wannan sarari jimillar alamomin
 - **`jina-reader`** — freeNote ɗinmu da aka aika "(babu)", wanda ba daidai ba ne. Jina Reader yana da matakin kyauta wanda aka rubuta a bainar jama'a tun lokacin ƙaddamar da shi: samun dama mara maɓalli a 20 RPM da kyautar alamar lokaci guda 10M tare da maɓallin API kyauta. …
 - **`kiro`** — Catalog ya jigilar freeNote "(babu)" — amma Kiro yana da rubuce-rubuce, matakin kyauta na dindindin na 50 credits/month. Matsayin kyauta ya wanzu tun lokacin ƙaddamar da jama'a na Kiro(farashin da aka tsara ~ Oktoba 2025). Wannan shine…
 - **`llm7`** Matsakaicin ƙimar — sun ƙaru daga freeNote da aka aika (20 RPM / 100 req/hr → 40 RPM / 200 req/hr). Da'awar "babu rajista da ake buƙata" yanzu ya ƙare — alamar kyauta daga token.llm7.io ana buƙatar yanzu (wanda…
-- **`longcat`** — Jama'a preview/beta ya ƙare kuma an yi ritayar ƙirar Flash; kawai GA `LongCat-2.0` ya rage. Matsayin kyauta shine a** Kyautar alama ta 10M sau ɗaya** budewa bayan rajistar asusu +**KYC tabbatar** — ya yi** ba** sake saita kullum ko kowane wata. Bayan tallafin yana biya-kamar yadda kuke tafiya.
-- **`mistral`** — freeNote ɗin da aka aika ("Matsayin Gwaji na Kyauta: Iyakantaccen dama ga duk samfura") daidai ne ta hanyar kai tsaye amma ba a fahimce shi ba. Gaskiyar halin yanzu tana ƙara takamaiman iyakoki da aka rubuta: 2 RPM, 500K TPM, alamun 1B/…
+- **`logfare`** — Logfare ya rufe a ranar 17 ga Disamba, 2026: shafinsa na farko ya bayyana "Logfare ya rufe" kuma "a ranar 17 ga Disamba 2026 shafin da API ya yi duhu", kuma `GET /v1/models` yanzu ya dawo da samfurin dutsen kabari `logfare/shut-down` guda. Mai bayarwa ya kasance** cikakken cire** daga kasidar (rajista, shigarwar maɓalli na API, saitin ganowa da kundin samfurin kyauta); prefix dinsa yana tsayawa a `RUNTIME_RETIRED_PROVIDER_IDS` azaman dutsen kabari don haka tsuguntsin fil ɗin sun kasa rufe maimakon faɗuwa zuwa haɗakarwa ta kari ko zuwa madaidaicin kumburin — na al'ada wanda ya dace da madaidaicin cire sabis (`phind`). Wannan ba saukar da mai aiki bane, don haka babu shigarwar `REMOVED_PROVIDERS.md`.
+- **`longcat`** — Jama'a preview/beta sun ƙare kuma ƙirar Flash ɗin sun yi ritaya; kawai GA `LongCat-2.0` ya rage. Matsayin kyauta shine a** Kyautar alama ta 10M sau ɗaya** budewa bayan rajistar asusu +**KYC tabbatar** — ya yi** ba** sake saita kullum ko wata-wata. Bayan tallafin yana biya-kamar yadda kuke tafiya.
+- **`mistral`** — freeNote ɗin da aka aika ("Matsayin Gwaji na Kyauta: Iyakantaccen dama ga duk samfura") daidai ne ta hanyar kai tsaye amma ba a fahimce shi ba. Gaskiyar halin yanzu tana ƙara takamaiman iyakoki da aka rubuta: 2 RPM, 500K TPM, 1B tokens/…
 - **`monsterapi`** — freeNote ɗin da aka aika yana faɗin "Kiredit ɗin kyauta don ƙididdige ƙima GPU " wanda ya yi daidai — akwai ƙimar gwaji na lokaci ɗaya akan rajista. Koyaya, matakin kyauta mai maimaitawa yana da 0 credits/month…
 - **`morph`** — freeNote ɗin da aka aika ya ambaci "250K credits/month" wanda yayi daidai da rabon kuɗi na yanzu; duk da haka, mafi mahimmancin ƙuntatawa shine 200 requests/month wanda ba a kama shi a cikin ainihin c…
 - **`muse-spark-web`** — freeNote ɗin da aka aika ("Kyauta tare da shiga — Meta AI dandali tare da ƙirar Llama ") daidai ne sosai game da buƙatun shiga da samfurin Llama. Ba a gano wani ƙaran matakin kyauta ba; shi r…
-- **`nlpcloud`** — freeNote ɗin da aka aika yana faɗin "Kiredit ɗin gwaji don sababbin asusu," wanda ke nufin gwaji na lokaci ɗaya. A zahiri, matakin kyauta na NLP Cloud shiri ne na kyauta mai maimaitawa kowane wata ( requests/month 10,000), ba shaidar gwaji ba…
+- **`nlpcloud`** — freeNote ɗin da aka aika yana cewa "Kiredit ɗin gwaji don sababbin asusu," wanda ke nufin gwaji na lokaci ɗaya. A zahiri, matakin kyauta na NLP Cloud shiri ne na kyauta mai maimaitawa kowane wata ( requests/month 10,000), ba shaidar gwaji ba…
 - **`nomic`** — da aka aika freeNote ɗinmu yana cewa "Free Nomic Embed API" ba tare da cancanta ba, yana nuna ci gaba kyauta. Haƙiƙa shine ƙimar gwaji ta alama ta 1M sau ɗaya kawai — bayan an cinye kasafin kuɗin alamar, biyan kuɗi…
-- **`nous-research`** — Sake Dubawa 2026-10-15: [Tsarin Kyauta na Nous Portal](https://portal.nousresearch.com/) yana ba da samfura kyauta tare da kiredit $0 kowane wata, amma baya kafa damar samun kyauta don Hermes-4-405B ko Hermes-4-70B. Dukkanin shigarwar da ba a tabbatar da su ba an cire su daga kasidar da aka aika kyauta. Wannan baya tabbatar da cewa Nous ba shi da samfuran kyauta.
+- **`nous-research`** — Sake Dubawa 2026-10-15: [Tsarin Kyauta na Nous Portal](https://portal.nousresearch.com/) yana ba da samfura kyauta tare da kiredit $0 kowane wata, amma baya kafa damar samun kyauta don Hermes-4-405B ko Hermes-4-70B. Dukkanin shigarwar da ba a tabbatar da su ba an cire su daga kasidar da aka aika kyauta. Wannan baya tabbatar da cewa Nous ba shi da samfuran kyauta. Tun da #19562 shigo da kyauta kawai yana karanta lissafin samfurin live na Nous daidai da SiliconFlow's (#17028): samfurin wanda ransa id ya ƙare a `:free` ana shigo da shi kyauta, kuma tuta ta fito fili ko farashi mai kyau a cikin shigarwa iri ɗaya yana hana shi. Hermes-4 yana da kyauta ne kawai idan lissafin samfurin kansa na Nous ya yi alama haka.
 - **`nvidia`** — Mahimman bayanai na kyauta guda biyu masu aiki (Gemma 4 31B da Nemotron 3.5 Super VL) an kasafta su azaman `recurring-uncapped`: [NVIDIA's FAQ](https://docs.api.nvidia.com/nim/docs/product) yana baiwa membobin Shirin Haɓakawa damar API kyauta don yin samfuri, kuma shafukan samfurin su suna tallata ƙarshen ƙarshen kyauta. Ana buƙatar asusu da maɓallin API. [Sanarwa ta iyakance adadin kasidar](https://build.nvidia.com/search) tana buga har zuwa 40 RPM da 10,000 requests/day, ƙarƙashin ƙirar ƙira da cunkoson ababen hawa; ba ya buga alawus alawus na lamba. Adadin token/credit na sifili yana nufin samun damar da ba a ƙididdigewa ba, ba kayan aiki mara iyaka ba ko garantin lissafin kuɗi. Ƙuntataccen amfani da gwaji ya rage (`tos: caution`); sharuddan gwaji na iya ba da izinin ƙididdiga. Layin gadon `openai/gpt-oss-120b` mai ritaya ana sarrafa shi daban a cikin [#18443](https://github.com/cheaper-inference/OmniRoute/pull/18443) kuma an keɓe shi daga samfura biyu masu aiki a sama.
 - **`ollama-cloud`** — Re-audited 2026-11-09 (#19334): Ollama ya ƙare matakin sa na kyauta kuma ya canza duk samfuran girgije zuwa biyan-kamar yadda kuke tafiya kowace alama (https://ollama.com/pricing). An cire shi daga katalojin mai matakin kyauta.
-- **`openrouter`** — RPD an ƙarfafa daga 200 zuwa 50 don asusun kuɗi na sifili (RPM baya canzawa a 20). Rubutun kasida daidai ne akan RPM amma ya wuce RPD ta 4x don matakin tushen bashi.** Bibiyar lokacin aiki (#6842)** : wannan ba kawai a tsaye bayanin — `open-sse/services/openrouterQuotaFetcher.ts` zaɓen `/api/v1/key` + `/api/v1/credits` don kowane maɓalli cap/remaining/reset da daily/weekly/monthly USD kashewa, kuma `open-sse/services/openrouterFreeWindow.ts` a cikin gida yana bin `:free` -model 50-ko-1000-a-rana + 20 RPM windows da aka kwatanta a sama (an gyara daga `X-RateLimit-*` amsa kai tsaye a kan → Quarshboard).
+- **`openrouter`** — RPD an ƙarfafa daga 200 zuwa 50 don asusun kuɗi na sifili (RPM baya canzawa a 20). Rubutun kasida daidai ne akan RPM amma ya wuce RPD ta 4x don matakin tushen bashi.** Binciken lokacin aiki (#6842)** : wannan ba kawai a tsaye bayanin — `open-sse/services/openrouterQuotaFetcher.ts` zaɓen `/api/v1/key` + `/api/v1/credits` don kowane maɓalli cap/remaining/reset da daily/weekly/monthly USD kashewa, kuma `open-sse/services/openrouterFreeWindow.ts` a cikin gida yana bin `:free` -model 50-ko-1000-a-rana + 20 RPM windows da aka kwatanta a sama (an gyara daga `X-RateLimit-*` amsa kai tsaye a kan → Quarshboard).
 - **`phind`** — Phind ya rufe a ranar 16 ga Janairu, 2026. Mai bayarwa ya kasance yanzu** cikakken cire** daga kasidar (rajista, mai zartarwa, da duka kuki na gidan yanar gizo da shigarwar maɓalli na API) — wanda ya dace da mataccen-cire-sabis (#5246 Gemini CLI).
 - **`pollinations`** — Wani ɓangare ya yi daidai da — da'awar "babu maɓallin API da ake buƙata" har yanzu gaskiya ne don shiga ba tare da suna ba, amma kundin freeNote ya tsallake cewa: (1) iyakokin ƙididdiga suna aiki (tazarar tazarar ~ 1 req/6-15s don ɓoyewa…
 - **`predibase`** — freeNote ɗin da aka aika ($ 25 kyauta na gwaji, ingancin kwanaki 30) har yanzu yayi daidai da takaddun yanzu. Koyaya, kas ɗin ya tsallake iyakar 20,000 tokens/day maras sabar wanda ya shafi duri…
 - **`publicai`** — freeNote ɗin da aka aika ("Matsayin ƙimar al'umma na kyauta") daidai ne gabaɗaya amma bai faɗi ƙayyadaddun ƙayyadaddun ba: iyakar ƙimar RPM 20 yanzu an rubuta shi. Ba a sami babban matsewa ba; sabis ɗin ya kasance kyauta…
 - **`puter`** —** Cire cikakke** daga catalog (rejista, mai zartarwa, kundin samfurin kyauta da shigarwar API-key) bisa buƙatar mai shi na Puter (Nariman Jelveh) — duba madaidaicin cirewar sabis-sabis a sama (`phind`).
 - **`qoder`** — Katalogin mu yana jigilar freeNote "(babu)", amma Qoder yana da matakin kyauta: Ɗabi'ar Al'umma tare da ƙayyadaddun ƙirar ƙira mara iyaka (wanda aka rufe kullun, iyakar da ba a bayyana ba) da 14-day/300-credit Pr na lokaci ɗaya…
-- **`sambanova`** — Bayanan kula da mu da aka aika kawai ya bayyana ƙimar kiredit $5 na lokaci ɗaya (cinyewar kwanaki 30). Gaskiyar halin yanzu ta haɗa da matakin dindindin na kyauta mai maimaitawa tare da ƙayyadaddun ƙimar ƙima (20 RPM, 20 RPD, 200k TPD) wanda ya dace…
-- **`sensenova`** — freeNote ɗinmu da aka aika yana faɗin "Kyakkyawan samfura na SenseTime " wanda ba shi da tabbas amma madaidaiciyar hanya — kyauta tana wanzu. Koyaya, gaskiyar ita ce mafi ɓarna: samun damar kyauta beta ce ta jama'a ta iyakance lokaci (Token…
+- **`sambanova`** — Bayanan kula da mu da aka aika kawai ya bayyana ƙimar kiredit $5 na lokaci ɗaya (cinyewar kwanaki 30). Gaskiyar halin yanzu ta haɗa da matakin dindindin na kyauta mai maimaitawa tare da iyakokin ƙimar da aka rubuta (20 RPM, 20 RPD, 200k TPD) wanda ya dace…
+- **`sensenova`** — da aka aika freeNote ɗinmu yana faɗin "Kyakkyawan samfuran SenseTime " wanda ba shi da fa'ida amma daidaitaccen hanyar — kyauta yana wanzu. Koyaya, gaskiyar ita ce mafi ɓarna: samun damar kyauta beta ce ta jama'a ta iyakance lokaci (Token…
 - **`serper-search`** — freeNote ɗin da aka aika ya ce "(babu)" wanda yake daidai a wani yanki — babu wani shirin — mai maimaitawa amma Serper yana ba da ƙimar gwaji guda 2,500 akan rajista. Rubutun kasida na iya zama madaidaici…
 - **`siliconflow`** — Updated 2026-10-18 (#17028): kiredit ɗin rajista gwaji ne na lokaci ɗaya, ba tsari mai maimaitawa kyauta ba. An cire ids flagship guda goma masu ƙididdigewa daga cikin kasidar kyauta. Wasu ƙila har yanzu ana yiwa alama kyauta ta SiliconFlow's live per-model catalog; shigo da lamba ta Kyauta na buƙatar wannan shaidar (tare da kowane ingantaccen farashi mai ƙima). Ba a yi iƙirarin keɓaɓɓen keɓaɓɓen keɓaɓɓen kaso na kyauta ba.
 - **`sparkdesk`** — Wani ɓangare ya dace da — freeNote da aka aika "Kyautan iFlytek Spark model" daidai ne a cikin cewa Spark Lite kyauta ce ta dindindin, amma ta ƙasƙantar da iyakokin (2 QPS a kowace App ID) kuma ya wuce iyaka (S…
@@ -466,8 +496,8 @@ Yawancin "alamu na kyauta a kowane wata" a cikin wannan sarari jimillar alamomin
 - **`tavily-search`** — Catalog yana jigilar freeNote "(babu)" yana nuna babu matakin kyauta, amma Tavily a zahiri yana ba da takaddun takaddun matakin kyauta na 1,000 credits/month ba tare da katin kiredit da ake buƙata ba. Wannan shi ne babban bambanci…
 - **`tencent`** — Ya yi daidai — na freeNote ɗin da aka aika ("Kwayoyin Kyautar Hunyuan Lite") daidai ne. Hunyuan-lite ya kasance kyauta na dindindin tun watan Mayu 2024 kuma ya kasance har zuwa 2026. Rubutun kasida yana ƙaddamar da detai…
 - **`together`** — Bayanin da aka aika ya ce "$25 rijistar rajista + 3 samfuri na dindindin" amma Together yanzu yana buƙatar ƙaramin siyan kuɗi $5 kuma yana ba da gwaji kyauta. An cire kiredit ɗin rajista na $25 daga kasidar (#12526). Har yanzu mai bayarwa yana ɗaukar nauyin ~ 80 samfuri na dindindin na dindindin amma ToS (Sashe na 4.3(d)) yana hana canja wuri, rarrabawa, sake siyarwa, ko bayar da Sabis ɗin.
-- **`uncloseai`** — Ya yi daidai da — har yanzu kyauta har abada ba tare da rajista ba. Koyaya, ToS (terms-of-use.html) yana fayyace tushen tushen IP don yin amfani da wuce gona da iri kuma yana hana haɓaka ayyukan ML ba tare da…
-- **`veoaifree-web`** — freeNote ɗin da aka aika yana faɗin "6 requests/hour" amma babu irin wannan ƙayyadaddun iyaka a halin yanzu da aka rubuta a ko'ina akan veoaifree.com. Shafin yana da'awar tsara marasa iyaka mara iyaka ba tare da shiga ba. Samfuran da aka jera…
+- **`uncloseai`** — Ya yi daidai da — har yanzu kyauta har abada ba tare da rajista ba. Koyaya, ToS (terms-of-use.html) yana fayyace tushen tushen tushen IP don amfani da wuce gona da iri kuma yana hana ginin gasa ayyukan ML ba tare da…
+- **`veoaifree-web`** — freeNote ɗin da aka aika yana faɗin "6 requests/hour" amma babu irin wannan ƙayyadadden iyaka a halin yanzu da aka rubuta a ko'ina akan veoaifree.com. Shafin yana da'awar tsara marasa iyaka mara iyaka ba tare da shiga ba. Samfuran da aka jera…
 - **`voyage-ai`** — freeNote ɗin da aka aika "alamu na kyauta na 200M don haɗawa da sakewa" daidai ne akan ƙidayar alamar amma — mai ɓatarwa ya bar cewa wannan rabon asusu ne na lokaci ɗaya, ba maimaituwa ba…
 - **`yi`** — Samfuran Yi-Light da aka aika da freeNote na nuni da sunan ƙira ("Yi-Light") wanda baya bayyana a cikin kowane takaddun 01.AI ko kasida — babu irin wannan samfurin da aka jera akan dandamali.01.ai,…
 

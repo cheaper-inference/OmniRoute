@@ -112,9 +112,9 @@ Qo'llaniladigan: `system` bloklari, barcha `messages[].content`, va `tools[].des
 
 Faqat "haqiqiy Claude Code" trafigini qabul qiladigan uchinchi tomon Anthropic relelari uchun:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - sukut bo'yicha `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
 - Har bir ulanish uchun “Oʻzgartirish-fikrlash beta-versiyasini yoqish” tugmasi CC Mos keladigan yuqori oqim maxsus tahrirlangan fikrlash oqimlarini talab qilganda `redact-thinking-2026-02-12` qoʻshadi.
 - Har bir ulanish uchun “Umumiy fikrlash displeyini yoqish” tugmasi `providerSpecificData.requestDefaults.summarizeThinking` saqlaydi va `display: "summarized"` ga CC ni ko‘rsatish rejimi o‘rnatilmagan mos fikrlash so‘rovlariga qo‘shadi.
@@ -256,16 +256,18 @@ Barcha MITM endpointlari boshqaruv autentifikatsiyasini (`requireCliToolsAuth`) 
 
 ## Foydalanuvchi agenti — env varslarini bekor qiladi (`.env.example` 12-bo'lim)
 
-| O'zgaruvchan        | Standart                                      |
+| Oʻzgaruvchan        | Standart                                      |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(o'rnatilmagan; quyidagi eslatmaga qarang)_  |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Dinamik qidiruv orqali `open-sse/executors/base.ts::buildHeaders()` tomonidan iste'mol qilinadi.** Provayderlar yangi CLI versiyalarini chiqarganda, bularni buzing** — eskirgan UA satrlari eskirgan mijozlar sifatida rad etila boshlaydi.
+
+Kiro o‘z identifikatorini `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, hisob identifikatorining machineId a xeshi) da tuzadi va `open-sse/executors/kiro.ts` da `KIRO_USER_AGENT` faqat pindan yangiroq Kiro IDE versiyasini nomlaganda qo‘llaydi. Kiro versiyasini kuzatish uchun uning o‘rniga `KIRO_IDE_VERSION` o‘rnating.
 
 ## CLI moslik rejimi almashtirgichlari (`.env.example` 13-boʻlim)
 

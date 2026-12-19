@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Koostamise seaded
 
-Prod-koostamine (`docker-compose.prod.yml`) kasutab `redis:8.6.2-alpine`. Lisa:
+Prod-koostamine (`docker-compose.prod.yml`) kasutab `redis:8.8.5-alpine`. Lisa:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Vahemälu autentimine — Redis→SQLite varundus                         |
 | `src/lib/quota/redisQuotaStore.ts` | Eraldi Redis klient valikulise kvoodipoe jaoks                       |
 | `src/lib/quota/storeFactory.ts`    | Lülitab `sqlite` ja `redis` kvoodidraiverite vahel                   |
-| `docker-compose.prod.yml`          | Prod Redis konteiner (pilt `redis:8.6.2-alpine`)                     |
+| `docker-compose.prod.yml`          | Prod Redis konteiner (pilt `redis:8.8.5-alpine`)                     |
 | `.env.example`                     | Redis env vars dokumentatsioon                                       |
 | `src/app/api/local/redis/`         | API marsruudid arendaja konteinerite orkestreerimiseks               |
 | `bin/cli/commands/redis.mjs`       | CLI käsud arendaja konteineri orkestreerimiseks                      |

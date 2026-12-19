@@ -51,22 +51,37 @@ ulash shart emas.
 
 1. Boshqaruv panelida ulanishni qo'shing**OpenAI Codex (Ilova-server)** . Hech qanday API kaliti yoki token talab qilinmaydi (bu avtorizatsiyasiz provayder — authga egalik qiladi).
 2. Agar yonboshning Codex CLI bo'lsa** hali tizimga kirmagan** , ulanish holatini tekshirish hisoboti _"ishlayapti, lekin tizimga kirmagan"_ (qizil autentifikatsiya xatosi emas). Foydalanish** ChatGPT bilan tizimga kiring** : bu sizning brauzeringizda standart Codex qurilmasi-OAuth-ni ishga tushiradi va keyin umumiy hajmga `~/.codex/auth.json` yozadi.** Autentifikatsiyani qo'llash** (xuddi shu login `codex` va `codex-app-server` provayderlariga xizmat qiladi).
-3. Tizimga kirganingizdan so'ng, sog'liq tekshiruvi yashil rangga aylanadi (u ikkala `/readyz`** va** `account/read` — ya'ni yuqoriga _and_ autentifikatsiya qilingan) va ishni aylantiradi.
+3. Tizimga kirganingizdan so‘ng ulanish sinovini o‘tkazing. Buning uchun HTTP 200 va OmniRoute ning WebSocket transportini qaytarish uchun `/readyz` kerak bo‘ladi. U `account/read` tekshiradi va agar CLI tizimdan chiqqanligi ma'lum bo'lsa, kirish talabi haqida xabar beradi. Natijasiz hisob tekshiruvi hali ham testni yashil qoldirishi mumkin.
 
 Boshqaruv paneli hech qachon sog'lom mavjud `~/.codex/auth.json` — buzmaydi, u faqat fayl yo'q bo'lganda yoki uning tokeni eskirganda yozadi (zaxira har doim olinadi).
 
-## 4. Joylashtirish ssenariylari
+### Hisobdan foydalanish va kreditlar
 
-- **Codex CLI’da allaqachon autentifikatsiyadan o‘tgan operator** — xostingizdagi
-  `~/.codex` jildini yordamchi konteynerga (`codex-appserver-home`) ulang va tizimga
-  kirish bosqichini o‘tkazib yuboring.
-- **Ommaviy foydalanuvchi, mahalliy qurilmada codex o‘rnatilmagan** — bu ahamiyatsiz:
-  yordamchi konteynerda CLI mavjud. Foydalanuvchi faqat boshqaruv paneli orqali
-  autentifikatsiyadan o‘tadi.
-- **Bare-metal OmniRoute (yordamchi konteyner yo‘q, xostda codex mavjud)** —
-  `OMNIROUTE_CODEX_APPSERVER_WS`’ni o‘zingizning `codex app-server` xizmatingizga
-  yo‘naltiring va xostdagi codex tizimga kirganiga ishonch hosil qiling; agar bajariluvchi
-  fayl mavjud bo‘lmasa, «codex o‘rnatilmagan» maslahati ko‘rsatiladi.
+Ochiq** → provayderidan foydalanish chegaralari** Codex tomonidan taqdim etilganda tizimga kirgan Codex App Server hisobining foydalanish oynalari, toʻlangan kredit balansi va bank oʻrnatilgan qayta oʻrnatilgan kreditlarni koʻrish uchun. Bu, shuningdek, App Server transportidan foydalanish uchun aniq konfiguratsiya qilingan Codex ulanishlari uchun ham ishlaydi. Boshqaruv paneliga kiring, so‘ngra App Server hisob qaydnomasidan foydalanish chegaralarini tiklash uchun kredit tanlashda bank kreditini tanlang va tasdiqlang. API mijozlari bank kreditlarini ro'yxatga olish yoki qaytarib olish uchun boshqaruv ma'lumotlariga muhtoj. Ilova serveri versiyalari yoki reset-kredit tafsilotlarini o'tkazib yuborgan hisoblar qayta o'rnatishni taklif qilmasdan hisobni ko'rsatishi mumkin.
+
+Tasdiqlangan qayta oʻrnatish sukut boʻyicha ulanish uchun OmniRoute ning mahalliy kvota sovutish muddatini oʻchirmaydi: sovutish vaqti oxirigacha davom etadi. Xuddi shu demon va hisob qaydnomasidan oddiy foydalanishga yana ruxsat berilgani haqida xabar berishi bilanoq, uni tozalash uchun `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` funksiyasi bayrog‘ini va ulanishning Codex kvota-oilaviy modeli blokirovkasini yoqing.
+
+## 4. Joylashtirish stsenariylari
+
+- **Allaqachon autentifikatsiya qilingan Codex CLI operatori** — xostingiz `~/.codex` yon aravachaga (`codex-appserver-home`) o‘rnating va tizimga kirish bosqichini o‘tkazib yuboring.
+- **Umumiy foydalanuvchi, mahalliy kodeks o'rnatilmagan** — ahamiyatsiz: yon vagonda CLI mavjud. Foydalanuvchi faqat asboblar paneli orqali autentifikatsiya qiladi.
+- **Yalang'och metall OmniRoute (yangi yo'q, xost kodeksi)** — nuqtasini o'zingizning `codex app-server` da `OMNIROUTE_CODEX_APPSERVER_WS` va xost kodeksiga kirganligiga ishonch hosil qiling; ikkilik yo'q bo'lsa "kodeks o'rnatilmagan" ko'rsatmasi paydo bo'ladi.
+
+### Yangi model ishlamay qolganda tiklang
+
+Avval zararlangan aloqada transportni aniqlang. OmniRoute ga so‘rov yuborish uchun sozlangan mahalliy Codex CLI a** mijoz** ; uni ishga tushirgan mashinada uning versiyasini tekshiring. Buning o'rniga `codex-app-server` provayderi (yoki ilova-server transportidan foydalangan holda `codex` ulanishi) o'rniga sozlangan URL ilova-serverining orqasida CLI foydalanadi. Ish stantsiyangizda yoki OmniRoute ilova konteynerida boshqa `codex` emas, balki ish vaqtini tekshiring. HTTP yoki Responses WebSocket dan foydalangan holda oddiy `codex` ulanishi yuqori oqim so'rovlari uchun xost CLI foydalanmaydi.
+
+- **Yuborilgan Compose yon vagoni:** Loyihani yaratish katalogidan yonboshda o'rnatilgan CLI tekshiring:
+
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+
+- **Shaxsiy dastur serveringiz:** `codex --version` o'z xostida xizmatni ishga tushiradigan bir xil foydalanuvchi va muhit ostida ishga tushiring. Agar uning ishga tushirish buyrug'i aniq bajariladigan yo'ldan foydalansa, o'rniga `--version` bilan bajariladigan faylni ishga tushiring.
+
+Agar ish vaqti eskirganligini tasdiqlasangiz, uni mavjud o'rnatish usuli orqali yangilang. Yuborilgan yon arava [Dockerfile](../../Dockerfile) dan aniq `@openai/codex` pinini meros qilib oladi, shuning uchun bir xil manbani qayta tiklash bir xil CLI versiyasini saqlab qoladi. Yangi CLI o'z ichiga olgan mos keladigan rasmdan yonboshchani qayta yarating yoki uni qayta yaratishdan oldin yangiroq pin bilan manbadan qayta tiklang. Xostni o'rnatish uchun bajariladigan faylni yangilagandan so'ng dastur-server xizmatini qayta ishga tushiring. Versiyani qayta tekshiring, bir xil OmniRoute ulanishini sinab ko'ring va bir xil modelni qaytadan sinab ko'ring.
+
+Yashil ulanish testi tizimga kirish yoki modelga kirish shart emas, tayyorlikni tasdiqlaydi. Xuddi shu model hali ham muvaffaqiyatsiz bo'lsa, CLI eskirgan deb hisoblashdan oldin CLI tizimga kirganligini va model ushbu ulanish va hisob uchun mavjudligini tekshiring.
 
 ## 5. Uy tarmog‘i / UDP chiqish trafiki (operator uchun qo‘shimcha, paketga kiritilmagan)
 

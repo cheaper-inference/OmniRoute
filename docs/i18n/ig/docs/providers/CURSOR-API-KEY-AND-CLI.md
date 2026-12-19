@@ -4,39 +4,20 @@
 
 ---
 
-Ụzọ abụọ e si etinye Cursor n’azụ OmniRoute na-enweghị nnọkọ IDE:
+Ụzọ abụọ iji tinye Cursor n'azụ OmniRoute na-enweghị nnọkọ IDE :
 
-1. **Onye na-eweta `cursor-api`** (kaadị "Cursor API", aha ọzọ `cua`): onye na-eweta
-   na-eji API key nke na-edobe API key onye ọrụ Cursor (`crsr_…`, nke e mepụtara na
-   `https://cursor.com/dashboard/api`). Onye ahịa OmniRoute ọ bụla nwere ike iru
-   ụdịdị Cursor site na `/v1/chat/completions` dịka `cursor-api/<model>` ma ọ bụ
-   `cua/<model>`, yana usoro oke ojiji, fallback na ndekọ ndị a na-emebu. Onye
-   na-eweta IDE (`cursor`, OAuth/nnọkọ IDE) agbanweghị.
-2. **Mbugharị Cursor CLI ozugbo**: duzie Cursor CLI (`agent`) na OmniRoute ka
-   RPC ọ bụla CLI na-eme jiri OmniRoute API key nweta nkwenye, jiri ozi nzere
-   njikọ `cursor-api` ziga ya na Cursor, ma dekọọ ya na ibe Logs.
+1. **onye na-`cursor-api`** (kaadị "Cursor API", utu aha `cua`): onye na-eweta igodo API nke na-ejide igodo API onye ọrụ Cursor (`crsr_…`, emepụtara na `https://cursor.com/dashboard/api`). Onye ahịa OmniRoute ọ bụla na-erute ụdị Cursor site na `/v1/chat/completions` dị ka `cursor-api/<model>` ma ọ bụ `cua/<model>`, na-enwekarị oke, ọdịda na n'ígwé osisi. Onye na-eweta IDE (`cursor`, nnọkọ OAuth/IDE ) agbanwebeghị.
+2. **Cursor CLI passthrough** : rụtụ aka na Cursor CLI (`agent`) na OmniRoute ya mere, RPC ọ bụla nke CLI na-eme bụ iji igodo OmniRoute API jiri ezitere ya Cursor yana nzere njikọ `cursor-api`, wee dekọọ ya na ibe ndekọ.
 
-## Ihe mere eji agbanwere key ahụ
+## Ihe mere eji agbanwe igodo
 
-`api2.cursor.sh` na-ajụ key `crsr_…` nkịtị dịka token Bearer (401). Cursor
-CLI na-ebu ụzọ zipụ key ahụ site na POST gaa `/auth/exchange_user_api_key` wee nata JWT
-nnọkọ nke na-agwụ mgbe otu awa gachara; `refreshToken` eweghachiri nwere otu
-`exp` ahụ, ya mere ime refresh pụtara ịgbanwere key ahụ ọzọ.
-`open-sse/services/cursorApiKeyAuth.ts` na-eme mgbanwe ahụ, na-edobe otu token
-nnọkọ n’ebe nchekwa nwa oge maka key ọ bụla, na-agbanwe ya ọzọ nkeji ise tupu oge ya
-agwụ, ma na-ewepụ token ahụ e debere mgbe Cursor zara 401. `CursorExecutor` na-akpọ
-ya ozugbo tupu imepe stream upstream maka njikọ `cursor-api`.
+`api2.cursor.sh` jụrụ igodo `crsr_…` raw dị ka ihe nrịbama (401). Cursor CLI buru ụzọ POSTs igodo `/auth/exchange_user_api_key` wee nata oge JWT nke na-agwụ mgbe otu elekere gachara; `refreshToken` laghachiri na-ebu otu `exp`, yabụ na-enye ume ọhụrụ pụtara ịgbanwegharị igodo ahụ. `open-sse/services/cursorApiKeyAuth.ts` na-eme mgbanwe ahụ, na-echekwa otu token nnọkọ kwa igodo, gbanwee nkeji ise tupu oge agwụ wee tụfuo akara ngosi cache mgbe Cursor zara 401. `CursorExecutor` kpọrọ ya ozugbo tupu imepee iyi dị elu maka njikọ `cursor-api`.
 
 ## Onye na-eweta `cursor-api`
 
-Ndebanye aha: `open-sse/config/providers/registry/cursor/index.ts`
-(`cursor_apiProvider`, `authType: "apikey"`, otu `format`, `baseUrl` na
-`models` dịka `cursor`). Kaadị katalọgụ:
-`src/shared/constants/providers/apikey/specialty-media.ts`. Maapụ executor:
-`open-sse/executors/index.ts` (`"cursor-api"` / `cua` →
-`new CursorExecutor("cursor-api")`).
+Ndebanye aha: `open-sse/config/providers/registry/cursor/index.ts` (`cursor_apiProvider`, `authType: "apikey"`, otu `format`, `baseUrl` na `models` dị ka `cursor`). Kaadị katalọgụ: `src/shared/constants/providers/apikey/specialty-media.ts`. Maapụ onye nrụpụta: `open-sse/executors/index.ts` (`"cursor-api"` / `cua` → `new CursorExecutor("cursor-api")`).
 
-Dashboard: Providers → Cursor API → Tinye API key.
+Dashboard: Ndị na-enye → Cursor API → Tinye igodo API.
 
 REST:
 
@@ -55,56 +36,46 @@ curl -sS http://localhost:20128/v1/chat/completions \
   -d '{"model":"cursor-api/auto","messages":[{"role":"user","content":"say PONG"}]}'
 ```
 
-Ihe ndị e kwesịrị ịma:
+ndetu:
 
-- Ndepụta model maka `cursor-api` sitere na ndebanye Cursor kwụ ọtọ (otu
-  ndepụta ahụ onye na-eweta IDE na-eji dịka fallback); ọ dịghị mkpa ịwụnye
-  `cursor-agent` na host OmniRoute.
-- `POST /api/providers/{id}/refresh-cursor` bụ naanị maka onye na-eweta IDE
-  `cursor`; njikọ `cursor-api` enweghị nnọkọ IDE a ga-emegharị.
+- Ndepụta ụdị maka `cursor-api` sitere na ndekọ Cursor static (otu ndepụta ahụ onye na-eweta IDE dara azụ na); ọnweghị ihe nrụnye `cursor-agent` achọrọ na onye nnabata OmniRoute.
+- `POST /api/providers/{id}/refresh-cursor` bụ maka `cursor` IDE na-eweta naanị; njikọ `cursor-api` enweghị oge IDE imeghari.
 
-## ID model izizi na effort
+## Nlereanya nwa afọ IDs na mbọ
 
-Maka `cursor` / `cu` na `cursor-api` / `cua`, onye nhazi Claude-effort a na-ekekọrịta
-na-ahapụ ID model a rịọrọ dịka ọ dị. Cursor nwere ike igosi suffix dịka
-`-low` dịka akụkụ nke ezigbo ID model, kama ịbụ aha ọzọ effort nke OmniRoute.
-Executor Cursor na-echekwa ndakọrịta ziri ezi sitere na katalọgụ dị ugbu a; mgbe
-ndakọrịta adịghị, model resolver ya dịbu na-ahụ maka fallback site na suffix gaa na parameter.
+Maka `cursor` / `cu` na `cursor-api` / `cua`, Claude-effort normalizer nkekọrịtara na-ahapụ ID ihe atụ achọrọ. Cursor nwere ike ịkpọsa suffix dị ka `-low` dị ka akụkụ nke ezigbo ihe nlereanya ID, karịa ka OmniRoute mgbalị utu aha. Onye mmebe Cursor na-echekwa ezigbo egwuregwu katalọgụ dị ndụ; mgbe enweghị egwuregwu, onye na-edozi ihe nlereanya ya nwere azụ azụ-na-parameter.
 
-Nke a anaghị agbanwe nhazi effort maka ụzọ Claude kpọmkwem, ụzọ dakọtara na Claude,
-ma ọ bụ ụzọ Vertex. Ịdị adị ka dabere na katalọgụ na ikike nke akaụntụ Cursor
-ahọpụtara.
+Nke a anaghị agbanwe ngbanwe mbọ maka Claude kpọmkwem, Claude-dakọtara, ma ọ bụ Vertex ụzọ. Nnweta ka dabere na katalọgụ akaụntụ Cursor na ikike ahọpụtara.
 
-## Nyefee Cursor CLI ozugbo
+## Ojiji Token na akara echekwara
 
-Ụzọ: `src/app/api/cursor-cli/[...path]/route.ts` →
-`open-sse/handlers/cursorCliProxy.ts`. E debanyere prefix `/api/cursor-cli/` na
-`src/shared/constants/publicApiRoutes.ts` n’ihi na handler ahụ
-na-ahụ maka nyocha njirimara nke ya:
+Cursor na-akọ kpọmkwem ọnụ ọgụgụ token, cache na-agụ na cache na-ede naanị na mmelite `turn_ended` na-emechi oge, na mmelite ahụ na-agbakọta ọsọ niile. Akụkụ nke kwụsịrị na `tool_calls` wee maliteghachi n'otu iyi ahụ enweghị mmelite dị otú ahụ, yabụ OmniRoute na-eme atụmatụ ojiji ya: `usage.estimated` bụ `true`, a na-agụta ngwa ngwa site na arịrịọ ahụ, na `prompt_tokens_details.cached_tokens` bụ ngwa ngwa nke akụkụ gara aga, nke etinyere na ngwa ngwa nke nke a (akụkụ nke mbụ na-akọ na ọ nweghị akara echekwara). A na-eme atụmatụ akụkụ ikpeazụ nke ntụgharị a maliteghachiri n'otu ụzọ ahụ: ọ na-eleghara ọsọ Cursor anya wee na-akọpụta ngwa ngwa nke ya (`buildCursorUsage` na `open-sse/executors/cursor.ts`). Ngụkọta mwepu ihe ngalaba ndị mbụ kọrọ bụ ihe fọdụrụ n'ịgba ụgwọ, ọ bụghị nha nke ngwa ngwa nke akụkụ ahụ, ndị ahịa na-agbakọkwa ọnọdụ ha site na `prompt_tokens`. Mesoo `cached_tokens` na mpaghara na `estimated: true` dị ka atụmatụ, ọ bụghị dị ka ọnụ ọgụgụ nke Cursor.
 
-| Ụzọ                                                                                                                           | Nnyocha njirimara CLI na-atụ anya | Ihe OmniRoute na-eme                                                                                                                                                         |
-| ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /auth/exchange_user_api_key`                                                                                            | `Bearer <OmniRoute API key>`      | Na-enyocha key ahụ, mepụta JWT HS256 ga-adị otu elekere (nke ejiri `JWT_SECRET` bịanye aka na ya), ma weghachite ya                                                          |
-| ụzọ ndị ọzọ niile (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <that JWT>`               | Na-enyocha issuer/audience/expiry, họrọ njikọ `cursor-api` na-arụ ọrụ, jiri token Cursor a gbanwere dochie Authorization header ahụ, ma zighachite nzaghachi ahụ dịka stream |
+## Cursor CLI passthrough
 
-CLI na-agụpụta `exp` n’ime token ọ bụla ọ natara, ya mere, inye ya token
-na-enweghị ozi a na-ahụ anya na-eme ka ọ gbanwee ya ọzọ tupu ihe fọrọ nke nta ka ọ bụrụ request ọ bụla;
-JWT e mepụtara na-egbochi nke ahụ. Nzaghachi 401 sitere na OmniRoute na-eme ka CLI gbanwee token ọzọ.
+Ụzọ: `src/app/api/cursor-cli/[...path]/route.ts` → `open-sse/handlers/cursorCliProxy.ts`. Edebanye aha `/api/cursor-cli/` prefix na `src/shared/constants/publicApiRoutes.ts` n'ihi na onye njikwa na-akwado nkwenye nke ya:
 
-### Nhazi
+| Ụzọ                                                                                                                       | Auth tụrụ anya site na CLI   | Kedu ihe OmniRoute na-eme                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/exchange_user_api_key`                                                                                        | `Bearer <OmniRoute API key>` | Na-akwado igodo ahụ, mints a 1h HS256 JWT (nke ejiri `JWT_SECRET` bịanyere aka na ya) wee weghachi ya                                                       |
+| ụzọ ọ bụla ọzọ (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`,…) | `Bearer <that JWT>`          | Na-enyocha issuer/audience/expiry, họrọ njikọ `cursor-api` na-arụ ọrụ, gbanwee nkụnye eji isi mee maka akara Cursor gbanwere wee na-ebugharị nzaghachi azụ. |
 
-1. Mepụta OmniRoute API key (Dashboard → API keys) na njikọ `cursor-api`.
-2. Gwa CLI ka o jiri HTTP/1.1 maka agent stream. N’ime
-   `~/.cursor/cli-config.json`:
+Naanị `/aiserver.v1.*`, `/agent.v1.*` na `/v1/traces` ka ebufere. Ụzọ ọ bụla ọzọ na-aza 404 na ezigaghị Cursor. A na-ahọrọ njikọ ahụ site na njikọ `cursor-api` a na-ahapụ igodo OmniRoute API iji (ndepụta `allowedConnections` ya, dịka maka nkata); igodo na-enweghị ndepụta ahụ nwere ike iji nke ọ bụla n'ime ha.
+
+CLI na-achọpụta `exp` site na akara ọ bụla ọ na-enweta, ya mere inyefe ya akara ngosi na-eme ka ọ gbanwee tupu ọ fọrọ nke nta ka ọ bụrụ arịrịọ ọ bụla; JWT nke minted na-ezere nke ahụ. 401 sitere na OmniRoute na-eme mgbanwe CLI ọzọ.
+
+### Melite
+
+1. Mepụta igodo OmniRoute API ( igodo dashboard → API ) yana njikọ `cursor-api`.
+2. Gwa CLI ka o jiri HTTP/1.1 maka iyi ndị nnọchite anya. Na `~/.cursor/cli-config.json`:
 
    ```json
    { "network": { "useHttp1ForAgent": true } }
    ```
 
-   Na-enweghị nke a, CLI na-emepe agent turn site na HTTP/2 gaa na agent host
-   ahaziri iche, naanị control-plane RPCs ga-esikwa na endpoint ahụ.
+   Na-enweghị nke a, CLI na-emepe onye nnọchi anya tụgharịa HTTP/2 gaa na onye nnọchi anya ahaziri iche na naanị RPCs ụgbọ elu njikwa na-agafe ebe njedebe.
 
-3. Mee ka CLI rụọ ọrụ site na OmniRoute:
+3. Gbaa CLI megide OmniRoute:
 
    ```bash
    export CURSOR_API_ENDPOINT=http://localhost:20128/api/cursor-cli
@@ -112,19 +83,19 @@ JWT e mepụtara na-egbochi nke ahụ. Nzaghachi 401 sitere na OmniRoute na-eme 
    agent -p --trust "Reply with exactly OK"
    ```
 
-Hop ọ bụla na-abanye na Logs dị ka provider `cursor-api`, ụdị request `cursor-cli`,
-ụzọ `/api/cursor-cli/<rpc>`, ma jikọta ya na OmniRoute API key na
-njikọ zara ya.
+Ala hop ọ bụla na Logs dị ka onye na-eweta `cursor-api`, ụdị arịrịọ `cursor-cli`, ụzọ `/api/cursor-cli/<rpc>`, nke ekwuru na igodo OmniRoute API na njikọ na-ejere ya ozi.
 
 ### Ụdị ọdịda
 
-| Ọnọdụ                                              | Nzaghachi nye CLI                                      |
-| -------------------------------------------------- | ------------------------------------------------------ |
-| OmniRoute key amaghi ama na `REQUIRE_API_KEY=true` | 401 `unauthenticated` mgbe a na-agbanwe token          |
-| `REQUIRE_API_KEY=false`                            | session amaghị aha (dị ka omume `/v1/*`)               |
-| Session JWT kubie ume / si ebe ọzọ / agbanweela    | 401, CLI na-agbanwe token ọzọ                          |
-| A kagburu OmniRoute API key mgbe mgbanwe gasịrị    | 401 na RPC na-esote                                    |
-| Enweghị njikọ `cursor-api` na-arụ ọrụ              | 503 `unavailable`                                      |
-| Cursor jụrụ key nke njikọ ahụ                      | 401 `unauthenticated`, a na-ehichapụ session echekwara |
-| Enweghị ike iru upstream                           | 502 `unavailable` (ozi ehichapụrụ ihe nzuzo)           |
-| Ahazighị `JWT_SECRET`                              | 503 mgbe a na-agbanwe token                            |
+| Ọnọdụ                                                | Azịza nye CLI                                      |
+| ---------------------------------------------------- | -------------------------------------------------- |
+| Igodo OmniRoute na `REQUIRE_API_KEY=true` amaghi ama | 401 `unauthenticated` na mgbanwe                   |
+| `REQUIRE_API_KEY=false`                              | nnọkọ amaghị aha (enyo `/v1/*` omume)              |
+| Oge kubie ume / nke mba ofesi / emejọ JWT            | 401, CLI gbanwere mgbanwe                          |
+| igodo OmniRoute API kagburu mgbe mgbanwe             | 401 na RPC ọzọ                                     |
+| Enweghị njikọ `cursor-api` na-arụ ọrụ                | 503 `unavailable`                                  |
+| Igodo ekwenyere naanị njikọ ndị ọzọ                  | 403 `permission_denied`                            |
+| Ụzọ na-abụghị prefixes ebugharị                      | 404 `unimplemented`                                |
+| Cursor jụrụ igodo njikọ ahụ                          | 401 `unauthenticated`, echekwabara nzụkọ echekwara |
+| Elugo enweghị ike iru                                | 502 `unavailable` (ozi edobere anya)               |
+| `JWT_SECRET` agbachapụ                               | 503 na mgbanwe                                     |

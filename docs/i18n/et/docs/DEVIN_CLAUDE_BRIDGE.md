@@ -4,54 +4,27 @@
 
 ---
 
-`devin-cli-agentic` võimaldab tegelikul Claude Code'i käituskeskkonnal kasutada OmniRoute'i kohalikku Anthropic
-Messagesi lõpp-punkti, samal ajal kui ametlik Devin CLI edastab mudeli vastused ACP stdio kaudu. See
-ei muuda olemasolevaid Anthropic, Claude OAuthi, Claude Webi ega `devin-cli` pakkujaid.
+`devin-cli-agentic` võimaldab tegelikul Claude koodi käitusajal kasutada OmniRoute kohalikku Anthropic -sõnumite lõpp-punkti, samal ajal kui ametlik Devin CLI pakub mudeli vastuseid ACP stdio kaudu. See ei muuda olemasolevaid Anthropic, Claude OAuth, Claude Web ega `devin-cli` pakkujaid.
 
-Kliendi hallatavate tööriistakutsete jaoks suunake päringud läbi `devin-cli-agentic`-u (alias `dva`),
-mis on Claude'i vormingus tööriistu toetav pakkuja. Pärandpakkuja `devin-cli` (`dv`) ACP-täitur on
-ainult tekstipõhine: see käitab Devini tööriistadeta summeerijat ega saa tagastada tööriistakutseid. Selle mudeli
-metaandmed on vastavalt märgitud, et tööriistu nõudev kombineeritud marsruutimine seda väldiks.
+Kliendile kuuluvate tööriistade kõnede puhul suunake läbi `devin-cli-agentic` (alias `dva`), Claude-vormingus tööriistade pakkuja. Pärand `devin-cli` (`dv`) ACP täitur on ainult tekstipõhine: see käivitab Devin tööriistadeta kokkuvõtte ja ei saa tagastada tööriistakutseid. Selle mudeli metaandmed on vastavalt märgistatud, nii et tööriistaga nõutav kombineeritud marsruutimine väldib seda.
 
-> **Praegune olek: fikseeritud Claude Code `2.1.258`; võrguühenduseta ja reaalajas valideerimine viimati salvestatud
-> versioonil `2.1.220`.** Versiooni `2.1.220` fikseering läbis kolm isoleeritud stsenaariumi Devin CLI
-> `3000.2.17` ja mudeliga `swe-1-7-lightning`; see viimane reaalajas käitus tõendas kliendi hallatavaid `Read`,
-> `Edit` ja `Bash` voore, edukaid `npm test` tulemusi, projekti käskude ja oskuste
-> tuvastamist, ainult Devini kaudu marsruutimist ning Claude'i väljamineva liikluse puudumist. Seejärel tõsteti fikseeritud versioon `2.1.258`-le
-> (CLI põlvkond, mida OmniRoute'i Claude'i identiteet jäljendab, ja esimene väljalase, mis sisaldab
-> Fable 5.1 taset loomupäraselt). Uue fikseeritud versiooniga kontrolliti installikihti ja `claude --version` käsku
-> fikseeritud baastõmmisel ning silla üksustestide komplekt, `compose config` ja
-> staatiline isolatsioonitõend läbivad kontrolli — kuid võrguühenduseta näidisstsenaariumi ja reaalajas kolme stsenaariumi
-> komplekti ei ole veel uuesti käitatud. Käitage need uuesti (vt „Fikseeritud tööriistade värskendamine“), enne kui
-> selle fikseeritud versiooniga silda usaldate.
+> **Praegune olek: kinnitatud Claude Kood `2.1.337` ja Devin CLI `3000.16.16`; võrguühenduseta ja reaalajas valideerimine salvestati viimati `2.1.220`.** `2.1.220` tihvt lõpetas kolm isoleeritud stsenaariumi Devin CLI `3000.2.17` ja mudeli `swe-1-7-lightning` kaudu; viimane reaalajas käitamine näitas kliendile kuuluvaid `Read`, `Edit` ja `Bash` pöördeid, edukaid `npm test` tulemusi, projekti käskude ja oskuste avastamist, ainult Devini marsruutimist ja null Claude väljapääsu. Seejärel tõsteti tihvtid väärtusele `2.1.258` ja hiljem `2.1.337` -le Devin CLI `3000.16.16` ja Node `26.15.1` abil. Kinnitatud põhipildi (linux/arm64) varasem kohalik valideerimine hõlmas tööriista installikihte, Devin arhiivi kontrollsummat, `claude --version` / `devin --version` ja `compose config`; Node `26.15.1` kinnitamine on endiselt pooleli. Võrguühenduseta näidisstsenaariumit ja reaalajas kolme stsenaariumi komplekti pole pärast `2.1.220` uuesti käivitatud. Käivitage need uuesti (vt jaotist Kinnitatud tööriistade värskendamine), enne kui loote nende tihvtidega sillale.
 
 ## Arhitektuur
 
 ```text
-Claude Code 2.1.258 (isoleeritud juurkasutaja õigusteta Linuxi konteiner)
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic (Claude'i vorming, autentimiseta pakkuja)
-  -> devin acp --agent-type summarizer (ametlik ACP stdio, Devini tööriistadeta)
-  -> Devini konto spetsiaalses devin-auth köites
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
-Ametliku CLI vaikimisi ACP agent saab käitada oma tööriistu, mistõttu see sild seda ei kasuta.
-See käivitab fikseeritud `summarizer` ACP agendi, mille ametlikul CLI-režiimil puuduvad tööriistad, ning
-vormindab serialiseeritud Anthropicu päringu täitmisjäljeks. Kui on vaja mõnda muud Claude'i hallatavat
-toimingut, peab vastus sisaldama täpselt üht kliendi tööriistaümbrist. Kõik ACP
-`tool_call` või `tool_call_update` kutsed lükatakse tagasi enne, kui vastuse saab märkida
-edukaks.
+Ametlik CLIACP vaikeagent võib käivitada oma tööriistu, seega see sild seda ei kasuta. See käivitab fikseeritud `summarizer` ACP agendi, mille ametlikul CLI režiimil pole tööriistu, ja raamib serialiseeritud Anthropic päringu täitmisjäljena. Kui on vaja mõnda muud Claude'ile kuuluvat toimingut, peab vastus sisaldama täpselt ühte klienditööriista ümbrikut. Kõik ACP `tool_call` või `tool_call_update` lükatakse tagasi enne, kui vastuse õnnestunuks tunnistatakse.
 
-Serialiseerija failis `open-sse/executors/devin-agentic/serializer.ts` säilitab `system`,
-`text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` väljad ja
-Claude Code'i edastatud tööriistad. Pildid ja tundmatud plokid põhjustavad selgesõnalise tõrke. Suurte tööriistatulemuste
-korral kasutatakse nähtavat kärpimismarkerit.
+Serialiseerija `open-sse/executors/devin-agentic/serializer.ts` s säilitab `system`, `text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` ja Claude Code'i tarnitud tööriistad. Pildid ja tundmatud plokid ebaõnnestuvad selgelt. Suured tööriistatulemused kasutavad nähtavat kärpimismarkerit.
 
-Parser aktsepteerib mudeli iga vooru kohta üht eraldiseisvat `<tool>{...}</tool>` ümbrist. See kontrollib
-nime päringu tööriistaloendi alusel, valideerib argumendid vastava tööriista JSON
-Schema järgi, lükkab segatud narratiivi/toimingud tagasi ja lubab ühe piiratud paranduse. Seejärel
-käitab Claude Code saadud Anthropicu `tool_use` kutse kohalikult ja saadab `tool_result` tulemuse OmniRoute'i
-kaudu tagasi.
+Parser aktsepteerib ühe eraldiseisva `<tool>{...}</tool>` ümbriku mudelipöörde kohta. See kontrollib nime päringu tööriistade loendiga, kinnitab argumendid selle tööriista JSON skeemi vastu, lükkab tagasi segatud narrative/actions ja lubab ühe piiratud paranduse. Seejärel käivitab Claude kood saadud Anthropic `tool_use` kohapeal ja saadab `tool_result` tagasi läbi OmniRoute.
 
 ## Automaatne marsruutimine
 
@@ -187,17 +160,11 @@ Eemaldage kogu silla hallatav keskkond, sealhulgas nimega köited:
 ./scripts/devin-bridge/clean --all
 ```
 
-## Piirangud
+## Piirid
 
-- Sild tugineb fikseeritud tööriistadeta `summarizer`-rollile, sest Devin CLI `3000.2.17`
-  ei paku neutraalset tööriistadeta ACP agenti. Adapter kompenseerib kokkuvõttekujulisi
-  vahevastuseid, kuid üks piiratud parandamiskatse võib siiski selgesõnaliselt nurjuda.
-- Reaalajas ACP-kutsed võivad tagastada ajutisi `502`/`504` vastuseid. Testiraamistik jätab stsenaariumide vahele aega;
-  püsiva tõrke korral jääb süsteem suletud tõrkerežiimi ega vali kunagi teist teenusepakkujat.
-- ACP kontekst rekonstrueeritakse igast Anthropicu päringust; protsessi- ega seansisidusust
-  ei ole.
-- Mudeli ühe vastuse kohta toetatakse üht tööriistakutset; paralleelsed kutsed lükatakse tagasi.
-- Pilte otseselt ei toetata. Nägemisvõimet, mõttekäigu väljundit, pingutustaseme juhtelemente ega 1M
-  kontekstiakent ei reklaamita.
-- SSE kasutab kehtivaid Anthropicu elutsüklisündmusi, kuid need väljastatakse pärast piiratud ACP-vooru
-  kogumist; ACP fragmente ei edastata järk-järgult.
+- Sild tugineb fikseeritud tööriistadeta `summarizer` rollile, kuna Devin CLI (kontrollitud `3000.2.17`) ei avalda neutraalset tööriistadeta ACP agenti. Adapter kompenseerib kokkuvõttekujulised vahepealsed vastused, kuid üks piiratud parandus võib siiski selgesõnaliselt ebaõnnestuda.
+- Reaalajas ACP -kõned võivad tagastada mööduvaid `502`/`504` vastuseid. Rakmete vahede stsenaariumid; püsiv rike jääb suletuks ega vali kunagi teist pakkujat.
+- ACP kontekst rekonstrueeritakse igast Anthropic päringust; process/session afiinsus puudub.
+- Ühe mudeli vastuse kohta toetatakse ühte tööriistakutset; paralleelsed kõned lükatakse tagasi.
+- Pilte ei toetata. Visiooni, mõtlemise väljundit, pingutuse juhtelemente ja 1M konteksti akent ei reklaamita.
+- SSE kasutab kehtivaid Anthropic elutsükli sündmusi, kuid väljastatakse pärast piiratud ACP pöörde kogumist; ACP tükke ei edastata järk-järgult.

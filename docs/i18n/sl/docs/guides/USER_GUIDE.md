@@ -594,28 +594,29 @@ post_install() {
 
 ### Spremenljivke okolja
 
-| Spremenljivka                           | Privzeto                 | Opis                                                                                                                                                  |
-| --------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | _(samodejno ustvarjeno)_ | skrivnost podpisovanja JWT — samodejno ustvarjena ob prvem zagonu in vztrajna v `server.env`; nastavite izrecno, ko je podatkovni imenik kratkotrajen |
-| `INITIAL_PASSWORD`                      | _(nenastavljeno)_        | Prvo geslo za prijavo. namestitve npm/source se začnejo z `CHANGEME`: zamenjajte ga. Nenastavljeno: čarovnik za vkrcanje                              |
-| `DATA_DIR`                              | `~/.omniroute`           | Imenik podatkov (db, uporaba, dnevniki)                                                                                                               |
-| `PORT`                                  | privzeti okvir           | Storitvena vrata (`20128` v primerih)                                                                                                                 |
-| `HOSTNAME`                              | privzeti okvir           | Poveži gostitelja (Docker privzeto `0.0.0.0`)                                                                                                         |
-| `NODE_ENV`                              | privzeti čas izvajanja   | Nastavite `production` za uvedbo                                                                                                                      |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128` | Javna baza URL se je pojavila na nadzorni plošči in izpostavljena strežniku (nadomešča podedovano `BASE_URL`)                                         |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`  | Baza končne točke sinhronizacije v oblaku URL (nadomešča podedovano `CLOUD_URL`)                                                                      |
-| `API_KEY_SECRET`                        | _(samodejno ustvarjeno)_ | skrivnost HMAC za ustvarjene ključe API — samodejno ustvarjen ob prvem zagonu in vztrajen v `server.env`                                              |
-| `REQUIRE_API_KEY`                       | `false`                  | Uveljavi ključ nosilca API na `/v1/*`                                                                                                                 |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                  | Omogočite overjenim uporabnikom nadzorne plošče, da na zahtevo razkrijejo celotne shranjene vrednosti ključev API                                     |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                     | Kadenca osveževanja na strani strežnika za predpomnjene podatke o omejitvah ponudnika; Gumbi za osvežitev UI še vedno sprožijo ročno sinhronizacijo   |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                  | Onemogoči samodejne posnetke SQLite pred writes/import/restore; ročne varnostne kopije še vedno delujejo                                              |
-| `APP_LOG_TO_FILE`                       | `true`                   | Omogoča izpis aplikacij in revizijskih dnevnikov na disk                                                                                              |
-| `AUTH_COOKIE_SECURE`                    | `false`                  | Vsili avtentični piškotek `Secure` (za obratnim proxyjem HTTPS )                                                                                      |
-| `CLOUDFLARED_BIN`                       | nenastavljeno            | Namesto upravljanega prenosa uporabite obstoječo dvojiško datoteko `cloudflared`                                                                      |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                  | Transport za upravljane hitre tunele (`http2`, `quic` ali `auto`)                                                                                     |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                    | omejitev kopice Node.js v MB                                                                                                                          |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                     | Največ vnosov v predpomnilnik pozivov                                                                                                                 |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                    | Največ semantičnih vnosov v predpomnilnik                                                                                                             |
+| Spremenljivka                                  | Privzeto                                          | Opis                                                                                                                                                       |
+| ---------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                   | _(samodejno ustvarjeno)_                          | skrivnost podpisovanja JWT — samodejno ustvarjena ob prvem zagonu in vztrajna v `server.env`; nastavite izrecno, ko je podatkovni imenik kratkotrajen      |
+| `INITIAL_PASSWORD`                             | _(nenastavljeno)_                                 | Prvo geslo za prijavo. namestitve npm/source se začnejo z `CHANGEME`: zamenjajte ga. Ni nastavljeno: čarovnik za vkrcanje                                  |
+| `DATA_DIR`                                     | `~/.omniroute`                                    | Imenik podatkov (db, uporaba, dnevniki)                                                                                                                    |
+| `PORT`                                         | privzeti okvir                                    | Storitvena vrata (`20128` v primerih)                                                                                                                      |
+| `HOSTNAME`                                     | privzeti okvir                                    | Poveži gostitelja (Docker privzeto `0.0.0.0`)                                                                                                              |
+| `NODE_ENV`                                     | privzeti čas izvajanja                            | Nastavite `production` za uvedbo                                                                                                                           |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                          | Javna baza URL se je pojavila na nadzorni plošči in izpostavljena strežniku (nadomešča podedovano `BASE_URL`)                                              |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                           | Baza končne točke sinhronizacije v oblaku URL (nadomešča podedovano `CLOUD_URL`)                                                                           |
+| `API_KEY_SECRET`                               | _(samodejno ustvarjeno)_                          | skrivnost HMAC za ustvarjene ključe API — samodejno ustvarjen ob prvem zagonu in vztrajen v `server.env`                                                   |
+| `REQUIRE_API_KEY`                              | `false`                                           | Uveljavi ključ nosilca API na `/v1/*`                                                                                                                      |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                           | Omogočite overjenim uporabnikom nadzorne plošče, da na zahtevo razkrijejo celotne shranjene vrednosti ključev API                                          |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                              | Kadenca osveževanja na strani strežnika za predpomnjene podatke o omejitvah ponudnika; Gumbi za osvežitev UI še vedno sprožijo ročno sinhronizacijo        |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _(sledi `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`)_ | Kadenca osveževanja na strani strežnika za predpomnjene podatke o omejitvah ponudnika na povezavah s ključem API (brez OAuth); unset sledi intervalu OAuth |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                           | Onemogoči samodejne posnetke SQLite pred writes/import/restore; ročne varnostne kopije še vedno delujejo                                                   |
+| `APP_LOG_TO_FILE`                              | `true`                                            | Omogoča izpis aplikacij in revizijskih dnevnikov na disk                                                                                                   |
+| `AUTH_COOKIE_SECURE`                           | `false`                                           | Vsili avtentični piškotek `Secure` (za obratnim proxyjem HTTPS )                                                                                           |
+| `CLOUDFLARED_BIN`                              | nenastavljeno                                     | Namesto upravljanega prenosa uporabite obstoječo dvojiško datoteko `cloudflared`                                                                           |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                           | Transport za upravljane hitre tunele (`http2`, `quic` ali `auto`)                                                                                          |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                             | omejitev kopice Node.js v MB                                                                                                                               |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                              | Največ vnosov v predpomnilnik pozivov                                                                                                                      |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                             | Največ semantičnih vnosov v predpomnilnik                                                                                                                  |
 
 Za celotno referenco spremenljivk okolja glejte [README](../README.md).
 
@@ -652,7 +653,7 @@ Za celotno referenco spremenljivk okolja glejte [README](../README.md).
 
 **xAI (`xai/`)** — Grok izvirno: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — gostuje v EU: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral umakne Codestral 31. 12. 2026; OmniRoute ga zavrne s 410 od tega datuma)
+**Mistral (`mistral/`)** — gostuje v EU: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (upokoji se 30. 4. 2027; uporabite `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral umakne Codestral 31. 12. 2026; OmniRoute ga zavrne s 410 od tega datuma)
 
 **Zmedenost (`pplx/`)** — Iskalno razširjeno: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
@@ -719,6 +720,12 @@ Opombe:
 
 - ponudnika OpenRouter in OpenAI/Anthropic-compatible se upravlja iz** Razpoložljivi modeli** samo. Ročno dodajanje, uvoz in samodejno sinhroniziranje vsega na istem seznamu razpoložljivih modelov, zato za te ponudnike ni ločenega razdelka za modele po meri.
 - The** Modeli po meri** je namenjen ponudnikom, ki ne izpostavljajo upravljanih uvozov razpoložljivega modela.
+
+### Vgrajena Anthropic s končno točko sporočil po meri
+
+Za pošiljanje vgrajenega**Anthropic** Povezava s ključem API prek prehoda, uredite povezavo, izberite** Napredno: preglasi osnovni URL** in vnesite celotno končno točko prehoda za sporočila, na primer `https://gateway.example/v1/messages?deployment=blue`. OmniRoute uporablja ta URL za zahteve in za preverjanje povezave. `beta=true` doda le, če poizvedba nima parametra `beta`, preostanek poizvedbe pa pusti kot napisan, tako da podpisani URL še naprej deluje. URL, ki ne razčlenjuje ali ni `http` ali `https`, ne uspe izvesti zahteve, namesto da bi se vrnil na `api.anthropic.com`.
+
+Končna točka velja samo za ključe API. Žeton OAuth Claude (`sk-ant-oat…`) na tej povezavi ohranja lastno končno točko Anthropic. Nastavitveni žetoni pripadajo ponudniku kode Claude, glejte [Koda Claude z žetonom `claude setup-token`](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
 
 ### Ponudniki po meri, združljivi z OpenAI
 
@@ -876,14 +883,14 @@ Konfigurirajte prek** Nadzorna plošča → Nastavitve → Usmerjanje** . Nadzor
 
 **Strategije, vidne na nadzorni plošči (usmerjanje na ravni računa):**
 
-| Strategija                  | Opis                                                                                                    |
-| --------------------------- | ------------------------------------------------------------------------------------------------------- |
-| **Najprej izpolnite**       | Uporablja račune v prednostnem vrstnem redu — primarni račun obravnava vse zahteve, dokler ni na voljo  |
-| **Round Robin**             | Kroži skozi vse račune z nastavljivo lepljivo omejitvijo (privzeto: 3 klici na račun)                   |
-| **P2C (Moč dveh izbir)**    | Izbere 2 naključna računa in usmeri poti do bolj zdravega — uravnava obremenitev z zavedanjem o zdravju |
-| **Naključno**               | Naključno izbere račun za vsako zahtevo s premešanjem Fisher-Yates                                      |
-| **Najmanj uporabljeno**     | Usmeri do računa z najstarejšim časovnim žigom `lastUsedAt` in enakomerno porazdeli promet              |
-| **Stroškovno optimizirano** | Usmerja do računa z najnižjo vrednostjo prioritete, optimizira za ponudnike z najcenejšimi stroški      |
+| Strategija                  | Opis                                                                                                      |
+| --------------------------- | --------------------------------------------------------------------------------------------------------- |
+| **Najprej izpolnite**       | Uporablja račune v prednostnem vrstnem redu — primarni račun obravnava vse zahteve, dokler ni na voljo    |
+| **Round Robin**             | Kroži skozi vse račune z nastavljivo lepljivo omejitvijo (privzeto: 3 klici na račun)                     |
+| **P2C (Moč dveh izbir)**    | Izbere 2 naključna računa in usmeri poti do bolj zdravega — uravnoteži obremenitev z zavedanjem o zdravju |
+| **Naključno**               | Naključno izbere račun za vsako zahtevo s premešanjem Fisher-Yates                                        |
+| **Najmanj uporabljeno**     | Usmeri do računa z najstarejšim časovnim žigom `lastUsedAt` in enakomerno porazdeli promet                |
+| **Stroškovno optimizirano** | Usmerja do računa z najnižjo vrednostjo prioritete, optimizira za ponudnike z najcenejšimi stroški        |
 
 **Napredne kombinirane in samodejne strategije** (nastavljivo na kombinacijo ali prek predpon `auto/*` — glej [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ):
 
@@ -1105,7 +1112,7 @@ curl -X POST http://localhost:20128/api/usage/budget \
 curl http://localhost:20128/api/usage/budget
 ```
 
-**Sledenje stroškom:** Vsaka zahteva zabeleži uporabo žetona in izračuna stroške z uporabo tabele cen. Oglejte si razčlenitve v** Uporaba nadzorne plošče →** po ponudniku, modelu in ključu API.
+**Sledenje stroškom:** Vsaka zahteva beleži uporabo žetonov in izračuna stroške z uporabo tabele cen. Oglejte si razčlenitve v** Uporaba nadzorne plošče →** po ponudniku, modelu in ključu API.
 
 ---
 
@@ -1171,7 +1178,7 @@ Konfigurirajte uravnoteženje po kombinacijah** Nadzorna plošča → Combos →
 | **Najmanj uporabljena**     | Usmeri do modela z najmanj nedavnimi zahtevami (uporablja kombinirane meritve) |
 | **Stroškovno optimizirano** | Poti do najcenejšega razpoložljivega modela (uporablja tabelo cen)             |
 
-Nastavite lahko globalne privzete kombinacije** Nadzorna plošča Nastavitve → → Usmerjanje → Combo Privzete nastavitve** . Kombinirane ciljne časovne omejitve privzeto podedujejo trenutno časovno omejitev zahteve. Uporaba** Ciljna časovna omejitev (sekunde)** pri privzetih kombinacijah ali posamezni kombinaciji le, če bi morala krajša omejitev na cilj sprožiti hitrejši nadomestni učinek.
+Nastavite lahko globalne privzete kombinacije** Nadzorna plošča → nastavitve → usmerjanje → privzete kombinacije** . Kombinirane ciljne časovne omejitve privzeto podedujejo trenutno časovno omejitev zahteve. Uporaba** Ciljna časovna omejitev (sekunde)** pri privzetih kombinacijah ali posamezni kombinaciji le, če bi morala krajša omejitev na cilj sprožiti hitrejši nadomestni učinek.
 
 Kombinirane optimizacije brez zakasnitve so opt-in. Pusti** Optimizacije brez zakasnitve** onemogočeno, da se prepreči, da bi te funkcije zakasnitve tekmovale z nadomestnimi cilji, preskakovale cilje na podlagi zgodovine TTFT ali stiskale nadomestne zahteve; omogočanje omogoča konfigurirano varovanje pred tveganjem, napovedne preskoke TTFT in proaktivno nadomestno stiskanje za zamenjavo zvestobe routing/request za nižjo zakasnitev repa.
 
@@ -1196,21 +1203,21 @@ Dostop prek** Nadzorna plošča → Health** . Pregled zdravja sistema v realnem
 
 ---
 
-## 🤖 Samodejno usmerjanje (brez konfiguracije)
+## 🤖 samodejno usmerjanje (Zero-config)
 
-OmniRoute vključuje **samodejni usmerjevalnik na podlagi ocen**, ki za vsako zahtevo izbere najboljši model med vsemi povezanimi ponudniki — brez vzdrževanja kombinacij. Zahtevo preprosto pošljite z eno od predpon `auto/*` in OmniRoute bo sproti sestavil navidezno kombinacijo ter kandidate ocenil glede na zakasnitev, stroške, stopnjo uspešnosti, ustreznost konteksta, primernost modela za nalogo, nedavne napake, kvoto in stanje odklopnika.
+OmniRoute pošilja z a** samodejni usmerjevalnik na podlagi rezultatov** ki izbere najboljši model za vsako zahtevo pri vsakem povezanem ponudniku — brez kombinacije za vzdrževanje. Preprosto pošljite zahtevo z eno od predpon `auto/*` in OmniRoute bo sproti sestavil virtualno kombinacijo, ki bo kandidate ocenila glede na zakasnitev, stroške, stopnjo uspešnosti, prileganje kontekstu, primernost modela za nalogo, nedavne napake, kvoto in stanje odklopnika.
 
-| Predpona       | Optimizira za                                                                                   |
-| -------------- | ----------------------------------------------------------------------------------------------- |
-| `auto`         | Uravnotežena privzeta nastavitev (zakasnitev × stroški × stopnja uspešnosti)                    |
-| `auto/coding`  | Programerske naloge: daje prednost modelom Claude, GPT-5, GLM, Kimi, Qwen Coder in DeepSeek     |
-| `auto/cheap`   | Najnižja cena na žeton, dopušča večjo zakasnitev                                                |
-| `auto/fast`    | Najnižja zakasnitev, ne upošteva stroškov                                                       |
-| `auto/offline` | Samo lokalni ponudniki (Ollama, vLLM, llama.cpp) — uporabno za fizično ločena okolja            |
-| `auto/smart`   | Prednost ima kakovost sklepanja (Opus, GPT-5 xhigh, R1, sklepanje GLM 5.1)                      |
-| `auto/lkgp`    | »Zadnji znani delujoči ponudnik« — uporablja zadnjega uspešnega ponudnika, nato uporabi pravila |
+| Predpona       | Optimizira za                                                                                                                            |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`         | Uravnotežena privzeta vrednost (zakasnitev × strošek × stopnja uspešnosti)                                                               |
+| `auto/coding`  | Naloge kodiranja: raje Claude, GPT-5, GLM, Kimi, Qwen kodirnik, kodirniki DeepSeek                                                       |
+| `auto/cheap`   | Najnižji $/žeton, sprejme večjo zakasnitev                                                                                               |
+| `auto/fast`    | Najnižja zakasnitev, ne upošteva stroškov                                                                                                |
+| `auto/offline` | Daje prednost kvoti in omejitvi hitrosti (paket `offline-friendly` ). Ne samo lokalno: zahteve še vedno gredo vašim povezanim ponudnikom |
+| `auto/smart`   | Najprej kakovost sklepanja (sklepanje Opus, GPT-5 xhigh, R1, GLM 5.1)                                                                    |
+| `auto/lkgp`    | »Zadnji znani dober ponudnik« — pripne na zadnjega uspešnega ponudnika, nato pa se vrne k pravilom                                       |
 
-Primer:
+primer:
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -1218,12 +1225,12 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
     "model": "auto/coding",
-    "messages": [{ "role": "user", "content": "Preoblikuj to funkcijo Python" }],
+    "messages": [{ "role": "user", "content": "Refactor this Python function" }],
     "stream": true
   }'
 ```
 
-Samodejni usmerjevalnik je v celoti opisan v dokumentu [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — vključno z navodili za prilagajanje uteži ocenjevanja, uvrščanje ponudnikov na črni seznam in pregled odločitev o usmerjanju v razdelku **Nadzorna plošča → Samodejna kombinacija**.
+Samodejni usmerjevalnik je v celoti opisan v [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — vključno s tem, kako prilagoditi uteži točkovanja, ponudnike črnega seznama in pregledati odločitve o usmerjanju v** Armaturna plošča → Auto Combo** .
 
 ---
 

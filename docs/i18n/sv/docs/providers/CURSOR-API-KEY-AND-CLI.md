@@ -4,40 +4,20 @@
 
 ---
 
-Två sätt att placera Cursor bakom OmniRoute utan en IDE-session:
+Två sätt att sätta Cursor bakom OmniRoute utan en IDE session:
 
-1. **`cursor-api`-leverantör** (kortet ”Cursor API”, alias `cua`): en API-nyckelbaserad
-   leverantör som innehåller en Cursor-användares API-nyckel (`crsr_…`, genererad på
-   `https://cursor.com/dashboard/api`). Alla OmniRoute-klienter kan sedan nå
-   Cursor-modeller via `/v1/chat/completions` som `cursor-api/<model>` eller
-   `cua/<model>`, med de vanliga lagren för kvot, reservväg och loggning. IDE-
-   leverantören (`cursor`, OAuth/IDE-session) är oförändrad.
-2. **Vidarebefordran för Cursor CLI**: konfigurera Cursor CLI (`agent`) att använda OmniRoute så
-   att varje RPC-anrop som CLI-verktyget gör autentiseras med en OmniRoute-API-nyckel, vidarebefordras
-   till Cursor med autentiseringsuppgifterna för en `cursor-api`-anslutning och registreras på
-   sidan Loggar.
+1. **`cursor-api` leverantör** (kort "Cursor API", alias `cua`): en API-nyckelleverantör som har en Cursor användare API nyckel (`crsr_…`, genererad vid `https://cursor.com/dashboard/api`). Alla OmniRoute klienter når sedan Cursor modeller genom `/v1/chat/completions` som `cursor-api/<model>` eller `cua/<model>`, med de vanliga kvot-, reserv- och loggningslagren. IDE leverantören (`cursor`, OAuth/IDE -session) är oförändrad.
+2. **Cursor CLI passthrough** : peka Cursor CLI (`agent`) mot OmniRoute så att varje RPC som CLI gör autentiseras med en OmniRoute API nyckel, vidarebefordras till Cursor med en `cursor-api` -anslutnings autentiseringsuppgifter och registreras på sidan Loggar.
 
-## Varför nyckeln växlas
+## Varför nyckeln byts ut
 
-`api2.cursor.sh` avvisar en obearbetad `crsr_…`-nyckel som Bearer-token (401). Cursor
-CLI skickar först nyckeln via POST till `/auth/exchange_user_api_key` och får en sessions-
-JWT som upphör att gälla efter en timme. Returnerad `refreshToken` har samma
-`exp`, så förnyelse innebär att nyckeln växlas igen.
-`open-sse/services/cursorApiKeyAuth.ts` utför växlingen, cachelagrar en sessions-
-token per nyckel, växlar den igen fem minuter innan den upphör att gälla och tar bort den cachelagrade
-token när Cursor svarar med 401. `CursorExecutor` anropar den precis innan
-uppströmsströmmen öppnas för `cursor-api`-anslutningar.
+`api2.cursor.sh` avvisar en rå `crsr_…` nyckel som en bärartoken (401). Cursor CLI POSTs först nyckeln till `/auth/exchange_user_api_key` och får en session JWT som löper ut efter en timme; den returnerade `refreshToken` bär samma `exp`, så uppfriskande innebär att byta ut nyckeln igen. `open-sse/services/cursorApiKeyAuth.ts` gör det utbytet, cachar en sessionstoken per nyckel, byter om fem minuter innan utgången och tappar den cachade token när Cursor svarar 401. `CursorExecutor` anropar den precis innan den öppnar uppströmsströmmen för `cursor-api` -anslutningar.
 
-## `cursor-api`-leverantören
+## `cursor-api` leverantören
 
-Register: `open-sse/config/providers/registry/cursor/index.ts`
-(`cursor_apiProvider`, `authType: "apikey"`, samma `format`, `baseUrl` och
-`models` som `cursor`). Katalogkort:
-`src/shared/constants/providers/apikey/specialty-media.ts`. Executor-mappning:
-`open-sse/executors/index.ts` (`"cursor-api"` / `cua` →
-`new CursorExecutor("cursor-api")`).
+Register: `open-sse/config/providers/registry/cursor/index.ts` (`cursor_apiProvider`, `authType: "apikey"`, samma `format`, `baseUrl` och `models` som `cursor`). Katalogkort: `src/shared/constants/providers/apikey/specialty-media.ts`. Exekutorkarta: `open-sse/executors/index.ts` (`"cursor-api"` / `cua` → `new CursorExecutor("cursor-api")`).
 
-Kontrollpanel: Leverantörer → Cursor API → Lägg till API-nyckel.
+Instrumentpanel: Leverantörer → Cursor API → Lägg till API -nyckel.
 
 REST:
 
@@ -58,56 +38,44 @@ curl -sS http://localhost:20128/v1/chat/completions \
 
 Anmärkningar:
 
-- Modellistan för `cursor-api` kommer från det statiska Cursor-registret (samma
-  lista som IDE-leverantören använder som reserv); ingen installation av `cursor-agent`
-  behövs på OmniRoute-värden.
-- `POST /api/providers/{id}/refresh-cursor` är endast avsedd för IDE-leverantören `cursor`;
-  `cursor-api`-anslutningar har ingen IDE-session att förnya.
+- Modelllistan för `cursor-api` kommer från det statiska Cursor registret (samma lista som IDE leverantören faller tillbaka till); ingen `cursor-agent` installation behövs på OmniRoute värden.
+- `POST /api/providers/{id}/refresh-cursor` är endast för `cursor` IDE leverantören; `cursor-api` anslutningar har ingen IDE session att förnya.
 
-## Ursprungliga modell-ID:n och ansträngningsnivå
+## Infödd modell IDs och ansträngning
 
-För `cursor` / `cu` och `cursor-api` / `cua` lämnar den gemensamma normaliseraren för Claude-ansträngningsnivå
-begärt modell-ID oförändrat. Cursor kan annonsera ett suffix som
-`-low` som en del av ett verkligt modell-ID, snarare än som ett OmniRoute-alias för ansträngningsnivå.
-Cursor-exekveraren bevarar en exakt matchning i livekatalogen. Om det inte finns någon
-matchning hanterar dess befintliga modellresolver reservlösningen från suffix till parameter.
+För `cursor` / `cu` och `cursor-api` / `cua` lämnar den delade Claude-effort-normaliseraren den begärda modellen ID intakt. Cursor kan annonsera ett suffix som `-low` som en del av en riktig modell ID snarare än som ett OmniRoute -ansträngningsalias. Cursor exekutorn bevarar en exakt matchning av livekatalogen; när det inte finns någon matchning äger dess befintliga modellupplösare suffix-till-parameter fallback.
 
-Detta ändrar inte normaliseringen av ansträngningsnivå för direkta Claude-, Claude-kompatibla
-eller Vertex-vägar. Tillgängligheten beror fortfarande på det valda Cursor-kontots
-katalog och behörighet.
+Detta ändrar inte ansträngningsnormaliseringen för direkta Claude, Claude-kompatibla eller Vertex-rutter. Tillgängligheten beror fortfarande på det valda Cursor -kontots katalog och behörighet.
 
-## Cursor CLI-vidarebefordran
+## Tokenanvändning och cachade tokens
 
-Rutt: `src/app/api/cursor-cli/[...path]/route.ts` →
-`open-sse/handlers/cursorCliProxy.ts`. Prefixet `/api/cursor-cli/` är
-registrerat i `src/shared/constants/publicApiRoutes.ts` eftersom hanteraren
-sköter sin egen autentisering:
+Cursor rapporterar exakt antal token, cache-läser och cache-skriver endast i `turn_ended` -uppdateringen som stänger en sväng, och den uppdateringen summerar hela körningen. Ett segment som pausar på `tool_calls` och återupptas på samma stream har ingen sådan uppdatering, så OmniRoute uppskattar dess användning: `usage.estimated` är `true`, prompten räknas från begäran och `prompt_tokens_details.cached_tokens` är prompten för det föregående segmentet, begränsat till detta segments prompt (det första segmentet rapporterar inga cachade tokens). Det sista segmentet av en återupptagen sväng uppskattas på samma sätt: den ignorerar Cursor körsumma och rapporterar sin egen prompt (`buildCursorUsage` in `open-sse/executors/cursor.ts`). Körningssumman minus vad de tidigare segmenten rapporterade är en faktureringsåterstod, inte storleken på segmentets prompt, och klienter storleksanpassar sitt sammanhang från `prompt_tokens`. Behandla `cached_tokens` på ett segment med `estimated: true` som en uppskattning, inte som Cursor egen siffra.
 
-| Sökväg                                                                                                                          | Autentisering som CLI:t förväntas använda | Vad OmniRoute gör                                                                                                                                                               |
-| ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /auth/exchange_user_api_key`                                                                                              | `Bearer <OmniRoute API key>`              | Validerar nyckeln, utfärdar en HS256-JWT med 1 timmes giltighet (signerad med `JWT_SECRET`) och returnerar den                                                                  |
-| alla andra sökvägar (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <that JWT>`                       | Verifierar utfärdare/målgrupp/utgångstid, väljer en aktiv `cursor-api`-anslutning, ersätter Authorization-headern med den utväxlade Cursor-tokenen och strömmar tillbaka svaret |
+## Cursor CLI passthrough
 
-CLI:t avkodar `exp` från den token det tar emot, så om det får en ogenomskinlig
-token gör det en ny utväxling före nästan varje begäran; den utfärdade JWT:n
-undviker detta. Ett 401-svar från OmniRoute får CLI:t att göra en ny utväxling.
+Rutt: `src/app/api/cursor-cli/[...path]/route.ts` → `open-sse/handlers/cursorCliProxy.ts`. Prefixet `/api/cursor-cli/` är registrerat i `src/shared/constants/publicApiRoutes.ts` eftersom hanteraren tvingar fram sin egen autentisering:
 
-### Konfiguration
+| Väg                                                                                                                      | Auth förväntas från CLI      | Vad OmniRoute gör                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/exchange_user_api_key`                                                                                       | `Bearer <OmniRoute API key>` | Validerar nyckeln, skapar en 1h HS256 JWT (signerad med `JWT_SECRET`) och returnerar den                                                                            |
+| varannan väg (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <that JWT>`          | Verifierar issuer/audience/expiry, väljer en aktiv `cursor-api` anslutning, byter auktoriseringshuvudet mot den utbytta Cursor tokenen och streamar svaret tillbaka |
 
-1. Skapa en OmniRoute-API-nyckel (Instrumentpanel → API-nycklar) och en
-   `cursor-api`-anslutning.
-2. Ange att CLI:t ska använda HTTP/1.1 för agentströmmen. I
-   `~/.cursor/cli-config.json`:
+Endast `/aiserver.v1.*`, `/agent.v1.*` och `/v1/traces` vidarebefordras. Någon annan sökväg svarar 404 och skickas aldrig till Cursor. Anslutningen väljs från `cursor-api` anslutningarna OmniRoute API nyckeln får använda (dess `allowedConnections` lista, som för chatt); en nyckel utan den listan kan använda vilken som helst av dem.
+
+CLI avkodar `exp` från vilken token den än tar emot, så att ge den en ogenomskinlig token gör att den byts ut igen före nästan varje begäran; den präglade JWT undviker det. En 401 från OmniRoute gör att CLI utbyter igen.
+
+### Inställning
+
+1. Skapa en OmniRoute API nyckel (Dashboard → API tangenter) och en `cursor-api` anslutning.
+2. Säg till CLI att använda HTTP/1.1 för agentströmmen. I `~/.cursor/cli-config.json`:
 
    ```json
    { "network": { "useHttp1ForAgent": true } }
    ```
 
-   Utan detta öppnar CLI:t agentkörningen via HTTP/2 mot en separat
-   konfigurerad agentvärd, och endast kontrollplans-RPC:erna går genom
-   slutpunkten.
+   Utan detta öppnar CLI agenten omvända HTTP/2 till en separat konfigurerad agentvärd och endast kontrollplanet RPCs går igenom ändpunkten.
 
-3. Kör CLI:t mot OmniRoute:
+3. Kör CLI mot OmniRoute:
 
    ```bash
    export CURSOR_API_ENDPOINT=http://localhost:20128/api/cursor-cli
@@ -115,19 +83,19 @@ undviker detta. Ett 401-svar från OmniRoute får CLI:t att göra en ny utväxli
    agent -p --trust "Reply with exactly OK"
    ```
 
-Varje hopp visas i Loggar med leverantören `cursor-api`, begärandetypen `cursor-cli`,
-sökvägen `/api/cursor-cli/<rpc>`, och tillskrivs OmniRoute-API-nyckeln samt den
-anslutning som hanterade det.
+Varje hopp landar i Logs som leverantör `cursor-api`, begäran typ `cursor-cli`, path `/api/cursor-cli/<rpc>`, tillskriven OmniRoute API nyckeln och anslutningen som tjänade den.
 
 ### Fellägen
 
-| Situation                                          | Svar till CLI:t                                  |
-| -------------------------------------------------- | ------------------------------------------------ |
-| Okänd OmniRoute-nyckel och `REQUIRE_API_KEY=true`  | 401 `unauthenticated` vid utväxling              |
-| `REQUIRE_API_KEY=false`                            | anonym session (motsvarar beteendet för `/v1/*`) |
-| Utgången / främmande / manipulerad sessions-JWT    | 401, CLI:t gör en ny utväxling                   |
-| OmniRoute-API-nyckeln återkallas efter utväxlingen | 401 vid nästa RPC                                |
-| Ingen aktiv `cursor-api`-anslutning                | 503 `unavailable`                                |
-| Cursor avvisar anslutningens nyckel                | 401 `unauthenticated`, cachad session tas bort   |
-| Det går inte att nå uppströmsservern               | 502 `unavailable` (sanerat meddelande)           |
-| `JWT_SECRET` har inte angetts                      | 503 vid utväxling                                |
+| Situation                                         | Svar på CLI                                    |
+| ------------------------------------------------- | ---------------------------------------------- |
+| Okänd OmniRoute nyckel och `REQUIRE_API_KEY=true` | 401 `unauthenticated` på utbyte                |
+| `REQUIRE_API_KEY=false`                           | anonym session (speglar `/v1/*` -beteende)     |
+| Utgånget / utländsk / manipulerad session JWT     | 401, CLI återutbyten                           |
+| OmniRoute API nyckel återkallad efter utbyte      | 401 på nästa RPC                               |
+| Ingen aktiv `cursor-api` anslutning               | 503 `unavailable`                              |
+| Nyckeln tillåts endast andra anslutningar         | 403 `permission_denied`                        |
+| Sökväg utanför de vidarebefordrade prefixen       | 404 `unimplemented`                            |
+| Cursor avvisar anslutningens nyckel               | 401 `unauthenticated`, cachad session släpptes |
+| Uppströms oåtkomlig                               | 502 `unavailable` (sanerat meddelande)         |
+| `JWT_SECRET` avstängd                             | 503 på utbyte                                  |

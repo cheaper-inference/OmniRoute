@@ -46,12 +46,12 @@ OmniRoute ਉਹਨਾਂ ਪ੍ਰਦਾਤਾਵਾਂ ਨਾਲ ਏਕੀਕ�
 ਵਰਤਦੀ ਹੈ। ਇਸ ਲਈ ਖਾਤੇ ਅਤੇ ਬੇਨਤੀਆਂ ਟ੍ਰਾਂਸਪੋਰਟ-ਪੱਧਰੀ ਕਨੈਕਸ਼ਨ ਸਾਂਝੇ ਕਰਦੇ ਹਨ, ਪਰ ਕਦੇ ਵੀ wreq ਸੈਸ਼ਨ
 ਜਾਂ ਕੁਕੀ ਜਾਰ ਸਾਂਝਾ ਨਹੀਂ ਕਰਦੇ।
 
-| ਪ੍ਰਦਾਤਾ    | ਪ੍ਰੋਫਾਈਲ      | ਨਕਲ ਕੀਤਾ OS | ਸਟ੍ਰੀਮ EOF ਨੀਤੀ                         |
-| ---------- | ------------- | ----------- | --------------------------------------- |
-| Claude     | `chrome_146`  | Linux       | `[DONE]` ਸ਼ਾਮਲ ਕਰੋ                      |
-| Perplexity | `firefox_151` | macOS       | `event: end_of_stream` ਸ਼ਾਮਲ ਕਰੋ        |
-| Grok       | `chrome_146`  | Linux       | `[DONE]` ਨੂੰ ਬਾਹਰ ਰੱਖੋ                  |
-| Notion     | `chrome_146`  | Windows     | `[DONE]` ਸ਼ਾਮਲ ਕਰੋ                      |
+| ਪ੍ਰਦਾਤਾ     | ਪ੍ਰੋਫਾਈਲ        | ਨਕਲ ਕੀਤਾ OS | ਸਟ੍ਰੀਮ EOF ਨੀਤੀ                  |
+| ---------- | ------------- | ----------- | ------------------------------- |
+| Claude     | `chrome_146`  | Linux       | `[DONE]` ਸ਼ਾਮਲ ਕਰੋ                |
+| Perplexity | `firefox_151` | macOS       | `event: end_of_stream` ਸ਼ਾਮਲ ਕਰੋ  |
+| Grok       | `chrome_146`  | Linux       | `[DONE]` ਨੂੰ ਬਾਹਰ ਰੱਖੋ              |
+| Notion     | `chrome_146`  | Windows     | `[DONE]` ਸ਼ਾਮਲ ਕਰੋ                |
 | LMArena    | `chrome_146`  | Windows     | ਕੋਈ ਸੈਂਟੀਨਲ ਨਹੀਂ; ਨੇਟਿਵ EOF 'ਤੇ ਬੰਦ ਕਰੋ |
 
 - ਸਟ੍ਰੀਮਿੰਗ ਨੇਟਿਵ ਰਿਸਪਾਂਸ `ReadableStream` ਨੂੰ ਸਿੱਧੇ ਵਰਤਦੀ ਹੈ; ਕੋਈ ਅਸਥਾਈ ਫਾਈਲ ਜਾਂ ਸਾਈਡਕਾਰ ਨਹੀਂ
@@ -129,9 +129,9 @@ aider, continue.dev, copilot, avante, codecompanion
 
 ਤੀਜੀ-ਧਿਰ ਦੇ Anthropic ਰੀਲੇਅ ਲਈ ਜੋ ਸਿਰਫ "ਅਸਲ Claude ਕੋਡ" ਟ੍ਰੈਫਿਕ ਨੂੰ ਸਵੀਕਾਰ ਕਰਦੇ ਹਨ:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` ਮੂਲ ਰੂਪ ਵਿੱਚ
 - ਪ੍ਰਤੀ-ਕੁਨੈਕਸ਼ਨ "ਰੀਡੈਕਟ-ਸੋਚ ਬੀਟਾ ਨੂੰ ਸਮਰੱਥ ਬਣਾਓ" ਟੌਗਲ `redact-thinking-2026-02-12` ਜੋੜਦਾ ਹੈ ਜਦੋਂ ਇੱਕ CC ਅਨੁਕੂਲ ਅੱਪਸਟ੍ਰੀਮ ਨੂੰ ਵਿਸ਼ੇਸ਼ ਤੌਰ 'ਤੇ ਰੀਡੈਕਟ ਕੀਤੀ ਸੋਚ ਸਟ੍ਰੀਮ ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ
 - ਪ੍ਰਤੀ-ਕੁਨੈਕਸ਼ਨ "ਸੰਖੇਪ ਸੋਚ ਡਿਸਪਲੇਅ ਨੂੰ ਸਮਰੱਥ ਬਣਾਓ" `providerSpecificData.requestDefaults.summarizeThinking` ਨੂੰ ਸਟੋਰ ਕਰਦਾ ਹੈ ਅਤੇ `display: "summarized"` ਨੂੰ CC ਅਨੁਕੂਲ ਸੋਚ ਬੇਨਤੀਆਂ ਵਿੱਚ ਜੋੜਦਾ ਹੈ ਜਿਨ੍ਹਾਂ ਨੇ ਪਹਿਲਾਂ ਹੀ ਇੱਕ ਡਿਸਪਲੇ ਮੋਡ ਸੈਟ ਨਹੀਂ ਕੀਤਾ ਹੈ
@@ -189,10 +189,10 @@ Please submit an appeal to continue using this product.
 
 **Gemini ਮਾਡਲਾਂ ਲਈ ਅਧਿਕਾਰਤ API ਇੰਟਰਫੇਸ।** Google ਆਪਣੇ APIs ਦੁਆਰਾ Gemini ਨੂੰ ਪ੍ਰੋਗਰਾਮੇਟਿਕ ਪਹੁੰਚ ਦੀ ਪੇਸ਼ਕਸ਼ ਕਰਦਾ ਹੈ, ਜੋ ਕਿ OmniRoute ਆਮ API-ਕੁੰਜੀ ਪ੍ਰਦਾਤਾਵਾਂ ਵਜੋਂ ਸਮਰਥਨ ਕਰਦਾ ਹੈ:
 
-| ਪ੍ਰਦਾਨਕ ਆਈ.ਡੀ | ਡੈਸ਼ਬੋਰਡ ਦਾ ਨਾਮ           | ਪ੍ਰਮਾਣ-ਪੱਤਰ                                                             |
-| ------------- | ------------------------- | ----------------------------------------------------------------------- |
-| `gemini`      | Gemini (Google AI ਸਟੂਡੀਓ) | Google AI ਸਟੂਡੀਓ ਤੋਂGemini API ਕੁੰਜੀ (ਮੁਫ਼ਤ ਟੀਅਰ ਉਪਲਬਧ)                 |
-| `vertex`      | ਵਰਟੇਕਸ AI                 | ਸੇਵਾ ਖਾਤਾ JSON, OAuth ਐਕਸੈਸ ਟੋਕਨ ਜਾਂ ਵਰਟੇਕਸ ਐਕਸਪ੍ਰੈਸ API ਕੁੰਜੀ (Gemini) |
+| ਪ੍ਰਦਾਨਕ ਆਈ.ਡੀ | ਡੈਸ਼ਬੋਰਡ ਦਾ ਨਾਮ             | ਪ੍ਰਮਾਣ-ਪੱਤਰ                                                      |
+| ------------ | ------------------------ | -------------------------------------------------------------- |
+| `gemini`     | Gemini (Google AI ਸਟੂਡੀਓ) | Google AI ਸਟੂਡੀਓ ਤੋਂGemini API ਕੁੰਜੀ (ਮੁਫ਼ਤ ਟੀਅਰ ਉਪਲਬਧ)               |
+| `vertex`     | ਵਰਟੇਕਸ AI                 | ਸੇਵਾ ਖਾਤਾ JSON, OAuth ਐਕਸੈਸ ਟੋਕਨ ਜਾਂ ਵਰਟੇਕਸ ਐਕਸਪ੍ਰੈਸ API ਕੁੰਜੀ (Gemini) |
 
 ਇਹ ਪ੍ਰਦਾਤਾ API ਐਕਸੈਸ ਲਈ ਪ੍ਰਮਾਣ ਪੱਤਰ Google ਮੁੱਦਿਆਂ ਦੀ ਵਰਤੋਂ ਕਰਦੇ ਹਨ, Antigravity ਉਤਪਾਦ ਸੈਸ਼ਨ ਦੇ ਉਲਟ। ਉਹ ਹਰ ਵਰਤੋਂ ਨੂੰ ਅਨੁਕੂਲ ਨਹੀਂ ਬਣਾਉਂਦੇ ਜਾਂ ਲਾਗੂ ਕਰਨ ਦੇ ਜੋਖਮ ਨੂੰ ਨਹੀਂ ਹਟਾਉਂਦੇ: ਹਰੇਕ ਨੂੰ ਆਪਣੀਆਂ ਸ਼ਰਤਾਂ ਦੁਆਰਾ ਨਿਯੰਤਰਿਤ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਜੋ ਕਿ ਆਪਰੇਟਰ ਨੂੰ ਉਹਨਾਂ ਦੀ ਤੈਨਾਤੀ ਲਈ ਜਾਂਚ ਕਰਨੀ ਪੈਂਦੀ ਹੈ। ਉਦਾਹਰਨ ਲਈ, [Gemini API ਸੇਵਾ ਦੀਆਂ ਵਧੀਕ ਸ਼ਰਤਾਂ](https://ai.google.dev/gemini-api/terms) ਸਿਰਫ਼ ਭੁਗਤਾਨ ਕੀਤੀਆਂ ਸੇਵਾਵਾਂ ਦੀ ਇਜਾਜ਼ਤ ਦਿੰਦੀਆਂ ਹਨ ਜਦੋਂ API ਗਾਹਕਾਂ ਨੂੰ ਯੂਰੋਪੀਅਨ ਆਰਥਿਕ ਖੇਤਰ, ਸਵਿਟਜ਼ਰਲੈਂਡ ਜਾਂ ਯੂਨਾਈਟਿਡ ਕਿੰਗਡਮ ਵਿੱਚ ਉਪਭੋਗਤਾਵਾਂ ਲਈ ਉਪਲਬਧ ਕਰਾਇਆ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਅਣ-ਭੁਗਤਾਨ ਸੇਵਾਵਾਂ ਨੂੰ ਭੇਜੀ ਗਈ ਸਮੱਗਰੀ ਨੂੰ Google ਦੇ ਉਤਪਾਦਾਂ ਨੂੰ ਬਿਹਤਰ ਬਣਾਉਣ ਲਈ ਵਰਤਿਆ ਜਾ ਸਕਦਾ ਹੈ। Vertex AI ਇਸ ਦੀ ਬਜਾਏ Google ਕਲਾਉਡ ਸ਼ਰਤਾਂ ਦੇ ਅਧੀਨ ਆਉਂਦਾ ਹੈ ( [ਸੇਵਾ ਵਿਸ਼ੇਸ਼ ਸ਼ਰਤਾਂ](https://cloud.google.com/terms/service-terms) )। ਕੀਮਤ ਅਤੇ ਕੋਟਾ ਇੱਕ Antigravity ਗਾਹਕੀ ਦੀ ਬਜਾਏ ਉਹਨਾਂ API ਸ਼ਰਤਾਂ ਦੀ ਪਾਲਣਾ ਕਰਦੇ ਹਨ।
 
@@ -227,13 +227,13 @@ interface CliFingerprint {
 
 ਉਨ੍ਹਾਂ CLIਆਂ ਲਈ ਜਿਨ੍ਹਾਂ ਦੀਆਂ ਬਾਈਨਰੀਆਂ ਨੂੰ `OPENAI_BASE_URL` ਰਾਹੀਂ ਰੀਡਾਇਰੈਕਟ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਦਾ, OmniRoute ਇੱਕ ਸਥਾਨਕ TLS-ਟਰਮੀਨੇਟਿੰਗ ਪ੍ਰਾਕਸੀ ਚਲਾਉਂਦਾ ਹੈ। ਐਂਡਪੌਇੰਟ `src/app/api/cli-tools/antigravity-mitm/` ਦੇ ਅਧੀਨ ਹਨ।
 
-| ਵਿਧੀ   | ਐਂਡਪੌਇੰਟ                                | ਉਦੇਸ਼                                                 |
-| ------ | --------------------------------------- | ----------------------------------------------------- |
-| GET    | `/api/cli-tools/antigravity-mitm`       | ਸਥਿਤੀ — ਚੱਲ ਰਿਹਾ, pid, dnsConfigured, certExists      |
-| POST   | `/api/cli-tools/antigravity-mitm`       | MITM ਸ਼ੁਰੂ ਕਰੋ (`apiKey` + `sudoPassword` ਲੋੜੀਂਦੇ ਹਨ) |
-| DELETE | `/api/cli-tools/antigravity-mitm`       | MITM ਰੋਕੋ                                             |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | ਮਾਡਲ ਉਪਨਾਮਾਂ ਦੀ ਸੂਚੀ                                  |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | ਕਿਸੇ ਟੂਲ ਲਈ ਮਾਡਲ ਉਪਨਾਮ ਸੰਭਾਲੋ                         |
+| ਵਿਧੀ   | ਐਂਡਪੌਇੰਟ                                   | ਉਦੇਸ਼                                             |
+| ------ | --------------------------------------- | ----------------------------------------------- |
+| GET    | `/api/cli-tools/antigravity-mitm`       | ਸਥਿਤੀ — ਚੱਲ ਰਿਹਾ, pid, dnsConfigured, certExists |
+| POST   | `/api/cli-tools/antigravity-mitm`       | MITM ਸ਼ੁਰੂ ਕਰੋ (`apiKey` + `sudoPassword` ਲੋੜੀਂਦੇ ਹਨ)  |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | MITM ਰੋਕੋ                                         |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | ਮਾਡਲ ਉਪਨਾਮਾਂ ਦੀ ਸੂਚੀ                              |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | ਕਿਸੇ ਟੂਲ ਲਈ ਮਾਡਲ ਉਪਨਾਮ ਸੰਭਾਲੋ                       |
 
 ਇੰਟਰਸੈਪਟ ਕੀਤਾ ਜਾਣ ਵਾਲਾ ਟੀਚਾ ਹੋਸਟ: **`daily-cloudcode-pa.googleapis.com`** (Antigravity ਦਾ ਅੱਪਸਟ੍ਰੀਮ)।
 
@@ -249,7 +249,7 @@ interface CliFingerprint {
 
 `getLinuxCertConfig()` ਤਰਜੀਹੀ ਸੂਚੀ ਵਿੱਚੋਂ ਲੰਘਦਾ ਹੈ ਅਤੇ ਪਹਿਲੀ ਮੌਜੂਦਾ ਡਾਇਰੈਕਟਰੀ ਚੁਣਦਾ ਹੈ:
 
-| ਡਿਸਟ੍ਰੋ ਪਰਿਵਾਰ           | ਡਾਇਰੈਕਟਰੀ                                   | ਅੱਪਡੇਟ ਕਮਾਂਡ             |
+| ਡਿਸਟ੍ਰੋ ਪਰਿਵਾਰ             | ਡਾਇਰੈਕਟਰੀ                                    | ਅੱਪਡੇਟ ਕਮਾਂਡ                |
 | ------------------------ | ------------------------------------------- | ------------------------ |
 | Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
 | Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
@@ -273,31 +273,33 @@ interface CliFingerprint {
 
 ## ਉਪਭੋਗਤਾ-ਏਜੰਟ — env vars ਨੂੰ ਓਵਰਰਾਈਡ ਕਰਦਾ ਹੈ (`.env.example` ਸੈਕਸ਼ਨ 12)
 
-| ਵੇਰੀਏਬਲ             | ਡਿਫਾਲਟ                                        |
+| ਵੇਰੀਏਬਲ              | ਡਿਫਾਲਟ                                        |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(ਅਨਸੈੱਟ; ਹੇਠਾਂ ਨੋਟ ਦੇਖੋ)_                           |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 `open-sse/executors/base.ts::buildHeaders()` ਦੁਆਰਾ ਡਾਇਨਾਮਿਕ ਲੁੱਕਅੱਪ ਦੁਆਰਾ ਖਪਤ ਕੀਤੀ ਜਾਂਦੀ ਹੈ।** ਜਦੋਂ ਪ੍ਰਦਾਤਾ ਨਵੇਂ CLI ਸੰਸਕਰਣ ਜਾਰੀ ਕਰਦੇ ਹਨ ਤਾਂ ਇਹਨਾਂ ਨੂੰ ਬੰਪ ਕਰੋ** — ਪੁਰਾਣੀ UA ਸਤਰ ਪੁਰਾਣੇ ਕਲਾਇੰਟਾਂ ਵਜੋਂ ਰੱਦ ਹੋਣੀਆਂ ਸ਼ੁਰੂ ਹੋ ਜਾਂਦੀਆਂ ਹਨ।
 
+Kiro ਆਪਣੀ ਪਛਾਣ `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, ਖਾਤਾ ਪਛਾਣਕਰਤਾ ਦਾ machineId a ਹੈਸ਼) ਵਿੱਚ ਬਣਾਉਂਦਾ ਹੈ ਅਤੇ `KIRO_USER_AGENT` `open-sse/executors/kiro.ts` ਵਿੱਚ ਉਦੋਂ ਹੀ ਲਾਗੂ ਕਰਦਾ ਹੈ ਜਦੋਂ ਇਹ ਪਿੰਨ ਤੋਂ ਨਵੇਂ Kiro IDE ਸੰਸਕਰਣ ਦਾ ਨਾਮ ਦਿੰਦਾ ਹੈ। ਇੱਕ Kiro ਵਰਜਨ-ਫਲੋਰ ਬੰਪ ਦਾ ਪਾਲਣ ਕਰਨ ਲਈ, ਇਸਦੀ ਬਜਾਏ `KIRO_IDE_VERSION` ਸੈੱਟ ਕਰੋ।
+
 ## CLI ਅਨੁਕੂਲਤਾ ਮੋਡ ਟੌਗਲ (`.env.example` ਭਾਗ 13)
 
-| ਵੇਰੀਏਬਲ                    | ਪ੍ਰਭਾਵ                          |
-| -------------------------- | ------------------------------- |
+| ਵੇਰੀਏਬਲ                     | ਪ੍ਰਭਾਵ                        |
+| -------------------------- | ---------------------------- |
 | `CLI_COMPAT_CODEX=1`       | Codex ਫਿੰਗਰਪ੍ਰਿੰਟ               |
 | `CLI_COMPAT_CLAUDE=1`      | claude-cli ਫਿੰਗਰਪ੍ਰਿੰਟ          |
 | `CLI_COMPAT_GITHUB=1`      | GitHub Copilot Chat ਫਿੰਗਰਪ੍ਰਿੰਟ |
 | `CLI_COMPAT_ANTIGRAVITY=1` | Antigravity ਫਿੰਗਰਪ੍ਰਿੰਟ         |
-| `CLI_COMPAT_KIRO=1`        | Kiro                            |
-| `CLI_COMPAT_CURSOR=1`      | Cursor                          |
-| `CLI_COMPAT_KIMI_CODING=1` | Kimi Coding                     |
-| `CLI_COMPAT_KILOCODE=1`    | KiloCode                        |
-| `CLI_COMPAT_CLINE=1`       | Cline                           |
-| `CLI_COMPAT_ALL=1`         | ਉਪਰੋਕਤ ਸਾਰੇ ਸਮਰੱਥ ਕਰੋ           |
+| `CLI_COMPAT_KIRO=1`        | Kiro                         |
+| `CLI_COMPAT_CURSOR=1`      | Cursor                       |
+| `CLI_COMPAT_KIMI_CODING=1` | Kimi Coding                  |
+| `CLI_COMPAT_KILOCODE=1`    | KiloCode                     |
+| `CLI_COMPAT_CLINE=1`       | Cline                        |
+| `CLI_COMPAT_ALL=1`         | ਉਪਰੋਕਤ ਸਾਰੇ ਸਮਰੱਥ ਕਰੋ            |
 
 ਪ੍ਰਦਾਤਾ IP ਨੂੰ **ਹਮੇਸ਼ਾ ਸੁਰੱਖਿਅਤ ਰੱਖਿਆ ਜਾਂਦਾ ਹੈ** — ਟੌਗਲ ਸਿਰਫ਼ ਰਿਕਵੇਸਟ ਦੀ ਵਾਇਰ ਇਮੇਜ ਨੂੰ ਮੁੜ ਆਕਾਰ ਦਿੰਦਾ ਹੈ, ਇਹ IP ਇਗਰੈੱਸ ਨੂੰ ਨਹੀਂ ਬਦਲਦਾ।
 

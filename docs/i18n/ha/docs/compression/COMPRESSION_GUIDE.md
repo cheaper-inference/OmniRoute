@@ -382,6 +382,12 @@ Matsi-sane da matsawa shine** ko da yaushe a kan** — ba saitin da ake bukata. 
 
 OpenRouter yana ƙidaya a matsayin mai ba da caching kawai don ƙirar `anthropic/*` : Buƙatun lambar Claude suna kiyaye wuraren karya `cache_control` (4 a mafi yawan) kuma mai gadi yana kare prefix, yayin da kowane dangin OpenRouter (`openai/`, `google/`, `qwen/`,…) suna tsigewa kuma ba a tsare su.
 
+#### Ƙaddamar da ƙayyadaddun ƙayyadaddun ƙayyadaddun bayanai
+
+Mai badawa yayi daidai da prefix ta abun ciki, ba ta inda madaidaicin ke zama — amma wurin karya yana yanke shawarar wane prefix aka adana** kwata-kwata** . Lokacin da abokin ciniki ya motsa wurin hutunsa kowane juzu'i (Lambar Claude alama ce ta saƙo na biyu-zuwa-ƙarshe), canjin da ke nuna halaye daban-daban akan shinge mai alama yana samar da jikin wanda saƙon farko ke canzawa yayin da alamar ta ci gaba. Sa'an nan mai badawa ya yi daidai har zuwa ƙarshen ƙarshe wanda har yanzu yayi daidai da — yawanci tsarin yana faɗakar da — kuma ya sake lissafin komai bayansa.
+
+Matsi don haka dole ne ya tsaya a** aiki mai tsabta na abun ciki** : `cache_control` metadata ne da ake ɗauka ta hanyar da ba a taɓa taɓawa ba, ba dalili ba don tsallake shinge. Wannan doka ta ɗaure injunan aika saƙon; `session-dedup` (abin da aka riga aka aika wannan zaman), `read-lifecycle` (sai bayan wani lokaci read/write ya taɓa hanya ɗaya kawai) da kuma tsufa na ci gaba (tazarar juyawa) ba ayyukan saƙo ba ne kaɗai, wanda shine dalilin da ya sa waɗancan ids ke waje da deterministic memo whitelist (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` yana matsawa `tool_result` mai alama daidai kamar wanda ba a yiwa alama ba saboda wannan dalili (koma baya: `tests/unit/compression/rtk-cache-control-preserve.test.ts`), kuma yanki mai rai (`liveZone.ts`) yana aiwatar da ƙa'ida ɗaya matakin sama ta hanyar sake amfani da daskararre, prefix na byte-stable da lulluɓe kawai alamomin buƙatun yanzu.
+
 ### Cigaba Tsufa
 
 Dogayen tattaunawa suna tara saƙo da yawa, amma tsofaffin juyi sun zama marasa dacewa. module `progressiveAging.ts`** yana wulakanta saƙon ta hanyar nisa** (nisa da aka auna daga ƙarshen zance). Tare da abubuwan da aka aika (`verbatim: 2, light: 2, moderate: 3`):
@@ -415,7 +421,7 @@ const { messages: aged, saved } = applyAging(messages, {
 
 #### Lokacin amfani
 
-Ci gaba tsufa shine** ko da yaushe a kan** don yanayin `aggressive` — mataki na 2 ne na `compressAggressive()`. Yanayin Ultra baya gudanar da shi. Yana da tasiri musamman ga:
+Ci gaban tsufa shine** ko da yaushe a kan** don yanayin `aggressive` — mataki na 2 ne na `compressAggressive()`. Yanayin Ultra baya gudanar da shi. Yana da tasiri musamman ga:
 
 - Zaman coding na dogon lokaci
 - Tattaunawar kwanaki da yawa
@@ -423,7 +429,7 @@ Ci gaba tsufa shine** ko da yaushe a kan** don yanayin `aggressive` — mataki n
 
 ### Yanayin Fitar Caveman
 
-Yanayin fitarwa na Caveman yana ƙarawa** umarnin gaggawar tsarin** wanda ya tambayi samfurin da kansa don fitar da terse — matakin `lite` yana neman takaitacciyar amsoshi masu kiyaye cikakkun jimloli, `full` ya tambaye shi "ya amsa kamar mai kogo mai hankali", kuma `ultra` ya nemi fitar da wayar tarho; umarni kawai tambaya, ba za su iya ba da garanti ba. Buƙatun suna karɓar su ta hanyar `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`): `open-sse/handlers/chatCore.ts` ya fara warware zaɓin tare da shim-compat na baya (`resolveOutputStyleSelection()` a cikin `open-sse/services/compression/outputStyles/backCompat.ts`), wanda, yayin da `outputStyles` ba shi da komai, taswirar `cavemanOutputMode` mai kunnawa zuwa salon fitarwa `terse-prose` a `cavemanOutputMode.intensity` (duba Back-compat a ƙasa); Ana amfani da zaɓin `outputStyles` mara wofi kamar yadda yake, kuma `cavemanOutputMode.enabled` da `intensity` ba su da wani tasiri, yayin da `autoClarity` ɗinsa ke aiki. `outputMode.ts` yana riƙe da rubutun koyarwa (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), madaidaicin abun ciki da mataimakin sanyawa wanda allura ke amfani da shi; nasa allurar `applyCavemanOutputMode()` ba ta da mai kira.
+Yanayin fitarwa na Caveman yana ƙara** umarnin gaggawar tsarin** wanda ya tambayi samfurin da kansa don fitar da terse — matakin `lite` yana neman takaitacciyar amsoshi masu kiyaye cikakkun jimloli, `full` ya tambaye shi "ya amsa kamar mai kogo mai hankali", kuma `ultra` ya nemi fitar da wayar tarho; umarni kawai tambaya, ba za su iya ba da garanti ba. Buƙatun suna karɓar su ta hanyar `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`): `open-sse/handlers/chatCore.ts` ya fara warware zaɓin tare da shim-compat na baya (`resolveOutputStyleSelection()` a cikin `open-sse/services/compression/outputStyles/backCompat.ts`), wanda, yayin da `outputStyles` ba shi da komai, taswirar `cavemanOutputMode` mai kunnawa zuwa salon fitarwa `terse-prose` a `cavemanOutputMode.intensity` (duba Back-compat a ƙasa); Ana amfani da zaɓin `outputStyles` mara wofi kamar yadda yake, kuma `cavemanOutputMode.enabled` da `intensity` ba su da wani tasiri, yayin da `autoClarity` ɗinsa ke aiki. `outputMode.ts` yana riƙe da rubutun koyarwa (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), madaidaicin abun ciki da mataimakin sanyawa wanda allura ke amfani da shi; nasa allurar `applyCavemanOutputMode()` ba ta da mai kira.
 
 #### Yadda yake aiki
 
@@ -469,11 +475,11 @@ Yanayin fitarwa na Caveman a sama shine** gadon hanya mai salo guda ɗaya** . Ma
 
 Kowane salo yana jigilar matakan ƙarfi uku — `lite`, `full`, `ultra` — kuma kowane matakin yana ƙarewa tare da sashin iyakokin da aka raba (`SHARED_BOUNDARIES` a cikin `outputMode.ts`), wanda ke kiyaye katangar lamba, hanyoyin fayil, umarni, kurakurai da daidaitattun URLs. Rubutun matakin `terse-prose` da `terse-cjk` suna ƙara masu ganowa zuwa wannan jeri.
 
-`terse-cjk` tana gida-gated zuwa `zh` a wurare biyu. Shafin Saitunan Matsi yana lissafin layinsa kawai lokacin da dashboard UI yaren Sinanci ne (`zh-CN` ko `zh-TW`), kuma `applyOutputStyles()` yana allura shi kawai lokacin da yaren da aka warware (duba zaɓin Harshen da ke ƙasa) shine `zh`. Ɓoye layin baya share zaɓin `terse-cjk` da aka ajiye: saitunan API suna karɓar kowane nau'i id, kuma adana wasu salo a shafin yana kiyaye shi. A lokacin buƙata, binciken harshen `applyOutputStyles()` shine kawai ƙofar gida.
+`terse-cjk` tana gida-gated zuwa `zh` a wurare biyu. Shafin Saitunan Matsi yana lissafin layinsa kawai lokacin da dashboard UI yaren Sinanci ne (`zh-CN` ko `zh-TW`), kuma `applyOutputStyles()` yana allura shi kawai lokacin da yaren da aka warware (duba zaɓin Harshen da ke ƙasa) shine `zh`. Ɓoye layin baya share zaɓin `terse-cjk` da aka ajiye: saitunan API suna karɓar kowane nau'in id, kuma adana wasu salo a shafin yana kiyaye shi. A lokacin buƙata, bincika harshen `applyOutputStyles()` shine kawai ƙofar gida.
 
 #### Yadda allura ke aiki
 
-`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) yana warware zaɓin akan kasidar (ids ɗin da ba a san su ba da kuma salon da ba su dace ba an jefar da su, ba za a taɓa yin kuskure ba; zaɓin da ya warware babu salo ya bar jikin ba ya canzawa, an tsallake shi azaman `no_styles`), yana haɗa umarnin da aka zaɓa a cikin tsari na kasida, yana ƙara sashin iyakokin.** sau ɗaya** (tare da jumlar aminci, `SAFETY_BOUNDARIES` ko fassararsa, lokacin da aka zaɓi `less-code` ko `ponytail` ), kuma ya fara toshe tare da alamar idempotency guda ɗaya (`[OmniRoute Output Styles]`), don haka sake nema babu-op. Lokacin da harshen da aka warware (duba zaɓin Harshen da ke ƙasa) yana da fassarar, ana allurar koyarwar gida maimakon Turanci.
+`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) yana warware zaɓin akan kasidar (ids ɗin da ba a san su ba da kuma salon da ba su dace ba an jefar da su, ba za a taɓa yin kuskure ba; zaɓin da ya warware babu salo ya bar jikin ba ya canzawa, an tsallake shi azaman `no_styles`), yana haɗa umarnin da aka zaɓa a cikin tsari na kasida, yana ƙara sashin iyakokin.** sau ɗaya** (tare da jumlar aminci, `SAFETY_BOUNDARIES` ko fassararsa, lokacin da aka zaɓi `less-code` ko `ponytail` ), kuma ya fara toshe tare da alamar idempotency guda ɗaya (`[OmniRoute Output Styles]`), don haka sake nema babu-op. Lokacin da harshen da aka warware (duba zaɓin Harshen da ke ƙasa) yana da fassarar, ana allurar koyarwar gida maimakon Ingilishi.
 
 On a body with a non-empty `messages` array, the idempotency check runs before the content bypass: when the `[OmniRoute Output Styles]` marker is already in the top-level `system` field (a string or a content-block array) or in a system message with string content, the body is left unchanged as `already_applied` and no keyword check runs. Otherwise a content bypass (`shouldBypassCavemanOutputMode()` in `open-sse/services/compression/outputMode.ts`) checks the text of the last three messages, whatever their role, and skips the styles for the whole turn when that text matches its security, irreversible-action or clarification keywords, or an order-sensitive sequence: `first`, `then`, `after that`, `before`, `rollback` or `backup` followed within 240 characters by `delete`, `drop`, `migrate`, `deploy` or `release`. The bypass runs while the **Auto-Clarity Bypass** toggle (`cavemanOutputMode.autoClarity`, on by default) is on; turning the toggle off skips the keyword check.
 
@@ -481,14 +487,14 @@ Lokacin da hanyar wucewa ta ba da damar juyawa ta hanyar, `placeSystemInstructio
 
 1. Babban saƙon tsarin tare da abun ciki na kirtani: an haɗa toshe bayan rubutun sa.
 2. Filin babban matakin `system` : an haɗa toshe bayan rubutun kirtani, ko ƙara shi azaman sabon toshe rubutu zuwa tsararrun toshe abun ciki.
-3. Saƙon tsarin farko na farko tare da abun ciki na kirtani: an haɗa toshe bayan rubutun sa.
+3. Sakon tsarin farko na farko tare da abun ciki na kirtani: an haɗa toshe bayan rubutun sa.
 4. Babu ɗayan abubuwan da ke sama: toshe yana shiga cikin sabon saƙon tsarin a ƙarshen `messages`.
 
-A jikin da ba tare da tsararrun `messages` ba (ko tare da fanko), babu abin da ke wucewa da ke gudana kuma ba a tuntuɓar filin `system` na sama. Ana haɗe katangar bayan rubutun filin `instructions`, sai dai idan wannan filin ya riga ya ƙunshi alamar `[OmniRoute Output Styles]`, a cikin wannan yanayin an bar jikin ba canzawa kamar `already_applied`. Lokacin da jiki ba shi da kirtani filin `instructions` amma yana ɗaukar `input` (kirtani ko tsararru), toshe ya zama `instructions`, yana maye gurbin duk wani ƙimar da ba kirtani ba. Jikin da ba shi da filin `instructions` mai kirtani ko kirtani ko tsararru `input` ba ya canzawa kuma a tsallake shi kamar `no_messages`.
+A jikin da ba tare da tsararrun `messages` ba (ko tare da fanko), babu abin da ke wucewa da ke gudana kuma ba a tuntuɓar filin `system` na sama. Ana haɗe katangar bayan rubutun filin `instructions`, sai dai idan wannan filin ya riga ya ƙunshi alamar `[OmniRoute Output Styles]`, a cikin wannan yanayin an bar jikin ba canzawa kamar `already_applied`. Lokacin da jiki ba shi da kirtani filin `instructions` amma yana ɗaukar `input` (kirtani ko tsararru), toshe ya zama `instructions`, yana maye gurbin duk wani ƙimar da ba kirtani ba. Jikin da ba shi da filin `instructions` kirtani ko kirtani ko tsararru `input` ba a canzawa kuma a tsallake shi kamar `no_messages`.
 
 #### Yadda ake kunnawa
 
-A cikin dashboard:** Matsawa Yanayin → Saitunan Matsi** (`/dashboard/context/settings`), Sashin salon fitarwa: jeri ɗaya kowane salo tare da jujjuyawar on/off da mai zaɓin matakin. Salon allura yayin da ake kunnawa da kanta (Mai sarrafa shafin, `enabled`). The** Kewaya Tsallake Kai** toggle yana kan** Caveman** shafi (`/dashboard/context/caveman`), a cikinsa** Yanayin fitarwa** kati. A tsarin tsari, tsarin matsawa yana ci gaba da zaɓi kamar:
+A cikin dashboard:** Matsawa Yanayin → Saitunan Matsi** (`/dashboard/context/settings`), Sashin salon fitarwa: jeri ɗaya a kowane salo tare da jujjuyawar on/off da mai zaɓin matakin. Salon allura yayin da ake kunnawa da kanta (Mai sarrafa shafin, `enabled`). The** Kewaya Tsallake Kai** toggle yana kan** Caveman** shafi (`/dashboard/context/caveman`), a cikinsa** Yanayin fitarwa** kati. A tsarin tsari, tsarin matsawa yana ci gaba da zaɓi kamar:
 
 ```json
 {

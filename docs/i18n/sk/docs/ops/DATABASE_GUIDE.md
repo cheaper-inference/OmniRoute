@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Šifrovanie uložených údajov
+## Šifrovanie v pokoji
 
-Citlivé polia (API kľúče, OAuth tokeny, reťazce pripojenia) sú pri uložení šifrované pomocou **AES-256-GCM**.
+Citlivé polia (kľúče API, tokeny OAuth, reťazce pripojenia) sú v pokoji šifrované pomocou**AES-256-GCM** .
 
 ### Ako to funguje
 
 ```ts
-// src/lib/db/encryption.ts (zjednodušené)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -342,33 +342,36 @@ return { encrypted, iv, authTag };
 
 ### Kde sa používa
 
-- `provider_connections.api_key` — šifrované na aplikačnej úrovni
-- `provider_connections.access_token`, `refresh_token`, `id_token` — šifrované na aplikačnej úrovni
-- Položky `key_value` s `namespace = "secrets"` — šifrované na aplikačnej úrovni
-- `proxy_registry.auth` — šifrované na aplikačnej úrovni (ak je prítomné)
+- `provider_connections.api_key` — zašifrované na úrovni aplikácie
+- `provider_connections.access_token`, `refresh_token`, `id_token` — šifrované na úrovni aplikácie
+- položky `key_value` so `namespace = "secrets"` — zašifrované na úrovni aplikácie
+- `proxy_registry.password` — zašifrované na úrovni aplikácie
+- `webhooks.secret` — šifrované na úrovni aplikácie (kľúč, pomocou ktorého je vytvorený webhook podpis)
+
+Heslá proxy a tajomstvá webhooku sú pri ukladaní pomocou sady `STORAGE_ENCRYPTION_KEY` šifrované. Riadky uložené pred nastavením kľúča sa pri spustení neprepisujú: zostávajú ako obyčajný text, kým sa znova neupravia a neuložia, a medzitým fungujú. Ak chcete zašifrovať starý riadok, otvorte proxy alebo webhook na informačnom paneli a znova ho uložte.
 
 ### Šifrovací kľúč
 
-Šifrovací kľúč sa odvodzuje z **prístupovej frázy** (nastavenej prostredníctvom premennej prostredia `STORAGE_ENCRYPTION_KEY`) a **soli** (uloženej v databáze). Na dešifrovanie údajov sú potrebné obe.
+Šifrovací kľúč je odvodený od a** prístupová fráza** (nastavené cez `STORAGE_ENCRYPTION_KEY` env var) a a** soľ** (uložené v DB). Oba sú potrebné na dešifrovanie údajov.
 
 ```bash
-# Vygenerovanie bezpečnej prístupovej frázy
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Nastavenie v .env
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Kritické**: Strata šifrovacieho kľúča znamená stratu prístupu ku všetkým zašifrovaným údajom. **Kľúč zálohujte oddelene od databázy**.
+> **Kritické** : Strata šifrovacieho kľúča znamená stratu prístupu ku všetkým zašifrovaným údajom.** Zálohujte kľúč oddelene od databázy** .
 
-### Čo NIE JE šifrované
+### Čo je šifrované NOT
 
-Z dôvodu výkonu sa nasledujúce údaje ukladajú ako obyčajný text:
+Z výkonnostných dôvodov sú nasledujúce položky uložené ako obyčajný text:
 
-- Zobrazované názvy poskytovateľov
-- Definície modelov (už sú verejné)
+- Zobrazované mená poskytovateľa
+- Definície modelov (už verejné)
 - Pravidlá smerovania
-- Záznamy o používaní (bez osobných identifikačných údajov)
+- Záznamy o používaní (bez PII)
 
 ---
 

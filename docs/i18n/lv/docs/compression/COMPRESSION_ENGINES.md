@@ -49,94 +49,73 @@ to nepaplašinot aiz OmniRoute mērītajām kvītīm.
 
 ## Dzinēju reģistrs
 
-Reģistrs atrodas failā `open-sse/services/compression/engines/registry.ts`. Dzinēji nodrošina kopīgu
-saskarni:
+Reģistrs dzīvo `open-sse/services/compression/engines/registry.ts`. Dzinēji pakļauj kopīgu līgumu:
 
-- `id`: stabils dzinēja identifikators, piemēram, `caveman` vai `rtk`
-- `apply(text, config)`: mantotais izpildes ceļš, ko izmanto secīgajos konveijeros
-- `compress(input, config)`: primārais izpildes ceļš, kas atgriež tekstu un statistiku
-- `getConfigSchema()`: atgriež derīgas konfigurācijas JSON Schema līdzīgo struktūru
+- `id`: stabils dzinēja ID, piemēram `caveman` vai `rtk`
+- `apply(text, config)`: mantotais izpildes ceļš, ko izmanto stacked cauruļvadi
+- `compress(input, config)`: primārais izpildes ceļš, kas atgriež tekstu + stats
+- `getConfigSchema()`: atgriež derīgas konfigurācijas JSON shēmai līdzīgu formu
 - `validateConfig(config)`: atgriež `{ valid, errors[] }`
 
-Reģistrācijai izmanto `registerCompressionEngine(engine)` (vai `registerEngine` sarežģītākiem gadījumiem),
-kas pirms pieņemšanas izsauc `assertValidEngine()` un `validateConfig(defaultConfig)`.
-Izmantojiet `unregisterCompressionEngine(id)`, lai izpildlaikā noņemtu dzinēju.
+Reģistrācijai tiek izmantots `registerCompressionEngine(engine)` (vai `registerEngine` progresīviem gadījumiem), kas pirms pieņemšanas izsauc `assertValidEngine()` un `validateConfig(defaultConfig)`. Izmantojiet `unregisterCompressionEngine(id)`, lai darbības laikā noņemtu dzinēju.
 
-`strategySelector.ts` reģistrē iebūvētos dzinējus pirms saspiešanas izpildes. Tas ļauj priekšskatījumam,
-izpildlaika saspiešanai, secīgajam režīmam, testiem un turpmākiem dzinējiem izmantot vienu un to pašu izpildes ceļu.
+`strategySelector.ts` reģistrē iebūvētos dzinējus pirms kompresijas darbības. Tas ļauj priekšskatījumam, izpildlaika saspiešanai, stacked režīmam, testiem un turpmākajiem dzinējiem izmantot to pašu izpildes ceļu.
 
-### MCP aprakstu saspiešana (saistīta tēma)
+### MCP apraksta saspiešana (saistīta)
 
-Atsevišķs reģistrs saspiež MCP rīku aprakstu metadatus reģistra līmenī — skatiet
-`open-sse/mcp-server/descriptionCompressor.ts` un [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Tas atkārtoti izmanto
-Caveman kārtulas, bet darbojas ar rīku metadatiem, nevis pieprasījumu lietderīgajiem datiem.
+Atsevišķs reģistrs saspiež MCP rīka apraksta metadatus reģistra līmenī — skatiet `open-sse/mcp-server/descriptionCompressor.ts` un [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Tas atkārtoti izmanto Caveman noteikumus, bet darbojas ar rīku metadatiem, nevis pieprasa lietderīgās slodzes.
 
-### Papildu iebūvētie dzinēji
+### Papildu iebūvēti dzinēji
 
-Papildus Caveman, RTK un LLMLingua-2 reģistrā ir iekļauti vairāki specializēti bezzudumu /
-strukturālie dzinēji (tos izmanto secīgie konveijeri, izmēģinājumu vide un testi):
+Papildus Caveman, RTK un LLMLingua-2 reģistrā tiek piegādāti vairāki specializēti bezzudumu/strukturālie dzinēji (ko izmanto salikti cauruļvadi, rotaļu laukums un testi):
 
-| Dzinējs       | Id              | Ko tas dara                                                                                                                                                                                    |
-| ------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): aizstāj lielus vienlaidus teksta blokus ar uz saturu balstītām atsaucēm, lai atkārtoti/lieli bloki tiktu nosūtīti vienreiz un pēc tam uz tiem tikai atsauktos. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): viendabīgu JSON masīvu lietderīgo datu bezzudumu tabulāra sablīvēšana kolonnveida `[N rows]` formā.                                                                    |
-| ionizer       | `ionizer`       | Sākuma/vidus/beigu rindu atlase ļoti lieliem viendabīgiem blokiem, saglabājot izlaisto vidusdaļu kā CCR uz saturu balstītu atsauci.                                                            |
-| session-dedup | `session-dedup` | Uz saturu balstīta starppiegājienu dublēšanās novēršana (iedvesmojoties no TokenMizer): izlaiž tekstu, kas jau redzēts tās pašas sesijas iepriekšējos piegājienos.                             |
+| Dzinējs                | Id               | Ko tas dara                                                                                                                                                                                                                 |
+| ---------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CCR                    | `ccr`            | Content-Compress-Retrieve (H4): aizstāj lielus blakus esošos teksta blokus ar saturam adresētām atsaucēm, tāpēc repeated/large bloki tiek nosūtīti vienreiz un pēc tam tiek izmantoti atsauces.                             |
+| galvas telpa           | `headroom`       | SmartCrusher (H3 + N5): homogēnu JSON masīva lietderīgo kravu bezzudumu tabulas blīvēšana kolonnveida `[N rows]` formā.                                                                                                     |
+| jonizators             | `ionizer`        | Head/middle/tail rindu paraugu ņemšana ļoti lieliem viendabīgiem blokiem, saglabājot elidēto vidu kā CCR saturam adresētu atsauci.                                                                                          |
+| session-dedup          | `session-dedup`  | Saturam adresēta pārrobežu kārtu dedublikācija (TokenMizer iedvesmota): izslēdz tekstu, kas jau ir redzams tās pašas sesijas iepriekšējos posmos.                                                                           |
+| lasīšanas dzīves cikls | `read-lifecycle` | Izvēlēties, pēc noklusējuma izslēgts. Sakļauj nolasīšanas rīka rezultātu uz īsu stublu, kad stingri vēlāk Read/Write pieskaras tam pašam ceļam. Zaudējums un semantisks: tas pārraksta ziņojumu, kas jau ir nosūtīts agrāk. |
 
-**CCR izgūšanas protokola instrukcija (#8033):** pirmajā reizē, kad CCR pieprasījumā aizstāj ≥1 bloku,
-dzinējs sākumā pievieno vienu idempotentu `system` ziņojumu (kas sākas ar
-`[CCR protocol]` sargvērtību), izskaidrojot izsaucējam marķiera → rīka līgumu: ko nozīmē
-`[CCR retrieve hash=<24hex> chars=N]` marķieris, ka jaucējvērtība jānokopē burtiski
-(visas 24 heksadecimālās rakstzīmes — nepareizi nokopētas jaucējvērtības, visticamāk, izraisa
-kļūdas "bloks nav atrasts"), un ka `[dedup:ref sha=...]` marķieris nozīmē "meklēt iepriekš vēsturē", nevis "izsaukt
-rīku". Piezīme tiek ievietota **tikai tad, ja izsaucēja deklarētais `tools[]` apliecina, ka tas
-patiešām var piekļūt `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` failā
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — parasts
-ar OpenAI saderīgs izsaucējs bez šī rīka nekad nesaņem instrukciju izsaukt kaut ko,
-kam tas nevar piekļūt. Idempotenci nodrošina, pirms ievietošanas pārmeklējot ziņojumu vēsturi un meklējot sargvērtību,
-tādēļ vairāku piegājienu pieprasījumi (kas atkārtoti atskaņo iepriekšējos ziņojumus) nepievieno
-šo piezīmi vēlreiz katrā piegājienā.
+**CCR izguves protokola instrukcija (#8033):** Pirmo reizi, kad CCR pieprasījumā aizstāj ≥ 1 bloku, dzinējs pievieno vienu idempotentu `system` ziņojumu (sākot ar `[CCR protocol]` sentinel), mācot zvanītājam marķiera → rīka līgumu: ko nozīmē `[CCR retrieve hash=<24hex> chars=N]` marķieris, ka jaucējkods ir jākopē burtiski (visi 24 hex bloķēšanas rakstzīmes, iespējams, ir — rakstzīmes. nav atrasts" nepalaiž garām), un ka `[dedup:ref sha=...]` marķieris nozīmē "atskatīties vēsturē", nevis "izsaukt rīku". Piezīme tiek injicēta** tikai tad, kad zvanītāja reklamētais `tools[]` pierāda, ka tas faktiski var sasniegt `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — vienkāršs ar OpenAI saderīgs zvanītājs bez šī rīka nekad nesaņem norādījumu izsaukt kaut ko tādu, ko tas nevar sasniegt. Idempotence tiek nodrošināta, pirms injicēšanas pārbaudot ziņojumu vēsturi, lai atrastu uzraugu, tāpēc vairāku gājienu pieprasījumi (kas atkārto iepriekšējos ziņojumus) nesaliek piezīmi vienu reizi gājienā.
 
-## Caveman
+### Atbilstība
 
-Caveman režīms koncentrējas uz parasta teksta semantisku kondensēšanu:
+`compressToolResults` soļa iestatījums pēc noklusējuma ir izslēgts. Šī zaudējuma izvēle nodrošina tikai teksta OpenAI tērzēšanas un Anthropic rīka rezultātus, kuru garums ir vismaz 1000 rakstzīmes, salīdzinot ar jaunāko lietotāja gājienu ar tekstu. Tas saglabā rezultātus, kas atzīmēti kā kļūdas, un izvadi, kas izskatās kā pirmkoda neskarti. Tukšas rindiņas, atzīmes virsraksti, iekļauts kods, norobežoti kodu bloki un rindas ar cipariem, ceļiem, URLs, kļūdu prefiksiem, steku rāmjiem vai `key=value` pāriem tiek saglabāti ārpus rakstzīmju budžeta.
 
-- saglabā koda blokus, URL, JSON, ceļus un strukturētus datus
-- noņem liekvārdību, izvairīgus formulējumus, atkārtotu kontekstu un pārlieku izvērstas saikļfrāzes
-- atbalsta valodai pielāgotas failu kārtulu pakotnes mapē `open-sse/services/compression/rules/`
+## Alu cilvēks
+
+Alu cilvēka režīms koncentrējas uz parastās prozas semantisko kondensāciju:
+
+- saglabā norobežotus kodu blokus, URLs, JSON, ceļus un strukturētus datus; nenožogots vairāku rindu kods ir aizsargāts tikai tad, ja lielākā daļa tā rindu izskatās kā kods (`caveman.ts:241`)
+- noņem aizpildījumu, riska ierobežošanu, atkārtotu kontekstu un daudznozīmīgu savienojošo frāzi
+- atbalsta valodu zinošas failu noteikumu pakotnes `open-sse/services/compression/rules/`
 - joprojām ir pieejams, izmantojot mantotos `standard`, `aggressive` un `ultra` režīmus
 
-Informācijas paneļa sadaļa ir `Dashboard -> Context & Cache -> Caveman`.
+Informācijas paneļa virsma ir `Dashboard -> Context & Cache -> Caveman`.
 
-Caveman pirmavots ziņo par `~75%` mazāku izvades tokenu skaitu un vidēji `65%` izvades ietaupījumu etalonpārbaudēs
-ar `22-87%` diapazonu, kā arī par `~46%` ievades saspiešanas rīku. OmniRoute izmanto Caveman ievades puses
-rādītāju, dokumentējot kombinētos uzvednes/konteksta ietaupījumus; Caveman izvades režīms joprojām ir atsevišķs
-atbildes darbības līdzeklis.
+Caveman upstream ziņo par `~75%` mazāk izvades marķieru, `65%` vidējo izvades ietaupījumu etalonos ar `22-87%` diapazonu un `~46%` ievades saspiešanas rīku. OmniRoute izmanto Caveman ievades puses numuru, dokumentējot stacked prompt/context ietaupījumus; Alu cilvēka izvades režīms joprojām ir atsevišķa reakcijas uzvedības funkcija.
 
 ## RTK
 
 RTK režīms koncentrējas uz komandu un rīku izvadi:
 
-- nosaka tādas izvades klases kā `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest,
-  Cargo/Go testi, TypeScript/Vite/Webpack būvējumi, ESLint, npm auditi/instalācijas, Docker žurnāli,
-  čaulas `find`/`grep`, steka trasējumi un vispārīgi žurnāli
-- lieto 49 JSON filtrus no `open-sse/services/compression/engines/rtk/filters/`
-- atbalsta RTK stila deklaratīvo konveijeru: ANSI noņemšanu, aizstāšanu, match-output īssavienojumu,
-  rindu noņemšanu/saglabāšanu, katras rindas saīsināšanu, sākuma/beigu/maksimālā rindu skaita ierobežošanu un rezerves darbību tukša rezultāta gadījumā
-- atbalsta projektam paredzētus filtrus ar uzticamības pārbaudi failā `.rtk/filters.json` un globālos filtrus failā
-  `DATA_DIR/rtk/filters.json`
-- noņem ANSI sekvences, progresa troksni, atkārtotas rindas un nederīgu standarttekstu
-- saglabā kļūmes, ar kurām iespējams rīkoties, brīdinājumus, kopsavilkumus, mainītos failus un beigu kontekstu
-- var pēc izvēles saglabāt rediģētu neapstrādāto izvadi atkopšanai/atkļūdošanai, izmantojot autentificētus pārvaldības
-  maršrutus
+- nosaka izvades klases, piemēram, `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go testus, TypeScript/Vite/Webpack būvējumus, ESLint, npm audit/installs, Docker žurnālus, apvalku `find`/`grep`, steka trases un vispārīgos žurnālus.
+- izmanto iebūvētos JSON filtrus no `open-sse/services/compression/engines/rtk/filters/` (skaitīšanai palaidiet `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` )
+- atbalsta RTK stila deklaratīvo konveijeru: ANSI noņemšana, nomaiņa, saskaņošanas izvades īssavienojums, strip/keep līnijas, katras līnijas saīsināšana, head/tail/max-line saīsināšana un tukša atkāpšanās.
+- atbalsta uzticamības projektu filtrus `.rtk/filters.json` un globālos filtrus `DATA_DIR/rtk/filters.json`
+- svītro ANSI sekvences, norises troksni, atkārtotas līnijas un nederīgu pamatplāksni
+- saglabā darbības kļūmes, brīdinājumus, kopsavilkumus, mainītos failus un astes kontekstu
+- saglabā palaišanas rezultātu rindas (`VET_OK`, `exit code 0`, `SUCCESS`, savus `[rtk:...]` marķierus) cauri līniju posmiem: iepriekš tika aizsargāta tikai `error`/`fail` stila diagnostika, tāpēc iekļaušanas saraksts, kas atbilda vienai `warning:` rindai, izdzēsa vienīgos pierādījumus, ka izpilde ir izturējusi
+- palaiž filtra rindiņu dzēšanas posmus (`includePatterns` / `dropPatterns` / `collapsePatterns`) tikai tad, kad komanda ir apstiprināta (detektora uzticamība `>= 0.5` vai paša filtra komandu modelis ir saskaņots), jo filtra atlase tiek veikta arī satura regulārās izteiksmēs un viens satura trāpījums ir uzticamības `0.25`: `cat README.md` atgriezās kā divas rindas, kas atbilst `git-branch` filtrēšanai `* bullet`
+- novērš rīka rezultātu, kas vienā failā apvieno vairākus failus (`--- path ---`, `=== path ===`, `<file path=...>`), tāpēc faili vidū saglabā savu galveni un saturu, nevis pazūd aiz viena vesela lāse head/tail izgriezuma
+- var pēc izvēles saglabāt rediģēto neapstrādāto izvadi recovery/debugging, izmantojot autentificētus pārvaldības maršrutus
 
-Informācijas paneļa sadaļa ir `Dashboard -> Context & Cache -> RTK`.
+Informācijas paneļa virsma ir `Dashboard -> Context & Cache -> RTK`.
 
-Ekspluatācijas informācija par pielāgotiem filtriem, uzticamību, pārbaudi un neapstrādātās izvades atkopšanu ir pieejama
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
+Darbības informācija par pielāgotiem filtriem, uzticamību, pārbaudi un neapstrādātas izvades atkopšanu tiešsaistē [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
 
-RTK pirmavots ziņo par `60-90%` ietaupījumu komandu izvades saspiešanā. Tā README piemērā 30 minūšu
-Claude Code sesija tiek samazināta no `~118,000` tokeniem līdz `~23,900`, ietaupot `79.7%`.
+RTK upstream ziņo par `60-90%` ietaupījumiem komandu izvades saspiešanai. Tā README piemērā ir parādīta 30 minūšu Claude koda sesija, kas pāriet no `~118,000` marķieriem uz `~23,900` vai `79.7%` saglabātu.
 
 ## LLMLingua-2 (semantiskā atzarošana)
 

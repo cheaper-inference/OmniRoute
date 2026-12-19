@@ -606,28 +606,29 @@ post_install() {
 
 ### Zmienne środowiskowe
 
-| Zmienny                                 | Domyślny                       | Opis                                                                                                                                                              |
-| --------------------------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | _(wygenerowane automatycznie)_ | Sekret podpisywania JWT — generowany automatycznie przy pierwszym uruchomieniu i zachowywany w `server.env`; ustaw go jawnie, gdy katalog danych jest efemeryczny |
-| `INITIAL_PASSWORD`                      | _(nieoprawny)_                 | Hasło pierwszego logowania. Instalacje npm/source rozpoczynają się od `CHANGEME`: zamień go. Nieustawione: kreator dołączania                                     |
-| `DATA_DIR`                              | `~/.omniroute`                 | Katalog danych (db, użycie, logi)                                                                                                                                 |
-| `PORT`                                  | domyślne ramy                  | Port serwisowy (w przykładach `20128` )                                                                                                                           |
-| `HOSTNAME`                              | domyślne ramy                  | Powiąż hosta (domyślnie Docker to `0.0.0.0`)                                                                                                                      |
-| `NODE_ENV`                              | domyślne środowisko wykonawcze | Ustaw `production` do wdrożenia                                                                                                                                   |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`       | Publiczna baza URL pojawiła się na pulpicie nawigacyjnym i udostępniona serwerowi (zastępuje starsze `BASE_URL`)                                                  |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`        | Baza punktu końcowego synchronizacji w chmurze URL (zastępuje starszą wersję `CLOUD_URL`)                                                                         |
-| `API_KEY_SECRET`                        | _(wygenerowane automatycznie)_ | Sekret HMAC dla wygenerowanych kluczy API — wygenerowany automatycznie przy pierwszym uruchomieniu i utrwalony w `server.env`                                     |
-| `REQUIRE_API_KEY`                       | `false`                        | Wymuś klucz Bearer API na `/v1/*`                                                                                                                                 |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                        | Zezwalaj uwierzytelnionym użytkownikom pulpitu nawigacyjnego na ujawnianie na żądanie pełnych zapisanych wartości kluczy API                                      |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                           | Częstotliwość odświeżania po stronie serwera buforowanych danych dotyczących limitów dostawcy; Przyciski odświeżania UI nadal uruchamiają ręczną synchronizację   |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                        | Wyłącz automatyczne migawki SQLite przed writes/import/restore; ręczne kopie zapasowe nadal działają                                                              |
-| `APP_LOG_TO_FILE`                       | `true`                         | Umożliwia zapisanie na dysku dziennika aplikacji i dziennika audytu                                                                                               |
-| `AUTH_COOKIE_SECURE`                    | `false`                        | Wymuś plik cookie uwierzytelniania `Secure` (za odwrotnym proxy HTTPS )                                                                                           |
-| `CLOUDFLARED_BIN`                       | nieoprawny                     | Użyj istniejącego pliku binarnego `cloudflared` zamiast pobierania zarządzanego                                                                                   |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                        | Transport dla zarządzanych szybkich tuneli (`http2`, `quic` lub `auto`)                                                                                           |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                          | limit sterty Node.js w MB                                                                                                                                         |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                           | Maksymalna liczba wpisów w pamięci podręcznej monitów                                                                                                             |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                          | Maksymalna liczba wpisów w semantycznej pamięci podręcznej                                                                                                        |
+| Zmienny                                        | Domyślny                                              | Opis                                                                                                                                                                   |
+| ---------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                   | _(wygenerowane automatycznie)_                        | Sekret podpisywania JWT — generowany automatycznie przy pierwszym uruchomieniu i zachowywany w `server.env`; ustaw go jawnie, gdy katalog danych jest efemeryczny      |
+| `INITIAL_PASSWORD`                             | _(nieoprawny)_                                        | Hasło pierwszego logowania. Instalacje npm/source rozpoczynają się od `CHANGEME`: zamień go. Nieustawione: kreator dołączania                                          |
+| `DATA_DIR`                                     | `~/.omniroute`                                        | Katalog danych (db, użycie, logi)                                                                                                                                      |
+| `PORT`                                         | domyślne ramy                                         | Port serwisowy (w przykładach `20128` )                                                                                                                                |
+| `HOSTNAME`                                     | domyślne ramy                                         | Powiąż hosta (domyślnie Docker to `0.0.0.0`)                                                                                                                           |
+| `NODE_ENV`                                     | domyślne środowisko wykonawcze                        | Ustaw `production` do wdrożenia                                                                                                                                        |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                              | Publiczna baza URL pojawiła się na pulpicie nawigacyjnym i udostępniona serwerowi (zastępuje starsze `BASE_URL`)                                                       |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                               | Baza punktu końcowego synchronizacji w chmurze URL (zastępuje starszą wersję `CLOUD_URL`)                                                                              |
+| `API_KEY_SECRET`                               | _(wygenerowane automatycznie)_                        | Sekret HMAC dla wygenerowanych kluczy API — wygenerowany automatycznie przy pierwszym uruchomieniu i utrwalony w `server.env`                                          |
+| `REQUIRE_API_KEY`                              | `false`                                               | Wymuś klucz Bearer API na `/v1/*`                                                                                                                                      |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                               | Zezwalaj uwierzytelnionym użytkownikom pulpitu nawigacyjnego na ujawnianie na żądanie pełnych zapisanych wartości kluczy API                                           |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                                  | Częstotliwość odświeżania po stronie serwera buforowanych danych dotyczących limitów dostawcy; Przyciski odświeżania UI nadal uruchamiają ręczną synchronizację        |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _(podąża za `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`)_ | Częstotliwość odświeżania po stronie serwera dla buforowanych danych limitów dostawcy dla połączeń z kluczem API (innym niż OAuth); unset następuje po interwale OAuth |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                               | Wyłącz automatyczne migawki SQLite przed writes/import/restore; ręczne kopie zapasowe nadal działają                                                                   |
+| `APP_LOG_TO_FILE`                              | `true`                                                | Umożliwia zapisanie na dysku dziennika aplikacji i dziennika audytu                                                                                                    |
+| `AUTH_COOKIE_SECURE`                           | `false`                                               | Wymuś plik cookie uwierzytelniania `Secure` (za odwrotnym proxy HTTPS )                                                                                                |
+| `CLOUDFLARED_BIN`                              | nieoprawny                                            | Użyj istniejącego pliku binarnego `cloudflared` zamiast pobierania zarządzanego                                                                                        |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                               | Transport dla zarządzanych szybkich tuneli (`http2`, `quic` lub `auto`)                                                                                                |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                                 | limit sterty Node.js w MB                                                                                                                                              |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                                  | Maksymalna liczba wpisów w pamięci podręcznej monitów                                                                                                                  |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                                 | Maksymalna liczba wpisów w semantycznej pamięci podręcznej                                                                                                             |
 
 Aby zapoznać się z pełnym odwołaniem do zmiennych środowiskowych, zobacz [README](../README.md).
 
@@ -664,11 +665,11 @@ Aby zapoznać się z pełnym odwołaniem do zmiennych środowiskowych, zobacz [R
 
 **xAI (`xai/`)** — Grok natywny: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — Hostowane w UE: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral wycofuje Codestral 31.12.2026; OmniRoute odrzuca go z 410 od tej daty)
+**Mistral (`mistral/`)** — Hostowany w UE: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (wychodzi na emeryturę 30.04.2027 r.; użyj `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral wycofuje Codestral w dniu 31.12.2026 r.; OmniRoute odrzuca go z 410 od tej daty)
 
 **Zakłopotanie (`pplx/`)** — Rozszerzone wyszukiwanie: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
-**Together AI (`together/`)** — Open source: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (bezpłatny), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
+**Together AI (`together/`)** — Otwarte oprogramowanie: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (bezpłatny), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
 **Fireworks AI (`fireworks/`)** — Szybkie wnioskowanie: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
@@ -701,7 +702,7 @@ Dostarczony klucz API lub dane uwierzytelniające konta usługi mają pierwszeń
 
 Projekt połączenia ma pierwszeństwo przed `GOOGLE_CLOUD_PROJECT` i `GCLOUD_PROJECT`. Jeśli żadna nie jest ustawiona, plik konta usługi lub środowisko wykonawcze Google Cloud może dostarczyć projekt. Plik ADC użytkownika gcloud może ustawić projekt przydziału niezależnie od projektu zasobów Vertex. Zobacz [przewodnik konfiguracji ADC Google Cloud](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) i [wymagania projektu dotyczące przydziału REST](https://docs.cloud.google.com/docs/authentication/rest).
 
-**Inni kompatybilni dostawcy** (wybrane): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (przez `aws-bedrock`), `azure-ai`, `openrouter` (katalog przejściowy), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Każdy z nich utrzymuje własną listę modeli w `providerRegistry.ts` i może być automatycznie synchronizowany, gdy dostawca udostępnia punkt końcowy `/models`.
+**Inni kompatybilni dostawcy** (wybrane): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (przez `aws-bedrock`), `azure-ai`, `openrouter` (katalog przejściowy), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Każdy z nich utrzymuje własną listę modeli w `providerRegistry.ts` i może być automatycznie synchronizowany, gdy dostawca udostępni punkt końcowy `/models`.
 
 **Uwaga dotycząca modelu IDs:** OmniRoute używa natywnego IDs dostawcy (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Niektóre IDs zawierają wersje z kropkami, ponieważ tak tego oczekuje API wyższego szczebla. Jeśli modelu nie ma na liście powyżej, uruchom `omniroute models --search <term>` lub naciśnij `GET /api/models/catalog`, aby potwierdzić dostępność.
 
@@ -731,6 +732,12 @@ Uwagi:
 
 - Dostawcy OpenRouter i OpenAI/Anthropic-compatible są zarządzani z poziomu** Dostępne modele** tylko. Ręczne dodawanie, importowanie i automatyczna synchronizacja wszystkich gruntów na tej samej liście dostępnych modeli, więc nie ma osobnej sekcji modeli niestandardowych dla tych dostawców.
 - The** Modele niestandardowe** Sekcja jest przeznaczona dla dostawców, którzy nie udostępniają zarządzanych importów dostępnych modeli.
+
+### Wbudowane Anthropic z niestandardowym punktem końcowym Wiadomości
+
+Aby wysłać wbudowany plik**Anthropic** Połączenie klucza API przez bramę, edytuj połączenie, wybierz** Zaawansowane: zastąp bazę URL** i wprowadź pełny punkt końcowy Messages bramy, na przykład `https://gateway.example/v1/messages?deployment=blue`. OmniRoute używa tego URL do żądań i sprawdzania połączenia. Dodaje `beta=true` tylko wtedy, gdy zapytanie nie ma parametru `beta` i pozostawia resztę zapytania w niezmienionej postaci, więc podpisany URL nadal działa. URL, które nie analizuje lub które nie jest `http` ani `https`, nie spełnia żądania, zamiast wracać do `api.anthropic.com`.
+
+Punkt końcowy dotyczy tylko kluczy API. Token Claude OAuth (`sk-ant-oat…`) na tym połączeniu utrzymuje własny punkt końcowy Anthropic. Tokeny instalacyjne należą do dostawcy kodu Claude, zobacz [Kod Claude z tokenem `claude setup-token`](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
 
 ### Niestandardowi dostawcy kompatybilni z OpenAI
 
@@ -1070,7 +1077,7 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 **Walidacja importu:** Zaimportowany plik jest sprawdzany pod kątem integralności (sprawdzanie SQLite pragma), wymaganych tabel (`provider_connections`, `provider_nodes`, `combos`, `api_keys`) i rozmiaru (maks. 100MB).
 
-**Klucze systemowe API :** oba pliki do pobrania pomijają tajemnicę kluczy API będących własnością systemu (klucze tworzone przez funkcję serwera i używane tylko wewnątrz serwera). Zamiast tego plik `.sqlite` i archiwum zawierają nietajny znacznik, więc po zaimportowaniu pobranego pliku tych kluczy nie można już używać (`required_api_key_unavailable`), a funkcja, która jest ich właścicielem, musi powiązać nowy klucz. Przywrócenie kopii zapasowej serwera według identyfikatora (`POST /api/db-backups`) utrzymuje je. Zwykłe klucze API są eksportowane jak poprzednio.
+**Klucze systemowe API :** oba pliki do pobrania pomijają tajemnicę kluczy API będących własnością systemu (klucze tworzone przez funkcję serwera i używane tylko wewnątrz serwera). Zamiast tego plik `.sqlite` i archiwum zawierają nietajny znacznik, więc po zaimportowaniu pobranego pliku tych kluczy nie można już używać (`required_api_key_unavailable`), a funkcja, która jest ich właścicielem, musi powiązać nowy klucz. Przywrócenie kopii zapasowej serwera według identyfikatora (`POST /api/db-backups`) zachowuje je. Zwykłe klucze API są eksportowane jak poprzednio.
 
 **Przypadki użycia:**
 
@@ -1185,9 +1192,9 @@ Skonfiguruj równoważenie poszczególnych kombinacji** Pulpit nawigacyjny → C
 
 Można ustawić globalne domyślne kombinacje** Pulpit nawigacyjny → Ustawienia → Routing → Domyślne ustawienia kombinacji** . Limity czasu docelowego kombinacji domyślnie dziedziczą limit czasu bieżącego żądania. Używać** Docelowy limit czasu (sekundy)** w przypadku domyślnych kombinacji lub pojedynczej kombinacji tylko wtedy, gdy krótszy limit na cel powinien wywołać szybszy powrót.
 
-Optymalizacje kombinacji z zerowym opóźnieniem są opcjonalne. Wyjechać** Optymalizacje z zerowym opóźnieniem** wyłączone, aby uniemożliwić tym funkcjom opóźnienia ściganie się z celami zastępczymi, pomijanie celów w oparciu o historię TTFT lub kompresowanie żądań zastępczych; włączenie tej opcji umożliwia skonfigurowanie zabezpieczeń, predykcyjnych pominięć TTFT i proaktywną kompresję rezerwową w celu zamiany wierności routing/request na mniejsze opóźnienia.
+Optymalizacje kombinacji z zerowym opóźnieniem są opcjonalne. Wyjechać** Optymalizacje z zerowym opóźnieniem** wyłączone, aby uniemożliwić tym funkcjom opóźnienia ściganie się z celami zastępczymi, pomijanie celów na podstawie historii TTFT lub kompresowanie żądań zastępczych; włączenie tej opcji umożliwia skonfigurowanie zabezpieczeń, predykcyjnych pominięć TTFT i proaktywną kompresję rezerwową w celu zamiany wierności routing/request na mniejsze opóźnienia.
 
-Wyłączyć** Bufor tokenów rozumowania** gdy dostawcy wyższego szczebla wymagają ścisłych limitów `max_tokens` / `maxOutputTokens`. Po włączeniu routing kombinowany dodaje rezerwę modelu wnioskowania tylko dla modeli ze znanym limitem wyjściowym i pozostawia limit tokenów klienta niezmieniony, gdy wartość bezpiecznego buforowania przekroczy ten limit. Jeśli limit klienta jest już powyżej znanego limitu, OmniRoute ogranicza go do tego limitu przed wysłaniem żądania nadrzędnego.
+Wyłączyć** Bufor tokenów rozumowania** gdy dostawcy wyższego szczebla wymagają ścisłych limitów `max_tokens` / `maxOutputTokens`. Po włączeniu routing kombinowany dodaje zapas modelu rozumowania tylko dla modeli ze znanym limitem wyjściowym i pozostawia limit tokenów klienta niezmieniony, gdy wartość buforowana w bezpiecznym miejscu przekroczy ten limit. Jeśli limit klienta jest już powyżej znanego limitu, OmniRoute ogranicza go do tego limitu przed wysłaniem żądania nadrzędnego.
 
 ---
 
@@ -1208,19 +1215,19 @@ Dostęp przez** Deska rozdzielcza → Health** . Przegląd stanu systemu w czasi
 
 ---
 
-## 🤖 Automatyczne trasowanie (bez konfiguracji)
+## 🤖 Auto-Routing (Zero-config)
 
-OmniRoute jest wyposażony w **automatyczny router oparty na punktacji**, który wybiera najlepszy model dla każdego żądania spośród wszystkich połączonych dostawców — bez konieczności utrzymywania kombinacji. Wystarczy wysłać żądanie z jednym z prefiksów `auto/*`, a OmniRoute na bieżąco utworzy wirtualną kombinację, oceniając kandydatów pod kątem opóźnienia, kosztu, współczynnika powodzenia, dopasowania do kontekstu, przydatności modelu do zadania, ostatnich awarii, limitów oraz stanu mechanizmu circuit breaker.
+OmniRoute jest dostarczana z a** automatyczny router oparty na wynikach** który wybiera najlepszy model dla każdego żądania u każdego podłączonego dostawcy. — nie ma combo do utrzymania. Wystarczy wysłać żądanie z jednym z prefiksów `auto/*`, a OmniRoute na bieżąco złoży wirtualną kombinację, oceniając kandydatów pod kątem opóźnień, kosztów, współczynnika powodzenia, dopasowania kontekstu, przydatności modelu do zadania, ostatnich awarii, limitu i stanu wyłącznika.
 
-| Prefiks        | Kryterium optymalizacji                                                                                                                              |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto`         | Zrównoważone ustawienie domyślne (opóźnienie × koszt × współczynnik powodzenia)                                                                      |
-| `auto/coding`  | Zadania programistyczne: preferuje Claude, GPT-5, GLM, Kimi, Qwen Coder i modele DeepSeek do kodowania                                               |
-| `auto/cheap`   | Najniższy koszt $/token, dopuszcza większe opóźnienie                                                                                                |
-| `auto/fast`    | Najniższe opóźnienie, ignoruje koszt                                                                                                                 |
-| `auto/offline` | Tylko lokalni dostawcy (Ollama, vLLM, llama.cpp) — przydatne w środowiskach odizolowanych od sieci                                                   |
-| `auto/smart`   | Najpierw jakość rozumowania (Opus, GPT-5 xhigh, R1, rozumowanie GLM 5.1)                                                                             |
-| `auto/lkgp`    | „Ostatni znany dobry dostawca” — przypina ostatniego dostawcę, którego wywołanie zakończyło się powodzeniem, a następnie korzysta z reguł awaryjnych |
+| Prefiks        | Optymalizuje dla                                                                                                                       |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`         | Zrównoważone ustawienie domyślne (koszt opóźnienia × współczynnik powodzenia × )                                                       |
+| `auto/coding`  | Zadania kodowania: preferuje Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek coders                                                     |
+| `auto/cheap`   | Najniższy $/token, akceptuje większe opóźnienia                                                                                        |
+| `auto/fast`    | Najniższe opóźnienie, ignoruje koszty                                                                                                  |
+| `auto/offline` | Preferuje rezerwę kwotową i stawkową (pakiet `offline-friendly` ). Nie tylko lokalnie: żądania nadal trafiają do połączonych dostawców |
+| `auto/smart`   | Najpierw jakość rozumowania (rozumowanie Opus, GPT-5 xhigh, R1, GLM 5.1)                                                               |
+| `auto/lkgp`    | „Ostatni znany dobry dostawca” — przypina ostatniego odnoszącego sukcesy dostawcę, a następnie powraca do zasad                        |
 
 Przykład:
 
@@ -1235,7 +1242,7 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-Pełny opis automatycznego routera znajduje się w pliku [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — obejmuje on dostrajanie wag punktacji, dodawanie dostawców do czarnej listy oraz analizowanie decyzji dotyczących trasowania w sekcji **Panel → Auto Combo**.
+Auto-router jest w pełni opisany w [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — włączając w to sposób dostrajania wag punktacji, czarnej listy dostawców i sprawdzania decyzji o routingu w** Deska rozdzielcza → Auto Combo** .
 
 ---
 

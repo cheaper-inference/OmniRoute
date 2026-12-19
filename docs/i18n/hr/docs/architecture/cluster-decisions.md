@@ -23,41 +23,41 @@ Ova dva profila predstavljaju **opcije horizontalnog skaliranja za implementacij
 
 ## Dva profila
 
-### `memory` — pomoćni servis Qdrant za vektorsku memoriju
+### `memory` — Qdrant Vector Memory Sidecar
 
-**Kada ga uključiti:**
+**Kada uključiti:**
 
-- > 1M ugrađivanja po implementaciji (sqlite-vec počinje usporavati pri većem opsegu).
-- Implementacija s više replika kojoj je potrebno dijeljeno vektorsko stanje između `omniroute-1/2/3`.
-- Već imate vanjski Qdrant klaster (Qdrant Cloud, lokalna infrastruktura).
+- > 1M ugrađivanja po implementaciji (sqlite-vec počinje usporavati u razmjeru).
+- Implementacija s više replika koja treba dijeljeno stanje vektora preko `omniroute-1/2/3`.
+- Već imate vanjski Qdrant klaster (Qdrant Cloud, on-prem).
 
 **Što dodaje:**
 
-| Servis   | Slika                   | Portovi     | Napomene                                            |
+| Servis   | Slika                   | luke        | Bilješke                                            |
 | -------- | ----------------------- | ----------- | --------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | HNSW indeks; trajni volumen `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW indeks; trajni volumen `omniroute_qdrant_data` |
 
-**Aktivacija:** uključite `qdrantEnabled = true` u korisničkom sučelju postavki **ili** postavite varijablu okruženja `QDRANT_HOST=qdrant`. Pravila prioriteta (tablica postavki → varijabla okruženja → zadana vrijednost) opisana su u datoteci [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts).
+**Aktivacija:** okrenite `qdrantEnabled = true` u postavkama UI** ili** postaviti `QDRANT_HOST=qdrant` okr. Vidi [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) za pravila prvenstva (tablica postavki → env var → default).
 
-**Varijable okruženja:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (pogledajte retke 1672-1683 u datoteci `.env.example`).
+**Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (vidi `.env.example` retke 1672-1683).
 
-### `bifrost` — pomoćni servis Bifrost kao usmjerivač razine Tier-1
+### `bifrost` — Bifrost Tier-1 Router Sidecar
 
-**Kada ga uključiti:**
+**Kada uključiti:**
 
-- Izvodite ≥3 replike servisa `omniroute` i želite centralizirati rotaciju pružatelja u jednom Go procesu.
-- Želite jedinstvenu površinu za reviziju i zapisivanje zahtjeva prema vanjskim pružateljima iz svih replika.
-- Želite horizontalno skaliranje sloja usmjeravanja Tier-1 neovisno o replikama OmniRoutea.
+- Pokrećete ≥ 3 `omniroute` replike i želite rotaciju pružatelja centraliziranu u jednom Go procesu.
+- Želite jednu audit/logging površinu za zahtjeve uzvodnog pružatelja u svim replikama.
+- Želite horizontalno skaliranje Tier-1 sloja usmjeravanja neovisno o OmniRoute replikama.
 
 **Što dodaje:**
 
-| Servis    | Slika                             | Portovi | Napomene                                                                             |
-| --------- | --------------------------------- | ------- | ------------------------------------------------------------------------------------ |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`  | Usmjerivač Tier-1 temeljen na Gou; trajni volumen zapisnika `omniroute_bifrost_logs` |
+| Servis    | Slika                             | luke   | Bilješke                                                                 |
+| --------- | --------------------------------- | ------ | ------------------------------------------------------------------------ |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Go-based Tier-1 router; postojan volumen zapisa `omniroute_bifrost_logs` |
 
-**Aktivacija:** postavite `BIFROST_BASE_URL=http://bifrost:8080` u datoteci `.env.example`. Postojeća ruta pomoćnog proxyja u datoteci [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (dodana u PR-u #4381) automatski će preuzeti tu vrijednost.
+**Aktivacija:** postaviti `BIFROST_BASE_URL=http://bifrost:8080` u `.env.example`. Postojeća sidecar proxy ruta na [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (dodana u PR #4381) će to preuzeti automatski.
 
-**Varijable okruženja:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (pogledajte retke 1685-1695 u datoteci `.env.example`).
+**Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (vidi `.env.example` retke 1685-1695).
 
 ## Što ovaj PR izričito NE radi
 

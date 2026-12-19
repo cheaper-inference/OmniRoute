@@ -6,25 +6,8 @@
 
 @AGENTS.md
 
-**Alle prosjektregler lever i [`AGENTS.md`](AGENTS.md)** — den eneste kilden til sannhet for hver AI assistent; importen ovenfor laster den allerede. Ikke legg til prosjektregler på nytt her. Alt nedenfor gjelder ONLY for Claude Code — operasjonelle forbedringer av regler som allerede er definert i `AGENTS.md`.
-
-## Arbeidstreisolasjon — Claude Kodespesifikasjoner
-
-- Bekreft basisgrenen med operatøren via `AskUserQuestion` (Hard Rule #19) med mindre de allerede har fortalt deg det.
-- Lag arbeidstreet med `scripts/dev/new-worktree.sh <branch> <confirmed-base>` (det lander under `.claude/worktrees/`, hard-linker `node_modules` og kopierer `.husky/_`), og kall deretter `EnterWorktree` med `path`. Pass alltid basen: uten den velger skriptet den høyeste `release/*`, som kanskje ikke er den operatøren bekreftet. Et arbeidstre som `EnterWorktree` lager av seg selv har verken de harde lenkene eller krokene, så ingen pre-commit gate kjører i det.
+De delte bidragsyterreglene lever i [AGENTS.md](AGENTS.md) og lastes inn av importen ovenfor.
 
 ## Subagenter og git
 
-Hver subagent som berører git (Agent-verktøy eller Workflow-skript) får Hard Rule #22 as `git stash` forbud ordrett i meldingen — den registrerte gjentakelsen av stash-hendelsen kom gjennom en subagent.
-
-## Planleggingsartefakter — superpowers sti overstyrer
-
-Supermakts ferdigheter kunngjør standardverdier under `docs/superpowers/plans/`, `docs/superpowers/specs/` og `docs/research/`. Skriv om hver til sin `_tasks/` ekvivalent i `AGENTS.md` → "Planning & Research Artifacts" før du skriver, og begå den med `git -C _tasks …`, aldri i hovedrepoen.
-
-## Scratch-filer — `_artifacts/`, ikke `/tmp`
-
-Dette prosjektet overstyrer selens skrapelodd (`/tmp/claude-*/…`). Skriv midlertidige filer — eksporter, genererte zip-er, engangs mellomutganger — til `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/`: en gitignorert rot- `_*` bane, slik at operatøren finner og sletter alle scratch på ett sted. Holdbare planer, spesifikasjoner, forskning og overleveringer går til `_tasks/` i stedet (Hard Rule #23).
-
-## Rød base
-
-For å tømme en akkumulert rød tilstand (base tip + red PRs), bruk `/sweep-reds` ferdigheten.
+Inkluder Hard Rule #22 as `git stash` -forbud når du tildeler Git-arbeid til en subagent.

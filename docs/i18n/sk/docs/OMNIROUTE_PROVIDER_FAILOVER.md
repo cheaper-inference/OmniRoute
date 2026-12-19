@@ -20,6 +20,16 @@ Predvolená politika medzi poskytovateľmi umožňuje až tri pokusy poskytovate
   - Žiadosť pripojená k pripojeniu (`x-omniroute-connection`) na ňom zostane.
   - Predpona id (`provider/model`) sa nikdy nepresmeruje k inému poskytovateľovi.
 
-Stavy obvodu sú `closed`, `open` a `half_open`. Cooldown naplánuje ohraničenú sondu; úspešná sonda uzatvorí okruh a neúspešná sonda ho znovu otvorí.
+## Ako si holé ID modelu vyberá svojho poskytovateľa
 
-Zlyhanie poskytovateľa beží vo vnútri brány. Správanie klienta počas výpadku brány nájdete v [časti Keď je samotná OmniRoute nedostupná](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable).
+ID modelu bez predpony `provider/` sa dostane k vlastnému predajcovi modelu, kde OmniRoute môže zistiť. Pravidlá platia v `resolveModelByProviderInference` (`open-sse/services/model.ts`) a pomenúvajú iba Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic a Gemini. Žiadne pravidlo neuvádza poskytovateľa sponzora; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` zlyhá, ak áno.
+
+- ID v katalógu OpenAI, ako napríklad `gpt-5.5`, prejde na OpenAI aj keď nemáte pripojenie OpenAI. Výnimkou je Codex. Keď je aktívne pripojenie Codex, predvolené modely Codex CLI, ako napríklad `gpt-5.5`, prejdú na Codex aj keď je pripojený aj OpenAI, a ostatné identifikátory, ktoré oba katalógy zdieľajú, prejdú na Codex keď OpenAI nie je pripojené.
+- Kód Claude získa holé ID `claude-*` iba vtedy, keď zapnete** Predvolený kód Claude** prepnite na stránke poskytovateľa kódu Claude. Štandardne je vypnutá.
+- ID kódu Claude s pomlčkou, ako napríklad `claude-sonnet-4-6`, sa tiež zhodujú s bodkovanou formou, ktorú používajú iné katalógy (`claude-sonnet-4.6`). Ak jeden aktívny poskytovateľ zobrazí bodkovaný formulár, dostane požiadavku. Ak ich urobí niekoľko a Anthropic je jedným z nich, získa ho Anthropic. V opačnom prípade je ID nejednoznačné a vyžaduje predponu.
+- Ak sa neuplatňuje žiadne pravidlo, prvý aktívny poskytovateľ v poradí katalógu zobrazí id: poradie vstavaného katalógu modelov OmniRoute, potom poskytovatelia, ktorých zoznam synchronizovaných modelov má id. Ostatní aktívni poskytovatelia, ktorí ho obsluhujú, sa stanú cieľmi núdzového prepnutia (pozri vyššie). Keďže je viacero kandidátov a žiadny nie je aktívny, žiadosť zlyhá ako nejednoznačná.
+- Predpona `provider/model` vždy vyhráva.
+
+Stavy obvodu sú `closed`, `open` a `half_open`. Ochladzovanie naplánuje ohraničenú sondu; úspešná sonda uzatvorí okruh a neúspešná sonda ho znovu otvorí.
+
+Zlyhanie poskytovateľa prebieha vo vnútri brány. Správanie klienta počas výpadku brány nájdete v [časti Keď je samotná OmniRoute nedostupná](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable).

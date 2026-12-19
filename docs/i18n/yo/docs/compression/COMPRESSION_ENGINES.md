@@ -37,95 +37,75 @@ Tí a wọ̀n lórí àkójọ koodu yìí: `coding-safe` àti `balanced` mú `m
 
 Pátákì náà ń yanjú àyíká àwòrán àti àtòjọ tirẹ̀ láti inú ìṣètò àyíká rẹ̀. OmniRoute kì í fi ìpinnu lé ẹlòmíràn lọ́wọ́: olùyípadà náà ń so ẹnu-ọ̀nà àwòrán mọ́ àyíká tí ó múnádòjú jù lọ ti pátákì náà, nítorí náà àwọn ètò àyíká agbalejo lè dín àtòjọ àyè kù nìkan, kì í lè fẹ̀ ẹ́ kọjá àwọn ìwé-ìdánilójú tí OmniRoute ti wọ̀n.
 
-## Ìforúkọsílẹ̀ Engine
+## Iforukọsilẹ ẹrọ
 
-Ìforúkọsílẹ̀ náà wà ní `open-sse/services/compression/engines/registry.ts`. Àwọn engine ń ṣí àdéhùn kan náà síta:
+Iforukọsilẹ n gbe ni `open-sse/services/compression/engines/registry.ts`. Awọn enjini ṣe afihan iwe adehun pinpin kan:
 
-- `id`: id engine tí kò yí padà bíi `caveman` tàbí `rtk`
-- `apply(text, config)`: ọ̀nà ìṣiṣẹ́ àtijọ́ tí àwọn pipeline onípele ń lò
-- `compress(input, config)`: ọ̀nà ìṣiṣẹ́ àkọ́kọ́ tí ń dá ọ̀rọ̀ + àwọn ìṣirò padà
-- `getConfigSchema()`: ń dá ìrísí tó dàbí JSON-Schema ti config tó bófin mu padà
-- `validateConfig(config)`: ń dá `{ valid, errors[] }` padà
+- `id`: id engine iduroṣinṣin gẹgẹbi `caveman` tabi `rtk`
+- `apply(text, config)`: ipa-ọna ipaniyan ti a lo nipasẹ awọn paipu tolera
+- `compress(input, config)`: ọna ipaniyan akọkọ ti n pada awọn iṣiro + ọrọ
+- `getConfigSchema()`: pada apẹrẹ JSON-Schema ti atunto to wulo
+- `validateConfig(config)`: pada `{ valid, errors[] }`
 
-Ìforúkọsílẹ̀ ń lo `registerCompressionEngine(engine)` (tàbí `registerEngine` fún àwọn ọ̀ràn tó ti ní ìlọsíwájú),
-èyí tí ń pe `assertValidEngine()` àti `validateConfig(defaultConfig)` kí ó tó gba engine náà.
-Lo `unregisterCompressionEngine(id)` láti yọ engine kan kúrò ní àsìkò ìṣiṣẹ́.
+Iforukọsilẹ nlo `registerCompressionEngine(engine)` (tabi `registerEngine` fun awọn ọran ilọsiwaju), eyiti o pe `assertValidEngine()` ati `validateConfig(defaultConfig)` ṣaaju gbigba. Lo `unregisterCompressionEngine(id)` lati yọ ẹrọ kuro ni akoko asiko.
 
-`strategySelector.ts` ń forúkọsílẹ̀ àwọn engine tí a ti kọ́ sínú rẹ̀ kí ìfúnpọ̀ tó bẹ̀rẹ̀. Èyí ń jẹ́ kí àwòtẹ́lẹ̀,
-ìfúnpọ̀ ní àsìkò ìṣiṣẹ́, ipò onípele, àwọn ìdánwò, àti àwọn engine ọjọ́ iwájú lo ọ̀nà ìṣiṣẹ́ kan náà.
+`strategySelector.ts` ṣe iforukọsilẹ awọn ẹrọ ti a ṣe sinu rẹ ṣaaju ṣiṣe funmorawon. Eyi jẹ ki awotẹlẹ, funmorawon akoko asiko, ipo tolera, awọn idanwo, ati awọn ẹrọ iwaju lo ọna ipaniyan kanna.
 
-### Ìfúnpọ̀ àpèjúwe MCP (tó ní í ṣe pẹ̀lú èyí)
+### funmorawon apejuwe MCP (jẹmọ)
 
-Ìforúkọsílẹ̀ mìíràn ń fún metadata àpèjúwe irinṣẹ́ MCP pọ̀ ní ìpele ìforúkọsílẹ̀ — wo
-`open-sse/mcp-server/descriptionCompressor.ts` àti [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Ó tún ń lo
-àwọn òfin Caveman, ṣùgbọ́n ó ń ṣiṣẹ́ lórí metadata irinṣẹ́, kì í ṣe àwọn payload ìbéèrè.
+Iforukọsilẹ ọtọtọ n ṣe akojọpọ awọn metadata apejuwe irinṣẹ MCP ni ipele iforukọsilẹ — wo `open-sse/mcp-server/descriptionCompressor.ts` ati [MCP-SERVER.md](../frameworks/MCP-SERVER.md). O tun lo awọn ofin Caveman ṣugbọn nṣiṣẹ lori metadata irinṣẹ, kii ṣe beere awọn ẹru isanwo.
 
-### Àwọn engine àfikún tí a ti kọ́ sínú rẹ̀
+### Afikun-itumọ ti enjini
 
-Ní àfikún sí Caveman, RTK, àti LLMLingua-2, ìforúkọsílẹ̀ náà ní ọ̀pọ̀ engine àkànṣe tí kò pàdánù ìsọfúnni /
-tó dá lórí ìgbékalẹ̀ (tí àwọn pipeline onípele, pápá ìdánwò, àti àwọn ìdánwò ń lò):
+Ni ikọja Caveman, RTK, ati LLMLingua-2, iforukọsilẹ n gbe ọpọlọpọ awọn ẹrọ isonu adanu/igbekalẹ amọja (ti a lo nipasẹ awọn opo gigun ti o tolera, papa isere, ati awọn idanwo):
 
-| Engine        | Id              | Ohun tó ń ṣe                                                                                                                                                                                                     |
-| ------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): ń fi àwọn ìtọ́kasí tó dá lórí àkóónú rọ́pò àwọn ìdí ọ̀rọ̀ ńlá tó tẹ̀lé ara wọn, kí a lè fi àwọn ìdí tó ń tún ara wọn ṣe/tó tóbi ránṣẹ́ lẹ́ẹ̀kan ṣoṣo, kí a sì máa tọ́ka sí wọn lẹ́yìn náà. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): ìfúnpọ̀ alátábìlì tí kò pàdánù ìsọfúnni fún àwọn payload JSON-array tó jẹ́ irú kan náà sínú ìrísí oníwọ̀n ` [N rows]`.                                                                      |
-| ionizer       | `ionizer`       | Àṣàyàn àpẹẹrẹ àwọn ìlà láti ìbẹ̀rẹ̀/àárín/ìparí fún àwọn ìdí tó tóbi gan-an tí ó jẹ́ irú kan náà, nípa fífi àárín tí a yọ sílẹ̀ pamọ́ gẹ́gẹ́ bí ìtọ́kasí CCR tó dá lórí àkóónú.                                          |
-| session-dedup | `session-dedup` | Yíyọ àtúnṣe tó dá lórí àkóónú kọjá àwọn ìyípadà ìjíròrò (tó gba ìmísí láti TokenMizer): ń yọ ọ̀rọ̀ tí a ti rí tẹ́lẹ̀ nínú àwọn ìyípadà ìjíròrò ìṣáájú ti session kan náà sílẹ̀.                                       |
+| Enjini    | Id               | Ohun ti o ṣe                                                                                                                                                                                     |
+| --------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| CCR       | `ccr`            | Akoonu-Compress-Gbapada (H4): rọpo awọn bulọọki ọrọ ti o tobi pupọ pẹlu awọn itọkasi akoonu, nitorinaa awọn bulọọki repeated/large ni a firanṣẹ ni ẹẹkan ati tọka lẹhinna.                       |
+| headroom  | `headroom`       | SmartCrusher (H3 + N5): ijuwe tabula ti ko ni ipadanu ti awọn ẹru isanwo-ọpọlọpọ JSON-array sinu fọọmu `[N rows]` columnar.                                                                      |
+| ionizer   | `ionizer`        | Iṣapẹẹrẹ ila Head/middle/tail fun awọn bulọọki isokan ti o tobi pupọ, titoju aarin elided bi itọkasi akoonu- CCR.                                                                                |
+| igba-deup | `session-dedup`  | Yiyọkuro iyipada-agbelebu ti a koju akoonu (TokenMizer-atilẹyin): npa ọrọ ti a ti rii tẹlẹ ni awọn iyipada iṣaaju ti igba kanna.                                                                 |
+| kika-aye  | `read-lifecycle` | Jade, aiyipada ni pipa. Collapses a Ka ọpa-esi to a kukuru stub ni kete ti a muna nigbamii Read/Write fọwọkan kanna ona. Pipadanu ati atunmọ: o tun kọwe ifiranṣẹ kan ti a ti firanṣẹ tẹlẹ tẹlẹ. |
 
-**Ìtọ́ni retrieve-protocol CCR (#8033):** ní ìgbà àkọ́kọ́ tí CCR bá rọ́pò ≥1 ìdí nínú
-ìbéèrè kan, engine náà yóò fi ìfiránṣẹ́ `system` kan ṣoṣo tí ó jẹ́ idempotent síwájú (tí ó bẹ̀rẹ̀ pẹ̀lú
-àmì ìdámọ̀ `[CCR protocol]`) láti kọ́ olùpè nípa àdéhùn àmì → irinṣẹ́: ohun tí àmì
-`[CCR retrieve hash=<24hex> chars=N]` túmọ̀ sí, pé a gbọ́dọ̀ da hash náà kọ bí ó ṣe rí gan-an
-(gbogbo àmì hex mẹ́rìnlélógún náà — àwọn hash tí a da kọ lọ́nà àìtọ́ ló ṣeé ṣe kó fa àwọn àṣìṣe
-"block not found"), àti pé àmì `[dedup:ref sha=...]` túmọ̀ sí "wo ẹ̀yìn nínú ìtàn", kì í ṣe "pe
-irinṣẹ́ náà". A máa fi àkọsílẹ̀ náà kún un **kìkì nígbà tí `tools[]` tí olùpè polówó fi hàn pé ó lè
-dé `omniroute_ccr_retrieve` ní tòótọ́** (`callerSupportsCcrRetrieve()` nínú
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — olùpè lásán tó bá OpenAI mu
-tí kò ní irinṣẹ́ yẹn kò ní gba ìtọ́ni láti pe ohun tí kò lè dé. A ń fipá mú idempotency ṣiṣẹ́ nípa
-ṣíṣàyẹ̀wò ìtàn àwọn ìfiránṣẹ́ fún àmì ìdámọ̀ náà kí a tó fi í kún un, nítorí náà àwọn ìbéèrè
-oníyípadà-ọ̀pọ̀ (tí ń tún àwọn ìfiránṣẹ́ ìṣáájú ṣe) kò ní kó àkọsílẹ̀ náà jọ lẹ́ẹ̀kan fún ìyípadà
-kọ̀ọ̀kan.
+**CCR gbigba-ilana ilana (#8033):** ni igba akọkọ CCR rọpo ≥ 1 bulọọki ni ibeere kan, ẹrọ naa ṣe ipinnu ẹyọkan, idempotent `system` ifiranṣẹ (asiwaju pẹlu sentinel `[CCR protocol]` ) nkọ olupe naa ami ami → ọpa adehun: kini ami ami `[CCR retrieve hash=<24hex> chars=N]` tumọ si, pe hash gbọdọ jẹ dakọ verbatim (gbogbo awọn ohun kikọ hex 24 — mis-daakọ ti awọn hashes) ti o ṣeeṣe ki a daakọ ti awọn hashes “ `[dedup:ref sha=...]` asami tumo si "wo pada ninu itan", kii ṣe "ipe ọpa". Akọsilẹ ti wa ni itasi** nikan nigbati `tools[]` ti olupe ti kede pe o le de ọdọ `omniroute_ccr_retrieve` gangan** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — olupe ti o ni ibaramu ti OpenAI lai si ohun elo yẹn ko gba ilana kan lati pe nkan ti ko le de ọdọ. Idempotency ti wa ni imudara nipasẹ ṣiṣe ayẹwo itan-akọọlẹ ifiranṣẹ fun sentinel ṣaaju ki o to abẹrẹ, nitorinaa awọn ibeere titan-pupọ (eyiti o tun ṣe awọn ifiranṣẹ iṣaaju) ma ṣe akopọ akọsilẹ lẹẹkan ni titan.
+
+### Ibamu
+
+Eto igbesẹ `compressToolResults` wa ni pipa nipasẹ aiyipada. Ijade-iwọle ti o padanu yii ṣe iṣiro ọrọ-ọrọ OpenAI iwiregbe nikan ati awọn abajade irinṣẹ Anthropic ti o kere ju awọn ohun kikọ 1,000 lodi si iyipada olumulo tuntun pẹlu ọrọ. O tọju awọn abajade ti samisi bi awọn aṣiṣe ati iṣẹjade ti o dabi koodu orisun mule. Laini òfo, awọn akọle ṣiṣamisi, koodu inline, awọn bulọọki koodu olodi, ati awọn laini pẹlu awọn nọmba, awọn ọna, URLs, awọn asọtẹlẹ aṣiṣe, awọn fireemu akopọ, tabi awọn orisii `key=value` jẹ idaduro ni ita isuna ihuwasi.
 
 ## Caveman
 
-Ìpo Caveman dá lórí fífi ìtumọ̀ ọ̀rọ̀ àkọsílẹ̀ àràọ̀tọ̀ kúrú:
+Ipo Caveman dojukọ condensation atunmọ ti prose deede:
 
-- ó ń pa àwọn búlọ́ọ̀kì kóòdù, URL, JSON, àwọn ipa-ọ̀nà, àti dátà tí a ṣètò mọ́
-- ó ń yọ ọ̀rọ̀ àfikún, ọ̀rọ̀ àṣírí, àyíká tí a tún sọ, àti àwọn gbólóhùn àsopọ̀ gígùn kúrò
-- ó ń ṣe àtìlẹ́yìn fún àwọn àkójọpọ̀ òfin fáìlì tó mọ èdè ní `open-sse/services/compression/rules/`
-- ó ṣì wà nípasẹ̀ àwọn ìpo àtijọ́ `standard`, `aggressive`, àti `ultra`
+- ṣe itọju awọn bulọọki koodu olodi, URLs, JSON, awọn ọna, ati data ti a ṣeto; koodu laini olona ti ko ni aabo jẹ aabo nikan nigbati ọpọlọpọ to lagbara ti awọn laini rẹ dabi koodu (`caveman.ts:241`)
+- yọ awọn kikun, hedging, tun ọrọ, ati verbose asopo ọrọ
+- ṣe atilẹyin awọn akopọ ofin faili ti o mọ ede ni `open-sse/services/compression/rules/`
+- si maa wa nipasẹ awọn julọ `standard`, `aggressive`, ati awọn ipo `ultra`
 
-Apá rẹ̀ lórí dashboard ni `Dashboard -> Context & Cache -> Caveman`.
+Ilẹ dasibodu jẹ `Dashboard -> Context & Cache -> Caveman`.
 
-Caveman upstream ròyìn pé àwọn token àbájáde dín kù ní `~75%`, ìfipamọ́ àbájáde àárín jẹ́ `65%` nínú àwọn ìdánwò
-pẹ̀lú ààlà `22-87%`, àti irinṣẹ́ ìfúnpọ̀ àwọlé `~46%`. OmniRoute ń lo iye Caveman ti ẹ̀gbẹ́ àwọlé
-nígbà tó ń ṣàkọsílẹ̀ ìfipamọ́ prompt/context tí a tò pọ̀; ìpo àbájáde Caveman ṣì jẹ́ ẹ̀ya
-ìhùwàsí ìdáhùn ọ̀tọ̀.
+Caveman upstream ṣe ijabọ `~75%` awọn ami abajade diẹ, awọn ifowopamọ apapọ `65%` ni awọn ami aṣepari pẹlu iwọn `22-87%` kan, ati ohun elo titẹ sii `~46%`. OmniRoute nlo nọmba igbewọle Caveman nigbati o ba n ṣe akosile awọn ifowopamọ prompt/context tolera; Ipo igbejade Caveman si maa wa ẹya ti o yatọ idahun-iwa ihuwasi.
 
 ## RTK
 
-Ìpo RTK dá lórí àṣẹ àti àbájáde irinṣẹ́:
+Ipo RTK dojukọ pipaṣẹ ati iṣelọpọ irinṣẹ:
 
-- ó ń ṣàwárí àwọn ẹ̀ka àbájáde bíi `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest,
-  àwọn ìdánwò Cargo/Go, àwọn build TypeScript/Vite/Webpack, ESLint, npm audit/installs, àwọn log Docker,
-  `find`/`grep` shell, àwọn stack trace, àti àwọn log gbogbogbò
-- ó ń lo àwọn asẹ JSON 49 láti `open-sse/services/compression/engines/rtk/filters/`
-- ó ń ṣe àtìlẹ́yìn fún pipeline ìkéde ara RTK: yíyọ ANSI, replace, match-output short-circuit,
-  yíyọ/fífipamọ́ àwọn ìlà, gígé ìlà kọ̀ọ̀kan, gígé head/tail/max-line, àti ìpadà-àfirọ́pò nígbà tí ó ṣófo
-- ó ń ṣe àtìlẹ́yìn fún àwọn asẹ iṣẹ́-àkànṣe tí ìgbẹ́kẹ̀lé ń ṣàkóso nínú `.rtk/filters.json` àti àwọn asẹ àgbáyé nínú
-  `DATA_DIR/rtk/filters.json`
-- ó ń yọ àwọn ọ̀wọ̀ọ̀rọ̀ ANSI, ariwo ìlọsíwájú, àwọn ìlà tí a tún sọ, àti ọ̀rọ̀ àfọwọ́kọ tí kò wúlò
-- ó ń pa àwọn ìkùnà tí a lè gbé ìgbésẹ̀ lé, àwọn ìkìlọ̀, àwọn àkótán, àwọn fáìlì tí a yí padà, àti àyíká ìparí mọ́
-- ó lè, bí a bá fẹ́, pa àbájáde gidi tí a ti fi àṣírí bo mọ́ fún ìmúpadàbọ̀sípò/ìṣàwárí àṣìṣe nípasẹ̀ àwọn
-  route ìṣàkóso tí a ti fìdí ìdánimọ̀ wọn múlẹ̀
+- ṣe awari awọn kilasi iṣẹjade bii `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, awọn idanwo Cargo/Go, TypeScript/Vite/Webpack ṣe agbero, ESLint, npm audit/installs, awọn akọọlẹ Docker, ikarahun `find`/`grep`, awọn itọpa akopọ, ati awọn akọọlẹ jeneriki
+- lo awọn asẹ JSON ti a ṣe sinu lati `open-sse/services/compression/engines/rtk/filters/` (ṣiṣe `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` fun kika)
+- ṣe atilẹyin opo gigun ti ọna asọye RTK: yiyọ ANSI, rọpo, ijade-kukuru kukuru, awọn laini strip/keep, gige-laini kọọkan, gige head/tail/max-line, ati ipadabọ on-ṣofo
+- ṣe atilẹyin awọn asẹ iṣẹ akanṣe igbẹkẹle ni `.rtk/filters.json` ati awọn asẹ agbaye ni `DATA_DIR/rtk/filters.json`
+- awọn ọna ila ANSI, ariwo ilọsiwaju, awọn laini ti a tun ṣe, ati awọn igbomikana ti ko ṣe iranlọwọ
+- ṣe itọju awọn ikuna ṣiṣe, awọn ikilọ, awọn akopọ, awọn faili ti o yipada, ati ipo iru
+- ṣe itọju awọn laini abajade ṣiṣe (`VET_OK`, `exit code 0`, `SUCCESS`, awọn asami `[rtk:...]` tirẹ) nipasẹ awọn ipele laini: awọn iwadii ara `error`/`fail` nikan ni aabo ṣaaju, nitorinaa atokọ ti o baamu laini `warning:` kan paarẹ ẹri nikan pe ṣiṣe naa kọja
+- nṣiṣẹ awọn ipele piparẹ laini ti àlẹmọ (`includePatterns` / `dropPatterns` / `collapsePatterns`) nikan nigbati aṣẹ naa ba ti fi idi mulẹ (igbẹkẹle oniwadi `>= 0.5`, tabi ilana aṣẹ àlẹmọ ti o baamu), nitori yiyan àlẹmọ tun ṣubu pada si awọn atunṣe akoonu ati pe akoonu kan lu jẹ igbẹkẹle `0.25`: `cat README.md` n bọ pada bi awọn laini `* bullet` meji ti o baamu àlẹmọ `git-branch`
+- elides abajade ọpa kan ti o ṣajọpọ awọn faili pupọ fun faili kan (`--- path ---`, `=== path ===`, `<file path=...>`), nitorinaa awọn faili ni aarin tọju akọsori wọn ati akoonu dipo sisọnu lẹhin gige head/tail odindi-blob kan
+- O le ṣe idaduro iṣẹjade aise aise ni yiyan fun recovery/debugging nipasẹ awọn ipa-ọna iṣakoso titọ
 
-Apá rẹ̀ lórí dashboard ni `Dashboard -> Context & Cache -> RTK`.
+Ilẹ dasibodu jẹ `Dashboard -> Context & Cache -> RTK`.
 
-Àwọn àlàyé ìṣiṣẹ́ fún àwọn asẹ àkànṣe, ìgbẹ́kẹ̀lé, ìjẹ́rìísí, àti ìmúpadàbọ̀sípò àbájáde gidi wà nínú
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
+Awọn alaye iṣẹ ṣiṣe fun awọn asẹ aṣa, igbẹkẹle, rii daju, ati imularada aise-jade ni ifiwe ni [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
 
-RTK upstream ròyìn ìfipamọ́ `60-90%` fún ìfúnpọ̀ àbájáde àṣẹ. Àpẹẹrẹ README rẹ̀ fi hàn pé
-ìpele iṣẹ́ Claude Code ìṣẹ́jú 30 kan lọ láti token `~118,000` sí `~23,900`, tàbí ìfipamọ́ `79.7%`.
+RTK ṣe ijabọ awọn ifowopamọ `60-90%` fun titẹkuro aṣẹ-jade. Apeere README rẹ ṣe afihan igba koodu Claude iṣẹju 30 kan ti n lọ lati awọn ami `~118,000` si `~23,900`, tabi `79.7%` ti o fipamọ.
 
 ## LLMLingua-2 (Pruning Itumọ)
 

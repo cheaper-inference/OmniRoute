@@ -20,6 +20,16 @@ Numatytoji kelių paslaugų teikėjų politika leidžia iki trijų tiekėjų ban
   - Prie ryšio prisegta užklausa (`x-omniroute-connection`) lieka joje.
   - Priešdėlis ID (`provider/model`) niekada neperadresuojamas kitam teikėjui.
 
+## Kaip be modelio ID pasirenka teikėją
+
+Modelio ID be `provider/` priešdėlio siunčiamas paties modelio pardavėjui, kur OmniRoute gali pasakyti. Taisyklės galioja `resolveModelByProviderInference` (`open-sse/services/model.ts`), jose įvardijami tik Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic ir Gemini. Jokia taisyklė nenurodo rėmėjo teikėjo; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` nepavyksta, jei vienas.
+
+- ID OpenAI kataloge, pvz. `gpt-5.5`, eina į OpenAI net jei neturite OpenAI ryšio. Išimtis yra Codex. Esant aktyviam Codex ryšiui, numatytieji Codex CLI modeliai, pvz. `gpt-5.5`, pereina į Codex net kai prijungtas ir OpenAI, o kiti ID, kuriuos bendrina abu katalogai, pereina į Codex kai OpenAI neprijungtas.
+- Claude kodas gauna tuščius `claude-*` ID tik tada, kai įjungiate**Claude kodas numatytasis** perjunkite Claude kodo teikėjo puslapyje. Pagal numatytuosius nustatymus jis išjungtas.
+- Claude kodo ID su brūkšneliu, pvz., `claude-sonnet-4-6`, taip pat atitinka kituose kataloguose naudojamą punktyrinę formą (`claude-sonnet-4.6`). Jei vienas aktyvus teikėjas teikia punktyrinę formą, jis gauna užklausą. Jei keli do ir Anthropic yra vienas iš jų, Anthropic tai gauna. Kitu atveju ID yra dviprasmiškas ir jam reikia priešdėlio.
+- Kai netaikoma jokia taisyklė, pirmasis aktyvus tiekėjas katalogo tvarka pateikia ID: OmniRoute integruoto modelių katalogo tvarką, tada teikėjus, kurių sinchronizuotų modelių sąrašas turi ID. Kiti jį aptarnaujantys aktyvūs teikėjai tampa perkėlimo tikslais (žr. aukščiau). Kai kandidatai keli, o nė vienas nėra aktyvus, užklausa nepavyksta kaip dviprasmiška.
+- `provider/model` priešdėlis visada laimi.
+
 Grandinės būsenos yra `closed`, `open` ir `half_open`. Atvėsinimas suplanuoja ribotą zondą; sėkmingas zondas uždaro grandinę, o nesėkmingas zondas vėl ją atidaro.
 
-Teikėjo perjungimas veikia šliuzo viduje. Žr. [Kai pats OmniRoute yra nepasiekiamas](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) kliento elgesiui šliuzo gedimo metu.
+Teikėjo perjungimas veikia šliuzo viduje. Žr. „ [Kai pati OmniRoute nepasiekiama](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) kliento elgsenos šliuzo gedimo metu.

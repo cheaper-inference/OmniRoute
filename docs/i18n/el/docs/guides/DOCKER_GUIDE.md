@@ -229,34 +229,34 @@ volumes:
 docker compose up -d --scale redis=0
 ```
 
-## Compose Παραγωγής
+## Παραγωγή Σύνθεση
 
-Για ένα απομονωμένο στιγμιότυπο παραγωγής που εκτελείται παράλληλα με το περιβάλλον ανάπτυξης, χρησιμοποιήστε το `docker-compose.prod.yml`.
+Για ένα απομονωμένο στιγμιότυπο παραγωγής που εκτελείται παράλληλα με το dev, χρησιμοποιήστε `docker-compose.prod.yml`.
 
-| Λεπτομέρεια                       | Τιμή                                                                                               |
-| --------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Αρχείο                            | `docker-compose.prod.yml`                                                                          |
-| Προεπιλεγμένη θύρα πίνακα ελέγχου | `PROD_DASHBOARD_PORT=20130` (αντιστοιχίζεται στην εσωτερική `${DASHBOARD_PORT:-20128}`)            |
-| Προεπιλεγμένη θύρα API            | `PROD_API_PORT=20131`                                                                              |
-| Image                             | `omniroute:prod` (δημιουργείται από το target `runner-cli`)                                        |
-| Redis container                   | `omniroute-redis-prod` (`redis:8.6.2`, αποκλειστικό volume `redis-prod-data`)                      |
-| Volume δεδομένων                  | `omniroute-prod-data` (ονομαστικό, διατηρείται μεταξύ αναδημιουργιών)                              |
-| Έλεγχοι υγείας                    | `node healthcheck.mjs` + `redis-cli ping`, με το `depends_on` να εξαρτάται από την υγεία του Redis |
+| Λεπτομέρεια               | Αξία                                                                                     |
+| ------------------------- | ---------------------------------------------------------------------------------------- |
+| Αρχείο                    | `docker-compose.prod.yml`                                                                |
+| Προεπιλεγμένη θύρα ταμπλό | `PROD_DASHBOARD_PORT=20130` (αντιστοιχισμένο στο εσωτερικό `${DASHBOARD_PORT:-20128}`)   |
+| Προεπιλεγμένη θύρα API    | `PROD_API_PORT=20131`                                                                    |
+| Εικών                     | `omniroute:prod` (χτισμένο από στόχο `runner-cli` )                                      |
+| δοχείο Redis              | `omniroute-redis-prod` (`redis:8.8.5`, αποκλειστικός τόμος `redis-prod-data` )           |
+| Όγκος δεδομένων           | `omniroute-prod-data` (ονομάστηκε, παρέμεινε σε όλες τις ανακατασκευές)                  |
+| Έλεγχοι υγείας            | `node healthcheck.mjs` + `redis-cli ping`, με `depends_on` περιορισμένο στην υγεία Redis |
 
 Τρόπος χρήσης:
 
 ```bash
-# Δημιουργία και εκκίνηση του stack παραγωγής
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Συνεχής προβολή των logs
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Τερματισμός (διατήρηση των volumes)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Το stack παραγωγής εκτελείται παράλληλα με το compose ανάπτυξης (διαφορετικά ονόματα containers, θύρες και volumes), ώστε να μπορείτε να συνεχίζετε τις τοπικές επαναλήψεις ανάπτυξης ενώ το περιβάλλον παραγωγής παραμένει σε λειτουργία.
+Η στοίβα παραγωγής εκτελείται παράλληλα με τη σύνθεση προγραμματισμού (διαφορετικά ονόματα κοντέινερ, θύρες και τόμοι), ώστε να μπορείτε να συνεχίσετε να επαναλαμβάνετε τοπικά όσο η παραγωγή συνεχίζεται.
 
 ## Στάδια Dockerfile
 

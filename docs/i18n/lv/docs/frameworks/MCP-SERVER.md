@@ -4,9 +4,9 @@
 
 ---
 
-> Model Context Protocol serveris ar 110 rīkiem maršrutēšanas, kešatmiņas, saspiešanas, atmiņas, prasmju, starpniekservera, pūla, Radar un konteksta avotu operācijām.
+> Modeļa konteksta protokola serveris ar 129 rīkiem maršrutēšanas, kešatmiņas, saspiešanas, atmiņas, prasmju, starpniekservera, pūla, radara un konteksta avota operācijām.
 >
-> Patiesības avots: `open-sse/mcp-server/server.ts` aprēķina **110 unikālus rīkus**, izmantojot `countUniqueMcpTools()`: 45 kanoniskās definīcijas (tostarp sešus CCR dzīves cikla rīkus, aģenta prasmju trio, `omniroute_radar_catalog` un `omniroute_x_search`), kā arī atmiņas (3), prasmju (4), GitHub prasmju (3), pūla (6), spēļošanas (8), spraudņu (8), Notion (6), Obsidian (22), lokālā korpusa (3) un divus tikai RTK paredzētus saspiešanas rīkus.
+> Patiesības avots: `open-sse/mcp-server/server.ts` aprēķina** 110 unikāli instrumenti** ar `countUniqueMcpTools()`: 45 kanoniskās definīcijas (tostarp seši CCR dzīves cikla rīki, aģenta prasmju trio, `omniroute_radar_catalog` un `omniroute_x_search`), kā arī atmiņa (3), prasmes (4), GitHub prasmes (3), kopa (6), gamification (8), spraudņi (8), Notion (6), Obsidian.
 
 ## Uzstādīšana
 
@@ -50,6 +50,8 @@ MCP serveris atklāj trīs transporta veidus, kurus nodrošina viena un tā pati
 Aktīvā HTTP transportēšana (`sse` vai `streamable-http`) tiek atlasīta ar `mcpTransport` iestatījumu. Pārslēdzot transportu, tiek aizvērtas esošās sesijas citā transportā.
 
 ### Attālā piekļuve (pārvaldīt tvēruma apiešanu)
+
+[Rosebud īpašumam un spēļu rīkiem](../providers/ROSEBUD.md) ir nepieciešami pārvaldības akreditācijas dati un vietējais vai LAN zvanītājs. Ir spēkā arī API atslēgas savienojuma ierobežojumi.
 
 `/api/mcp/*` atrodas LOCAL_ONLY līmenī (`src/server/authz/routeGuard.ts`). Maršruta aizsargs atpazīst atpakaļcilpas un uzticamus privātā LAN līdziniekus. Citi klienti var sasniegt transportēšanu, kad ir iespējots konfigurētais `/api/mcp/` apvedceļš un viņi uzrāda `Authorization: Bearer <api-key>` ar `mcp:connect`, `manage` vai `admin`. Šo apiešanu var apmierināt arī autentificēta informācijas paneļa sesija.
 
@@ -421,30 +423,30 @@ MCP rīku, uzvedņu un resursu reģistri reģistrēšanas/saraksta izveides laik
 
 ---
 
-## Rīku kardinalitātes samazināšana (F4.3)
+## Rīka kardinalitātes samazināšana (F4.3)
 
-Apraksta saspiešana samazina katra rīka metadatus; **rīku kardinalitātes samazināšana** iet vēl vienu soli tālāk, samazinot _kopējo paziņoto rīku skaitu_. Mazāka rīku skaita reklamēšana `tools/list` manifestā samazina katra pieprasījuma marķieru izmaksas, ko klienta modelis maksā par rīku katalogu (“5. slāņa” saspiešana). Implementācija ir tīrs, bezstāvokļa filtrs failā `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), kas pievienots reģistrācijas ciklam funkcijā `createMcpServer()` (`open-sse/mcp-server/server.ts`).
+Apraksta saspiešana samazina katra rīka metadatus;** instrumenta kardinalitātes samazināšana** iet vienu soli tālāk, samazinot _cik_ rīku vispār tiek izziņoti. Reklamējot mazāk rīku `tools/list` manifestā, tiek samazinātas katra pieprasījuma pilnvaras izmaksas, ko klienta modelis maksā par rīku katalogu ("5. slāņa" saspiešana). Ieviests ir tīrs bezstāvokļa filtrs `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), kas ir pievienots reģistrācijas cilpai `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Pēc izvēles, pēc noklusējuma izslēgts.** Filtrs darbojas tikai tad, ja ir iestatīts vismaz viens no diviem vides mainīgajiem; ja neviens nav iestatīts, visi 110 rīki tiek paziņoti bez izmaiņām.
+**Izvēlēties, izslēgts pēc noklusējuma.** Filtrs darbojas tikai tad, ja ir iestatīts vismaz viens no diviem vides mainīgajiem; ja neviens nav iestatīts, visi 129 rīki tiek paziņoti nemainīgi.
 
-| Mainīgais        | Režīms                                                                                                       |
-| :--------------- | :----------------------------------------------------------------------------------------------------------- |
-| `MCP_TOOL_DENY`  | Melnais saraksts — ar komatiem atdalīti rīku nosaukumi, kas vienmēr tiek izņemti no `tools/list`             |
-| `MCP_TOOL_ALLOW` | Atļauju saraksts — ar komatiem atdalīti rīku nosaukumi; tiek saglabāti tikai šie, viss pārējais tiek izņemts |
+| Mainīgs          | Režīms                                                                                                      |
+| :--------------- | :---------------------------------------------------------------------------------------------------------- |
+| `MCP_TOOL_DENY`  | Iekļaujiet melnajā sarakstā ar komatu atdalītus rīku nosaukumus —, kas vienmēr tiek atmesti no `tools/list` |
+| `MCP_TOOL_ALLOW` | Atļautu sarakstu — ar komatiem atdalīti rīku nosaukumi; izdzīvo tikai šie, viss pārējais tiek nomests       |
 
-`deny` ir prioritāte pār `allow`. Nosaukumi tiek atdalīti ar komatiem, apgrieztas atstarpes tiek noņemtas, un tukšie elementi tiek ignorēti. Piemēri:
+`deny` ir prioritāte pār `allow`. Vārdi tiek atdalīti ar komatu, apgriezti, un tukšie ieraksti tiek ignorēti. Piemēri:
 
 ```bash
-# Izņemiet no kataloga divus rīkus
+# Drop two tools from the catalog
 MCP_TOOL_DENY="omniroute_get_health,omniroute_list_combos" omniroute --mcp
 
-# Paziņojiet tikai maršrutēšanas + kvotu rīkus (atļauju saraksta režīms)
+# Announce only the routing + quota tools (allow-list mode)
 MCP_TOOL_ALLOW="omniroute_route_request,omniroute_check_quota" omniroute --mcp
 ```
 
-**Kā filtrētie rīki tiek izņemti:** reģistrācija vienmēr ir veiksmīga; rīks, ko profils noraida, pēc tam MCP SDK apstrādes objektā tiek atspējots ar `.disable()`, tāpēc tas nekad neparādās `tools/list`, bet savienojums paliek neskarts (tīra iespējošana/atspējošana, bez atkārtotas reģistrācijas). Profila parsētājs ir `readMcpToolProfileFromEnv(process.env)`, kas atgriež `null` (bez filtrēšanas), ja abi mainīgie ir tukši.
+**Kā tiek noņemti filtrētie rīki:** reģistrācija vienmēr izdodas; rīks, ko profils noraida, pēc tam ir `.disable()` d uz MCP SDK roktura, tāpēc tas nekad neparādās `tools/list`, bet elektroinstalācija paliek neskarta (tīra enable/disable, bez atkārtotas reģistrācijas). Profila parsētājs ir `readMcpToolProfileFromEnv(process.env)`, kas atgriež `null` (bez filtrēšanas), ja abi parametri ir tukši.
 
-Bagātīgākā `ToolProfile` struktūra, kas ir pamatā `reduceToolManifest`, atbalsta arī filtrēšanu pēc tvērumu krustpunkta (`allowScopes`, ar `read:*` tipa aizstājējzīmju atbilstību) un deterministisku `maxTools` ierobežojumu, taču šiem diviem iestatījumiem reģistrācijas laikā ir nepieciešams pilns manifests, un tie pašlaik **nav pieejami** caur vides mainīgajiem (kā turpmāks uzdevums tiek izsekots `tools/list` līmeņa āķis). `estimateManifestTokens()` ir pieejams, lai salīdzinātu manifesta marķieru izmaksas pirms un pēc samazināšanas.
+Bagātīgākā `ToolProfile` forma aiz `reduceToolManifest` atbalsta arī tvēruma un krustojuma filtrēšanu (`allowScopes`, ar `read:*` -style aizstājējzīmju saskaņošanu) un deterministisku `maxTools` vāciņu, taču šīm divām pogām reģistrācijas laikā ir nepieciešams pilns manifests, un tās ir** nē** šodien ir pakļauti vides mainīgajiem ( `tools/list` -level āķis ir izsekots turpinājums). `estimateManifestTokens()` ir pieejams, lai salīdzinātu manifesta marķiera izmaksas pirms un pēc samazināšanas.
 
 ---
 

@@ -106,11 +106,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Gumawa ng Mga Setting
 
-Ang prod compose (`docker-compose.prod.yml`) ay gumagamit ng `redis:8.6.2-alpine`. Idagdag:
+Ang prod compose (`docker-compose.prod.yml`) ay gumagamit ng `redis:8.8.5-alpine`. Idagdag:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -158,9 +158,9 @@ Mga pangunahing sukatan upang panoorin:
 
 ### 6. Mga Redis-Compatible na Server
 
-Ang anumang server na ginamit dito ay dapat magpatakbo ng mga script ng Lua: ang limiter ng rate ay isang `EVAL`. Sa isang server na walang Lua, `checkRateLimit()` ay nagla-log ng `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` at nagbibilang sa bawat proseso, kaya ang bawat replica ay nagpapatupad ng limitasyon sa sarili nitong. Ang opt-in shared session-affinity store (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) ay nagbabasa at nag-a-update din ng mga pin gamit ang `EVAL`; nang walang Lua ito ay nag-log `[SESSION_AFFINITY] Redis error; falling back to SQLite.` at bawat replica ay nagpapanatili ng sarili nitong mga pin. Ang iba pang mga workload ay gumagamit ng mga simpleng command (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, mga hash at set), at ang Redis backend ng semantic cache ay hindi nagpapadala ng mga `FT.*` command.
+Ang anumang server na ginamit dito ay dapat magpatakbo ng mga script ng Lua: ang limiter ng rate ay isang `EVAL`. Sa isang server na walang Lua, `checkRateLimit()` ay nagla-log ng `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` at nagbibilang sa bawat proseso, kaya ang bawat replica ay nagpapatupad ng limitasyon sa sarili nitong. Ang opt-in shared session-affinity store (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) ay nagbabasa at nag-a-update din ng mga pin gamit ang `EVAL`; nang walang Lua ito ay nag-log `[SESSION_AFFINITY] Redis error; falling back to SQLite.` at bawat replika ay nagpapanatili ng sarili nitong mga pin. Ang iba pang mga workload ay gumagamit ng mga simpleng command (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, mga hash at set), at ang Redis backend ng semantic cache ay hindi nagpapadala ng mga `FT.*` command.
 
-Sinubukan gamit ang OmniRoute 3.8.52: KiviDB 1.2.0 kasama ang imahe nitong Lua (`kividb/kividb:v1.2.0-lua`). Ang rate limiter (kabilang ang pangalawang proseso na nagbabahagi ng mga counter), auth cache, quota store, warmup circuit breaker, semantic cache store, at isang `/v1/chat/completions` na kahilingan sa pamamagitan ng chat handler ay pumasa sa 18 sa 19 na tseke na pumasa sa Redis 8.10.3. Ang isa na naiiba: `INCRBYFLOAT` ay nag-iimbak ng `0.1 + 0.2` bilang `0.30000000000000004` kung saan Redis ay nag-iimbak ng `0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). Parehong pina-parse ng tindahan ng quota ang `parseFloat`, ngunit magkaiba ang dalawang numero sa mga huling digit, kaya ang paghahambing na eksaktong nahuhulog sa hangganan ng quota ay maaaring magkaiba. Ang tindahan ng session-affinity ay hindi bahagi ng pagtakbo na iyon. ( [setup](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [mga resulta](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
+Sinubukan gamit ang OmniRoute 3.8.52: KiviDB 1.2.0 kasama ang imahe nitong Lua (`kividb/kividb:v1.2.0-lua`). Ang rate limiter (kabilang ang pangalawang proseso na nagbabahagi ng mga counter), auth cache, quota store, warmup circuit breaker, semantic cache store, at isang `/v1/chat/completions` na kahilingan sa pamamagitan ng chat handler ay pumasa sa 18 sa 19 na tseke na pumasa sa Redis 8.10.3. Ang isa na naiiba: `INCRBYFLOAT` ay nag-iimbak ng `0.1 + 0.2` bilang `0.30000000000000004` kung saan Redis ay nag-iimbak ng `0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). Parehong pina-parse ng tindahan ng quota ang `parseFloat`, ngunit magkaiba ang dalawang numero sa mga huling digit, kaya ang paghahambing na eksaktong nahuhulog sa hangganan ng quota ay maaaring magkaiba. Ang tindahan ng session-affinity ay hindi bahagi ng pagtakbong iyon. ( [setup](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [mga resulta](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
 
 ---
 
@@ -189,7 +189,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Awth cache — Redis→SQLite fallback                                  |
 | `src/lib/quota/redisQuotaStore.ts` | Paghiwalayin Redis client para sa opsyonal na quota store           |
 | `src/lib/quota/storeFactory.ts`    | Lumilipat sa pagitan ng `sqlite` at `redis` quota driver            |
-| `docker-compose.prod.yml`          | Prod Redis container (larawan `redis:8.6.2-alpine`)                 |
+| `docker-compose.prod.yml`          | Prod Redis container (larawan `redis:8.8.5-alpine`)                 |
 | `.env.example`                     | Redis env vars na dokumentasyon                                     |
 | `src/app/api/local/redis/`         | API ruta para sa dev container orkestrasyon                         |
 | `bin/cli/commands/redis.mjs`       | CLI command para sa dev container orchestration                     |

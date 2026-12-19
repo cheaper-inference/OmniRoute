@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Ɓoyayyen Bayani Yayin Adanawa
+## Rufewa a Huta
 
-Ana ɓoye muhimman fields (API keys, OAuth tokens, connection strings) yayin adanawa ta amfani da **AES-256-GCM**.
+Filaye masu hankali (maɓallan API, alamun OAuth, igiyoyin haɗin kai) ana ɓoye su a sauran ta amfani da**AES-256-GCM** .
 
-### Yadda Yake Aiki
+### Yadda Ake Aiki
 
 ```ts
-// src/lib/db/encryption.ts (an sauƙaƙa)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,34 +340,37 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Inda Ake Amfani da Shi
+### Inda Akayi Amfani da shi
 
-- `provider_connections.api_key` — ana ɓoye shi a matakin manhaja
-- `provider_connections.access_token`, `refresh_token`, `id_token` — ana ɓoye su a matakin manhaja
-- Bayanai na `key_value` masu `namespace = "secrets"` — ana ɓoye su a matakin manhaja
-- `proxy_registry.auth` — ana ɓoye shi a matakin manhaja (idan yana nan)
+- `provider_connections.api_key` — rufaffiyar a matakin aikace-aikace
+- `provider_connections.access_token`, `refresh_token`, `id_token` — rufaffiyar a matakin aikace-aikace
+- shigarwar `key_value` tare da rufaffen `namespace = "secrets"` — a matakin aikace-aikace
+- `proxy_registry.password` — rufaffiyar a matakin aikace-aikace
+- `webhooks.secret` — rufaffiyar a matakin aikace-aikace (maɓallin sa hannun gidan yanar gizon an yi shi da shi)
 
-### Maɓallin Ɓoye Bayani
+Ana rufaffen kalmomin shiga na wakili da sirrin ƙugiya lokacin da aka ajiye su tare da saitin `STORAGE_ENCRYPTION_KEY`. Layukan da aka ajiye kafin a saita maɓalli ba a sake rubuta su a farawa: suna zama a bayyane har sai an sake gyara su kuma a sake ajiye su, kuma suna ci gaba da aiki a halin yanzu. Don ɓoye tsohuwar jere, buɗe wakili ko gidan yanar gizo a cikin dashboard kuma sake adana shi.
 
-Ana samar da maɓallin ɓoye bayanin daga **passphrase** (wanda ake saita ta env var ɗin `STORAGE_ENCRYPTION_KEY`) da kuma **salt** (wanda ake adanawa a cikin DB). Ana buƙatar dukansu biyu don warware ɓoyayyun bayanai.
+### Maɓallin ɓoyewa
+
+An samo maɓallin ɓoyewa daga a** kalmar wucewa** (sai ta hanyar `STORAGE_ENCRYPTION_KEY` env var) da kuma a** gishiri** (an adana a cikin DB). Dukansu ana buƙatar su yanke bayanan.
 
 ```bash
-# Samar da passphrase mai aminci
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Saita a cikin .env
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Muhimmi ƙwarai**: Rasa maɓallin ɓoye bayanai yana nufin rasa damar shiga dukkan bayanan da aka ɓoye. **Yi ajiyar maɓallin dabam da database**.
+> **Mahimmanci** : Rasa maɓallin ɓoyewa yana nufin rasa damar yin amfani da duk bayanan da aka ɓoye.** Ajiye maɓalli daban daga bayanan bayanai** .
 
-### Abubuwan da BA A Ɓoye Ba
+### Menene rufaffen NOT
 
-Saboda dalilan ingantaccen aiki, ana adana abubuwa masu zuwa a matsayin plaintext:
+Don dalilai na aiki, ana adana abubuwan da ke gaba a cikin bayyananniyar rubutu:
 
-- Sunayen nuni na providers
-- Ma’anonin models (sun riga sun zama na jama’a)
-- Ka’idojin routing
+- Sunayen nunin mai bayarwa
+- Ma'anar samfuri (riga na jama'a)
+- Dokokin tafiyarwa
 - Bayanan amfani (babu PII)
 
 ---

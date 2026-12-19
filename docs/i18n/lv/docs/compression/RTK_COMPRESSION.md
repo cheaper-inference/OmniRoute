@@ -411,62 +411,71 @@ node --import tsx/esm --test \
 
 ---
 
-## Intensitātes līmeņi (v3.8.16+)
+## Intensitātes līmeņi (v3.8.16 +)
 
-RTK atbalsta **3 intensitātes līmeņus**, kas līdzsvaro **kompresijas agresivitāti** un **drošību**. Līmenis tiek iestatīts ar `config.intensity` dzinēja konfigurācijā.
+RTK atbalsta** 3 intensitātes līmeņi** ka kompromiss starp** kompresijas agresivitāte** un** drošību** . Līmenis tiek iestatīts, izmantojot `config.intensity` dzinēja konfigurācijā.
 
 ### 3 līmeņi
 
-| Līmenis                  | Saīsināšanas slieksnis | Tokenu ietaupījums | Risks     | Vislabāk piemērots               |
-| ------------------------ | ---------------------- | ------------------ | --------- | -------------------------------- |
-| `minimal`                | 24 rindas sadaļā       | ~20-40%            | Ļoti zems | Produkcija ar kritisku kontekstu |
-| `standard` (noklusējums) | 24 rindas sadaļā       | ~50-70%            | Zems      | Ikdienas kodēšanas sesijas       |
-| `aggressive`             | 16 rindas sadaļā       | ~70-90%            | Vidējs    | Garas sesijas, maks. ietaupījums |
+| Līmenis                  | Rindas budžets (`maxLinesPerResult` x)  | Saglabāta galva/aste | Žetonu ietaupījumi | Risks     | Vislabākais priekš                   |
+| ------------------------ | --------------------------------------- | -------------------- | ------------------ | --------- | ------------------------------------ |
+| `minimal`                | x1.5 (180 rindiņas pēc noklusējuma 120) | 24 / 24              | ~20-40%            | Ļoti zems | Ražošana ar kritisku kontekstu       |
+| `standard` (noklusējums) | x1 (120 rindiņas)                       | 24 / 24              | ~50-70%            | Zems      | Ikdienas kodēšanas sesijas           |
+| `aggressive`             | x0,5 (60 rindiņas)                      | 16 / 16              | ~70-90%            | Vidēja    | Ilgas sesijas, maksimāls ietaupījums |
+
+Intensitāte tikai mērogos**line/char budžets** . Tas nav drošības slēdzis: katrs filtra posms darbojas visos līmeņos, tāpēc `minimal` joprojām nolaiž rindas, kas atbilst filtra `dropPatterns`, un joprojām piemēro savu `includePatterns`.
 
 ### Kur notiek saīsināšana
 
-Saīsināšanas slieksnis ietekmē `lineFilter.ts`:
+Budžets tiek aprēķināts `open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`), mērogots uz `maxLinesPerResult` / `maxCharsPerResult` zvana vietā (`index.ts:369-374`), un to izpilda `smartTruncate()` (`engines/rtk/smartTruncate.ts`):
 
 ```ts
-// No open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-Tiek saglabātas gan katras sadaļas **sākums**, gan **beigas**; vidējā daļa tiek atmesta, kad iestājas saīsināšana.
+Gan** galvu** un** asti** tiek saglabātas katras sadaļas; vidējais saturs tiek atmests, kad sākas saīsināšana. Smaguma līnijas un rindas, kas atbilst filtra `preserve.*Patterns` tiek turētas ārpus šīm daļām, un `[rtk:truncated N lines]` marķieris tiek pārskaitīts pēc rakstzīmes pārlaides, tāpēc tekstā esošais skaitlis vienmēr atbilst tam, kas trūkst.
 
-### Kas paliek un kas tiek izgriezts
+### Kas paliek pret to, kas tiek samazināts
 
-| Saturs                        | minimal       | standard      | aggressive    |
-| ----------------------------- | ------------- | ------------- | ------------- |
-| Kļūdas / steka trasējumi      | ✅ saglabāti  | ✅ saglabāti  | ✅ saglabāti  |
-| Testu neveiksmes              | ✅ saglabātas | ✅ saglabātas | ✅ saglabātas |
-| Būvēšanas kļūdas              | ✅ saglabātas | ✅ saglabātas | ✅ saglabātas |
-| Veiksmīgie testi (detalizēti) | ✅ saglabāti  | 🟡 sakļauti   | 🟡 sakļauti   |
-| Rutīnas izvade (info žurnāli) | 🟡 sakļauta   | 🟡 sakļauta   | ❌ atmesta    |
-| Progresa joslas               | 🟡 sakļautas  | ❌ atmestas   | ❌ atmestas   |
-| Baneris / ASCII māksla        | 🟡 sakļauts   | ❌ atmests    | ❌ atmests    |
+| Saturs                                 | minimāls       | standarta      | agresīvs       |
+| -------------------------------------- | -------------- | -------------- | -------------- |
+| Kļūdas / kaudzes pēdas                 | ✅ saglabājies | ✅ saglabājies | ✅ saglabājies |
+| Pārbaudes neveiksmes                   | ✅ saglabājies | ✅ saglabājies | ✅ saglabājies |
+| Veidošanas kļūdas                      | ✅ saglabājies | ✅ saglabājies | ✅ saglabājies |
+| Nokārtotas pārbaudes (detalizēti)      | ✅ saglabājies | 🟡 sabruka     | 🟡 sabruka     |
+| Regulāra izvade (informācijas žurnāli) | 🟡 sabruka     | 🟡 sabruka     | ❌ nokrita     |
+| Progresa joslas                        | 🟡 sabruka     | ❌ nokrita     | ❌ nokrita     |
+| Reklāmkarogs / ASCII art               | 🟡 sabruka     | ❌ nokrita     | ❌ nokrita     |
 
-### Pareizās intensitātes izvēle
+### Līnijas posmu garantijas
+
+- **Iznākuma līnijas izdzīvo.** Izejas statusa rindiņa (`exit code 0` / `exit code 1`), statusa marķieris ar lielajiem burtiem, piemēram, tie, kurus skripti drukā, izturot pārbaudi, un konveijera `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` marķieri ir atbrīvoti no `dropPatterns`, vienmēr patur `includePatterns`, un tie nekad netiek sakļauti,`severityVocabulary.ts:isOutcomeLine`( `lineFilter.ts`). Detalizētas katras pārbaudes rindas (pārbaudes rindiņa, kas beidzas ar `ok` vai `PASS` rinda, kas nosauc testa failu) joprojām ir nolaižamas: tieši tam ir paredzēti jest/cargo iekļaušanas saraksti.
+- **Filtrs var dzēst rindas tikai tad, kad tā komanda ir apstiprināta.** Filtra atlase attiecas arī uz paša filtra `match.patterns`, un viens satura trāpījums ir uzticamība `0.25`. Tāpēc līniju dzēšanas posmiem (`includePatterns` / `dropPatterns` / `collapsePatterns`) ir nepieciešama detektora ticamība `>= 0.5` vai paša filtra `commands` modelis, kas atbilst atklātajai komandai (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`). Ja pierādījumi ir vājāki, filtrs joprojām nodrošina savus preserve/priority modeļus, tas vienkārši nevar neko izdzēst.
+- **Vairāku failu rezultāti tiek izslēgti katram failam.** Rīka rezultāts, kas savieno vairākus failus (`--- path ---`, `=== path ===`, `<file path=...>`), tiek sadalīts segmentos, un katrs saglabā savu galveni un sava satura daļu, katram no kuriem ir savs kritumu skaits (`smartTruncate.ts:splitFileSegments`). Mazāk nekā divas galvenes nozīmē, ka nav sadalīta, tāpēc viena faila lasīšana nekad netiek pārveidota.
+- **Lasījums, kas nav čaulas, netiek ierobežots vienam satura detektora trāpījumam.** Stila `read`/`glob`/`grep` rīkiem klasifikācijai ir nepieciešami divi saskaņoti satura modeļi, pirms tiek lietots vispārīgais line/char ierobežojums (`index.ts:isDocumentLikeRead`).
+
+### Pareizas intensitātes izvēle
 
 ```
-              Vai konteksta zudums būtu katastrofāls?
+                  Is losing context catastrophic?
                   │
-      ┌───────────┼────────────┐
-      │           │            │
-     JĀ          NĒ       NAV SKAIDRS
-      │           │            │
-      ▼           │            │
-   minimal        │            │
-      │           │            │
-      │           ▼            ▼
-      │      Cik kritiska    Vispirms izmēģiniet
-      │      ir caurlaid-    `standard`
-      │      spēja?          (der 80% gadījumu)
-      │           │
+      ┌───────────┼───────────┐
+      │           │           │
+    YES          NO          NOT SURE
+      │           │           │
+      ▼           │           │
+   minimal        │           │
+      │           │           │
+      │           ▼           ▼
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
       │      ┌────┴────┐
       │      │         │
-      │    ZEMA      AUGSTA
+      │     LOW       HIGH
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -476,7 +485,7 @@ Tiek saglabātas gan katras sadaļas **sākums**, gan **beigas**; vidējā daļa
 
 ### Intensitātes konfigurēšana
 
-**Katram combo** (combo konfigurācijā):
+**Kombinācija** (kombinētā konfigurācijā):
 
 ```json
 {
@@ -489,11 +498,9 @@ Tiek saglabātas gan katras sadaļas **sākums**, gan **beigas**; vidējā daļa
 }
 ```
 
-**Programmatiski**:
+**Programmatiski** :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) ir
-`CompressionEngine`, un tam nav `updateConfig` metodes. Tā vietā atjauniniet
-dzinēja konfigurāciju, izmantojot reģistra palīgfunkciju:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) ir `CompressionEngine`, un tai nav `updateConfig` metodes. Tā vietā atjauniniet dzinēja konfigurāciju, izmantojot reģistra palīgu:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -503,7 +510,7 @@ updateEngineConfig("rtk", { intensity: "aggressive" });
 
 ### Efekta pārbaude
 
-Izmantojiet **Verify Gate** (skatīt tālāk), lai pārliecinātos, ka filtrs ir drošs pie jūsu izvēlētās intensitātes:
+Izmantojiet** Pārbaudiet vārtus** (skatiet tālāk), lai pārliecinātos, ka filtrs ir drošs jūsu izvēlētajā intensitātē:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -516,69 +523,69 @@ if (!result.passed) {
 
 ---
 
-## Pielāgotu filtru izstrāde (v3.8.16+)
+## Pielāgota filtra izstrāde (v3.8.16 +)
 
-Direktorijā `engines/rtk/filters/` atrodas **vairāk nekā 49 iebūvētu filtru JSON faili**. Varat pievienot savus filtrus, lai saspiestu izvadi no pielāgotiem rīkiem, kurus noklusējuma filtri neaptver.
+`engines/rtk/filters/` direktorijā ir** 49 + iebūvētais filtrs JSON faili** . Varat pievienot savu, lai saspiestu izvadi no pielāgotajiem rīkiem, uz kuriem neattiecas noklusējuma iestatījumi.
 
 ### Filtra shēma (Zod)
 
 ```ts
 {
-  "id": "string",                      // Obligāts. Filtra identifikators (kebab-case, piem., "python-traceback")
-  "label": "string",                   // Obligāts. Cilvēklasāms filtra nosaukums
-  "description": "string",             // Neobligāts (noklusējums: ""). Īss filtra darbības apraksts
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // Neobligāts (0–100, noklusējums: 50). Izpildes secība (lielāks = pirmais)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // Atbilstošie komandu nosaukumi (piem., "python", "pytest")
-    "patterns": ["string"],            // Regulāro izteiksmju paraugi, ar kuriem salīdzināt izvadi
-    "outputTypes": ["string"]          // Noteiktās izvades klases (piem., "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // Neobligāts (noklusējums: false). Noņemt ANSI krāsu kodus
-    "replace": [                       // Meklēšanas un aizstāšanas kārtulas (noklusējums: [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // Pārtraukt apstrādi, ja paraugs atbilst (noklusējums: [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
-        "message": "īss kopsavilkums",
-        "unless": "regex"              // Izlaist, ja šis paraugs atbilst
+        "message": "short summary",
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // Saglabājamās rindas (regulāro izteiksmju paraugi, noklusējums: [])
-    "dropPatterns": ["string"],        // Atmetamās rindas (regulāro izteiksmju paraugi, noklusējums: [])
-    "collapsePatterns": ["string"],    // Rindas, kuru atkārtojumus apvienot vienā eksemplārā (noklusējums: [])
-    "deduplicate": boolean,            // Neobligāts (noklusējums: false). Noņemt dublējošās rindas
-    "truncateLineAt": number,          // Neobligāts (noklusējums: 0). Saīsināt rindas līdz maksimālajam rakstzīmju skaitam
-    "maxLines": number,                // Neobligāts (noklusējums: 0). Stingrs kopējā rindu skaita ierobežojums
-    "headLines": number,               // Neobligāts (noklusējums: 20). Saglabāt pirmās N atbilstošās izvades rindas
-    "tailLines": number,               // Neobligāts (noklusējums: 20). Saglabāt pēdējās N atbilstošās izvades rindas
-    "onEmpty": "string",               // Neobligāts (noklusējums: ""). Rezerves ziņojums, ja visas rindas ir atfiltrētas
-    "filterStderr": boolean            // Neobligāts (noklusējums: false). Filtrēt arī stderr izvadi
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // Paraugi, kas vienmēr jāsaglabā (noklusējums: [])
-    "summaryPatterns": ["string"]      // Noslēguma kopsavilkuma rindas paraugi (noklusējums: [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // Iegultie pārbaudes testi (noklusējums: [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // Obligāts. Testa nosaukums
-      "input": "sample output",        // Obligāts. Ievades teksta paraugs
-      "expected": "expected output",   // Obligāts. Paredzamā saspiestā izvade
-      "command": "optional command"    // Neobligāts. Komandas konteksts
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### Piemērs: Python izsekošanas steka filtrs
+### Piemērs: Python Traceback filtrs
 
 ```json
 {
   "id": "python-traceback",
-  "label": "Python izsekošanas steka filtrs",
-  "description": "Saspiež Python izsekošanas stekus, saglabājot būtiskās failu/rindu atrašanās vietas un kļūdas tipu",
+  "label": "Python Traceback Filter",
+  "description": "Compresses Python tracebacks to essential file/line locations and error type",
   "category": "test",
   "priority": 60,
   "match": {
@@ -615,34 +622,34 @@ Direktorijā `engines/rtk/filters/` atrodas **vairāk nekā 49 iebūvētu filtru
 }
 ```
 
-### Pielāgoto filtru ielāde
+### Notiek pielāgoto filtru ielāde
 
-Ievietojiet failu kādā no atpazītajām atrašanās vietām:
+Novietojiet failu atpazītā vietā:
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # Lietotāja līmenis
-<project>/.rtk/filters/my-filter.json      # Projekta līmenis
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-Filtri tiek automātiski ielādēti palaišanas laikā, izmantojot `loadRtkFilters()` failā `open-sse/services/compression/engines/rtk/filterLoader.ts`. Ielādētājs atrod filtrus šajās vietās:
+Filtri tiek ielādēti automātiski startēšanas laikā, izmantojot `loadRtkFilters()` `open-sse/services/compression/engines/rtk/filterLoader.ts`. Iekrāvējs atklāj filtrus no:
 
 - Iebūvētais katalogs: `open-sse/services/compression/engines/rtk/filters/`
-- Lietotāja direktorijs: `~/.omniroute/rtk/filters/`
+- Lietotāju direktorijs: `~/.omniroute/rtk/filters/`
 - Projekta direktorijs: `<project>/.rtk/filters/`
 
-Lai filtrus ielādētu programmatiski:
+Lai programmatiski ielādētu filtrus:
 
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// Opcijas: customFiltersEnabled (ielādēt lietotāja/projekta filtrus, pēc noklusējuma ieslēgts),
+// Options: customFiltersEnabled (load user/project filters, default on),
 // trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
 ### Validācija
 
-Ielādes laikā filtri tiek validēti atbilstoši Zod shēmai. Filtru ar nepareizu struktūru neizdosies ielādēt, un žurnālā tiks ierakstīta kļūda:
+Filtri tiek pārbaudīti atbilstoši Zod shēmai slodzes laikā. Filtram ar sliktu struktūru neizdosies ielādēt un reģistrēt kļūdu:
 
 ```
 RTK_FILTER_LOADER: filter "my-filter" failed validation:
@@ -650,39 +657,39 @@ RTK_FILTER_LOADER: filter "my-filter" failed validation:
   - match.commands: must not be empty
 ```
 
-Lai validētu visus instalētos filtrus, izsauciet `runRtkFilterTests()`, kas tiek eksportēta no `open-sse/services/compression/engines/rtk/verify.ts`.
+Lai apstiprinātu visus instalētos filtrus, izsauciet `runRtkFilterTests()`, kas tiek eksportēts no `open-sse/services/compression/engines/rtk/verify.ts`.
 
 ### Labākā prakse
 
-1. **Vienmēr iekļaujiet `tests[]`** — tie pierāda, ka jūsu filtrs darbojas, un novērš regresijas
-2. **Īssavienojumiem izmantojiet `matchOutput`** — ja viena rinda izsaka visu būtisko, aizstājiet visu bloku
-3. **Dodiet priekšroku `keep`, nevis `strip`** — precīzi definēti noteikumi “vienmēr saglabāt” ir drošāki nekā “vienmēr noņemt”
-4. **Testējiet visos 3 intensitātes līmeņos** — `minimal` nevajadzētu veikt nekādas izmaiņas, bet `aggressive` joprojām vajadzētu saglabāt kļūdas
-5. **Izmantojiet lauku `unless`** — aizsargājiet īssavienojumus ar nosacījumu “neaktivizēt, ja ir X”
+1. **Vienmēr iekļaujiet `tests[]`** — viņi pierāda, ka filtrs darbojas un novērš regresijas
+2. **Izmantojiet `matchOutput` īssavienojumiem** — ja stāstu stāsta viena rinda, nomainiet visu bloku
+3. **Dodiet priekšroku `keep` nevis `strip`** — skaidri noteikumi "vienmēr saglabāt" ir drošāki nekā "vienmēr noņemt"
+4. **Pārbaudiet visus 3 intensitātes līmeņus** — `minimal` tikai paplašina rindas budžetu, tāpēc filtrs, kas izdzēš pārāk daudz, tur ir tikpat redzams; `aggressive` joprojām ir jāsaglabā kļūdas
+5. **Izmantojiet `unless` lauku** — aizsargs īssavienojumi ar "neiedarbināt, ja ir X"
 
 ---
 
-## Neapstrādātās izvades atkopšana un verifikācijas vārteja
+## Neapstrādātas izvades atkopšana un pārbaudes vārti
 
-Kad RTK agresīvi saspiež izvadi, varat **atgūt sākotnējo tekstu**, lai veiktu atkļūdošanu, auditu vai atkārtotu izpildi.
+Kad RTK agresīvi saspiež izvadi, varat** atgūt oriģinālo tekstu** atkļūdošanai, pārbaudei vai atkārtošanai.
 
-### Kā darbojas neapstrādātās izvades atkopšana
+### Kā darbojas neapstrādātas produkcijas atkopšana
 
 ```
-Sākotnējā izvade (10K marķieru)
+Original output (10K tokens)
         │
         ▼
-RTK saspiešana (ar rawOutput.enabled=true)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ Saspiestā izvade (2K marķieru)  ──▶ uz LLM
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ Sākotnējā izvade (10K marķieru) ──▶ saglabāta DB
-                                                  (saistīta ar request_id)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### Neapstrādātās izvades glabāšanas iespējošana
+### Raw Output Storage iespējošana
 
-**Katram pieprasījumam atsevišķi** (kombinētajā konfigurācijā):
+**Pēc pieprasījuma** (kombinētā konfigurācijā):
 
 ```json
 {
@@ -691,43 +698,42 @@ RTK saspiešana (ar rawOutput.enabled=true)
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // 1 MB ierobežojums
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**Noklusējums**: `rawOutput.enabled: false` (ietaupa krātuves vietu).
+**Noklusējums** : `rawOutput.enabled: false` (taupa krātuvi).
 
-### Glabāšanas izmaksas
+### Uzglabāšanas izmaksas
 
-| Katram pieprasījumam          | 1MB ierobežojums | 10MB ierobežojums |
-| ----------------------------- | ---------------- | ----------------- |
-| Vidējā saspiestā izvade       | ~5KB             | ~5KB              |
-| Saglabātā neapstrādātā izvade | ~50-500KB        | ~500KB-5MB        |
-| Ar 1000 pieprasījumiem dienā  | 50-500MB/dienā   | 500MB-5GB/dienā   |
+| Pēc pieprasījuma                     | 1 MB vāciņš  | 10 MB vāciņš  |
+| ------------------------------------ | ------------ | ------------- |
+| Vidējā saspiestā izvade              | ~ 5KB        | ~ 5KB         |
+| Neapstrādāta produkcija ir saglabāta | ~ 50-500KB   | ~ 500KB-5MB   |
+| Ar 1000 requests/day                 | 50-500MB/day | 500MB-5GB/day |
 
-> **Ieteikums**: Iespējojiet neapstrādāto izvadi tikai **atkļūdošanas sesijām** vai **izlases veida auditam**, nevis pastāvīgi.
+> **Ieteikums** : iespējot tikai neapstrādātu izvadi** atkļūdošanas sesijas** vai** izlases veida audits** , ne vienmēr ieslēgts.
 
-### Sākotnējās izvades atkopšana
+### Oriģināla atgūšana
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // pointerId no saspiešanas statistikas
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
   console.log("Original output:", raw);
 }
 ```
 
-`pointerId` pēc saspiešanas tiek atgriezts masīvā `CompressionStats.rtkRawOutputPointers[]`.
-Funkcijas signatūru skatiet failā `open-sse/services/compression/engines/rtk/rawOutput.ts:102`.
+`pointerId` tiek atgriezta `CompressionStats.rtkRawOutputPointers[]` pēc saspiešanas. Funkcijas parakstu skatiet `open-sse/services/compression/engines/rtk/rawOutput.ts:102`.
 
-### Verifikācijas vārteja
+### Pārbaudes vārti
 
-**RTK filtru verifikācija** (`open-sse/services/compression/engines/rtk/verify.ts`) validē visus filtrus, izmantojot to `tests[]`, un nodrošina pareizu darbību visos 3 intensitātes līmeņos.
+The**RTK filtra pārbaude** (`open-sse/services/compression/engines/rtk/verify.ts`) pārbauda visus filtrus pret to `tests[]` un nodrošina pareizu darbību visos 3 intensitātes līmeņos.
 
-**Izsauciet `runRtkFilterTests()`**, lai palaistu verifikāciju:
+**Zvaniet uz `runRtkFilterTests()`** lai veiktu verifikāciju:
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
@@ -747,26 +753,26 @@ if (!result.passed) {
 }
 ```
 
-**Ko tā validē**:
+**Ko tas apstiprina** :
 
-1. Katrs filtrs tiek ielādēts un sekmīgi iztur shēmas validāciju
-2. Katrs `tests[]` ieraksts rada paredzēto izvadi
-3. `minimal` intensitāte neveic nekādas izmaiņas (saglabā oriģinālu un lieto tikai strukturālos filtrus)
-4. `aggressive` intensitāte saglabā kļūdas, testu kļūmes un steka trasējumus
+1. Katrs filtrs tiek ielādēts un iziet shēmas validāciju
+2. Katrs `tests[]` ieraksts rada paredzamo rezultātu
+3. `minimal` intensitāte paplašina līnijas budžetu (x1,5), bet joprojām piemēro katru filtra posmu
+4. `aggressive` intensitāte saglabā kļūdas, pārbaudes kļūmes un steka pēdas
 5. Saspiestā izvade nekad nav lielāka par sākotnējo ievadi
 
-- Avots: `open-sse/services/compression/engines/rtk/` (63 faili, ~70KB)
+- Avots: `open-sse/services/compression/engines/rtk/` (dzinēja moduļi plus `filters/`)
 
-- **Pirms filtra izmaiņu sapludināšanas** — vienmēr pārliecinieties, ka testi ir sekmīgi
+- **Pirms apvienošanas nomainiet filtru** — vienmēr nodrošina, ka testi ir izturējuši
 - **Pēc RTK dzinēja jaunināšanas** — shēma var būt mainījusies
-- **Periodiski uzraudzības laikā** — aizsargā pret novirzēm testu datos
-- **Pievienojot jaunu rīku vai komandu saimi** — pierāda, ka jaunais filtrs darbojas
+- **Periodiski uzraudzībā** — aizsargā pret dreifēšanu testa ķermeņos
+- **Pievienojot jaunu tool/command saimi** — pierāda, ka jaunais filtrs darbojas
 
 ---
 
-## Skatiet arī
+## Skatīt arī
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Pilns saspiešanas konveijera pārskats
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Pilns kompresijas cauruļvada pārskats
 - [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Dzinēju reģistrs un iebūvētie dzinēji
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Pielāgoti dzinēji, valodu pakotnes, secīgi konveijeri
-- Avots: `open-sse/services/compression/engines/rtk/` (63 faili, ~70KB)
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Pielāgoti dzinēji, valodu pakotnes, sakrauti cauruļvadi
+- Avots: `open-sse/services/compression/engines/rtk/` (dzinēja moduļi plus `filters/`)

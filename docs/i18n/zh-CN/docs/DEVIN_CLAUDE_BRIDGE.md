@@ -4,51 +4,27 @@
 
 ---
 
-`devin-cli-agentic` 允许真正的 Claude Code 运行时使用 OmniRoute 的本地 Anthropic
-Messages 端点，同时由官方 Devin CLI 通过 ACP stdio 提供模型响应。它
-不会修改现有的 Anthropic、Claude OAuth、Claude Web 或 `devin-cli` 提供者。
+`devin-cli-agentic`让真正的Claude代码运行时使用OmniRoute的本地Anthropic消息端点，而官方Devin CLI通过ACP stdio 提供模型响应。它不会修改现有的Anthropic、 Claude OAuth、 Claude Web 或`devin-cli`提供程序。
 
-对于客户端负责执行的工具调用，请通过 `devin-cli-agentic`（别名 `dva`）进行路由，它是
-支持工具的 Claude 格式提供者。旧版 `devin-cli`（`dv`）ACP 执行器
-仅支持文本：它运行 Devin 的无工具 summarizer，无法返回工具调用。其模型
-元数据已相应标记，因此需要工具的组合路由将避开它。
+对于客户端拥有的工具调用，请通过`devin-cli-agentic` （别名`dva`）（支持 Claude 格式的工具的提供程序）进行路由。旧版`devin-cli` (`dv`) ACP执行器是纯文本的：它运行Devin的无工具摘要器，并且无法返回工具调用。它的模型元数据被相应地标记，因此需要工具的组合路由将避免它。
 
-> **当前状态：固定使用 Claude Code `2.1.258`；最近一次离线和实时验证记录
-> 基于 `2.1.220`。** `2.1.220` 固定版本通过 Devin CLI
-> `3000.2.17` 和模型 `swe-1-7-lightning` 完成了三个相互隔离的场景；该次最终实时运行验证了客户端负责执行的 `Read`、
-> `Edit` 和 `Bash` 轮次、成功的 `npm test` 结果、项目命令和技能
-> 发现、仅使用 Devin 的路由，以及零 Claude 出站流量。之后，固定版本已提升至 `2.1.258`
-> （即 OmniRoute 的 Claude 身份所模拟的 CLI 版本，也是首个原生提供
-> Fable 5.1 层级的版本）。在新固定版本上，已基于固定的基础镜像验证安装层和 `claude --version`，
-> 且桥接器单元测试套件、`compose config` 和
-> 静态隔离证明均已通过——但尚未重新运行离线模拟场景和实时三场景
-> 测试套件。在依赖此固定版本的桥接器之前，请重新运行它们（参见“更新固定工具”）。
+> **当前状态：固定Claude代码`2.1.337`和Devin CLI `3000.16.16`；离线和实时验证最后记录在`2.1.220`上。** `2.1.220` pin 通过Devin CLI `3000.2.17`和 model `swe-1-7-lightning`完成了三个孤立的场景；最终的实时运行证明了客户拥有的`Read`、 `Edit`和`Bash`轮次、成功的`npm test`结果、项目命令和技能发现、仅限 Devin 的路由以及零Claude出口。然后将引脚提升到`2.1.258` ，然后使用Devin CLI `3000.16.16`和 Node `26.15.1`提升到`2.1.337` 。早期对固定基础映像 (linux/arm64) 的本地验证涵盖了工具安装层、 Devin存档校验和、 `claude --version` / `devin --version`和`compose config`；节点`26.15.1`上的验证仍在等待中。自`2.1.220`以来，离线模拟场景和实时三场景套件尚未重新运行。在依赖带有这些引脚的桥之前重新运行它们（请参阅“更新固定工具”）。
 
-## 架构
+## 建筑学
 
 ```text
-Claude Code 2.1.258（隔离的非 root Linux 容器）
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic（Claude 格式、无身份验证提供者）
-  -> devin acp --agent-type summarizer（官方 ACP stdio，无 Devin 工具）
-  -> 专用 devin-auth 卷中的 Devin 账户
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
-官方 CLI 的默认 ACP 代理可以执行其自身的工具，因此此桥接器不使用
-它。桥接器启动固定的 `summarizer` ACP 代理，其官方 CLI 模式不包含工具，并将
-序列化后的 Anthropic 请求构造成执行轨迹。当需要另一个由 Claude 负责执行的
-操作时，响应必须恰好包含一个客户端工具信封。在响应被报告为
-成功之前，任何 ACP `tool_call` 或 `tool_call_update` 都会被拒绝。
+官方CLI的默认ACP代理可以执行自己的工具，因此此桥不使用它。它启动固定的`summarizer` ACP代理，其官方CLI模式没有工具，并将序列化的Anthropic请求构建为执行跟踪。当需要另一项 Claude 拥有的操作时，响应必须恰好包含一个客户端工具信封。在将响应报告为成功之前，任何ACP `tool_call`或`tool_call_update`都会被拒绝。
 
-`open-sse/executors/devin-agentic/serializer.ts` 中的序列化器会保留 `system`、
-`text`、`tool_use`、`tool_result`、`thinking`、`redacted_thinking`、`tool_choice`，以及
-Claude Code 提供的工具。图像和未知块会明确失败。大型工具结果
-会使用可见的截断标记。
+`open-sse/executors/devin-agentic/serializer.ts`中的序列化器保留了`system`、 `text`、 `tool_use`、 `tool_result`、 `thinking`、 `redacted_thinking`、 `tool_choice`以及Claude代码提供的工具。图像和未知块明确失败。大型工具结果使用可见的截断标记。
 
-解析器接受每个模型轮次中一个独立的 `<tool>{...}</tool>` 信封。它会根据请求的
-工具列表检查名称，依据该工具的 JSON Schema 验证参数，拒绝混合叙述/操作，
-并允许一次有界修复。随后 Claude Code 会在本地执行生成的 Anthropic `tool_use`，
-并通过 OmniRoute 发回 `tool_result`。
+解析器每轮模型接受一个独立的`<tool>{...}</tool>`信封。它根据请求的工具列表检查名称，根据该工具的JSON架构验证参数，拒绝混合narrative/actions并允许一次有界修复。 Claude代码然后在本地执行生成的Anthropic `tool_use`并通过OmniRoute将`tool_result`发回。
 
 ## 自动路由
 
@@ -174,13 +150,9 @@ ENABLE_LIVE_DEVIN_TESTS=1 ./scripts/devin-bridge/test-live-devin
 
 ## 限制
 
-- 该桥接器依赖固定的无工具 `summarizer` 角色，因为 Devin CLI `3000.2.17`
-  未公开一个中立的无工具 ACP 代理。适配器会补偿摘要形式的中间响应，
-  但一次有界修复仍可能明确失败。
-- 在线 ACP 调用可能返回暂时性的 `502`/`504` 响应。测试工具会错开各场景的执行时间；
-  持续失败时仍会采用故障关闭策略，且绝不会选择其他提供者。
-- ACP 上下文会根据每个 Anthropic 请求重新构建；不存在进程/会话亲和性。
-- 每个模型响应仅支持一次工具调用；并行调用会被拒绝。
-- 明确不支持图像。不声明支持视觉、思考输出、投入程度控制和 1M 上下文窗口。
-- SSE 使用有效的 Anthropic 生命周期事件，但会在收集完有界 ACP 轮次后发出；
-  ACP 数据块不会被增量转发。
+- 该桥依赖于固定的无工具`summarizer`角色，因为Devin CLI （在`3000.2.17`上检查）不会公开中立的无工具ACP代理。适配器补偿了摘要形状的中间响应，但一种有界修复仍然可能会显式失败。
+- 实时ACP调用可以返回瞬态`502`/`504`响应。线束空间场景；持续性故障保持故障关闭状态，并且永远不会选择另一个提供者。
+- ACP上下文是根据每个Anthropic请求重建的；没有process/session亲和力。
+- 每个模型响应支持一次工具调用；并行调用被拒绝。
+- 明确不支持图像。愿景、思维输出、努力控制和 1M 上下文窗口都没有宣传。
+- SSE使用有效的Anthropic生命周期事件，但在收集有界ACP回合后发出； ACP块不会增量转发。

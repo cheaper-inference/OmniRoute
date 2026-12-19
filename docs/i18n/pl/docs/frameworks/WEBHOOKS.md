@@ -23,12 +23,36 @@ Typ `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) definiuje obsługiw
 | `proxy.pool.exhausted`    | Każdy członek zakresu puli proxy jest odkładany                                                                                 |
 | `provider.reset_redeemed` | Automatyczne zastosowanie resetów bankowych umożliwiło wykorzystanie kredytu resetującego lub resetu cotygodniowej sesji Claude |
 | `provider.exhausted`      | Każde konto dostawcy jest schładzane (maksymalnie raz na dostawcę co 10 minut)                                                  |
+| `connection.auth_failed`  | Uwierzytelnienie jednego konta nie powiodło się lub wymaga ponownego uwierzytelnienia (wymagana jawna subskrypcja)              |
 | `token.refresh_failed`    | Odświeżanie tokena OAuth nie powiodło się w przypadku połączenia z dostawcą (wymagana jawna subskrypcja)                        |
 | `test.ping`               | Zdarzenie syntetyczne używane przez punkt końcowy testu                                                                         |
 
 Subskrypcje akceptują `"*"` na standardowe wydarzenia. Dodaj `"token.refresh_failed"` jawnie, aby otrzymywać powiadomienia o odświeżeniu OAuth, w tym podczas subskrypcji z `"*"`. Alerty odświeżania zawierają dostawcę, połączenie ID i stałą klasyfikację `refresh_failed`. Poświadczenia i szczegóły błędów nadrzędnych są wykluczone.
 
 > Uwaga: dyspozytor API jest podłączony, ale strony wywołań produkcyjnych dla niektórych zdarzeń innych niż `test.ping` nadal lądują. Sprawdź `grep dispatchEvent`, aby zobaczyć, które ścieżki aktualnie wywołują dyspozytora w Twojej wersji.
+
+### `connection.auth_failed`
+
+Nazywa jedno konto (połączenie) z puli dostawców, które nie udało się uwierzytelnić, dzięki czemu operator dowiaduje się o unieważnieniu logowania, podczas gdy router nadal obsługuje klientów z innych kont. Podają to dwa źródła:
+
+- `stage: "request"`: żądanie na żywo uzyskało werdykt autoryzacji 401/403 dla tego konta i router ruszył dalej. Maksymalnie raz na konto co 10 minut. Żądanie, którego token został odświeżony w odpowiednim czasie i którego ponowna próba powiodła się, nie wysyła niczego.
+- `needsReauth: true`: status konta przeniesiony na `expired` (odrzucony token odświeżenia, brak tokena odświeżenia, cofnięty login). Wysyłane raz na odcinek, nigdy nie deduplikowane; `stage` to `"request"` gdy żądanie na żywo zaparkowało konto, i `"refresh"` w przypadku odświeżeń w tle i kontroli stanu. Nie zgłasza się emerytowanego dostawcy.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` to wyświetlana nazwa połączenia lub jego zamaskowany adres e-mail. `code` to krótki kod maszynowy (kod błędu poprzedzającego lub klasa błędu OmniRoute); dowolny tekst jest usuwany. Ładunek nigdy nie zawiera tokenów, tokenów odświeżania ani treści odpowiedzi nadrzędnych.
+
+Podobnie jak `token.refresh_failed`, to zdarzenie nie jest objęte subskrypcją `*` : webhook otrzymuje je tylko wtedy, gdy jego lista zdarzeń nosi nazwę `connection.auth_failed`.
 
 ## Architektura
 
@@ -41,7 +65,7 @@ Caller (handler, service, monitor)
     -> schedule retry or record final result and update failure count
 ```
 
-Pracownik zaczyna od serwera Node.js i wznawia oczekujące dostawy po ponownym uruchomieniu. Każda dostawa w kolejce niesie ze sobą to samo `X-Webhook-Id` przy wszystkich próbach. Ponowne uruchomienie po tym, jak odbiorca zaakceptuje żądanie i zanim SQLite zarejestruje wynik, może spowodować duplikat. Odbiorcy mogą używać ID do deduplikacji.
+Pracownik zaczyna od serwera Node.js i po ponownym uruchomieniu wznawia oczekujące dostawy. Każda dostawa w kolejce niesie ze sobą to samo `X-Webhook-Id` przy wszystkich próbach. Ponowne uruchomienie po tym, jak odbiorca zaakceptuje żądanie i zanim SQLite zarejestruje wynik, może spowodować duplikat. Odbiorcy mogą używać ID do deduplikacji.
 
 ## Podpisywanie HMAC
 

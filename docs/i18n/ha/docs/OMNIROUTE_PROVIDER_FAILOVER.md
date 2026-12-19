@@ -20,6 +20,16 @@ Tsohuwar manufar mai ba da ƙetare tana ba da damar ƙoƙarce-ƙoƙarcen mai ba 
   - Buƙatun da aka liƙa zuwa haɗin (`x-omniroute-connection`) yana tsayawa akan sa.
   - Ba a taɓa sake tura id ɗin da aka riga aka kafi (`provider/model`) zuwa wani mai badawa ba.
 
+## Yadda id ɗin ƙirar ƙira ke ɗaukar mai ba da shi
+
+Samfurin id ba tare da prefix `provider/` yana zuwa ga mai siyar da samfurin inda OmniRoute zai iya faɗa. Dokokin suna rayuwa a cikin `resolveModelByProviderInference` (`open-sse/services/model.ts`), kuma suna kawai Codex, OpenAI, OpenCode Zen , Claude Code , Anthropic da Gemini. Babu ƙa'ida ta sanya sunan mai bada tallafi; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` ya kasa idan mutum yayi.
+
+- Id a cikin kundin OpenAI, kamar `gpt-5.5`, yana zuwa OpenAI koda ba ku da haɗin OpenAI. Banda shi ne Codex. Tare da haɗin Codex yana aiki, ƙirar ƙirar Codex CLI, kamar `gpt-5.5`, je zuwa Codex ko da an haɗa OpenAI, da sauran ids duka catalogs suna raba suna zuwa Codex lokacin da ba a haɗa OpenAI ba.
+- Claude Code yana samun tsirarun ids `claude-*` kawai lokacin da kuka kunna**Claude Code tsoho** kunna kan shafin mai bada lambar Claude. An kashe ta ta tsohuwa.
+- Ƙididdiga masu ɓarna na Claude Code, kamar `claude-sonnet-4-6`, suma sun yi daidai da nau'in dige-dige da sauran kasidu ke amfani da su (`claude-sonnet-4.6`). Idan mai bada sabis ɗaya mai aiki ya yi hidimar fom mai digo, yana samun buƙatar. Idan da yawa suka yi kuma Anthropic yana ɗaya daga cikinsu, Anthropic ya samu. In ba haka ba id ɗin ba shi da tabbas kuma yana buƙatar prefix.
+- Lokacin da babu ƙa'ida da ta shafi, mai ba da sabis na farko a cikin tsari na kasida yana hidimar id: tsari na ginanniyar katalojin samfurin OmniRoute, sannan masu samar da jerin samfuran da aka daidaita suna da id. Sauran masu samar da aiki waɗanda ke yi mata hidima sun zama makasudin gazawa (duba sama). Tare da 'yan takara da yawa kuma babu mai aiki, buƙatar ta gaza azaman shubuha.
+- A `provider/model` prefix koyaushe yana yin nasara.
+
 Jihohin da'ira sune `closed`, `open`, da `half_open`. Wani sanyi yana tsara tsarin bincike mai iyaka; bincike mai nasara ya rufe da'irar kuma binciken da ya gaza sake buɗe shi.
 
 gazawar mai bayarwa yana gudana cikin ƙofar. Duba [Lokacin da OmniRoute kanta ba ta iya isa](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) ga halayen abokin ciniki yayin fitan kofa.

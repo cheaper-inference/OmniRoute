@@ -131,34 +131,34 @@ OmniRoute 支持在**四个独立作用域**配置代理，并按优先级顺序
 
 ---
 
-## 代理注册表（CRUD）
+## 代理注册中心 (CRUD)
 
-代理注册表是一个 SQLite 表（`proxy_registry`），用于存储你的所有代理。每个代理包含：
+代理注册表是一个SQLite表 (`proxy_registry`)，用于存储所有代理。每个代理都有：
 
-| 字段       | 类型   | 描述                            |
-| ---------- | ------ | ------------------------------- |
-| `id`       | UUID   | 唯一标识符                      |
-| `name`     | 字符串 | 易于理解的标签                  |
-| `type`     | 字符串 | 协议：`http`、`https`、`socks5` |
-| `host`     | 字符串 | 代理主机名或 IP                 |
-| `port`     | 整数   | 端口号                          |
-| `username` | 字符串 | 身份验证用户名（静态加密存储）  |
-| `password` | 字符串 | 身份验证密码（静态加密存储）    |
-| `region`   | 字符串 | 地理区域标签                    |
-| `notes`    | 字符串 | 自由文本备注                    |
-| `status`   | 字符串 | `active` 或 `inactive`          |
-| `source`   | 字符串 | `manual` 或 `oneproxy`          |
+| 场地       | 类型 | 描述                               |
+| ---------- | ---- | ---------------------------------- |
+| `id`       | UUID | 唯一标识符                         |
+| `name`     | 细绳 | 人类可读的标签                     |
+| `type`     | 细绳 | 协议： `http`、 `https`、 `socks5` |
+| `host`     | 细绳 | 代理主机名或IP                     |
+| `port`     | 整数 | 端口号                             |
+| `username` | 细绳 | 身份验证用户名（静态加密）         |
+| `password` | 细绳 | 身份验证密码（静态加密）           |
+| `region`   | 细绳 | 地理区域标签                       |
+| `notes`    | 细绳 | 自由文本注释                       |
+| `status`   | 细绳 | `active`或`inactive`               |
+| `source`   | 细绳 | `manual`或`oneproxy`               |
 
 ### 创建代理
 
 **通过仪表板：**
 
-1. 前往**设置 → 代理**
+1. 前往**设置→代理**
 2. 点击**添加代理**
-3. 填写类型、主机、端口以及可选的身份验证凭据
-4. 保存
+3. 填写类型、主机、端口和可选的身份验证凭据
+4. 节省
 
-**通过 API：**
+**通过API：**
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies \
@@ -186,44 +186,48 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **注意：** 除非你明确发送非空替代值，否则凭据会保留。为 `username`/`password` 发送空字符串将保留已存储的值。
+对于HTTP、 HTTPS和SOCKS5，省略`username`和`password`以保留存储的凭据。显式空字符串会清除该字段。
+
+### 编辑中继
+
+对于Cloudflare、 Vercel和 Deno，仅将主机更改为同一中继的受信任端点。 OmniRoute将该中继的凭据发送到配置的主机。普通编辑会保留它，包括其加密表示形式。仪表板单独编辑操作员注释。空注释或空注释仅清除该文本。 1,000 个字符的限制包括任何私有元数据。要切换后端，请创建一个单独的条目。
 
 ### 删除代理
 
 ```bash
-# 如果代理已分配给任何作用域，则操作失败
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# 强制删除（同时移除分配关系）
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### 列出代理
+### 列表代理
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### 将代理分配给作用域
+### 将代理分配给范围
 
 ```bash
-# 分配给全局作用域
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# 分配给特定提供者
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# 分配给特定连接/密钥
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### 解析有效代理
+### 解决有效代理
 
 检查给定连接将使用哪个代理：
 
@@ -231,7 +235,7 @@ curl -X PUT http://localhost:20128/api/settings/proxy \
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-返回解析后的代理及其级别（`account`、`provider` 或 `global`）和来源。
+返回已解析的代理及其级别（`account`、 `provider`或`global`）和源。
 
 ### 批量分配
 
@@ -247,25 +251,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### 导入/导出
+### Import/Export
 
-代理包含在**备份/恢复**系统中。导出 OmniRoute 配置时：
+代理包含在**Backup/Restore**系统。当您导出OmniRoute配置时：
 
-1. 前往**仪表板 → 设置 → 备份**
-2. 点击**导出** — 代理注册表和分配关系将包含在内
-3. 如需恢复，请点击**导入**并上传备份文件
+1. 前往**仪表板→设置→备份**
+2. 点击**出口**包括—代理注册表和分配
+3. 要恢复，请单击**进口**并上传备份文件
 
-代理注册表还支持**按 host+port 执行 upsert** — 如果导入的代理已存在（主机和端口相同），系统会更新现有代理，而不是创建重复项。
+代理注册表还支持**通过主机+端口更新插入**—如果您导入已存在的代理（相同的主机和端口），它将更新而不是创建副本。
 
 ### 旧版迁移
 
-如果你在较旧版本（引入注册表之前）中配置了代理，OmniRoute 会自动迁移这些配置：
+如果您在旧版本（预注册）中配置了代理， OmniRoute会自动迁移它们：
 
 ```
-旧版 key_value 存储 → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-此操作会在升级后的首次启动时执行一次。使用 `migrateLegacyProxyConfigToRegistry({ force: true })` 可重新运行迁移。
+升级后首次启动时会发生一次这种情况。使用`migrateLegacyProxyConfigToRegistry({ force: true })`重新运行。
 
 ---
 

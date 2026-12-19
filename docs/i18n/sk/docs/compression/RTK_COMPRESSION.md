@@ -414,71 +414,81 @@ node --import tsx/esm --test \
 
 ---
 
-## Úrovne intenzity (v3.8.16+)
+## Úrovne intenzity (v3.8.16 +)
 
-RTK podporuje **3 úrovne intenzity**, ktoré balansujú medzi **agresivitou kompresie** a **bezpečnosťou**. Úroveň sa nastavuje pomocou `config.intensity` v konfigurácii enginu.
+RTK podporuje** 3 stupne intenzity** medzi ktorými sa obchoduje** kompresná agresivita** a** bezpečnosť** . Úroveň sa nastavuje cez `config.intensity` v konfigurácii motora.
 
 ### 3 úrovne
 
-| Úroveň                  | Prah skrátenia       | Úspora tokenov | Riziko      | Najlepšie pre                    |
-| ----------------------- | -------------------- | -------------- | ----------- | -------------------------------- |
-| `minimal`               | 24 riadkov na sekciu | ~20-40%        | Veľmi nízke | Produkcia s kritickým kontextom  |
-| `standard` (predvolená) | 24 riadkov na sekciu | ~50-70%        | Nízke       | Každodenné programovacie relácie |
-| `aggressive`            | 16 riadkov na sekciu | ~70-90%        | Stredné     | Dlhé relácie, maximálne úspory   |
+| úroveň                  | Riadkový rozpočet (`maxLinesPerResult` x)        | Hlava / chvost zachovaná | Tokenové úspory | Riziko      | Najlepšie pre                  |
+| ----------------------- | ------------------------------------------------ | ------------------------ | --------------- | ----------- | ------------------------------ |
+| `minimal`               | x1,5 (180 riadkov pri predvolenom nastavení 120) | 24 / 24                  | ~20-40%         | Veľmi nízka | Výroba s kritickým kontextom   |
+| `standard` (predvolené) | x1 (120 riadkov)                                 | 24 / 24                  | ~50-70%         | Nízka       | Denné kódovacie relácie        |
+| `aggressive`            | x0,5 (60 riadkov)                                | 16 / 16                  | ~70-90%         | Stredná     | Dlhé sedenia, maximálne úspory |
 
-### Kde dochádza ku skracovaniu
+Intenzita len škáluje** rozpočet line/char** . Nie je to bezpečnostný spínač: každý stupeň filtra beží na každej úrovni, takže `minimal` stále necháva riadky zodpovedajúce `dropPatterns` filtru a stále aplikuje svoje `includePatterns`.
 
-Prah skrátenia ovplyvňuje `lineFilter.ts`:
+### Kde sa deje skrátenie
+
+Rozpočet je vypočítaný v `open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`), škálovaný na `maxLinesPerResult` / `maxCharsPerResult` na stránke hovoru (`index.ts:369-374`) a vynútený pomocou `smartTruncate()` (`engines/rtk/smartTruncate.ts`):
 
 ```ts
-// Z open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-Zachováva sa **začiatok** aj **koniec** každej sekcie; prostredný obsah sa pri aktivácii skrátenia odstráni.
+Obaja** hlavu** a** chvost** z každej sekcie sú zachované; stredný obsah sa vypustí, keď sa spustí skrátenie. Riadky závažnosti a riadky zodpovedajúce `preserve.*Patterns` filtra sa ponechajú mimo týchto rezov a značka `[rtk:truncated N lines]` sa prepočíta po prechode znaku, takže číslo v texte sa vždy zhoduje s tým, čo chýba.
 
-### Čo zostáva vs. čo sa odstráni
+### Čo zostane vs. Čo sa prereže
 
-| Obsah                    | minimal      | standard      | aggressive    |
-| ------------------------ | ------------ | ------------- | ------------- |
-| Chyby / stack trace      | ✅ zachované | ✅ zachované  | ✅ zachované  |
-| Zlyhania testov          | ✅ zachované | ✅ zachované  | ✅ zachované  |
-| Chyby buildu             | ✅ zachované | ✅ zachované  | ✅ zachované  |
-| Úspešné testy (podrobné) | ✅ zachované | 🟡 zbalené    | 🟡 zbalené    |
-| Bežný výstup (info logy) | 🟡 zbalené   | 🟡 zbalené    | ❌ odstránené |
-| Indikátory priebehu      | 🟡 zbalené   | ❌ odstránené | ❌ odstránené |
-| Banner / ASCII art       | 🟡 zbalené   | ❌ odstránené | ❌ odstránené |
+| Obsah                               | minimálne     | štandardné    | agresívny     |
+| ----------------------------------- | ------------- | ------------- | ------------- |
+| Chyby / stopy zásobníka             | ✅ zachovaná  | ✅ zachovaná  | ✅ zachovaná  |
+| Zlyhania testov                     | ✅ zachovaná  | ✅ zachovaná  | ✅ zachovaná  |
+| Chyby pri zostavovaní               | ✅ zachovaná  | ✅ zachovaná  | ✅ zachovaná  |
+| Úspešný test (podrobne)             | ✅ zachovaná  | 🟡 sa zrútila | 🟡 sa zrútila |
+| Rutinný výstup (informačné denníky) | 🟡 sa zrútila | 🟡 sa zrútila | ❌ klesla     |
+| Ukazovatele pokroku                 | 🟡 sa zrútila | ❌ klesla     | ❌ klesla     |
+| Banner / ASCII umenie               | 🟡 sa zrútila | ❌ klesla     | ❌ klesla     |
+
+### Garancie stupňov linky
+
+- **Výsledné línie prežijú.** Riadok stavu ukončenia (`exit code 0` / `exit code 1`), token stavu s veľkými písmenami, ako sú napríklad tie, ktoré sa tlačia skriptmi pri prechádzajúcej kontrole, a vlastné značky `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` potrubia sú vyňaté zo `dropPatterns`, vždy sa uchovávajú v `includePatterns` a nikdy sa nezbalia (`severityVocabulary.ts:isOutcomeLine`, volané z `lineFilter.ts`). Podrobné riadky na test (riadok na test končiaci na `ok` alebo riadok `PASS` s názvom testovacieho súboru) je stále možné rozbaliť: na to slúžia zoznamy zahrnutia jest/cargo.
+- **Filter môže odstrániť riadky iba vtedy, keď je potvrdený jeho príkaz.** Výber filtra sa tiež vráti k vlastnému filtru `match.patterns` a jedným prístupom k obsahu je spoľahlivosť `0.25`. Etapy mazania riadkov (`includePatterns` / `dropPatterns` / `collapsePatterns`) preto vyžadujú spoľahlivosť detektora `>= 0.5` alebo vlastný vzor `commands` filtra zodpovedajúci detekovanému príkazu (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`). Na základe slabších dôkazov filter stále prispieva svojimi vzormi preserve/priority, len nemôže nič vymazať.
+- **Výsledky s viacerými súbormi sú eliminované na súbor.** Výsledok nástroja, ktorý spája niekoľko súborov (`--- path ---`, `=== path ===`, `<file path=...>`), sa rozdelí na segmenty a každý z nich si ponechá svoju vlastnú hlavičku plus časť vlastného obsahu, pričom každý má svoj vlastný počet kvapiek (`smartTruncate.ts:splitFileSegments`). Menej ako dve hlavičky neznamenajú žiadne rozdelenie, takže čítanie jedného súboru sa nikdy nezmení.
+- **Čítanie bez shellu nie je obmedzené na jeden prístup detektora obsahu.** Pre nástroje štýlu `read`/`glob`/`grep` potrebuje klasifikácia dva zarovnané vzory obsahu, kým sa použije generický strop line/char (`index.ts:isDocumentLikeRead`).
 
 ### Výber správnej intenzity
 
 ```
-                Je strata kontextu katastrofálna?
-                                │
-      ┌─────────────────────────┼─────────────────────────┐
-      │                         │                         │
-     ÁNO                       NIE                     NEVIETE
-      │                         │                         │
-      ▼                         │                         │
-   minimal                      │                         │
-      │                         │                         │
-      │                         ▼                         ▼
-      │                Ako kritická je          Najprv skúste `standard`
-      │                priepustnosť?            (funguje pre 80 %
-      │                         │               prípadov)
-      │                ┌────────┴────────┐
-      │                │                 │
-      │              NÍZKA             VYSOKÁ
-      │                │                 │
-      │                ▼                 ▼
-      │             standard          aggressive
-      │                │                 │
-      └────────────────┴─────────────────┘
+                  Is losing context catastrophic?
+                  │
+      ┌───────────┼───────────┐
+      │           │           │
+    YES          NO          NOT SURE
+      │           │           │
+      ▼           │           │
+   minimal        │           │
+      │           │           │
+      │           ▼           ▼
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
+      │      ┌────┴────┐
+      │      │         │
+      │     LOW       HIGH
+      │      │         │
+      │      ▼         ▼
+      │   standard   aggressive
+      │      │         │
+      └──────┴─────────┘
 ```
 
 ### Konfigurácia intenzity
 
-**Pre každé combo** (v konfigurácii comba):
+**Per-combo** (v kombinovanej konfigurácii):
 
 ```json
 {
@@ -491,11 +501,9 @@ Zachováva sa **začiatok** aj **koniec** každej sekcie; prostredný obsah sa p
 }
 ```
 
-**Programovo**:
+**Programovo** :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) je typu
-`CompressionEngine` a nemá metódu `updateConfig`. Konfiguráciu enginu
-namiesto toho aktualizujte prostredníctvom pomocníka v registri:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) je `CompressionEngine` a nemá metódu `updateConfig`. Namiesto toho aktualizujte konfiguráciu motora pomocou pomocníka registra:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -503,9 +511,9 @@ import { updateEngineConfig } from "@omniroute/open-sse/services/compression/eng
 updateEngineConfig("rtk", { intensity: "aggressive" });
 ```
 
-### Overenie účinku
+### Overenie efektu
 
-Použite **Verify Gate** (pozri nižšie) na potvrdenie, že je váš filter pri zvolenej intenzite bezpečný:
+Použite** Overte bránu** (pozri nižšie), aby ste potvrdili, že váš filter je bezpečný pri zvolenej intenzite:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -518,63 +526,63 @@ if (!result.passed) {
 
 ---
 
-## Vývoj vlastných filtrov (v3.8.16+)
+## Vývoj vlastného filtra (v3.8.16 +)
 
-Adresár `engines/rtk/filters/` obsahuje **viac ako 49 vstavaných súborov filtrov JSON**. Môžete pridať vlastné filtre na komprimovanie výstupu z vlastných nástrojov, ktoré nie sú pokryté predvolenými nastaveniami.
+Adresár `engines/rtk/filters/` obsahuje** 49 + vstavaný filter JSON súborov** . Môžete pridať svoj vlastný na kompresiu výstupu z vlastných nástrojov, na ktoré sa nevzťahujú predvolené hodnoty.
 
 ### Schéma filtra (Zod)
 
 ```ts
 {
-  "id": "string",                      // Povinné. Identifikátor filtra (kebab-case, napr. „python-traceback“)
-  "label": "string",                   // Povinné. Ľudsky čitateľný názov filtra
-  "description": "string",             // Voliteľné (predvolené: „“). Stručný opis funkcie filtra
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // Voliteľné (0 – 100, predvolené: 50). Poradie vykonávania (vyššie = skôr)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // Názvy príkazov, ktoré sa majú zhodovať (napr. „python“, „pytest“)
-    "patterns": ["string"],            // Regulárne výrazy na porovnávanie s výstupom
-    "outputTypes": ["string"]          // Zistené triedy výstupu (napr. „test-failure“)
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // Voliteľné (predvolené: false). Odstrániť farebné kódy ANSI
-    "replace": [                       // Pravidlá vyhľadania a nahradenia (predvolené: [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // Ukončiť spracovanie pri zhode so vzorom (predvolené: [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // Preskočiť, ak sa tento vzor zhoduje
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // Riadky, ktoré sa majú zachovať (regulárne výrazy, predvolené: [])
-    "dropPatterns": ["string"],        // Riadky, ktoré sa majú odstrániť (regulárne výrazy, predvolené: [])
-    "collapsePatterns": ["string"],    // Riadky, ktoré sa majú zlúčiť do jedného výskytu (predvolené: [])
-    "deduplicate": boolean,            // Voliteľné (predvolené: false). Odstrániť duplicitné riadky
-    "truncateLineAt": number,          // Voliteľné (predvolené: 0). Skrátiť riadky na maximálny počet znakov
-    "maxLines": number,                // Voliteľné (predvolené: 0). Pevný limit celkového počtu riadkov
-    "headLines": number,               // Voliteľné (predvolené: 20). Zachovať prvých N riadkov zhodného výstupu
-    "tailLines": number,               // Voliteľné (predvolené: 20). Zachovať posledných N riadkov zhodného výstupu
-    "onEmpty": "string",               // Voliteľné (predvolené: „“). Náhradná správa, ak sa odfiltrujú všetky riadky
-    "filterStderr": boolean            // Voliteľné (predvolené: false). Filtrovať aj výstup stderr
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // Vzory, ktoré sa musia vždy zachovať (predvolené: [])
-    "summaryPatterns": ["string"]      // Vzory pre záverečný súhrnný riadok (predvolené: [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // Vnorené testy na overenie (predvolené: [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // Povinné. Názov testu
-      "input": "sample output",        // Povinné. Ukážkový vstupný text
-      "expected": "expected output",   // Povinné. Očakávaný komprimovaný výstup
-      "command": "optional command"    // Voliteľné. Kontext príkazu
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### Príklad: Filter spätného volania Pythonu
+### Príklad: Python Traceback Filter
 
 ```json
 {
@@ -617,34 +625,34 @@ Adresár `engines/rtk/filters/` obsahuje **viac ako 49 vstavaných súborov filt
 }
 ```
 
-### Načítanie vlastných filtrov
+### Načítavajú sa vlastné filtre
 
-Umiestnite súbor do rozpoznávaného umiestnenia:
+Umiestnite súbor na rozpoznané miesto:
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # Na úrovni používateľa
-<project>/.rtk/filters/my-filter.json      # Na úrovni projektu
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-Filtre sa automaticky načítajú pri spustení prostredníctvom `loadRtkFilters()` v `open-sse/services/compression/engines/rtk/filterLoader.ts`. Načítavač vyhľadáva filtre v týchto umiestneniach:
+Filtre sa načítajú automaticky pri spustení cez `loadRtkFilters()` v `open-sse/services/compression/engines/rtk/filterLoader.ts`. Nakladač nájde filtre z:
 
 - Vstavaný katalóg: `open-sse/services/compression/engines/rtk/filters/`
 - Používateľský adresár: `~/.omniroute/rtk/filters/`
-- Projektový adresár: `<project>/.rtk/filters/`
+- Adresár projektu: `<project>/.rtk/filters/`
 
 Programové načítanie filtrov:
 
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// Možnosti: customFiltersEnabled (načítať používateľské/projektové filtre, predvolene zapnuté),
+// Options: customFiltersEnabled (load user/project filters, default on),
 // trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
-### Overenie
+### Validácia
 
-Filtre sa pri načítaní overujú podľa schémy Zod. Filter s nesprávnou štruktúrou sa nenačíta a zaznamená sa chyba:
+Filtre sú pri načítaní overené podľa schémy Zod. Filter so zlou štruktúrou sa nepodarí načítať a zaznamenať chybu:
 
 ```
 RTK_FILTER_LOADER: filter "my-filter" failed validation:
@@ -652,39 +660,39 @@ RTK_FILTER_LOADER: filter "my-filter" failed validation:
   - match.commands: must not be empty
 ```
 
-Ak chcete overiť všetky nainštalované filtre, zavolajte `runRtkFilterTests()`, ktorá sa exportuje z `open-sse/services/compression/engines/rtk/verify.ts`.
+Na overenie všetkých nainštalovaných filtrov zavolajte `runRtkFilterTests()`, ktorý sa exportuje z `open-sse/services/compression/engines/rtk/verify.ts`.
 
-### Odporúčané postupy
+### osvedčené postupy
 
-1. **Vždy zahrňte `tests[]`** — dokazujú, že váš filter funguje, a zabraňujú regresiám
-2. **Na skratky používajte `matchOutput`** — ak celý príbeh vystihuje jediný riadok, nahraďte ním celý blok
-3. **Uprednostnite `keep` pred `strip`** — explicitné pravidlá „vždy zachovať“ sú bezpečnejšie než „vždy odstrániť“
-4. **Testujte na všetkých 3 úrovniach intenzity** — `minimal` by nemala vykonávať žiadnu zmenu, `aggressive` by mala naďalej zachovávať chyby
-5. **Používajte pole `unless`** — skratky zabezpečte podmienkou „nespúšťať, ak je prítomné X“
+1. **Vždy zahrňte `tests[]`** — dokazujú, že váš filter funguje a zabraňujú regresii
+2. **Na skraty použite `matchOutput`** — ak príbeh rozpráva jeden riadok, nahraďte celý blok
+3. **Uprednostnite `keep` pred `strip`** — explicitné pravidlá „vždy zachovať“ sú bezpečnejšie ako „vždy odstrániť“
+4. **Testujte na všetkých 3 úrovniach intenzity** — `minimal` iba rozširuje riadkový rozpočet, takže filter, ktorý príliš veľa vymaže, je tam rovnako viditeľný; `aggressive` by mal stále zachovať chyby
+5. **Použite pole `unless`** — ochranné skraty s "nespúšťať, ak je prítomný X"
 
 ---
 
-## Obnova nespracovaného výstupu a overovacia brána
+## Obnova surového výstupu a overenie brány
 
-Keď RTK agresívne komprimuje výstup, môžete **obnoviť pôvodný text** na účely ladenia, auditu alebo opätovného prehratia.
+Keď RTK agresívne komprimuje výstup, môžete** obnoviť pôvodný text** na ladenie, audit alebo prehrávanie.
 
-### Ako funguje obnova nespracovaného výstupu
+### Ako funguje obnova surového výstupu
 
 ```
-Pôvodný výstup (10 tis. tokenov)
+Original output (10K tokens)
         │
         ▼
-Kompresia RTK (s rawOutput.enabled=true)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ Komprimovaný výstup (2 tis. tokenov)  ──▶ do LLM
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ Pôvodný výstup (10 tis. tokenov)       ──▶ uložený v DB
-                                                          (prepojený pomocou request_id)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### Povolenie ukladania nespracovaného výstupu
+### Povolenie úložiska surového výstupu
 
-**Pre jednotlivú požiadavku** (v kombinovanej konfigurácii):
+**Na žiadosť** (v kombinovanej konfigurácii):
 
 ```json
 {
@@ -693,43 +701,42 @@ Kompresia RTK (s rawOutput.enabled=true)
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // limit 1 MB
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**Predvolené nastavenie**: `rawOutput.enabled: false` (šetrí úložný priestor).
+**Predvolené** : `rawOutput.enabled: false` (šetrí úložisko).
 
-### Náklady na úložný priestor
+### Náklady na skladovanie
 
-| Na jednu požiadavku           | Limit 1 MB      | Limit 10 MB       |
-| ----------------------------- | --------------- | ----------------- |
-| Priemerný komprimovaný výstup | ~5 KB           | ~5 KB             |
-| Uložený nespracovaný výstup   | ~50 – 500 KB    | ~500 KB – 5 MB    |
-| Pri 1 000 požiadavkách denne  | 50 – 500 MB/deň | 500 MB – 5 GB/deň |
+| Na žiadosť                    | 1 MB limit    | 10 MB limit     |
+| ----------------------------- | ------------- | --------------- |
+| Priemerný komprimovaný výstup | ~ 5 kB        | ~ 5 kB          |
+| Surový výstup je uložený      | ~ 50 – 500 kB | ~ 500 kB – 5 MB |
+| S 1000 requests/day           | 50-500MB/day  | 500MB-5GB/day   |
 
-> **Odporúčanie**: Nespracovaný výstup povoľujte iba počas **relácií ladenia** alebo pri **výberovom auditovaní**, nie nepretržite.
+> **Odporúčanie** : Povoliť iba nespracovaný výstup pre** ladiace relácie** alebo** auditovanie vzorky** , nie vždy zapnuté.
 
-### Obnovenie pôvodného výstupu
+### Obnovenie originálu
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // pointerId zo štatistík kompresie
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
   console.log("Original output:", raw);
 }
 ```
 
-Hodnota `pointerId` sa po kompresii vráti v poli `CompressionStats.rtkRawOutputPointers[]`.
-Signatúru funkcie nájdete v súbore `open-sse/services/compression/engines/rtk/rawOutput.ts:102`.
+`pointerId` sa po kompresii vráti v `CompressionStats.rtkRawOutputPointers[]`. Pozri `open-sse/services/compression/engines/rtk/rawOutput.ts:102` pre podpis funkcie.
 
 ### Overovacia brána
 
-**Overovanie filtrov RTK** (`open-sse/services/compression/engines/rtk/verify.ts`) kontroluje všetky filtre voči ich `tests[]` a zaisťuje správne správanie pri všetkých 3 úrovniach intenzity.
+The** Overenie filtra RTK** (`open-sse/services/compression/engines/rtk/verify.ts`) overí všetky filtre voči ich `tests[]` a zaistí, že správanie bude správne na všetkých 3 úrovniach intenzity.
 
-**Overenie spustíte volaním `runRtkFilterTests()`**:
+**Zavolajte `runRtkFilterTests()`** spustiť overenie:
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
@@ -749,26 +756,26 @@ if (!result.passed) {
 }
 ```
 
-**Čo overuje**:
+**Čo potvrdzuje** :
 
-1. Každý filter sa načíta a prejde validáciou schémy
-2. Každá položka `tests[]` vytvorí očakávaný výstup
-3. Intenzita `minimal` nevykonáva žiadne zmeny (zachováva originál a používa iba štrukturálne filtre)
-4. Intenzita `aggressive` zachováva chyby, zlyhania testov a trasovania zásobníka
-5. Komprimovaný výstup nikdy nie je väčší než pôvodný vstup
+1. Každý filter sa načíta a prejde overením schémy
+2. Každý vstup `tests[]` vytvára očakávaný výstup
+3. Intenzita `minimal` rozširuje riadkový rozpočet (x1,5), ale stále sa používa každá fáza filtra
+4. Intenzita `aggressive` zachováva chyby, zlyhania testov a trasovanie zásobníka
+5. Komprimovaný výstup nie je nikdy väčší ako pôvodný vstup
 
-- Zdroj: `open-sse/services/compression/engines/rtk/` (63 súborov, ~70 KB)
+- Zdroj: `open-sse/services/compression/engines/rtk/` (moduly motora plus `filters/`)
 
-- **Pred zlúčením zmeny filtra** — vždy skontrolujte, že testy prechádzajú
-- **Po aktualizácii jadra RTK** — schéma sa mohla zmeniť
-- **Pravidelne v rámci monitorovania** — chráni pred odchýlkami v testovacích dátach
-- **Pri pridávaní novej rodiny nástrojov/príkazov** — preukazuje, že nový filter funguje
+- **Pred zlúčením výmena filtra** — vždy zabezpečte, aby testy prešli
+- **Po aktualizácii motora RTK** schéma — sa mohla zmeniť
+- **Pravidelne v monitorovaní** — chráni pred driftom v testovacích prípravkoch
+- **Pri pridávaní novej rodiny tool/command** — dokazuje, že nový filter funguje
 
 ---
 
 ## Pozri tiež
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Úplný prehľad procesu kompresie
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Register kompresných jadier a vstavané jadrá
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Vlastné jadrá, jazykové balíky, zreťazené procesy
-- Zdroj: `open-sse/services/compression/engines/rtk/` (63 súborov, ~70KB)
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Kompletný prehľad kompresného potrubia
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Register motorov a vstavané motory
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Vlastné motory, jazykové balíčky, skladané potrubia
+- Zdroj: `open-sse/services/compression/engines/rtk/` (moduly motora plus `filters/`)

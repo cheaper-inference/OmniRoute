@@ -43,13 +43,13 @@ Native Runtime ไม่พร้อมใช้งาน ผู้เรีย�
 โปรไฟล์ + OS + พร็อกซีที่ผ่านการแก้ค่าแล้ว ขณะที่ทุกคำขอใช้ `cookieMode: "ephemeral"` ดังนั้นบัญชีและ
 คำขอจึงใช้การเชื่อมต่อระดับ Transport ร่วมกัน แต่จะไม่ใช้เซสชัน wreq หรือ Cookie Jar ร่วมกัน
 
-| ผู้ให้บริการ | โปรไฟล์       | OS ที่จำลอง | นโยบาย EOF ของสตรีม                     |
-| ------------ | ------------- | ----------- | --------------------------------------- |
-| Claude       | `chrome_146`  | Linux       | รวม `[DONE]`                            |
-| Perplexity   | `firefox_151` | macOS       | รวม `event: end_of_stream`              |
-| Grok         | `chrome_146`  | Linux       | ไม่รวม `[DONE]`                         |
-| Notion       | `chrome_146`  | Windows     | รวม `[DONE]`                            |
-| LMArena      | `chrome_146`  | Windows     | ไม่มี Sentinel; ปิดเมื่อเกิด Native EOF |
+| ผู้ให้บริการ   | โปรไฟล์        | OS ที่จำลอง | นโยบาย EOF ของสตรีม                |
+| ---------- | ------------- | --------- | --------------------------------- |
+| Claude     | `chrome_146`  | Linux     | รวม `[DONE]`                      |
+| Perplexity | `firefox_151` | macOS     | รวม `event: end_of_stream`        |
+| Grok       | `chrome_146`  | Linux     | ไม่รวม `[DONE]`                    |
+| Notion     | `chrome_146`  | Windows   | รวม `[DONE]`                      |
+| LMArena    | `chrome_146`  | Windows   | ไม่มี Sentinel; ปิดเมื่อเกิด Native EOF |
 
 - การสตรีมจะอ่าน `ReadableStream` ของ Native Response โดยตรง โดยไม่มีการสร้างไฟล์ชั่วคราวหรือ Sidecar
 - ระบบจะตรวจสอบข้อมูลเริ่มต้นสูงสุด 256 ไบต์ก่อนเปิดเผยสตรีม ผู้ให้บริการ SSE จะบัฟเฟอร์ข้อผิดพลาดที่ไม่ใช่ SSE
@@ -122,9 +122,9 @@ aider, continue.dev, copilot, avante, codecompanion
 
 สำหรับรีเลย์ Anthropic ของบริษัทอื่นที่ยอมรับเฉพาะการรับส่งข้อมูล "รหัส Claude จริง" เท่านั้น:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` ตามค่าเริ่มต้น
 - การสลับ "เปิดใช้งานการคิดแบบเบต้า" ต่อการเชื่อมต่อจะเพิ่ม `redact-thinking-2026-02-12` เมื่อต้นทางที่เข้ากันได้กับ CC ต้องใช้สตรีมการคิดแบบแก้ไขโดยเฉพาะ
 - ต่อการเชื่อมต่อ "เปิดใช้งานการแสดงการคิดแบบสรุป" สลับจัดเก็บ `providerSpecificData.requestDefaults.summarizeThinking` และเพิ่ม `display: "summarized"` ไปยัง CC คำขอการคิดที่เข้ากันได้ซึ่งยังไม่ได้ตั้งค่าโหมดการแสดงผล
@@ -182,10 +182,10 @@ Please submit an appeal to continue using this product.
 
 **อินเทอร์เฟซ API ที่ได้รับอนุญาตสำหรับโมเดล Gemini** Google นำเสนอการเข้าถึง Gemini โดยทางโปรแกรมผ่าน APIs ซึ่ง OmniRoute รองรับในฐานะผู้ให้บริการคีย์ API ทั่วไป:
 
-| รหัสผู้ให้บริการ | ชื่อแดชบอร์ด               | หนังสือรับรอง                                                                |
-| ---------------- | -------------------------- | ---------------------------------------------------------------------------- |
-| `gemini`         | Gemini (Google AI สตูดิโอ) | คีย์Gemini API จาก Google AI Studio (มีระดับฟรี)                             |
-| `vertex`         | จุดยอด AI                  | บัญชีบริการ JSON โทเค็นการเข้าถึง OAuth หรือคีย์ Vertex Express API (Gemini) |
+| รหัสผู้ให้บริการ | ชื่อแดชบอร์ด                | หนังสือรับรอง                                                          |
+| ----------- | ------------------------ | ------------------------------------------------------------------- |
+| `gemini`    | Gemini (Google AI สตูดิโอ) | คีย์Gemini API จาก Google AI Studio (มีระดับฟรี)                         |
+| `vertex`    | จุดยอด AI                 | บัญชีบริการ JSON โทเค็นการเข้าถึง OAuth หรือคีย์ Vertex Express API (Gemini) |
 
 ผู้ให้บริการเหล่านี้ใช้ปัญหาข้อมูลประจำตัว Google สำหรับการเข้าถึง API ซึ่งแตกต่างจากเซสชันผลิตภัณฑ์ Antigravity พวกเขาไม่ได้ทำให้ทุกการใช้งานเป็นไปตามข้อกำหนดหรือขจัดความเสี่ยงในการบังคับใช้: แต่ละรายการอยู่ภายใต้ข้อกำหนดของตนเอง ซึ่งผู้ปฏิบัติงานจะต้องตรวจสอบการใช้งานของตน ตัวอย่างเช่น [ข้อกำหนดในการให้บริการเพิ่มเติม Gemini API](https://ai.google.dev/gemini-api/terms) อนุญาตเฉพาะบริการแบบชำระเงินก็ต่อเมื่อลูกค้า API พร้อมให้บริการแก่ผู้ใช้ในเขตเศรษฐกิจยุโรป สวิตเซอร์แลนด์ หรือสหราชอาณาจักร และเนื้อหาที่ส่งไปยังบริการที่ยังไม่ได้ชำระเงินอาจนำไปใช้เพื่อปรับปรุงผลิตภัณฑ์ของ Google ได้ Vertex AI ตกอยู่ภายใต้เงื่อนไข Google Cloud แทน ( [Service Individual Terms](https://cloud.google.com/terms/service-terms) ) ราคาและโควต้าเป็นไปตามเงื่อนไข API แทนที่จะเป็นการสมัครสมาชิก Antigravity
 
@@ -220,13 +220,13 @@ interface CliFingerprint {
 
 สำหรับ CLI ที่ไม่สามารถเปลี่ยนเส้นทางไบนารีผ่าน `OPENAI_BASE_URL` ได้ OmniRoute จะเรียกใช้พร็อกซีภายในเครื่องที่ยุติการเชื่อมต่อ TLS เอนด์พอยต์อยู่ภายใต้ `src/app/api/cli-tools/antigravity-mitm/`
 
-| เมธอด  | เอนด์พอยต์                              | วัตถุประสงค์                                       |
-| ------ | --------------------------------------- | -------------------------------------------------- |
+| เมธอด  | เอนด์พอยต์                                | วัตถุประสงค์                                         |
+| ------ | --------------------------------------- | ------------------------------------------------- |
 | GET    | `/api/cli-tools/antigravity-mitm`       | สถานะ — กำลังทำงาน, pid, dnsConfigured, certExists |
-| POST   | `/api/cli-tools/antigravity-mitm`       | เริ่ม MITM (ต้องมี `apiKey` + `sudoPassword`)      |
+| POST   | `/api/cli-tools/antigravity-mitm`       | เริ่ม MITM (ต้องมี `apiKey` + `sudoPassword`)         |
 | DELETE | `/api/cli-tools/antigravity-mitm`       | หยุด MITM                                          |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | แสดงรายการนามแฝงโมเดล                              |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | บันทึกนามแฝงโมเดลสำหรับเครื่องมือ                  |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | แสดงรายการนามแฝงโมเดล                             |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | บันทึกนามแฝงโมเดลสำหรับเครื่องมือ                       |
 
 โฮสต์เป้าหมายที่ถูกดักจับ: **`daily-cloudcode-pa.googleapis.com`** (อัปสตรีมของ Antigravity)
 
@@ -242,7 +242,7 @@ interface CliFingerprint {
 
 `getLinuxCertConfig()` จะไล่ตรวจสอบรายการตามลำดับความสำคัญและเลือกไดเรกทอรีแรกที่มีอยู่:
 
-| ตระกูลดิสโทร             | ไดเรกทอรี                                   | คำสั่งอัปเดต             |
+| ตระกูลดิสโทร               | ไดเรกทอรี                                    | คำสั่งอัปเดต                |
 | ------------------------ | ------------------------------------------- | ------------------------ |
 | Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
 | Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
@@ -266,31 +266,33 @@ interface CliFingerprint {
 
 ## User-Agent แทนที่ — env vars (`.env.example` ส่วนที่ 12)
 
-| ตัวแปร              | ค่าเริ่มต้น                                   |
+| ตัวแปร               | ค่าเริ่มต้น                                       |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(ไม่ได้ตั้งค่า ดูหมายเหตุด้านล่าง)_                   |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 ใช้โดย `open-sse/executors/base.ts::buildHeaders()` ผ่านการค้นหาแบบไดนามิก** ชนสิ่งเหล่านี้เมื่อผู้ให้บริการออกเวอร์ชัน CLI ใหม่** — สตริง UA เก่าเริ่มถูกปฏิเสธเนื่องจากไคลเอ็นต์ล้าสมัย
 
+Kiro สร้างเอกลักษณ์ใน `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId แฮชของตัวระบุบัญชี) และใช้ `KIRO_USER_AGENT` ใน `open-sse/executors/kiro.ts` เฉพาะเมื่อตั้งชื่อ Kiro IDE เวอร์ชันที่ใหม่กว่าพิน หากต้องการติดตามการชนพื้นเวอร์ชัน Kiro ให้ตั้งค่า `KIRO_IDE_VERSION` แทน
+
 ## สวิตช์โหมดความเข้ากันได้ของ CLI (`.env.example` ส่วนที่ 13)
 
-| ตัวแปร                     | ผลลัพธ์                        |
-| -------------------------- | ------------------------------ |
+| ตัวแปร                      | ผลลัพธ์                       |
+| -------------------------- | --------------------------- |
 | `CLI_COMPAT_CODEX=1`       | ลายนิ้วมือ Codex               |
 | `CLI_COMPAT_CLAUDE=1`      | ลายนิ้วมือ claude-cli          |
 | `CLI_COMPAT_GITHUB=1`      | ลายนิ้วมือ GitHub Copilot Chat |
 | `CLI_COMPAT_ANTIGRAVITY=1` | ลายนิ้วมือ Antigravity         |
-| `CLI_COMPAT_KIRO=1`        | Kiro                           |
-| `CLI_COMPAT_CURSOR=1`      | Cursor                         |
-| `CLI_COMPAT_KIMI_CODING=1` | Kimi Coding                    |
-| `CLI_COMPAT_KILOCODE=1`    | KiloCode                       |
-| `CLI_COMPAT_CLINE=1`       | Cline                          |
-| `CLI_COMPAT_ALL=1`         | เปิดใช้งานทั้งหมดข้างต้น       |
+| `CLI_COMPAT_KIRO=1`        | Kiro                        |
+| `CLI_COMPAT_CURSOR=1`      | Cursor                      |
+| `CLI_COMPAT_KIMI_CODING=1` | Kimi Coding                 |
+| `CLI_COMPAT_KILOCODE=1`    | KiloCode                    |
+| `CLI_COMPAT_CLINE=1`       | Cline                       |
+| `CLI_COMPAT_ALL=1`         | เปิดใช้งานทั้งหมดข้างต้น          |
 
 IP ของผู้ให้บริการจะถูก **คงไว้เสมอ** — สวิตช์นี้เพียงปรับรูปแบบคำขอบนเครือข่ายเท่านั้น โดยไม่ได้เปลี่ยน IP ขาออก
 

@@ -4,140 +4,148 @@
 
 ---
 
-> **A Taƙaice**: Mai samarwa haɗi ne zuwa sabis na AI (kamar OpenAI, Anthropic, Google). Kana buƙatar aƙalla mai samarwa guda ɗaya don amfani da OmniRoute.
+> **TL;DR** : Mai bayarwa shine haɗi zuwa sabis na AI (kamar OpenAI, Anthropic, Google). Kuna buƙatar aƙalla mai bayarwa ɗaya don amfani da OmniRoute.
 
 ---
 
-## Mene Ne Mai Bayar da Sabis?
+## Menene Mai bayarwa?
 
-Ka ɗauki mai bayar da sabis kamar **kamfanin sadarwar waya**. Kamar yadda kake buƙatar kamfanin sadarwar waya don yin kira, kana buƙatar mai bayar da sabis na AI don amfani da samfuran AI. OmniRoute kamar waya ce da ke aiki da **dukkan kamfanonin sadarwa** — za ka iya sauyawa tsakaninsu ta atomatik.
+Yi tunanin mai bayarwa kamar a** mai ɗaukar waya** . Kamar yadda kuke buƙatar mai ɗaukar waya don yin kira, kuna buƙatar mai bada AI don amfani da ƙirar AI. OmniRoute kamar waya ce da ke aiki da ita** duk masu dako** — zaka iya canzawa tsakanin su ta atomatik.
 
-### Nau'ikan Masu Bayar da Sabis
+### Nau'o'in Masu Azurtawa
 
-| Nau'i          | Mene Ne                         | Misalai                         | Kuɗi                         |
-| -------------- | ------------------------------- | ------------------------------- | ---------------------------- |
-| **Kyauta**     | Ba a buƙatar biyan kuɗi         | Kiro, Pollinations              | $0                           |
-| **API Key**    | Kana buƙatar API key            | OpenAI, Anthropic, Google       | Biya gwargwadon amfani       |
-| **OAuth**      | Shiga da asusunka               | Claude Code, GitHub Copilot     | Biyan kuɗin rajista          |
-| **Web Cookie** | Yana amfani da zaman burauzarka | ChatGPT Web (Codex), Gemini Web | $0 (yana amfani da asusunka) |
+| Nau'in                 | Me Yake                          | Misalai                      | Farashin                      |
+| ---------------------- | -------------------------------- | ---------------------------- | ----------------------------- |
+| **Kyauta**             | Babu biyan bukata                | Kiro, Pollinations           | $0                            |
+| **API Key**            | Kuna buƙatar maɓallin API        | OpenAI, Anthropic, Google    | Biya kowane amfani            |
+| **OAuth**              | Shiga da asusunku                | Claude Code, GitHub Copilot  | Biyan kuɗi                    |
+| **Kuki na Yanar Gizo** | Yana amfani da zaman burauzan ku | ChatGPT (Codex), Gemini Gizo | $0 (yana amfani da asusun ku) |
 
-### Masu Bayar da Sabis ta Web Cookie
+### Masu Bayar da Kuki na Yanar Gizo
 
-Duba **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** don umarnin saitawa na gaba ɗaya, iyakoki, warware matsaloli, da jagororin tabbatar da asali na musamman ga kowane mai bayar da sabis.
+Duba** [WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** don umarnin saitin gabaɗaya, iyakancewa, warware matsala, da takamaiman jagorar tabbatarwa mai bayarwa.
 ---
 
-## Farawa Cikin Sauri: Haɗa Mai Ba da Sabis Na Farko
+## dacewa Kimi API
 
-### Saitin mai ba da sabis kyauta na farkon amfani, idan ana so
+Moonshot Buɗe Platform API yana amfani da mai bada ID da samfurin prefix `kimi`, misali `kimi/k3`. Buƙatun `moonshot/...` na yanzu suna aiki. Lambar Kimi, maɓalli na lambar Kimi API da gidan yanar gizo Kimi sun kasance daban-daban haɗin kai.
 
-Jagoran farkon amfani yana bayar da katin **Saita masu ba da sabis kyauta** a sarari. Yana samo jerin waɗanda suka cancanta a halin yanzu daga rajistar masu ba da sabis marasa buƙatar tantancewa ta OmniRoute, sannan ya ba ka damar dubawa da cire zaɓin kowane mai ba da sabis kafin tabbatarwa. OmniRoute yana nuna sanarwar taka-tsantsan ta mai ba da sabis da kuma mahaɗi zuwa shafinsa domin ka fara duba sharuɗɗan ɓangare na uku, keɓantawa, samuwa, da iyakokin yawan buƙatu.
+A kan haɓakawa, ƙaura `20261115232030_canonical_kimi_provider` tana adana haɗin IDs, takaddun shaida da tushen URLs na al'ada yayin haɗa saitunan mai ba da API da aka adana, maƙasudin kewayawa, dokokin samun dama da kasafin kuɗi na mai bayarwa. Amfani na tarihi da rajistan ayyukan kira suna adana sunayensu da aka rubuta. Saitunan Kimi bayyananne suna cin nasara ga rikice-rikice na yau da kullun; samfurin hannu ya ƙetare fifiko. Kasafin kuɗin mai ba da alama yana riƙe da amfani da aka kashe da kuma madaidaicin ikon aiki. Manufofin alamar ƙirar ƙira suna kiyaye madaidaitan igiyoyi, IDs, iyakoki, jadawalin jadawalin, ƙididdiga da sake saita rajistan ayyukan da kansu. Jadawalin sake saitin mai ba da damar da bai dace ba, masu cin karo da windows keɓaɓɓen zaɓi Kimi, ko rikicin zaɓin Chaos wanda zai faɗaɗa zaɓin asusu yana dakatar da ƙaura ta atomatik; warware waɗannan rikice-rikice kafin sake gwada haɓakawa. JSON da ba za a iya karantawa ba sun kasance ana kiyaye su. Rushewar ruɗi da aka adana mai suna `kimi` ko `moonshot` kuma yana dakatar da ƙaura lokacin da haɗin ID ya dace da wannan sunan da kuma wani haɗin da aka riga aka haɓaka yana amfani da sunan mai ba da kyauta iri ɗaya, gami da sokewar da ba ta aiki ba; sake suna haɗin haɗin da ke karo ko warware matsalar kafin sake gwadawa.
 
-Wannan matakin na zaɓi ne: kammala jagoran ba ya taɓa ƙirƙirar haɗin masu ba da sabis kyauta a ɓoye. Yana ƙirƙirar masu ba da sabis waɗanda har yanzu babu su kawai, yana barin haɗin da aka riga aka keɓance ba tare da taɓa su ba, kuma yana bayar da rahoton waɗanda aka ƙirƙira, waɗanda aka riga aka saita, da waɗanda suka gaza ɗaya bayan ɗaya. Bayan samun sakamako na wani ɓangare, za ka iya sake gwada waɗanda suka gaza kawai cikin aminci.
+Gano samfuri yana amfani da URL haɗin da aka zaɓa, gami da wuraren ƙarshen CN. Dukansu rafi da abokan ciniki marasa amfani suna amfani da SSE na sama; abokan ciniki marasa zaman kansu suna karɓar buffered JSON.
 
-### Zaɓi A: Mai Ba da Sabis Kyauta (Ba a Buƙatar Katin Kuɗi)
+## Saurin Farawa: Haɗa Mai Ba da Farko na Farko
 
-1. Buɗe allon sarrafawa a `http://localhost:20128`
-2. Je zuwa **Masu Ba da Sabis** → **Ƙara Mai Ba da Sabis**
-3. Zaɓi ɗaya daga cikin waɗannan masu ba da sabis kyauta:
-   - **Kiro AI** — Samfuran Claude kyauta (ba a buƙatar tantancewa)
-   - **Pollinations** — GPT-5, Claude, Gemini kyauta (ba a buƙatar maɓalli)
-   - **LongCat** — Token miliyan 10 kyauta (tallafi na sau ɗaya, yana buƙatar asusu + KYC)
-   - **Cloudflare AI** — Samfura fiye da 50, neuron 10K/rana
-   - **MLX Gemma 26B** — Samfurin Apple Silicon na cikin gida (~38.5 tok/s, ~15.9GB RAM)
-   - **MLX Qwen 3.8 27B** — Samfurin Apple Silicon na cikin gida (~9.1 tok/s, ~13.1GB RAM)
-4. Danna **Haɗa**
-5. An gama! Yanzu kana da damar amfani da AI kyauta.
+### Saitin mai bayarwa kyauta na farko na zaɓi
 
-### Zaɓi B: Mai Ba da Sabis ta Maɓallin API (Na Biya)
+Mayen na farko yana ba da bayyane** Kafa masu samar da kyauta** kati. Yana samo lissafin cancanta na yanzu daga rajistar mai bada babu-auth na OmniRoute, sannan zai baka damar dubawa da kuma zabar kowane mai bayarwa kafin tabbatarwa. OmniRoute yana nuna sanarwar taka tsantsan na mai badawa da hanyar haɗi zuwa rukunin yanar gizon sa don haka zaku iya bitar sharuɗɗan ɓangare na uku, keɓantawa, samuwa, da iyakokin ƙimar farko.
 
-1. Samu maɓallin API daga shafin yanar gizon mai ba da sabis:
+Wannan aikin na zaɓi ne: gama mayen ba zai taɓa ƙirƙirar haɗin mai ba da kyauta ba shiru. Yana ƙirƙira masu samarwa kawai waɗanda har yanzu suke ɓacewa, suna barin hanyoyin haɗin kai da aka keɓance ba a taɓa su ba, da rahotannin da aka ƙirƙira, waɗanda aka riga aka tsara, da gazawar masu samarwa daban-daban. Kuna iya sake gwada gazawar da aka samu a amince bayan wani sashi na sakamako.
+
+### Zabin A: Mai Ba da Kyauta (Ba Katin Kiredit)
+
+1. Bude dashboard a `http://localhost:20128`
+2. Je zuwa** Masu bayarwa** →** Ƙara Mai bayarwa**
+3. Zaɓi ɗaya daga cikin waɗannan masu samarwa kyauta:
+   - **Kiro AI** — Samfuran Claude na kyauta (babu buƙatuwa)
+   - **Pollinations** — Free GPT-5, Claude, Gemini (babu maɓalli da ake buƙata)
+   - **LongCat** — 10M Alamu kyauta (bayarwa lokaci ɗaya, yana buƙatar asusun + KYC)
+   - **Cloudflare AI** — 50 + model, 10K neurons/day
+   - **MLX Gemma 26B** — Tsarin Silicon Apple na gida (~ 38.5 tok/s, ~ 15.9GB RAM)
+   - **MLX Qwen 3.8 27B** samfurin Silicon na gida na — (~ 9.1 tok/s, ~ 13.1GB RAM)
+4. Danna** Haɗa**
+5. Anyi! Yanzu kuna da damar AI kyauta.
+
+### Zabin B: API Mai Ba da Maɓalli (Biya)
+
+1. Samu maɓallin API daga gidan yanar gizon mai bayarwa:
    - **OpenAI**: https://platform.openai.com/api-keys
    - **Anthropic**: https://console.anthropic.com/
    - **Google**: https://aistudio.google.com/apikey
    - **DeepSeek**: https://platform.deepseek.com/
    - **Groq**: https://console.groq.com/
-2. Buɗe allon sarrafawa a `http://localhost:20128`
-3. Je zuwa **Masu Ba da Sabis** → **Ƙara Mai Ba da Sabis**
-4. Zaɓi mai ba da sabis naka
-5. Liƙa maɓallin API naka
-6. Danna **Haɗa**
-7. An gama! Yanzu kana da damar amfani da samfuran wannan mai ba da sabis.
+2. Bude dashboard a `http://localhost:20128`
+3. Je zuwa** Masu bayarwa** →** Ƙara Mai bayarwa**
+4. Zaɓi mai baka
+5. Manna makullin API naku
+6. Danna** Haɗa**
+7. Anyi! Yanzu kuna da damar yin amfani da samfuran masu bada sabis.
 
-### Zaɓi C: Mai Ba da Sabis ta OAuth (Biyan Kuɗin Rajista)
+### Zabin C: OAuth Mai bayarwa (Biyan kuɗi)
 
-1. Buɗe allon sarrafawa a `http://localhost:20128`
-2. Je zuwa **Masu Ba da Sabis** → **Ƙara Mai Ba da Sabis**
-3. Zaɓi mai ba da sabis naka (misali, Claude Code, GitHub Copilot)
-4. Danna **Haɗa ta OAuth**
-5. Shiga da asusunka
-6. An gama! Yanzu kana da damar amfani da samfuran rajistarka.
+1. Bude dashboard a `http://localhost:20128`
+2. Je zuwa** Masu bayarwa** →** Ƙara Mai bayarwa**
+3. Zaɓi mai baka (misali, lambar Claude, GitHub Copilot)
+4. Danna** Haɗa da OAuth**
+5. Shiga da asusunku
+6. Anyi! Yanzu kuna da damar yin amfani da samfuran biyan kuɗin ku.
 
-### Zaɓi D: Samfuran MLX na Cikin Gida (Apple Silicon)
+### Zabin D: Model MLX na gida (Apple Silicon)
 
-Ga kwamfutocin Mac masu Apple Silicon da ƙwaƙwalwar haɗaka, OmniRoute yana goyon bayan haɗawa da samfuran MLX na cikin gida da ke gudana ta `mlx-lm.server` a matsayin masu ba da sabis na cikin gida masu dacewa da OpenAI.
+Ga Apple Silicon Macs tare da haɗin ƙwaƙwalwar ajiya, OmniRoute tana goyan bayan haɗawa zuwa ƙirar MLX na gida da ke gudana ta `mlx-lm.server` azaman masu samar da gida na OpenAI na yau da kullun.
 
-#### Abubuwan da Ake Buƙata Tun Farko
+#### Abubuwan da ake bukata
 
-- **Apple Silicon Mac** (M1/M2/M3/M4) mai ƙwaƙwalwar haɗaka ta 24GB ko fiye; ana ba da shawarar hakan
-- Manajan fakitin **uv**: `curl -LsSf https://astral.sh/uv/install.sh | sh`
-- **mlx-lm**: `uv pip install mlx-lm`
+- **Apple Silicon Mac** (M1/M2/M3/M4) tare da 24GB + haɗewar ƙwaƙwalwar ajiya shawarar
+- **uv** kunshin manager: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+- **mlx-lm** : `uv pip install mlx-lm`
 
-#### Farawa Cikin Sauri
+#### Saurin Farawa
 
-1. **Shigar da abubuwan dogaro**:
+1. **Sanya abubuwan dogaro** :
 
    ```bash
-   # Shigar da uv idan ba a riga an shigar da shi ba
+   # Install uv if not already installed
    curl -LsSf https://astral.sh/uv/install.sh | sh
 
-   # Shigar da mlx-lm
+   # Install mlx-lm
    uv pip install mlx-lm
    ```
 
-2. **Kaddamar da sabobin MLX da hannu** (a tashoshi daban-daban):
+2. **Fara sabobin MLX da hannu** (a cikin tashoshi daban):
 
-   ```bash
-   # Tasha 1: Gemma 4 26B A4B IT-QAT (tashar 11435)
+```bash
+   # Terminal 1: Gemma 4 26B A4B IT-QAT (port 11435)
    uv run mlx_lm.server --model mlx-community/gemma-4-26B-A4B-it-qat-q4_0-mlx-aligned --port 11435 --host 127.0.0.1
 
-   # Tasha 2: Qwen 3.8 27B MLX Mixed (tashar 11436)
+   # Terminal 2: Qwen 3.8 27B MLX Mixed (port 11436)
    uv run mlx_lm.server --model maglun/Qwen3.8-27B-MLX-Mixed-3.80bpw --port 11436 --host 127.0.0.1
-   ```
+```
 
-3. **Haɗa a Allon Sarrafawa na OmniRoute**:
-   - Je zuwa **Masu Ba da Sabis** → **Ƙara Mai Ba da Sabis**
-   - Zaɓi **MLX Gemma 26B** ko **MLX Qwen 3.8 27B**
-   - Danna **Haɗa** (ba a buƙatar maɓallin API)
+3. **Haɗa cikin dashboard ɗin OmniRoute** :
+   - Je zuwa** Masu bayarwa** →** Ƙara Mai bayarwa**
+   - Zaɓi**MLX Gemma 26B** ko**MLX Qwen 3.8 27B**
+   - Danna** Haɗa** (babu maɓallin API da ake buƙata)
 
-4. **Yi amfani da OpenCode**:
+4. **Yi amfani da OpenCode** :
    ```bash
-   # Saita OpenCode don amfani da OmniRoute
+   # Configure OpenCode to use OmniRoute
    opencode config set api.base_url http://localhost:20128/v1
    opencode config set api.key <your-omniroute-api-key>
 
-   # Yi amfani da samfuran MLX
+   # Use MLX models
    opencode run --model mlx-gemma/gemma-4-26b
    opencode run --model mlx-qwen/qwen3.8-27b
    ```
 
-#### Gudanar da Ƙwaƙwalwa
+#### Gudanar da ƙwaƙwalwar ajiya
 
-**Muhimmi**: Tare da ƙwaƙwalwar haɗaka ta 24GB, **babban samfurin MLX guda ɗaya kawai zai iya gudana a lokaci guda**.
+**Muhimmanci** : Tare da 24GB haɗin haɗin ƙwaƙwalwar ajiya, kawai** babban samfurin MLX ɗaya zai iya gudana a lokaci guda** .
 
-- Gemma 26B: kololuwar amfani da ƙwaƙwalwa ~15.9GB
-- Qwen 3.8 27B: kololuwar amfani da ƙwaƙwalwa ~13.1GB
+- Gemma 26B: ~ 15.9GB mafi girman ƙwaƙwalwar ajiya
+- Qwen 3.8 27B: ~ 13.1GB kololuwar ƙwaƙwalwar ajiya
 
-Dole ne ka sarrafa wannan da hannu:
+Dole ne ku sarrafa wannan da hannu:
 
-- Gudanar da sabar MLX guda ɗaya kawai a lokaci guda, ko
-- Gudanar da su biyun a na'urori daban-daban, ko
-- Dakatar da ɗaya kafin kaddamar da ɗayan
+- Gudun sabar MLX ɗaya kawai a lokaci guda, ko
+- Gudu duka biyu akan injuna daban, ko
+- Tsaya daya kafin fara daya
 
-OmniRoute ba ya sarrafa hanyoyin aikin sabar MLX ta atomatik — yana tura buƙatu ne kawai zuwa maƙuraran da suka dace da OpenAI waɗanda ka saita.
+OmniRoute baya sarrafa tsarin sabar MLX ta atomatik — yana tafiyar da buƙatun kawai zuwa wuraren ƙarshen OpenAI masu jituwa da kuka saita.
 
-#### Goyon Bayan Kiran Kayan Aiki
+#### Tallafin Kiran Kayan aiki
 
-Duk samfuran biyu suna goyon bayan kiran kayan aiki mai dacewa da OpenAI. Gwada da:
+Duk samfuran biyu suna goyan bayan kiran kayan aiki mai jituwa na OpenAI. Gwaji da:
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -150,214 +158,193 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-#### Magance Matsaloli
+#### Shirya matsala
 
-| Matsala                  | Mafita                                                                                                |
-| ------------------------ | ----------------------------------------------------------------------------------------------------- |
-| Sabar ba ta kaddamar ba  | Duba `uv run mlx_lm.server --help` kuma tabbatar da ID na samfuran                                    |
-| Ƙwaƙwalwa ta ƙare        | Tabbatar samfur guda ɗaya ne kawai ke gudana; rufe sauran manhajoji; duba Activity Monitor            |
-| An ƙi haɗi               | Tabbatar sabar tana gudana a tashar da ta dace (11435/11436)                                          |
-| Amsoshi suna jinkiri     | Buƙata ta farko tana loda samfurin cikin ƙwaƙwalwa (~30-60s); buƙatun da suka biyo baya suna da sauri |
-| Kiran kayan aiki ya gaza | Tabbatar samfurin yana goyon bayan kayan aiki; duba log na OmniRoute don kurakuran fassara            |
-
----
-
-## Mafi Kyawun Masu Bayar da Sabis Kyauta
-
-Waɗannan masu bayar da sabis suna ba da **damar amfani kyauta** ba tare da katin kuɗi ba:
-
-| Mai Bayar da Sabis | Adadin Amfani Kyauta     | Samfura                                  | Yadda Ake Haɗawa         |
-| ------------------ | ------------------------ | ---------------------------------------- | ------------------------ |
-| **Kiro AI**        | kiredit 50/wata          | Claude Sonnet 4.5, Haiku 4.5, Opus 4.6   | Ba a buƙatar tantancewa  |
-| **Pollinations**   | Ba a buƙatar maɓalli     | GPT-5, Claude, Gemini, DeepSeek, Llama 4 | Ba a buƙatar tantancewa  |
-| **LongCat**        | 10M sau ɗaya             | LongCat-2.0                              | Maɓallin API + KYC       |
-| **Cloudflare AI**  | neuron 10K/rana          | samfura 50+                              | Ba a buƙatar tantancewa  |
-| **NVIDIA NIM**     | ~40 RPM                  | samfura 129                              | Ana buƙatar maɓallin API |
-| **Cerebras**       | kiredit na rajista na $5 | GLM 4.7, GPT-OSS 120B                    | Maɓallin API + kati      |
-
-**Shawara**: Haɗa masu bayar da sabis kyauta da yawa don samun **AI kyauta mara iyaka** tare da komawa wani sabis ta atomatik idan an samu matsala!
+| Batu                          | Magani                                                                                                   |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Uwar garken ba zai fara ba    | Duba `uv run mlx_lm.server --help` kuma tabbatar da samfurin IDs                                         |
+| Ya fita daga ƙwaƙwalwar ajiya | Tabbatar da samfurin guda ɗaya kawai yana gudana; rufe wasu apps; duba Ayyuka Monitor                    |
+| an ki Hadi                    | Tabbatar cewa uwar garken yana gudana akan madaidaicin tashar jiragen ruwa (11435/11436)                 |
+| Sannun martani                | Buƙatun farko yana ɗaukar samfurin zuwa ƙwaƙwalwar ajiya (~ 30-60s); buƙatun na gaba suna da sauri       |
+| Kiran kayan aiki ya gaza      | Tabbatar da samfurin yana goyan bayan kayan aikin; duba rajistan ayyukan OmniRoute don kurakuran fassara |
 
 ---
 
-## Mafi Kyawun Masu Bayar da Sabis na Biya
+## Mafi Kyau Kyauta
 
-Waɗannan masu bayar da sabis suna ba da **samfura masu inganci sosai** ta amfani da maɓallan API:
+Waɗannan masu samarwa suna bayarwa** damar samun kyauta** ba tare da katin kiredit ba:
 
-| Mai Bayar da Sabis | Mafi Kyawun Samfura         | Farashi               | Matakin Kyauta           |
-| ------------------ | --------------------------- | --------------------- | ------------------------ |
-| **OpenAI**         | GPT-5, GPT-4o               | $2.50-$10/token 1M    | kiredit $5 kyauta        |
-| **Anthropic**      | Claude Opus 4.6, Sonnet 4.6 | $3-$15/token 1M       | kiredit $5 kyauta        |
-| **Google**         | Gemini 2.5 Pro, Flash       | $0.075-$1.25/token 1M | buƙatu 1,500/rana kyauta |
-| **DeepSeek**       | DeepSeek V4                 | $0.14-$0.28/token 1M  | token 5M kyauta          |
-| **Groq**           | Llama 4, Mixtral            | $0.05-$0.27/token 1M  | 30 RPM kyauta            |
-| **xAI**            | Grok 3                      | $0.30-$0.60/token 1M  | —                        |
+| Mai bayarwa       | Ƙimar Kyauta               | Samfura                                  | Yadda ake Haɗawa     |
+| ----------------- | -------------------------- | ---------------------------------------- | -------------------- |
+| **Kiro AI**       | 50 credits/month           | Claude Sonnet 4.5, Haiku 4.5, Opus 4.6   | Ba a buƙatar tambura |
+| **Pollinations**  | Babu maɓalli da ake buƙata | GPT-5, Claude, Gemini, DeepSeek, Llama 4 | Ba a buƙatar tambura |
+| **LongCat**       | 10M lokaci guda            | LongCat-2.0                              | API key + KYC        |
+| **Cloudflare AI** | 10k neurons/day            | 50 + model                               | Ba a buƙatar tambura |
+| **NVIDIA NIM**    | ~40 RPM                    | 129 model                                | API key ake bukata   |
+| **Cerebras**      | $5 rajista bashi           | GLM 4.7, GPT-OSS 120B                    | API key + card       |
 
----
-
-## Yadda Ake Haɗa Mai Bayar da Sabis (Mataki-mataki)
-
-### Mataki na 1: Buɗe Dashboard
-
-Je zuwa `http://localhost:20128` a cikin burauzarka.
-
-### Mataki na 2: Je zuwa Masu Bayar da Sabis
-
-Danna **Masu Bayar da Sabis** a cikin maɓallin gefen shafi.
-
-### Mataki na 3: Danna Ƙara Mai Bayar da Sabis
-
-Danna maɓallin **+ Ƙara Mai Bayar da Sabis**.
-
-### Mataki na 4: Zaɓi Mai Bayar da Sabis
-
-Bincika cikin jerin ko nemi mai bayar da sabis ɗinka. Danna shi.
-
-### Mataki na 5: Shigar da Bayanan Shaida
-
-- **Masu bayar da sabis kyauta**: Ba a buƙatar bayanan shaida — kawai danna **Haɗa**
-- **Masu bayar da sabis masu maɓallin API**: Liƙa maɓallin API ɗinka
-- **Masu bayar da sabis na OAuth**: Danna **Haɗa da OAuth** sannan ka shiga
-
-### Mataki na 6: Gwada Haɗin
-
-Danna **Gwada Haɗin** don tabbatar da cewa yana aiki.
-
-### Mataki na 7: An Kammala!
-
-Yanzu an haɗa mai bayar da sabis ɗinka. Za ka iya amfani da shi tare da `model: "auto"` ko kuma ka ambaci mai bayar da sabis ɗin kai tsaye.
+**Tukwici** Haɗa masu samar da kyauta da yawa don** AI mara iyaka** tare da faduwa ta atomatik!
 
 ---
 
-## Amfani da Masu Bayarwa da Yawa
+## Mafi kyawun Masu Bayar da Biyan Kuɗi
 
-OmniRoute yana aiki mafi kyau tare da **masu bayarwa da yawa**. Wannan yana ba ka:
+Waɗannan masu samarwa suna bayarwa** samfurori masu inganci** tare da makullin API :
 
-- **Sauyawa ta atomatik** — Idan mai bayarwa ɗaya ya gaza, OmniRoute zai gwada na gaba
-- **Inganta farashi** — OmniRoute yana zaɓar mai bayarwa mafi arha ga kowace buƙata
-- **Inganta sauri** — OmniRoute yana zaɓar mai bayarwa mafi sauri ga kowace buƙata
-- **Inganta inganci** — OmniRoute yana zaɓar mai bayarwa mafi kyau ga kowane aiki
-
-### Saitin da Aka Ba da Shawara
-
-Haɗa aƙalla **masu bayarwa 3** don samun ƙwarewa mafi kyau:
-
-1. **Mai bayarwa kyauta guda ɗaya** (Kiro ko Pollinations) — Yana samuwa koyaushe
-2. **Mai bayarwa mai sauri guda ɗaya** (Groq, Cerebras) — Don amsoshi cikin sauri
-3. **Mai bayarwa mai inganci guda ɗaya** (OpenAI, Anthropic, Google) — Don ayyuka masu sarƙaƙiya
-
-Sannan yi amfani da `model: "auto"` kuma OmniRoute zai zaɓi mafi dacewa ta atomatik ga kowace buƙata.
+| Mai bayarwa   | Mafi kyawun Samfura         | Farashin                | Matakin Kyauta       |
+| ------------- | --------------------------- | ----------------------- | -------------------- |
+| **OpenAI**    | GPT-5, GPT-4o               | $2.50- $10/1M tokens    | $5 kyauta kyauta     |
+| **Anthropic** | Claude Opus 4.6, Sonnet 4.6 | $3-$15/1M tokens        | $5 kyauta kyauta     |
+| **Google**    | Gemini 2.5 Pro, Flash       | $0.075-$ alamar 1.25/1M | 1,500 req/day kyauta |
+| **DeepSeek**  | DeepSeek V4                 | $0.14-$ alamar 0.28/1M  | 5M alamun kyauta     |
+| **Groq**      | Llama 4, Mixtral            | $0.05- $0.27/1M tokens  | 30 RPM free          |
+| **xAI**       | Grok 3                      | $0.30- $0.60/1M tokens  | —                    |
 
 ---
 
-## Saitin da ya Keɓanta da Mai Bayarwa
+## Yadda Ake Haɗa Mai Ba da Tallafi (Mataki-mataki)
+
+### Mataki 1: Buɗe Dashboard
+
+Je zuwa `http://localhost:20128` a cikin burauzar ku.
+
+### Mataki na 2: Jeka zuwa Masu bayarwa
+
+Danna** Masu bayarwa** a cikin labarun gefe.
+
+### Mataki 3: Danna Add Provider
+
+Danna**+ Add Provider** maballin.
+
+### Mataki 4: Zaɓi Mai Bayar da Ku
+
+Bincika lissafin ko bincika mai bada ku. Danna shi.
+
+### Mataki 5: Shigar da Takaddun shaida
+
+- **Masu samar da kyauta** : Babu takardun shaida da ake buƙata — kawai danna** Haɗa**
+- **API key samar** : Manna maɓallin API ɗin ku
+- **masu kawowa OAuth** : Danna** Haɗa da OAuth** da shiga
+
+### Mataki 6: Gwada Haɗin
+
+Danna** Gwaji Haɗin** don tabbatar da yana aiki.
+
+### Mataki na 7: Anyi!
+
+An haɗa mai baka yanzu. Kuna iya amfani da shi tare da `model: "auto"` ko saka mai bada kai tsaye.
+
+---
+
+## Amfani da Masu Bayar da Maɗaukaki
+
+OmniRoute aiki mafi kyau tare da** masu samarwa da yawa** . Wannan yana baka:
+
+- **Komawa ta atomatik** — Idan ɗaya mai bayarwa ya gaza, OmniRoute yana gwada na gaba
+- **Haɓaka farashi** — OmniRoute yana zaɓar mai bayarwa mafi arha ga kowace buƙata
+- **Saurin ingantawa** — OmniRoute yana zaɓar mai bayarwa mafi sauri don kowace buƙata
+- **Inganta ingancin inganci** — OmniRoute yana zaɓar mafi kyawun mai bayarwa don kowane ɗawainiya
+
+### Shawarar Saita
+
+Haɗa aƙalla** 3 masu bayarwa** don mafi kyawun kwarewa:
+
+1. **Mai bayarwa ɗaya kyauta** (Kiro ko Pollinations) — Akwai koyaushe
+2. **Mai bayarwa ɗaya mai sauri** (Groq, Cerebras) — Domin saurin amsawa
+3. **Daya ingancin mai bayarwa** (OpenAI, Anthropic, Google) — Domin hadaddun ayyuka
+
+Sannan yi amfani da `model: "auto"` kuma OmniRoute zai ɗauki mafi kyau ta atomatik ga kowace buƙata.
+
+---
+
+## Saita-Takamaiman Mai Bayarwa
 
 ### OpenAI
 
-1. Sami maɓallin API: https://platform.openai.com/api-keys
-2. A cikin OmniRoute: Masu Bayarwa → Ƙara Mai Bayarwa → OpenAI
-3. Liƙa maɓallin API → Haɗa
+1. Samun maɓallin API : https://platform.openai.com/api-keys
+2. A cikin OmniRoute: Masu bayarwa → Ƙara mai bayarwa → OpenAI
+3. Manna maballin API → haɗin haɗin
 
 ### Anthropic
 
-1. Sami maɓallin API: https://console.anthropic.com/
-2. A cikin OmniRoute: Masu Bayarwa → Ƙara Mai Bayarwa → Anthropic
-3. Liƙa maɓallin API → Haɗa
+1. Samun maɓallin API : https://console.anthropic.com/
+2. A cikin OmniRoute: Masu bayarwa → Ƙara mai bayarwa → Anthropic
+3. Manna maballin API → haɗin haɗin
 
 ### Google (Gemini)
 
-1. Sami maɓallin API: https://aistudio.google.com/apikey
-2. A cikin OmniRoute: Masu Bayarwa → Ƙara Mai Bayarwa → Gemini
-3. Liƙa maɓallin API → Haɗa
+1. Samun maɓallin API : https://aistudio.google.com/apikey
+2. A cikin OmniRoute: Masu bayarwa → Ƙara mai bayarwa → Gemini
+3. Manna maballin API → haɗin haɗin
 
 ### DeepSeek
 
-1. Sami maɓallin API: https://platform.deepseek.com/
-2. A cikin OmniRoute: Masu Bayarwa → Ƙara Mai Bayarwa → DeepSeek
-3. Liƙa maɓallin API → Haɗa
+1. Samun maɓallin API : https://platform.deepseek.com/
+2. A cikin OmniRoute: Masu bayarwa → Ƙara mai bayarwa → DeepSeek
+3. Manna maballin API → haɗin haɗin
 
-### Qoder: zaɓi hanyar jigilar bayanan shaida
+### Qoder: zabar jigilar fasinja
 
-Qoder yana buƙatar bayanan shaida. Hanyoyinsa biyu na jigilar bayanan suna da iyawa daban-daban; sunan samfuri
-kawai ba ya bayyana abin da wata haɗi ta musamman za ta iya yi.
+Qoder buƙatar takaddun shaida. Jirginta guda biyu suna da iyakoki daban-daban; Sunan samfuri kaɗai ba ya gano abin da keɓantaccen haɗi zai iya yi.
 
-| Bayanan shaida                                    | Hanyar jigilar OmniRoute                              | Kiran kayan aiki na mai kira                                   | Watsawa kai tsaye                                                            |
-| ------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| PAT da ya fara da `pt-`                           | Tsarin `qodercli` na gida a kan uwar-garken OmniRoute | Ba ya goyon baya                                               | Ana tara shi: ana fitar da SSE ne kawai bayan CLI ya dawo da cikakkiyar amsa |
-| Alamar samun dama wadda ba PAT ba ko maɓallin API | Mashigar HTTP mai dacewa da OpenAI ta DashScope       | Ana miƙa shi kai tsaye, bisa sharadin samfuri/maɓallin na sama | Hanyar HTTP/SSE ta sama                                                      |
+| Takaddun shaida                             | safarar OmniRoute                                     | Kiran kayan aikin mai kira              | Yawo                                                                     |
+| ------------------------------------------- | ----------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------ |
+| PAT fara da `pt-`                           | Tsarin `qodercli` na gida akan mai masaukin OmniRoute | Mara tallafi                            | Buffered: Ana fitar da SSE ne kawai bayan CLI ya dawo da cikakkiyar amsa |
+| Alamar samun damar mara PAT ko maɓallin API | DashScope Buɗe AI-mai jituwa HTTP ƙarshen ƙarshen     | An wuce ta, ƙarƙashin model/key na sama | Hanyar HTTP/SSE ta sama                                                  |
 
-Don PAT, girka Qoder CLI a kan uwar-garke ko kwantena ɗaya da OmniRoute. Dole ne a iya gano fayil ɗin aiwatarwa
-a matsayin `qodercli`, ko a saita `CLI_QODER_BIN` zuwa hanyar fayil ɗin aiwatarwarsa. CLI da aka
-girka a kan uwar-garken Docker kawai ba ya kasancewa kai tsaye a cikin kwantenar. Rashin
-fayilolin aiwatarwa yana haifar da bayyanannen kuskure da ke jagorantar ka zuwa girkawa ko saitin hanya.
+Don PAT, shigar da Qoder CLI akan masauki ɗaya ko akwati kamar OmniRoute. Dole ne a iya gano mai aiwatarwa azaman `qodercli`, ko saita `CLI_QODER_BIN` zuwa hanyar aiwatarwa. CLI da aka shigar kawai akan mai masaukin Docker baya kasancewa ta atomatik a cikin akwati. Rashin binaries yana haifar da kuskuren kuskure yana jagorantar ku zuwa shigarwa ko saitin hanya.
 
-Hanyar tattaunawar PAT tana da iyakar lokacin tsari na daƙiƙa 45. Tana mayar da tattaunawar zuwa
-umurni guda sannan ta kira CLI a yanayin bugawa mara watsawa kai tsaye. Neman `stream: true` yana canja
-kundin amsa zuwa SSE; ba ya samar da isar da token daga sama a hankali-a-hankali.
-Tabbatar da CLI/jerin samfura yana amfani da wata iyakar lokaci ta daƙiƙa 20 daban. Waɗannan su ne tsoffin ƙimomin
-lambar yanzu, ba saitunan dashboard da za a iya daidaitawa ba.
+Hanyar taɗi PAT tana da lokacin aiki na daƙiƙa 45. Yana karkatar da tattaunawar zuwa faɗakarwa kuma yana kiran CLI a cikin yanayin buga ba yawo. Neman `stream: true` yana canza ambulaf ɗin amsa zuwa SSE; ba ya samar da isar da ƙarin isar da alamar sama. jeri CLI yana amfani da keɓantaccen lokaci validation/model daƙiƙa 20. Waɗannan ɓangarorin lambar yanzu, ba saitunan dashboard ɗin da za a iya daidaita su ba.
 
-Yi amfani da haɗin PAT don tattaunawa ta yau da kullum. Buƙatun wakili masu ɗauke da `tools` ko tsoffin `functions`
-suna cire asusun PAT yayin zaɓin bayanan shaida, har da maƙasudan haɗin da aka kafe. Tarin
-Qoder mai gauraya har yanzu zai iya zaɓar asusunsa na HTTP. Kiran kai tsaye zuwa mai aiwatar da PAT shima yana kasa
-a bayyane kafin ƙaddamar da CLI maimakon yin watsi da bayanin kayan aiki a ɓoye. Wannan
-ƙuntatawar ta shafi kayan aikin da mai kiran API ya bayar, ba kowane kayan aikin ciki da Qoder
-CLI zai iya amfani da shi da kansa ba. Maɓallin HTTP ba ya tabbatar da cewa kowane samfuri yana goyon bayan kayan aiki; har yanzu
-ana amfani da binciken iyawar samfuri na yau da kullum.
+Yi amfani da haɗin PAT don taɗi a sarari. Buƙatun wakilin da ke ɗauke da `tools` ko gadon `functions` na ware asusun PAT yayin zaɓin takaddun shaida, gami da maƙasudin haɗaɗɗiyar maƙasudi. Haɗaɗɗen tafkin Qoder na iya zaɓar asusun HTTP ɗin sa. Kiran kai tsaye zuwa ga PAT mai zartarwa shima ya gaza a sarari kafin a ƙaddamar da CLI maimakon yin watsi da ma'anar kayan aiki. Wannan ƙuntatawa ta shafi kayan aikin da mai kiran API ya kawo, ba duk wani kayan aiki na ciki da Qoder CLI zai iya amfani da kansa ba. Maɓallin HTTP baya bada garantin kowane samfuri yana goyan bayan kayan aikin; Har yanzu ana amfani da gwajin iya aiki na yau da kullun.
 
-OAuth na burauza yana samuwa ne kawai idan mai gudanarwa ya saita dukkan saituna biyar:
-`QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`,
-`QODER_OAUTH_CLIENT_ID`, da `QODER_OAUTH_CLIENT_SECRET`. Tsohuwar ƙimarsu babu komai; ya kamata
-girkawar da ba a saita ba ta yi amfani da shigo da bayanan shaida da ake goyon baya maimakon ɗauka
-cewa hanyar shiga ta burauza a shirye take.
+Browser OAuth yana samuwa ne kawai lokacin da mai gudanarwa ya daidaita duk saitunan guda biyar: `QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`, `QODER_OAUTH_CLIENT_ID`, da `QODER_OAUTH_CLIENT_SECRET`. Sun saba zuwa komai; shigarwar da ba a tsara shi ba ya kamata ya yi amfani da shigo da takaddun shaida mai goyan baya maimakon ɗauka cewa shigar da mai binciken ya shirya.
 
-Nassoshin aiwatarwa: [Mai aiwatar da Qoder](../../open-sse/executors/qoder.ts),
-[Lokacin gudanarwar CLI](../../open-sse/services/qoderCli.ts), da
-[Saitin OAuth](../../src/lib/oauth/constants/oauth.ts). Watsawar PAT a hankali-a-hankali
-da iyakar lokaci mai daidaituwa ƙarin ingantawa ne daban; wannan halayyar ba ta yi alkawarinsu ba.
+Nassoshi na aiwatarwa: [mai aiwatar da Qoder](../../open-sse/executors/qoder.ts), [lokacin aiki CLI](../../open-sse/services/qoderCli.ts), da [daidaitawar OAuth](../../src/lib/oauth/constants/oauth.ts). Ƙarfafa PAT yawo da lokacin daidaitawa wasu abubuwan haɓakawa ne daban; wannan hali ba ya musu alkawari.
 
 ### Groq
 
-1. Sami maɓallin API: https://console.groq.com/
-2. A cikin OmniRoute: Masu Bayarwa → Ƙara Mai Bayarwa → Groq
-3. Liƙa maɓallin API → Haɗa
+1. Samun maɓallin API : https://console.groq.com/
+2. A cikin OmniRoute: Masu bayarwa → Ƙara mai bayarwa → Groq
+3. Manna maballin API → haɗin haɗin
 
 ---
 
-## Tambayoyin da Aka Fi Yi
+## Tambayoyi gama gari
 
-### "Shin sai na biya kafin in yi amfani da OmniRoute?"
+### "Shin zan biya don amfani da OmniRoute?"
 
-**A'a!** OmniRoute kyauta ne kuma tushen sa a buɗe yake. Za ka iya amfani da masu samar da sabis na kyauta (Kiro, Pollinations) ba tare da biyan komai ba. Za ka biya ne kawai idan ka zaɓi yin amfani da masu samar da sabis na biya.
+**A'a!** OmniRoute kyauta ce kuma bude-source. Kuna iya amfani da masu samarwa kyauta (Kiro, Pollinations) ba tare da biyan komai ba. Kuna biya kawai idan kun zaɓi amfani da masu samar da kuɗi.
 
-### "Wane mai samar da sabis ya kamata in fara da shi?"
+### "Wane mai bada sabis zan fara?"
 
-Fara da **Kiro AI** — kyauta ne, ba ya buƙatar API key, kuma yana ba ka damar amfani da nau'ikan Claude. Sannan ka ƙara wasu masu samar da sabis gwargwadon buƙata.
+Fara da**Kiro AI** — kyauta ne, baya buƙatar maɓallin API, kuma yana ba ku dama ga samfuran Claude. Sannan ƙara ƙarin masu samarwa kamar yadda ake buƙata.
 
-### "Zan iya amfani da masu samar da sabis da yawa a lokaci guda?"
+### "Zan iya amfani da masu samarwa da yawa a lokaci ɗaya?"
 
-**Eh!** Wannan shi ne ainihin manufar OmniRoute. Haɗa masu samar da sabis da yawa sannan ka yi amfani da `model: "auto"` domin OmniRoute ya zaɓi mafi dacewa ga kowace buƙata.
+**Ee!** Wannan shi ne gaba daya batun OmniRoute. Haɗa masu samarwa da yawa kuma yi amfani da `model: "auto"` don barin OmniRoute ya zaɓi mafi kyawun kowace buƙata.
 
-### "Me zai faru idan wani mai samar da sabis ya daina aiki?"
+### "Idan mai bada sabis ya sauka fa?"
 
-OmniRoute yana tsallake masu samar da sabis da suka gaza ta atomatik, sannan ya gwada na gaba. Ba ka buƙatar yin komai.
+OmniRoute ta tsallake rijiya da baya ta atomatik kuma tana gwada na gaba. Ba kwa buƙatar yin komai.
 
-### "Ta yaya zan cire haɗin mai samar da sabis?"
+### "Ta yaya zan cire haɗin mai bada sabis?"
 
-Je zuwa Providers → danna mai samar da sabis ɗin → danna **Disconnect**.
+Je zuwa Masu ba da → danna kan mai bayarwa → danna** Cire haɗin** .
 
-### "Zan iya amfani da API keys da nake da su?"
+### "Zan iya amfani da makullin API dina?"
 
-**Eh!** Idan kana da API keys na OpenAI, Anthropic, Google, da sauransu, za ka iya amfani da su a cikin OmniRoute. Kawai liƙa su yayin haɗa mai samar da sabis.
+**Ee!** Idan kuna da maɓallan API don OpenAI, Anthropic, Google, da sauransu, kuna iya amfani da su a cikin OmniRoute. Kawai manna su lokacin haɗa mai badawa.
 
 ---
 
-## Me Zai Biyo Baya?
+## Menene Gaba?
 
-- **[Jagorar Auto-Combo](./AUTO-COMBO-GUIDE.md)** — Bari OmniRoute ya zaɓa maka AI mafi dacewa
-- **[Jagorar Matakan Kyauta](./FREE-TIERS-GUIDE.md)** — Sami AI kyauta ba tare da katin kuɗi ba
-- **[Magance Matsaloli](../guides/TROUBLESHOOTING.md)** — Gyara matsalolin da aka fi samu
-- **[Bayanin Masu Bayarwa](../reference/PROVIDER_REFERENCE.md)** — Cikakken jerin masu bayarwa 226
+- **[Jagorar Haɗin Kai](./AUTO-COMBO-GUIDE.md)** — Bari OmniRoute ya zaba muku mafi kyawun AI
+- **[Jagoran Tiers Kyauta](./FREE-TIERS-GUIDE.md)** — Samu AI kyauta ba tare da katin kiredit ba
+- **[Shirya matsala](../guides/TROUBLESHOOTING.md)** — Gyara al'amuran gama gari
+- **[Maganar Mai bayarwa](../reference/PROVIDER_REFERENCE.md)** — Cikakkun jerin masu samarwa 226
 
-## Hotunan Cursor
+## hotuna Cursor
 
-Hotunan tsarin Cursor suna amfani da `IMAGE_PROVIDERS.cursor` (`cursor-agent-image`). Duba [CURSOR_IMAGE.md](../providers/CURSOR_IMAGE.md).
+Hotunan shirin Cursor suna amfani da `IMAGE_PROVIDERS.cursor` (`cursor-agent-image`). Duba [CURSOR_IMAGE.md](../providers/CURSOR_IMAGE.md).

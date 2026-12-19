@@ -6,27 +6,27 @@
 
 OmniRoute เผยแพร่ npm + Docker สิ่งประดิษฐ์ เกตเหล่านี้จัดเตรียมแหล่งที่มา สินค้าคงคลัง (SBOM) และการสแกน CVE ทั้งหมด OSS เสียบเข้ากับเวิร์กโฟลว์การเผยแพร่** ให้คำปรึกษาก่อน** posture — พวกเขารายงานตอนนี้ เลื่อนระดับเป็นการบล็อกหลังจากการเปิดตัวสีเขียวครั้งที่ 1
 
-| ประตู                    | เครื่องมือ                                                                                     | ที่ไหน                                        | บล็อก?                          | เอาท์พุต                                       |
-| ------------------------ | ---------------------------------------------------------------------------------------------- | --------------------------------------------- | ------------------------------- | ---------------------------------------------- |
-| แหล่งกำเนิด SLSA (npm)   | `npm --provenance` (OIDC)                                                                      | `npm-publish.yml`                             | เฉพาะในกรณีที่การเผยแพร่ล้มเหลว | ป้าย npmjs / `npm audit signatures`            |
-| SBOM 12.00 น             | `@cyclonedx/cyclonedx-npm`                                                                     | `npm-publish.yml`                             | ก็ต่อเมื่อรุ่นล้มเหลวเท่านั้น   | ปล่อยเนื้อหา + artifact                        |
-| รูปภาพ SBOM              | `anchore/sbom-action` (ซีฟต์)                                                                  | `docker-publish.yml` (ผสาน)                   | ที่ปรึกษา                       | สิ่งประดิษฐ์CycloneDX                          |
-| การรับรองรูปภาพ SBOM     | BuildKit ผ่าน `docker/build-push-action` (`sbom: generator=…`, เครื่องสแกน syft ที่ปักหมุดไว้) | `docker-publish.yml` (บิลด์, ทั้ง 4 เวอร์ชัน) | เฉพาะในกรณีที่การสร้างล้มเหลว   | SPDX SBOM แนบมากับดัชนีรูปภาพในรีจิสทรี        |
-| การรับรองภาพแหล่งที่มา   | BuildKit ผ่าน `docker/build-push-action` (`provenance: mode=max`)                              | `docker-publish.yml` (บิลด์, ทั้ง 4 เวอร์ชัน) | เฉพาะในกรณีที่การสร้างล้มเหลว   | ที่มาของ SLSA ที่แนบมากับดัชนีรูปภาพในรีจิสทรี |
-| เกร็ดความรู้ CVE (SARIF) | `aquasecurity/trivy-action`                                                                    | `docker-publish.yml` (ผสาน)                   | ที่ปรึกษา                       | SARIF (HIGH+CRITICAL) → ความปลอดภัย            |
-| ประตู Trivy CRITICAL     | `aquasecurity/trivy-action`                                                                    | `docker-publish.yml` (ผสาน)                   | **การปิดกั้น**                  | `exit-code: '1'` บน CRITICAL ที่แก้ไขได้       |
-| ออสวี vulnCount          | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                                 | `ci.yml` (`quality-extended`)                 | **การปิดกั้น**                  | เฟือง `metrics.vulnCount` (ทิศทาง:ลง)          |
-| ดัชนีชี้วัด OpenSSF      | `ossf/scorecard-action`                                                                        | `scorecard.yml` (cron)                        | ที่ปรึกษา                       | SARIF → ความปลอดภัย ตรา +                      |
+| ประตู                  | เครื่องมือ                                                                                | ที่ไหน                                    | บล็อก?                      | เอาท์พุต                               |
+| --------------------- | -------------------------------------------------------------------------------------- | --------------------------------------- | -------------------------- | ------------------------------------ |
+| แหล่งกำเนิด SLSA (npm)  | `npm --provenance` (OIDC)                                                              | `npm-publish.yml`                       | เฉพาะในกรณีที่การเผยแพร่ล้มเหลว | ป้าย npmjs / `npm audit signatures`   |
+| SBOM 12.00 น          | `@cyclonedx/cyclonedx-npm`                                                             | `npm-publish.yml`                       | ก็ต่อเมื่อรุ่นล้มเหลวเท่านั้น        | ปล่อยเนื้อหา + artifact                 |
+| รูปภาพ SBOM            | `anchore/sbom-action` (ซีฟต์)                                                            | `docker-publish.yml` (ผสาน)             | ที่ปรึกษา                     | เวิร์กโฟลว์CycloneDX เรียกใช้สิ่งประดิษฐ์     |
+| การรับรองรูปภาพ SBOM    | BuildKit ผ่าน `docker/build-push-action` (`sbom: generator=…`, เครื่องสแกน syft ที่ปักหมุดไว้) | `docker-publish.yml` (บิลด์, ทั้ง 4 เวอร์ชัน) | เฉพาะในกรณีที่การสร้างล้มเหลว   | SPDX SBOM แนบมากับดัชนีรูปภาพในรีจิสทรี     |
+| การรับรองภาพแหล่งที่มา    | BuildKit ผ่าน `docker/build-push-action` (`provenance: mode=max`)                       | `docker-publish.yml` (บิลด์, ทั้ง 4 เวอร์ชัน) | เฉพาะในกรณีที่การสร้างล้มเหลว   | ที่มาของ SLSA ที่แนบมากับดัชนีรูปภาพในรีจิสทรี  |
+| เกร็ดความรู้ CVE (SARIF) | `aquasecurity/trivy-action`                                                            | `docker-publish.yml` (ผสาน)             | ที่ปรึกษา                     | SARIF (HIGH+CRITICAL) → ความปลอดภัย   |
+| ประตู Trivy CRITICAL   | `aquasecurity/trivy-action`                                                            | `docker-publish.yml` (ผสาน)             | **การปิดกั้น**                | `exit-code: '1'` บน CRITICAL ที่แก้ไขได้ |
+| ออสวี vulnCount        | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                         | `ci.yml` (`quality-extended`)           | **การปิดกั้น**                | เฟือง `metrics.vulnCount` (ทิศทาง:ลง)  |
+| ดัชนีชี้วัด OpenSSF        | `ossf/scorecard-action`                                                                | `scorecard.yml` (cron)                  | ที่ปรึกษา                     | SARIF → ความปลอดภัย ตรา +             |
 
 ทั้ง `audit:deps` และ `check:vuln-ratchet` ข้ามคำแนะนำที่ครอบคลุมโดยรายการที่ได้รับการตรวจสอบและหมดอายุใน `config/quality/dependency-audit-exceptions.json` (เส้นทางสำหรับนักพัฒนาเท่านั้น คำแนะนำที่อยู่ในรายการและคำแนะนำที่ไม่สำคัญเท่านั้น) ดู `docs/architecture/QUALITY_GATES.md` → "ข้อยกเว้นคำแนะนำในการพึ่งพา"
 
-อิมเมจ CVE ratchet ใช้** สองขั้นตอน** ใน `docker-publish.yml`: ขั้นตอน SARIF (`HIGH,CRITICAL`, `exit-code: 0`) ทำให้ HIGH+CRITICAL มองเห็นได้ในแท็บความปลอดภัยโดยไม่ปิดกั้น ขั้นตอน _CRITICAL gate_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) ล้มเหลวในการเปิดตัวบน CRITICAL CVE** พร้อมการแก้ไขที่มีอยู่** . `ignore-unfixed` ป้องกันการบล็อกการเปิดตัวสำหรับอิมเมจฐาน CVE โดยไม่มีแพตช์อัปสตรีม
+อิมเมจ CVE ratchet ใช้** สองขั้นตอน** ใน `docker-publish.yml`: ขั้นตอน SARIF (`HIGH,CRITICAL`, `exit-code: 0`) ทำให้ HIGH+CRITICAL มองเห็นได้ในแท็บความปลอดภัยโดยไม่ปิดกั้น ขั้นตอน _CRITICAL gate_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) ล้มเหลวในการเปิดตัวบน CRITICAL CVE** พร้อมการแก้ไขที่มีอยู่** . `ignore-unfixed` ป้องกันการบล็อกการเปิดตัวสำหรับอิมเมจฐาน CVE โดยไม่มีแพตช์อัพสตรีม
 
 ## การตรวจสอบรับรองภาพ
 
-SPDX SBOM ที่ได้รับการรับรองครอบคลุมระยะรูปภาพสุดท้าย ซึ่งเป็นค่าเริ่มต้นของ BuildKit งาน `merge` ยังคงใช้ `anchore/sbom-action` เพื่อเผยแพร่ CycloneDX SBOM เสริมเป็นอาร์ติแฟกต์การรันเวิร์กโฟลว์สำหรับเวอร์ชันอื่นที่ไม่ใช่ `main`
+SPDX SBOM ที่ได้รับการรับรองครอบคลุมระยะรูปภาพสุดท้าย ซึ่งเป็นค่าเริ่มต้นของ BuildKit งาน `merge` ยังคงใช้ `anchore/sbom-action` เพื่อเผยแพร่ CycloneDX SBOM เสริมเป็นอาร์ติแฟกต์การรันเวิร์กโฟลว์สำหรับเวอร์ชันอื่นที่ไม่ใช่ `main` ไม่ได้แนบมากับ GitHub Release: งานมีเพียง `contents: read` เท่านั้น ดังนั้นการอัปโหลด release ของการดำเนินการจึงถูกปิด
 
-แทนที่ `<version>` ด้วยเวอร์ชันที่เผยแพร่ซึ่งมีการรับรองและรันคำสั่งเหล่านี้
+แทนที่ `<version>` ด้วยเวอร์ชันเผยแพร่ที่มีเอกสารรับรองและรันคำสั่งเหล่านี้
 
 ```sh
 docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'

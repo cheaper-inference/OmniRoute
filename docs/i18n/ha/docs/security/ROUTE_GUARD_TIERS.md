@@ -4,11 +4,11 @@
 
 ---
 
-## Bayani
+## Dubawa
 
-An rarraba duk hanyoyin API na gudanar da OmniRoute zuwa ɗaya daga cikin matakan
-kariya uku. Rarrabawar tabbatacciya ce, an ayyana ta a `src/server/authz/routeGuard.ts`,
-kuma ana tantance ta kafin kowane reshen tantance izini ya fara aiki.
+Duk hanyoyin OmniRoute sarrafa API an rarrabasu zuwa ɗaya daga cikin matakan kariya guda uku. Rarraba a tsaye, an bayyana shi a cikin `src/server/authz/routeGuard.ts`, kuma ana kimantawa kafin kowane reshe na auth ya gudana.
+
+A cikin bugu na Store ɗin Microsoft, manufar gudanarwa ta fara aiki da `LOCAL_ONLY`, sannan ta dawo da `403 STORE_EDITION_DISABLED` don ƙayyadaddun hanyoyi. Yana toshe kowace hanya a cikin masu kula da sabis a ƙarƙashin `/api/services`, gami da matsayi da karatun ƙira, da kuma a binciken sabunta CLIProxyAPI ƙarƙashin `/api/version-manager/check-update`. Hakanan yana toshe maye gurbi a ƙarƙashin `/api/local` (masu ƙaddamar da sabis na gida), `/api/vnc-session`, `/api/system/version` (sabuntawa dashboard), da `/api/plugins/marketplace/install`, tare da ƙuntataccen MITM, binciken zirga-zirga, binary binary, da ayyukan sarrafa sigar. Bututun izini yana amsa jirage-gegen CORS kai tsaye. Ƙwarewar da aka gina a ciki `eval_code` da `execute_command` suna tilasta ƙuntatawa bugun kafin kiran mai gudu na akwatin sandbox.
 
 ## Tiers
 
@@ -36,14 +36,14 @@ Waɗannan hanyoyin suna haifar da matakan yara ko aiwatar da lambar lokacin aiki
 | `/api/tunnels/cloudflared`                                                                               | Installs/spawns Cloudflared binary                                                                       |
 | `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | Installs/controls wutsiya akan mai gida                                                                  |
 | `/api/copilot/`                                                                                          | Direban LLM mara inganci — CLI-kawai ta tsohuwa                                                          |
-| `/api/tools/agent-bridge/`                                                                               | AgentBridge — yana haifar da MITM uwar garken + DNS gyara                                                |
+| `/api/tools/agent-bridge/`                                                                               | AgentBridge — yana haifar da uwar garken MITM + DNS gyara                                                |
 | `/api/tools/traffic-inspector/`                                                                          | Inspector Traffic — http-proxy listener + proxy system                                                   |
 | `/api/settings/mitm`                                                                                     | Yana ba da damar tsangwamar MITM (jinkin wakili na matakin tsarin)                                       |
 | `/api/issue-agent/`                                                                                      | Wakilin batu — ya haifar da kayan aiki na gida a kan ma'ajin                                             |
 | `/api/plugins/`, `/api/plugins`                                                                          | Plugins — load/execute via `worker_threads` + `child_process`                                            |
 | `/api/middleware/`                                                                                       | Matsakaicin mai amfani — loads/executes lambar sadarwar aiki                                             |
 | `/api/system/version`                                                                                    | Auto-update (POST only; GET/HEAD/OPTIONS exempt) — spawns `git checkout` + `npm install`                 |
-| `/api/db-backups/exportAll`                                                                              | Haɓaka `tar` don tarihin fitarwa                                                                         |
+| `/api/db-backups/exportAll`                                                                              | Yana fitar da `tar` don tarihin fitarwa                                                                  |
 | `/api/local/`                                                                                            | 1-danna na gida (Redis yau) — spawns podman/docker                                                       |
 | `/api/headroom/start`, `/api/headroom/stop`                                                              | Zagayowar zagayowar gidan shugaban ɗaki — haifar da python CLI / alamun PID                              |
 | `/api/jobs`, `/api/jobs/`                                                                                | Sarrafa mai gudu na aiki — yana aiwatar da aikin da aka tsara na gefen baki                              |
@@ -73,17 +73,18 @@ Tsoffin prefixes masu wucewa sune `/api/mcp/` da `/api/resilience/connections`. 
 
 Wasu hanyoyin LOCAL_ONLY a keɓance su ga `GET`/`HEAD`/`OPTIONS` kawai, ta ainihin hanya (`LOCAL_ONLY_API_GET_EXEMPTIONS`): karantawa ba ya yin ɓarna, hanyoyin rubutu suna yi. `GET /api/skills/executions` yana ɗaya daga cikin su — yana jera layuka na kisa da aka adana (ana karanta SQLite biyu) don haka Skills > Kisa yana ɗaukar nauyi akan dashboard mai nisa, yayin da `POST /api/skills/executions`, wanda ke gudanar da fasaha kuma ya isa ga kwandon sandbox, yana tsayawa kawai. Karatun da aka keɓe ya faɗi zuwa matakin MANAGEMENT.
 
-**#7895 — `mcp:connect` madaidaicin yanki:** `/api/mcp/` sassaƙa ALSO yana karɓar maɓalli mai ɗauka mai ƙunƙunwar iyakar `mcp:connect` (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), wanda aka duba ta `hasMcpConnectOrManageScope()` a cikin `src/server/authz/policies/management.ts`. An keɓance wannan don `/api/mcp/` ONLY — `mcp:connect` ba ya ba da komai akan kowace hanya ta gudanarwa (ciki har da duk sauran prefix na LOCAL_ONLY, idan an ƙara shi), kuma an cire shi da gangan daga `MANAGEMENT_API_KEY_SCOPES`. Maɓalli mai riƙe da `manage`/`admin` har yanzu yana wucewa da sassaƙa kamar yadda ya gabata; `mcp:connect` shine mafi ƙarancin gata ga masu buƙatun MCP-kawai waɗanda bai kamata su buƙaci samun damar gudanarwa mai fa'ida ba.
+**#7895 — `mcp:connect` madaidaicin yanki:** `/api/mcp/` sassaƙa ALSO yana karɓar maɓalli mai ɗauka mai ƙunƙunwar iyakar `mcp:connect` (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), wanda aka duba ta `hasMcpConnectOrManageScope()` a cikin `src/server/authz/policies/management.ts`. An keɓance wannan zuwa hanyoyin jigilar MCP ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` a cikin manufofin) — kowane sauran hanyar `/api/mcp/*`, haɗa `/api/mcp/restart`, yana buƙatar `manage`/`admin`. `mcp:connect` ba ya ba da komai akan kowace hanyar gudanarwa (gami da kowane prefix na gaba LOCAL_ONLY, idan an ƙara ɗaya), kuma da gangan an cire shi daga `MANAGEMENT_API_KEY_SCOPES`. Maɓalli mai riƙe da `manage`/`admin` har yanzu yana wucewa da sassaƙa kamar yadda ya gabata; `mcp:connect` shine mafi ƙarancin gata ga masu kira na MCP-kawai waɗanda bai kamata su buƙaci fa'idan damar gudanarwa ba.
 
-| nema                                                         | Hanya                      | Sakamako           |
-| ------------------------------------------------------------ | -------------------------- | ------------------ |
-| Ba madauki ba, babu mai ɗauka                                | `/api/mcp/*`               | 403 LOCAL_ONLY     |
-| Mara-loopback, Mai ɗaukar nauyi tare da iyakar `manage`      | `/api/mcp/*`               | Izinin             |
-| Mara-loopback, Mai ɗaukar nauyi tare da iyakar `mcp:connect` | `/api/mcp/*`               | Izinin             |
-| Mara-loopback, Mai ɗauka ba tare da `manage`/`mcp:connect`   | `/api/mcp/*`               | 403 LOCAL_ONLY     |
-| Mara-loopback, Mai ɗaukar nauyi tare da iyakar `mcp:connect` | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY     |
-| Mara-loopback, Mai ɗaukar nauyi tare da iyakar `manage`      | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY     |
-| Loopback, any/no Bearer                                      | duk LOCAL_ONLY             | Izinin (wuce gate) |
+| nema                                                         | Hanya                                  | Sakamako            |
+| ------------------------------------------------------------ | -------------------------------------- | ------------------- |
+| Ba madauki ba, babu mai ɗauka                                | `/api/mcp/*`                           | 403 LOCAL_ONLY      |
+| Mara-loopback, Mai ɗaukar nauyi tare da iyakar `manage`      | `/api/mcp/*`                           | Izinin              |
+| Mara-loopback, Mai ɗaukar nauyi tare da iyakar `mcp:connect` | `/api/mcp/{stream,sse,status,tools}`   | Izinin              |
+| Mara-loopback, Mai ɗaukar nauyi tare da iyakar `mcp:connect` | sauran `/api/mcp/*` (misali `restart`) | 403 LOCAL_ONLY      |
+| Mara-loopback, Mai ɗauka ba tare da `manage`/`mcp:connect`   | `/api/mcp/*`                           | 403 LOCAL_ONLY      |
+| Mara-loopback, Mai ɗaukar nauyi tare da iyakar `mcp:connect` | `/api/cli-tools/runtime/*`             | 403 LOCAL_ONLY      |
+| Mara-loopback, Mai ɗaukar nauyi tare da iyakar `manage`      | `/api/cli-tools/runtime/*`             | 403 LOCAL_ONLY      |
+| Loopback, any/no Bearer                                      | duk LOCAL_ONLY                         | Izinin (wutar ƙofa) |
 
 #### Jagorar mai gudanarwa & dubawa
 
@@ -102,16 +103,18 @@ Idan kuna gudanar da OmniRoute a bayan wakili na baya ko rami (nginx, Caddy, Clo
 
 Dole ne wasu hanyoyin su kasance waɗanda ake iya isarsu daga dashboard mai nisa amma gudanar da binciken gefen mai masaukin baki (`which <binary>`, `<binary> --version`, `tailscale status --json`) don masu kiran gida. Ba su LOCAL_ONLY ga `GET`; a maimakon haka mai kulawa ya karanta amintaccen hukunci na tsara tare da `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) kuma yana gudanar da bincike kawai ga masu kiran `loopback` / `lan`. Mai kiran `remote` yana samun sifar amsa iri ɗaya da aka gina daga tushe mara tushe (jihar dagewa, saituna, fs checks), mai alamar `probed: false`.
 
-| Hanya                                                            | An tsallake bincike don masu kira daga nesa                        |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime probe (`allowLocalRuntimeProbe`) da CLI-fallback spawn |
-| `GET /api/headroom/status`                                       | `which headroom` da python `--version` bincike                     |
-| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`  |
-| `GET /api/tunnels/cloudflared` (GET-kebe daga LOCAL_ONLY)        | `which cloudflared` PATH                                           |
+| Hanya                                                            | An tsallake bincike don masu kira daga nesa                            |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime probe (`allowLocalRuntimeProbe`) da CLI-fallback spawn     |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Rosebud CLI gano kasida; mai waya daga nesa yana samun 403             |
+| `POST /api/v1/images/generations`                                | Rosebud CLI tsara; mai kira daga nesa yana samun 403 kafin kowane aiki |
+| `GET /api/headroom/status`                                       | `which headroom` da python `--version` bincike                         |
+| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`      |
+| `GET /api/tunnels/cloudflared` (GET-kebe daga LOCAL_ONLY)        | `which cloudflared` PATH                                               |
 
 Sabuwar hanyar karantawa wacce ke binciken mai masaukin baki tana bin tsari iri ɗaya, ko kuma an rarraba LOCAL_ONLY kai tsaye.
 
-### Mataki na 2 — ALWAYS_PROTECTED
+### Tier 2 — ALWAYS_PROTECTED
 
 **Wanda ya tilasta:** `isAlwaysProtectedPath(path)` → tsallake `requireLogin=false` bypass** Ketare:** Babu wani lokacin `requireLogin=false`; JWT ko da yaushe ake bukata
 
@@ -211,34 +214,32 @@ DB da wa'adinsa ya ƙare kada ya koma "ƙi" a ɓoye.
 | `tests/unit/authz/routeGuard.test.ts`        | Unit tests na tier helpers    |
 | `tests/unit/authz/management-policy.test.ts` | Unit tests na evaluate()      |
 
-## Rubuta Bayanin Matakan Tsaro a OpenAPI
+## Takaddun matakan Tsaro a cikin OpenAPI
 
-Lokacin ƙara sabuwar hanya zuwa `docs/openapi.yaml`, yi amfani da vendor extension da ya dace
-idan `routeGuard.ts` ya rarraba hanyar:
+Lokacin daɗa sabuwar hanya zuwa `docs/openapi.yaml`, yi amfani da tsawaita mai siyar da madaidaicin idan hanyar ta `routeGuard.ts` ce:
 
-| Rabe-raben routeGuard.ts              | Bayanin YAML               | Tilastawa                                                  |
-| ------------------------------------- | -------------------------- | ---------------------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`             | `x-loopback-only: true`    | Ana toshe non-loopback ba tare da keɓancewa ba             |
-| `ALWAYS_PROTECTED_API_PATHS`          | `x-always-protected: true` | Ana buƙatar auth ko da tare da `requireLogin=false`        |
-| Hanyar admin/debug ta ciki            | `x-internal: true`         | Ana ɓoye ta daga /dashboard/api-endpoints ta tsohuwa       |
-| Babu (jama'a / auth na yau da kullum) | (ba a buƙatar bayani)      | Samun dama na yau da kullum da `requireLogin` ke sarrafawa |
+| routeGuard.ts                     | YAML annotation                     | tilastawa                                                                  |
+| --------------------------------- | ----------------------------------- | -------------------------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`         | `x-loopback-only: true`             | Matsayin yanki yana aiki sai dai idan an keɓe shi                          |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS`   | babu ko ɗaya akan aikin da aka keɓe | Hanyoyi masu aminci (GET/HEAD/OPTIONS) suna dawwama akan waɗannan hanyoyin |
+| `ALWAYS_PROTECTED_API_PATHS`      | `x-always-protected: true`          | Auth da ake buƙata koda da `requireLogin=false`                            |
+| Hanyar ciki ta admin/debug        | `x-internal: true`                  | Boye daga /dashboard/api-endpoints ta tsohuwa                              |
+| Babu (jama'a / daidaitaccen auth) | (babu annotation da ake bukata)     | Standard `requireLogin` -controlled shiga                                  |
 
 ### Tabbatarwa
 
-Scripts guda biyu suna tilasta daidaito tsakanin bayanan YAML da `routeGuard.ts`:
+Rubutun biyu suna tilasta daidaito tsakanin bayanan YAML da `routeGuard.ts`:
 
-- `scripts/check/check-openapi-coverage.mjs` — yana gaza idan coverage < 99%
-- `scripts/check/check-openapi-security-tiers.mjs` — yana gaza idan bayanan `x-loopback-only` ko
-  `x-always-protected` sun saɓa da compile-time constants
+- `scripts/check/check-openapi-coverage.mjs` — ya kasa idan ɗaukar hoto < 99%
+- `scripts/check/check-openapi-security-tiers.mjs` — ya kasa idan bayanin `x-loopback-only` ko `x-always-protected` ya bambanta daga ma'auni na lokaci.
 
-Dukkan scripts ɗin suna gudana a cikin pre-commit hook da CI.
+Dukansu rubutun suna gudana a cikin ƙugiya ta riga-kafi kuma a cikin CI.
 
-### Dokar False Positive
+### Ƙarya Mai Kyau Doka
 
-Idan an sanya bayanin `x-always-protected` ko `x-loopback-only` a kan hanyar da BA TA cikin
-constant na `routeGuard.ts`, coverage script ɗin yana gaza. Gyaran koyaushe shi ne a daidaita
-YAML da abin da `routeGuard.ts` yake tilastawa a zahiri — ba ƙara hanyoyi zuwa `routeGuard.ts`
-ba tare da aiwatar da dabarun tilastawar ba.
+Hanyar da aka jera a cikin `LOCAL_ONLY_API_GET_EXEMPTIONS` ba dole ba ne ta ɗauki `x-loopback-only` a kan ayyukanta masu aminci: lokacin aiki yana sa su iya isa ga niyya (dashboard ɗin da aka yi amfani da rami ya zaɓe su), don haka bayanin zai wuce gona da iri. Mai duba yana aiwatar da wannan jagora kuma.
+
+Idan an yi bayanin `x-always-protected` ko `x-loopback-only` akan hanyar da ke NOT a cikin madaidaicin `routeGuard.ts`, rubutun ɗaukar hoto ya kasa. Gyara koyaushe shine daidaita YAML zuwa abin da a zahiri `routeGuard.ts` ke tilasta — kar a ƙara hanyoyin zuwa `routeGuard.ts` ba tare da aiwatar da dabaru na tilastawa ba.
 
 ---
 

@@ -125,49 +125,46 @@ Tai hallintapaneelin kautta: **Asetukset → Tunnelit → Cloudflare**.
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` käyttää **`@ngrok/ngrok` SDK:ta** (prosessin sisäisesti, ilman CLI-aliprosessia). Natiivimoduuli tuodaan laiskasti ensimmäisen käynnistyksen yhteydessä, jotta sovellus ei kaadu käynnistyessään alustoilla, joille ei ole saatavilla valmiiksi käännettyjä binääritiedostoja.
+`src/lib/ngrokTunnel.ts` käyttää**`@ngrok/ngrok` SDK** (prosessissa, ei CLI -aliprosessia). Alkuperäinen moduuli tuodaan laiskasti ensimmäisellä käynnistyksellä, joten alustat, joissa ei ole valmiiksi rakennettuja binaaritiedostoja, eivät riko sovellusta käynnistyksen yhteydessä.
 
 ### Edellytykset
 
 1. Rekisteröidy osoitteessa <https://ngrok.com>.
-2. Kopioi authtoken-tunnuksesi ngrok-hallintapaneelista.
-3. Anna se jollakin seuraavista tavoista:
-   - `.env`: `NGROK_AUTHTOKEN=<token>`, tai
-   - Hallintapaneeli: **Settings → Tunnels → ngrok**, tai
-   - REST-pyynnön runko (kertaluonteinen): `{"action":"enable","authToken":"<token>"}`.
+2. Kopioi todennus ngrok kojelaudalta.
+3. Toimita se joko kautta:
+   - `.env`: `NGROK_AUTHTOKEN=<token>` tai
+   - Kojelauta:** Asetukset → Tunnelit → ngrok** , tai
+   - REST body (one-shot): `{"action":"enable","authToken":"<token>"}`, hyväksytty vain tältä koneelta tai sen paikallisverkosta (palautussilmukka tai yksityinen LAN, ei koskaan käänteisen välityspalvelimen kautta). Etähallintapaneeli mahdollistaa tunnelin palvelimen `NGROK_AUTHTOKEN`:n kanssa.
 
-Jos kumpaakaan ei ole määritetty, tila palauttaa arvon `phase: "needs_auth"`.
+Jos kumpaakaan ei ole määritetty, tila palauttaa `phase: "needs_auth"`.
 
-### Käyttöönotto / käytöstäpoisto REST-rajapinnan kautta
+### Ota käyttöön / poista käytöstä REST kautta
 
 ```bash
-# Ota käyttöön (käyttää ympäristön NGROK_AUTHTOKEN-muuttujaa)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# Ota käyttöön suoraan annetulla tunnuksella
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# Tila
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# Poista käytöstä
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-Vastaus sisältää määritetyn `publicUrl`-osoitteen (esim.
-`https://abcd-1234.ngrok-free.app`). Mukautetut verkkotunnukset, alueet ja käytäntösäännöt
-on määritettävä ngrok-hallintapaneelissa — OmniRoute välittää itse vain
-paikallisen kohde-URL-osoitteen SDK:lle.
+Vastaus sisältää määritetyn `publicUrl` (esim. `https://abcd-1234.ngrok-free.app`). Mukautetut toimialueet, alueet ja käytäntösäännöt on määritettävä ngrok hallintapaneelissa. — OmniRoute itse välittää vain paikallisen kohde- URL n SDK:lle.
 
 ## 3. Tailscale Funnel
 
@@ -227,9 +224,9 @@ Jos Funnel ei ole käytössä hallintakonsolissa, vastaus sisältää arvon
 | --------------- | ---------------------------------------- |
 | `TAILSCALE_BIN` | Ohita `tailscale`-binääritiedoston polku |
 
-## Päätepisteiden yhteenveto
+## Päätepisteen yhteenveto
 
-| Päätepiste                            | Menetelmä | Runko                               | Todennus |
+| Päätepiste                            | Menetelmä | Runko                               | Tod      |
 | ------------------------------------- | --------- | ----------------------------------- | -------- |
 | `/api/tunnels/cloudflared`            | `GET`     | —                                   | hallinta |
 | `/api/tunnels/cloudflared`            | `POST`    | `{action: "enable" \| "disable"}`   | hallinta |
@@ -243,8 +240,9 @@ Jos Funnel ei ole käytössä hallintakonsolissa, vastaus sisältää arvon
 | `/api/tunnels/tailscale/enable`       | `POST`    | `{sudoPassword?, hostname?, port?}` | hallinta |
 | `/api/tunnels/tailscale/disable`      | `POST`    | `{sudoPassword?}`                   | hallinta |
 
-Keskitettyä `/api/settings/tunnels`-päätepistettä ei ole — jokainen taustajärjestelmä on
-itsenäinen.
+Ei ole keskeistä `/api/settings/tunnels` -päätepistettä — jokainen taustaohjelma on itsenäinen.
+
+ngrok `POST` hyväksyy `authToken` rungossa vain silmukasta tai yksityisestä LAN; etäsoittaja saa `403` ja ottaa käyttöön tunnelin palvelimen `NGROK_AUTHTOKEN` llä.
 
 ## OAuth-takaisinkutsuihin liittyvät huomioitavat asiat
 
@@ -284,37 +282,29 @@ Ohjelmallista valvontaa varten kysy taustajärjestelmäkohtaisia `GET`-päätepi
 säännöllisesti. Useiden taustajärjestelmien käyttäminen samanaikaisesti on sallittua;
 OmniRoute seuraa kutakin niistä itsenäisesti.
 
-## Vianmääritys
+## Vianetsintä
 
-### "cloudflared-binääritiedostoa ei löytynyt"
+### "cloudflared binääriä ei löydy"
 
-OmniRoute yrittää asentaa sen automaattisesti ensimmäisellä käyttökerralla. Jos asennus
-on estetty (rajoitettu verkko, ei pääsyä GitHubiin), lataa `cloudflared` manuaalisesti
-osoitteesta <https://github.com/cloudflare/cloudflared/releases> ja aseta
+OmniRoute yrittää asentaa automaattisesti ensimmäisellä käyttökerralla. Jos asennus on estetty (rajoitettu verkko, ei GitHub käyttöä), lataa `cloudflared` manuaalisesti osoitteesta
+<https://github.com/cloudflare/cloudflared/releases> ja aseta
 `CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### "ngrok: authtoken vaaditaan"
+### "ngrok: vaaditaan todennus"
 
-`phase: "needs_auth"` tarkoittaa, ettei authtokenia löytynyt. Aseta `NGROK_AUTHTOKEN`
-`.env`-tiedostossa, määritä se hallintapaneelin kautta tai välitä `authToken`
-käyttöönoton POST-pyynnön rungossa.
+`phase: "needs_auth"` tarkoittaa, että todennusta ei löytynyt. Aseta `NGROK_AUTHTOKEN` kohtaan `.env`, määritä se kojelaudan kautta tai siirrä `authToken` tältä koneelta tai sen paikallisverkosta enable POST -tekstiin.
 
-### "tailscale: funnel ei ole käytössä"
+### "tailscale: suppilo ei ole käytössä"
 
-Kun käyttöönoton vastaus sisältää arvon `funnelNotEnabled: true`, Funnel on poistettu
-käytöstä tailnetissäsi. Avaa palautettu `enableUrl` (tai hallintakonsolin
-ominaisuussivu) ja ota Funnel käyttöön.
+Kun käyttöönotto-vastauksessa on `funnelNotEnabled: true`, suppilo on poistettu käytöstä takaverkossasi. Avaa palautettu `enableUrl` (tai hallintakonsolin ominaisuussivu) ja ota suppilo käyttöön.
 
-### Tunnelin URL-osoitteen muutokset rikkovat OAuthin
+### Tunnelin URL muutokset katkaisee OAuth
 
-Käytä ngrokia varatulla verkkotunnuksella tai Tailscale Funnelia (molemmat ovat
-solmukohtaisesti vakaita). Cloudflare Quick Tunnel -tunnelit ovat tarkoituksellisesti
-lyhytikäisiä, eikä niitä suositella pitkäaikaisiin OAuth-takaisinkutsuihin.
+Käytä ngrok varatun verkkotunnuksen tai Tailscale suppilon kanssa (molemmat vakaat solmukohtaisesti). Cloudflare pikatunnelit ovat rakenteeltaan ohimeneviä, eikä niitä suositella pitkäikäisiin OAuth -soittoihin.
 
-### Käyttöoikeus evätty Linuxissa/macOS:ssä Tailscalea käytettäessä
+### Lupa evätty Linux/macOS :lle Tailscale lle
 
-`tailscaled` tarvitsee pääkäyttäjän oikeudet. Anna `sudoPassword` asianmukaiselle
-POST-päätepisteelle tai käynnistä daemon itse (`sudo systemctl start tailscaled`).
+`tailscaled` tarvitsee rootin. Anna `sudoPassword` asiaankuuluvaan POST päätepisteeseen tai suorita demoni itse (`sudo systemctl start tailscaled`).
 
 ## Katso myös
 

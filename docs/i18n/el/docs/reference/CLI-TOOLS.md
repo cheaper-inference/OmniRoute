@@ -50,19 +50,19 @@ omniroute setup-codex        omniroute setup-claude       omniroute setup-openco
 omniroute setup-cline        omniroute setup-kilo         omniroute setup-continue
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
-omniroute setup-5dive        omniroute setup-zed
-omniroute setup-whycodes
+omniroute setup-5dive        omniroute setup-zed          omniroute setup-whycodes
+omniroute setup-omp
 ```
 
-Καθένα δέχεται `--remote <url> --api-key <key>` (διαμόρφωση τοπικού εργαλείου έναντι απομακρυσμένου OmniRoute), `--dry-run` (προεπισκόπηση χωρίς εγγραφή) και `--port`. Εργαλεία χωρίς αυτόματη ανακάλυψη μοντέλου (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) λαμβάνουν `--model <id>` (και `--yes` για μη διαδραστικές διαδρομές). `setup-5dive` είναι η μοναδική συνταγή που δεν γράφει κάτω από `$HOME`: διαμορφώνει έναν στόλο πρακτόρων 5 dive γράφοντας ένα προφίλ εξουσιοδότησης που ανήκει στο root στον κεντρικό υπολογιστή του στόλου, επομένως εκτελείται ξανά μέσω `sudo` και δεν έχει τη δική του απομακρυσμένη λειτουργία. Για να εκκινήσετε ένα CLI με το σωστό env και χωρίς καμία γραμμένη ρύθμιση παραμέτρων, χρησιμοποιήστε το γενικό πρόγραμμα εκκίνησης `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini, Whycodes — οι στόχοι και τα ψευδώνυμα προέρχονται από `bin/cli/cli-manifest.mjs`). οι παλαιού τύπου εκτοξευτές ανά εργαλείο `omniroute launch` (Claude Code) και `omniroute launch-codex` (Codex) παραμένουν διαθέσιμοι. Gemini CLI είναι μόνο για εκτόξευση: είναι στόχος `omniroute run` αλλά δεν έχει συνταγή `setup-*`/`configure`.
+Καθένα δέχεται `--remote <url> --api-key <key>` (διαμόρφωση τοπικού εργαλείου έναντι απομακρυσμένου OmniRoute), `--dry-run` (προεπισκόπηση χωρίς εγγραφή) και `--port`. Εργαλεία χωρίς αυτόματη ανακάλυψη μοντέλου (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) λαμβάνουν `--model <id>` (και `--yes` για μη διαδραστικές διαδρομές). `setup-5dive` είναι η μοναδική συνταγή που δεν γράφει κάτω από `$HOME`: διαμορφώνει έναν στόλο πρακτόρων 5 dive γράφοντας ένα προφίλ εξουσιοδότησης που ανήκει στο root στον κεντρικό υπολογιστή του στόλου, επομένως εκτελείται ξανά μέσω `sudo` και δεν έχει τη δική του απομακρυσμένη λειτουργία. Για να εκκινήσετε ένα CLI με το σωστό env και χωρίς καμία γραμμένη ρύθμιση παραμέτρων, χρησιμοποιήστε το γενικό πρόγραμμα εκκίνησης `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini, Whycodes, omp — targets και ψευδώνυμα προέρχονται από `bin/cli/cli-manifest.mjs`). οι παλαιού τύπου εκτοξευτές ανά εργαλείο `omniroute launch` (Claude Code) και `omniroute launch-codex` (Codex) παραμένουν διαθέσιμοι. Gemini CLI είναι μόνο για εκτόξευση: είναι στόχος `omniroute run` αλλά δεν έχει συνταγή `setup-*`/`configure`.
 
-> **Πλήρης αναφορά:** ο κύριος πίνακας - τι γράφει κάθε εντολή, κάθε σημαία, τοπικό έναντι απομακρυσμένου και ποια εργαλεία θέλουν επίθημα `/v1` - ζει σε** [Ενσωματώσεις CLI](../guides/CLI-INTEGRATIONS.md)** .
+> **Πλήρης αναφορά:** ο κύριος πίνακας — τι γράφει κάθε εντολή, κάθε σημαία, τοπικό έναντι απομακρυσμένου και ποια εργαλεία θέλουν ένα επίθημα `/v1` στο οποίο ζει —** [Ενσωματώσεις CLI](../guides/CLI-INTEGRATIONS.md)** .
 
 ### Τοποθετήστε τα μέσα σε ένα δοχείο
 
 Μια εντολή `setup-*` που εκτελείται μέσα στο κοντέινερ OmniRoute γράφει στο σπίτι του ίδιου του κοντέινερ, την οποία κανένας κεντρικός υπολογιστής CLI δεν διαβάζει και η οποία εξαφανίζεται με το κοντέινερ. OmniRoute το εντοπίζει και βγαίνει από `2` με οδηγίες αντί για εγγραφή. Δύο υποστηριζόμενοι τρόποι προς τα εμπρός — εγκαταστήστε το CLI στον κεντρικό υπολογιστή και `omniroute connect` στο κοντέινερ ή συνδέστε-προσαρτήστε τα config dir και ορίστε `CLI_CONFIG_HOME` (το προφίλ σύνθεσης `host` ). Κάθε εντολή `setup-*`, συν `omniroute configure` και `omniroute config set`, δέχεται `--allow-container-write` κατά τη διαμόρφωση του CLIs του κοντέινερ είναι αυτό που στην πραγματικότητα εννοούσατε. `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` κάνει το ίδιο για τον διακομιστή. Ανατρέξτε [στον οδηγό Docker → Διαμόρφωση εργαλείων κεντρικού υπολογιστή CLI](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
 
-Το ταμπλό** εφαρμόστε το τελικό σημείο** (`POST /api/cli-tools/apply`) επιβάλλει την ίδια προστασία: σε ένα κοντέινερ, απαντά μια εγγραφή της οποίας ο στόχος δεν είναι δεσμευμένος από τον κεντρικό υπολογιστή**`422`** με `containerEphemeralTarget: true`, το ασφαλές κείμενο σφάλματος και — για τα εργαλεία με συνταγή κεντρικού υπολογιστή (claude, codex, opencode, cline, kilo, συνέχεια) — ένα `hostSetupCommand` (π.χ. `omniroute setup-opencode`) για εκτέλεση στον κεντρικό υπολογιστή. τίποτα δεν είναι γραμμένο. `dryRun: true` συνεχίζει να εργάζεται σε λειτουργία κοντέινερ και επιστρέφει μια ανανεωμένη διαδρομή προεπισκόπησης + στόχου χωρίς να αγγίζει το δίσκο. Το περιεχόμενο της προεπισκόπησης δεν είναι μια διαμόρφωση που φέρει διαπιστευτήρια για αντιγραφή ή εισαγωγή. Εφαρμόστε με τις αρχικές εισόδους tool/base URL/API key/model στον κεντρικό υπολογιστή ή χρησιμοποιήστε την υποδεικνυόμενη εντολή εγκατάστασης από την πλευρά του κεντρικού υπολογιστή. Δείτε [την ασφάλεια διαμόρφωσης CLI](../security/CLI-CONFIGURATION.md) για την κεφαλίδα προεπισκόπησης και τη σύμβαση αιτήματος. Αυτή η συμπεριφορά είναι σκόπιμη και προστατεύεται από παλινδρόμηση από `tests/unit/api/cli-tools/apply-container-guard.test.ts` — ποτέ μην "διορθώσετε" ένα 422 αφαιρώντας το προστατευτικό.
+Το ταμπλό** εφαρμόστε το τελικό σημείο** (`POST /api/cli-tools/apply`) επιβάλλει την ίδια προστασία: σε ένα κοντέινερ, απαντά μια εγγραφή της οποίας ο στόχος δεν είναι δεσμευμένος από τον κεντρικό υπολογιστή**`422`** Με `containerEphemeralTarget: true`, το ασφαλές κείμενο σφάλματος και — για τα εργαλεία με συνταγή κεντρικού υπολογιστή (claude, codex, opencode, cline, kilo, συνέχεια) — a `hostSetupCommand` (π.χ. `omniroute setup-opencode`) για εκτέλεση στον κεντρικό υπολογιστή. τίποτα δεν είναι γραμμένο. `dryRun: true` συνεχίζει να λειτουργεί σε λειτουργία κοντέινερ και επιστρέφει μια ανανεωμένη προεπισκόπηση διαδρομής στόχου + χωρίς να αγγίζει το δίσκο. Το περιεχόμενο της προεπισκόπησης δεν είναι μια διαμόρφωση που φέρει διαπιστευτήρια για αντιγραφή ή εισαγωγή. Εφαρμόστε με τις αρχικές εισόδους tool/base URL/API key/model στον κεντρικό υπολογιστή ή χρησιμοποιήστε την υποδεικνυόμενη εντολή εγκατάστασης από την πλευρά του κεντρικού υπολογιστή. Δείτε [την ασφάλεια διαμόρφωσης CLI](../security/CLI-CONFIGURATION.md) για την κεφαλίδα προεπισκόπησης και τη σύμβαση αιτήματος. Αυτή η συμπεριφορά είναι σκόπιμη και προστατεύεται από παλινδρόμηση από `tests/unit/api/cli-tools/apply-container-guard.test.ts` — ποτέ μην "διορθώσετε" ένα 422 αφαιρώντας το προστατευτικό.
 
 ---
 
@@ -296,7 +296,7 @@ interface ToolBatchStatus {
 
 1. Ανοίξτε `/dashboard/api-manager` →** Δημιουργία κλειδιού API**
 2. Δώστε του ένα όνομα (π.χ. `cli-tools`) και επιλέξτε όλα τα δικαιώματα
-3. Αντιγράψτε το κλειδί — που θα το χρειάζεστε για κάθε CLI παρακάτω
+3. Αντιγράψτε το κλειδί — που θα το χρειαστείτε για κάθε CLI παρακάτω
 
 > Το κλειδί σας μοιάζει με: `sk-xxxxxxxxxxxxxxxx-xxxxxxxxx`
 
@@ -336,6 +336,9 @@ cargo install smelt  # Rust-based
 
 # Pi coding agent
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
+
+# Oh My Pi (omp)
+npm install -g @oh-my-pi/pi-coding-agent
 
 # jcode
 # see https://github.com/1jehuang/jcode for install
@@ -386,7 +389,7 @@ mkdir -p ~/.claude && cat > ~/.claude/settings.json << EOF
 EOF
 ```
 
-Χρησιμοποιήστε την ενοποιημένη ρίζα πύλης Anthropic για τον κώδικα Claude. Μην προσαρτήσετε εδώ `/v1`.
+Χρησιμοποιήστε την ενοποιημένη ρίζα πύλης Anthropic για τον κώδικα Claude. Μην προσθέσετε `/v1` εδώ.
 
 **Δοκιμή:** `claude "say hello"`
 
@@ -446,9 +449,67 @@ EOF
 
 ---
 
+#### Oh My Pi (omp)
+
+[Το Oh My Pi](https://github.com/can1357/oh-my-pi) είναι ένας τερματικός παράγοντας κωδικοποίησης που διαβάζει προσαρμοσμένους παρόχους συμβατούς με OpenAI από `~/.omp/agent/models.yml`. Η αυτοματοποιημένη συνταγή είναι `omniroute setup-omp` (επίσης προσβάσιμη ως `omniroute configure omp`, η οποία προσθέτει πρώτα έναν επιλογέα μοντέλου ανά ρόλο). Γράφει δύο αρχεία κάτω από `~/.omp/agent/`:
+
+- `models.yml` — ένα μπλοκ `providers.omniroute` με `api: openai-completions`, `baseUrl` συμπεριλαμβανομένων `/v1`, `authHeader: true`, `apiKey: OMNIROUTE_API_KEY` (η μεταβλητή περιβάλλοντος NAME — η βασική τιμή δεν εμφανίζεται ποτέ στο δίσκο) και μια διαμόρφωση δομημένης ανακάλυψης, επομένως τα μοντέλα καταλόγων εμφανίζονται αυτόματα. Οι υπάρχοντες πάροχοι διατηρούνται, ένα `models.json` παλαιού τύπου μετεγκαθίσταται στο `models.yml` (ποτέ clobbered) και ένα μη αναλύσιμο `models.yml` απορρίπτεται αντί να αντικαθίσταται.
+- `config.yml` — προαιρετική συγχώνευση `modelRoles`. Γράφονται μόνο οι ρόλοι που επιλέγετε. μη επιλεγμένοι ρόλοι και άσχετα πλήκτρα ρυθμίσεων παραμένουν ανέγγιχτα.
+
+**Εγκαθιστώ** (διαλέξτε ένα, επίσημες μέθοδοι από [το oh-my-pi](https://github.com/can1357/oh-my-pi) ):
+
+```bash
+# macOS / Linux
+curl -fsSL https://omp.sh/install | sh
+
+# Homebrew
+brew install can1357/tap/omp
+
+# bun (recommended) or npm
+bun install -g @oh-my-pi/pi-coding-agent
+npm install -g @oh-my-pi/pi-coding-agent
+
+# Windows (PowerShell)
+irm https://omp.sh/install.ps1 | iex
+```
+
+Οι δέκα ρόλοι και ο τρόπος καρφιτσώματος του καθενός (οι τιμές είναι `omniroute/<id>` με προαιρετικό επίθημα `:thinking`, οι αναφορές `@alias` γίνονται δεκτές και αναφέρονται στο YAML):
+
+| Ρόλος     | Καρφιτσώστε το με                     |
+| --------- | ------------------------------------- |
+| `default` | `--model <id>` (ή `--role default=…`) |
+| `smol`    | `--role smol=<id>`                    |
+| `slow`    | `--role slow=<id>`                    |
+| `vision`  | `--role vision=<id>`                  |
+| `plan`    | `--role plan=<id>`                    |
+| `memory`  | `--role memory=<id>`                  |
+| `commit`  | `--role commit=<id>`                  |
+| `tiny`    | `--role tiny=<id>`                    |
+| `task`    | `--role task=<id>`                    |
+| `advisor` | `--role advisor=<id>`                 |
+
+`--roles-all` εκχωρεί την επιλογή `--model` σε κάθε ρόλο σε ένα μόνο πέρασμα. `--dry-run` κάνει προεπισκόπηση και των δύο αρχείων χωρίς εγγραφή. Ένα αντίγραφο ασφαλείας του `models.yml` με χρονική σήμανση (και του `config.yml` όταν οι ρόλοι συγχωνεύονται σε αυτό) γράφεται πριν από κάθε αντικατάσταση (`--no-backup` εξαιρείται).
+
+**Επαληθεύω:**
+
+```bash
+omniroute setup-omp --dry-run --model <id>          # preview, writes nothing
+omp models omniroute                                # list discovered OmniRoute models
+```
+
+**Δοκιμή:** `omp -p "reply with the single word OK"` (ή `omniroute run omp --model glm/glm-5.2 -- -p "reply OK"` για μια εκτόξευση χωρίς εγγραφή ενάντια σε ένα απομονωμένο σπίτι OMP που πετάμε).
+
+**Αντιμετώπιση προβλημάτων:**
+
+- **Αθόρυβη εναλλακτική:** Εάν `models.yml` δεν είναι έγκυρο, το omp διατηρεί τους ενσωματωμένους παρόχους του χωρίς σφάλμα — τρέχει `omp models omniroute`. μια κενή λίστα σημαίνει ότι ο πάροχος OmniRoute δεν φορτώθηκε. Εκτελέστε ξανά `omniroute setup-omp` για επισκευή.
+- `omniroute run omp` δεν γράφει τίποτα ανθεκτικό: υλοποιεί ένα προσωρινό απομονωμένο σπίτι OMP (αφαιρείται κατά την έξοδο) και καθαρίζει αντικρουόμενες μεταβλητές `OPENAI_*` / `ANTHROPIC_*` από το παιδικό περιβάλλον.
+- **Τι βλέπει ο Omp:** Το Discovery αντικατοπτρίζει το `/v1/models` του OmniRoute ένα προς ένα, επομένως ο επιλογέας `/model` παραθέτει κάθε μοντέλο που απαριθμεί ο διακομιστής — συμπεριλαμβανομένων καταλόγων image/no-auth και σύνθετων ψευδωνύμων. Οι συνδυασμοί και οι πάροχοι των οποίων ο κατάλογος παραλείπει `max_output_tokens` (για παράδειγμα `grok-cli`) εμφανίζουν τις προεπιλογές του omp για τα επίπεδα μέγιστης εξόδου και σκέψης. Περιορίστε ρητά τη λίστα με `omp models find <pattern>` και pin ρόλους. μια επιμελημένη παράκαμψη `models:` ανά πάροχο εξακολουθεί να τιμάται εάν προσθέσετε ένα με το χέρι.
+
+---
+
 #### Pi Coding Agent
 
-Εγκαταστήστε το επίσημο πακέτο Pi Coding Agent με `npm install -g --ignore-scripts @earendil-works/pi-coding-agent`. Το Pi διαβάζει προσαρμοσμένους παρόχους από `~/.pi/agent/models.json`. ορίστε `PI_CODING_AGENT_DIR` για να μετακινήσετε ολόκληρο τον κατάλογο του πράκτορα. Το ταμπλό ακολουθεί αυτήν την παράκαμψη. Το Pi δεν ανακαλύπτει μοντέλα από προσαρμοσμένα τελικά σημεία, επομένως OmniRoute γράφει το επιλεγμένο μοντέλο σε `models[]` χρησιμοποιώντας `openai-completions` API του Pi και το τελικό σημείο `/v1` συμβατό με OmniRoute OpenAI.
+Εγκαταστήστε το επίσημο πακέτο Pi Coding Agent με `npm install -g --ignore-scripts @earendil-works/pi-coding-agent`. Το Pi διαβάζει προσαρμοσμένους παρόχους από `~/.pi/agent/models.json`. ορίστε `PI_CODING_AGENT_DIR` για να μετακινήσετε ολόκληρο τον κατάλογο πρακτόρων. Το ταμπλό ακολουθεί αυτήν την παράκαμψη. Το Pi δεν ανακαλύπτει μοντέλα από προσαρμοσμένα τελικά σημεία, επομένως OmniRoute γράφει το επιλεγμένο μοντέλο σε `models[]` χρησιμοποιώντας `openai-completions` API του Pi και το συμβατό με OmniRoute OpenAI τελικό σημείο `/v1`.
 
 Σε**CLI Tools → Pi** , επιλέξτε τελικό σημείο, κλειδί API και μοντέλο, ελέγξτε την προεπισκόπηση του παρόχου και, στη συνέχεια, εφαρμόστε. Η προεπισκόπηση είναι ένα τμήμα παρόχου: συγχωνεύστε `providers.omniroute` στο υπάρχον `models.json` κατά τη μη αυτόματη διαμόρφωση του Pi, ώστε άλλοι πάροχοι και ρυθμίσεις να παραμείνουν άθικτες.
 
@@ -573,7 +634,7 @@ models:
 - Το πεδίο `url` πρέπει να δείχνει στο `/api/v1/vscode/{token}/chat/completions`.
 - Το πεδίο `modelsUrl` πρέπει να δείχνει στο `/api/v1/vscode/{token}/models`.
 - Προτιμήστε την κανονική ροή κεφαλίδων `/v1` + Bearer όταν ο πελάτης υποστηρίζει προσαρμοσμένες κεφαλίδες.
-- Τα διακριτικά ενσωματωμένα σε URL είναι εναλλακτική συμβατότητα και ενδέχεται να εμφανίζονται στα αρχεία καταγραφής του προγράμματος επεξεργασίας ή στο ιστορικό διακομιστή μεσολάβησης.
+- Τα διακριτικά ενσωματωμένα σε URL είναι εναλλακτική συμβατότητα και ενδέχεται να εμφανίζονται στα αρχεία καταγραφής του συντάκτη ή στο ιστορικό διακομιστή μεσολάβησης.
 
 ---
 
@@ -592,196 +653,178 @@ kiro-cli status
 
 ---
 
-## 10. Εσωτερικό CLI του OmniRoute
+## 10. Εσωτερικό OmniRoute CLI
 
-Το εκτελέσιμο αρχείο `omniroute` παρέχει εντολές για τον κύκλο ζωής του διακομιστή, τη ρύθμιση, τα διαγνωστικά και τη διαχείριση παρόχων. Σημείο εισόδου: `bin/omniroute.mjs`.
+Το δυαδικό `omniroute` παρέχει εντολές για τον κύκλο ζωής του διακομιστή, τη ρύθμιση, τα διαγνωστικά και τη διαχείριση παρόχου. Σημείο εισόδου: `bin/omniroute.mjs`.
 
 ```bash
-omniroute                              # Εκκίνηση διακομιστή (προεπιλεγμένη θύρα 20128)
-omniroute setup                        # Διαδραστικός οδηγός ρύθμισης
-omniroute doctor                       # Έλεγχος ρυθμίσεων, βάσης δεδομένων, θυρών και περιβάλλοντος εκτέλεσης
-omniroute providers list               # Ρυθμισμένες συνδέσεις παρόχων
-omniroute providers test-all           # Δοκιμή κάθε ενεργής σύνδεσης
-omniroute reset-password               # Επαναφορά του κωδικού πρόσβασης διαχειριστή
-omniroute logs                         # Συνεχής ροή αρχείων καταγραφής αιτημάτων
-omniroute health                       # Λεπτομερής κατάσταση υγείας (διακόπτες κυκλώματος, προσωρινή μνήμη, μνήμη)
-omniroute --version                    # Εμφάνιση έκδοσης
-omniroute --help                       # Εμφάνιση όλων των εντολών
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
 ### Ρύθμιση & Αρχικοποίηση
 
 ```bash
-omniroute setup                        # Διαδραστικός οδηγός ρύθμισης
-omniroute setup --non-interactive      # Λειτουργία CI/αυτοματισμού (διαβάζει μεταβλητές περιβάλλοντος + σημαίες)
-omniroute setup --password '<value>'   # Απευθείας ορισμός κωδικού πρόσβασης διαχειριστή
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # Προσθήκη και δοκιμή παρόχου σε ένα βήμα
+  --test-provider                      # Add and test a provider in one shot
 ```
 
-Αναγνωρισμένες μεταβλητές περιβάλλοντος για μη διαδραστική ρύθμιση:
+Αναγνωρισμένες μεταβλητές περιβάλλοντος για μη διαδραστική εγκατάσταση:
 
-| Μεταβλητή           | Σκοπός                                                                         |
-| ------------------- | ------------------------------------------------------------------------------ |
-| `OMNIROUTE_API_KEY` | Κλειδί API παρόχου (συνδεδεμένο με το `--api-key` μέσω του Commander `.env()`) |
-| `DATA_DIR`          | Παράκαμψη του καταλόγου δεδομένων του OmniRoute                                |
+| Var                 | Σκοπός                                                                      |
+| ------------------- | --------------------------------------------------------------------------- |
+| `OMNIROUTE_API_KEY` | Κλειδί API παρόχου (δεσμευμένο στο `--api-key` μέσω του Commander `.env()`) |
+| `DATA_DIR`          | Παράκαμψη του καταλόγου δεδομένων OmniRoute                                 |
 
-Όλες οι υπόλοιπες μη διαδραστικές είσοδοι μεταβιβάζονται ως σημαίες και όχι ως μεταβλητές περιβάλλοντος:
-`--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model`
-(δείτε τις επιλογές του `omniroute setup` παραπάνω).
+Όλες οι άλλες μη αλληλεπιδραστικές είσοδοι μεταβιβάζονται ως σημαίες, όχι ως μεταβλητές περιβάλλοντος: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (δείτε τις επιλογές `omniroute setup` παραπάνω).
 
 ### Διαγνωστικά
 
 ```bash
-omniroute doctor                       # Έλεγχος ρυθμίσεων, βάσης δεδομένων, θυρών, περιβάλλοντος εκτέλεσης, μνήμης και διαθεσιμότητας
-omniroute doctor --json                # JSON αναγνώσιμο από μηχανή
-omniroute doctor --no-liveness         # Παράλειψη του ελέγχου υγείας HTTP
-omniroute doctor --host 0.0.0.0        # Παράκαμψη κεντρικού υπολογιστή για τον έλεγχο διαθεσιμότητας
-omniroute doctor --liveness-url <url>  # Παράκαμψη με πλήρες URL του τελικού σημείου υγείας
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-Η εντολή doctor εκτελεί τους εξής ελέγχους: `Config`, `Database`, `Storage/encryption`,
-`Port availability`, `Node runtime`, `Native binary` (better-sqlite3),
-`Memory` και `Server liveness`. Τερματίζει με μη μηδενικό κωδικό εάν οποιοσδήποτε έλεγχος έχει αποτέλεσμα `fail`.
+Ο γιατρός εκτελεί αυτούς τους ελέγχους: `Config`, `Database`, `Storage/encryption`, `Port availability`, `Node runtime`, `Native binary` (better-sqlite3), `Memory`, και `Server liveness`. Βγαίνει εκτός του μηδενός, εάν κάποιος έλεγχος είναι `fail`.
 
-### Διαχείριση Παρόχων
+### Διαχείριση Παρόχου
 
 ```bash
-omniroute providers available                       # Κατάλογος παρόχων του OmniRoute
-omniroute providers available --search openai       # Φιλτράρισμα καταλόγου κατά αναγνωριστικό/όνομα/ψευδώνυμο/κατηγορία
-omniroute providers available --category api-key    # Φιλτράρισμα κατά κατηγορία (api-key, oauth, free, ...)
-omniroute providers available --json                # JSON αναγνώσιμο από μηχανή
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # Ρυθμισμένες συνδέσεις παρόχων
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # Δοκιμή μίας ρυθμισμένης σύνδεσης
-omniroute providers test-all                        # Δοκιμή κάθε ενεργής σύνδεσης
-omniroute providers validate                        # Τοπικός μόνο δομικός έλεγχος εγκυρότητας
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # Υπάρχουσα ροή OAuth
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-Οι εντολές `providers add/import/auth/edit/remove` χρησιμοποιούν πρωτίστως το API και, επομένως, λειτουργούν με βάση
-το ενεργό τοπικό ή απομακρυσμένο περιβάλλον. Για την εισαγωγή διαπιστευτηρίων πρέπει να χρησιμοποιείται το
-`--credential-stdin` ή το `--credential-env`· το `--dry-run --json` αναφέρει μόνο
-την παρουσία/δομή με απόκρυψη ευαίσθητων δεδομένων. Η εντολή `providers available` διαβάζει τον κατάλογο του OmniRoute·
-οι εντολές `providers list/test/test-all/validate` διατηρούν την τοπική τους συμπεριφορά SQLite και
-δεν απαιτούν την εκτέλεση του διακομιστή.
+`providers add/import/auth/edit/remove` είναι πρώτα API και επομένως λειτουργούν ενάντια στο ενεργό τοπικό ή απομακρυσμένο περιβάλλον. Η εισαγωγή διαπιστευτηρίων θα πρέπει να χρησιμοποιεί `--credential-stdin` ή `--credential-env`. `--dry-run --json` αναφέρει μόνο ανανεωμένη presence/shape. `providers available` διαβάζει τον κατάλογο OmniRoute. `providers list/test/test-all/validate` διατηρεί την τοπική συμπεριφορά SQLite και δεν απαιτεί την εκτέλεση του διακομιστή.
 
-Για έναν προσαρμοσμένο κόμβο συμβατό με OpenAI ή Anthropic, συσχετίστε τα διαπιστευτήρια με
-το αναγνωριστικό κόμβου που επιστρέφεται από το `omniroute nodes add`, χρησιμοποιώντας το `omniroute keys add "$NODE_ID" --stdin`.
-Αυτό απαιτεί διακομιστή σε λειτουργία και έλεγχο ταυτότητας διαχείρισης για το ενεργό περιβάλλον.
-Το CLI χρησιμοποιεί το `POST /api/providers`, το οποίο επικυρώνει τον κόμβο και αντιγράφει τις ρυθμίσεις
-του τελικού σημείου του στη σύνδεση. Ένας κόμβος που λείπει, μια αποτυχία εξουσιοδότησης ή ένας μη διαθέσιμος
-διακομιστής επιστρέφει σφάλμα χωρίς τη δημιουργία εφεδρικού τοπικού διαπιστευτηρίου.
+Για έναν προσαρμοσμένο κόμβο συμβατό με OpenAI ή συμβατό με Anthropic, επισυνάψτε τα διαπιστευτήρια στον κόμβο ID που επιστρέφεται από `omniroute nodes add`, χρησιμοποιώντας `omniroute keys add "$NODE_ID" --stdin`. Αυτό απαιτεί έλεγχο ταυτότητας διακομιστή και διαχείρισης που λειτουργεί για το ενεργό περιβάλλον. Το CLI χρησιμοποιεί `POST /api/providers`, το οποίο επικυρώνει τον κόμβο και αντιγράφει τις ρυθμίσεις του τελικού σημείου στη σύνδεση. Ένας κόμβος που λείπει, μια αποτυχία εξουσιοδότησης ή ένας μη διαθέσιμος διακομιστής επιστρέφει ένα σφάλμα χωρίς τη δημιουργία τοπικού εναλλακτικού διαπιστευτηρίου.
 
-Το `nodes add --base-url` ορίζει το τελικό σημείο του κόμβου· αυτό διαφέρει από τη διεύθυνση του διακομιστή
-στο `OMNIROUTE_BASE_URL`. Για αρχεία OpenAPI, χρησιμοποιήστε το
-`omniroute openapi dump --format json --out ./openapi.json`· η καθολική επιλογή `--output`
-καθορίζει τη μορφοποίηση εμφάνισης του CLI και όχι το όνομα αρχείου προορισμού.
+`nodes add --base-url` ορίζει το τελικό σημείο του κόμβου. διαφέρει από τη διεύθυνση διακομιστή στο `OMNIROUTE_BASE_URL`. Για αρχεία OpenAPI, χρησιμοποιήστε `omniroute openapi dump --format json --out ./openapi.json`; το καθολικό `--output` επιλέγει μορφοποίηση εμφάνισης CLI, όχι όνομα αρχείου προορισμού.
 
 ### Ανάκτηση & Επαναφορά
 
 ```bash
-omniroute reset-password                # Επαναφορά του κωδικού πρόσβασης διαχειριστή (επίσης: omniroute-reset-password)
-omniroute reset-encrypted-columns       # Εμφάνιση προειδοποίησης + δοκιμαστική εκτέλεση για την επαναφορά κρυπτογραφημένων διαπιστευτηρίων
-omniroute reset-encrypted-columns --force  # Πραγματικός μηδενισμός των κρυπτογραφημένων διαπιστευτηρίων σε SQLite
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
-### Εξαγωγή Διαπιστευτηρίων (⚠ χειριστείτε με προσοχή)
+### Εξαγωγή διαπιστευτηρίων (⚠ χειριστείτε με προσοχή)
 
 ```bash
-omniroute auth export                                 # Εμφάνιση προειδοποίησης + απαίτηση επιβεβαίωσης — χωρίς πρόσβαση στη βάση δεδομένων
-omniroute auth export --force                          # Εξαγωγή των ΑΠΟΚΡΥΠΤΟΓΡΑΦΗΜΕΝΩΝ διαπιστευτηρίων ΟΛΩΝ των συνδέσεων στο stdout ως JSON
-omniroute auth export --force --id <id>                 # Εξαγωγή μόνο της σύνδεσης που αντιστοιχεί
-omniroute auth export --force --format env               # Παραγωγή γραμμών OMNIROUTE_<PROVIDER>_<FIELD>=<value>
-omniroute auth export --force --out creds.json           # Εγγραφή σε αρχείο (δημιουργείται με δικαιώματα 0600)
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-Το `auth export` λειτουργεί **μόνο τοπικά** (άμεση ανάγνωση SQLite, χωρίς διαδρομή HTTP) και σκόπιμα εκτυπώνει/εγγράφει
-τιμές `apiKey`/`accessToken`/`refreshToken`/`idToken` σε **απλό κείμενο** — αυτό είναι το χαρακτηριστικό, όχι
-σφάλμα. Τίποτα δεν διαβάζεται από τη βάση δεδομένων και τίποτα δεν αποκρυπτογραφείται χωρίς το `--force`. Ένα προειδοποιητικό
-πλαίσιο εκτυπώνεται πάντα στο stderr πριν από την εμφάνιση οποιουδήποτε απλού κειμένου. Απαιτεί να έχει
-οριστεί το `STORAGE_ENCRYPTION_KEY`. Ένα πεδίο που αποτυγχάνει να αποκρυπτογραφηθεί (παρωχημένο κλειδί, κατεστραμμένο κρυπτοκείμενο) αναφέρεται ως
-`<field>DecryptFailed: true`, αντί να διακόπτεται ολόκληρη η εξαγωγή ή να αποκαλύπτεται το υποκείμενο σφάλμα.
+`auth export` είναι** μόνο τοπικά** (άμεση ανάγνωση SQLite, χωρίς διαδρομή HTTP ) και σκόπιμα prints/writes** απλό κείμενο** `apiKey`/`accessToken`/`refreshToken`/`idToken` τιμές — που είναι το χαρακτηριστικό, όχι ένα σφάλμα. Δεν διαβάζεται τίποτα από τη βάση δεδομένων και τίποτα δεν αποκρυπτογραφείται, χωρίς `--force`. Ένα προειδοποιητικό banner stderr εκτυπώνεται πάντα πριν από την εκπομπή απλού κειμένου. Απαιτεί να οριστεί `STORAGE_ENCRYPTION_KEY`. Ένα πεδίο που αποτυγχάνει να αποκρυπτογραφήσει (παλαιό κλειδί, κατεστραμμένο κρυπτογραφημένο κείμενο) αναφέρεται ως `<field>DecryptFailed: true` αντί να ακυρωθεί ολόκληρη η εξαγωγή ή να διαρρεύσει το υποκείμενο σφάλμα.
 
 ### Άλλες υποεντολές
 
-Αυτές προϋποθέτουν έναν διακομιστή OmniRoute σε λειτουργία, εκτός αν αναφέρεται διαφορετικά:
+Αυτά προϋποθέτουν έναν διακομιστή OmniRoute που λειτουργεί, εκτός εάν αναφέρεται διαφορετικά:
 
 ```bash
-omniroute status                       # Αναλυτική κατάσταση χρόνου εκτέλεσης
-omniroute logs                         # Ροή αρχείων καταγραφής αιτημάτων (--json, --search, --follow)
-omniroute config list                  # Εμφάνιση διαμορφωμένων εργαλείων CLI
+omniroute status                       # Comprehensive runtime status
+omniroute logs                         # Stream request logs (--json, --search, --follow)
+omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code back to its own provider; works with OmniRoute stopped
+omniroute config disconnect codex      # Same for Codex
+omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
+omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # Παράθεση διαθέσιμων παρόχων (ψευδώνυμο του providers list)
-omniroute provider add                 # Καταχώριση του OmniRoute ως παρόχου σε ένα εργαλείο
-omniroute keys add | list | remove     # Διαχείριση κλειδιών API
-omniroute models [provider]            # Παράθεση μοντέλων (--json, --search)
+omniroute provider list                # List available providers (alias of providers list)
+omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute keys add | list | remove     # Manage API keys
+omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
 
-omniroute backup                       # Στιγμιότυπο διαμόρφωσης + βάσης δεδομένων
-omniroute restore                      # Επαναφορά από προηγούμενο στιγμιότυπο
+omniroute backup                       # Snapshot config + DB
+omniroute restore                      # Restore from a previous snapshot
 
-omniroute health                       # Λεπτομερής κατάσταση εύρυθμης λειτουργίας (διακόπτες κυκλώματος, κρυφή μνήμη, μνήμη)
-omniroute quota                        # Χρήση ορίου παρόχου
-omniroute cache                        # Κατάσταση κρυφής μνήμης
-omniroute cache clear                  # Εκκαθάριση σημασιολογικών κρυφών μνημών και κρυφών μνημών υπογραφών
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute quota                        # Provider quota usage
+omniroute cache                        # Cache status
+omniroute cache clear                  # Clear semantic + signature caches
 
-omniroute mcp status | restart         # Κατάσταση / επανεκκίνηση διακομιστή MCP
-omniroute a2a status | card            # Κατάσταση διακομιστή A2A / κάρτα πράκτορα
+omniroute mcp status | restart         # MCP server status / restart
+omniroute a2a status | card            # A2A server status / agent card
 
-omniroute tunnel list | create | stop  # Διαχείριση σηράγγων (cloudflare/tailscale/ngrok)
-omniroute env show | get <k> | set <k> <v>  # Επιθεώρηση / ορισμός μεταβλητών περιβάλλοντος (προσωρινά)
+omniroute tunnel list | create | stop  # Manage tunnels (cloudflare/tailscale/ngrok)
+omniroute env show | get <k> | set <k> <v>  # Inspect / set env vars (temporary)
 
-omniroute test                         # Βασική δοκιμή συνδεσιμότητας παρόχου
-omniroute update                       # Έλεγχος για ενημερώσεις
-omniroute completion                   # Δημιουργία συμπλήρωσης κελύφους
+omniroute test                         # Provider connectivity smoke test
+omniroute update                       # Check for updates
+omniroute completion                   # Generate shell completion
 ```
 
-### Συνήθεις σημαίες
+### Κοινές σημαίες
 
-| Σημαία              | Περιγραφή                                                         |
-| ------------------- | ----------------------------------------------------------------- |
-| `--no-open`         | Να μην ανοίγει αυτόματα το πρόγραμμα περιήγησης κατά την εκκίνηση |
-| `--port <n>`        | Παράκαμψη της θύρας API (προεπιλογή 20128)                        |
-| `--mcp`             | Εκτέλεση ως διακομιστής MCP μέσω stdio (για IDE)                  |
-| `--non-interactive` | Λειτουργία CI (χωρίς προτροπές· ανάγνωση από env/σημαίες)         |
-| `--json`            | Μηχαναγνώσιμη έξοδος JSON (doctor, providers κ.λπ.)               |
-| `--help`, `-h`      | Εμφάνιση βοήθειας συγκεκριμένης για την εντολή                    |
-| `--version`, `-v`   | Εκτύπωση της εγκατεστημένης έκδοσης                               |
+| Σημαία              | Περιγραφή                                                       |
+| ------------------- | --------------------------------------------------------------- |
+| `--no-open`         | Μην ανοίγετε αυτόματα το πρόγραμμα περιήγησης κατά την εκκίνηση |
+| `--port <n>`        | Παράκαμψη της θύρας API (προεπιλογή 20128)                      |
+| `--mcp`             | Εκτέλεση ως διακομιστής MCP μέσω stdio (για IDEs)               |
+| `--non-interactive` | Λειτουργία CI (χωρίς προτροπές, διαβάζει από env/flags)         |
+| `--json`            | Έξοδος JSON αναγνώσιμη από μηχανήματα (γιατρός, πάροχοι, κ.λπ.) |
+| `--help`, `-h`      | Εμφάνιση βοήθειας για συγκεκριμένη εντολή                       |
+| `--version`, `-v`   | Εκτυπώστε την εγκατεστημένη έκδοση                              |
 
 ---
 
-## Διαθέσιμα API Endpoints
+## Διαθέσιμα τελικά σημεία API
 
-| Endpoint                   | Περιγραφή                           | Χρήση για                                       |
+| Τελικό σημείο              | Περιγραφή                           | Χρήση για                                       |
 | -------------------------- | ----------------------------------- | ----------------------------------------------- |
 | `/v1/chat/completions`     | Τυπική συνομιλία (όλοι οι πάροχοι)  | Όλα τα σύγχρονα εργαλεία                        |
-| `/v1/responses`            | Responses API (μορφή OpenAI)        | Codex, ροές εργασίας με πράκτορες               |
-| `/v1/completions`          | Συμπληρώσεις κειμένου παλαιού τύπου | Παλαιότερα εργαλεία που χρησιμοποιούν `prompt:` |
+| `/v1/responses`            | Απαντήσεις API (μορφή OpenAI )      | Codex, πρακτικές ροές εργασίας                  |
+| `/v1/completions`          | Ολοκληρώσεις κειμένου παλαιού τύπου | Παλαιότερα εργαλεία που χρησιμοποιούν `prompt:` |
 | `/v1/embeddings`           | Ενσωματώσεις κειμένου               | RAG, αναζήτηση                                  |
-| `/v1/images/generations`   | Δημιουργία εικόνων                  | GPT-Image, Flux κ.λπ.                           |
-| `/v1/audio/speech`         | Μετατροπή κειμένου σε ομιλία        | ElevenLabs, OpenAI TTS                          |
-| `/v1/audio/transcriptions` | Μετατροπή ομιλίας σε κείμενο        | Deepgram, AssemblyAI                            |
+| `/v1/images/generations`   | Δημιουργία εικόνας                  | GPT-Image, Flux, κ.λπ.                          |
+| `/v1/audio/speech`         | Κείμενο σε ομιλία                   | ElevenLabs, OpenAI TTS                          |
+| `/v1/audio/transcriptions` | Ομιλία σε κείμενο                   | Deepgram, AssemblyAI                            |
 
-Έτοιμα προς επικόλληση παραδείγματα με ένα URL του OmniRoute που περιέχει token:
+Παραδείγματα έτοιμα προς επικόλληση με διακριτικό OmniRoute URL:
 
 ```txt
-Παράδειγμα token: sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token example: sk-your-omniroute-api-key
 
-Τυπική βάση OpenAI: http://localhost:20128/v1
-Μοντέλα VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-Συνομιλία VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-Αποκρίσεις VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-Ετικέτες Ollama: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-Συνομιλία Ollama: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+Standard OpenAI base: http://localhost:20128/v1
+VS Code models: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code responses: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama tags: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---

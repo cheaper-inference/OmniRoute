@@ -6,21 +6,21 @@
 
 ## Översikt
 
-Alla hanterings-API-rutter i OmniRoute klassificeras i en av tre skyddsnivåer.
-Klassificeringen är statisk, definieras i `src/server/authz/routeGuard.ts` och
-utvärderas innan någon annan autentiseringsgren körs.
+Alla OmniRoute management API -rutter klassificeras i en av tre skyddsnivåer. Klassificeringen är statisk, definieras i `src/server/authz/routeGuard.ts` och utvärderas innan någon annan autentiseringsgren körs.
+
+I Microsoft Store-utgåvan tillämpar hanteringspolicyn `LOCAL_ONLY` först, sedan returnerar `403 STORE_EDITION_DISABLED` för begränsade rutter. Den blockerar varje metod hos inbäddade tjänsthanterare under `/api/services`, inklusive status- och modellläsningar, och vid CLIProxyAPI -uppdateringssökningen under `/api/version-manager/check-update`. Det blockerar också mutationer under `/api/local` (lokala tjänstestarter), `/api/vnc-session`, `/api/system/version` (dashboarduppdateringar) och `/api/plugins/marketplace/install`, tillsammans med begränsad MITM, trafikinspektion, tunnelbinär och versionshanterare. Auktoriseringspipelinen svarar direkt på CORS preflights. De inbyggda färdigheterna `eval_code` och `execute_command` upprätthåller editionsbegränsningen innan du anropar sandlådelöparen.
 
 ## Nivåer
 
 ### Nivå 1 — LOCAL_ONLY
 
-**Genomförs av:** `isLocalOnlyPath(path)` → loopback värdkontroll** Gå förbi:** Ingen som standard. Begränsa avgränsningen för sökvägar i `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` när begäran innehåller en giltig API nyckel med `manage` omfånget (se [Hantera-omfångsutskärning](#manage-scope-carve-out) ).
+**Genomförs av:** `isLocalOnlyPath(path)` → loopback värdkontroll** Gå förbi:** Ingen som standard. Smal utskärning för sökvägar i `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` när begäran innehåller en giltig API nyckel med `manage` omfånget (se [Hantera-omfångsutskärning](#manage-scope-carve-out) ).
 
 Dessa rutter skapar underordnade processer eller kör körtidskod. Att exponera dem för icke-loopback-trafik skulle tillåta en angripare som erhöll en giltig JWT (t.ex. via en Cloudflared/Ngrok tunnel) att utlösa process spawning — en känd CVE klass ( [GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj) ).
 
 **Vad GHSA-fhh6-4qxv-rpqj är (attackklassen):** en management/agent server exponerar en slutpunkt som startar en underprocess (`npm install`, `node`, en webbläsare, en proxy, `git`, `tar`, …). Om den slutpunkten kan nås från off-host — eftersom operatören satte OmniRoute bakom en nginx/Cloudflare/Tailscale tunnel och en JWT läckte, eller auth var felkonfigurerad — förvandlar angriparen "call an API" till "kör ett kommando på värden" (fjärrkodexekvering). OmniRoute stänger detta genom att upprätthålla en** loopback-värdkontroll utan villkor, före någon autentiseringskontroll** , på varje spawn-kapabel rutt: en läckt token över en tunnel kan fortfarande inte nå spawnen.
 
-**Hela LOCAL_ONLY setet.** Den auktoritativa källan är `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` i `src/server/authz/routeGuard.ts`; tabellen nedan speglar det aktuella läget. `check-route-guard-membership` grinden räknar upp varje `route.ts` under de spawn-kapabla prefixen och misslyckas med CI om någon inte klassificeras endast lokalt.
+**Hela LOCAL_ONLY setet.** Den auktoritativa källan är `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` i `src/server/authz/routeGuard.ts`; tabellen nedan speglar det aktuella läget. `check-route-guard-membership` porten räknar upp varje `route.ts` under de spawn-kapabla prefixen och misslyckas med CI om någon inte klassificeras endast lokalt.
 
 | Prefix / mönster                                                                                         | Varför det endast är lokalt                                                                                |
 | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
@@ -50,13 +50,13 @@ Dessa rutter skapar underordnade processer eller kör körtidskod. Att exponera 
 | `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` innan du importerar creds                                                  |
 | `/api/oauth/kiro/auto-import`                                                                            | Läser Kiro CLI autentiseringsfiler från värden                                                             |
 | `/api/skills/collect/`                                                                                   | Färdighetsinsamling — detects/installs lokala verktyg                                                      |
-| `/api/skills/install`, `/api/skills/executions`                                                          | Registrering av skicklighetshanterare + exekvering — nå sandlådans behållare spawn (GHSA-jx89)             |
+| `/api/skills/install`, `/api/skills/executions`                                                          | Skicklighetshanterare registrering + exekvering — nå sandlådans behållare spawn (GHSA-jx89)                |
 | `/api/discovery/`                                                                                        | Lokala network/provider -upptäcktssonder                                                                   |
 | `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | Skapar en huvudfull webbläsare + VNC session för interaktiva inloggningar                                  |
 | `/api/acp/agents`                                                                                        | ACP — upptäcker och skapar lokala binärer CLI agenter                                                      |
 | `/api/resilience/connections`                                                                            | Resiliens per konto JSON (nedkylning, brytare, lockout). Instrumentpanelen HTML är inte endast lokalt.     |
 | `/api/providers/cursor/agent-availability`                                                               | Dashboard installation-nudge check — skapar `cursor-agent status --format json`                            |
-| `/api/providers/{id}/login` (regex)                                                                      | Lanserar en huvudfull Playwright Chromium för inloggning med webbkakor                                     |
+| `/api/providers/{id}/login` (regex)                                                                      | Lanserar en huvudfull Playwright Chromium för webb-cookie-inloggning                                       |
 | `/api/providers/volcengine-plan/connect` (regex)                                                         | Manuellt huvudflöde + sessionsbaserad phone/SMS auto-inloggning (skapar Playwright)                        |
 | `/api/providers/{id}/refresh-cursor` (regex)                                                             | Manuell förnyelse av Cursor sessionen — nudges `cursor-agent`                                              |
 | `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | Diagnostiserar den lokala Codex CLI -installationen (skapar binären)                                       |
@@ -73,17 +73,18 @@ De förinställda förbigåbara prefixen är `/api/mcp/` och `/api/resilience/co
 
 Några få LOCAL_ONLY vägar är undantagna endast för `GET`/`HEAD`/`OPTIONS`, genom exakt sökväg (`LOCAL_ONLY_API_GET_EXEMPTIONS`): läsningen utför ingen spawn, det gör skrivmetoderna. `GET /api/skills/executions` är en av dem — den listar lagrade exekveringsrader (två SQLite läsningar) så Skills > Executions laddas på en fjärrkontrollpanel, medan `POST /api/skills/executions`, som kör en färdighet och når sandlådebehållarens spawn, förblir loopback-endast. En undantagen läsning faller till MANAGEMENT nivån.
 
-**#7895 — `mcp:connect` smalt omfång:** `/api/mcp/` -utskärningen ALSO accepterar en bärarnyckel som håller det smala `mcp:connect` omfattningen (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), markerad via `hasMcpConnectOrManageScope()` i `src/server/authz/policies/management.ts`. Detta är avsett att `/api/mcp/` ONLY — `mcp:connect` beviljar ingenting på någon annan hanteringsväg (inklusive vartannat LOCAL_ONLY -bypass-prefix, om ett någonsin skulle läggas till), och det är medvetet uteslutet från `MANAGEMENT_API_KEY_SCOPES`. En nyckel som håller `manage`/`admin` passerar fortfarande utskärningen precis som tidigare; `mcp:connect` är ett alternativ med lägre privilegier för fjärranslutna MCP-anropare som inte borde behöva bred hanteringsåtkomst.
+**#7895 — `mcp:connect` smalt omfång:** `/api/mcp/` -utskärningen ALSO accepterar en bärarnyckel som håller det smala `mcp:connect` omfattningen (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), markerad via `hasMcpConnectOrManageScope()` i `src/server/authz/policies/management.ts`. Detta är anpassat till MCP -transportvägarna ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` i policyn) — varannan `/api/mcp/*` -rutt, `/api/mcp/restart` inkluderade, behöver `manage`/`admin`. `mcp:connect` beviljar ingenting på någon annan hanteringsrutt (inklusive vartannat LOCAL_ONLY bypass-prefix, om ett någonsin skulle läggas till), och det är medvetet uteslutet från `MANAGEMENT_API_KEY_SCOPES`. En nyckel som håller `manage`/`admin` passerar fortfarande utskärningen precis som tidigare; `mcp:connect` är ett alternativ med lägre privilegier för fjärranslutna MCP-uppringare som inte borde behöva bred hanteringsåtkomst.
 
-| Begäran                                          | Väg                        | Resultat               |
-| ------------------------------------------------ | -------------------------- | ---------------------- |
-| Icke-loopback, ingen bärare                      | `/api/mcp/*`               | 403 LOCAL_ONLY         |
-| Non-loopback, bärare med `manage` scope          | `/api/mcp/*`               | Tillåta                |
-| Non-loopback, bärare med `mcp:connect` scope     | `/api/mcp/*`               | Tillåta                |
-| Non-loopback, bärare utan `manage`/`mcp:connect` | `/api/mcp/*`               | 403 LOCAL_ONLY         |
-| Non-loopback, bärare med `mcp:connect` scope     | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY         |
-| Non-loopback, bärare med `manage` scope          | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY         |
-| Loopback, any/no Bearer                          | någon LOCAL_ONLY           | Tillåt (gate passerar) |
+| Begäran                                          | Väg                                  | Resultat               |
+| ------------------------------------------------ | ------------------------------------ | ---------------------- |
+| Icke-loopback, ingen bärare                      | `/api/mcp/*`                         | 403 LOCAL_ONLY         |
+| Non-loopback, bärare med `manage` scope          | `/api/mcp/*`                         | Tillåta                |
+| Non-loopback, bärare med `mcp:connect` scope     | `/api/mcp/{stream,sse,status,tools}` | Tillåta                |
+| Non-loopback, bärare med `mcp:connect` scope     | annan `/api/mcp/*` (t.ex. `restart`) | 403 LOCAL_ONLY         |
+| Non-loopback, bärare utan `manage`/`mcp:connect` | `/api/mcp/*`                         | 403 LOCAL_ONLY         |
+| Non-loopback, bärare med `mcp:connect` scope     | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY         |
+| Non-loopback, bärare med `manage` scope          | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY         |
+| Loopback, any/no Bearer                          | någon LOCAL_ONLY                     | Tillåt (gate passerar) |
 
 #### Operatörsvägledning & revision
 
@@ -105,6 +106,8 @@ Vissa rutter måste kunna nås från en fjärrkontrollpanel men köra en sond p�
 | Rutt                                                             | Sonden hoppades över för fjärranropare                              |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------- |
 | `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime probe (`allowLocalRuntimeProbe`) och CLI-fallback spawn |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Rosebud CLI katalog upptäckt; en fjärranropare får 403              |
+| `POST /api/v1/images/generations`                                | Rosebud CLI generation; en fjärranropare får 403 före något arbete  |
 | `GET /api/headroom/status`                                       | `which headroom` och python- `--version` sonderna                   |
 | `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`   |
 | `GET /api/tunnels/cloudflared` (GET-befriad från LOCAL_ONLY)     | `which cloudflared` PATH uppslag                                    |
@@ -143,7 +146,7 @@ Dessa vägar är destruktiva eller irreversibla. Att tillåta dem i en "no-passw
 
 #### Exporter och återställningar av autentiseringsuppgifter är endast för operatören
 
-Nivån ovan avgör bara om _någon_ behörighet krävs. Rutterna som laddar ner lagrade referenser lägger till en andra kontroll i hanteraren: `GET /api/settings/export-json` (dekrypterade leverantörsanslutningar och råa API nycklar), `GET /api/db-backups/export` ( SQLite filen) och `GET /api/db-backups/exportAll` (hela arkivet) anropar `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`). Den accepterar en instrumentpanelsession, det lokala CLI ämnet eller en instans med inloggning inaktiverad, och svarar `403` till API nycklar av valfri omfattning (inklusive `manage` och `admin`) och till `oma_` åtkomsttokens. De destruktiva motsvarigheterna har samma gräns: `POST /api/db-backups/import` (uppladdade `.sqlite`, `dryRun=true` inkluderade), `POST /api/db-backups` (återställ en lagrad säkerhetskopia med id) och `POST /api/settings/import-json` (legacy JSON restore) ersätter livedatabasen eller hela settings/connections/API-key uppsättningen, så en maskinreferens kan inte utlösa dem heller. Att förstöra återställningspunkter har samma gräns: `DELETE /api/db-backups` (rensa — behåll den senaste N / droppen äldre än D dagar) och `PATCH /api/db-backups` (retentionsinställningar), eftersom den ihållande retentionen är exakt vad `cleanupDbBackups()` gäller efter varje automatisk säkerhetskopiering (`src/lib/db/backup.ts`), så en maskinreferens som kan spara `keepLatest: 1` skulle beskära allt på nästa ögonblicksbild. Lista och skapa säkerhetskopior (`GET`/`PUT /api/db-backups`) behåller ordinarie hanteringsbehörighet. Utfärdande av synkroniseringstoken (`POST /api/sync/tokens`) använder samma hjälpare, plus den betrodda återkopplingstoken för intern tjänst.
+Nivån ovan avgör bara om _någon_ behörighet krävs. Rutterna som laddar ner lagrade referenser lägger till en andra kontroll i hanteraren: `GET /api/settings/export-json` (dekrypterade leverantörsanslutningar och råa API nycklar), `GET /api/db-backups/export` ( SQLite filen) och `GET /api/db-backups/exportAll` (hela arkivet) anropar `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`). Den accepterar en instrumentpanelsession, det lokala CLI ämnet eller en instans med inloggning inaktiverad, och svarar `403` till API nycklar av valfri omfattning (inklusive `manage` och `admin`) och till `oma_` åtkomsttokens. De destruktiva motsvarigheterna har samma gräns: `POST /api/db-backups/import` (uppladdade `.sqlite`, `dryRun=true` inkluderade), `POST /api/db-backups` (återställ en lagrad säkerhetskopia med id) och `POST /api/settings/import-json` (legacy JSON restore) ersätter livedatabasen eller hela settings/connections/API-key uppsättningen, så en maskinreferens kan inte utlösa dem heller. Att förstöra återställningspunkter har samma gräns: `DELETE /api/db-backups` (rensa — behåll den senaste N / droppen äldre än D dagar) och `PATCH /api/db-backups` (retentionsinställningar), eftersom den ihållande retentionen är exakt vad `cleanupDbBackups()` gäller efter varje automatisk säkerhetskopiering (`src/lib/db/backup.ts`), så en maskinreferens som kan spara `keepLatest: 1` skulle beskära allt på nästa ögonblicksbild. Lista och skapa säkerhetskopior (`GET`/`PUT /api/db-backups`) behåller ordinarie hanteringsbehörighet. Utfärdande av synkroniseringstoken (`POST /api/sync/tokens`) använder samma hjälpmedel, plus den betrodda återkopplingstoken för intern tjänst.
 
 ### Nyinstallerad bootstrap är loopback-only — av riktig peer, inte `Host`
 
@@ -213,32 +216,30 @@ utgången databas inte omärkligt nedgraderas till "neka".
 
 ## Dokumentera säkerhetsnivåer i OpenAPI
 
-När du lägger till en ny rutt i `docs/openapi.yaml` ska du använda motsvarande
-leverantörstillägg om rutten klassificeras av `routeGuard.ts`:
+När du lägger till en ny rutt till `docs/openapi.yaml`, använd motsvarande leverantörstillägg om rutten är klassificerad av `routeGuard.ts`:
 
-| Klassificering i routeGuard.ts | YAML-annotering            | Tillämpning                                       |
-| ------------------------------ | -------------------------- | ------------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`      | `x-loopback-only: true`    | Blockeras ovillkorligen från icke-loopback        |
-| `ALWAYS_PROTECTED_API_PATHS`   | `x-always-protected: true` | Autentisering krävs även med `requireLogin=false` |
-| Intern admin-/felsökningsrutt  | `x-internal: true`         | Döljs som standard från /dashboard/api-endpoints  |
-| Ingen (offentlig/standardaut.) | (ingen annotering behövs)  | Standardåtkomst som styrs av `requireLogin`       |
+| routeGuard.ts klassificering              | YAML anteckning                     | Tillämpning                                                          |
+| ----------------------------------------- | ----------------------------------- | -------------------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`                 | `x-loopback-only: true`             | Lokalitetsnivå gäller om det inte är undantaget                      |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS`           | ingen på den undantagna operationen | Säkra metoder (GET/HEAD/OPTIONS) förblir tillgängliga på dessa vägar |
+| `ALWAYS_PROTECTED_API_PATHS`              | `x-always-protected: true`          | Auth krävs även med `requireLogin=false`                             |
+| Intern admin/debug rutt                   | `x-internal: true`                  | Dold från /dashboard/api-endpoints som standard                      |
+| Ingen (offentlig / standardautentisering) | (ingen anteckning behövs)           | Standard `requireLogin` -controlled access                           |
 
-### Validering
+### Godkännande
 
-Två skript säkerställer överensstämmelse mellan YAML-annoteringarna och `routeGuard.ts`:
+Två skript tvingar fram överensstämmelse mellan YAML -kommentarer och `routeGuard.ts`:
 
-- `scripts/check/check-openapi-coverage.mjs` — misslyckas om täckningen är < 99 %
-- `scripts/check/check-openapi-security-tiers.mjs` — misslyckas om annoteringarna `x-loopback-only` eller
-  `x-always-protected` avviker från kompileringstidskonstanterna
+- `scripts/check/check-openapi-coverage.mjs` — misslyckas om täckning < 99 %
+- `scripts/check/check-openapi-security-tiers.mjs` — misslyckas om `x-loopback-only` eller `x-always-protected` anteckningar avviker från kompileringstidskonstanterna
 
-Båda skripten körs i pre-commit-hooken och i CI.
+Båda skripten körs i pre-commit hook och i CI.
 
-### Regel för falska positiva resultat
+### Falsk positiv regel
 
-Om `x-always-protected` eller `x-loopback-only` annoteras på en rutt som INTE finns i
-konstanten i `routeGuard.ts`, misslyckas täckningsskriptet. Lösningen är alltid att anpassa
-YAML-filen efter vad `routeGuard.ts` faktiskt tillämpar — inte att lägga till rutter i `routeGuard.ts`
-utan att också implementera tillämpningslogiken.
+En sökväg som är listad i `LOCAL_ONLY_API_GET_EXEMPTIONS` får inte bära `x-loopback-only` i sina operationer med säkra metoder: körtiden håller dem nåbara med avsikt (en tunnelbetjänad instrumentpanel kontrollerar dem), så anteckningen skulle överkräva. Checkaren upprätthåller även denna riktning.
+
+Om `x-always-protected` eller `x-loopback-only` annoteras på en rutt som är NOT i `routeGuard.ts` konstanten, misslyckas täckningsskriptet. Fixningen är alltid att anpassa YAML till vad `routeGuard.ts` faktiskt tvingar — att inte lägga till rutter till `routeGuard.ts` utan att också implementera enforcement-logiken.
 
 ---
 

@@ -100,11 +100,25 @@ Menjalankan query/URL yang sama melintasi sehingga** 4 pembekal secara selari** 
 
 ## Katalog Pembekal
 
+### DeepSeek Cari dan Ambil
+
+The**DeepSeek Carian** kad berada di bawah** Penyedia Carian** di `/dashboard/providers`, dengan kedua-dua keupayaan Cari dan Ambil. Ia menggunakan alat DeepSeek kendiri APIs, secara bebas daripada model sembang DeepSeek. Tambahkan kunci DeepSeek API pada `deepseek-search`, atau biarkan laluan carian dan ambil menggunakan semula sambungan sembang `deepseek` yang aktif. Sekatan sambungan kunci API masih dikenakan pada sandaran itu.
+
+`POST /v1/search` hanya menggunakan Carian DeepSeek apabila permintaan menamakannya. Permintaan tanpa `provider` terus memilih antara penyedia carian lain, walaupun apabila sambungan DeepSeek aktif.
+
+Gunakan `provider: "deepseek-search"` dengan `POST /v1/search` atau `POST /v1/web/fetch` (juga tersedia melalui alat web MCP sedia ada). Carian juga menerima permintaan alias `deepseek`. Carian menyokong hasil web, 1–50 hasil dan pertanyaan 1–128 aksara Unikod termasuk penapis. `domain_filter`, `language` dan day/week/month/year `time_range` peta kepada pengendali pertanyaan. Pengendali pertanyaan sedia ada dikekalkan. `provider_options` menyokong `need_content`, `ori_question` dan `localization` berasaskan IP; `content_options.full_page` juga membolehkan `need_content`.
+
+Negara, pengimbangan penomboran, julat setiap jam dan `content_options.max_characters` ditolak dan bukannya diabaikan secara senyap. Ambil menerima HTTP(S) URLs tanpa bukti kelayakan terbenam, mengembalikan Markdown sahaja, hadkan kandungan yang dikembalikan pada 100,000 aksara dan tidak menyokong kedalaman rangkak atau menunggu pemilih. Kedua-dua titik akhir huluan ditetapkan dan ubah hala dilumpuhkan untuk melindungi kunci API.
+
+Setiap kos permintaan huluan bukan kosong yang berjaya** $0.00075** , bebas daripada kiraan hasil. Hasil carian kosong dan kegagalan kos sifar; respons carian cache tidak membuat panggilan huluan lagi. Ini adalah harga API kendiri: carian model dijalankan melalui alat sisi pelayan DeepSeek tidak dibilkan setiap permintaan (hanya token model sahaja). Lihat [panduan Carian & Ambil rasmi](https://api-docs.deepseek.com/guides/search/).
+
+### Maklum balas katalog
+
 `ProviderCatalog.tsx` mendedahkan senarai penyedia penuh daripada `GET /api/search/providers` (dilanjutkan dalam F4 untuk memasukkan penyedia pengambilan):
 
 | `kind` | `"search"` (24 penyedia) atau `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, keenable-search) |
 
-Statusnya ialah** diperolehi pada masa permintaan** dengan menyemak sama ada bukti kelayakan wujud dan sama ada semua kunci sedang dalam cooldown.
+Statusnya ialah** diperolehi pada masa permintaan** dengan menyemak sama ada bukti kelayakan wujud dan sama ada semua kekunci sedang dalam cooldown.
 
 `codex-search` ( Carian Web Codex ) tidak mempunyai kunci sendiri: ia menggunakan semula akaun Codex (ChatGPT) yang disambungkan, jadi setiap carian membelanjakan kuota langganan ChatGPT dan mengambil masa kira-kira 10–40 saat. Ia berjalan apabila permintaan menamakannya; pemilihan automatik memerlukan bendera ciri `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` (dimatikan secara lalai).
 

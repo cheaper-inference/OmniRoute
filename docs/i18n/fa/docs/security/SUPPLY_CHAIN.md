@@ -10,7 +10,7 @@ OmniRoute مصنوعات npm + Docker را منتشر می کند. این گیت
 | ------------------------ | ------------------------------------------------------------------------------------- | ------------------------------------- | ---------------------------------- | ------------------------------------------------- |
 | منشأ SLSA (npm)          | `npm --provenance` (OIDC)                                                             | `npm-publish.yml`                     | فقط در صورتی که انتشار ناموفق باشد | نشان npmjs / `npm audit signatures`               |
 | SBOM npm                 | `@cyclonedx/cyclonedx-npm`                                                            | `npm-publish.yml`                     | فقط در صورتی که نسل شکست بخورد     | مصنوع دارایی + را آزاد کنید                       |
-| تصویر SBOM               | `anchore/sbom-action` (syft)                                                          | `docker-publish.yml` (ادغام)          | مشاوره ای                          | مصنوع CycloneDX                                   |
+| تصویر SBOM               | `anchore/sbom-action` (syft)                                                          | `docker-publish.yml` (ادغام)          | مشاوره ای                          | آرتیفکت اجرای جریان کار CycloneDX                 |
 | تصدیق تصویر SBOM         | BuildKit از طریق `docker/build-push-action` (`sbom: generator=…`، اسکنر syft پین شده) | `docker-publish.yml` (ساخت، هر 4 نوع) | فقط در صورت شکست ساختن             | SPDX SBOM به نمایه تصویر در رجیستری پیوست شده است |
 | تصدیق تصویر منشأ         | BuildKit از طریق `docker/build-push-action` (`provenance: mode=max`)                  | `docker-publish.yml` (ساخت، هر 4 نوع) | فقط در صورت شکست ساختن             | منشأ SLSA به نمایه تصویر در رجیستری پیوست شده است |
 | تروی CVE (SARIF)         | `aquasecurity/trivy-action`                                                           | `docker-publish.yml` (ادغام)          | مشاوره ای                          | SARIF (HIGH+CRITICAL) → امنیت                     |
@@ -20,11 +20,11 @@ OmniRoute مصنوعات npm + Docker را منتشر می کند. این گیت
 
 هم `audit:deps` و `check:vuln-ratchet` از توصیههای تحت پوشش یک ورودی بازبینیشده و در حال انقضا در `config/quality/dependency-audit-exceptions.json` صرفنظر میکنند (فقط مسیرهای توسعهدهنده، فقط توصیههای فهرستشده و غیر بحرانی). به `docs/architecture/QUALITY_GATES.md` → "استثناهای مشاوره وابستگی" مراجعه کنید.
 
-تصویر CVE ضامن دار استفاده می کند** دو قدم** در `docker-publish.yml`: مرحله SARIF (`HIGH,CRITICAL`، `exit-code: 0`) HIGH+CRITICAL را بدون مسدود کردن در برگه امنیت قابل مشاهده نگه میدارد. مرحله _CRITICAL gate_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) روی CRITICAL CVE آزاد نمی شود** با یک تعمیر موجود** . `ignore-unfixed` از مسدود کردن انتشار CVE با تصویر پایه بدون پچ بالادستی جلوگیری می کند.
+تصویر CVE ضامن دار استفاده می کند** دو قدم** در `docker-publish.yml`: مرحله SARIF (`HIGH,CRITICAL`، `exit-code: 0`) HIGH+CRITICAL را بدون مسدود کردن در برگه امنیت قابل مشاهده نگه میدارد. مرحله _CRITICAL gate_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) روی CRITICAL CVE آزاد نمی شود** با یک تعمیر موجود** . `ignore-unfixed` از مسدود کردن انتشار CVE تصویر پایه بدون پچ بالادستی جلوگیری می کند.
 
 ## تأیید تصدیق تصویر
 
-SPDX SBOM تایید شده مرحله تصویر نهایی را پوشش می دهد که پیش فرض BuildKit است. کار `merge` همچنان `anchore/sbom-action` برای انتشار یک CycloneDX SBOM مکمل به عنوان مصنوع اجرای جریان کار برای نسخههایی غیر از `main` استفاده میکند.
+SPDX SBOM تایید شده مرحله تصویر نهایی را پوشش می دهد که پیش فرض BuildKit است. کار `merge` همچنان `anchore/sbom-action` برای انتشار یک CycloneDX SBOM مکمل به عنوان مصنوع اجرای جریان کار برای نسخههایی غیر از `main` استفاده میکند. به انتشار GitHub متصل نیست: کار فقط `contents: read` دارد، بنابراین آپلود انتشار عمل خاموش است.
 
 `<version>` با یک نسخه منتشر شده که شامل گواهی است جایگزین کنید و این دستورات را اجرا کنید.
 
@@ -33,7 +33,7 @@ docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> -
 docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
 ```
 
-همین دستورات با پسوندهای تگ `-web`، `-bun` و `-web-bun` و با تصویر `diegosouzapw/omniroute` در Docker Hub کار می کنند.
+همین دستورها با پسوندهای تگ `-web`، `-bun` و `-web-bun` و با تصویر `diegosouzapw/omniroute` در Docker Hub کار می کنند.
 
 ## ⚠️ واریانس CVE (مسدود کردن دروازههای osv/Trivy)
 

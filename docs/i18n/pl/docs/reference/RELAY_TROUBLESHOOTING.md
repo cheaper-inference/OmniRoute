@@ -4,93 +4,72 @@
 
 ---
 
-Przekaźniki (Vercel, Deno, Cloudflare) kończą połączenie z dostawcą na
-backendzie serverless, dzięki czemu OmniRoute może kierować ruch wychodzący ze
-stabilnego regionu, jednocześnie przechowując klucz API dostawcy po stronie
-serwera. Ten dokument opisuje dwa tryby awarii występujące w środowisku
-produkcyjnym oraz dostarczane przez OmniRoute sposoby ich usuwania.
+Przekaźniki (Vercel, Deno, Cloudflare) kończą połączenie nadrzędne na backendie bezserwerowym, dzięki czemu OmniRoute może wyjść ze stabilnego regionu, zachowując klucz API dostawcy po stronie serwera. Ten dokument obejmuje lokalną weryfikację poświadczeń, bezpośrednią diagnostykę wyzwań Cloudflare i ścieżki odzyskiwania.
 
-## Jak przechowywane jest uwierzytelnianie przekaźnika
+## Najpierw sprawdź wybrany wiersz
 
-Gdy wdrażasz przekaźnik za pomocą opcji **Settings → Proxy Pool → Deploy Relay**,
-proces wdrażania zapisuje token uwierzytelniający przekaźnika w polu JSON
-`notes` serwera proxy:
+W** Ustawienia → Pula proxy** , znajdź punkt końcowy używany przez Twoje zadanie i kliknij** Test** (`POST /api/settings/proxy/test` z `proxyId`). Gdy podano `proxyId`, sonda rozpoznaje zapisany host, typ i poświadczenia po stronie serwera razem z bazy danych, zamiast pozwalać, aby pola dostarczone przez osobę wywołującą zastąpiły miejsce docelowe.
 
-- Jeśli ustawiono `STORAGE_ENCRYPTION_KEY`, token jest zapisywany jako
-  `relayAuthEnc` (zaszyfrowany algorytmem AES podczas przechowywania).
-- W przeciwnym razie jest zapisywany jako zwykły tekst w `relayAuth`.
+| Odkrycie                                  | Znaczenie / `authStatus`                                                                                                                                           |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Brak autoryzacji lub jest ona zamaskowana | Pusta lub zredagowana (`***`) wartość — `authStatus: "missing"` przed kontaktem z przekaźnikiem.                                                                   |
+| Nie można odszyfrować lokalnie            | Przechowywanego `relayAuthEnc` nie można odszyfrować za pomocą `STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"` przed skontaktowaniem się z przekaźnikiem. |
+| Relay odrzucił jego referencje            | Cloudflare Pracownik odrzucił bezpośrednie wyzwanie bez celu (`x-omniroute-relay-check`) za pomocą `401` — `authStatus: "rejected"`.                               |
+| Relay przyjął jego referencje             | Cloudflare Pracownik przeszedł bezpośrednie wyzwanie (`204`) — `authStatus: "accepted"` (401/403 pochodzi z polityki hostingowej lub od źródła).                   |
+| Nieznane pochodzenie 401 lub 403          | Nie zwrócono żadnego dowodu wyzwania (np. starszy pracownik, Deno, Vercel) — `authStatus: "unknown"`.                                                              |
 
-Podczas obsługi żądania funkcja `extractRelayAuth(notes)` zwraca dostępną
-postać tokenu, dzięki czemu przekaźnik działa również po ponownym uruchomieniu.
+Zaktualizowane procesy robocze Cloudflare wiążą sekret przekaźnika poprzez wiązanie pracownika `secret_text` `OMNIROUTE_RELAY_AUTH` zamiast osadzać token w przesłanej treści skryptu i odpowiadają na bezpośrednią sondę `GET` pozbawioną celu, przenoszącą `x-omniroute-relay-check`.
 
-## Tryb awarii 1 — token niemożliwy do odszyfrowania po rotacji klucza
+## Sposób przechowywania autoryzacji przekaźnika
 
-**Objaw:** przekaźniki, które wcześniej działały, zwracają teraz błędy
-`401`/uwierzytelniania od dostawcy po rotacji zmiennej
-`STORAGE_ENCRYPTION_KEY` w środowisku lub menedżerze sekretów. Zapisanego bloku
-`relayAuthEnc` nie można już odszyfrować, dlatego `extractRelayAuth` zwraca
-pusty ciąg, a przekaźnik nie wysyła danych uwierzytelniających.
+Kiedy wdrażasz przekaźnik z** Ustawienia → Pula proxy → Wdróż przekaźnik** proces wdrażania przechowuje token uwierzytelniania przekaźnika w polu proxy `notes` JSON :
 
-**Rozwiązanie — naprawa w miejscu (bez ponownego wdrażania):**
+- Jeśli ustawione jest `STORAGE_ENCRYPTION_KEY`, token jest zapisywany jako `relayAuthEnc` (w spoczynku szyfrowany AES).
+- W przeciwnym razie jest zapisywany jako zwykły tekst `relayAuth`.
 
-1. Otwórz **Settings → Proxy Pool**.
-2. Wiersze przekaźników bez danych uwierzytelniających zawierają żółtą etykietę
-   `auth missing` oraz przycisk **Repair**.
-3. Kliknij **Repair**. OmniRoute wywoła
-   `POST /api/settings/proxies/[id]/repair-relay`, co spowoduje:
-   - odszyfrowanie `relayAuthEnc` przy użyciu **bieżącego** klucza,
-   - ponowne zapisanie `relayAuth` jako zwykłego tekstu w `notes`,
-   - zwrócenie `{ repaired: true, mode: "recovered" }`.
+W momencie żądania `extractRelayAuth(notes)` zwraca dowolny obecny formularz, więc przekaźnik kontynuuje pracę po ponownym uruchomieniu.
 
-Przekaźnik wznawia obsługę żądań bez konieczności ponownego wprowadzania
-danych uwierzytelniających wdrożenia.
+## Tryb awarii 1 nieodszyfrowany token — po obróceniu klucza
 
-To rozwiązanie działa tylko wtedy, gdy bieżący `STORAGE_ENCRYPTION_KEY` nadal
-może odszyfrować blok. Jeśli klucz został obrócony **bez** migracji, bloku nie
-można odzyskać.
+**Objaw:** przekaźniki, które wcześniej działały, teraz zwracają błędy `401`/auth po zmianie środowiska lub menedżera sekretów `STORAGE_ENCRYPTION_KEY`. Przechowywanego obiektu blob `relayAuthEnc` nie można już odszyfrować, więc `extractRelayAuth` zwraca pusty ciąg znaków, a przekaźnik nie wysyła żadnego uwierzytelnienia.
 
-## Tryb awarii 2 — token niemożliwy do odzyskania (stary klucz został zastąpiony)
+**Naprawa odzyskiwania — na miejscu (bez ponownego wdrożenia):**
 
-**Objaw:** po kliknięciu przycisku **Repair** otrzymujesz
-`{ repaired: false, mode: "redeploy", status: 409 }`.
+1. Otwarte** Ustawienia → Pula proxy** .
+2. Wiersze przekaźników, których brakuje uwierzytelnienia, są oznaczone żółtą plakietką `auth missing` i a** Naprawa** przycisk.
+3. Trzask** Naprawa** . OmniRoute wywołuje `POST /api/settings/proxies/[id]/repair-relay`, aby sprawdzić lokalną czytelność:
+   - jeśli istnieje czytelny tekst jawny lub zaszyfrowane dane uwierzytelniające, zwraca `200 { repaired: false, mode: "noop" }` bez mutowania przechowywanych notatek;
+   - jeśli brakuje poświadczeń lub nie można ich odszyfrować (niezgodność lub utrata `STORAGE_ENCRYPTION_KEY` ), zwraca `409` z `error.details.mode: "redeploy"` i `error.details.authState`, aby odzyskiwanie mogło zostać ponownie wdrożone jawnie.
 
-**Rozwiązanie — ponowne wdrożenie:**
+Działa to tylko wtedy, gdy bieżący `STORAGE_ENCRYPTION_KEY` nadal może odszyfrować obiekt BLOB. Jeśli obróciłeś klucz** bez** migracji, obiektu BLOB nie da się odzyskać.
 
-Zapisanego tokenu nie można odzyskać przy użyciu bieżącego klucza. Wdróż
-przekaźnik ponownie z tego samego okna modalnego, którego użyto pierwotnie
-(menu **Deploy Relay** → Vercel / Deno / Cloudflare). Proces wdrażania zapisze
-nowy token (zaszyfrowany przy użyciu bieżącego klucza), a etykieta
-`auth missing` zniknie z wiersza.
+## Tryb awarii 2 token — nie do odzyskania (klucz obrócony)
 
-Gdy tokenu nie można odzyskać, przycisk **Repair** w interfejsie sam otwiera
-okno modalne ponownego wdrożenia, więc nie trzeba go szukać ręcznie.
+**Objaw:** kliknąłeś** Naprawa** i dostałem `{ repaired: false, mode: "redeploy", status: 409 }`.
 
-## Tryb awarii 3 — przekaźnik jest osiągalny, ale działa nieprawidłowo
+**Odzyskiwanie — ponowne wdrożenie:**
 
-**Objaw:** test serwera proxy (przycisk `speed`) wskazuje, że przekaźnik jest
-dostępny, ale żądania nadal sporadycznie kończą się niepowodzeniem.
+Zapisanego tokena nie można odzyskać za pomocą bieżącego klucza. Wdróż ponownie przekaźnik z tego samego modalu, którego użyłeś pierwotnie (** Wdróż przekaźnik** menu → Vercel / Deno / Cloudflare). Przepływ wdrażania zapisuje nowy token (zaszyfrowany bieżącym kluczem), a znaczek `auth missing` wiersza zostaje wyczyszczony.
 
-Sprawdź nagłówki diagnostyczne przekaźnika zwracane przez sondę automatycznego
-testu OmniRoute (zobacz **Settings → Proxy Pool** oraz liczniki `relayTested` /
-`relayAlive`):
+W UI,** Naprawa** sam przycisk uruchamia modalne ponowne wdrożenie, gdy tokena nie można odzyskać, więc nigdy nie musisz go szukać ręcznie.
 
-- `x-relay-url` — backend przekaźnika, który odpowiedział.
-- `x-relay-mode` — `ts` | `bifrost` | `auto` dla danego żądania.
-- `x-relay-attempts` — liczba wypróbowanych etapów przekaźnika przed
-  powodzeniem.
-- `x-relay-fallback` — `true`, gdy żądanie zostało przełączone z preferowanego
-  backendu na przekaźnik TypeScript.
+## Tryb awarii 3 Przekaźnik — osiągalny, ale niezdrowy
 
-Wysoki odsetek `x-relay-fallback` przy niskiej wartości `relayAlive` oznacza,
-że backend sidecar działa nieprawidłowo. Należy go naprawić albo zmienić
-strategię backendu przekaźnika na `ts` (zobacz `RELAY_BACKEND_STRATEGY.md`).
+**Objaw:** test proxy (przycisk `speed` ) pokazuje, że przekaźnik jest włączony, ale żądania nadal sporadycznie kończą się niepowodzeniem.
 
-## Dokumentacja API
+Sprawdź nagłówki świadomości przekaźnika zwrócone przez sondę autotestu OmniRoute(patrz** Ustawienia → Pula proxy** i liczniki `relayTested` / `relayAlive` ):
 
-| Metoda | Ścieżka                                   | Treść                   | Powodzenie                                                                                                                                | Niepowodzenie                                                                                                    |
-| ------ | ----------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: true, mode: "recovered" }` po ponownym uzyskaniu; `200 { repaired: false, mode: "noop" }`, gdy zwykły tekst już istnieje | `409 { mode: "redeploy" }` — brak możliwości odzyskania; `400` — typ inny niż przekaźnik; `404` — nie znaleziono |
+- `x-relay-url` — który backend przekaźnika odpowiedział.
+- `x-relay-mode` — `ts` | `bifrost` | `auto` dla tego żądania.
+- `x-relay-attempts` — ile prób przeskoków przekaźnikowych wykonano przed sukcesem.
+- `x-relay-fallback` — `true` gdy żądanie spadło z preferowanego backendu do przekaźnika TypeScript.
 
-Trasa listy `GET /api/settings/proxies` dołącza do każdego elementu pozbawiony
-sekretów obiekt `relayInfo: { isRelay, authMissing, repairMode }`, dzięki czemu
-panel może wyświetlić opcję naprawy bez ujawniania tokenu.
+Wysoka szybkość `x-relay-fallback` przy niskim `relayAlive` oznacza, że backend przyczepy jest niezdrowy i powinieneś albo to naprawić, albo zmienić strategię backendu przekaźnika na `ts` (patrz `RELAY_BACKEND_STRATEGY.md`).
+
+## odniesienie API
+
+| Metoda | Ścieżka                                   | Ciało                   | Sukces                                                                                                             | Awaria                                                                                                                       |
+| ------ | ----------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }` gdy lokalnie można odczytać zwykły tekst lub zaszyfrowane uwierzytelnienie | `409 { mode: "redeploy", details: { authState } }` nie do odzyskania; `400` nie jest typem przekaźnika; Nie znaleziono `404` |
+
+Lista tras `GET /api/settings/proxies` dołącza wolny od tajemnic `relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }` do każdego elementu, dzięki czemu pulpit nawigacyjny może renderować afordancje napraw i edytować notatki użytkownika bez ujawniania tokena.

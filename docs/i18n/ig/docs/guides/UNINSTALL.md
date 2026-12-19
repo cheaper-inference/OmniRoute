@@ -10,120 +10,118 @@ Ntuziaka a na-akọwa otu esi ewepụ OmniRoute nke ọma na sistemụ gị.
 
 ## Weghachite nhazi onye ahịa
 
-Onye na-ewepụ ngwa na-akwụsị usoro OmniRoute nke PM2 na-ahụ maka ya, ma ọ bụrụ na ọ dị,
-ma hapụ nhazi onye ahịa n’ọnọdụ ya. Ndị ahịa ka na-atụ aka na OmniRoute ga-atụfu njikọ ha
-ozugbo ọ kwụsịrị. Iwepụ ya kpamkpam na-ehichapụkwa ndekọ data, `~/.omniroute` na ndabara,
-yana nkwado ndabere nke nhazi onye ahịa ya.
+Onye na-ewepụ ihe na-akwụsị usoro OmniRoute nke PM2 na-achịkwa, ọ bụrụ na ọ dị, ma hapụ nhazi ndị ahịa n'ọnọdụ. Ndị ahịa na-atụ aka OmniRoute kwụsịrị njikọ ha ozugbo ọ kwụsịrị. Mwepụ zuru oke na-ehichapụ data OmniRoute na-eji (lee [Data Directories](#data-directories) ). Ọ na-ebu ụzọ depụta nkwado ndabere nke ndị ahịa site na `<DATA_DIR>/backups/<tool>/` gaa na folda dị n'akụkụ ya, dị ka `~/.omniroute-client-backups-<timestamp>`, wee bipụta ụzọ ahụ. Ọ dịghị eweghachi ha. Mpempe akwụkwọ ahụ nwere ike ijide igodo API na akara ma ọ bụ naanị onye ọrụ gị nwere ike ịgụ ya; hichapụ ya ozugbo ị chọghị ya.
 
-### 1. Jiri dashboard mgbe OmniRoute ka na-agba ọsọ
+### 1. Jiri CLI, ọbụna na OmniRoute kwụsịrị
 
-Mepee **CLI Code** (`/dashboard/cli-code`) na dashboard ma chọta kaadị **Claude Code**.
-**Apply** na-ede na faịlụ nhazi Claude Code nke onye nnabata OmniRoute, `~/.claude/settings.json`
-na ndabara. Ọ bụrụ na ị nwere nkwado ndabere sitere tupu itinye nhazi OmniRoute, mepee **Backups**
-ma weghachite ya. Ma ọ bụghị ya, họrọ **Reset** iji wepụ nhazi gateway na `env`.
-Apply na Reset na-eme nkwado ndabere nke faịlụ dị ugbu a tupu ha emee mgbanwe. A na-echekwa nkwado
-ndabere n’okpuru `<DATA_DIR>/backups`.
+Maka koodu Claude na Codex, mee iwu na igwe ebe onye ahịa na-agba:
 
-Ọ bụrụ na `CLI_ALLOW_CONFIG_WRITES=false` ma ọ bụ dashboard adịghị, jiri aka weghachite faịlụ ahụ.
-Ọ bụrụ na OmniRoute na-agba n’ime Docker ma onye ahịa na-agba na onye nnabata, weghachite nhazi
-onye nnabata ahụ. Faịlụ dị n’ime home nke akpa a na-etinyeghị n’ebe onye nnabata enweghị mmetụta
-na onye ahịa onye nnabata.
+```bash
+omniroute config disconnect claude
+omniroute config disconnect codex
+```
 
-### 2. Jiri aka weghachite mgbanwe ndị fọdụrụ
+Iwu ahụ achọghị ọnụ ụzọ ámá. Ọ na-edezi faịlụ nhazi nke onye ahịa ma debe ntọala ọ bụla ọzọ ka ọ dị:
 
-Maka Claude Code, lelee `~/.claude/settings.json`, `settings.json` dị na `CLAUDE_CONFIG_DIR` ma
-ọ bụrụ na edobere ya, yana `.claude/settings.json` nke ọrụ ahụ. Reset na-ewepụ igodo ndị a na `env`.
-Wepụ ụkpụrụ ndị ị gbakwunyere maka OmniRoute ma ọ bụ weghachite ụkpụrụ ndị gara aga.
+- Koodu Claude : igodo `env` ndị e depụtara na nzọụkwụ 3 laghachi azụ na ụkpụrụ ha nwere na nkwado ndabere ọhụrụ ewepụtara tupu etinye OmniRoute n'ọrụ. A na-ewepụ igodo ndị nkwado ndabere na mpaghara enweghị.
+- Codex: `model_provider`, `model` na `model_context_window` na-alaghachi azụ otu ụzọ ahụ, ma wepụ `[model_providers.omniroute]`. Ọ bụrụ na OmniRoute dere `OPENAI_API_KEY` n'ime `~/.codex/auth.json`, a ga-ewepụ igodo ahụ. akara nbanye ChatGPT nọrọ.
+
+Tupu ide ihe, iwu ahụ na-akwado faịlụ ahụ na `<DATA_DIR>/backups/<tool>/`. Mgbe nke ahụ gasịrị, onye ahịa ahụ na-eziga arịrịọ ya ozugbo na onye na-eweta ya, na akaụntụ nke gị, na mpụga mmefu ego OmniRoute, atumatu isi na ndekọ arịrịọ. Ka ịgbanwee azụ, gbaa `omniroute config reconnect claude` ma ọ bụ `omniroute config reconnect codex`. Ọ na-eṅomi ntọala OmniRoute azụ site na nkwado ndabere ọhụrụ ewepụtara mgbe ejikọrọ onye ahịa. Ịgba ọsọ nke ọ bụla iwu ọzọ agbanweghị ihe ọ bụla.
+
+Dashboard ahụ na-edobe ndabere ise kwa faịlụ. Mgbe ọtụtụ Tinye na Tọgharịa okirikiri, nkwado ndabere na mpaghara tupu OmniRoute nwere ike ịpụ, wee `disconnect` wepụrụ ntọala OmniRoute kama iweghachite ụkpụrụ ochie. Ọ bụrụ na `auth.json` jide `OPENAI_API_KEY` nke gị tupu ị jikọọ Codex, jiri aka tinye ya azụ.
+
+### 2. Jiri dashboard mgbe OmniRoute na-agba ọsọ
+
+Mepee** koodu CLI** (`/dashboard/cli-code`) na dashboard wee chọta nke** Koodu Claude** kaadị.** Tinye** na-edegara faịlụ ntọala koodu Claude onye ọbịa OmniRoute, `~/.claude/settings.json` na ndabara. Ọ bụrụ na ị nwere nkwado ndabere na mpaghara tupu itinye ntọala OmniRoute, mepee** Ndabere** ma weghachi ya. Ma ọ bụghị ya, họrọ** Tọgharia** iwepu ntọala ọnụ ụzọ na `env`. Tinye wee maliteghachi ndabere faịlụ dị na mbụ. A na-echekwa ndabere n'okpuru `<DATA_DIR>/backups`.
+
+Ọ bụrụ `CLI_ALLOW_CONFIG_WRITES=false` ma ọ bụ dashboard adịghị, jiri CLI site na nzọụkwụ 1 ma ọ bụ jiri aka tụgharịa faịlụ ahụ. Ọ bụrụ na OmniRoute na-agba na Docker ma onye ahịa na-agba ọsọ na onye ọbịa, weghachite nhazi nhazi. Faịlụ dị n'ebe obibi akpa enweghị mmetụta enweghị mmetụta na onye ahịa nnabata.
+
+### 3. Jiri aka weghachi mgbanwe ndị fọdụrụ
+
+Maka koodu Claude, lelee `~/.claude/settings.json`, `settings.json` dị na `CLAUDE_CONFIG_DIR` ma ọ bụrụ na edobere ya, yana `.claude/settings.json` nke oru ngo. Tọgharia na-ewepụ igodo ndị a na `env`. Wepu ụkpụrụ ị gbakwunyere maka OmniRoute ma ọ bụ weghachi ụkpụrụ mbụ gị.
 
 - `"ANTHROPIC_BASE_URL"`, `"ANTHROPIC_AUTH_TOKEN"`, na `"ANTHROPIC_API_KEY"`
-- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"`, na
-  `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
+- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"`, na `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
 - `"API_TIMEOUT_MS"`
 
-Reset na-ahapụ `ANTHROPIC_MODEL` n’ime `env` yana nhazi `model` na `apiKeyHelper` dị n’ogo
-kachasị elu n’ọnọdụ ha. Jiri aka wepụ ma ọ bụ weghachite ha ma ọ bụrụ na ha na-ahọrọ model ma ọ bụ
-nzere OmniRoute. Kwụsị iji profaịlụ OmniRoute ọ bụla `omniroute setup-claude` mepụtara n’okpuru
-`~/.claude/profiles/<name>/`, ma ọ bụ weghachite `settings.json` ya. Iwu nhazi ahụ na-ede profaịlụ
-ahụ n’emeghị mgbanwe na faịlụ nhazi ndabara ma ọ bụ ịchekwa token. Wepụ ma ọ bụ weghachite
-exports kwekọrọ na faịlụ mmalite shell gị, ma kpochapụ ụkpụrụ ochie site na shell dị ugbu a.
-`omniroute launch` na `omniroute run claude` na-edobe URL gateway na token naanị maka usoro nwa
-ha.
+Tọgharịa akwụkwọ `ANTHROPIC_MODEL` na `env` yana ọkwa `model` na `apiKeyHelper` ntọala dị n'ọnọdụ. Wepu ma ọ bụ weghachi ndị ahụ n'aka ma ọ bụrụ na ha họrọ ụdị OmniRoute ma ọ bụ nzere. Kwụsị iji profaịlụ OmniRoute ọ bụla nke `omniroute setup-claude` mepụtara n'okpuru `~/.claude/profiles/<name>/`, ma ọ bụ tụgharịa `settings.json` ya. Iwu ntọlite na-ede profaịlụ na-agbanweghị faịlụ ntọala ndabara ma ọ bụ chekwaa akara ngosi. Wepu ma ọ bụ weghachi mbupụ dakọtara na faịlụ mmalite shei gị wee kpochapụ ụkpụrụ ochie na shei ugbu a. `omniroute launch` na `omniroute run claude` debere URL ọnụ ụzọ ámá na akara maka usoro ụmụaka naanị.
 
-Maka Codex, weghachite provider na model gara aga n’ime `~/.codex/config.toml` ma ọ bụrụ na o nwere
-`model_provider = "omniroute"`. Wepụ `[model_providers.omniroute]` ma ọ bụrụ na agbakwunyere ya
-maka gateway a. Weghachite ma ọ bụ wepụ `openai_base_url` ma ọ bụrụ na ọ na-atụ aka na OmniRoute.
-Maka ndị ahịa dakọtara na OpenAI, weghachite ma ọ bụ kpochapụ `OPENAI_BASE_URL` n’ebe ọ bụla ị
-debebere ya maka OmniRoute.
+Maka Codex, weghachi onye na-eweta na ihe nlereanya na `~/.codex/config.toml` ma ọ bụrụ na ọ nwere `model_provider = "omniroute"`. Wepu `[model_providers.omniroute]` ma ọ bụrụ na etinyere ya maka ọnụ ụzọ ámá a. Weghachite ma ọ bụ wepụ `openai_base_url` ma ọ bụrụ na ọ na-atụ aka OmniRoute. Maka ndị ahịa dakọtara na OpenAI, weghachi ma ọ bụ kpochapụ `OPENAI_BASE_URL` ebe ọ bụla ị debere ya maka OmniRoute.
 
-### 3. Nyochaa na onye ahịa na-arụ ọrụ mgbe OmniRoute kwụsịrị
+### 4. Nyochaa onye ahịa na-arụ ọrụ na OmniRoute kwụsịrị
 
-Lelee nhazi Claude Code ndabara na gburugburu shell dị ugbu a.
+Lelee ntọala koodu Claude ndabara yana gburugburu shei ugbu a.
 
 ```bash
 grep -n ANTHROPIC ~/.claude/settings.json
 env | grep ANTHROPIC
 ```
 
-Ọ dịghị nyocha ọ bụla kwesịrị igosi `ANTHROPIC_BASE_URL` na-atụ aka na OmniRoute. Ọ bụrụ na ị na-eji
-profaịlụ ma ọ bụ nhazi ọrụ, lelekwa faịlụ ndị ahụ. Mgbe OmniRoute kwụsịrị ma weghachite nyocha
-njirimara ị na-ejikarị, gbaa Claude Code ozugbo.
+Nyocha ọ bụla ekwesịghị igosi `ANTHROPIC_BASE_URL` na-atụ aka na OmniRoute. Ọ bụrụ na ị na-eji profaịlụ ma ọ bụ ntọala oru ngo, lelee faịlụ ndị ahụ kwa. Mgbe OmniRoute kwụsịrị wee weghachi njirimara gị na mbụ, mee koodu Claude ozugbo.
 
 ```bash
 claude -p "say hello"
 ```
 
-Claude Code kwesịrị ịzaghachi site na iji nhazi a weghachitere. Ọ bụrụ na ọ ka na-atụ aka na
-gateway kwụsịrị, arịrịọ ahụ ga-adaba na njehie njikọ.
+Koodu Claude kwesịrị ịzaghachi site na iji nhazi eweghachi. Ọ bụrụ na ọ ka na-atụ aka n'ọnụ ụzọ akwụsị akwụsị, arịrịọ a na-ada site na mperi njikọ.
 
 ---
 
-## Mwepụ Ngwa Ngwa (v3.6.2+)
+## Mwepụ ngwa ngwa (v3.6.2 +)
 
 > [Weghachite nhazi onye ahịa](#revert-client-configuration) mbụ, mgbe OmniRoute ka na-agba ọsọ.
 
-OmniRoute na-enye skript abụọ arụnyere n'ime ya maka iwepụ ya nke ọma:
+Ngwa npm zuru ụwa ọnụ nwere iwu `omniroute uninstall` (v3.8.56 +). Ọ na-ehichapụ usoro `omniroute` PM2, ọ bụrụ na ọ dị otu, ma wepụ ngwugwu npm zuru ụwa ọnụ. Site na nlele isi mmalite, otu uninstaller na-agba dị ka `npm run uninstall` na `npm run uninstall:full`. `npm run uninstall` na-amafe ngwungwu zuru ụwa ọnụ, yabụ wepụ otu nwere `npm uninstall -g omniroute`.
 
-### Debe Data Gị
+### Debe data gị
 
 ```bash
+omniroute uninstall
+# from a source checkout:
 npm run uninstall
 ```
 
-Nke a na-ewepụ ngwa OmniRoute mana **na-echekwa** nchekwa data gị, nhazi gị, igodo API, na ntọala ndị na-eweta ọrụ n'ime `~/.omniroute/`. Jiri nke a ma ọ bụrụ na ị na-eme atụmatụ ịwụnye ya ọzọ ma emechaa ma chọọ idobe nhazi gị.
+Nke a na-ewepụ ngwa OmniRoute mana** na-echekwa** nchekwa data gị, nhazi, igodo API, na ntọala ndị na-eweta na ndekọ data, na-ebipụta ebe ndekọ ahụ dị. Jiri nke a ma ọ bụrụ na ị na-eme atụmatụ ịwụnye ma emechaa ma chọọ idowe nhazi gị.
 
-### Mwepụ Zuru Ezu
+### Mwepụ zuru oke
 
 ```bash
+omniroute uninstall --full
+# from a source checkout:
 npm run uninstall:full
 ```
 
-Nke a na-ewepụ ngwa ahụ **ma na-ehichapụ data niile kpamkpam**:
+`omniroute uninstall --full` jụrụ tupu ya ihichapụ ndekọ data. Tinye `--yes` ka ịwụpụ ajụjụ; na-enweghị ọnụ, dị ka ọ dị na edemede, iwu na-akwụsị ọ gwụla ma e nyere `--yes`. The uninstaller jụrụ ihichapụ mgbọrọgwụ faịlụ, akwụkwọ ndekọ ụlọ ma ọ bụ akwụkwọ ndekọ aha nwere ya ( `DATA_DIR` setịpụrụ na `/` ma ọ bụ `$HOME`, dịka ọmụmaatụ) wee kwụsị tupu ọ gbanwee ihe ọ bụla.
 
-- Nchekwa data (`storage.sqlite`)
-- Nhazi ndị na-eweta ọrụ na igodo API
-- Faịlụ nkwado
-- Faịlụ ndekọ
-- Faịlụ niile dị na ndekọ `~/.omniroute/`
+Nke a na-ewepụ ngwa ahụ** na-ehichapụkwa kpamkpam** data niile:
 
-> ⚠️ **Ịdọ aka ná ntị:** `npm run uninstall:full` enweghị ike ịlaghachi azụ. A ga-ehichapụ njikọ ndị na-eweta ọrụ gị niile, ngwakọta gị, igodo API, na akụkọ ojiji gị kpamkpam.
+- Ebe nchekwa data (`storage.sqlite`)
+- Nhazi onye na-eweta yana igodo API
+- Ndokwa nchekwa data (a na-ebu ụzọ depụtaghachi nkwado ndabere nke ndị ahịa, dị ka akọwara na [nhazigharị ndị ahịa](#revert-client-configuration) )
+- Debanye aha faịlụ
+- Faịlụ ndị ọzọ niile dị na ndekọ data. Onye na-ewepụ ya na-achọta ya otu ngwa ahụ si eme (lee [Data Directories](#data-directories) ).
+
+> ⚠️** Ịdọ aka ná ntị:** `omniroute uninstall --full` na `npm run uninstall:full` enweghị ike ịtụgharị. A ga-ehichapụ njikọ niile nke ndị na-eweta gị, combos, igodo API na akụkọ ojiji gị kpamkpam.
 
 ---
 
-## Iwepụ Wụnye Ya Jiri Aka
+## Iwepu akwụkwọ ntuziaka
 
-> Buru ụzọ [weghachite nhazi klayenti](#revert-client-configuration), mgbe OmniRoute ka na-arụ ọrụ.
+> [Weghachite nhazi onye ahịa](#revert-client-configuration) mbụ, mgbe OmniRoute ka na-agba ọsọ.
 
-### Wụnye NPM N’Ụwa Nile
+### NPM Global
+
+`omniroute uninstall --full` na-eme usoro abụọ dị n'okpuru ma na-edobe nkwado ndabere nke ndị ahịa (lee [Mwepụ zuru ezu](#full-removal) ). Site n'aka:
 
 ```bash
-# Wepụ ngwugwu ụwa niile
+# Remove the global package
 npm uninstall -g omniroute
 
-# (Nhọrọ) Wepụ ndekọ data
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
-### Wụnye pnpm N’Ụwa Nile
+### pnpm Global Wụnye
 
 ```bash
 pnpm uninstall -g omniroute
@@ -133,80 +131,80 @@ rm -rf ~/.omniroute
 ### Docker
 
 ```bash
-# Kwụsị ma wepụ akpa ahụ
+# Stop and remove the container
 docker stop omniroute
 docker rm omniroute
 
-# Wepụ olu ahụ (na-ehichapụ data niile)
+# Remove the volume (deletes all data)
 docker volume rm omniroute-data
 
-# (Nhọrọ) Wepụ onyonyo ahụ
+# (Optional) Remove the image
 docker rmi cheaperinference/omniroute:latest
-# Wụnye ndị ochie dọtara aha ochie:
+# Older installs pulled the legacy name:
 docker rmi diegosouzapw/omniroute:latest
 ```
 
-### Docker Compose
+### Docker dere
 
 ```bash
-# Kwụsị ma wepụ akpa ndị ahụ
+# Stop and remove containers
 docker compose down
 
-# Wepụkwa olu ndị ahụ (na-ehichapụ data niile)
+# Also remove volumes (deletes all data)
 docker compose down -v
 ```
 
-### Ngwa Desktọpụ Electron
+### Electron Desktop App
 
 **Windows:**
 
 - Mepee `Settings → Apps → OmniRoute → Uninstall`
-- Ma ọ bụ mee onye na-ewepụ NSIS site na ndekọ ntinye
+- Ma ọ bụ mee NSIS uninstaller site na ndekọ nrụnye
 
 **macOS:**
 
-- Dọrọ `OmniRoute.app` site na `/Applications` gaa na Trash
-- Wepụ data: `rm -rf ~/Library/Application Support/omniroute`
+- Dọrọ `OmniRoute.app` na `/Applications` gaa na ahịhịa
+- Wepu data: `rm -rf ~/Library/Application Support/omniroute`
 
 **Linux:**
 
-- Wepụ faịlụ AppImage
-- Wepụ data: `rm -rf ~/.omniroute`
+- Wepu faịlụ AppImage
+- Wepu data: `rm -rf ~/.omniroute`
 
-### Wụnye Site na Koodu Isi (git clone)
+### Wụnye isi mmalite (git clone)
 
 ```bash
-# Wepụ ndekọ a klonịrị
+# Remove the cloned directory
 rm -rf /path/to/omniroute
 
-# (Nhọrọ) Wepụ ndekọ data
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
 ---
 
-## Ndekọ Data
+## Akwụkwọ ndekọ aha
 
-Na ndabara, OmniRoute na-echekwa data n'ebe ndị a:
+OmniRoute na-echekwa data na ebe ndị a na ndabara:
 
-| Platform           | Ụzọ Ndabara                      | Mgbanwe                   |
-| ------------------ | -------------------------------- | ------------------------- |
-| Linux              | `~/.omniroute/`                  | env var `DATA_DIR`        |
-| macOS              | `~/.omniroute/`                  | env var `DATA_DIR`        |
-| Windows            | `%APPDATA%/omniroute/`           | env var `DATA_DIR`        |
-| Docker             | `/app/data/` (volume e jikọtara) | env var `DATA_DIR`        |
-| Nke kwekọrọ na XDG | `$XDG_CONFIG_HOME/omniroute/`    | env var `XDG_CONFIG_HOME` |
+| Platform    | Ụzọ ndabara                   | Wepụ                      |
+| ----------- | ----------------------------- | ------------------------- |
+| Linux       | `~/.omniroute/`               | `DATA_DIR` env var        |
+| macOS       | `~/.omniroute/`               | `DATA_DIR` env var        |
+| Windows     | `%APPDATA%/omniroute/`        | `DATA_DIR` env var        |
+| Docker      | `/app/data/` (akwagoro olu)   | `DATA_DIR` env var        |
+| XDG kwadoro | `$XDG_CONFIG_HOME/omniroute/` | `XDG_CONFIG_HOME` env var |
 
-### Faịlụ ndị dị na ndekọ data
+### Faịlụ na ndekọ data
 
-| Faịlụ/Ndekọ          | Nkọwa                                                               |
-| -------------------- | ------------------------------------------------------------------- |
-| `storage.sqlite`     | Ebe nchekwa data bụ isi (ndị na-eweta ọrụ, ngwakọta, ntọala, igodo) |
-| `storage.sqlite-wal` | Ndekọ SQLite write-ahead (nke nwa oge)                              |
-| `storage.sqlite-shm` | Ebe nchekwa nkekọrịta SQLite (nke nwa oge)                          |
-| `call_logs/`         | Ebe nchekwa payload arịrịọ                                          |
-| `backups/`           | Ndabere ebe nchekwa data akpaka                                     |
-| `log.txt`            | Ndekọ arịrịọ ochie (nhọrọ)                                          |
+| File/Directory       | Nkọwa                                                  |
+| -------------------- | ------------------------------------------------------ |
+| `storage.sqlite`     | Isi nchekwa data (ndị na-eweta, combos, ntọala, igodo) |
+| `storage.sqlite-wal` | SQLite dee-n'ihu ndekọ (nwa oge)                       |
+| `storage.sqlite-shm` | SQLite òkè ebe nchekwa (nwa oge)                       |
+| `call_logs/`         | Rịọ ebe nchekwa akwụ ụgwọ                              |
+| `backups/`           | Ndokwa nchekwa data na nkwado ndabere nke ndị ahịa     |
+| `log.txt`            | Ndekọ arịrịọ nke aka ochie (nhọrọ)                     |
 
 ---
 

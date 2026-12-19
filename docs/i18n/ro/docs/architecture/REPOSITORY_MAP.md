@@ -486,12 +486,11 @@ Inventar porți și politici: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `alibaba-free-tier-allowlist.json`       | Lista permisă de modele de nivel gratuit Alibaba                                                                                                                   |
 | `ci/toolchain.json`                      | versiuni CI toolchain                                                                                                                                              |
 | `quality/quality-baseline.json`          | Linia de bază cu clichet multimetric (acoperire, avertismente, duplicare, …)                                                                                       |
-| `quality/*-baseline.json`                | Linii de bază înghețate pentru porțile individuale (complexitate, duplicare, dimensiunea fișierului, secțiuni de verificare a tipului, descoperirea testului, ...) |
-| `quality/*-allowlist.json`               | Listele permise de porți (dependențe, licențe, atribuire AI, teste de frați uitați, ...)                                                                           |
+| `quality/*-baseline.json`                | Linii de bază înghețate pentru porțile individuale (complexitate, duplicare, dimensiunea fișierului, secțiuni de verificare a tipului, descoperirea testului etc.) |
+| `quality/*-allowlist.json`               | Listele permise de porți (dependențe, licențe, atribuire AI, teste de frați uitați, …)                                                                             |
 | `quality/eslint-suppressions.json`       | Suprimarea ESLint înghețată aplicată de `npm run lint`                                                                                                             |
 | `quality/gate-manifest.json`             | Manifestul poarta verificat de `scripts/quality/gate-manifest.mjs`                                                                                                 |
 | `quality/vitest-exclusions.json`         | Inventar de carantină pentru `vitest.quarantine.config.ts`                                                                                                         |
-| `quality/skill-templates/`               | Șabloane canonice SKILL.md verificate de `scripts/quality/check-skill-contract.mjs`                                                                                |
 | `quality/release-acceptance.schema.json` | Schema dovezi de eliberare-acceptare — vezi [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                                           |
 | `release/`                               | Reconcilieri din jurnalul de modificări și manifestul nativ wreq-js, inventarul de licențe și notificări                                                           |
 

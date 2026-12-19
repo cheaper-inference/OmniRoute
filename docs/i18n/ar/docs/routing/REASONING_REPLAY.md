@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 يحدث الالتقاط في `open-sse/handlers/chatCore.ts` (موقعان، في موقعي اتصال `cacheReasoningFromAssistantMessage` ). تحدث إعادة التشغيل في `open-sse/translator/index.ts` بعد فرض المخطط ولكن قبل الإرسال.
 
-يتم تخزين إدخالات استدعاء الأداة ضمن `buildToolCallCacheKey()`، وهو ملخص لنطاق الطلب ومعرف استدعاء الأداة، لذا فإن نفس المعرف المستخدم بواسطة مفتاح API آخر أو جلسة عمل أخرى لا يحدد الإدخال. يأتي النطاق من `buildReasoningCacheScope()`: معرف مفتاح API ، بالإضافة إلى مفتاح الجلسة عندما يكون الطلب به واحدًا. وبالتالي يعرض عمود `tool_call_id` ولوحة المعلومات هذا الملخص لتلك الإدخالات.
+يتم تخزين إدخالات استدعاء الأداة ضمن `buildToolCallCacheKey()`، وهو ملخص لنطاق الطلب والموفر والطراز ومعرف استدعاء الأداة، لذا فإن نفس المعرف المستخدم بواسطة مفتاح API أو جلسة أو هدف آخر لا يحدد الإدخال أو يكتب فوقه. يأتي النطاق من `buildReasoningCacheScope()`: معرف مفتاح API ، بالإضافة إلى مفتاح الجلسة عندما يكون الطلب به واحدًا. وبالتالي يعرض عمود `tool_call_id` ولوحة المعلومات هذا الملخص لتلك الإدخالات. يستخدم كل من الالتقاط وإعادة التشغيل هوية provider/model المطلوبة، قبل أن تقوم الأسماء المستعارة لدورة الحياة أو التسوية المتغيرة للجهد بتغيير النموذج الأولي، بحيث يقوم كلا الجانبين بإدخال نفس الإدخال والتحقق من صحته.
 
-يتم تحديد مفاتيح المنعطفات المساعدة البسيطة (بدون استدعاء الأدوات) بشكل مختلف: يستوعب `buildAssistantMessageCacheKey()` نطاق الجلسة بالإضافة إلى نسخة تنسيق OpenAI المقيسة حتى ذلك المنعطف، لأن DeepSeek يتطلب منطق _every_ السابق بمجرد وجود `tools`. بالنسبة لأهداف واجهة API للاستجابات (على سبيل المثال `opencode-go/deepseek-v4-flash`، الموجهة إلى `/responses`) يحمل النص الأساسي `input`، وليس `messages`، لذا `translateRequest()` (`open-sse/translator/index.ts`) يُبلغ عن النص المحوري الذي استوعبه من خلال خيار رد الاتصال وتقوم مواقع الالتقاط بامتصاص نفس النص. يتم تشغيل ممر إعادة تشغيل الاستجابات على المحور OpenAI لكل تنسيق مصدر، لذلك تتم إعادة تشغيل عملاء رسائل Anthropic (استجابات Claude → OpenAI → ) أيضًا.
+يتم مفاتيح المنعطفات المساعدة البسيطة (بدون استدعاء الأدوات) بشكل مختلف: `buildAssistantMessageCacheKey()` يستوعب نطاق الجلسة والموفر والنموذج، بالإضافة إلى نسخة تنسيق OpenAI المقيسة حتى ذلك المنعطف، لأن DeepSeek يتطلب منطق _every_ السابق بمجرد وجود `tools`. بالنسبة لأهداف واجهة API للاستجابات (على سبيل المثال `opencode-go/deepseek-v4-flash`، الموجهة إلى `/responses`) يحمل النص الأساسي `input`، وليس `messages`، لذا `translateRequest()` (`open-sse/translator/index.ts`) يُبلغ عن النص المحوري الذي استوعبه من خلال خيار رد الاتصال وتقوم مواقع الالتقاط بامتصاص نفس النص. يتم تشغيل ممر إعادة تشغيل الاستجابات على المحور OpenAI لكل تنسيق مصدر، لذلك تتم إعادة تشغيل عملاء رسائل Anthropic (استجابات Claude → OpenAI → ) أيضًا.
 
 ## تخزين — ذاكرة هجينة + SQLite
 
@@ -116,7 +116,7 @@ CREATE TABLE IF NOT EXISTS reasoning_cache (
 
 | طريقة  | نقطة النهاية                                              | وصف                                                |
 | ------ | --------------------------------------------------------- | -------------------------------------------------- |
-| GET    | `/api/cache/reasoning`                                    | احصائيات + مداخل مرقّمة                            |
+| GET    | `/api/cache/reasoning`                                    | احصائيات + مداخل مرقّمة                             |
 | GET    | `/api/cache/reasoning?provider=deepseek&model=...&limit=` | القائمة المصفاة (`limit` مثبتة على `[1, 200]`)     |
 | DELETE | `/api/cache/reasoning`                                    | امسح كل شيء (الذاكرة + DB) وأعد ضبط أعداد hit/miss |
 | DELETE | `/api/cache/reasoning?provider=deepseek`                  | مسح الإدخالات لموفر واحد فقط                       |
@@ -158,6 +158,7 @@ CREATE TABLE IF NOT EXISTS reasoning_cache (
 
 - **تنظيف:** يقوم `cleanupReasoningCache()` بتطهير إدخالات الذاكرة منتهية الصلاحية وتشغيل `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`. يتصل عمال الفحص الصحي بهذا بشكل دوري.
 - **التعافي من الأعطال:** بعد إعادة التشغيل، تكون الذاكرة فارغة ولكن DB لا تزال تحتوي على إدخالات غير منتهية الصلاحية. البحث الأول عن `tool_call_id` معين هو نتيجة DB ؛ عمليات البحث اللاحقة هي ضربات الذاكرة.
+- **ملاحظة الترقية:** استمرت الإدخالات قبل تغيير مساحة الاسم provider/model ، واستخدم الملخص السابق ولم تعد متطابقة؛ يظلون في SQLite حتى تنتهي مدة 2 h TTL ثم يتم تنظيفهم.
 - **لا يوجد تفكير ولا ذاكرة تخزين مؤقت:** تقوم `cacheReasoningFromAssistantMessage` بإرجاع `0` عندما لا تحتوي الرسالة المساعدة على حقل `reasoning_content` / `reasoning` ، لذا فإن الاستجابات غير المفكرة لا تكلف شيئًا.
 - **الكتابة مسورة أيضًا:** كلا موقعي الاتصال في `chatCore.ts` (غير المتدفق والمتدفق) يتصلان فقط بـ `cacheReasoningFromAssistantMessage()` عندما يكون `requiresReasoningReplay(provider, model)` هو `true` — وهو نفس المسند لعمليات التحقق من جانب القراءة. تتوقف عمليات التثبيت التي لا تمس موفر إعادة التشغيل مطلقًا عن الدفع مقابل الكتابة وتحديث الفهرس و try/catch في كل استجابة تحمل المنطق.
 - **مقدمو الخدمات غير الصارمين:** عندما يكون `requiresReasoningReplay` هو `false` والتنسيق المستهدف هو OpenAI، فإن المترجم** شرائط** أي حقل `reasoning_content` من الرسائل الصادرة — OpenAI لا يقبله إكمال الدردشة.

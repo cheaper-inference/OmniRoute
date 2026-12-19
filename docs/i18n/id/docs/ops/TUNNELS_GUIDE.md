@@ -125,31 +125,29 @@ Atau melalui dasbor: **Settings → Tunnels → Cloudflare**.
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` menggunakan **SDK `@ngrok/ngrok`** (dalam proses, tanpa
-subproses CLI). Modul native diimpor secara lazy saat pertama kali dijalankan agar platform
-tanpa biner siap pakai tidak menyebabkan aplikasi gagal saat boot.
+`src/lib/ngrokTunnel.ts` menggunakan**`@ngrok/ngrok` SDK** (dalam proses, tidak ada subproses CLI ). Modul asli diimpor dengan lambat pada permulaan pertama sehingga platform tanpa biner bawaan tidak merusak aplikasi saat boot.
 
 ### Prasyarat
 
 1. Daftar di <https://ngrok.com>.
-2. Salin authtoken Anda dari dasbor ngrok.
-3. Berikan token tersebut melalui salah satu cara berikut:
+2. Salin token asli Anda dari dasbor ngrok.
+3. Berikan melalui:
    - `.env`: `NGROK_AUTHTOKEN=<token>`, atau
-   - Dasbor: **Settings → Tunnels → ngrok**, atau
-   - Body REST (sekali pakai): `{"action":"enable","authToken":"<token>"}`.
+   - Dasbor:** Pengaturan → Terowongan → ngrok** , atau
+   - REST body (one-shot): `{"action":"enable","authToken":"<token>"}`, hanya diterima dari mesin ini atau jaringan lokalnya (loopback atau private LAN, tidak pernah melalui proxy terbalik). Dasbor jarak jauh mengaktifkan terowongan dengan `NGROK_AUTHTOKEN` server.
 
-Jika keduanya tidak dikonfigurasi, status akan mengembalikan `phase: "needs_auth"`.
+Jika tidak ada yang dikonfigurasi, status akan kembali `phase: "needs_auth"`.
 
-### Mengaktifkan / menonaktifkan melalui REST
+### Aktifkan / nonaktifkan melalui REST
 
 ```bash
-# Aktifkan (menggunakan NGROK_AUTHTOKEN dari lingkungan)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# Aktifkan dengan token inline
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
@@ -159,17 +157,14 @@ curl -X POST http://localhost:20128/api/tunnels/ngrok \
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# Nonaktifkan
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-Respons menyertakan `publicUrl` yang ditetapkan (misalnya
-`https://abcd-1234.ngrok-free.app`). Domain kustom, wilayah, dan aturan kebijakan
-harus dikonfigurasi di dasbor ngrok — OmniRoute sendiri hanya meneruskan URL
-target lokal ke SDK.
+Responsnya mencakup `publicUrl` yang ditugaskan (misalnya `https://abcd-1234.ngrok-free.app`). Domain khusus, wilayah, dan aturan kebijakan harus dikonfigurasi di dasbor ngrok — OmniRoute sendiri hanya meneruskan target lokal URL ke SDK.
 
 ## 3. Tailscale Funnel
 
@@ -229,24 +224,25 @@ Jika Funnel tidak diaktifkan di konsol admin, respons akan menyertakan
 | --------------- | ---------------------------- |
 | `TAILSCALE_BIN` | Ganti path biner `tailscale` |
 
-## Ringkasan endpoint
+## Ringkasan titik akhir
 
-| Endpoint                              | Metode | Body                                | Autentikasi |
+| Titik akhir                           | Metode | Tubuh                               | Penulis     |
 | ------------------------------------- | ------ | ----------------------------------- | ----------- |
-| `/api/tunnels/cloudflared`            | `GET`  | —                                   | manajemen   |
-| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | manajemen   |
-| `/api/tunnels/ngrok`                  | `GET`  | —                                   | manajemen   |
-| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | manajemen   |
-| `/api/tunnels/tailscale`              | `GET`  | —                                   | manajemen   |
-| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | manajemen   |
-| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | manajemen   |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | manajemen   |
-| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | manajemen   |
-| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | manajemen   |
-| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | manajemen   |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | pengelolaan |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | pengelolaan |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | pengelolaan |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | pengelolaan |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | pengelolaan |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | pengelolaan |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | pengelolaan |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | pengelolaan |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | pengelolaan |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | pengelolaan |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | pengelolaan |
 
-Tidak ada endpoint pusat `/api/settings/tunnels` — setiap backend bersifat
-independen.
+Tidak ada titik akhir `/api/settings/tunnels` pusat — setiap backend bersifat independen.
+
+ngrok `POST` menerima `authToken` di badan hanya dari loopback atau LAN pribadi; penelepon jarak jauh mendapat `403` dan mengaktifkan terowongan dengan `NGROK_AUTHTOKEN` server.
 
 ## Pertimbangan callback OAuth
 
@@ -288,36 +284,27 @@ OmniRoute akan melacak masing-masing secara independen.
 
 ## Pemecahan masalah
 
-### "binary cloudflared tidak ditemukan"
+### "biner cloudflared tidak ditemukan"
 
-OmniRoute mencoba melakukan instalasi otomatis saat pertama kali digunakan. Jika
-instalasi diblokir (jaringan terbatas, tidak ada akses GitHub), unduh
-`cloudflared` secara manual dari
-<https://github.com/cloudflare/cloudflared/releases> dan tetapkan
+OmniRoute mencoba menginstal otomatis pada penggunaan pertama. Jika instalasi diblokir (jaringan terbatas, tidak ada akses GitHub ), unduh `cloudflared` secara manual dari
+<https://github.com/cloudflare/cloudflared/releases> dan atur
 `CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### "ngrok: authtoken diperlukan"
+### "ngrok: diperlukan autentikasi"
 
-`phase: "needs_auth"` berarti tidak ada authtoken yang ditemukan. Tetapkan
-`NGROK_AUTHTOKEN` dalam `.env`, konfigurasikan melalui dashboard, atau teruskan
-`authToken` dalam body POST untuk mengaktifkannya.
+`phase: "needs_auth"` berarti tidak ada token asli yang ditemukan. Setel `NGROK_AUTHTOKEN` di `.env`, konfigurasikan melalui dasbor, atau, dari mesin ini atau jaringan lokalnya, teruskan `authToken` di isi aktifkan POST.
 
-### "tailscale: funnel tidak diaktifkan"
+### "skala ekor: corong tidak diaktifkan"
 
-Jika respons aktivasi menyertakan `funnelNotEnabled: true`, Funnel dinonaktifkan
-untuk tailnet Anda. Buka `enableUrl` yang dikembalikan (atau halaman fitur
-konsol admin), lalu aktifkan Funnel.
+Jika respons pengaktifan menyertakan `funnelNotEnabled: true`, Corong dinonaktifkan untuk tailnet Anda. Buka `enableUrl` yang dikembalikan (atau halaman fitur konsol admin) dan aktifkan Corong.
 
-### Perubahan URL tunnel merusak OAuth
+### Perubahan terowongan URL merusak OAuth
 
-Gunakan ngrok dengan domain yang dicadangkan atau Tailscale Funnel (keduanya
-stabil per node). Cloudflare Quick Tunnel bersifat temporer secara bawaan dan
-tidak disarankan untuk callback OAuth jangka panjang.
+Gunakan ngrok dengan domain yang dicadangkan atau Corong Tailscale (keduanya stabil per node). Cloudflare Quick Tunnels bersifat sementara dan tidak direkomendasikan untuk callback OAuth yang berumur panjang.
 
 ### Izin ditolak di Linux/macOS untuk Tailscale
 
-`tailscaled` memerlukan akses root. Berikan `sudoPassword` ke endpoint POST yang
-relevan, atau jalankan daemon sendiri (`sudo systemctl start tailscaled`).
+`tailscaled` membutuhkan root. Berikan `sudoPassword` ke titik akhir POST yang relevan, atau jalankan daemon sendiri (`sudo systemctl start tailscaled`).
 
 ## Lihat juga
 

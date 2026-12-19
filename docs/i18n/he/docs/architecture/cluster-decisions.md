@@ -23,41 +23,41 @@
 
 ## שני הפרופילים
 
-### `memory` — רכיב Sidecar של זיכרון וקטורי באמצעות Qdrant
+### `memory` — Qdrant וקטור זיכרון צדדי
 
-**מתי להפעיל:**
+**מתי להדליק:**
 
-- יותר ממיליון הטמעות (embeddings) לכל פריסה (sqlite-vec מתחיל להאט בקנה מידה כזה).
-- פריסה מרובת עותקים שזקוקה למצב וקטורי משותף בין `omniroute-1/2/3`.
-- כבר יש לכם אשכול Qdrant חיצוני (Qdrant Cloud או מקומי).
+- הטמעות > 1M לכל פריסה (sqlite-vec מתחיל להאט בקנה מידה).
+- פריסה מרובת העתקים הדורשת מצב וקטור משותף ברחבי `omniroute-1/2/3`.
+- כבר יש לך אשכול Qdrant חיצוני (Qdrant Cloud, on-prem).
 
-**מה הוא מוסיף:**
+**מה זה מוסיף:**
 
-| שירות    | Image                   | פורטים      | הערות                                                  |
-| -------- | ----------------------- | ----------- | ------------------------------------------------------ |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | אינדקס HNSW; אמצעי אחסון מתמיד `omniroute_qdrant_data` |
+| שֵׁרוּת     | תְמוּנָה                   | נמלים       | הערות                                        |
+| -------- | ----------------------- | ----------- | -------------------------------------------- |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | מדד HNSW ; נפח מתמשך `omniroute_qdrant_data` |
 
-**הפעלה:** הגדירו `qdrantEnabled = true` בממשק המשתמש של ההגדרות **או** הגדירו את משתנה הסביבה `QDRANT_HOST=qdrant`. ראו [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) עבור כללי הקדימות (טבלת הגדרות ← משתנה סביבה ← ברירת מחדל).
+**הַפעָלָה:** הפוך `qdrantEnabled = true` בהגדרות UI** אוֹ** הגדר `QDRANT_HOST=qdrant` env. ראה [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) עבור כללי העדיפות (טבלת ההגדרות → env var → ברירת מחדל).
 
-**משתני סביבה:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (ראו שורות 1672-1683 ב-`.env.example`).
+**Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (ראה שורות `.env.example` 1672-1683).
 
-### `bifrost` — רכיב Sidecar של נתב Tier-1 באמצעות Bifrost
+### `bifrost` — Bifrost Tier-1 Sidecar
 
-**מתי להפעיל:**
+**מתי להדליק:**
 
-- אתם מפעילים ≥3 עותקי `omniroute` ורוצים לרכז את התחלופה בין הספקים בתהליך Go יחיד.
-- אתם רוצים ממשק אחיד לביקורת ולרישום בקשות לספקים במעלה הזרם בכל העותקים.
-- אתם רוצים להרחיב אופקית את שכבת הניתוב Tier-1 באופן בלתי תלוי בעותקי OmniRoute.
+- אתה מפעיל רפליקות ≥ 3 `omniroute` ואתה רוצה סיבוב ספק מרוכז בתהליך Go יחיד.
+- אתה רוצה משטח audit/logging יחיד עבור בקשות ספקים במעלה הזרם בכל ההעתקים.
+- אתה רוצה קנה מידה אופקי של שכבת הניתוב של Tier-1 ללא תלות בהעתקי OmniRoute.
 
-**מה הוא מוסיף:**
+**מה זה מוסיף:**
 
-| שירות     | Image                             | פורטים | הערות                                                                   |
-| --------- | --------------------------------- | ------ | ----------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | נתב Tier-1 מבוסס Go; אמצעי אחסון מתמיד ליומנים `omniroute_bifrost_logs` |
+| שֵׁרוּת      | תְמוּנָה                             | נמלים  | הערות                                                            |
+| --------- | --------------------------------- | ------ | ---------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | נתב Tier-1 מבוסס Go; נפח יומנים מתמשכים `omniroute_bifrost_logs` |
 
-**הפעלה:** הגדירו `BIFROST_BASE_URL=http://bifrost:8080` ב-`.env.example`. נתיב פרוקסי ה-sidecar הקיים ב-[`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (שנוסף ב-PR #4381) יזהה זאת אוטומטית.
+**הַפעָלָה:** הגדר `BIFROST_BASE_URL=http://bifrost:8080` ב- `.env.example`. מסלול ה-sidecar proxy הקיים ב- [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (נוסף ב- PR #4381) יאסוף זאת באופן אוטומטי.
 
-**משתני סביבה:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (ראו שורות 1685-1695 ב-`.env.example`).
+**Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (ראה שורות `.env.example` 1685-1695).
 
 ## מה ה-PR הזה במפורש אינו עושה
 

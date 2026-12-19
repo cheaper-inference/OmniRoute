@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+挂钩结果是具有固定范围的补丁。 `stream`始终保留请求被允许的值，因此挂钩无法在流式传输和非流式传输之间切换调用。 A hook that changes `model` is checked again against the API key's model rules: a model the key may use is applied, and a model the key may not use blocks the request with the labelled 403 `plugin_block` (the log line `plugin_body_patch_denied` records it).没有API密钥或没有模型规则的密钥的请求不受限制。消息和采样字段仍然可以更改。
+
 ### `addMetadata(metadata): PluginResult`
 
 将元数据附加到请求上下文。
@@ -166,7 +168,7 @@ onRequest: (ctx) => {
 
 ## 配置模式
 
-在 `configSchema` 中定义可配置的设置：
+在`configSchema`中定义可配置设置：
 
 ```json
 {
@@ -179,11 +181,15 @@ onRequest: (ctx) => {
 }
 ```
 
-字段类型：`string`、`number`、`boolean`、`select`
+字段类型： `string`、 `number`、 `boolean`、 `select`
 
-字段选项：`default`、`min`、`max`、`enum`、`description`
+字段选项： `default`、 `min`、 `max`、 `enum`、 `description`
 
-配置值会持久化到数据库中，并可通过仪表板配置页面进行访问。
+配置值保留在数据库中，并可通过仪表板配置页面访问。
+
+磁盘安装的插件在每个钩子上都会收到自己的配置作为`ctx.config` ： `configSchema`默认值被保存的值覆盖，在调用时读取。 `onResponse`称为`(ctx, response)` ， `onError`称为`(ctx, error)`， `error`简化为`{ name, message }`；这两个值也可用作`ctx.response`和`ctx.error`。
+
+`onRequest`写入`ctx.metadata`的内容（无论是否返回）对于同一客户端请求的`onResponse`和`onError`都是可见的，包括跳过`onRequest`的故障转移尝试。流完成事件不携带元数据：通过`requestId`关联它。
 
 ## 内置事件
 

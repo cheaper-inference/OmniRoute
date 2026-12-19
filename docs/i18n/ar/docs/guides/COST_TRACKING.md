@@ -55,13 +55,13 @@
 | البيئة فار              | تقصير     | غاية                                                         |
 | ----------------------- | --------- | ------------------------------------------------------------ |
 | `PRICING_SYNC_ENABLED`  | `false`   | تمكين مزامنة تسعير LiteLLM في الخلفية.                       |
-| `PRICING_SYNC_INTERVAL` | `86400`   | الفاصل الزمني للمزامنة بالثواني (يوميًا).                    |
+| `PRICING_SYNC_INTERVAL` | `86400`   | الفاصل الزمني للمزامنة بالثواني (يوميًا).                     |
 | `PRICING_SYNC_SOURCES`  | `litellm` | تحديد المصدر لهذه المزامنة فقط؛ حاليا يتم دعم `litellm` فقط. |
 
 **مزامنة النماذج** منفصل عن مزامنة LiteLLM ويتم تعطيله أيضًا بشكل افتراضي. قم بتمكينه في الإعدادات (مزامنةmodels.dev) أو استخدم هذه المتغيرات:
 
-| البيئة فار                 | تقصير        | غاية                                                                                                                         |
-| -------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| البيئة فار                 | تقصير        | غاية                                                                                                                        |
+| -------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------- |
 | `MODELS_DEV_SYNC_ENABLED`  | _(غير محدد)_ | عدم الضبط يتبع تبديل الإعدادات؛ يتم تشغيل `1/true/on/yes` ويتم إيقاف تشغيل `0/false/off/no` (حتى إذا كانت الإعدادات ممكّنة). |
 | `MODELS_DEV_SYNC_INTERVAL` | `86400`      | الفاصل الزمني للمزامنة الافتراضية للmodels.dev بالثواني (يوميًا).                                                            |
 
@@ -86,9 +86,9 @@
 - يتم حساب التكلفة لكل طلب عند اكتمال الطلب. تتم جدولة استهلاك الحصص المشتركة عند علامة حلقة الحدث التالية عبر [`src/lib/quota/spendRecorder.ts`](../../src/lib/quota/spendRecorder.ts).
 - يتم تخزين إنفاق مفتاح API مؤقتًا ومسحه على دفعات بواسطة [`SpendBatchWriter`](../../src/lib/spend/batchWriter.ts) (فاصل التدفق الافتراضي 60 ثانية، المخزن المؤقت 1000 إدخال). قابل للضبط عبر:
 
-  | البيئة فار                          | تقصير   | غاية                                             |
-  | ----------------------------------- | ------- | ------------------------------------------------ |
-  | `OMNIROUTE_SPEND_FLUSH_INTERVAL_MS` | `60000` | الفاصل الزمني للتدفق بالمللي ثانية.              |
+  | البيئة فار                          | تقصير   | غاية                                            |
+  | ----------------------------------- | ------- | ----------------------------------------------- |
+  | `OMNIROUTE_SPEND_FLUSH_INTERVAL_MS` | `60000` | الفاصل الزمني للتدفق بالمللي ثانية.             |
   | `OMNIROUTE_SPEND_MAX_BUFFER_SIZE`   | `1000`  | الحد الأقصى للإدخالات المخزنة مؤقتًا قبل التدفق. |
 
 تفضل التكاليف الرسوم المحددة التي أبلغ عنها الموفر (`provider_cost_usd`)، ثم لقطة طلب بسعر الكتالوج (`calculated_cost_usd`)، ثم إعادة تسعير الرمز المميز من الكتالوج الحالي. لا يتم تحميل التكاليف المخزنة مرة أخرى من خلال أعداد الرموز المميزة الخاصة بها. لا تزال صفوف الرموز المميزة القديمة تتغير عندما يتغير سعر الكتالوج الخاص بها.
@@ -186,16 +186,16 @@
 
 ### التسعير
 
-| طريقة    | نقطة النهاية            | غاية                                                                                                                                                                  |
-| -------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/pricing`          | تسعير مدمج من أربع طبقات (المستخدم،models.dev، LiteLLM،الافتراضيات). إرجاع `?includeSources=1` `pricing` + `sourceMap`.                                               |
-| `PATCH`  | `/api/pricing`          | تجاوز التسعير ل `{ provider: { model: { input, output, cached, … } } }`.                                                                                              |
+| طريقة    | نقطة النهاية            | غاية                                                                                                                                                                 |
+| -------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/pricing`          | تسعير مدمج من أربع طبقات (المستخدم،models.dev، LiteLLM،الافتراضيات). إرجاع `?includeSources=1` `pricing` + `sourceMap`.                                              |
+| `PATCH`  | `/api/pricing`          | تجاوز التسعير ل `{ provider: { model: { input, output, cached, … } } }`.                                                                                             |
 | `DELETE` | `/api/pricing`          | إزالة تجاوزات أسعار المستخدم (يتم تحديد نطاقها اختياريًا بواسطة `?provider=&model=`)؛ تظل المعدلات المتزامنة أو الإعدادات الافتراضية المضمنة بمثابة إجراءات احتياطية. |
-| `GET`    | `/api/pricing/defaults` | عرض معدلات per-1M الاحتياطية الافتراضية.                                                                                                                              |
-| `GET`    | `/api/pricing/models`   | التسعير مرتبط بالنموذج.                                                                                                                                               |
-| `POST`   | `/api/pricing/sync`     | قم بتشغيل المزامنة اليدوية من مصادر خارجية (LiteLLM).                                                                                                                 |
-| `GET`    | `/api/pricing/sync`     | حالة المزامنة الحالية.                                                                                                                                                |
-| `DELETE` | `/api/pricing/sync`     | مسح التسعير المتزامن مع LiteLLM فقط (`pricing_synced`) ؛ بياناتmodels.dev منفصلة.                                                                                     |
+| `GET`    | `/api/pricing/defaults` | عرض معدلات per-1M الاحتياطية الافتراضية.                                                                                                                             |
+| `GET`    | `/api/pricing/models`   | التسعير مرتبط بالنموذج.                                                                                                                                              |
+| `POST`   | `/api/pricing/sync`     | قم بتشغيل المزامنة اليدوية من مصادر خارجية (LiteLLM).                                                                                                                |
+| `GET`    | `/api/pricing/sync`     | حالة المزامنة الحالية.                                                                                                                                               |
+| `DELETE` | `/api/pricing/sync`     | مسح التسعير المتزامن مع LiteLLM فقط (`pricing_synced`) ؛ بياناتmodels.dev منفصلة.                                                                                    |
 
 ### نقاط النهاية الأخرى ذات الصلة بالتكلفة
 
@@ -206,42 +206,43 @@
 
 ---
 
-## واجهة سطر الأوامر
+## CLI
 
-تتيح واجهة سطر الأوامر الخاصة بـ OmniRoute أوامر التكلفة والاستخدام والتسعير (المسجّلة في
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)).
+يعرض OmniRoute الخاص بـ CLI أوامر التكلفة والاستخدام والتسعير (المسجلة في [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
 
 ### `omniroute cost`
 
-تقرير تكلفة مجمّع من `/api/usage/analytics`.
+تقرير تكلفة مجمع من `/api/usage/analytics`.
 
 ```bash
-omniroute cost                          # آخر 30 يومًا، مجمّعة حسب المزوّد
-omniroute cost --period 7d              # آخر 7 أيام
-omniroute cost --group-by model         # التجميع حسب provider | model | combo | api-key | day
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-الأعمدة: المجموعة، والطلبات، والرموز المُدخلة/المُخرجة، والتكلفة (USD)، والنسبة المئوية من الإجمالي. يُطبع سطر الإجمالي الكلي
-في النهاية (ويُحجب باستخدام `--quiet` أو `--output json`).
+الأعمدة: المجموعة، الطلبات، الرموز المميزة in/out، التكلفة (USD)، والنسبة المئوية من الإجمالي. تتم طباعة خط إجمالي كلي في النهاية (مكبوت بـ `--quiet` أو `--output json`).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # ملخص التكلفة لكل مزوّد
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# الميزانيات
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+قم بتشغيل `omniroute usage agy` على الجهاز الذي قمت بتسجيل الدخول فيه إلى Antigravity CLI. يقوم بإعادة توجيه [تقرير الحصة النسبية الأصلي](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) من `agy usage`. يقوم كل من `--json` و `--output json` بإرجاع استجابة JSON الأصلية. ينتمي التقرير إلى الحساب الذي تم تسجيل الدخول إليه في CLI المحلي. بالنسبة للأرصدة الدائنة المشتراة، افتح [لوحة `/credits`](https://antigravity.google/docs/cli/commands/credits/) الأصلية. استخدام الائتمان هو الاشتراك. قم بتمكين [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) في إعدادات Antigravity CLI لحساب شخصي مؤهل لإنفاق الأرصدة بعد نفاد حصة خطتك.
 
 ### `omniroute pricing`
 
@@ -254,8 +255,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> يقرأ `pricing defaults show` من `GET /api/pricing/defaults`. ولتعديل أسعار النماذج كلٌّ على حدة،
-> استخدم صفحة **التسعير** في لوحة المعلومات أو `PATCH /api/pricing`.
+> `pricing defaults show` يقرأ `GET /api/pricing/defaults`. لتحرير أسعار النماذج الفردية بدلاً من ذلك، استخدم** التسعير** صفحة لوحة القيادة أو `PATCH /api/pricing`.
 
 ---
 

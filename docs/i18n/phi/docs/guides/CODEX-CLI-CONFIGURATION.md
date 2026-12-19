@@ -471,12 +471,12 @@ Sa loob ng isang interactive na session:
 
 ## Mahabang gawain
 
-Maaaring tahimik na sabotahe ng dalawang OmniRoute default ang mga multi-hour Codex CLI session. Wala rin ang Codex CLI setting — na parehong nakatira sa gilid ng OmniRoute. Ang mga user na naglilipat ng config mula sa mga upstream na proxy na nagpi-pin ng mga account at nagdi-disable ng mga idle cutoff ay kadalasang tinatamaan ang dalawa at naghihinuha ng OmniRoute na "hindi makakapagpatuloy ng mahabang session."
+Maaaring tahimik na sabotahe ng dalawang OmniRoute default ang mga multi-hour Codex CLI session. Wala rin ang Codex CLI setting — na parehong nakatira sa gilid ng OmniRoute. Ang mga user na naglilipat ng config mula sa mga upstream na proxy na nagpi-pin ng mga account at nagdi-disable ng mga idle na cutoff ay madalas na tumama sa pareho at naghihinuha ng OmniRoute na "hindi makakapagpatuloy ng mahabang session."
 
-| Sintomas                                                                                                                    | Malamang na dahilan                                                                             | Knob                     |
-| --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------ |
-| Ang session ay patuloy na lumilipat ng mga account / ang pagpapatuloy ng prompt-cache ay nawawala sa pagitan ng mga pagliko | Ang affinity ng session TTL ay `0` (naka-disable)                                               | `sessionAffinityTtlMs`   |
-| Namatay ang koneksyon sa kalagitnaan ng pangangatwiran nang walang prompt na nakaharap sa kliyente                          | Ang stream na idle watchdog ay nagpaputok pagkatapos ng 10 minuto nang walang upstream na tipak | `STREAM_IDLE_TIMEOUT_MS` |
+| Sintomas                                                                                                              | Malamang na dahilan                                                                       | Knob                     |
+| --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------ |
+| Patuloy na lumilipat ng mga account ang session / nawawala ang pagpapatuloy ng prompt-cache sa pagitan ng mga pagliko | Ang affinity ng session TTL ay `0` (naka-disable)                                         | `sessionAffinityTtlMs`   |
+| Namatay ang koneksyon sa kalagitnaan ng pangangatuwiran nang walang prompt na nakaharap sa kliyente                   | Nagpaputok ang stream idle watchdog pagkatapos ng 10 minuto nang walang upstream na tipak | `STREAM_IDLE_TIMEOUT_MS` |
 
 Mga kaugnay na talakayan: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (matagal na bumababa ang gawain), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (bakit naka-off ang affinity). Pagsubaybay: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
 
@@ -490,6 +490,8 @@ Mga kaugnay na talakayan: [#7126](https://github.com/cheaper-inference/OmniRoute
 - O mga setting PATCH na may `sessionAffinityTtlMs` in** millisecond** (Zod range `0`–`86_400_000`, ibig sabihin, hanggang 24 na oras)
 
 > Pinalitan ng pangalan sa #7274 mula sa Codex-only `codexSessionAffinityTtlMs`. Ang legacy key ay tinatanggap pa rin bilang read-only alias; ang mga bagong config ay dapat gumamit `sessionAffinityTtlMs`. Nalalapat na ngayon ang affinity sa** anuman** provider kapag ang TTL ay nasa itaas ng `0`, hindi lang Codex — ang nakikita [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Session affinity.
+
+> **Qoder at iba pang provider.** Ang setting ay pandaigdigan at ang pin ay pinapanatili sa bawat provider, kaya ang isang TTL sa itaas ng `0` ay nagpapanatili din ng isang Qoder account para sa isang session. Kinukuha OmniRoute ang session key mula sa isang session header (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), mula sa body (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), o kung hindi man mula sa isang hash ng unang mensahe ng user. Gamit ang TTL at `0` (ang default), ang isang combo ay maaaring magpadala ng bawat pagliko sa ibang Qoder account, at ang pagliko na lumipat sa isa pang account ay mawawala ang prompt cache ng una. Sa PAT transport magsisimula ang OmniRoute ng bagong proseso `qodercli` para sa bawat kahilingan, kaya pinapanatili ng affinity ang account ngunit hindi isang session ng Qoder client. Tingnan ang [Qoder sa Gabay ng Mga Tagapagbigay](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **Ano ang masisira kapag nananatili ito sa 0**
 
@@ -517,7 +519,7 @@ Isang Codex na pangangatwiran / pagliko ng tool na nananatiling tahimik nang hig
 
 Kritikal na detalye: synthetic SSE ni OmniRoute** hindi nagre-reset ang heartbeat** ang idle na orasan. Tanging isang tunay na upstream body chunk ang nag-update ng `lastChunkTime`. Ang isang tahimik na modelo na "nag-iisip" pa rin ay mukhang kapareho ng isang natigil na upstream mula sa punto ng view ng asong tagapagbantay.
 
-Kaugnay na Undici body inactivity: `FETCH_BODY_TIMEOUT_MS` (default din sa parehong 10 minutong baseline; idi-disable ito `0` ). Para sa streaming, sinasaklaw lang ng `FETCH_TIMEOUT_MS` ang setup ng koneksyon / mga unang header — kapag aktibo na ang stream, ang mga stall ay pinamamahalaan ng `STREAM_IDLE_TIMEOUT_MS` at `FETCH_BODY_TIMEOUT_MS`.
+Kaugnay na Undici body inactivity: `FETCH_BODY_TIMEOUT_MS` (default din sa parehong 10 minutong baseline; idi-disable ito `0` ). Para sa streaming, sinasaklaw lang ng `FETCH_TIMEOUT_MS` ang pag-setup ng koneksyon / mga unang header — kapag aktibo na ang stream, ang mga stall ay pinamamahalaan ng `STREAM_IDLE_TIMEOUT_MS` at `FETCH_BODY_TIMEOUT_MS`.
 
 **Inirerekomenda para sa isang multi-hour na solong gawain**
 
@@ -529,7 +531,7 @@ STREAM_IDLE_TIMEOUT_MS=0
 FETCH_BODY_TIMEOUT_MS=0
 ```
 
-O itaas ang mga ito sa itaas ng pinakamahabang tahimik na agwat na iyong inaasahan (ang mga halaga ay millisecond):
+O itaas ang mga ito sa pinakamahabang tahimik na agwat na iyong inaasahan (mga millisecond ang mga halaga):
 
 ```bash
 # Example: allow up to 2 hours of silence between upstream chunks
@@ -556,14 +558,14 @@ FETCH_BODY_TIMEOUT_MS=0
 
 | Knob                     | Ipadala ang default | Pagbabago sa gabay na ito?                                                                                                    |
 | ------------------------ | ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `sessionAffinityTtlMs`   | `0` (naka-off)      | **Hindi** — ay nananatiling opt-in (load-balancing vs continuity; tingnan ang Talakayan #5718)                                |
+| `sessionAffinityTtlMs`   | `0` (off)           | **Hindi** — ay nananatiling opt-in (load-balancing vs continuity; tingnan ang Talakayan #5718)                                |
 | `STREAM_IDLE_TIMEOUT_MS` | `600000` (10 min)   | **Hindi** nananatiling 10 minuto — para sa pangkalahatang trapiko; itinataas o i-disable ito ng mga mahahabang operator Codex |
 
-Ang pag-flip ng alinman sa default sa buong mundo ay magbabago ng gawi para sa bawat kliyente ng isang instance, hindi lang Codex. Idokumento ang mga knobs; iwanan ang mga default na mag-isa hanggang sa isang tahasang desisyon ng operator ang magsabi ng iba.
+Ang pag-flip ng alinman sa default sa buong mundo ay magbabago ng gawi para sa bawat kliyente ng isang instance, hindi lang Codex. Idokumento ang mga knobs; pabayaan ang mga default hanggang sa ang isang tahasang desisyon ng operator ay magsabi ng iba.
 
 ### Pag-diagnose ng mga idle cut
 
-Kapag nagpaputok ang idle watchdog, nag-log ang OmniRoute ng isang linya na parang:
+Kapag nagpaputok ang idle watchdog, magla-log OmniRoute ng isang linya na parang:
 
 ```text
 [STREAM] Idle timeout: no data from codex for 600000ms (model: cx/gpt-5.5)

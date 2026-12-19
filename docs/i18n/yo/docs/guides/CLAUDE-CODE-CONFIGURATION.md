@@ -263,11 +263,17 @@ yóò dojú kọ olupin jíjìnnà yẹn láìfọwọ́yí, wọn yóò sì lo 
 
 ## Laasigbotitusita
 
+### Awọn asọye irinṣẹ ti a da duro ti a kọ nipasẹ Anthropic
+
+`tool_addition` -aarin-ibaraẹnisọrọ ti o gbe asọye irinṣẹ ni kikun nilo beta Anthropic's `inline-tools-2026-09-15`. Nigbati OmniRoute ba fi bulọọki yẹn ranṣẹ si aaye ipari Awọn ifiranṣẹ Anthropic osise, o tọju beta ti o nilo lori ibeere ikẹhin paapaa nigbati oniṣẹ ba tunto awọn ami beta miiran. Eyi tun kan si awọn asopọ ibaramu ti o tọka taara ni aaye ipari osise Anthropic. Itọkasi si ohun elo ti a ti kede tẹlẹ ninu ibeere le dipo tọju alabara-idunadura `mid-conversation-tool-changes-2026-07-01` beta, eyiti OmniRoute siwaju nikan si aaye ipari Awọn ifiranṣẹ Anthropic osise.
+
+Fun awọn aaye ipari ibaramu Anthropic ẹni-kẹta, OmniRoute siwaju ṣe atilẹyin awọn betas idunadura alabara ayafi `mid-conversation-tool-changes-2026-07-01`, ati pe ko ṣe atilẹyin awọn irinṣẹ inline lati ibeere naa. Wo [itọsọna Anthropic's aarin-ibaraẹnisọrọ awọn ayipada itọsọna](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages) fun wiwa ati awọn ọna kika atilẹyin.
+
 **Claude Code foju ẹnu-ọna** — jẹrisi `ANTHROPIC_BASE_URL` ni o ni** ko si `/v1`** ki o tun bẹrẹ `claude` (env ti ka ni ẹẹkan ni ibẹrẹ). `omniroute launch` mu eyi fun ọ.
 
-**`/model` picker ti ṣofo / sonu awọn awoṣe ẹnu-ọna** — nilo Claude Code v2.1.219 + ati `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Nikan `claude*` / `anthropic*` awoṣe IDs han ninu oluyan; fi agbara mu eyikeyi awoṣe miiran pẹlu `ANTHROPIC_MODEL=<id>` (eyi ni awọn profaili ṣe).
+**`/model` picker ti ṣofo / sonu awọn awoṣe ẹnu-ọna** — nilo Claude Code v2.1.219 + ati `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Nikan `claude*` / `anthropic*` awoṣe IDs han ninu olutayo; fi agbara mu eyikeyi awoṣe miiran pẹlu `ANTHROPIC_MODEL=<id>` (eyi ni awọn profaili ṣe).
 
-**`400 Ambiguous model 'claude-…'`** — Claude Code nigbagbogbo firanṣẹ** aisọtẹlẹ** awoṣe IDs (fun apẹẹrẹ `claude-opus-4-8`), nitorinaa nigbati mejeeji koodu Claude (`cc/…`) ati Claude (`claude/…`) awọn olupese ti so pọ id ni ibaamu awọn ipa-ọna meji ati OmniRoute kọ lati gboju. Ṣe atunṣe ni ọna boya: PIN idanimọ iṣaaju pẹlu `ANTHROPIC_MODEL=cc/claude-opus-4-8`, tabi mu ṣiṣẹ** Fẹ koodu Claude fun awọn awoṣe Claude aisọtẹlẹ** — yiyi lori oju-iwe olupese Claude, tabi `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (aiyipada pa; wo [Ayika](../reference/ENVIRONMENT.md) ) — eyiti o tọ `claude-*` IDs si koodu Claude dipo. Awọn ìpele olupese olupese nigbagbogbo bori.
+**`400 Ambiguous model 'claude-…'`** — Claude Code nigbagbogbo firanṣẹ** aisọtẹlẹ** awoṣe IDs (fun apẹẹrẹ `claude-opus-4-8`), nitorinaa nigbati mejeeji koodu Claude (`cc/…`) ati Claude (`claude/…`) awọn olupese ti so pọ id ni ibaamu awọn ipa-ọna meji ati OmniRoute kọ lati gboju. Ṣe atunṣe ni ọna boya: PIN idanimọ iṣaaju pẹlu `ANTHROPIC_MODEL=cc/claude-opus-4-8`, tabi tan-an** aiyipada koodu Claude** — yiyi lori oju-iwe olupese koodu Claude, tabi `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (aiyipada kuro; wo [Ayika](../reference/ENVIRONMENT.md) ) — eyiti o tọ `claude-*` IDs si koodu Claude dipo. Awọn ìpele olupese olupese nigbagbogbo bori. Pẹlu bẹni ti a ti sopọ mọ, id hyphenated gẹgẹbi `claude-sonnet-4-6` tun baamu fọọmu aami ti atokọ awọn olupese miiran (`claude-sonnet-4.6`): olupese iṣẹ ṣiṣe kan gba ibeere naa, ati nigbati ọpọlọpọ ba ṣe, Anthropic gba ti o ba jẹ ọkan ninu wọn ( [bawo ni id awoṣe igboro gbe olupese rẹ](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) ).
 
 **“Ipo adaṣe… igba yii ko yẹ” (awọn ibeere ti a gba owo ikawe)** — ni ipo aifọwọyi Claude Koodu beere lọwọ olupin lati ṣe atunyẹwo awọn iṣe inu awọn ibeere awoṣe tirẹ ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). Iyẹn nilo iye `anthropic-beta` `dangerous-tool-use-2026-09-03` ati aaye ara `safeguards` lati de Anthropic gẹgẹbi bata, ati `safeguard_results` pẹlu ohun elo oke-lilo IDs lati pada wa lai yipada. OmniRoute ṣe eyi nigbati ibeere naa ba ti lọ si olupese `claude` abinibi tabi si ipade `anthropic-compatible-*` kan, ṣiṣan tabi rara (oluso ifasẹyin: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Awọn ibi-afẹde miiran ko le da atunyẹwo pada, nitorinaa koodu Claude ṣubu pada si awọn ibeere ikasi tirẹ ati ṣafihan akiyesi naa:
 
@@ -275,7 +281,7 @@ yóò dojú kọ olupin jíjìnnà yẹn láìfọwọ́yí, wọn yóò sì lo 
 - a Claude-Code-ibaramu relay node (`anthropic-compatible-cc-*`), eyi ti o tun awọn ara ìbéèrè ati ki o ko gbe `safeguards`;
 - OmniRoute agbalagba ti o ṣaju awọn akojọ beta ti a gba laaye, tabi ẹya koodu Claude ni isalẹ ọkan ti oju-iwe Anthropic ti ṣe atokọ fun awọn akoko ẹnu-ọna.
 
-Ṣiṣe `/status` ni Claude Code: awọn** Olupin ipo aifọwọyi** kana ka `Enabled` nigba ti awọn olupin ká awotẹlẹ ti nṣiṣe lọwọ. Boya awọn ibeere wọnyẹn ni idiyele jẹ ipinnu nipasẹ Anthropic, kii ṣe nipasẹ OmniRoute.
+Ṣiṣe `/status` ni Claude Code: awọn** Olupin ipo aifọwọyi** kana kika `Enabled` nigba ti awọn olupin ká awotẹlẹ ti nṣiṣe lọwọ. Boya awọn ibeere wọnyẹn ni idiyele jẹ ipinnu nipasẹ Anthropic, kii ṣe nipasẹ OmniRoute.
 
 **Awọn aṣiṣe idaniloju** — awọn profaili Oun ni ko si àmi. Lo `omniroute launch --profile` (ṣe abẹrẹ rẹ) tabi okeere `ANTHROPIC_AUTH_TOKEN`.
 

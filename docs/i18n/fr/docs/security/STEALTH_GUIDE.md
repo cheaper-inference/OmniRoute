@@ -100,9 +100,9 @@ Appliqué à : les blocs `system`, tous `messages[].content` et `tools[].descri
 
 Pour les relais Anthropic tiers qui n'acceptent que le trafic « vrai code Claude » :
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` par défaut
 - La bascule par connexion « Activer la version bêta de la réflexion rédigée » ajoute `redact-thinking-2026-02-12` lorsqu'un CC compatible en amont nécessite spécifiquement des flux de réflexion rédigés.
 - La bascule par connexion « Activer l'affichage de la réflexion résumée » stocke `providerSpecificData.requestDefaults.summarizeThinking` et ajoute `display: "summarized"` à CC Requêtes de réflexion compatibles qui n'ont pas encore défini de mode d'affichage
@@ -246,14 +246,16 @@ Tous les points de terminaison MITM nécessitent une authentification de gestion
 
 | Variable            | Défaut                                        |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(non défini ; voir la note ci-dessous)_      |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Consommé par `open-sse/executors/base.ts::buildHeaders()` via une recherche dynamique.** Supprimez-les lorsque les fournisseurs publient de nouvelles versions CLI** Les chaînes UA obsolètes — commencent à être rejetées en tant que clients obsolètes.
+
+Kiro construit son identité dans `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, le machineId un hachage de l'identifiant du compte) et applique `KIRO_USER_AGENT` dans `open-sse/executors/kiro.ts` uniquement lorsqu'il nomme une version de Kiro IDE plus récente que le code PIN. Pour suivre une bosse de version Kiro, définissez plutôt `KIRO_IDE_VERSION`.
 
 ## Options du mode de compatibilité CLI (section 13 de `.env.example`)
 

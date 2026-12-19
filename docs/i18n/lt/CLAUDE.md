@@ -6,25 +6,8 @@
 
 @AGENTS.md
 
-**Visos projekto taisyklės galioja [`AGENTS.md`](AGENTS.md)** — vienintelis tiesos šaltinis kiekvienam AI asistentui; aukščiau esantis importas jau įkelia jį. Nepridėkite čia iš naujo projekto taisyklių. Viskas, kas nurodyta toliau, taikoma ONLY Claude Kodo — operatyviniai taisyklių, jau apibrėžtų `AGENTS.md` patobulinimai.
-
-## Darbo medžio izoliacija — Claude Kodo specifika
-
-- Patvirtinkite pagrindinę šaką su operatoriumi naudodami `AskUserQuestion` (kieta taisyklė #19), nebent jis jums jau pasakė.
-- Sukurkite darbo medį naudodami `scripts/dev/new-worktree.sh <branch> <confirmed-base>` (jis patenka į `.claude/worktrees/`, susieja `node_modules` ir nukopijuoja `.husky/_`), tada iškvieskite `EnterWorktree` naudodami `path`. Visada perduokite bazę: be jos scenarijus pasirenka aukščiausią `release/*`, kuris gali būti ne tas, kurį patvirtino operatorius. Darbo medis, kurį `EnterWorktree` sukuria pats, neturi nei kietųjų grandžių, nei kabliukų, todėl jame neveikia išankstinio įsipareigojimo vartai.
+Bendrinamo bendraautorio taisyklės yra [AGENTS.md](AGENTS.md) ir įkeliamos naudojant anksčiau pateiktą importą.
 
 ## Subagentai ir gitas
 
-Kiekvienas antrinis agentas, paliečiantis git (agento įrankis arba darbo eigos scenarijus), gauna griežtą taisyklę #22 a's `git stash` ban pažodžiui savo greitajame — įrašytas atidėjimo incidento pasikartojimas įvyko per antrinį agentą.
-
-## Planuojant artefaktus — supergalių kelio nepaisoma
-
-Supergalių įgūdžiai skelbia numatytuosius nustatymus pagal `docs/superpowers/plans/`, `docs/superpowers/specs/` ir `docs/research/`. Prieš rašydami perrašykite kiekvieną į savo `_tasks/` atitikmenį `AGENTS.md` → "Planavimo ir tyrimo artefaktai" ir įveskite jį naudodami `git -C _tasks …`, niekada pagrindiniame atpirkimo sandoryje.
-
-## Nubraukite failus — `_artifacts/`, o ne `/tmp`
-
-Šis projektas nepaiso diržų seanso bloknoto (`/tmp/claude-*/…`). Rašykite laikinus failus, — eksportus, sugeneruotus ZIP failus, vienkartinius tarpinius išėjimus — iki `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/`: gitignore root `_*` kelias, todėl operatorius suranda ir ištrina visus įbrėžimus vienoje vietoje. Ilgalaikiai planai, specifikacijos, tyrimai ir perdavimas nukreipiami į `_tasks/` (kieta taisyklė #23).
-
-## Raudona bazė
-
-Norėdami nusausinti susikaupusią raudoną būseną (bazinis galas + red PRs), naudokite `/sweep-reds` įgūdžius.
+Priskirdami Git darbą subagentui, įtraukite griežtos taisyklės #22 a `git stash` draudimą.

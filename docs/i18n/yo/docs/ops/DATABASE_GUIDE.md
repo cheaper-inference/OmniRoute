@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Ìfipamọ́ Pẹ̀lú Ìparọ́rọ́
+## Ìsekóòdù ni Isinmi
 
-Àwọn field tó ṣe pàtàkì (API keys, OAuth tokens, connection strings) ni a ń parọ́ nígbà tí a bá fi wọ́n pamọ́ ní lílo **AES-256-GCM**.
+Awọn aaye ifarabalẹ (awọn bọtini API, awọn ami ami OAuth, awọn okun asopọ) jẹ fifipamọ ni isinmi ni lilo**AES-256-GCM** .
 
-### Bí Ó Ṣe Ń Ṣiṣẹ́
+### Bawo ni O Nṣiṣẹ
 
 ```ts
-// src/lib/db/encryption.ts (ní ṣókí)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Ibi Tí A Ti Ń Lò Ó
+### Ibi Ti O Lo
 
-- `provider_connections.api_key` — a parọ́ rẹ̀ ní ìpele application
-- `provider_connections.access_token`, `refresh_token`, `id_token` — a parọ́ wọn ní ìpele application
-- Àwọn àkọsílẹ̀ `key_value` tí `namespace = "secrets"` — a parọ́ wọn ní ìpele application
-- `proxy_registry.auth` — a parọ́ rẹ̀ ní ìpele application (tí ó bá wà)
+- `provider_connections.api_key` — ti paroko ni ipele ohun elo
+- `provider_connections.access_token`, `refresh_token`, `id_token` — ti paroko ni ipele ohun elo
+- awọn titẹ sii `key_value` pẹlu `namespace = "secrets"` — ti paroko ni ipele ohun elo
+- `proxy_registry.password` — ti paroko ni ipele ohun elo
+- `webhooks.secret` — ti paroko ni ipele ohun elo (bọtini ti ibuwọlu webhook jẹ pẹlu)
 
-### Kọ́kọ́rọ́ Ìparọ́rọ́
+Awọn ọrọ igbaniwọle aṣoju ati awọn aṣiri webhook jẹ fifipamọ nigba ti wọn wa ni fipamọ pẹlu eto `STORAGE_ENCRYPTION_KEY`. Awọn ori ila ti o fipamọ ṣaaju ki o to ṣeto bọtini ko ni tunkọ ni ibẹrẹ: wọn duro ni itara titi ti wọn yoo fi ṣatunkọ ati fipamọ lẹẹkansii, ati pe wọn tẹsiwaju lati ṣiṣẹ lakoko. Lati encrypt kana atijọ kan, ṣii aṣoju tabi webhook ninu dasibodu ki o si fi pamọ lẹẹkansi.
 
-A ń ṣe àgbékalẹ̀ kọ́kọ́rọ́ ìparọ́rọ́ láti inú **passphrase** kan (tí a ṣètò nípasẹ̀ env var `STORAGE_ENCRYPTION_KEY`) àti **salt** kan (tí a fi pamọ́ sínú DB). A nílò àwọn méjèèjì láti tú ìparọ́rọ́ dátà.
+### Bọtini ìsekóòdù
+
+Bọtini fifi ẹnọ kọ nkan jẹ lati inu a** gbolohun ọrọ** (ṣeto nipasẹ `STORAGE_ENCRYPTION_KEY` env var) ati a** iyọ** (ti a fipamọ sinu DB). Mejeeji ni a nilo lati ge data.
 
 ```bash
-# Ṣe àgbéjáde passphrase tó ní ààbò
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Ṣètò rẹ̀ nínú .env
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Ó ṣe pàtàkì gan-an**: Pípàdánù kọ́kọ́rọ́ ìparọ́rọ́ túmọ̀ sí pípàdánù àǹfààní láti ráyè sí gbogbo dátà tí a parọ́. **Ṣe àfẹ́yìntì kọ́kọ́rọ́ náà ní ọ̀tọ̀ sí database**.
+> **Lominu ni** : Pipadanu bọtini fifi ẹnọ kọ nkan tumọ si sisọnu wiwọle si gbogbo data fifi ẹnọ kọ nkan.** Ṣe afẹyinti bọtini lọtọ lati ibi ipamọ data** .
 
-### Ohun Tí A KÒ Parọ́
+### Kini NOT ti paroko
 
-Nítorí ìṣiṣẹ́ kíákíá, àwọn wọ̀nyí ni a ń fi pamọ́ gẹ́gẹ́ bí plaintext:
+Fun awọn idi iṣẹ ṣiṣe, atẹle naa ti wa ni ipamọ sinu ọrọ-ọrọ:
 
-- Àwọn orúkọ àfihàn provider
-- Àwọn àlàyé model (tí ó ti wà fún gbogbo ènìyàn tẹ́lẹ̀)
-- Àwọn òfin routing
-- Àwọn àkọsílẹ̀ lílò (kò ní PII)
+- Awọn orukọ ifihan olupese
+- Awọn itumọ awoṣe (tẹlẹ ti gbogbo eniyan)
+- Awọn ofin ipa ọna
+- Awọn igbasilẹ lilo (ko si PII)
 
 ---
 

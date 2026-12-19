@@ -8,15 +8,15 @@
 
 |                               |                                                                                                                                 |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| **დააინსტალირე (VS Code)**    | [ბაზარი → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)             |
+| **ინსტალაცია (VS Code)**      | [ბაზარი → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)             |
 | **ინსტალაცია (გახსენით VSX)** | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — requires compatible language-model provider and chat APIs |
 | **წყარო / საკითხები**         | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                              |
 | **მოითხოვს**                  | VS კოდი 1.104 + (1.122 + მისი გამოსაყენებლად GitHub შესვლის ან Copilot გეგმის გარეშე)                                           |
-| **მიმდინარე გამოშვება**       | OmniCopilot v1.5.3 ორივე მაღაზიაში (გამოშვებული 2026-11-29)                                                                     |
+| **მიმდინარე გამოშვება**       | OmniCopilot v1.5.5 ორივე მაღაზიაში (გამოშვებულია 2026-12-13)                                                                    |
 
 ჩართულია შენახვის სნეპშოტი** 2026-12-02 (13:25 UTC)** , მიმდინარე გამოშვება:** 54,469 Marketplace-ის ინსტალაცია** და** 23,856 გახსენით VSX ჩამოტვირთვები** . ეს არის სხვადასხვა მაღაზიის მეტრიკა და არა მომხმარებლის კომბინირებული რაოდენობა. წყაროები: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) და [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
-ღია VSX ხელმისაწვდომობა თავისთავად არ ადგენს თავსებადობას ამ რეესტრის გამოყენებით ყველა რედაქტორთან. შეამოწმეთ რედაქტორის ჩატი და ენის მოდელი API მხარდაჭერა.
+ღია VSX ხელმისაწვდომობა თავისთავად არ აყალიბებს თავსებადობას ამ რეესტრის გამოყენებით ყველა რედაქტორთან. შეამოწმეთ რედაქტორის ჩატი და ენის მოდელი API მხარდაჭერა.
 
 > **Copilot გამოწერა არ არის საჭირო BYOK ჩეთისთვის VS Code 1.122 + ში.** Microsoft მხარს უჭერს ჩატს, ხელსაწყოებს და MCP GitHub შესვლის გარეშე, როდესაც პროვაიდერი არის კონფიგურირებული. VS კოდ 1.104–1.121-ზე გაფართოება კვლავ მუშაობს, მაგრამ VS Code მოითხოვს შესული Copilot გეგმას. ინლაინ წინადადებები და ჩაშენებებზე დაფუძნებული ფუნქციები რჩება API პროვაიდერის მიღმა და კვლავ მოითხოვს Copilot; Copilot Business/Enterprise ადმინისტრატორებს შეუძლიათ გამორთონ მესამე მხარის მოდელის პროვაიდერები პოლიტიკის მიხედვით; ჩანგალი აჩვენებს მოდელებს მხოლოდ იმ შემთხვევაში, თუ ის ახორციელებს ჩატის პროვაიდერს API. ზედა ნაკადის პროვაიდერის გამოყენებას კვლავ შეუძლია გადასახადი. იხილეთ [VS Code 1.122 გამოშვების შენიშვნები](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) და [ენის მოდელის სახელმძღვანელო](https://code.visualstudio.com/docs/agent-customization/language-models).
 

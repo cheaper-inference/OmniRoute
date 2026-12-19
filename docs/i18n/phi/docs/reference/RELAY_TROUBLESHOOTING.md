@@ -4,86 +4,72 @@
 
 ---
 
-Tinatapos ng mga relay (Vercel, Deno, Cloudflare) ang upstream na koneksyon sa isang
-serverless na backend upang makapag-egress ang OmniRoute mula sa isang matatag na rehiyon habang
-pinananatiling server-side ang API key ng provider. Tinatalakay ng dokumentong ito ang dalawang failure mode
-na nararanasan ng mga operator sa production at ang mga recovery path na ibinibigay ng OmniRoute para sa
-bawat isa.
+Tinatanggal ng mga relay (Vercel, Deno, Cloudflare) ang upstream na koneksyon sa isang backend na walang server upang makalabas OmniRoute mula sa isang matatag na rehiyon habang pinapanatili ang server-side ng API key ng provider. Sinasaklaw ng dokumentong ito ang lokal na pag-verify ng kredensyal, direktang pagsusuri sa hamon ng Cloudflare, at mga landas sa pagbawi.
+
+## Suriin muna ang napiling row
+
+Sa** Mga Setting → Proxy Pool** , hanapin ang endpoint na ginamit ng iyong assignment at i-click** Pagsubok** (`POST /api/settings/proxy/test` na may `proxyId`). Kapag ibinigay ang `proxyId`, niresolba ng probe ang naka-save na host, uri, at kredensyal sa panig ng server mula sa database sa halip na hayaan ang mga field na ibinigay ng tumatawag na i-override ang patutunguhan.
+
+| Naghahanap                                       | Kahulugan / `authStatus`                                                                                                                                      |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nawawala o nakamaskara ang auth                  | Walang laman o na-redact (`***`) ang halaga ng — `authStatus: "missing"` bago makipag-ugnayan sa relay.                                                       |
+| Hindi ma-decrypt nang lokal                      | Ang nakaimbak na `relayAuthEnc` ay hindi maaaring i-decrypt gamit ang `STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"` bago makipag-ugnayan sa relay. |
+| Tinanggihan ng Relay ang kredensyal nito         | Tinanggihan ng Cloudflare Worker ang direkta, walang target na hamon (`x-omniroute-relay-check`) na may `401` — `authStatus: "rejected"`.                     |
+| Tinanggap ng Relay ang kredensyal nito           | Cloudflare Worker pumasa sa direktang hamon (`204`) — `authStatus: "accepted"` (401/403 ay nagmula sa patakaran sa pagho-host o upstream).                    |
+| Hindi kilalang pinanggalingan ng isang 401 o 403 | Walang ibinalik na patunay ng hamon (hal. mas matandang Manggagawa, Deno, Vercel) — `authStatus: "unknown"`.                                                  |
+
+Na-update Cloudflare Ang mga manggagawa ay nagbubuklod sa sikreto ng relay sa pamamagitan ng Worker `secret_text` binding `OMNIROUTE_RELAY_AUTH` sa halip na i-embed ang token sa loob ng na-upload na script body, at sumagot ng direktang walang target `GET` probe na nagdadala ng `x-omniroute-relay-check`.
 
 ## Paano iniimbak ang relay auth
 
-Kapag nag-deploy ka ng relay mula sa **Settings → Proxy Pool → Deploy Relay**,
-iniimbak ng deploy flow ang auth token ng relay sa JSON field na `notes` ng proxy:
+Kapag nag-deploy ka ng relay mula sa** Mga Setting → Proxy Pool → Deploy Relay** , iniimbak ng deploy flow ang auth token ng relay sa proxy `notes` JSON field:
 
-- Kung nakatakda ang `STORAGE_ENCRYPTION_KEY`, isinusulat ang token bilang `relayAuthEnc`
-  (naka-encrypt gamit ang AES habang nakaimbak).
-- Kung hindi, isinusulat ito bilang plaintext na `relayAuth`.
+- Kung `STORAGE_ENCRYPTION_KEY` ay nakatakda, ang token ay isusulat bilang `relayAuthEnc` (AES-encrypted at rest).
+- Kung hindi, ito ay nakasulat bilang plaintext `relayAuth`.
 
-Sa oras ng request, ibinabalik ng `extractRelayAuth(notes)` ang alinmang anyong naroroon,
-kaya patuloy na gumagana ang relay pagkatapos ng mga restart.
+Sa oras ng kahilingan, ibabalik `extractRelayAuth(notes)` ang alinmang form na naroroon, kaya patuloy na gumagana ang relay sa mga pag-restart.
 
-## Failure mode 1 — hindi ma-decrypt na token pagkatapos ng key rotation
+## Failure mode 1 — undecryptable token pagkatapos ng pag-ikot ng key
 
-**Sintomas:** ang mga relay na dati nang gumagana ay nagbabalik na ngayon ng upstream na `401`/auth
-error pagkatapos ng rotation ng `STORAGE_ENCRYPTION_KEY` sa environment o secret manager.
-Hindi na maaaring i-decrypt ang nakaimbak na `relayAuthEnc` blob, kaya nagbabalik ang
-`extractRelayAuth` ng empty string at walang ipinapadalang auth ang relay.
+**Sintomas:** ang mga relay na dating gumana ngayon ay nagbabalik ng upstream `401`/auth error pagkatapos ng environment o secret-manager rotation ng `STORAGE_ENCRYPTION_KEY`. Hindi na ma-decrypt ang nakaimbak na `relayAuthEnc` blob, kaya ibinabalik `extractRelayAuth` ang walang laman na string at ang relay ay hindi nagpapadala ng auth.
 
-**Pag-recover — ayusin nang hindi nire-redeploy:**
+**Ang pag-aayos ng recovery — sa lugar (walang muling pag-deploy):**
 
-1. Buksan ang **Settings → Proxy Pool**.
-2. Ang mga relay row na walang auth ay nagpapakita ng dilaw na `auth missing` badge at
-   **Repair** button.
-3. I-click ang **Repair**. Tatawagin ng OmniRoute ang
-   `POST /api/settings/proxies/[id]/repair-relay`, na:
-   - nagde-decrypt ng `relayAuthEnc` gamit ang **kasalukuyang** key,
-   - muling nagsusulat ng plaintext na `relayAuth` sa `notes`,
-   - nagbabalik ng `{ repaired: true, mode: "recovered" }`.
+1. Bukas** Mga Setting → Proxy Pool** .
+2. Ang mga relay row na ang auth ay nawawala ay nagpapakita ng dilaw na `auth missing` badge at a** Ayusin** pindutan.
+3. I-click** Ayusin** . Tumawag OmniRoute `POST /api/settings/proxies/[id]/repair-relay` upang suriin ang pagiging madaling mabasa ng lokal:
+   - kung may nababasang plaintext o naka-encrypt na kredensyal, ibinabalik nito `200 { repaired: false, mode: "noop" }` nang hindi nagmu-mutate ng mga nakaimbak na tala;
+   - kung nawawala o hindi ma-decrypt ang kredensyal (`STORAGE_ENCRYPTION_KEY` mismatch o loss), ibinabalik nito `409` na may `error.details.mode: "redeploy"` at `error.details.authState` upang malinaw na mai-redeploy ang pagbawi.
 
-Magpapatuloy sa pagseserbisyo ang relay nang hindi kailangang muling ilagay ang anumang deploy credential.
+Gumagana lamang ito kung ang kasalukuyang `STORAGE_ENCRYPTION_KEY` ay maaari pa ring i-decrypt ang blob. Kung pinaikot mo ang susi** wala** isang migration, ang blob ay hindi na mababawi.
 
-Gagana lamang ito kung maaari pa ring i-decrypt ng kasalukuyang `STORAGE_ENCRYPTION_KEY` ang
-blob. Kung ni-rotate mo ang key **nang walang** migration, hindi na mare-recover ang blob.
+## Failure mode 2 — unrecoverable token (pinihit palayo ang key)
 
-## Failure mode 2 — hindi mare-recover na token (na-rotate na at wala na ang key)
+**Sintomas:** nag-click ka** Ayusin** at nakakuha ng `{ repaired: false, mode: "redeploy", status: 409 }`.
 
-**Sintomas:** na-click mo ang **Repair** at natanggap ang
-`{ repaired: false, mode: "redeploy", status: 409 }`.
+**I-redeploy ang recovery — :**
 
-**Pag-recover — muling mag-deploy:**
+Ang nakaimbak na token ay hindi na mababawi gamit ang kasalukuyang key. I-deploy muli ang relay mula sa parehong modal na ginamit mo sa orihinal (** I-deploy ang Relay** menu → Vercel / Deno / Cloudflare). Ang deploy flow ay nagsusulat ng bagong token (naka-encrypt gamit ang kasalukuyang key) at ang `auth missing` badge ng row ay nag-clear.
 
-Hindi mare-recover ang nakaimbak na token gamit ang kasalukuyang key. Muling i-deploy ang relay
-mula sa parehong modal na orihinal mong ginamit (**Deploy Relay** menu → Vercel / Deno
-/ Cloudflare). Magsusulat ang deploy flow ng bagong token (naka-encrypt gamit ang kasalukuyang
-key) at mawawala ang `auth missing` badge ng row.
+Sa UI, ang** Ayusin** mismong button ang nagti-trigger ng redeploy modal kapag ang token ay hindi na mababawi, kaya hindi mo na kailangang manu-manong hanapin ito.
 
-Sa UI, ang **Repair** button mismo ang magbubukas sa redeploy modal kapag hindi
-mare-recover ang token, kaya hindi mo na ito kailangang manual na hanapin.
+## Ang Failure mode 3 — relay ay naaabot ngunit hindi malusog
 
-## Failure mode 3 — naaabot ang relay ngunit hindi maayos ang kalagayan nito
+**Sintomas:** ipinapakita ng proxy test (`speed` button) ang relay up ngunit paulit-ulit pa ring nabigo ang mga kahilingan.
 
-**Sintomas:** ipinapakita ng proxy test (`speed` button) na gumagana ang relay ngunit
-paminsan-minsan ay pumapalya pa rin ang mga request.
+Suriin ang mga relay awareness header na ibinalik ng auto-test probe ni OmniRoute(tingnan** Mga Setting → Proxy Pool** at ang mga `relayTested` / `relayAlive` counter):
 
-Suriin ang mga relay awareness header na ibinabalik ng auto-test probe ng OmniRoute
-(tingnan ang **Settings → Proxy Pool** at ang mga counter na `relayTested` / `relayAlive`):
-
-- `x-relay-url` — kung aling relay backend ang tumugon.
-- `x-relay-mode` — `ts` | `bifrost` | `auto` para sa request na iyon.
+- `x-relay-url` — na relay backend ang sumagot.
+- `x-relay-mode` — `ts` | `bifrost` | `auto` para sa kahilingang iyon.
 - `x-relay-attempts` — kung ilang relay hop ang sinubukan bago magtagumpay.
-- `x-relay-fallback` — `true` kapag nag-fallback ang request mula sa mas gustong
-  backend patungo sa TypeScript relay.
+- `x-relay-fallback` — `true` kapag ang kahilingan ay bumalik mula sa gustong backend patungo sa TypeScript relay.
 
-Ang mataas na rate ng `x-relay-fallback` na may mababang `relayAlive` ay nangangahulugang
-hindi maayos ang sidecar backend at dapat mo itong ayusin o ilipat ang relay backend
-strategy sa `ts` (tingnan ang `RELAY_BACKEND_STRATEGY.md`).
+Ang mataas na `x-relay-fallback` rate na may mababang `relayAlive` ay nangangahulugan na ang sidecar backend ay hindi malusog at dapat mo itong ayusin o ilipat ang diskarte sa relay backend sa `ts` (tingnan `RELAY_BACKEND_STRATEGY.md`).
 
-## Sanggunian ng API
+## sanggunian API
 
-| Paraan | Path                                      | Body                    | Tagumpay                                                                                                                              | Kabiguan                                                                                     |
-| ------ | ----------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: true, mode: "recovered" }` kapag muling nakuha; `200 { repaired: false, mode: "noop" }` kapag mayroon nang plaintext | `409 { mode: "redeploy" }` hindi mare-recover; `400` hindi relay type; `404` hindi natagpuan |
+| Pamamaraan | Daan                                      | Katawan                 | Tagumpay                                                                                                | Kabiguan                                                                                                               |
+| ---------- | ----------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `POST`     | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }` kapag ang plaintext o naka-encrypt na auth ay lokal na nababasa | `409 { mode: "redeploy", details: { authState } }` hindi mababawi; `400` hindi isang uri ng relay; hindi nahanap `404` |
 
-Nagdaragdag ang list route na `GET /api/settings/proxies` ng walang-secret na
-`relayInfo: { isRelay, authMissing, repairMode }` sa bawat item upang maipakita ng dashboard
-ang opsyon sa pag-aayos nang hindi kailanman inilalantad ang token.
+Ang ruta ng listahan `GET /api/settings/proxies` ay nag-a-attach ng isang walang lihim `relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }` sa bawat item upang ang dashboard ay makapag-render ng mga affordance sa pagkumpuni at mag-edit ng mga tala ng user nang hindi nalalantad ang token.

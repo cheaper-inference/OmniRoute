@@ -127,9 +127,9 @@ Anvendt på: `system` blokke, alle `messages[].content`, og `tools[].description
 
 For tredjeparts Anthropic -relæer, der kun accepterer "rigtig Claude kode"-trafik:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` som standard
 - Per-forbindelsen "Aktiver redact-thinking beta" tilføjer `redact-thinking-2026-02-12`, når en CC -kompatibel upstream specifikt kræver redigerede tankestrømme
 - Per-forbindelsen "Aktiver opsummeret visning af visning" gemmer `providerSpecificData.requestDefaults.summarizeThinking` og tilføjer `display: "summarized"` til CC Kompatible tankeanmodninger, der ikke allerede har indstillet en visningstilstand
@@ -273,14 +273,16 @@ Alle MITM-endepunkter kræver administrationsgodkendelse (`requireCliToolsAuth`)
 
 | Variabel            | Misligholdelse                                |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(frakoblet; se note nedenfor)_               |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Forbruges af `open-sse/executors/base.ts::buildHeaders()` via dynamisk opslag.** Bump disse, når udbydere frigiver nye CLI versioner** — forældede UA -strenge begynder at blive afvist som forældede klienter.
+
+Kiro bygger sin identitet i `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId en hash af kontoidentifikatoren) og anvender kun `KIRO_USER_AGENT` i `open-sse/executors/kiro.ts`, når den navngiver en Kiro IDE version, der er nyere end pin-koden. For at følge en Kiro version-gulvbump skal du indstille `KIRO_IDE_VERSION` i stedet.
 
 ## Omskiftere for CLI-kompatibilitetstilstand (`.env.example` afsnit 13)
 

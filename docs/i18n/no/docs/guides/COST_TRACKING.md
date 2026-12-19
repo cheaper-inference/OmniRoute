@@ -211,40 +211,41 @@ Alle disse krever administrasjonsgodkjenning (loopback/JWT, via `requireManageme
 
 ## CLI
 
-OmniRoutes CLI tilbyr kommandoer for kostnader, bruk og priser (registrert i
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)).
+OmniRouteCLI avslører kostnads-, bruks- og priskommandoer (registrert i [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
 
 ### `omniroute cost`
 
-En kostnadsrapport aggregert fra `/api/usage/analytics`.
+En kostnadsrapport samlet fra `/api/usage/analytics`.
 
 ```bash
-omniroute cost                          # siste 30 dager, gruppert etter leverandør
-omniroute cost --period 7d              # siste 7 dager
-omniroute cost --group-by model         # grupper etter provider | model | combo | api-key | day
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-Kolonner: gruppe, forespørsler, tokens inn/ut, kostnad (USD) og prosentandel av totalen. En linje med totalsummen
-skrives ut til slutt (utelates med `--quiet` eller `--output json`).
+Kolonner: gruppe, forespørsler, tokens in/out, kostnad (USD) og % av totalt. En totaltotallinje skrives ut på slutten (undertrykt med `--quiet` eller `--output json`).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # kostnadssammendrag per leverandør
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Budsjetter
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+Kjør `omniroute usage agy` på maskinen der du logger på Antigravity CLI. Den videresender [den opprinnelige kvoterapporten](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) fra `agy usage`. Både `--json` og `--output json` returnerer den opprinnelige JSON responsen. Rapporten tilhører kontoen som er logget på den lokale CLI. For kjøpte kredittsaldoer åpner du det opprinnelige [`/credits` panelet](https://antigravity.google/docs/cli/commands/credits/). Kredittbruk er opt-in. Aktiver [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) i Antigravity CLI -innstillingene for en kvalifisert personlig konto for å bruke kreditter etter at plankvoten er tom.
 
 ### `omniroute pricing`
 
@@ -257,8 +258,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show` leser `GET /api/pricing/defaults`. For å redigere prisene for individuelle modeller
-> i stedet bruker du instrumentbordsiden **Priser** eller `PATCH /api/pricing`.
+> `pricing defaults show` leser `GET /api/pricing/defaults`. For å redigere individuelle modellpriser i stedet, bruk** Prissetting** dashbordside eller `PATCH /api/pricing`.
 
 ---
 

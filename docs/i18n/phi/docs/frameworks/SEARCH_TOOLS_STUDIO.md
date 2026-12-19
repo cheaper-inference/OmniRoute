@@ -100,6 +100,20 @@ Tumatakbo sa parehong query/URL hanggang sa** 4 na provider na magkatulad** (D22
 
 ## Catalog ng Provider
 
+### DeepSeek Maghanap at Kunin
+
+Ang**DeepSeek Maghanap** card ay nabibilang sa ilalim** Search Provider** sa `/dashboard/providers`, na may parehong mga kakayahan sa Search at Fetch. Ginagamit nito ang mga standalone DeepSeek tool APIs, nang hiwalay sa DeepSeek chat model. Magdagdag ng DeepSeek API key sa `deepseek-search`, o hayaan ang paghahanap at pagkuha ng mga ruta na muling gumamit ng aktibong koneksyon `deepseek` chat. Nalalapat pa rin ang mga paghihigpit sa koneksyon ng API-key sa fallback na iyon.
+
+Ginagamit lang `POST /v1/search` ang DeepSeek Search kapag pinangalanan ito ng kahilingan. Ang isang kahilingan na walang `provider` ay patuloy na pumipili sa iba pang mga provider ng paghahanap, kahit na ang isang DeepSeek na koneksyon ay aktibo.
+
+Gumamit `provider: "deepseek-search"` gamit ang `POST /v1/search` o `POST /v1/web/fetch` (magagamit din sa pamamagitan ng umiiral na mga tool sa web MCP ). Tinatanggap din ng Search ang kahilingang alyas `deepseek`. Sinusuportahan ng paghahanap ang mga resulta sa web, 1–50 resulta, at mga query ng 1–128 Unicode character kasama ang mga filter. `domain_filter`, `language`, at day/week/month/year `time_range` na mapa upang mag-query ng mga operator. Ang mga kasalukuyang operator ng query ay pinapanatili. Sinusuportahan `provider_options` `need_content`, `ori_question`, at `localization` na nakabatay sa IP; Binibigyang-daan din ng `content_options.full_page` `need_content`.
+
+Ang bansa, pagination offset, oras-oras na hanay, at `content_options.max_characters` ay tinatanggihan sa halip na tahimik na binabalewala. Tumatanggap ang Fetch ng HTTP(S) URLs nang walang naka-embed na kredensyal, nagbabalik lamang ng Markdown, nilagyan ng limitasyon ang ibinalik na content sa 100,000 character, at hindi sinusuportahan ang lalim ng pag-crawl o paghihintay para sa mga selector. Ang parehong mga upstream na endpoint ay naayos at ang mga pag-redirect ay hindi pinagana upang protektahan ang API key.
+
+Ang bawat matagumpay na hindi walang laman na upstream na kahilingan ay nagkakahalaga** $0.00075** , independyente sa bilang ng resulta. Ang mga walang laman na resulta ng paghahanap at pagkabigo ay nagkakahalaga ng zero; ang mga naka-cache na tugon sa paghahanap ay hindi gumagawa ng isa pang upstream na tawag. Ito ay standalone na pagpepresyo ng API : ang mga paghahanap na pinapatakbo ng modelo sa mga tool sa gilid ng server ng DeepSeek ay hindi sinisingil bawat kahilingan (mga token ng modelo lamang ang). Tingnan ang [opisyal na gabay sa Search & Fetch](https://api-docs.deepseek.com/guides/search/).
+
+### Catalog na tugon
+
 Inilalantad `ProviderCatalog.tsx` ang buong listahan ng provider mula sa `GET /api/search/providers` (pinalawak sa F4 para isama ang mga provider ng pagkuha):
 
 | `kind` | `"search"` (24 provider) o `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, keenable-search) |

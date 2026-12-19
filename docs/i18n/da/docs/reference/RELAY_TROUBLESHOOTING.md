@@ -4,92 +4,72 @@
 
 ---
 
-Relæer (Vercel, Deno, Cloudflare) afslutter upstream-forbindelsen på en
-serverløs backend, så OmniRoute kan sende udgående trafik fra en stabil region,
-samtidig med at udbyderens API-nøgle forbliver på serversiden. Dette dokument
-beskriver de to fejltilstande, som operatører støder på i produktion, samt de
-gendannelsesmetoder, OmniRoute leverer til hver af dem.
+Relæer (Vercel, Deno, Cloudflare) afslutter opstrømsforbindelsen på en serverløs backend, så OmniRoute kan komme ud fra et stabilt område, mens udbyderens API nøgle server-side. Dette dokument dækker lokal legitimationsbekræftelse, direkte Cloudflare udfordringsdiagnose og gendannelsesstier.
 
-## Sådan gemmes relægodkendelse
+## Tjek først den valgte række
 
-Når du implementerer et relæ fra **Indstillinger → Proxypulje → Implementer relæ**,
-gemmer implementeringsforløbet relæets godkendelsestoken i proxyens JSON-felt
-`notes`:
+I** Indstillinger → Proxy Pool** , find det slutpunkt, der bruges af din opgave, og klik** Prøve** (`POST /api/settings/proxy/test` med `proxyId`). Når `proxyId` er angivet, løser sonden den gemte vært, type og legitimationsoplysninger på serversiden sammen fra databasen i stedet for at lade opkaldsleverede felter tilsidesætte destinationen.
 
-- Hvis `STORAGE_ENCRYPTION_KEY` er angivet, skrives tokenet som `relayAuthEnc`
-  (AES-krypteret ved lagring).
-- Ellers skrives det som `relayAuth` i klartekst.
+| Finde                                 | Betydning / `authStatus`                                                                                                          |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Godkendelse mangler eller er maskeret | Tøm eller redigeret (`***`) værdi — `authStatus: "missing"` før kontakt med relæet.                                               |
+| Kan ikke dekryptere lokalt            | Gemt `relayAuthEnc` kan ikke dekrypteres med `STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"` før kontakt med relæet.     |
+| Relay afviste sin legitimation        | Cloudflare Worker afviste den direkte, målfrie udfordring (`x-omniroute-relay-check`) med `401` — `authStatus: "rejected"`.       |
+| Relay accepterede sin legitimation    | Cloudflare Worker bestod den direkte udfordring (`204`) — `authStatus: "accepted"` (401/403 kom fra værtspolitik eller opstrøms). |
+| Ukendt oprindelse af en 401 eller 403 | Intet udfordringsbevis returneret (f.eks. ældre Worker, Deno, Vercel) — `authStatus: "unknown"`.                                  |
 
-På anmodningstidspunktet returnerer `extractRelayAuth(notes)` den form, der er
-til stede, så relæet fortsat fungerer efter genstarter.
+Opdaterede Cloudflare arbejdere binder relæhemmeligheden via Worker- `secret_text` -bindingen `OMNIROUTE_RELAY_AUTH` i stedet for at indlejre tokenet i den uploadede script-body, og besvarer en direkte målfri `GET` sonde, der bærer `x-omniroute-relay-check`.
 
-## Fejltilstand 1 — token kan ikke dekrypteres efter nøglerotation
+## Hvordan relægodkendelse gemmes
 
-**Symptom:** Relæer, der tidligere fungerede, returnerer nu upstream-`401`- eller
-godkendelsesfejl efter en rotation af `STORAGE_ENCRYPTION_KEY` i miljøet eller
-hemmelighedshåndteringen. Den gemte `relayAuthEnc`-blob kan ikke længere
-dekrypteres, så `extractRelayAuth` returnerer en tom streng, og relæet sender
-ingen godkendelsesoplysninger.
+Når du installerer et relæ fra** Indstillinger → Proxy Pool → Deploy Relay** , gemmer implementeringsflowet relæets godkendelsestoken i proxy `notes` JSON -feltet:
 
-**Gendannelse — reparer på stedet (uden genimplementering):**
+- Hvis `STORAGE_ENCRYPTION_KEY` er indstillet, skrives tokenet som `relayAuthEnc` (AES-krypteret i hvile).
+- Ellers skrives det som almindelig tekst `relayAuth`.
 
-1. Åbn **Indstillinger → Proxypulje**.
-2. Relærækker, hvor godkendelse mangler, viser et gult `auth missing`-mærke og
-   knappen **Reparer**.
-3. Klik på **Reparer**. OmniRoute kalder
-   `POST /api/settings/proxies/[id]/repair-relay`, som:
-   - dekrypterer `relayAuthEnc` med den **aktuelle** nøgle,
-   - skriver `relayAuth` i klartekst tilbage til `notes`,
-   - returnerer `{ repaired: true, mode: "recovered" }`.
+På anmodningstidspunktet returnerer `extractRelayAuth(notes)` den form, der er til stede, så relæet fortsætter med at arbejde på tværs af genstarter.
 
-Relæet genoptager driften, uden at du skal indtaste
-implementeringslegitimationsoplysninger igen.
+## Fejltilstand 1 — udekrypteret token efter nøglerotation
 
-Dette fungerer kun, hvis den aktuelle `STORAGE_ENCRYPTION_KEY` stadig kan
-dekryptere blobben. Hvis du roterede nøglen **uden** en migrering, kan blobben
-ikke gendannes.
+**Symptom:** relæer, der tidligere fungerede, returnerer nu opstrøms `401`/auth-fejl efter en miljø- eller hemmelig-manager-rotation af `STORAGE_ENCRYPTION_KEY`. Den lagrede `relayAuthEnc` blob kan ikke længere dekrypteres, så `extractRelayAuth` returnerer den tomme streng, og relæet sender ingen godkendelse.
 
-## Fejltilstand 2 — token kan ikke gendannes (nøglen er roteret væk)
+**Recovery — reparation på plads (ingen omfordeling):**
 
-**Symptom:** Du klikkede på **Reparer** og modtog
-`{ repaired: false, mode: "redeploy", status: 409 }`.
+1. Åben** Indstillinger → Proxy Pool** .
+2. Relærækker, hvis autoritet mangler, viser et gult `auth missing` emblem og et** Reparation** knap.
+3. Klik** Reparation** . OmniRoute kalder `POST /api/settings/proxies/[id]/repair-relay` for at kontrollere lokal læsbarhed:
+   - hvis der findes en læsbar klartekst eller krypteret legitimation, returnerer den `200 { repaired: false, mode: "noop" }` uden at mutere lagrede noter;
+   - hvis legitimationsoplysningerne mangler eller kan ikke dekrypteres (`STORAGE_ENCRYPTION_KEY` uoverensstemmelse eller tab), returnerer den `409` med `error.details.mode: "redeploy"` og `error.details.authState`, så gendannelsen kan omdistribueres eksplicit.
 
-**Gendannelse — genimplementer:**
+Dette virker kun, hvis den nuværende `STORAGE_ENCRYPTION_KEY` stadig kan dekryptere klatten. Hvis du drejede nøglen** uden** en migration, er klatten uoprettelig.
 
-Det gemte token kan ikke gendannes med den aktuelle nøgle. Genimplementer relæet
-fra den samme dialogboks, som du oprindeligt brugte (menuen **Implementer relæ**
-→ Vercel / Deno / Cloudflare). Implementeringsforløbet skriver et nyt token
-(krypteret med den aktuelle nøgle), og rækkens `auth missing`-mærke forsvinder.
+## Fejltilstand 2 — unrecoverable token (nøgle drejet væk)
 
-I brugergrænsefladen åbner selve knappen **Reparer** dialogboksen til
-genimplementering, når tokenet ikke kan gendannes, så du aldrig behøver at lede
-efter den manuelt.
+**Symptom:** du klikkede** Reparation** og fik `{ repaired: false, mode: "redeploy", status: 409 }`.
 
-## Fejltilstand 3 — relæet kan nås, men fungerer ikke korrekt
+**Genoprettelse — omplacering:**
 
-**Symptom:** Proxytesten (`speed`-knappen) viser, at relæet er oppe, men
-anmodninger mislykkes stadig periodisk.
+Det gemte token kan ikke gendannes med den aktuelle nøgle. Geninstaller relæet fra den samme modal, som du oprindeligt brugte (** Implementer relæ** menu → Vercel / Deno / Cloudflare). Implementeringsflowet skriver et nyt token (krypteret med den aktuelle nøgle), og rækkens `auth missing` badge rydder.
 
-Kontrollér relæoplysningsheaderne, som returneres af OmniRoutes automatiske
-testprobe (se **Indstillinger → Proxypulje** og tællerne `relayTested` /
-`relayAlive`):
+UI er** Reparation** knappen i sig selv udløser omfordelingsmodalen, når tokenet ikke kan genoprettes, så du aldrig behøver at lede efter det manuelt.
 
-- `x-relay-url` — hvilken relæbackend der svarede.
-- `x-relay-mode` — `ts` | `bifrost` | `auto` for den pågældende anmodning.
-- `x-relay-attempts` — hvor mange relæhop der blev forsøgt før succes.
-- `x-relay-fallback` — `true`, når anmodningen skiftede fra den foretrukne
-  backend til TypeScript-relæet.
+## Failure mode 3 — relæ tilgængelig, men usund
 
-En høj frekvens af `x-relay-fallback` kombineret med en lav `relayAlive` betyder,
-at sidecar-backenden er usund, og at du enten bør rette den eller ændre
-relæbackendstrategien til `ts` (se `RELAY_BACKEND_STRATEGY.md`).
+**Symptom:** proxy-testen (`speed` knap) viser relæet op, men anmodninger mislykkes stadig med mellemrum.
 
-## API-reference
+Kontroller relæbevidsthedsoverskrifterne, der returneres af OmniRoute autotestprobe (se** Indstillinger → Proxy Pool** og `relayTested` / `relayAlive` tællerne):
 
-| Metode | Sti                                       | Brødtekst               | Succes                                                                                                                              | Fejl                                                                                     |
-| ------ | ----------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: true, mode: "recovered" }` ved genudledning; `200 { repaired: false, mode: "noop" }` når klartekst allerede findes | `409 { mode: "redeploy" }` kan ikke gendannes; `400` ikke en relætype; `404` ikke fundet |
+- `x-relay-url` — som relæ backend svarede.
+- `x-relay-mode` — `ts` | `bifrost` | `auto` for den anmodning.
+- `x-relay-attempts` — hvor mange relæhop blev prøvet før succes.
+- `x-relay-fallback` — `true` når anmodningen faldt tilbage fra den foretrukne backend til TypeScript -relæet.
 
-Listeruten `GET /api/settings/proxies` føjer en hemmelighedsfri
-`relayInfo: { isRelay, authMissing, repairMode }` til hvert element, så
-dashboardet kan vise reparationsmuligheden uden nogensinde at eksponere tokenet.
+En høj `x-relay-fallback` rate med lav `relayAlive` betyder, at sidevognens backend er usund, og du bør enten rette den eller skifte relæ-backend-strategien til `ts` (se `RELAY_BACKEND_STRATEGY.md`).
+
+## API reference
+
+| Metode | Sti                                       | Legeme                  | Succes                                                                                                    | Fiasko                                                                                                    |
+| ------ | ----------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }` når almindelig tekst eller krypteret godkendelse kan læses lokalt | `409 { mode: "redeploy", details: { authState } }` uoprettelig; `400` ikke en relætype; `404` ikke fundet |
+
+Listeruten `GET /api/settings/proxies` knytter en hemmelighedsfri `relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }` til hvert element, så dashboardet kan gengive reparationsomkostninger og redigere brugernoter uden nogensinde at afsløre tokenet.

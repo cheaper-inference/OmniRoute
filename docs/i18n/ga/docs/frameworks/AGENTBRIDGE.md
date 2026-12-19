@@ -185,22 +185,22 @@ an liosta comhroinnte séanta hop-ar-hop/frámála (lena n-áirítear fíordheim
 
 ## §3 Socrú
 
-### 3.1 Tosaigh/stop an freastalaí MITM
+### 3.1 Start/stop an freastalaí MITM
 
-Úsáid Cárta Freastalaí AgentBridge ag `/dashboard/tools/agent-bridge`:
+Úsáid an Cárta Freastalaí AgentBridge ag `/dashboard/tools/agent-bridge`:
 
-| Gníomh                 | Cur síos                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tosaigh an Freastalaí  | Seolann sé `src/mitm/server.cjs` ar phort 443. Faoi shamhail an CA fréimhe, cruthaíonn sé `ca.crt` ar an gcéad tosú agus cuireann sé muinín sa teastas gníomhach nuair atá focal faire sudo ar fáil                                                                                                                                                                                                                                                  |
-| Stop an Freastalaí     | Múchann sé an próiseas mac go rianúil                                                                                                                                                                                                                                                                                                                                                                                                                |
-| Atosaigh an Freastalaí | Stop + tosú (cuireann sé athruithe sprice agus teastas athghinte i bhfeidhm)                                                                                                                                                                                                                                                                                                                                                                         |
-| Cuir Muinín sa Teastas | Suiteálann sé an teastas gníomhach i stór muiníne an OS: `DATA_DIR/mitm/ca.crt` faoi shamhail an CA fréimhe, `DATA_DIR/mitm/server.crt` ar shuiteáil oidhreachta duille                                                                                                                                                                                                                                                                              |
-| Íoslódáil an Teastas   | Íoslódálann sé an teastas gníomhach lena shuiteáil de láimh (`omniroute-mitm-ca.crt` = `ca.crt`, nó `omniroute-mitm.crt` = `server.crt` ar shuiteáil oidhreachta duille)                                                                                                                                                                                                                                                                             |
-| Athghin an Teastas     | Ní athraíonn sé samhail an teastais choíche. Suiteáil oidhreachta duille: gineann sé `server.crt`/`server.key` nua (atosaigh an freastalaí chun é a dháileadh). Samhail an CA fréimhe: rothlaíonn sé `ca.crt`/`ca.key`, agus diúltaítear dó agus an freastalaí ar siúl; baintear muinín as sean-CA iontaofa ar dtús (teastaíonn an focal faire sudo), nó cuirtear an rothlú ar ceal. Ní mór do chliaint muinín a chur sa CA nua arís ina dhiaidh sin |
+| Gníomh                | Cur síos                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tosaigh Freastalaí    | Ritheann sé `src/mitm/server.cjs` ar phort 443. Faoin tsamhail root-CA cruthaíonn sé `ca.crt` ar an gcéad tús agus cuireann sé muinín sa teastas gníomhach nuair atá pasfhocal sudo ar fáil                                                                                                                                                                                                                                             |
+| Stop Freastalaí       | Dúnann an próiseas leanbh go grásta                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Atosaigh Freastalaí   | Cuir stop le + start (buailtear athruithe sprice agus teastas athghinte)                                                                                                                                                                                                                                                                                                                                                                |
+| Deimhniú Iontaobhais  | Suiteáil an teastas gníomhach sa stór iontaobhais OS : `DATA_DIR/mitm/ca.crt` faoin tsamhail root-CA, `DATA_DIR/mitm/server.crt` ar shuiteáil oidhreachta                                                                                                                                                                                                                                                                               |
+| Íoslódáil an deimhniú | Íoslódáil an teastas gníomhach le haghaidh suiteáil láimhe (`omniroute-mitm-ca.crt` = `ca.crt`, nó `omniroute-mitm.crt` = `server.crt` ar shuiteáil oidhreachta)                                                                                                                                                                                                                                                                        |
+| Teastas Athghin       | Ná athraítear múnla an deimhnithe choíche. Suiteáil Legacy-leaf: miontaí `server.crt`/`server.key` nua (atosaigh an freastalaí chun é a sheirbheáil). Múnla Root-CA: rothlaíonn sé `ca.crt`/`ca.key`, diúltaíodh fad a ritheann an freastalaí; tá sean- CA iontaofa neamhiontaofa ar dtús (tá an pasfhocal sudo de dhíth), nó cuirtear deireadh leis an rothlú. Caithfidh cliaint muinín a bheith acu as an CA nua arís ina dhiaidh sin |
 
-### 3.2 Cuir muinín sa teastas
+### 3.2 Cuir muinín sa deimhniú
 
-Ní mór don OS muinín a bheith aige i dteastas CA AgentBridge sula nglacfaidh IDEanna leis an gceangal MITM.
+Ní mór muinín a bheith ag an OS sa deimhniú AgentBridge CA sula nglacfaidh IDEs leis an nasc MITM.
 
 **Linux (NSS — Chrome/Firefox):**
 
@@ -221,112 +221,87 @@ sudo security add-trusted-cert -d -r trustRoot \
 certutil -addstore -f Root $env:USERPROFILE\.omniroute\mitm\ca.crt
 ```
 
-Nó úsáid an cnaipe "Cuir Muinín sa Teastas" sa deais (ritheann sé an t-ordú cuí do do OS, le leid sudo más gá).
+Nó bain úsáid as an gcnaipe “Trust Cert” ar an deais (ritheann sé an t-ordú cuí do do OS, le leid sudo más gá).
 
-#### Déanann IDEanna atá bunaithe ar Electron neamhaird de stór muiníne an OS (`NODE_EXTRA_CA_CERTS`)
+#### IDEs leictreon-bhunaithe neamhaird a dhéanamh den stór iontaobhais OS (`NODE_EXTRA_CA_CERTS`)
 
-Cuimsíonn roinnt IDEanna — go háirithe **Antigravity IDE**, agus aipeanna eile atá díorthaithe ó Electron / VS Code —
-a dtimpeallacht rite Node.js féin nach **dtéann i gcomhairle le stór muiníne an OS** le haghaidh
-`fetch`/HTTPS amach. Is leor muinín sa CA ag leibhéal an OS/NSS do **chúl-inneall** dúchasach an IDE
-(m.sh. freastalaí teanga Go, a úsáideann beart CA an OS), ach teipfidh TLS fós sa **chomhéadan Electron** —
-léirítear é sin mar an aip a bheith _logáilte amach_ nó ag taispeáint _"earráid cheangail"_
-cé go léiríonn an loga MITM go bhfuil glaonna tosaithe an chúl-innill ag filleadh `200`. Tá dhá chéim
-riachtanach, agus tá an dá cheann tábhachtach:
+Roinnt IDEs — go háirithe**Antigravity IDE** , agus aipeanna eile a thagann le cód Electron / VS — bundle a gcuid ama rite Node.js féin a** nach dtéann i gcomhairle leis an siopa iontaobhais OS** le haghaidh amach `fetch`/HTTPS. Is leor muinín an CA ag an leibhéal OS/NSS do dhúchas an IDE** cúl** (m.sh. freastalaí teanga Go a úsáideann an beart OS CA. Tuairiscíodh go ndiúltaíonn an ceann i Antigravity 2.25.0 ar macOS CA iontaofa OS , féach Teorainneacha aitheanta in §5), ach tá an** aghaidh Electron** theipeann fós TLS — dromchlaí air mar go bhfuil an aip _logáilte amach_ nó ag taispeáint _"earráid cheangail"_ cé go dtaispeánann logáil MITM glaonna tosaithe an inneall ag filleadh `200`. Tá dhá chéim ag teastáil, agus tá an dá rud tábhachtach:
 
-1. Cuir an timpeallacht rite i dtreo an CA go sainráite:
+1. Cuir an t-am rite ag an CA in iúl go sonrach:
    ```bash
    export NODE_EXTRA_CA_CERTS=/path/to/omniroute-agentbridge-ca.crt
    ```
-2. **Seol an IDE ón mblaosc sin.** Má thosaítear é ón deilbhín deisce / Dock / roghchlár Start,
-   ní fhaigheann sé easpórtálacha na blaosca mar oidhreacht, agus ní bhíonn feidhm ag `~/.config/environment.d/*.conf` ach amháin tar éis
-   logáil isteach ghrafach úr. Scoir den IDE go hiomlán ar dtús — ciallaíonn glas aonáis Electron nach ndéanann an dara
-   seoladh ach an próiseas atá ann cheana a chur i bhfócas agus déantar neamhaird den timpeallacht nua.
+2. **Seoladh an IDE ón bhlaosc sin.** Ag tosú é ón deilbhín deisce / Duga / roghchlár Tosaigh** nach bhfuil** onnmhairí sliogán le hoidhreacht, agus ní bhíonn feidhm ag `~/.config/environment.d/*.conf` ach amháin tar éis logáil isteach grafach úr. Scor den chéad uair IDE go hiomlán Ciallaíonn glas singleton — Electron's nach bhfuil an dara seoladh ach ag díriú ar an bpróiseas atá ann cheana féin agus ní thugtar aird ar an timpeallacht nua.
 
-Tá céim muiníne an OS + NSS thuas fós riachtanach (léann cruach líonra Chromium a úsáideann roinnt sreafaí
-fíordheimhnithe an stór NSS in aghaidh an úsáideora, agus tá pionnaí statacha dá chuid féin aige do `*.googleapis.com` a
-sháraíonn CA a bhfuil muinín áitiúil ann as). Clúdaíonn `NODE_EXTRA_CA_CERTS` cosán `fetch` Node sa bhreis air sin.
+Tá an chéim OS-iontaobhais + NSS thuas fós riachtanach (léann an stack líonra Cróimiam a úsáideann roinnt sreafaí údaráis an stór NSS in aghaidh an úsáideora, agus tá a bioráin statacha féin le haghaidh `*.googleapis.com` a sháraíonn CA iontaofa go háitiúil). Clúdaíonn `NODE_EXTRA_CA_CERTS` cosán Nód `fetch` ar a bharr.
 
-### 3.3 Ródú DNS
+### Ródú 3.3 DNS
 
-I gcás gach gníomhaire is mian leat a idircheapadh, ní mór dá óstach(aí) API réiteach go `127.0.0.1`. Bainistíonn AgentBridge iontrálacha `/etc/hosts` go huathoibríoch nuair a scoránaíonn tú DNS do ghníomhaire sa Treoraí Socraithe.
+I gcás gach gníomhaire a bhfuil tú ag iarraidh a thascradh, caithfidh a hóstach API réiteach `127.0.0.1`. Bainistíonn AgentBridge iontrálacha `/etc/hosts` go huathoibríoch nuair a scorálann tú DNS do ghníomhaire sa Treoraí Socraithe.
 
-Sampla d’iontrálacha `/etc/hosts` do GitHub Copilot:
+Iontrálacha samplacha `/etc/hosts` le haghaidh GitHub Copilot:
 
 ```
 127.0.0.1 api.githubcopilot.com
 127.0.0.1 copilot-proxy.githubusercontent.com
 ```
 
-### 3.4 Mapáil samhlacha
+### 3.4 Mapáil mhúnla
 
-Úsáid an Tábla Mapála Samhlacha i ngach cárta gníomhaire chun mapálacha foinse → sprioc a shainiú:
+Úsáid an Tábla Mapála Múnla i ngach cárta gníomhaire chun mapálacha sprice foinse → a shainiú:
 
-| Samhail foinseach (dúchasach don ghníomhaire) | Samhail sprice (OmniRoute) |
-| --------------------------------------------- | -------------------------- |
-| `gpt-4o`                                      | `claude-sonnet-4.7`        |
-| `*` (saoróg)                                  | `claude-haiku-4.7`         |
+| Múnla foinse (gníomhaire dúchais) | Samhail sprice (OmniRoute) |
+| --------------------------------- | -------------------------- |
+| `gpt-4o`                          | `claude-sonnet-4.7`        |
+| `*` (cárta fiáin)                 | `claude-haiku-4.7`         |
 
-Mapálann an tsaoróg `*` aon samhail neamhaitheanta chuig an sprioc shonraithe. Coinnítear í sa tábla `agent_bridge_mappings`.
+Mapálann saoróg `*` aon mhúnla neamhaitheanta chuig an sprioc shonraithe. Fanann sé sa tábla `agent_bridge_mappings`.
 
-> **Leid — aimsigh fíoraitheantais samhlacha an ghníomhaire.** Féadfaidh IDE ainmneacha samhlacha a sheoladh atá éagsúil ó
-> na lipéid ina chomhéadan úsáideora agus a athraíonn idir mórleaganacha. Mar shampla, seolann **Antigravity 2**
-> `gemini-3.1-pro-low`, `gemini-pro-agent`, agus `gemini-3.1-flash-lite` thar an nasc — ní hé
-> `gemini-2.5-pro` a thaispeántar i ndoiciméid níos sine. Seol comhrá amháin gan aon mhapáil chomhoiriúnach i bhfeidhm: logálann an MITM
-> an `model:` beacht a thagann isteach agus ligeann sé don iarratas dul ar aghaidh. Mapáil an luach litriúil sin, agus ansin
-> idircheapfar an chéad iarratas eile agus seolfar é chuig do sprioc.
+> **Leid — faigh amach fíor-mhúnla an ghníomhaire IDs.** Féadfaidh IDE ainmneacha samhlacha a sheoladh atá difriúil óna lipéid UI agus a athraíonn idir leaganacha móra. Mar shampla**Antigravity 2** seolann `gemini-3.1-pro-low`, `gemini-pro-agent`, agus `gemini-3.1-flash-lite` thar an sreang — ní an `gemini-2.5-pro` a thaispeántar i ndoiciméid níos sine. Seol comhrá amháin gan aon mhapáil mheaitseála i bhfeidhm: logálann an MITM an `model:` cruinn isteach agus cuireann sé an t-iarratas ar aghaidh. Déan an luach litriúil sin a mhapáil, ansin déantar an chéad iarratas eile a idircheapadh agus a stiúradh chuig do sprice.
 
 ### 3.5 Fógra riosca
 
-Idircheapann AgentBridge dintiúir (comharthaí OAuth, eochracha API) a úsáideann an IDE chun fíordheimhniú a dhéanamh le soláthraithe réamhtheachtacha. Déantar iad seo a **mhascadh roimh logáil** (féach §2.7), ach tá siad infheicthe ag ciseal MITM OmniRoute. Nuair a ghníomhachtaítear gach gníomhaire den chéad uair, taispeántar módúil fógra riosca is féidir a dhúnadh.
+idircheapann AgentBridge dintiúir (OAuth tokens, API keys) a úsáideann an IDE chun iad a fhíordheimhniú le soláthraithe réamhtheachtacha. Is iad seo** chumhdaithe roimh logáil** (féach §2.7) ach tá siad le feiceáil ag ciseal OmniRoute' MITM. Léiríonn an chéad ghníomhachtú gach gníomhaire modhnú fógra riosca dífhostaithe.
 
 ### 3.6 Cothabháil & Diagnóisic
 
-Nochtann an deais cárta **Cothabháil & Diagnóisic** (`AgentBridgeMaintenanceCard`, in `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`) a chuireann bealaí oibríochtúla MITM ar fáil nach raibh aon chomhéadan úsáideora acu roimhe seo. A fhotheideal: _"Déan féintástáil ar an bpíblíne gabhála, cealaigh staid chórais atá fágtha, agus bog do chumraíocht idir meaisíní."_ Tá cúntóirí cliaint an chárta in `src/lib/inspector/agentBridgeMaintenanceApi.ts`.
+Nochtann an painéal a** Cothabháil & Diagnóisic** cárta (`AgentBridgeMaintenanceCard`, in `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`) a thugann dromchla ar bhealaí oibriúcháin MITM nach raibh aon UI acu roimhe seo . A fotheideal: _ "Féin-thástáil an phíblíne gabhála, cealaigh staid an chórais atá fágtha, agus bog do shocrú idir na meaisíní."_ Cónaíonn cúntóirí cliant an chárta i `src/lib/inspector/agentBridgeMaintenanceApi.ts`.
 
-| Cnaipe                    | Bealach                                | An méid a dhéanann sé                                                                                                                                                                                                                 |
-| ------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Diagnóisigh**           | `GET /api/tools/agent-bridge/diagnose` | Ritheann sé féintástáil na píblíne gabhála agus taispeánann sé tuairisc do gach seiceáil (✓/✗ + leid feabhsúcháin).                                                                                                                   |
-| **Deisigh**               | `POST /api/tools/agent-bridge/repair`  | Cealaíonn sé staid chórais MITM dhílleachta (iontrálacha bréagaithe DNS, fréamh-ÚD, seachfhreastalaí córais) a fágadh tar éis tuairte nó SIGKILL. Idéimpitéinseach — tuairiscíonn sé "Níl aon rud le deisiú" nuair atá an staid glan. |
-| **Bain an ÚD**            | `DELETE /api/tools/agent-bridge/cert`  | Aisghaireann sé muinín as fréamh-ÚD MITM agus baineann sé í as stór muiníne an OS (follasach, idéimpitéinseach). Ní thaispeántar é ach nuair atá muinín as an ÚD faoi láthair; teastaíonn deimhniú inlíne "Bain an ÚD?" uaidh.        |
-| **Easpórtáil cumraíocht** | `GET /api/tools/agent-bridge/config`   | Íoslódálann sé JSON na cumraíochta iniompartha (féach §3.7).                                                                                                                                                                          |
-| **Iompórtáil cumraíocht** | `POST /api/tools/agent-bridge/config`  | Uaslódálann sé JSON cumraíochta a easpórtáladh roimhe seo (féach §3.7).                                                                                                                                                               |
+| Cnaipe                | Bealach                                | Cad a dhéanann sé                                                                                                                                                                                                                        |
+| --------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Diagnóisigh**       | `GET /api/tools/agent-bridge/diagnose` | Ritheann an féintástáil píblíne gabhála agus taispeánann sé tuairisc in aghaidh an tseiceála ( leid leasúcháin ✓/✗ + ).                                                                                                                  |
+| **Deisiúchán**        | `POST /api/tools/agent-bridge/repair`  | Cealaigh staid an chórais MITM dílleachtaí ( iontrálacha spoof DNS, root CA, seachfhreastalaí córais) fágtha ina dhiaidh ag timpiste nó SIGKILL. Tuairiscíonn — idempotent "Ní dhéanfaidh aon ní le deisiú" nuair a bhíonn an stát glan. |
+| **Bain CA**           | `DELETE /api/tools/agent-bridge/cert`  | Neamhiontaoibh agus baintear an fhréamh MITM CA as an siopa iontaobhais OS (follasach, idempotent). Taispeántar nuair a chuirtear muinín san CA faoi láthair; Teastaíonn inlíne "Bain CA?" daingniú.                                     |
+| **Easpórtáil config** | `GET /api/tools/agent-bridge/config`   | Íoslódáil an cumraíocht iniompartha JSON (féach §3.7).                                                                                                                                                                                   |
+| **Iompórtáil config** | `POST /api/tools/agent-bridge/config`  | Uaslódálann sé cumraíocht JSON a easpórtáladh roimhe seo (féach §3.7).                                                                                                                                                                   |
 
-Tá a chnaipe **Athchóirigh an réamhshocrú** féin ag gach cárta gníomhaire freisin (`POST
-/api/tools/agent-bridge/agents/{id}/reset`) — cealú aonchliceáil do gach gníomhaire a bhaineann bréagú ó óstaigh an
-ghníomhaire sin amháin, a ghlanann a mhapálacha samhlacha sábháilte, agus a athshocraíonn a staid `dns_enabled`/`setup_completed`,
-ionas go labhróidh an IDE leis an bhfíorsholáthraí réamhtheachtach arís tar éis dó atosú go hiomlán. **Ní bhaineann** sé don
-fhreastalaí comhroinnte MITM ná don fhréamh-ÚD (d’fhéadfadh gníomhairí eile a bheith ag brath orthu fós) — fanann siad sin inrochtana
-trí Chárta an Fhreastalaí agus an gníomh **Bain an ÚD** thuas. Ar Windows, déanann sé iarracht freisin
-`ipconfig /flushdns` a rith, ós rud é go gcuireann Cliant DNS Windows iontrálacha an chomhaid hosts i dtaisce agus nach mbainfidh sé
-bréagú atá díreach bainte murach sin.
+Tá a chuid féin ag gach cárta gníomhaire freisin** Athchóirigh réamhshocraithe** cnaipe (`POST /api/tools/agent-bridge/agents/{id}/reset`) — a aon-cliceáil, in aghaidh an-ghníomhaire Cealaigh a un-spoofs amháin óstaigh an ghníomhaire sin, a ghlanann a léarscáiliú samhail sábháilte, agus athshocraíonn a staid `dns_enabled`/`setup_completed`, mar sin labhraíonn an IDE leis an bhfíor-sruth arís nuair a atosófar go hiomlán é. Déanann sé** nach bhfuil** déan teagmháil leis an bhfreastalaí MITM roinnte nó leis an bhfréamh CA (d'fhéadfadh gníomhairí eile brath orthu fós) — iad siúd a bhfanfaidh inrochtana tríd an gCárta Freastalaí agus an** Bain CA** gníomh thuas. Ar Windows ritheann sé an iarracht is fearr freisin `ipconfig /flushdns`, ós rud é go ndéanann an Cliant Windows DNS caches ina hóstach ar iontrálacha comhaid agus ní scaoilfidh sé spoof atá díreach bainte ar shlí eile.
 
-**Seiceálacha diagnóisice** (`summarizeDiagnostics()` in `src/mitm/inspector/diagnostics.ts`). Ritheann an bealach an tóireadóir éifeachtach do gach ceann acu agus cuireann sé na luachanna Boole isteach san achoimreoir íon; seoltar ar ais breithiúnas aonair `healthy` mar aon le leid do gach teip:
+**Seiceálacha diagnóisic** (`summarizeDiagnostics()` in `src/mitm/inspector/diagnostics.ts`). Ritheann an bealach an taiscéalaí éifeachtach do gach ceann díobh agus cothaíonn sé na boolean isteach san achoimreoir glan; seoltar ar ais fíorasc `healthy` amháin agus leid in aghaidh na teipe:
 
-| Ainm na seiceála   | An méid a fhíoraíonn sé                                         | Leid i gcás teipe                                                                                                                                                                 |
-| ------------------ | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `server-running`   | Tá próiseas an fhreastalaí MITM gníomhach                       | "Níl an freastalaí MITM ag rith. Tosaigh é ó chluaisín AgentBridge."                                                                                                              |
-| `server-reachable` | Glacann an freastalaí MITM le naisc ar a phort (tóireadóir TCP) | "Níl an freastalaí MITM ag glacadh le naisc ar a phort. Seiceáil go bhfuil an port saor agus go bhfuil pribhléidí agat chun ceangal leis."                                        |
-| `cert-exists`      | Gineadh an teastas MITM ar an diosca                            | "Níor gineadh aon teastas MITM fós. Gin ceann ó chluaisín AgentBridge."                                                                                                           |
-| `cert-trusted`     | Tá fréamh-ÚD MITM i stór muiníne an OS                          | "Níl muinín ag stór an OS as fréamh-ÚD MITM, mar sin teipfidh ar idircheapadh TLS. Cuir muinín sa teastas ó chluaisín AgentBridge."                                               |
-| `dns-configured`   | Tá na hainmneacha óstacha sprice bréagaithe in `/etc/hosts`     | "Níl na hainmneacha óstacha sprice bréagaithe in /etc/hosts, mar sin ní shroicheann an trácht an seachfhreastalaí riamh. Cumasaigh DNS do na gníomhairí is mian leat a ghabháil." |
+| Seiceáil an t-ainm | Cad a fhíoraíonn sé                                        | Leid ar theip                                                                                                                                                                                 |
+| ------------------ | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `server-running`   | Tá próiseas an fhreastalaí MITM gníomhach                  | msgstr "Níl an freastalaí MITM ag rith. Tosaigh é ón gcluaisín AgentBridge."                                                                                                                  |
+| `server-reachable` | Glacann an freastalaí MITM le naisc ar a phort (TCP probe) | msgstr "Níl an freastalaí MITM ag glacadh le naisc ar a phort. Cinntigh go bhfuil an port saor agus go bhfuil pribhléidí agat chun é a cheangal."                                             |
+| `cert-exists`      | Gineadh an teastas MITM ar an diosca                       | msgstr "Níor gineadh teastas MITM fós. Gin ceann ón gcluaisín AgentBridge."                                                                                                                   |
+| `cert-trusted`     | Tá an fhréamh MITM CA sa siopa iontaobhais OS              | msgstr "Níl muinín ag an stór CA as OS fhréamh MITM, mar sin teipfear ar an idircheapadh TLS. Bíodh muinín agat as an teastas ón gcluaisín AgentBridge."                                      |
+| `dns-configured`   | Tá spoofed óstainmneacha i `/etc/hosts`                    | msgstr "Ní chuirtear óstainmneacha sprice in /etc/hosts, mar sin ní shroicheann trácht an seachfhreastalaí riamh. Cumasaigh DNS don ghníomhaire nó do na gníomhairí is mian leat a ghabháil." |
 
-**Meirge staide dílleachtaí:** nuair a bhraitheann an leathanach staid a fágadh tar éis tuairte (bréagú DNS / ÚD / seachfhreastalaí córais), taispeánann an cárta meirge ómra — _"D’fhág seisiún roimhe seo staid chórais ina dhiaidh (bréagú DNS, ÚD, nó seachfhreastalaí córais). Rith Deisigh chun í a ghlanadh."_ — agus aibhsíonn sé an cnaipe **Deisigh**. Is é `Repair` an macasamhail ag ciseal an fheidhmchláir de bhratach `--cleanup` ProxyBridge (tarmligeann sé chuig `repairMitm()` in `src/mitm/manager.ts`).
+**Bratach stáit dílleachta:** nuair a bhraitheann an leathanach staid fágtha ina dhiaidh ag timpiste (DNS spoof / CA / proxy system), taispeánann an cárta meirge ómra — _"D'fhág seisiún roimhe seo stát an chórais taobh thiar de (DNS spoof, CA, nó seachfhreastalaí córais). Rith Deisiúchán chun é a ghlanadh."_ — agus leagann sé béim ar an** Deisiúchán** cnaipe. Is é `Repair` an t-analóg ciseal feidhmchlár de bhratach `--cleanup` ProxyBridge(tarmligeann sé go `repairMitm()` in `src/mitm/manager.ts`).
 
-> Coinnítear fréamh-CA MITM suiteáilte idir stopadh/tosú chun leideanna `sudo`
-> arís agus arís eile a sheachaint (an t-iompar céanna le mitmproxy/Charles), mar sin is gníomh sainráite
-> **Bain CA** é a bhaint seachas rud a tharlaíonn go huathoibríoch nuair a stoptar é.
+> Coinnítear an fhréamh MITM CA suiteáilte trasna stop/start chun leideanna sudo arís agus arís eile a sheachaint (an t-iompar céanna le mitmproxy/Charles), mar sin is sainráite é a bhaint** Bain CA** gníomh seachas rud éigin a tharlaíonn go huathoibríoch ar stad.
 
-### 3.7 Iompórtáil/easpórtáil cumraíochta iniompartha
+### 3.7 Cumraíocht iniompartha import/export
 
-Is féidir le AgentBridge an staid atá **intiúnáilte ag an oibreoir** a shrathú ina bhlob JSON le leagan ionas gur féidir socrú a mhacasamhlú ar mheaisíní éagsúla. Is é `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`) an srathóir, arna bhailíochtú ag `AgentBridgeConfigSchema`.
+Is féidir le AgentBridge serialize an** oibreoir-tunable** luaigh isteach i blob JSON versioned ionas gur féidir leagan amach a mhacasamhlú trasna meaisíní. Is é `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`) an sraitheach , arna bhailíochtú ag `AgentBridgeConfigSchema`.
 
-Cuimsíonn an t-easpórtáil trí chuid go díreach (ní easpórtáiltear na réamhshocruithe ionsuite **AR CHOR AR BITH** d'aon ghnó, ionas nach ndéanfar iad a dhúbláil ná nach mbeidh siad i gcoimhlint leis an iompórtáil riamh):
+Cuimsíonn an t-easpórtáil go díreach trí phíosa (tá mainneachtainí ionsuite ann d'aon ghnó**NOT** easpórtáilte, mar sin ní dhéantar dúbailt nó troideann ar iompórtáil):
 
-| Réimse           | Foinse                                                                      | Nótaí                                                                            |
-| ---------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `bypassPatterns` | patrúin sheachbhóthair atá sainithe ag an úsáideoir (`agent_bridge_bypass`) | fágtar patrúin réamhshocraithe bainc/rialtais/okta as an áireamh                 |
-| `customHosts`    | óstaigh shaincheaptha an Chigire Tráchta (`inspector_custom_hosts`)         | gach ceann: `{ host, kind: "llm"\|"app"\|"custom", label? }`                     |
-| `agentMappings`  | mapálacha samhlacha de réir gníomhaire (`agent_bridge_mappings`)            | `{ [agentId]: [{ source, target }] }` do gach gníomhaire a bhfuil mapálacha aige |
+| Réimse           | Foinse                                                                         | Nótaí                                                                            |
+| ---------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| `bypassPatterns` | patrúin sheachbhóthar atá sainmhínithe ag an úsáideoir (`agent_bridge_bypass`) | ní áirítear patrúin réamhshocraithe bank/gov/okta                                |
+| `customHosts`    | óstach saincheaptha Cigire Tráchta (`inspector_custom_hosts`)                  | gach: `{ host, kind: "llm"\|"app"\|"custom", label? }`                           |
+| `agentMappings`  | mapálacha samhail in aghaidh an ghníomhaire (`agent_bridge_mappings`)          | `{ [agentId]: [{ source, target }] }` do gach gníomhaire a bhfuil mapálacha aige |
 
 ```jsonc
 // GET /api/tools/agent-bridge/config
@@ -334,19 +309,17 @@ Cuimsíonn an t-easpórtáil trí chuid go díreach (ní easpórtáiltear na ré
   "version": 1,
   "bypassPatterns": ["*.internal.example.com"],
   "customHosts": [{ "host": "api.example.com", "kind": "llm", "label": null }],
-  "agentMappings": {
-    "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }],
-  },
+  "agentMappings": { "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }] },
 }
 ```
 
-**Iompar iompórtála** (`POST /api/tools/agent-bridge/config`): cuirtear na patrúin sheachbhóthair agus na mapálacha de réir gníomhaire **in ionad a chéile go hiomlán**; cuirtear óstaigh shaincheaptha leis **go hidéimpitéinseach** (`INSERT OR IGNORE`). Tuairiscítear sa fhreagra cé mhéad de gach ceann a cuireadh i bhfeidhm:
+**Iompórtáil iompar** (`POST /api/tools/agent-bridge/config`): patrúin sheachbhóthar agus mapálacha in aghaidh an ghníomhaire** ionad mórdhíola** ; cuirtear hóstach saincheaptha leis** go heaspaig** (`INSERT OR IGNORE`). Tuairiscíonn an freagra cé mhéad díobh a cuireadh i bhfeidhm:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
 ```
 
-Na rudaí **NACH BHFUIL** sa chumraíocht: staid reatha an fhreastalaí, conairí teastais, staid DNS de réir gníomhaire, conair an CA réamhtheachtaigh, agus socruithe TPROXY — is staid óstaigh/am rite iad sin, ní sainroghanna iniompartha.
+Cad é**NOT** sa config: staid reatha an fhreastalaí, cosáin deimhnithe, staid DNS in aghaidh an ghníomhaire, cosán CA in aghaidh an tsrutha, agus socruithe TPROXY — is iad sin stát host/runtime, ní roghanna iniompartha.
 
 ---
 
@@ -387,96 +360,91 @@ export async function detectAgent(agentId: AgentId): Promise<DetectionResult>;
 
 ## §5 Slándáil
 
-### Rialacha dochta a chuirtear i bhfeidhm
+### Rialacha Crua i bhfeidhm
 
-| Riail                                        | Cur i bhfeidhm                                                                                               |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| **#12** `sanitizeErrorMessage`               | Sláintítear gach earráid láimhseálaí roimh fhreagairt nó iontráil sa mhaolán                                 |
-| **#13** Timpeallacht a chur chuig an mblaosc | Úsáideann athruithe ar `/etc/hosts` an rogha `env` — ní dhéantar conairí a idirshuí i dteaghráin             |
-| **#15 + #17** `isLocalOnlyPath()`            | Tá `/api/tools/agent-bridge/` ina LOCAL_ONLY + SPAWN_CAPABLE — forfheidhmítear loopback roimh fhíordheimhniú |
+| Riail                             | Iarratas                                                                                              |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| **#12** `sanitizeErrorMessage`    | Déantar gach earráid láimhseála a shláintiú roimh fhreagra nó roimh iontráil maoláin                  |
+| **#13** Shell env-passing         | Úsáideann `/etc/hosts` edits rogha `env` — gan aon idirshuíomh teaghrán cosán                         |
+| **#15 + #17** `isLocalOnlyPath()` | `/api/tools/agent-bridge/` is LOCAL_ONLY + SPAWN_CAPABLE — loopback curtha i bhfeidhm roimh an údarás |
 
-### Liosta seachanta d'óstaigh íogaire
+### Liosta seachbhóthar le haghaidh óstaigh íogair
 
-Cinntíonn an liosta seachanta nach ndéantar trácht ó institiúidí airgeadais, ó sholáthraithe OAuth/SSO ná ó óstaigh íogaire eile a **dhíchriptiú choíche**. Gabhann a dtrácht TLS tríd mar thollán trédhearcach TCP — ní fheiceann OmniRoute an gnáth-théacs choíche.
+Cinntíonn an liosta seachbhóthar go bhfuil institiúidí airgeadais, soláthraithe OAuth/SSO, agus óstaigh íogair eile** riamh decrypted** . Téann a dtrácht TLS tríd mar ní fheiceann tollán trédhearcach TCP — OmniRoute an gnáththéacs.
 
-Áirítear iad seo a leanas leis na patrúin seachanta réamhshocraithe:
+Áirítear le patrúin sheachbhóthar réamhshocraithe:
 
-- `*.bank.*`, `*.gov.*` (airgeadas/rialtas)
-- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/aitheantas)
+- `*.bank.*`, `*.gov.*` (financial/government)
+- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/identity)
 - `*.apple.com`, `*.icloud.com` (seirbhísí córais Apple)
 
-Stóráiltear patrúin seachanta a chuireann úsáideoirí leis sa tábla `agent_bridge_bypass` agus bíonn tosaíocht acu ar gach rud eile.
+Stóráiltear patrúin seachbhóthar a chuirtear leis an úsáideoir i dtábla `agent_bridge_bypass` agus bíonn tosaíocht acu ar gach rud.
 
-### Folú rún
+### Masc rúnda
 
-Cuirtear `maskSecrets()` ó `src/mitm/maskSecrets.ts` i bhfeidhm:
+cuirtear `maskSecrets()` ó `src/mitm/maskSecrets.ts` i bhfeidhm:
 
-- Ar gach corp iarratais roimh `TrafficBuffer.push()`
+- Ar gach comhlacht iarratais roimh `TrafficBuffer.push()`
 - Ar gach ceanntásc roimh logáil nó craoladh
 
-Patrúin: comharthaí leis na réimíreanna `sk-`/`ak-`/`pk-`, comharthaí `Bearer`, agus comharthaí cineálacha ina bhfuil ≥40 carachtar.
+Patrúin: comharthaí réimír `sk-`/`ak-`/`pk-`, comharthaí `Bearer`, agus comharthaí cineálacha ≥ 40 carachtar.
 
-### Teastas CA réamhtheachtach
+### In aghaidh srutha CA deimhniú
 
-Nuair a shocraítear `AGENTBRIDGE_UPSTREAM_CA_CERT`, léitear an comhad ag am tosaithe. Má tá an chonair ann ach mura féidir an comhad a léamh, logálann AgentBridge earráid shoiléir agus diúltaíonn sé tosú (rud a chuireann cosc ar theipeanna ciúine TLS i dtimpeallachtaí corparáideacha).
+Nuair a shocraítear `AGENTBRIDGE_UPSTREAM_CA_CERT`, léitear an comhad ag am tosaithe. Má tá an cosán ann ach nach bhfuil an comhad inléite, logálann AgentBridge earráid shoiléir agus diúltaíonn sé tosú (cosc ar theipeanna ciúine TLS i dtimpeallachtaí corparáideacha).
 
 ### Teorainneacha aitheanta
 
-- **Teastaíonn pribhléid ó phort 443**: Ar Linux, teastaíonn `setcap 'cap_net_bind_service=+ep'` ó AgentBridge ar dhénártha Node, nó ní mór é a rith trí `authbind`. Taispeánann an Treoraí Socraithe treoracha a bhaineann go sonrach leis an gcóras oibriúcháin.
-- **Ní mór an IDE a atosú**: Tar éis an atreoraithe DNS, ní mór an IDE a atosú chun go dtiocfaidh taifeach nua an óstaigh i bhfeidhm.
-- **Comharthaí OAuth cruachódaithe**: Stórálann roinnt gníomhairí (Kiro, Antigravity) comharthaí athnuachana OAuth go háitiúil. Tá siad seo trédhearcach do AgentBridge — feiceann sé an comhartha Bearer i ngach iarratas, agus foluítear é roimh logáil.
-- **Teastaíonn `NODE_EXTRA_CA_CERTS` ó chomhéadain Electron**: Déanann IDEanna a bhfuil a gcomhéadan ag rith ar am rite cuachta Node/Electron neamhaird de stór muiníne an chórais oibriúcháin/NSS agus ní mór iad a sheoladh ó bhlaosc ina bhfuil `NODE_EXTRA_CA_CERTS` socraithe (féach §3.2). Siomptóm nuair atá sé ar iarraidh: fíordheimhníonn inneall cúil an IDE (taispeánann MITM `200`anna) ach fanann an comhéadan úsáideora logáilte amach.
-- **Tá suiteálacha iolracha den IDE céanna neamhspleách ar a chéile**: is próisis ar leith iad suiteáil chórais (m.sh. `/usr/share/antigravity/antigravity`) agus suiteáil úsáideora-áitiúil "Full" (m.sh. `~/AntigravityIDE_Full/antigravity-ide`), agus a n-amanna rite féin acu — ní mór gach ceann acu a athsheoladh agus an CA insteallta ann. Sainaithin cé acu atá ag rith de réir chonair a dhénártha sula n-athsheoltar é.
-- **Socraítear an t-aitheantas le leid chórais an ghníomhaire, ní leis an tsamhail ródaithe**: nuair a athmhapálann tú samhail gníomhaire chuig soláthraí eile, maíonn an freagra fós aitheantas dúchasach an ghníomhaire (m.sh. freagraíonn Antigravity "Táim á chumhachtú ag Gemini") toisc go n-insteallann an IDE é sin sa leid chórais. Deimhnigh an fíor-inneall cúil in `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`), seachas fiafraí den tsamhail cé hí féin.
+- **Tá pribhléid ag teastáil ó phort 443** : Ar Linux, tá AgentBridge ag teastáil ó `setcap 'cap_net_bind_service=+ep'` ar an dénártha Nód, nó rith trí `authbind`. Taispeánann an Treoraí Socraithe treoracha a bhaineann go sonrach le OS.
+- **IDE atosú ag teastáil** : Tar éis atreorú DNS, ní mór an IDE a atosú chun an rún óstach nua a chur i bhfeidhm.
+- **Comharthaí crua-chódaithe OAuth** : Stórálann roinnt gníomhairí (Kiro, Antigravity) comharthaí athnuachana OAuth go háitiúil. Tá siad seo trédhearcach go AgentBridge — feiceann sé an comhartha Iompróra i ngach iarratas, a chumhdaítear roimh logáil.
+- **gá Electron aghaidheanna `NODE_EXTRA_CA_CERTS`** : IDEs a bhfuil a aghaidh ag rith ar am rite cuachta Node/Electron déan neamhaird den stór iontaobhais OS/NSS agus ní mór é a sheoladh ó bhlaosc le sraith `NODE_EXTRA_CA_CERTS` (féach §3.2). Comharthaí nuair a bhíonn sé ar iarraidh: fíordheimhníonn inneall an IDE (léiríonn MITM `200` s) ach fanann an UI logáilte amach.
+- **Antigravity 2.25.0 ar macOS: ní ghlacann an freastalaí teanga leis an droichead CA** : i dtuarascáil ar Antigravity 2.25.0 (#18016), teipeann ar an Go `language_server` le `x509: certificate signed by unknown authority` agus glacann `security verify-cert` agus `curl` leis an deimhniú droichead ar an meaisín céanna. Tá liosta fréimhe Google leabaithe ag an dénártha agus níl aon bhratach aige le haghaidh fréamhacha saincheaptha. Ainmníonn a teaghráin réimse `ca_cert_path`, ach níor aimsíodh aon rud a shocraíonn é. Níl aon bhealach tacaithe chun an tógáil sin a ghlacadh glacadh leis an droichead CA ar eolas, mar sin ní féidir le AgentBridge é a thascradh. Níor seiceáladh leaganacha eile Antigravity agus ardáin eile.
+- **Tá suiteálacha iomadúla den IDE céanna neamhspleách** : is próisis ar leith iad suiteáil córais (m.sh. `/usr/share/antigravity/antigravity`) agus suiteáil áitiúil "Iomlán" (m.sh. `~/AntigravityIDE_Full/antigravity-ide`) lena n-amanna rite féin — ní mór gach ceann díobh a athsheoladh leis an CA a instealladh. Sainaithin cé acu ceann atá ag rith lena chonair dhénártha roimh athsheoladh.
+- **Is é córas an ghníomhaire a shocraíonn an t-aitheantas go pras, ní an tsamhail ródaithe** : nuair a dhéanann tú múnla gníomhaire a athmhapáil chuig soláthraí difriúil, éilíonn an freagra aitheantas dúchais an ghníomhaire fós (m.sh. freagraíonn Antigravity "Tá mé faoi thiomáint ag Gemini") mar go gcuireann an IDE é sin isteach sa chóras leid. Deimhnigh an t-inneall fíor i `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`), ní trí fhiafraí den mhúnla cé hé féin.
 
 ---
 
 ## §6 Fabhtcheartú
 
-### Coinbhleacht ar phort 443
+### Port 443 coimhlint
 
-Má tá próiseas eile ag éisteacht ar phort 443 cheana féin (freastalaí gréasáin, VPN, srl.):
+Má tá próiseas eile ag éisteacht cheana féin ar phort 443 (freastalaí gréasáin, VPN, etc.):
 
 ```bash
-lsof -i :443          # aimsigh an próiseas
-sudo fuser -k 443/tcp  # marú éigeantach (úsáid go cúramach)
+lsof -i :443          # find the process
+sudo fuser -k 443/tcp  # force-kill (use with care)
 ```
 
-Mar rogha eile, cumraigh port neamhphribhléideach i socruithe AgentBridge agus socraigh rialacha atreoraithe `iptables` / `pf`.
+De rogha air sin, cumraigh calafort neamhphribhléid i suímh AgentBridge agus cuir rialacha atreoraithe `iptables` / `pf` ar bun.
 
-### Níl muinín as an teastas
+### Ní chuirtear muinín sa teastas
 
-Má thaispeánann an IDE earráidí TLS tar éis AgentBridge a thosú:
+Má thaispeánann an IDE earráidí TLS tar éis duit AgentBridge a thosú :
 
-1. Deimhnigh gur suiteáladh an teastas: `security find-certificate -c "OmniRoute AgentBridge"` (macOS) nó `certutil -L -d sql:$HOME/.pki/nssdb` (Linux/NSS)
-2. Coinníonn roinnt aipeanna a stór muiníne féin (Firefox, Chrome ar Linux). Rith "Trust Cert" arís agus seiceáil an stór teastas a bhaineann go sonrach le NSS/Firefox.
-3. Atosaigh an IDE tar éis muinín a chur sa teastas — úsáideann seisiúin TLS atá ar bun cheana féin an seanstádas muiníne.
+1. Fíoraigh gur suiteáladh an teastas: `security find-certificate -c "OmniRoute AgentBridge"` (macOS) nó `certutil -L -d sql:$HOME/.pki/nssdb` (Linux/NSS)
+2. Coinníonn roinnt aipeanna a stór iontaobhais féin (Firefox, Chrome on Linux). Rith "Trust Cert" arís agus seiceáil an siopa NSS/Firefox-specific cert.
+3. Atosaigh an IDE tar éis muinín a chur ar sheisiúin in-eitilte — TLS úsáid a bhaint as an seanstát iontaobhais.
 
 ### IDE logáilte amach / "earráid cheangail" in ainneoin CA iontaofa
 
-Siomptóm: tar éis DNS a atreorú agus muinín a chur sa CA, osclaítear IDE bunaithe ar Electron (m.sh. Antigravity)
-agus é **logáilte amach** nó taispeánann sé earráid fíordheimhnithe/cheangail, cé go léiríonn loga MITM go bhfuil na
-glaonna tosaithe (`loadCodeAssist`, `fetchAvailableModels`, …) ag filleadh `200`.
+Siomptóm: tar éis DNS a atreorú agus muinín a bheith agat as an CA, osclaíonn IDE bunaithe ar Leictreon (m.sh. Antigravity)** logáilte amach** nó léiríonn sé earráid authentication/connection, ach léiríonn an logáil MITM na glaonna bootstrap (`loadCodeAssist`, `fetchAvailableModels`, ...) ag filleadh `200`.
 
-Cúis: déanann **am rite Node/Electron cuachta an IDE neamhaird de stór muiníne an OS**. Cuireann an t-inneall
-dúchais (freastalaí teanga Go) muinín i CA an OS agus fíordheimhníonn sé, ach ní dhéanann an ceann tosaigh Electron
-amhlaidh — mar sin creideann an Chomhéadain go bhfuil sí as líne.
+Cause: an IDE's** déanann am rite cuachta Node/Electron neamhaird ar stór iontaobhais OS** . Tá muinín ag an inneall dúchais (freastalaí teanga Go) as an OS CA agus fíordheimhníonn sé, ach ní — an t-éadanas Electron mar sin creideann an UI go bhfuil sé as líne.
 
-Réiteach (an dá chéim): easpórtáil `NODE_EXTRA_CA_CERTS=<ca.crt>` **agus atosaigh an IDE ón
-mblaosc sin**, ní ón deilbhín deisce. Scoir den IDE go hiomlán ar dtús — ciallaíonn glas aonáis Electron
-nach ndéanann an dara seoladh ach an próiseas atá ann cheana a thabhairt chun tosaigh agus go ndéantar neamhaird den timpeallacht nua. Féach §3.2.
-Tá sé seo ar aon dul le tuairisc oscailte réamhtheachtach ina n-oibríonn gníomhaire neamhspleách trí MITM ach ina dteipeann ar an leagan
-IDE faoin socrú céanna.
+Má thaispeánann logchomhad an fhreastalaí teanga (`~/Library/Logs/Antigravity/language_server.log` ar macOS) `x509: certificate signed by unknown authority`, diúltaíonn an t-innill é féin don CA agus níl feidhm leis an gceartú thíos. Féach teorainneacha atá ar eolas in §5.
 
-### DNS gan a bheith iomadaithe
+Deisigh (an dá chéim): onnmhairiú `NODE_EXTRA_CA_CERTS=<ca.crt>`** agus athsheoladh an IDE ón bhlaosc sin** , ní ón deilbhín deisce. Scor den chéad uair IDE go hiomlán Ciallaíonn glas singleton — Electron's nach bhfuil an dara seoladh ach ag díriú ar an bpróiseas atá ann cheana féin agus ní thugtar aird ar an timpeallacht nua. Féach §3.2. Is léiriú é seo ar thuairisc oscailte in aghaidh an tsrutha ina n-oibríonn gníomhaire neamhspleách trí MITM ach go dteipeann ar an leagan IDE faoin socrú céanna.
 
-Seiceáil gur nuashonraíodh `/etc/hosts`:
+### DNS gan iomadaíodh
+
+Seiceáil gur nuashonraíodh `/etc/hosts` :
 
 ```bash
 grep "omniroute\|127.0.0.1.*github\|127.0.0.1.*cursor" /etc/hosts
 ```
 
-Glan taisce DNS:
+Taisce flush DNS :
 
 ```bash
 # macOS
@@ -487,20 +455,20 @@ sudo systemctl restart systemd-resolved
 ipconfig /flushdns
 ```
 
-### IDE gan a bheith braite
+### IDE gan braitheadh
 
-Úsáideann uathbhrath conairí suiteála coitianta. Má theipeann ar an mbrath ach go bhfuil an IDE suiteáilte:
+Úsáideann uathbhrath cosáin suiteála coitianta. Má theipeann ar an mbrath ach tá an IDE suiteáilte:
 
-- Seiceáil an bhfuil dénártha an IDE i suíomh neamhchaighdeánach
-- Oibríonn an Draoi Socraithe fós — ní chiallaíonn teip braite ach nach dtaispeánfaidh an suaitheantas an chonair suiteála
+- Seiceáil an bhfuil an dénártha IDE i suíomh neamhchaighdeánach
+- Oibríonn an Treoraí Socraithe fós mar gheall ar mhainneachtain braite — ní thaispeánfaidh an suaitheantas an cosán suiteála
 
-### Earráidí láimhseálaí (teipeann ar an aisghabháil réamhtheachtach)
+### Earráidí láimhseála (teipeanna in aghaidh an tsrutha)
 
-Má dhéanann AgentBridge idircheapadh ach má theipeann ar gach iarratas:
+Má idircheapann AgentBridge ach go dteipeann ar gach iarratas:
 
-1. Deimhnigh go bhfuil soláthraí amháin ar a laghad ceangailte ag `/dashboard/providers`
-2. Seiceáil logaí freastalaí OmniRoute: `APP_LOG_LEVEL=debug` in `.env`
-3. Deimhnigh go ndíríonn `OMNIROUTE_BASE_URL` ar chríochphointe ceart an ródaire (réamhshocrú: `http://127.0.0.1:20128`)
+1. Fíoraigh go bhfuil soláthraí amháin ar a laghad ceangailte ag `/dashboard/providers`
+2. Seiceáil logaí freastalaí OmniRoute : `APP_LOG_LEVEL=debug` in `.env`
+3. Fíoraigh pointí `OMNIROUTE_BASE_URL` chuig críochphointe ceart an ródaire (réamhshocraithe: `http://127.0.0.1:20128`)
 
 ---
 

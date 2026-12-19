@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 Captura are loc în `open-sse/handlers/chatCore.ts` (două site-uri, la cele două site-uri de apel `cacheReasoningFromAssistantMessage` ). Reluarea are loc în `open-sse/translator/index.ts` după constrângerea schemei, dar înainte de expediere.
 
-Intrările pentru apeluri de instrumente sunt stocate sub `buildToolCallCacheKey()`, un rezumat al domeniului de aplicare al solicitării și ID-ul apelului instrumentului, astfel încât același id folosit de altă cheie sau sesiune API nu selectează intrarea. Domeniul de aplicare provine de la `buildReasoningCacheScope()`: id-ul cheii API, plus cheia de sesiune atunci când cererea are una. Prin urmare, coloana `tool_call_id` și tabloul de bord arată acest rezumat pentru acele intrări.
+Intrările de apel de instrumente sunt stocate sub `buildToolCallCacheKey()`, un rezumat al domeniului cererii, furnizorul și modelul și ID-ul apelului instrumentului, astfel încât același id folosit de altă cheie, sesiune sau țintă API nu selectează sau suprascrie intrarea. Domeniul de aplicare provine de la `buildReasoningCacheScope()`: id-ul cheii API, plus cheia de sesiune atunci când cererea are una. Prin urmare, coloana `tool_call_id` și tabloul de bord arată acest rezumat pentru acele intrări. Capturarea și redarea ambele utilizează identitatea provider/model solicitată, înainte ca aliasurile ciclului de viață sau normalizarea variantei de efort să schimbe modelul din amonte, astfel încât ambele părți tastează și validează aceeași intrare.
 
-Virajele asistenților simple (fără apeluri de instrumente) sunt tastate diferit: `buildAssistantMessageCacheKey()` digeră domeniul sesiunii plus transcrierea normalizată în format OpenAI până la acel turn, deoarece DeepSeek necesită raționamentul _fiecărei_ ture anterioare odată ce `tools` este prezent. Pentru țintele Responses-API (de exemplu `opencode-go/deepseek-v4-flash`, direcționat către `/responses`) corpul din amonte poartă `input`, nu `messages`, așa că `translateRequest()` (`open-sse/translator/index.ts`) raportează transcrierea pivot pe care a digerat-o printr-o opțiune de apel invers, iar site-urile de captură digeră aceeași transcriere. Trecerea de reluare a răspunsurilor rulează pe pivotul OpenAI pentru fiecare format sursă, astfel încât clienții Anthropic Messages (Claude → OpenAI → Responses) sunt de asemenea reluați.
+Turnurile asistenților simple (fără apeluri de instrumente) sunt tastate diferit: `buildAssistantMessageCacheKey()` digeră domeniul sesiunii, furnizorul și modelul, plus transcrierea normalizată în format OpenAI până la acel turn, deoarece DeepSeek necesită raționamentul _fiecărei_ ture anterioare odată ce `tools` este prezent. Pentru țintele Responses-API (de exemplu `opencode-go/deepseek-v4-flash`, direcționat către `/responses`) corpul din amonte poartă `input`, nu `messages`, așa că `translateRequest()` (`open-sse/translator/index.ts`) raportează transcrierea pivot pe care a digerat-o printr-o opțiune de apel invers, iar site-urile de captură digeră aceeași transcriere. Trecerea de reluare a răspunsurilor rulează pe pivotul OpenAI pentru fiecare format sursă, astfel încât clienții Anthropic Messages (Claude → OpenAI → Responses) sunt de asemenea reluați.
 
 ## Stocare — Hybrid Memory + SQLite
 
@@ -158,6 +158,7 @@ Cache-ul expune două puncte finale sub `src/app/api/cache/reasoning/route.ts`. 
 
 - **Curăță:** `cleanupReasoningCache()` șterge intrările de memorie expirate și rulează `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`. Lucrătorii de la controlul de sănătate sună la asta periodic.
 - **Recuperare în caz de accident:** După o repornire, memoria este goală, dar DB păstrează în continuare intrări neexpirate. Prima căutare pentru un anumit `tool_call_id` este un hit DB ; căutările ulterioare sunt accesări de memorie.
+- **Notă de actualizare:** intrările au persistat înainte de modificarea spațiului de nume provider/model utilizează rezumatul anterior și nu se mai potrivesc; ele rămân în SQLite până la expirarea celor 2 h TTL și apoi sunt curățate.
 - **Fără raționament, fără cache:** `cacheReasoningFromAssistantMessage` returnează `0` atunci când mesajul asistentului nu are câmp `reasoning_content` / `reasoning`, deci răspunsurile care nu se gândesc nu costă nimic.
 - **Scrierea este și ea închisă:** ambele site-uri de apeluri din `chatCore.ts` (non-streaming și streaming) apelează numai `cacheReasoningFromAssistantMessage()` atunci când `requiresReasoningReplay(provider, model)` este `true` — același predicat verifică partea de citire. Instalările care nu ating niciodată un furnizor de reluare nu mai plătesc pentru scriere, actualizarea indexului și try/catch pentru fiecare răspuns care poartă raționament.
 - **Furnizori non-stricți:** Când `requiresReasoningReplay` este `false` și formatul țintă este OpenAI, traducătorul** benzi** orice câmp `reasoning_content` din mesajele trimise — OpenAI Chat Completions nu îl acceptă.

@@ -151,107 +151,132 @@ Ga samfuran da ba su da bayanan farashi, OmniRoute yana koma wa **kimanta kuɗi*
 
 ---
 
-## Haɗa Bayanai Bisa Zangon Kwanan Wata
+## Tarin Rage Kwanan Wata
 
-Modul ɗin `usageAnalytics.ts` yana lissafa ɓangarorin allon bayanai daga ɗanyen bayanan amfani. Yana tallafa wa zangunan lokaci 7:
+Tsarin `usageAnalytics.ts` yana ƙididdige widget din dashboard daga danyen bayanan amfani. Yana goyan bayan zangon lokaci 7:
 
-| Zango    | Tsawon lokaci                        | Yanayin amfani                               |
-| -------- | ------------------------------------ | -------------------------------------------- |
-| `1d`     | Sa'o'i 24 da suka gabata             | Gano hauhawar kuɗi a kowace awa              |
-| `7d`     | Kwanaki 7 da suka gabata             | Bitar mako                                   |
-| `30d`    | Kwanaki 30 da suka gabata            | Lissafin kuɗin wata                          |
-| `90d`    | Kwanaki 90 da suka gabata            | Nazarin kowane wata uku                      |
-| `ytd`    | Tun 1 ga Janairu na shekarar nan     | Bibiyar kasafin kuɗin shekara                |
-| `all`    | Duk tsawon lokaci                    | Ƙididdigar duk tsawon amfani                 |
-| `custom` | Farko/ƙarshe da mai amfani ya ayyana | Binciken kuɗi, tambayoyin buƙata ta musamman |
+| Rage     | Taga                                        | Amfani da harka                     |
+| -------- | ------------------------------------------- | ----------------------------------- |
+| `1d`     | Sa'o'i 24 na ƙarshe                         | Gano hauhawar farashin sa'o'i       |
+| `7d`     | Kwanaki 7 na ƙarshe                         | Bita na mako-mako                   |
+| `30d`    | Kwanaki 30 na ƙarshe                        | Biyan kuɗi na wata-wata             |
+| `90d`    | Kwanaki 90 na ƙarshe                        | Binciken kwata-kwata                |
+| `ytd`    | Tun daga ranar 1 ga Janairun wannan shekara | Bibiyar kasafin kuɗi na shekara     |
+| `all`    | Duk lokaci                                  | Ƙididdigar rayuwa                   |
+| `custom` | An ayyana start/end                         | Binciken bincike, tambayoyin ad-hoc |
 
-### Ɓangarorin Allon Bayanai da Ake Lissafawa
+### Dashboard Widgets An Lissafi
 
-Ga kowane zangon kwanan wata, ɓangaren nazari yana lissafa:
+Ga kowane kewayon kwanan wata, Layer na nazari yana lissafta:
 
-| Ɓangare                            | Bayani                                                       |
-| ---------------------------------- | ------------------------------------------------------------ |
-| **Katunan taƙaitawa**              | Jimillar buƙatu, jimillar kuɗi, jimillar token, ƙimar nasara |
-| **Jadawalin sauyin yau da kullum** | Kuɗi + token a kowace rana, an jera su bisa samfurin         |
-| **Taswirar zafin ayyuka**          | Ragar awa ta rana × ranar mako, launi = yawan buƙatu         |
-| **Rarrabuwa bisa samfurin**        | Jadawalin da'ira na kuɗi bisa samfurin                       |
-| **Rarrabuwa bisa mai samarwa**     | Jadawalin sanduna na buƙatu bisa mai samarwa                 |
-| **Manyan maɓallan API**            | Teburin maɓallai 10 mafi girma bisa kuɗi                     |
-| **Nazarin kurakurai**              | Ƙimar kurakurai bisa lokaci, manyan rukunin kurakurai        |
+| Widget                              | Bayani                                                       |
+| ----------------------------------- | ------------------------------------------------------------ |
+| **Takaitattun katunan**             | Jimlar buƙatun, jimlar farashi, jimlar alamomi, ƙimar nasara |
+| **Jadawalin yanayin yau da kullun** | Farashin + alamun kowace rana, wanda aka tara ta samfuri     |
+| **Taswirar zafi na ayyuka**         | Sa'a-na-rana × Grid na ranar-mako, ƙidayar buƙatun = launi   |
+| **Rushewar samfurin**               | Taswirar farashi ta samfuri                                  |
+| **Rushewar mai bayarwa**            | Taswirar buƙatun na mai bayarwa                              |
+| **Manyan makullin API**             | Tebur na manyan maɓallai 10 ta farashi                       |
+| **Binciken kuskure**                | Adadin kuskure akan lokaci, manyan azuzuwan kuskure          |
 
-### Samun Dama Ta Shirye-shirye
+### Samun Shirye-shirye
 
 ````ts
 import { computeAnalytics } from "@/lib/usageAnalytics";
 
 const analytics = await computeAnalytics(
-  history,              // bayanan tarihin amfani
-  "7d",                 // zangon lokaci: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
-  connectionMap,        // taswirar haɗin mai samarwa (connectionId → sunan asusu)
+  history,              // usage history records
+  "7d",                 // time range: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
+  connectionMap,        // provider connection map (connectionId → account name)
   {
-    startDate: "2025-01-01",  // na zaɓi: don zangon "custom"
-    endDate: "2025-06-01",   // na zaɓi: don zangon "custom"
+    startDate: "2025-01-01",  // optional: for "custom" range
+    endDate: "2025-06-01",   // optional: for "custom" range
   }
 );
 
-console.log(analytics.summary.totalCost);   // 12.34 (senti)
+console.log(analytics.summary.totalCost);   // 12.34 (cents)
 console.log(analytics.byModel[0]);           // { model, cost, requests, promptTokens, completionTokens }
 
 ---
 
-## Tilasta Iyakokin Amfani
+## Quota Enforcement
 
-Ana tilasta iyakar amfani ta kowane maɓallin API a wurare biyu:
+Per-API-key quota is enforced in two places:
 
-1. **Iyakar gargaɗi** (`quotaWarnAt`): gargaɗi a allon bayanai idan amfani ya wuce matakin da aka saita
-2. **Iyakar tsayawa** (`quotaLimit`): ana ƙin buƙata da HTTP 429 idan an wuce iyakar
+1. **Soft limit** (`quotaWarnAt`): dashboard warning when usage exceeds threshold
+2. **Hard limit** (`quotaLimit`): request rejected with HTTP 429 when exceeded
 
-### Saituna
+### Configuration
 
 ```ts
-// Ga kowane maɓallin API
+// Per API key
 await updateApiKey(keyId, {
-  quotaWarnAt: 5_00,    // $5.00 — nuna gargaɗi
-  quotaLimit: 10_00,    // $10.00 — dakatar gaba ɗaya
+  quotaWarnAt: 5_00,    // $5.00 — show warning
+  quotaLimit: 10_00,    // $10.00 — hard stop
   quotaWindow: "month", // "day" | "week" | "month" | "all"
 });
 ````
 
-### Tsarin Tilastawa
+### Ƙaddamar da Ƙaddamarwa
 
 ```
-Buƙata ──▶ quotaCheck()
+Request ──▶ quotaCheck()
               │
-              ├── Cikin iyaka?  ──▶ ba da izini
+              ├── Within limit?  ──▶ allow
               │
-              └── Ya wuce iyaka?  ──▶ 429 Buƙatu Sun Yi Yawa
-                                   tare da kan bayanin Retry-After
+              └── Over limit?  ──▶ 429 Too Many Requests
+                                   with Retry-After header
 ```
 
-### Hotunan Yanayin Iyakar Amfani
+### Quota Snapshots
 
-Teburin `quotaSnapshots` yana adana **tarihin yanayin iyakar amfani** don nazarin sauye-sauye:
+`quotaSnapshots` tebur Stores** jihar rabon tarihi** don nazarin yanayin:
 
-| Fili | Bayani |
+| Filin | Bayani |
 | ----------- | -------------------------------- | ------ | ------- |
-| `apiKeyId` | Maɓallin da ake bibiyarsa |
+| `apiKeyId` | Ana bin mabuɗin |
 | `window` | "rana" | "mako" | "wata" |
-| `used` | Kuɗin da aka yi amfani da su a wannan zangon (senti) |
-| `limit` | Iyakar (senti) |
-| `resetAt` | Lokacin da zangon zai sake farawa |
-| `createdAt` | Lokacin da aka ɗauki hoton yanayin |
+| `used` | Farashin da aka yi amfani da shi a wannan taga (cents) |
+| `limit` | Iyaka (cents) |
+| `resetAt` | Lokacin da taga sake saiti |
+| `createdAt` | Lokacin da aka ɗauki hoton |
 
-Ana ɗaukar hotunan yanayi **a kowace buƙata** da ke amfani da kuɗi > 0, kuma ana amfani da su don:
+Ana ɗaukar hotuna** akan kowace bukata** wanda ke amfani da kudin > 0, kuma ya kasance:
 
-- Nuna sandar ci gaban iyakar amfani a allon bayanai
-- Nuna jadawalin sauyin iyakar amfani na kwanaki 30
-- Kunna faɗakarwa idan amfani ya kusanci iyakar
+- Sanya sandar ci gaban ƙididdiga a cikin dashboard
+- Nuna taswirar yanayin ƙima na kwanaki 30
+- Ƙara faɗakarwa lokacin da amfani ya kusanci iyaka
+
+---
+
+## SenseNova Token Plan adadin
+
+Ma'aunin Tsari na SenseNova Token ana fallasa shi ne kawai ta hanyar na'ura wasan bidiyo SenseNova, wanda ya ƙi maɓallin API. Don karanta shi, OmniRoute yana buƙatar alamar wartsakewa daga shiga na'ura wasan bidiyo (`signin.sensecore.cn`) da aka adana akan haɗin. Ba tare da ɗaya ba, ba a nuna ƙididdiga ga haɗin.
+
+**Wanne haɗin gwiwa:** mai samar da `sensenova` da aka gina a ciki, da kuma OpenAI- ko haɗin haɗin da ke dacewa da Anthropic wanda `providerSpecificData.baseUrl` mai masaukin baki shine `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`).
+
+**Ajiye alamar:** babu filin dashboard gare shi. Rubuta ta hanyar haɗin mai ba da sabis API, wanda ke buƙatar auth gudanarwa ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) kuma ya haɗa `providerSpecificData` tare da maɓallan da aka riga aka adana:
+
+```bash
+curl -X PUT http://localhost:20128/api/providers/<connection-id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
+```
+
+`sensenovaRefreshToken` da `sensenovaAccessToken` an jera su a cikin `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), don haka ana rufaffen su a lokacin hutu kuma an cire su daga martanin API mai bada.
+
+**Me zai biyo baya** (`open-sse/services/sensenovaQuotaFetcher.ts`):
+
+- Mai karanta ƙididdiga yana musanya alamar wartsakewa a `https://signin.sensecore.cn/oauth2/token` don alamar shiga na'ura wasan bidiyo (kimanin sa'o'i 3, ko `expires_in` ɗin na'urar wasan bidiyo ya dawo) kuma ya rubuta `sensenovaRefreshToken`, `sensenovaAccessToken` da `sensenovaAccessTokenExpiresAt` da aka juya zuwa haɗin.
+- Na'urar wasan bidiyo tana jujjuya alamar wartsakewa akan kowane musanya kuma tana bata wacce ta gabata, don haka kar a adana alamar guda ɗaya akan haɗin gwiwa biyu ko misalin OmniRoute biyu.
+- Ma'auni ya fito daga `https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage`; An bayar da rahoton tsohuwar tafkin asusu a matsayin tagogi biyu, `5h` da `7d`.
 
 ---
 
 ## REST API
 
-### Jera Bayanai na Amfani
+### Lissafin Abubuwan Amfani
 
 ```bash
 GET /api/usage?range=7d&limit=100
@@ -259,7 +284,7 @@ GET /api/usage?apiKeyId=key-123&range=30d
 GET /api/usage?provider=openai&range=1d
 ```
 
-Amsa:
+Martani:
 
 ```json
 {
@@ -283,13 +308,13 @@ Amsa:
 }
 ```
 
-### Samu Taƙaitaccen Nazari
+### Samu Takaitaccen Takaddun Bincike
 
 ```bash
 GET /api/usage/analytics?range=7d&groupBy=model
 ```
 
-Amsa:
+Martani:
 
 ```json
 {
@@ -311,26 +336,26 @@ Amsa:
 }
 ```
 
-### Nemi Nazarin Amfani
+### Binciken Amfani da Tambaya
 
-Ana samun bayanan amfani ta allon sa ido ko kayan aikin MCP, ba ta wuraren fitar da bayanai na REST kai tsaye ba. Nazarin da ake da shi:
+Ana samun isa ga bayanan amfani ta hanyar dashboard ko kayan aikin MCP, ba kai tsaye wuraren fitarwa na REST. Akwai ƙididdiga:
 
-- **`/api/usage/analytics`** — ma'aunan amfani da aka tattara (a rarraba bisa samfurin AI, mai samarwa, maɓalli)
-- **`/api/usage/quota`** — matsayin iyakar amfani na yanzu ga kowane maɓallin API
-- **`/api/usage/history`** — rajistar tarihin buƙatu
+- **`/api/usage/analytics`** ma'aunin amfani da aka tara — (rukuni ta samfuri, mai bayarwa, maɓalli)
+- **`/api/usage/quota`** — matsayi na yanzu a kowane maɓalli na API
+- **`/api/usage/history`** — buƙatun buƙatun tarihin
 
 ---
 
-## Kayan Aikin MCP
+## MCP Tools
 
-Kayan aikin MCP guda biyu suna bai wa wakilan AI damar samun bayanan amfani (duba `open-sse/mcp-server/tools/`):
+Kayan aikin MCP guda biyu suna fallasa bayanan amfani ga wakilai (duba `open-sse/mcp-server/tools/`):
 
-| Kayan aiki              | Bayani                                                                |
-| ----------------------- | --------------------------------------------------------------------- |
-| `omniroute_cost_report` | Yana samar da rahoton kuɗin kowane maɓalli na wani ƙayyadadden lokaci |
-| `omniroute_check_quota` | Yana mayar da matsayin iyakar amfani na yanzu ga maɓallin API         |
+| Kayan aiki              | Bayani                                                        |
+| ----------------------- | ------------------------------------------------------------- |
+| `omniroute_cost_report` | Yana samar da rahoton farashi na kowane maɓalli na ɗan lokaci |
+| `omniroute_check_quota` | Yana dawo da matsayin keɓaɓɓen keɓaɓɓen maɓalli na API        |
 
-Misalin kiran kayan aiki daga wakilin AI:
+Misalin kiran wakili:
 
 ```json
 {
@@ -343,65 +368,66 @@ Misalin kiran kayan aiki daga wakilin AI:
 
 ## Riƙewa da Tsaftacewa
 
-Bayanan amfani suna ƙaruwa da ~1-10KB ga kowace buƙata. Idan buƙatun suka yi yawa, wannan na iya zama babba.
+Bayanan amfani yana girma ~ 1-10KB kowace buƙata. A cikin ma'auni, wannan na iya zama mahimmanci.
 
 ### Saitunan Riƙewa
 
-Ana saita tsawon lokacin riƙe tarihin amfani ta Saitunan Rumbun Bayanai a UI ko ta `/api/settings/database`.
+Ana saita riƙe tarihin amfani ta hanyar Saitunan Bayanai a cikin UI ko ta `/api/settings/database`.
 
-Ta tsohuwa, ana riƙe tarihin amfani na **kwanaki 90**.
+Ta hanyar tsoho, ana adana tarihin amfani don** Kwanaki 90** .
 
 ### Tsaftacewa
 
-Ana share tsofaffin bayanai ta `src/lib/db/cleanup.ts`:
+Ana share tsoffin bayanan da `src/lib/db/cleanup.ts`:
 
-- Tsarin cron da ke aiki a bayan fage ne ke tayar da shi
-- Yana share bayanai daga `usage_history` waɗanda suka wuce tsawon lokacin riƙewa da aka saita a `usageHistory`
+- An haifar da tsarin cron na bango
+- Yana goge bayanan daga `usage_history` da suka girme saitin riƙon `usageHistory`
+- Yana kiyaye layuka a matsayin iyakar maɓalli na mako USD mako ko input/output token iyaka har yanzu yana ƙidayar, koda lokacin riƙon ya fi guntu taga wannan iyaka.
 
-### Ƙiyasin Wurin Ajiya
+### Ƙimar Ajiya
 
-| Yawan buƙatu        | Ajiya na kwanaki 30 | Ajiya na kwanaki 90 |
-| ------------------- | ------------------- | ------------------- |
-| Buƙatu 100/rana     | ~3MB                | ~9MB                |
-| Buƙatu 1,000/rana   | ~30MB               | ~90MB               |
-| Buƙatu 10,000/rana  | ~300MB              | ~900MB              |
-| Buƙatu 100,000/rana | ~3GB                | ~9GB                |
+| Yawan nema      | 30-day ajiya | 90-day ajiya |
+| --------------- | ------------ | ------------ |
+| 100 req/day     | ~ 3MB        | ~ 9MB        |
+| 1,000 req/day   | ~ 30MB       | ~ 90MB       |
+| 10,000 req/day  | ~ 300MB      | ~ 900MB      |
+| 100,000 req/day | ~ 3GB        | ~ 9GB        |
 
-Idan yawan buƙatu ya yi matuƙar yawa, yi la'akari da:
+Don yawan zirga-zirga, la'akari:
 
-- Rage tsawon lokacin riƙewa ta Saitunan Rumbun Bayanai
-- Amfani da `aggregated_metrics` maimakon ɗanyen bayanai (don nazari kawai)
+- Rage lokacin riƙewa ta hanyar Saitunan Bayanai
+- Amfani da `aggregated_metrics` maimakon danyen bayanan (kawai don nazari)
 
 ---
 
-## Shawarwarin Rage Kuɗin Amfani
+## Tukwici Haɓaka Kuɗi
 
-### 1. Yi Amfani da Samfurin da Ya Dace
+### 1. Yi Amfani da Samfurin Dama
 
 ```bash
-# Amsa cikin sauri — yi amfani da mai arha + sauri
+# Quick answer — use cheap + fast
 curl -d '{"model":"auto/fast","messages":[...]}'
 
-# Aiki mai sarƙaƙiya — yi amfani da mai inganci
+# Complex task — use quality
 curl -d '{"model":"auto/smart","messages":[...]}'
 ```
 
-### 2. Kunna Adanawa a Ma'ajiyar Wucin Gadi
+### 2. Kunna caching
 
-Adana umarnin Anthropic a ma'ajiyar wucin gadi yana rage **kuɗi da kashi 90% ga bayanan mahalli da ake maimaitawa**:
+Anthropic saurin caching yana ajiyewa** 90% akan maimaita mahallin** :
 
 ```ts
-// Adanawa a ma'ajiyar wucin gadi na faruwa ta atomatik — kawai haɗa wannan babban umarnin tsarin
+// The caching is automatic — just include the same large system prompt
 const response = await openai.chat({
   model: "claude-sonnet-4-5",
-  system: longSystemPrompt, // Za a adana shi a ma'ajiyar wucin gadi ta atomatik
+  system: longSystemPrompt, // Will be cached automatically
   messages: [{ role: "user", content: "..." }],
 });
 ```
 
-### 3. Yi Amfani da Matsawa
+### 3. Amfani da Matsi
 
-Matsawar RTK + Caveman tana rage **kuɗi da kashi 15-95% a zaman da ake yawan amfani da kayan aiki**:
+RTK + Caveman matsawa yana ajiyewa** 15-95% akan lokutan kayan aiki masu nauyi** :
 
 ```ts
 const config = {
@@ -412,17 +438,17 @@ const config = {
 };
 ```
 
-### 4. Saita Iyakokin Amfani ga Kowanne Maɓalli
+### 4. Saita Ƙididdigar Maɓalli Per-Key
 
-Koyaushe saita `quotaLimit` don hana kuɗin amfani ƙaruwa ba tare da iyaka ba:
+Koyaushe saita `quotaLimit` don hana farashin guduwa:
 
 ```ts
-await updateApiKey(keyId, { quotaLimit: 10_00 }); // Iyaka ta $10/wata
+await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 ```
 
-### 5. Binciki Masu Amfani Mafi Yawa
+### 5. Audit Top Consumers
 
-Yi amfani da allon gudanarwa ko **`/api/usage/analytics`** don rarrabawa bisa maɓallin API da jerantawa bisa kuɗin amfani:
+Yi amfani da dashboard ko**`/api/usage/analytics`** zuwa rukuni ta maɓallin API kuma a rarraba ta farashi:
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -430,32 +456,32 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ---
 
-## Magance Matsaloli
+## Shirya matsala
 
-### "Kuɗin amfani ya fi yadda aka zata"
+### "Farashin ya fi yadda ake tsammani"
 
-1. Duba **`/api/usage/analytics?groupBy=model`** — gano samfurin mai tsada
-2. Duba **`/api/usage/analytics?groupBy=apiKey`** — gano mai yawan amfani
-3. Tabbatar bayanan farashi sun dace da na yanzu: `POST /api/pricing/sync`
+1. Duba**`/api/usage/analytics?groupBy=model`** — sami samfurin tsada
+2. Duba**`/api/usage/analytics?groupBy=apiKey`** — nemo mabukaci mai nauyi
+3. Tabbatar da bayanan farashi na zamani: `POST /api/pricing/sync`
 
-### "Bayanan da aka adana sun ɓace"
+### "Rubutun sun ɓace"
 
-- Duba saitunan riƙe bayanai na DB a ƙarƙashin Allon Gudanarwa → Rumbun Bayanai → Tsaftacewa — aikin tsaftacewa na lokaci-lokaci yana goge tsofaffin bayanai (`src/lib/db/cleanup.ts`)
-- Duba kurakurai a `src/lib/db/usage*.ts` — ana rubuta gazawar rubutu zuwa DB a rajista amma ba a nuna su
-- Tabbatar cewa buƙatar ta isa `chatCore` da gaske — duba hanyar combo
+- Duba saitunan riƙe DB a ƙarƙashin Dashboard → Database → share tsoffin bayanan — ta aikin tsaftacewa na lokaci-lokaci (`src/lib/db/cleanup.ts`)
+- Bincika kurakurai a cikin `src/lib/db/usage*.ts` — DB rubuta gazawar an shiga amma ba a bayyana ba
+- Tabbatar da ainihin buƙatar ta kai `chatCore` — duba hanyar haɗin kai
 
-### "Ba a aiwatar da iyakar amfani"
+### "Ba a tilastawa ba"
 
 - Duba saitin `quotaLimit` na maɓallin
 - Tabbatar an saita `quotaWindow` daidai
-- Nemo bayanan `quotaSnapshots` — ya kamata a ƙirƙire su a kowace buƙata
+- Nemo fayilolin `quotaSnapshots` — yakamata a ƙirƙira su akan kowace buƙata
 
 ---
 
-## Duba Kuma
+## Duba kuma
 
-- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Tsarin teburorin bayanan amfani
-- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — masu canjin muhalli na daidaita farashi
-- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Yadda `auto/fast`, `auto/cheap` ke rage kuɗin amfani
-- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Cikakken jagoran `/api/usage/*`
-- Tushe: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`
+- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Tsari don tebur masu amfani
+- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — farashin daidaitawa env vars
+- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Yaya `auto/fast`, `auto/cheap` rage farashi
+- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Cikakken bayanin `/api/usage/*`
+- Source: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`

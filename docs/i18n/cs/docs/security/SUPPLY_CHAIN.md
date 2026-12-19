@@ -10,7 +10,7 @@ OmniRoute publikuje artefakty npm + Docker. Tyto brány poskytují provenienci, 
 | ------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------ |
 | původ SLSA (npm)          | `npm --provenance` (OIDC)                                                             | `npm-publish.yml`                                    | pouze v případě, že se nezdaří publikování | odznak npmjs / `npm audit signatures`                  |
 | SBOM npm                  | `@cyclonedx/cyclonedx-npm`                                                            | `npm-publish.yml`                                    | pouze pokud selže generace                 | Uvolněte artefakt + aktiva                             |
-| obrázek SBOM              | `anchore/sbom-action` (syft)                                                          | `docker-publish.yml` (sloučení)                      | poradní                                    | artefakt CycloneDX                                     |
+| obrázek SBOM              | `anchore/sbom-action` (syft)                                                          | `docker-publish.yml` (sloučení)                      | poradní                                    | CycloneDX workflow run artefakt                        |
 | SBOM obrazová atestace    | BuildKit přes `docker/build-push-action` (`sbom: generator=…`, připojený skener syft) | `docker-publish.yml` (sestavení, všechny 4 varianty) | pouze pokud selže sestavení                | SPDX SBOM připojený k indexu obrázků v registru        |
 | Osvědčení o původu obrazu | BuildKit přes `docker/build-push-action` (`provenance: mode=max`)                     | `docker-publish.yml` (sestavení, všechny 4 varianty) | pouze pokud selže sestavení                | provenience SLSA připojená k indexu obrázků v registru |
 | Trivy CVE (SARIF)         | `aquasecurity/trivy-action`                                                           | `docker-publish.yml` (sloučení)                      | poradní                                    | SARIF (HIGH+CRITICAL) → karta Zabezpečení              |
@@ -18,13 +18,13 @@ OmniRoute publikuje artefakty npm + Docker. Tyto brány poskytují provenienci, 
 | osv vulnCount             | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                        | `ci.yml` (`quality-extended`)                        | **blokování**                              | ráčny `metrics.vulnCount` (směr:dolů)                  |
 | OpenSSF Scorecard         | `ossf/scorecard-action`                                                               | `scorecard.yml` (cron)                               | poradní                                    | SARIF → Bezpečnostní odznak +                          |
 
-`audit:deps` i `check:vuln-ratchet` přeskakují upozornění, na která se vztahuje recenzovaný záznam v `config/quality/dependency-audit-exceptions.json` s vypršením platnosti (cesty pouze pro vývojáře, pouze uvedené a nekritické upozornění). Viz `docs/architecture/QUALITY_GATES.md` → "Výjimky pro poradenství v oblasti závislostí".
+`audit:deps` i `check:vuln-ratchet` přeskakují upozornění, na která se vztahuje recenzovaný záznam v `config/quality/dependency-audit-exceptions.json`, jehož platnost vypršela (cesty pouze pro vývojáře, pouze uvedené a nekritické upozornění). Viz `docs/architecture/QUALITY_GATES.md` → "Výjimky pro poradenství v oblasti závislostí".
 
-Obrázek používá ráčna CVE** dva kroky** v `docker-publish.yml`: krok SARIF (`HIGH,CRITICAL`, `exit-code: 0`) udržuje HIGH+CRITICAL viditelné na kartě Zabezpečení bez blokování; krok _CRITICAL brány_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) selže při uvolnění na CRITICAL CVE** s opravou k dispozici** . `ignore-unfixed` zabraňuje blokování vydání pro základní obrázek CVE bez upstream patche.
+Obrázek používá ráčna CVE** dva kroky** v `docker-publish.yml`: krok SARIF (`HIGH,CRITICAL`, `exit-code: 0`) ponechá HIGH+CRITICAL viditelné na kartě Zabezpečení bez blokování; krok _CRITICAL brány_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) selže při uvolnění na CRITICAL CVE** s opravou k dispozici** . `ignore-unfixed` zabraňuje blokování vydání pro základní obrázek CVE bez upstream patche.
 
 ## Ověřování obrazových atestů
 
-Atestovaný SPDX SBOM pokrývá finální fázi obrazu, což je výchozí BuildKit. Úloha `merge` stále používá `anchore/sbom-action` k publikování doplňkového CycloneDX SBOM jako artefaktu běhu pracovního postupu pro verze jiné než `main`.
+Atestovaný SPDX SBOM pokrývá finální fázi obrazu, což je výchozí BuildKit. Úloha `merge` stále používá `anchore/sbom-action` k publikování doplňkového CycloneDX SBOM jako artefaktu běhu pracovního postupu pro verze jiné než `main`. Není připojen k vydání GitHub : úloha má pouze `contents: read`, takže nahrávání vydání akce je vypnuto.
 
 Nahraďte `<version>` publikovanou verzí, která obsahuje atestace, a spusťte tyto příkazy.
 

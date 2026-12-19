@@ -12,7 +12,7 @@
 | **Instal (Buka VSX)** | [Membuka VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — memerlukan penyedia model bahasa dan obrolan APIs yang kompatibel |
 | **Sumber / masalah**  | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                         |
 | **Memerlukan**        | VS Kode 1.104 + (1.122 + untuk menggunakannya tanpa masuk GitHub atau paket Copilot )                                                      |
-| **Rilis saat ini**    | OmniCopilot v1.5.3 di kedua toko (dirilis 29-11-2026)                                                                                      |
+| **Rilis saat ini**    | OmniCopilot v1.5.5 di kedua toko (dirilis 13-12-2026)                                                                                      |
 
 Simpan snapshot aktif** 02-12-2026 (13:25 UTC)** , rilis saat ini:** 54.469 pemasangan di Marketplace** Dan** 23.856 Buka unduhan VSX** . Ini adalah metrik toko yang berbeda, bukan jumlah pengguna gabungan. Sumber: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) dan [Buka VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 

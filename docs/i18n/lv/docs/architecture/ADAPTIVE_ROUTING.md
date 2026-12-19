@@ -245,13 +245,11 @@ Faili: `open-sse/services/routing/otel.ts`
 
 ## 5. Izskaidrojamība
 
-- `GET /v1/explain/routing` atgriež nesenos `RoutingEvent` (reālos
-  lēmumus, sākot ar jaunāko) un katra nodrošinātāja/modeļa kvalitātes momentuzņēmumu.
-- Autentifikācija atbilst `/v1/combos` (Bearer API atslēga vai informācijas paneļa sesija; anonīma piekļuve
-  viena lietotāja lokālajos izvietojumos ar `REQUIRE_API_KEY=false`).
-- Kombinācijas līmeņa katra izsaukuma trasējumi joprojām ir pieejami, izmantojot esošo
-  `decisionTrace.ts` (galvene `X-OmniRoute-Combo-Trace`).
-- Drošība: notikumi satur tikai maršrutēšanas metadatus, bet nekad nevednes/ķermeņus/akreditācijas datus.
+- `GET /v1/explain/routing` atgriež nesenos `RoutingEvent` s (īstos lēmumus, jaunākos vispirms) un per-provider/model kvalitātes momentuzņēmumu.
+- Auth spoguļi `/v1/combos` (nesēja API atslēga vai informācijas paneļa sesija; anonīms viena lietotāja lokālai izvietošanai ar `REQUIRE_API_KEY=false`).
+- Notikums pieder tā pieprasījuma atslēgai API. Parasta atslēga nolasa tikai savus notikumus. `manage` -scope atslēga un informācijas paneļa sesija bez atslēgas nolasa visus notikumus. Nezināma vai atsaukta atslēga saņem 401. Izmantojot `REQUIRE_API_KEY=false`, anonīma lasīšana saņem visus notikumus, tāpēc šis tvērums aizsargā notikumus tikai tad, ja ir nepieciešamas API atslēgas.
+- Kombinētā līmeņa izsekošanas trases joprojām ir pieejamas, izmantojot esošo `decisionTrace.ts` (galveni `X-OmniRoute-Combo-Trace`).
+- Drošība: notikumi satur tikai maršrutēšanas metadatus, nekad prompts/bodies/credentials.
 
 ## 6. Novērtēšanas plaknes integrācija (gatavība Future AGI)
 

@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,18 +38,18 @@ Turn N+1 (client sends follow-up):
 
 ការចាប់យកកើតឡើងនៅក្នុង `open-sse/handlers/chatCore.ts` (គេហទំព័រពីរ នៅលើគេហទំព័រហៅ `cacheReasoningFromAssistantMessage` ពីរ) ។ ការចាក់ឡើងវិញកើតឡើងនៅក្នុង `open-sse/translator/index.ts` បន្ទាប់ពីការបង្ខិតបង្ខំតាមគ្រោងការណ៍ ប៉ុន្តែមុនពេលបញ្ជូន។
 
-ធាតុហៅឧបករណ៍ត្រូវបានរក្សាទុកនៅក្រោម `buildToolCallCacheKey()` ដែលជាការសង្ខេបនៃវិសាលភាពសំណើ និងលេខសម្គាល់ការហៅឧបករណ៍ ដូច្នេះលេខសម្គាល់ដូចគ្នាដែលប្រើដោយគ្រាប់ចុច API ឬសម័យផ្សេងទៀតមិនជ្រើសរើសធាតុនោះទេ។ វិសាលភាពបានមកពី `buildReasoningCacheScope()`៖ លេខសម្គាល់គ្រាប់ចុច API បូកនឹងគ្រាប់ចុចសម័យ នៅពេលសំណើមានមួយ។ ដូច្នេះ ជួរឈរ `tool_call_id` និងផ្ទាំងគ្រប់គ្រងបង្ហាញការសង្ខេបនេះសម្រាប់ធាតុទាំងនោះ។
+ធាតុការហៅឧបករណ៍ត្រូវបានរក្សាទុកនៅក្រោម `buildToolCallCacheKey()` ដែលជាការសង្ខេបនៃវិសាលភាពសំណើ អ្នកផ្តល់សេវា និងគំរូ និងលេខសម្គាល់ការហៅឧបករណ៍ ដូច្នេះលេខសម្គាល់ដូចគ្នាដែលប្រើដោយគ្រាប់ចុច API សម័យ ឬគោលដៅផ្សេងទៀតមិនជ្រើសរើស ឬសរសេរជាន់ពីលើធាតុនោះទេ។ វិសាលភាពបានមកពី `buildReasoningCacheScope()`៖ លេខសម្គាល់គ្រាប់ចុច API បូកនឹងគ្រាប់ចុចសម័យ នៅពេលសំណើមានមួយ។ ដូច្នេះ ជួរឈរ `tool_call_id` និងផ្ទាំងគ្រប់គ្រងបង្ហាញការសង្ខេបនេះសម្រាប់ធាតុទាំងនោះ។ ការថត និងចាក់សារឡើងវិញទាំងពីរប្រើអត្តសញ្ញាណ provider/model ដែលបានស្នើសុំ មុនពេលឈ្មោះក្លែងក្លាយនៃវដ្តជីវិត ឬការធ្វើឱ្យមានលក្ខណៈធម្មតានៃការផ្លាស់ប្តូរការប្រឹងប្រែងផ្លាស់ប្តូរគំរូចរន្ត ដូច្នេះភាគីទាំងពីរត្រូវចុច និងធ្វើឱ្យធាតុដូចគ្នាមានសុពលភាព។
 
-វេនជំនួយការធម្មតា (មិនប្រើឧបករណ៍) ត្រូវបានចុចខុសគ្នា៖ `buildAssistantMessageCacheKey()` សង្ខេបវិសាលភាពនៃវគ្គ បូកនឹងប្រតិចារិកទម្រង់ OpenAI ធម្មតារហូតដល់វេននោះ ពីព្រោះ DeepSeek ទាមទារហេតុផលនៃ _every_ វេនមុន នៅពេលដែល `tools` មានវត្តមាន។ សម្រាប់ Responses-API targets (ឧទាហរណ៍ `opencode-go/deepseek-v4-flash`, routed to `/responses`) តួខាងលើផ្ទុក `input` មិនមែន `messages` ទេ ដូច្នេះ `translateRequest()` (`open-sse/translator/index.ts`) រាយការណ៍ពី pivot transcript ដែលវាបានរំលាយតាមរយៈជម្រើស callback ហើយគេហទំព័រ captures digest transcript ដូចគ្នា។ Responses replay pass ដំណើរការលើ OpenAI pivot សម្រាប់គ្រប់ទម្រង់ប្រភព ដូច្នេះ Anthropic Messages clients (Claude → OpenAI → Responses) ក៏ត្រូវបានចាក់ឡើងវិញផងដែរ។
+វេនជំនួយការធម្មតា (មិនមែនឧបករណ៍) ត្រូវបានចុចខុសគ្នា៖ `buildAssistantMessageCacheKey()` សង្ខេបវិសាលភាពនៃវគ្គ អ្នកផ្តល់សេវា និងគំរូ បូករួមទាំងប្រតិចារិកទម្រង់ OpenAI ធម្មតារហូតដល់វេននោះ ពីព្រោះ DeepSeek ទាមទារហេតុផលនៃ _every_ វេនមុននៅពេលដែល `tools` មានវត្តមាន។ សម្រាប់ Responses-API targets (ឧទាហរណ៍ `opencode-go/deepseek-v4-flash`, routed to `/responses`) តួខាងលើផ្ទុក `input` មិនមែន `messages` ទេ ដូច្នេះ `translateRequest()` (`open-sse/translator/index.ts`) រាយការណ៍ពី pivot transcript ដែលវាបានរំលាយតាមរយៈជម្រើស callback ហើយគេហទំព័រ captures digest transcript ដូចគ្នា។ Responses replay pass ដំណើរការលើ OpenAI pivot សម្រាប់គ្រប់ទម្រង់ប្រភព ដូច្នេះ Anthropic Messages clients (Claude → OpenAI → Responses) ក៏ត្រូវបានចាក់ឡើងវិញផងដែរ។
 
 ## ការផ្ទុក — Hybrid Memory + SQLite
 
 ផ្លូវក្តៅប្រើ `Map` ក្នុងអង្គចងចាំ (LRU-by-creation) ដែលគាំទ្រដោយតារាង SQLite សម្រាប់ការសង្គ្រោះការគាំង និងការមើលឃើញផ្ទាំងគ្រប់គ្រង។
 
-| ស្រទាប់  | ការអនុវត្ត                                        | គោលបំណង                                               |
-| -------- | ------------------------------------------------- | ----------------------------------------------------- |
+| ស្រទាប់   | ការអនុវត្ត                                        | គោលបំណង                                     |
+| ------- | ----------------------------------------------- | ------------------------------------------ |
 | ការចងចាំ | `Map` ក្នុង `open-sse/services/reasoningCache.ts` | ការស្វែងរករហ័ស បណ្តេញមនុស្សចាស់បំផុតនៅអាយុ 200 ឆ្នាំ។ |
-| DB       | តារាង `reasoning_cache` (`src/lib/db/`)           | បន្តឆ្លងកាត់ការចាប់ផ្ដើមឡើងវិញ ស្ថិតិជំរុញ            |
+| DB      | តារាង `reasoning_cache` (`src/lib/db/`)         | បន្តឆ្លងកាត់ការចាប់ផ្ដើមឡើងវិញ ស្ថិតិជំរុញ            |
 
 សរសេរទៅទាំងពីរ។ អានសូមពិគ្រោះជាមួយការចងចាំជាមុនសិន បន្ទាប់មកត្រលប់ទៅ DB (DB hits ត្រូវបានផ្សព្វផ្សាយទៅក្នុងការចងចាំវិញ)។ ការបរាជ័យ DB គឺ — មិនមានគ្រោះថ្នាក់ទេ ឃ្លាំងសម្ងាត់ក្នុងសតិនៅតែបន្តបម្រើផ្លូវក្តៅ។
 
@@ -114,13 +114,13 @@ CREATE TABLE IF NOT EXISTS reasoning_cache (
 
 ឃ្លាំងសម្ងាត់បង្ហាញចំណុចបញ្ចប់ពីរនៅក្រោម `src/app/api/cache/reasoning/route.ts`។ ទាំងពីរទាមទារការផ្ទៀងផ្ទាត់ការគ្រប់គ្រង (`isAuthenticated` ពី `@/shared/utils/apiAuth`) ។
 
-| វិធីសាស្រ្ត | ចំណុចបញ្ចប់                                               | ការពិពណ៌នា                                                    |
-| ----------- | --------------------------------------------------------- | ------------------------------------------------------------- |
-| GET         | `/api/cache/reasoning`                                    | ស្ថិតិ + ធាតុដែលបានដាក់ជាទំព័រ                                |
-| GET         | `/api/cache/reasoning?provider=deepseek&model=...&limit=` | បញ្ជីដែលបានត្រង (`limit` តោងទៅ `[1, 200]`)                    |
-| DELETE      | `/api/cache/reasoning`                                    | សម្អាតអ្វីៗគ្រប់យ៉ាង (សតិ + DB) ហើយកំណត់ចំនួន hit/miss ឡើងវិញ |
-| DELETE      | `/api/cache/reasoning?provider=deepseek`                  | សម្អាតតែធាតុសម្រាប់អ្នកផ្តល់សេវាមួយប៉ុណ្ណោះ។                  |
-| DELETE      | `/api/cache/reasoning?toolCallId=call_abc`                | លុបធាតុតែមួយ                                                  |
+| វិធីសាស្រ្ត | ចំណុចបញ្ចប់                                                   | ការពិពណ៌នា                                          |
+| ------- | --------------------------------------------------------- | ------------------------------------------------- |
+| GET     | `/api/cache/reasoning`                                    | ស្ថិតិ + ធាតុដែលបានដាក់ជាទំព័រ                           |
+| GET     | `/api/cache/reasoning?provider=deepseek&model=...&limit=` | បញ្ជីដែលបានត្រង (`limit` តោងទៅ `[1, 200]`)           |
+| DELETE  | `/api/cache/reasoning`                                    | សម្អាតអ្វីៗគ្រប់យ៉ាង (សតិ + DB) ហើយកំណត់ចំនួន hit/miss ឡើងវិញ |
+| DELETE  | `/api/cache/reasoning?provider=deepseek`                  | សម្អាតតែធាតុសម្រាប់អ្នកផ្តល់សេវាមួយប៉ុណ្ណោះ។                 |
+| DELETE  | `/api/cache/reasoning?toolCallId=call_abc`                | លុបធាតុតែមួយ                                         |
 
 **ទម្រង់ឆ្លើយតប GET ៖**
 
@@ -158,6 +158,7 @@ CREATE TABLE IF NOT EXISTS reasoning_cache (
 
 - **សម្អាត៖** `cleanupReasoningCache()` លុបធាតុអង្គចងចាំដែលផុតកំណត់ហើយដំណើរការ `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`។ បុគ្គលិកពិនិត្យសុខភាពហៅរឿងនេះតាមកាលកំណត់។
 - **ការសង្គ្រោះការគាំង៖** បន្ទាប់ពីការចាប់ផ្តើមឡើងវិញ អង្គចងចាំគឺទទេ ប៉ុន្តែ DB នៅតែរក្សាទុកធាតុដែលមិនទាន់ផុតកំណត់។ ការរកមើលដំបូងសម្រាប់ `tool_call_id` ដែលបានផ្តល់ឱ្យគឺជាការបុក DB ; ការរកមើលជាបន្តបន្ទាប់គឺជាការប៉ះទង្គិចនៃការចងចាំ។
+- **ធ្វើបច្ចុប្បន្នភាពចំណាំ៖** ធាតុដែលបានបន្តនៅមុនការផ្លាស់ប្តូរឈ្មោះ provider/model ប្រើការសង្ខេបមុននិងមិនត្រូវគ្នាទៀតទេ; ពួកគេនៅតែស្ថិតក្នុង SQLite រហូតដល់ 2 ម៉ោង TTL របស់ពួកគេផុតកំណត់ ហើយបន្ទាប់មកត្រូវបានសម្អាត។
 - **គ្មានហេតុផល គ្មានឃ្លាំងសម្ងាត់៖** `cacheReasoningFromAssistantMessage` ត្រឡប់ `0` នៅពេលដែលសារជំនួយមិនមានវាល `reasoning_content` / `reasoning` ដូច្នេះការឆ្លើយតបដែលមិនគិតមិនមានតម្លៃទេ។
 - **ការសរសេរត្រូវបានបិទផងដែរ៖** គេហទំព័រហៅទាំងពីរនៅក្នុង `chatCore.ts` (មិនស្ទ្រីម និងស្ទ្រីម) ហៅតែ `cacheReasoningFromAssistantMessage()` នៅពេលដែល `requiresReasoningReplay(provider, model)` គឺ `true` — ដូចគ្នា ព្យាករណ៍ពីការត្រួតពិនិត្យផ្នែកអាន។ ការដំឡើងដែលមិនប៉ះអ្នកផ្តល់សេវាចាក់ឡើងវិញឈប់បង់ប្រាក់សម្រាប់ការសរសេរ ការធ្វើបច្ចុប្បន្នភាពលិបិក្រម និង try/catch លើរាល់ការឆ្លើយតបដែលមានហេតុផល។
 - **អ្នកផ្តល់សេវាមិនតឹងរ៉ឹង៖** នៅពេលដែល `requiresReasoningReplay` គឺ `false` ហើយទម្រង់គោលដៅគឺ OpenAI អ្នកបកប្រែ** ច្រូត** វាល `reasoning_content` ណាមួយពីសារចេញ — OpenAI ការបញ្ចប់ការជជែកមិនទទួលយកវាទេ។

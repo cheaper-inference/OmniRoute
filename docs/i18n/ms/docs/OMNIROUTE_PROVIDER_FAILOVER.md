@@ -20,6 +20,16 @@ Dasar rentas pembekal lalai membenarkan sehingga tiga percubaan penyedia, mencub
   - Permintaan yang disematkan pada sambungan (`x-omniroute-connection`) kekal padanya.
   - Id awalan (`provider/model`) tidak sekali-kali dihalakan semula ke pembekal lain.
 
+## Cara id model kosong memilih pembekalnya
+
+Id model tanpa awalan `provider/` pergi ke vendor model itu sendiri yang boleh diketahui OmniRoute. Peraturan hidup dalam `resolveModelByProviderInference` (`open-sse/services/model.ts`), dan ia hanya menamakan Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic dan Gemini. Tiada peraturan menamakan penyedia penaja; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` gagal jika seseorang melakukannya.
+
+- Id dalam katalog OpenAI, seperti `gpt-5.5`, pergi ke OpenAI walaupun anda tidak mempunyai sambungan OpenAI. Pengecualian ialah Codex. Dengan sambungan Codex aktif, model lalai Codex CLI, seperti `gpt-5.5`, pergi ke Codex walaupun apabila OpenAI turut disambungkan, dan id lain yang dikongsi oleh kedua-dua katalog pergi ke Codex apabila OpenAI tidak disambungkan.
+- Kod Claude mendapat id `claude-*` yang terdedah hanya apabila anda menghidupkan** lalai kod Claude** togol pada halaman pembekal Kod Claude. Ia dimatikan secara lalai.
+- Id sempang Kod Claude, seperti `claude-sonnet-4-6`, juga sepadan dengan bentuk bertitik yang digunakan katalog lain (`claude-sonnet-4.6`). Jika satu pembekal aktif menyediakan borang bertitik, ia mendapat permintaan. Jika beberapa melakukan dan Anthropic adalah salah satu daripadanya, Anthropic mendapatnya. Jika tidak, id adalah samar-samar dan memerlukan awalan.
+- Apabila tiada peraturan digunakan, penyedia aktif pertama dalam susunan katalog menyajikan id: susunan katalog model terbina dalam OmniRoute, kemudian penyedia yang senarai model disegerakkan mempunyai id. Pembekal aktif lain yang menyediakannya menjadi sasaran failover (lihat di atas). Dengan beberapa calon dan tiada seorang pun yang aktif, permintaan itu gagal sebagai samar-samar.
+- Awalan `provider/model` sentiasa menang.
+
 Keadaan litar ialah `closed`, `open` dan `half_open`. Cooldown menjadualkan siasatan terhad; probe yang berjaya menutup litar dan probe yang gagal membukanya semula.
 
 Failover pembekal berjalan di dalam gerbang. Lihat [Apabila OmniRoute sendiri tidak dapat dihubungi](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) untuk tingkah laku pelanggan semasa gangguan get laluan.

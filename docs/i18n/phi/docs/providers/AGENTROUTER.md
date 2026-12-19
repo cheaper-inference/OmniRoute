@@ -120,24 +120,23 @@ iba pang provider.
 
 ---
 
-## Mga detalye ng wire image
+## Mga detalye ng wire na imahe
 
-Bilang sanggunian, ipinapadala ng cc-compatible bridge ang sumusunod sa bawat upstream
-request (tingnan ang `open-sse/services/claudeCodeCompatible.ts`):
+Para sa sanggunian, ang cc-compatible na tulay ay nagpapadala ng sumusunod sa bawat upstream na kahilingan (tingnan `open-sse/services/claudeCodeCompatible.ts`):
 
-| Header                                      | Value                                                                                                                                  |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `Authorization`                             | `Bearer <api-key>`                                                                                                                     |
-| `User-Agent`                                | `claude-cli/2.1.280 (external, sdk-cli)`                                                                                               |
-| `anthropic-version`                         | `2023-06-01`                                                                                                                           |
-| `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                                               |
-| Per-connection redact-thinking beta toggle  | Idinaragdag ang `redact-thinking-2026-02-12` para sa mga upstream na partikular na nangangailangan ng mga na-redact na thinking stream |
-| Per-connection summarized thinking toggle   | Idinaragdag ang `display: "summarized"` sa mga CC Compatible thinking request na wala pang nakatakdang display mode                    |
-| `anthropic-dangerous-direct-browser-access` | `true`                                                                                                                                 |
-| `x-app`                                     | `cli`                                                                                                                                  |
-| `X-Stainless-*`                             | Iba't ibang Stainless SDK header (wika, bersyon ng package, OS, architecture, atbp.)                                                   |
+| Header                                         | Halaga                                                                                                                                   |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `Authorization`                                | `Bearer <api-key>`                                                                                                                       |
+| `User-Agent`                                   | `claude-cli/2.1.347 (external, sdk-cli)`                                                                                                 |
+| `anthropic-version`                            | `2023-06-01`                                                                                                                             |
+| `anthropic-beta`                               | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                                                 |
+| Per-connection redact-thinking beta toggle     | Nagdaragdag ng `redact-thinking-2026-02-12` para sa mga upstream na partikular na nangangailangan ng mga redacted na stream ng pag-iisip |
+| Toggle ng pag-iisip na buod ng bawat koneksyon | Nagdaragdag ng `display: "summarized"` sa CC Mga katugmang kahilingan sa pag-iisip na hindi pa nagtakda ng display mode                  |
+| `anthropic-dangerous-direct-browser-access`    | `true`                                                                                                                                   |
+| `x-app`                                        | `cli`                                                                                                                                    |
+| `X-Stainless-*`                                | Iba't ibang Stainless SDK header (lang, package version, OS, arch, atbp.)                                                                |
 
-Ito ang nagbibigay-daan upang makalusot ang mga request sa upstream WAF / whitelist ng client.
+Ito ang nagbibigay-daan sa mga kahilingan na maipasa ang upstream WAF / whitelist ng kliyente.
 
 ---
 

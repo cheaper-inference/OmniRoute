@@ -33,43 +33,45 @@ Běžné problémy a jejich řešení pro OmniRoute.
 
 ---
 
-## Podrobné řešení potíží
+## Podrobné řešení problémů
 
 ---
 
-### Omezení rychlosti u bezplatných poskytovatelů (429 / 400 / 401)
+### Omezení sazby u bezplatných poskytovatelů (429 / 400 / 401)
 
-**Příznak**: Při použití `model: "auto"` s bezplatnými poskytovateli bez autentizace (auggie apod.) občas místo odpovědí obdržíte `HTTP 429`, `400` nebo `401`. Po opakování stejného požadavku o chvíli později požadavky uspějí, ale automatizace (úlohy cron, agenti, skripty) selže při prvním pokusu.
+**Příznak** : Při použití `model: "auto"` s poskytovateli free/no-auth (auggie atd.) se místo odpovědí občas zobrazí `HTTP 429`, `400` nebo `401`. Požadavky jsou úspěšné, když se o chvíli později znovu pokusí o stejnou výzvu, ale automatizace (úlohy cron, agenti, skripty) se přeruší při prvním selhání.
 
-**Kořenová příčina**: Kombinují se tři nezávislé režimy selhání:
+**Hlavní příčina** : Tři nezávislé režimy selhání se skládají:
 
-1. **Omezení rychlosti poskytovatele (`429`)**: Bezplatné tarify mohou vynucovat kvótu pro každé časové okno. Náraz paralelních volání ji vyčerpá, takže další požadavek je odmítnut, dokud se okno neresetuje.
-2. **Nefunkční model v režimu passthrough (`400`/`401`)**: Pooly `auto/*` mohou obsahovat passthrough modely, které jsou registrované v katalogu, ale nemají platné přihlašovací údaje (→ `401`). Automatický router jeden z nich zkusí, selže a chyba se před aktivací fallbacku propaguje dál.
-3. **Zesílení souběžnosti (`429` při zatížení)**: Když více relací agentů nebo cron úloh současně narazí na `auto`, souhrnná četnost požadavků překročí toleranci bezplatných poskytovatelů, takže legitimní volání jsou označena jako zneužití.
+1. **Limit sazby poskytovatele (`429`)** : Volné úrovně mohou vynutit kvótu pro jednotlivá okna. Shluk paralelních volání jej vyčerpá, takže další požadavek je odmítnut, dokud se okno neresetuje.
+2. **Nefunkční model v průchodu (`400`/`401`)** : Fondy `auto/*` mohou zahrnovat modely passthrough, které jsou registrovány v katalogu, ale nemají žádné aktivní pověření (→ `401`). Auto-router se pokusí o jeden, selže a chyba se rozšíří, než se spustí záložní.
+3. **Souběžné zesílení (`429` při zatížení)** : Když více relací agent/cron zasáhne `auto` najednou, celková četnost požadavků překročí to, co tolerují poskytovatelé zdarma, takže legitimní hovory jsou označeny jako zneužívající.
 
-**Ověřená oprava (hlášení komunity, 2026-08-10)**: Nastavte tři proměnné prostředí tak, aby rotace, souběžnost a fallback absorbovaly změny u bezplatné úrovně namísto selhání:
+**Ověřená oprava (nahlášeno komunitou, 2026-08-10)** : vylaďte tři proměnné prostředí tak, aby rotace, souběžnost a nouzový návrat pohltily proudění na volné úrovni, místo aby na něj zemřely:
 
 ```bash
-export OMNIROUTE_ROTATE_ON_400=true           # přejít na jiný model/poskytovatele při 400/401 (přeskočí nefunkční passthrough modely)
-export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # explicitní limit souběžného spuštění náročných požadavků (ve výchozím nastavení není nastaven: žádný limit počtu požadavků, viz poznámka níže)
-export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # prodloužit omezené čekání nad výchozí hodnotu RATE_LIMIT_MAX_WAIT_MS pro pomalé nadřazené služby
+export OMNIROUTE_ROTATE_ON_400=true           # hop to another model/provider on 400/401 (skips broken passthrough models)
+export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # explicit heavyweight admission ceiling (unset by default: no request-count cap, see note below)
+export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # raise the bounded wait past the RATE_LIMIT_MAX_WAIT_MS default for slow upstreams
 ```
 
-Nastavte je v prostředí procesu OmniRoute (démona, například prostřednictvím plist LaunchAgent nebo pomocí `systemctl edit`) a poté OmniRoute restartujte. Příznak rotace je nejúčinnější opatření: převede tvrdé selhání na transparentní opakování požadavku vůči zdravému poskytovateli v poolu.
+Nastavte je v prostředí procesu OmniRoute (démon, např. prostřednictvím LaunchAgent plist nebo `systemctl edit`), poté restartujte OmniRoute. Příznak rotace je jediná páka s nejvyšší pákou: převádí těžké selhání na transparentní opakování proti zdravému poskytovateli v bazénu.
 
-**Poznámka**: `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` omezuje počet náročných požadavků — s dlouhým kontextem — spuštěných současně; tento limit je vstupní brána, nikoli omezovač rychlosti poskytovatele. **#503-fanout aktualizace:** tato proměnná se již ve výchozím nastavení nenastavuje (nyní se uplatní pouze při explicitní konfiguraci, jak je uvedeno výše) — vstup náročných požadavků je místo toho řízen automaticky odvozeným rozpočtem bajtů (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`), který se sám přizpůsobuje skutečnému limitu paměti hostitele, takže nové nasazení by mělo zaznamenat výrazně méně odmítnutí `503 chat_admission_busy` i bez nastavení této proměnné; její explicitní nastavení zde však nadále funguje přesně podle dokumentace. Explicitní přepsání rozpočtu bajtů je omezeno na 8 MiB–2 GiB. Chyba `413 body_exceeds_budget` není dočasná: zvyšte tento rozpočet bajtů, snižte `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` nebo uložený limit těla požadavku, případně zvyšte limit paměti procesu. Omezení `inflight_bytes_budget` je dočasné omezení kvůli souběhu a nadále umožňuje opakování. Omezení rychlosti pro jednotlivé poskytovatele (`open-sse/services/rateLimitManager.ts`) se řídí samostatně pomocí `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH` a `RATE_LIMIT_AUTO_ENABLE` — viz `.env.example`.
+**Poznámka** : `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` omezuje, kolik požadavků — těžké váhy — s dlouhým kontextem běží najednou; hranice je vstupní branou, nikoli omezovačem sazby poskytovatele.** aktualizace #503-fanout:** tato proměnná již není nastavena ve výchozím nastavení (nyní se váže pouze tehdy, je-li explicitně nakonfigurována, jak je uvedeno výše) příjem — těžké váhy je místo toho brán automaticky odvozeným bajtovým rozpočtem (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`), který se škáluje od skutečného paměťového stropu hostitele, takže nové nasazení by mělo zaznamenat mnohem méně odmítnutí `503 chat_admission_busy` aniž by bylo toto var vůbec nastaveno; explicitní nastavení zde stále funguje přesně tak, jak je zdokumentováno. Explicitní byte-budget přepíše svorku na 8 MiB–2 GiB. `413 body_exceeds_budget` není přechodné: zvyšte tento bajtový rozpočet, snižte `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` nebo limit těla uloženého požadavku nebo zvyšte strop paměti procesu. Odpad `inflight_bytes_budget` je dočasný spor a lze jej opakovat. Omezení sazby na poskytovatele (`open-sse/services/rateLimitManager.ts`) se řídí samostatně pomocí `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH` a `RATE_LIMIT_AUTO_ENABLE` — viz `.env.example`.
 
-**Poznámka k aktualizaci: uložený limit těla požadavku se nyní vztahuje také na chat.** Limit dříve uložený v Settings > Advanced > Request Body Limit (`maxBodySizeMb`) se nyní vztahuje také na `/v1/chat/completions` a `/v1/responses`. Před touto změnou tyto dvě trasy přijímaly až 50 MB bez ohledu na uloženou hodnotu, takže instalace s nižším uloženým limitem začne odmítat těla chatu, která jej překračují. Instalace, ve které nebyl žádný limit nikdy uložen, si zachovává výchozí limit 50 MB.
+**Poznámka k upgradu: limit počtu uložených požadavků nyní platí také pro chat.** Limit uložený dříve v Nastavení > Pokročilý limit > Request Body (`maxBodySizeMb`) nyní platí také pro `/v1/chat/completions` a `/v1/responses`. Před touto změnou tyto dvě cesty akceptovaly až 50 MB co bylo uloženo, takže instalace s nižším uloženým limitem začne odmítat těla chatu nad ním. Instalace, která nikdy neuložila limit, zachová výchozí hodnotu 50 MB.
 
-Odmítnutí je HTTP `413` s hodnotou `PAYLOAD_TOO_LARGE` v `error.code` a hodnotou `payload_too_large` v `error.type`. Zpráva uvádí platný limit: `Request body too large. Maximum allowed: 10 MB`, pokud je deklarovaná hodnota `Content-Length` vyšší, nebo `Request body too large for chat completions (max 10 MB).`, pokud jsou skutečně načtené bajty vyšší. Nejde o totéž jako výše uvedené `413 body_exceeds_budget`, které pochází z rozpočtu paměti a toto nastavení jej nemění.
+Odmítnutí je HTTP `413` se `error.code` nastaveným na `PAYLOAD_TOO_LARGE` a `error.type` nastaveným na `payload_too_large`. Zpráva pojmenovává platný limit: `Request body too large. Maximum allowed: 10 MB` když je deklarované `Content-Length` překročeno, nebo `Request body too large for chat completions (max 10 MB).` když jsou skutečně přečtené bajty. Toto není stejné jako `413 body_exceeds_budget` výše, které pochází z rozpočtu paměti a toto nastavení se nemění.
 
-Chcete-li limit zvýšit, uložte vyšší hodnotu na `/dashboard/settings/advanced` nebo odešlete `PATCH /api/settings` s `{"maxBodySizeMb": 50}`. Přijímají se hodnoty od 1 do 500 MB, změna se projeví bez restartu a hodnota 50 obnoví předchozí limit chatu. Větší tělo mohou stále zastavit další dva limity: `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`, pokud je nastaven, také omezuje uložený limit, a anotaci Kubernetes ingress `proxy-body-size` (`50m` v dodávaných manifestech) je nutné pro cokoli nad 50 MB zvýšit samostatně.
+Chcete-li limit zvýšit, uložte vyšší hodnotu na `/dashboard/settings/advanced` nebo odešlete `PATCH /api/settings` s `{"maxBodySizeMb": 50}`. Hodnoty od 1 do 500 MB jsou přijímány, platí bez restartu a 50 obnovuje předchozí chatovací limit. Dva další limity mohou stále zastavit větší tělo: `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`, když je nastaveno, také omezuje uložený limit a anotace vstupu Kubernetes `proxy-body-size` (`50m` v dodaných manifestech) musí být zvýšena samostatně pro cokoliv nad 50 MB.
 
-**Jak ověřit, že oprava funguje**: Spusťte agenta nebo úlohu cron dvakrát rychle po sobě a ověřte, že oba běhy uspějí. Před opravou druhý běh obvykle skončí chybou `429`/`401`. Po opravě se případná selhání transparentně opakují a volání se dokončí. Můžete také použít `curl /monitoring/health` a sledovat pole `rateLimitedUntil` u připojení poskytovatelů a `circuitBreakers.providerBreakers[].state` u dotčených poskytovatelů — stav je jedním z `CLOSED`, `DEGRADED`, `OPEN` nebo `HALF_OPEN` (viz `src/shared/utils/circuitBreaker.ts`) a poskytovatel, který opakovaně selhává, přejde z `CLOSED → DEGRADED → OPEN`, než resetovací okno umožní průchod testovacímu požadavku (`HALF_OPEN`).
+**Limity těla požadavku počítají skutečně přečtené bajty.** Tělo odeslané bez `Content-Length` (chunked) je nyní odmítnuto s `413` jakmile projde limitem trasy, na `/v1/embeddings`, `/v1/messages/count_tokens` a `/v1beta/models/*`.
 
-**Pokud stále vidíte 429**: Aktivní účet tohoto poskytovatele skutečně vyčerpal svou _kvótu_ (nikoli pouze rychlostní limit). Přidejte druhý účet pro stejného poskytovatele v řídicím panelu OmniRoute → Providers → Accounts nebo kombinujte jiného bezplatného poskytovatele (např. `routeway`, `auggie`). Rotace pomáhá pouze s dočasnými omezeními rychlosti a chybami 400/401; úplné vyčerpání kvóty vyžaduje druhé přihlašovací údaje nebo jiného poskytovatele.
+**Jak ověřit, že to fungovalo** : spusťte svůj agent/cron dvakrát rychle za sebou a potvrďte, že oba jsou úspěšné. Před opravou druhé spuštění obvykle vyvolá `429`/`401`. Po opravě se selhání (pokud nějaké) transparentně opakují a volání se dokončí. Můžete také `curl /monitoring/health` a sledovat pole `rateLimitedUntil` na připojeních poskytovatelů a `circuitBreakers.providerBreakers[].state` pro dotčené poskytovatele — stav je jeden z `CLOSED`, `DEGRADED`, `OPEN` nebo `HALF_OPEN` (viz `src/shared/utils/circuitBreaker.ts`) a poskytovatel, který stále selhává, přepne `CLOSED → DEGRADED → OPEN` než okno resetování umožní sondu projít (`HALF_OPEN`).
 
-**Pokud u vizuálních modelů (`auto/vision`, `bazaarlink/*`) vidíte 403**: Připojený účet nemá placený tarif zahrnující vizuální funkce nebo klíč API nemá dostatečná oprávnění. Ověřte na řídicím panelu poskytovatele, že rozsah klíče zahrnuje vizuální/multimodální funkce, nebo připojte účet s placeným tarifem a ponechte jej jako cíl pro vizuální modely.
+**Pokud stále vidíte 429** : aktivní účet daného poskytovatele skutečně vyčerpal svou _kvótu_ (nejen sazbu). Přidejte druhý účet pro stejného poskytovatele na řídicím panelu OmniRoute → Providers → Accounts nebo smíchejte jiného bezplatného poskytovatele (např. `routeway`, `auggie`). Rotace pomáhá pouze s přechodným rate/400/401; tvrdé vyčerpání kvóty vyžaduje druhé pověření nebo jiného poskytovatele.
+
+**Pokud na modelech vidění vidíte 403 (`auto/vision`, `bazaarlink/*`)** : připojenému účtu chybí placený plán, který zahrnuje vizi, nebo má klíč API nedostatečná oprávnění. Ověřte na řídicím panelu poskytovatele, že klíčový rozsah zahrnuje vision/multimodal, nebo připojte účet placené úrovně a ponechte jej jako cíl vize.
 
 ---
 

@@ -4,54 +4,27 @@
 
 ---
 
-`devin-cli-agentic` እውነተኛው Claude Code runtime የOmniRouteን አካባቢያዊ Anthropic
-Messages endpoint እንዲጠቀም ሲያደርግ፣ ኦፊሴላዊው Devin CLI ደግሞ በACP stdio በኩል የሞዴል ምላሾችን
-ያቀርባል። ነባሮቹን Anthropic፣ Claude OAuth፣ Claude Web ወይም `devin-cli` providers
-አይቀይርም።
+`devin-cli-agentic` ትክክለኛው Claude ኮድ አሂድ ጊዜ የ OmniRoute አካባቢያዊ Anthropic መልዕክቶችን የመጨረሻ ነጥብ እንዲጠቀም ያስችለዋል ፣ ኦፊሴላዊው Devin CLI በ ACP stdio ላይ የሞዴል ምላሾችን ይሰጣል። ያለውን Anthropic፣ Claude OAuth፣ Claude ዌብ ወይም `devin-cli` አቅራቢዎችን አያስተካክልም።
 
-በደንበኛው የሚተዳደሩ የመሣሪያ ጥሪዎችን በ`devin-cli-agentic` (ቅጽል ስሙ `dva`)፣
-መሣሪያዎችን መጠቀም በሚችለው Claude-format provider በኩል ያስተላልፉ። ቀድሞው `devin-cli` (`dv`) ACP executor
-ጽሑፍ-ብቻ ነው፦ የDevinን መሣሪያ-አልባ summarizer ያስኬዳል፣ እና የመሣሪያ ጥሪዎችን መመለስ አይችልም። የሞዴሉ
-metadata በዚሁ መሠረት ምልክት ስለተደረገበት፣ መሣሪያ የሚያስፈልገው combo routing እሱን ያስወግደዋል።
+በባለጉዳይ ባለቤትነት ለተያዙ የመሳሪያ ጥሪዎች፣ በ `devin-cli-agentic` (ተለዋዋጭ ስም `dva`)፣ የ Claude-format tool-የሚችል አቅራቢ በኩል መንገድ። የድሮው `devin-cli` (`dv`) ACP ፈጻሚው ጽሑፍ-ብቻ ነው፡ የ Devin ምንም መሣሪያ ማጠቃለያን ይሰራል እና የመሣሪያ ጥሪዎችን መመለስ አይችልም። የእሱ ሞዴል ሜታዳታ በዚሁ መሰረት ምልክት ተደርጎበታል ስለዚህ በመሳሪያ የሚፈለግ ጥምር ማዘዋወር ያስወግዳል።
 
-> **የአሁኑ ሁኔታ፦ Claude Code `2.1.258` ላይ ተቆልፏል፤ offline እና live ማረጋገጫ ለመጨረሻ ጊዜ
-> በ`2.1.220` ላይ ተመዝግቧል።** የ`2.1.220` ቁልፍ በDevin CLI
-> `3000.2.17` እና model `swe-1-7-lightning` በኩል ሦስት የተነጠሉ scenariosን አጠናቋል፤ ያ የመጨረሻው live ሙከራ በደንበኛው የሚተዳደሩ `Read`፣
-> `Edit` እና `Bash` turns፣ የተሳካ `npm test` ውጤቶች፣ የproject command እና skill
-> discovery፣ በDevin-ብቻ routing እና ዜሮ Claude egress መኖሩን አረጋግጧል። ከዚያም ቁልፉ ወደ `2.1.258`
-> ከፍ ተደርጓል (ይህም የOmniRoute Claude identity የሚመስለው የCLI generation እና
-> የFable 5.1 tierን በተፈጥሯዊ ሁኔታ የሚያካትት የመጀመሪያው line ነው)። በአዲሱ ቁልፍ ላይ install layer እና `claude --version`
-> በተቆለፈው base image ላይ ተረጋግጠዋል፣ እንዲሁም bridge unit suite፣ `compose config` እና
-> static isolation proof ያልፋሉ—ነገር ግን offline mock scenario እና live የሦስት-scenario
-> suite እስካሁን እንደገና አልተካሄዱም። በዚህ ቁልፍ bridgeን ከመታመንዎ በፊት እንደገና ያስኪዷቸው
-> ("የተቆለፉ መሣሪያዎችን ማዘመን" የሚለውን ይመልከቱ)።
+> **የአሁኑ ሁኔታ፡ የተሰካ Claude ኮድ `2.1.337` እና Devin CLI `3000.16.16`; ከመስመር ውጭ እና ቀጥታ ማረጋገጫ ለመጨረሻ ጊዜ የተቀዳው በ `2.1.220` ላይ ነው።** የ `2.1.220` ፒን Devin CLI `3000.2.17` እና በሞዴል `swe-1-7-lightning` በኩል ሶስት የተለዩ ሁኔታዎችን አጠናቋል። ያ የመጨረሻ የቀጥታ ሩጫ በደንበኛ ባለቤትነት የተረጋገጠ `Read`፣ `Edit` እና `Bash` ተራዎች፣ የተሳካ `npm test` ውጤቶች፣ የፕሮጀክት ትዕዛዝ እና የክህሎት ግኝት፣ የዴቪን-ብቻ ማዘዋወር እና ዜሮ Claude egress። ከዚያም ፒኖቹ ወደ `2.1.258` እና በኋላ ወደ `2.1.337` በ Devin CLI `3000.16.16` እና Node `26.15.1` ተነስተዋል። ቀደም ሲል በተሰካው የመሠረት ምስል (linux/arm64) ላይ ያለው የአካባቢ ማረጋገጫ የመሳሪያ-መጫኛ ንብርብሮችን ፣ የ Devin ማህደር ቼክሰምን ፣ `claude --version` / `devin --version` እና `compose config` ሸፍኗል። በኖድ `26.15.1` ላይ ማረጋገጥ አሁንም በመጠባበቅ ላይ ነው። ከመስመር ውጭ የፌዝ ትዕይንት እና የቀጥታ ሶስት ትዕይንቶች ስብስብ ከ `2.1.220` ጀምሮ እንደገና አልተሰራም። በድልድዩ ላይ በእነዚህ ካስማዎች ከመታመንዎ በፊት እንደገና ያካሂዷቸው («የተሰኩ መሳሪያዎችን በማዘመን ላይ)።
 
-## አወቃቀር
+## አርክቴክቸር
 
 ```text
-Claude Code 2.1.258 (በተነጠለ root ያልሆነ Linux container ውስጥ)
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic (Claude-format፣ ማረጋገጫ የማይፈልግ provider)
-  -> devin acp --agent-type summarizer (ኦፊሴላዊ ACP stdio፣ ያለ Devin መሣሪያዎች)
-  -> በተወሰነው devin-auth volume ውስጥ ያለ Devin account
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
-የኦፊሴላዊው CLI ነባሪ ACP agent የራሱን መሣሪያዎች ማስኬድ ስለሚችል፣ ይህ bridge
-እሱን አይጠቀምም። ቋሚውን `summarizer` ACP agent ያስጀምራል፤ የእሱ ኦፊሴላዊ CLI mode መሣሪያዎች የሉትም፣ እና
-ተከታታይ የተደረገውን Anthropic request እንደ execution trace ያዋቅረዋል። ሌላ በClaude የሚተዳደር
-እርምጃ ሲያስፈልግ፣ ምላሹ በትክክል አንድ የደንበኛ መሣሪያ envelope መያዝ አለበት። ማንኛውም ACP
-`tool_call` ወይም `tool_call_update` አንድ ምላሽ ስኬታማ ተብሎ ከመዘገቡ በፊት ውድቅ ይደረጋል።
+ይፋዊው CLI ነባሪ ACP ወኪል የራሱን መሳሪያ ማስፈጸሚያ ስለሚችል ይህ ድልድይ አይጠቀምበትም። የቋሚ `summarizer` ACP ወኪል ይጀምራል፣የእርሱ ኦፊሴላዊ CLI ሁነታ ምንም አይነት መሳሪያ የሌለው እና ተከታታይነት ያለው Anthropic ጥያቄን እንደ ማስፈጸሚያ መከታተያ ይቀርጻል። ሌላ የክላውድ ባለቤትነት እርምጃ ሲያስፈልግ፣ ምላሹ በትክክል አንድ የደንበኛ መሣሪያ ፖስታ መያዝ አለበት። ማንኛውም ACP `tool_call` ወይም `tool_call_update` ምላሹ ስኬታማ ነው ተብሎ ከመዘገቡ በፊት ውድቅ ይደረጋል።
 
-በ`open-sse/executors/devin-agentic/serializer.ts` ውስጥ ያለው serializer `system`፣
-`text`፣ `tool_use`፣ `tool_result`፣ `thinking`፣ `redacted_thinking`፣ `tool_choice` እና
-በClaude Code የቀረቡትን መሣሪያዎች እንዳሉ ይጠብቃል። Images እና ያልታወቁ blocks በግልጽ ሁኔታ እንዲሳኩ ያደርጋሉ። ትልልቅ የመሣሪያ ውጤቶች
-የሚታይ የመቆረጥ ምልክት ይጠቀማሉ።
+`open-sse/executors/devin-agentic/serializer.ts` ውስጥ ያለው ተከታታይ `system`፣ `text`፣ `tool_use`፣ `tool_result`፣ `thinking`፣ `redacted_thinking`፣ `tool_choice` እና Claude ኮድ የቀረቡ መሳሪያዎችን ይጠብቃል። ምስሎች እና ያልታወቁ ብሎኮች በግልጽ አልተሳኩም። ትላልቅ የመሳሪያ ውጤቶች የሚታየውን የመቁረጥ ምልክት ይጠቀማሉ።
 
-parser በእያንዳንዱ የሞዴል turn አንድ ለብቻው የቆመ `<tool>{...}</tool>` envelope ይቀበላል። ስሙን
-ከrequestው የመሣሪያዎች ዝርዝር ጋር ያረጋግጣል፣ argumentsን ከዚያ መሣሪያ JSON
-Schema ጋር ያረጋግጣል፣ የተቀላቀለ narrative/actionsን ውድቅ ያደርጋል፣ እንዲሁም አንድ የተገደበ repair ይፈቅዳል። ከዚያ Claude Code
-የተገኘውን Anthropic `tool_use` በአካባቢው ያስኬዳል፣ እና `tool_result`ን በOmniRoute በኩል መልሶ
-ይልካል።
+ተንታኙ በአንድ ሞዴል መታጠፊያ አንድ ራሱን የቻለ `<tool>{...}</tool>` ፖስታ ይቀበላል። ስሙን ከጥያቄው መሳሪያ ዝርዝር ጋር ይፈትሻል፣ ከዛ መሳሪያ JSON Schema ጋር የሚቃረኑ ክርክሮችን ያረጋግጣል፣የተደባለቀ narrative/actions ውድቅ ያደርጋል እና አንድ የተወሰነ ጥገና ይፈቅዳል። Claude ኮድ ከዚያ የተገኘውን Anthropic `tool_use` በአገር ውስጥ ያስፈጽማል እና `tool_result` በ OmniRoute ይልካል።
 
 ## ራስ-ሰር routing
 
@@ -188,13 +161,9 @@ ENABLE_LIVE_DEVIN_TESTS=1 ./scripts/devin-bridge/test-live-devin
 
 ## ገደቦች
 
-- Devin CLI `3000.2.17` ገለልተኛ መሣሪያ-አልባ ACP ወኪል ስለማያቀርብ፣ ድልድዩ በተወሰነው መሣሪያ-አልባ `summarizer` ሚና ላይ ይመረኮዛል። አስማሚው የማጠቃለያ ቅርጽ ያላቸውን
-  መካከለኛ ምላሾች ያስተካክላል፤ ሆኖም አንድ የተገደበ ጥገና አሁንም በግልጽ ሊሳካ ይችላል።
-- ቀጥታ ACP ጥሪዎች ጊዜያዊ `502`/`504` ምላሾችን ሊመልሱ ይችላሉ። የሙከራ ማዕቀፉ በሁኔታዎቹ መካከል የጊዜ ክፍተት ያደርጋል፤
-  ቀጣይነት ያለው አለመሳካት በዝግ ሁኔታ ይቀራል እና ሌላ አቅራቢን ፈጽሞ አይመርጥም።
-- የACP ዐውድ ከእያንዳንዱ የAnthropic ጥያቄ እንደገና ይገነባል፤ ከሂደት/ክፍለ-ጊዜ ጋር ቋሚ ትስስር የለም።
-- በእያንዳንዱ የሞዴል ምላሽ አንድ የመሣሪያ ጥሪ ይደገፋል፤ ትይዩ ጥሪዎች ውድቅ ይደረጋሉ።
-- ምስሎች በግልጽ አይደገፉም። የእይታ ችሎታ፣ የአስተሳሰብ ውጤት፣ የጥረት መቆጣጠሪያዎች እና የ1M
-  ዐውድ መስኮት አይገለጹም።
-- SSE ትክክለኛ የAnthropic የሕይወት ዑደት ክስተቶችን ይጠቀማል፤ ነገር ግን የተገደበው ACP ተራ ከተሰበሰበ በኋላ ይለቀቃል፤
-  የACP ክፍሎች በየደረጃው አይተላለፉም።
+- ድልድዩ በቋሚ የኖ-መሳሪያዎች `summarizer` ሚና ላይ የተመሰረተ ነው ምክንያቱም Devin CLI (በ `3000.2.17` ላይ ምልክት የተደረገበት) ገለልተኛ ምንም መሳሪያዎች ACP ወኪልን አያጋልጥም. አስማሚው የማጠቃለያ ቅርጽ ያላቸው መካከለኛ ምላሾችን ይከፍላል፣ ነገር ግን አንድ የታሰረ ጥገና አሁንም በግልጽ ሊሳካ ይችላል።
+- የቀጥታ ACP ጥሪዎች አላፊ `502`/`504` ምላሾችን መመለስ ይችላሉ። የ ታጥቆ ቦታዎች ሁኔታዎች; ቀጣይነት ያለው ውድቀት ሳይሳካ ይቀራል - ተዘግቷል እና ሌላ አቅራቢ በጭራሽ አይመርጥም።
+- ACP አውድ ከእያንዳንዱ Anthropic ጥያቄ እንደገና ይገነባል; process/session ዝምድና የለም.
+- አንድ የመሳሪያ ጥሪ በአንድ ሞዴል ምላሽ ይደገፋል; ትይዩ ጥሪዎች ውድቅ ተደርገዋል።
+- ምስሎች በግልጽ አይደገፉም። ራዕይ፣ የአስተሳሰብ ውጤት፣ የጥረት መቆጣጠሪያዎች እና የ1M አውድ መስኮት አይተዋወቁም።
+- SSE ትክክለኛ Anthropic የህይወት ኡደት ክስተቶችን ይጠቀማል ነገር ግን የታሰረው ACP መዞር ከተሰበሰበ በኋላ ይወጣል። ACP ቁርጥራጮች እየጨመሩ አይተላለፉም።

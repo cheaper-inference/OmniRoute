@@ -4,9 +4,9 @@
 
 ---
 
-> Model Context Protocol-server met 110 tools voor routering, cache, compressie, geheugen, skills, proxy, pool, Radar en contextbronbewerkingen.
+> Model Context Protocol-server met 129 tools voor routering, cache, compressie, geheugen, vaardigheden, proxy, pool, radar en contextbronbewerkingen.
 >
-> Gezaghebbende bron: `open-sse/mcp-server/server.ts` berekent **110 unieke tools** met `countUniqueMcpTools()`: 45 canonieke definities (inclusief de zes CCR-levenscyclustools, het agent-skills-trio, `omniroute_radar_catalog` en `omniroute_x_search`), plus geheugen (3), skills (4), GitHub-skills (3), pool (6), gamificatie (8), plug-ins (8), Notion (6), Obsidian (22), lokaal corpus (3) en twee compressietools die alleen voor RTK beschikbaar zijn.
+> Bron van waarheid: `open-sse/mcp-server/server.ts` rekent** 110 unieke gereedschappen** met `countUniqueMcpTools()`: 45 canonieke definities (inclusief de zes CCR levenscyclustools, het agent-skills trio, `omniroute_radar_catalog` en `omniroute_x_search`), plus geheugen (3), vaardigheden (4), GitHub vaardigheden (3), pool (6), gamificatie (8), plug-ins (8), Notion (6), Obsidian (22), lokaal corpus (3) en twee compressietools die alleen voor RTK beschikbaar zijn.
 
 ## Installatie
 
@@ -50,6 +50,8 @@ De MCP server stelt drie transporten beschikbaar, allemaal ondersteund door deze
 Het actieve HTTP transport (`sse` of `streamable-http`) wordt geselecteerd door de `mcpTransport` instelling. Door van transport te wisselen, worden bestaande sessies op het andere transport afgesloten.
 
 ### Toegang op afstand (omzeilen van scope)
+
+Voor de [Rosebud-middelen en gametools](../providers/ROSEBUD.md) zijn een managementreferentie en een lokale of LAN -beller vereist. Er zijn ook API sleutelverbindingsbeperkingen van toepassing.
 
 `/api/mcp/*` bevindt zich in de LOCAL_ONLY laag (`src/server/authz/routeGuard.ts`). De routebewaker herkent loopback- en vertrouwde privé-LAN-peers. Andere clients kunnen de transporten bereiken wanneer de geconfigureerde `/api/mcp/` bypass is ingeschakeld en zij een `Authorization: Bearer <api-key>` presenteren met `mcp:connect`, `manage` of `admin`. Een geauthenticeerde dashboardsessie kan ook aan deze omzeiling voldoen.
 
@@ -430,30 +432,30 @@ Registers voor MCP-tools, prompts en resources kunnen beschrijvingen tijdens reg
 
 ---
 
-## Reductie van toolcardinaliteit (F4.3)
+## Gereedschap Kardinaliteitsreductie (F4.3)
 
-Beschrijvingcompressie verkleint de metadata van elke tool; **reductie van toolcardinaliteit** gaat nog een stap verder door te verminderen _hoeveel_ tools überhaupt worden aangekondigd. Door minder tools in het `tools/list`-manifest te publiceren, dalen de tokenkosten per aanvraag die het model van de client voor de toolcatalogus betaalt ("laag 5"-compressie). De implementatie is een zuiver, statusloos filter in `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), dat is geïntegreerd in de registratielus in `createMcpServer()` (`open-sse/mcp-server/server.ts`).
+Beschrijvingscompressie verkleint de metagegevens van elke tool;** gereedschapskardinaliteitsreductie** gaat nog een stap verder door het verminderen van het aantal aangekondigde tools. Door minder tools in het `tools/list` manifest te adverteren, worden de tokenkosten per verzoek verlaagd die het model van de klant betaalt voor de toolcatalogus ("laag 5"-compressie). De implementatie is een puur, staatloos filter in `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), aangesloten op de registratielus in `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Opt-in, standaard uitgeschakeld.** Het filter wordt alleen uitgevoerd wanneer ten minste één van twee omgevingsvariabelen is ingesteld; als geen van beide is ingesteld, worden alle 110 tools ongewijzigd aangekondigd.
+**Opt-in, standaard uitgeschakeld.** Het filter wordt alleen uitgevoerd als ten minste één van de twee omgevingsvariabelen is ingesteld; bij geen van beide sets worden alle 129 tools ongewijzigd aangekondigd.
 
-| Variabele        | Modus                                                                                                            |
+| Variabel         | Modus                                                                                                            |
 | :--------------- | :--------------------------------------------------------------------------------------------------------------- |
-| `MCP_TOOL_DENY`  | Blokkeerlijst — door komma's gescheiden toolnamen die altijd uit `tools/list` worden verwijderd                  |
-| `MCP_TOOL_ALLOW` | Toestaanlijst — door komma's gescheiden toolnamen; alleen deze blijven behouden, al het overige wordt verwijderd |
+| `MCP_TOOL_DENY`  | Zet — door komma's gescheiden gereedschapsnamen op de zwarte lijst die altijd uit `tools/list` worden verwijderd |
+| `MCP_TOOL_ALLOW` | Toelatingslijst — door komma's gescheiden gereedschapsnamen; alleen deze overleven, al het andere valt weg       |
 
-`deny` heeft voorrang op `allow`. Namen worden door komma's gescheiden, witruimte eromheen wordt verwijderd en lege vermeldingen worden genegeerd. Voorbeelden:
+`deny` heeft voorrang op `allow`. Namen worden door komma's gescheiden, ingekort en lege vermeldingen worden genegeerd. Voorbeelden:
 
 ```bash
-# Twee tools uit de catalogus verwijderen
+# Drop two tools from the catalog
 MCP_TOOL_DENY="omniroute_get_health,omniroute_list_combos" omniroute --mcp
 
-# Alleen de routerings- en quotatools aankondigen (toestaanlijstmodus)
+# Announce only the routing + quota tools (allow-list mode)
 MCP_TOOL_ALLOW="omniroute_route_request,omniroute_check_quota" omniroute --mcp
 ```
 
-**Hoe gefilterde tools worden verwijderd:** de registratie slaagt altijd; een tool die door het profiel wordt afgewezen, wordt vervolgens via `.disable()` uitgeschakeld op de MCP SDK-handle, zodat deze nooit in `tools/list` verschijnt, terwijl de bedrading intact blijft (netjes in- en uitschakelen, zonder herregistratie). De profielparser is `readMcpToolProfileFromEnv(process.env)`, die `null` retourneert (geen filtering) wanneer beide variabelen leeg zijn.
+**Hoe gefilterde tools worden verwijderd:** aanmelden lukt altijd; een tool die het profiel afwijst is dan `.disable()` d op de MCP SDK handle, dus het verschijnt nooit in `tools/list` maar de bedrading blijft intact (schone enable/disable, geen herregistratie). De profielparser is `readMcpToolProfileFromEnv(process.env)`, die `null` retourneert (geen filtering) wanneer beide vars leeg zijn.
 
-De uitgebreidere `ToolProfile`-structuur achter `reduceToolManifest` ondersteunt ook filtering op basis van bereikdoorsneden (`allowScopes`, met wildcardovereenkomsten in de stijl van `read:*`) en een deterministische `maxTools`-limiet, maar voor die twee instellingen is tijdens de registratie het volledige manifest nodig en ze worden momenteel **niet** via de omgevingsvariabelen beschikbaar gesteld (een hook op `tools/list`-niveau wordt als vervolgactie bijgehouden). `estimateManifestTokens()` is beschikbaar om de tokenkosten van het manifest vóór en na de reductie te vergelijken.
+De rijkere `ToolProfile` vorm achter `reduceToolManifest` ondersteunt ook scope-intersection-filtering (`allowScopes`, met `read:*` -style wildcard-matching) en een deterministische `maxTools` cap, maar die twee knoppen hebben het volledige manifest nodig tijdens de registratie en zijn** niet** blootgesteld via de omgevingsvariabelen van vandaag (een `tools/list` -level hook is een gevolgde follow-up). `estimateManifestTokens()` is beschikbaar om de manifeste tokenkosten voor en na de reductie te vergelijken.
 
 ---
 

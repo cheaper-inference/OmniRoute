@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-የአካባቢ፣ የመነጩ ወይም የግል ዱካዎች (ሁሉም የተደናቀፉ፣ ፈጽሞ ያልተፈጸሙ፣ ከዚህ በላይ ያልተገለጹ)፡
+አካባቢያዊ፣ የመነጩ ወይም የግል ዱካዎች (ሁሉም የተደናቀፉ፣ ፈጽሞ ያልፈጸሙት፣ ከዚህ በላይ ያልተገለጹ)፡
 
 ```
 node_modules/            # npm dependencies
@@ -478,22 +478,21 @@ scripts/
 
 ## `config/` — ስሪት ያለው ውቅር እና የበር ሁኔታ
 
-| መንገድ                                     | ዓላማ                                                                                            |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `i18n.json` / `i18n-schema.json`         | የሚደገፉ አካባቢዎች (የአካባቢው ቆጠራ ምንጭ) እና እቅዳቸው                                                         |
-| `payloadRules.json`                      | ወደላይ የመጫኛ ህጎች (`open-sse/services/payloadRules.ts`)                                            |
-| `cli-tools-manifest.json`                | ሊጣመሩ የሚችሉ CLI መሳሪያዎች (`bin/cli/cli-manifest.mjs`) መገለጫ                                         |
-| `alibaba-free-tier-allowlist.json`       | Alibaba ነፃ-ደረጃ ሞዴል የተፈቀደ ዝርዝር                                                                  |
-| `ci/toolchain.json`                      | CI toolchain ስሪቶች                                                                              |
-| `quality/quality-baseline.json`          | ባለብዙ-ሜትሪክ ራኬት መነሻ መስመር (ሽፋን ፣ ማስጠንቀቂያዎች ፣ ማባዛት ፣…)                                             |
-| `quality/*-baseline.json`                | የታሰሩ የመነሻ መስመሮች ለግለሰብ በሮች (ውስብስብነት፣ ብዜት፣ የፋይል መጠን፣ የቼክ ቁርጥራጭ፣ የሙከራ ግኝት፣…)                      |
-| `quality/*-allowlist.json`               | የጌት ፈቃዶች (ጥገኛዎች፣ ፈቃዶች፣ AI መገለጫ፣ የተረሱ ወንድም እህት ሙከራዎች፣…)                                         |
-| `quality/eslint-suppressions.json`       | የቀዘቀዙ ESLint ማፈኛዎች በ `npm run lint` ተተግብረዋል።                                                   |
-| `quality/gate-manifest.json`             | የበር አንጸባራቂ `scripts/quality/gate-manifest.mjs` የተረጋገጠ                                          |
-| `quality/vitest-exclusions.json`         | ለ `vitest.quarantine.config.ts` የኳራንቲን ክምችት                                                    |
-| `quality/skill-templates/`               | ቀኖናዊ SKILL.md አብነቶች በ `scripts/quality/check-skill-contract.mjs` ተረጋግጠዋል                       |
-| `quality/release-acceptance.schema.json` | የመልቀቂያ-ተቀባይነት ማስረጃ schema — ተመልከት [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md) |
-| `release/`                               | Changelog reconciliations እና wreq-js ቤተኛ አንጸባራቂ፣ የፍቃድ ክምችት እና ማስታወቂያዎች                         |
+| መንገድ                                     | ዓላማ                                                                                           |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `i18n.json` / `i18n-schema.json`         | የሚደገፉ አካባቢዎች (የአካባቢው ቆጠራ ምንጭ) እና እቅዳቸው                                                        |
+| `payloadRules.json`                      | ወደላይ የመጫኛ ህጎች (`open-sse/services/payloadRules.ts`)                                           |
+| `cli-tools-manifest.json`                | ሊጣመሩ የሚችሉ CLI መሳሪያዎች (`bin/cli/cli-manifest.mjs`) መገለጫ                                        |
+| `alibaba-free-tier-allowlist.json`       | Alibaba ነፃ-ደረጃ ሞዴል የተፈቀደ ዝርዝር                                                                 |
+| `ci/toolchain.json`                      | CI toolchain ስሪቶች                                                                             |
+| `quality/quality-baseline.json`          | ባለብዙ-ሜትሪክ ራኬት መነሻ መስመር (ሽፋን ፣ ማስጠንቀቂያዎች ፣ ማባዛት ፣…)                                            |
+| `quality/*-baseline.json`                | የታሰሩ የመነሻ መስመሮች ለግለሰብ በሮች (ውስብስብነት፣ ብዜት፣ የፋይል መጠን፣ የቼክ ቁርጥራጭ፣ የሙከራ ግኝት፣…)                     |
+| `quality/*-allowlist.json`               | የጌት ፈቃዶች (ጥገኛዎች፣ ፈቃዶች፣ AI መገለጫ፣ የተረሱ ወንድም እህት ሙከራዎች፣…)                                        |
+| `quality/eslint-suppressions.json`       | የቀዘቀዙ ESLint ማፈኛዎች በ `npm run lint` ተተግብረዋል።                                                  |
+| `quality/gate-manifest.json`             | የበር አንጸባራቂ `scripts/quality/gate-manifest.mjs` የተረጋገጠ                                         |
+| `quality/vitest-exclusions.json`         | ለ `vitest.quarantine.config.ts` የኳራንቲን ክምችት                                                   |
+| `quality/release-acceptance.schema.json` | የመልቀቅ-ተቀባይነት ማስረጃ schema — ተመልከት [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md) |
+| `release/`                               | Changelog reconciliations እና wreq-js ቤተኛ አንጸባራቂ፣ የፍቃድ ክምችት እና ማስታወቂያዎች                        |
 
 ## `changelog.d/` — changelog ቁርጥራጮች
 

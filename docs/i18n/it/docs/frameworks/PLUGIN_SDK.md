@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Il risultato di un hook è una patch con un ambito fisso. `stream` mantiene sempre il valore con cui è stata ammessa la richiesta, quindi un hook non può commutare una chiamata tra streaming e non streaming. Un hook che modifica `model` viene nuovamente controllato rispetto alle regole del modello della chiave API : viene applicato un modello che la chiave può utilizzare e un modello che la chiave non può utilizzare blocca la richiesta con l'etichetta 403 `plugin_block` (la riga di registro `plugin_body_patch_denied` lo registra). Una richiesta senza chiave API o una chiave senza regola del modello non è limitata. I messaggi e i campi di campionamento possono ancora essere modificati.
+
 ### `addMetadata(metadata): PluginResult`
 
 Allega metadati al contesto della richiesta.
@@ -166,12 +168,12 @@ Attivando il flag si interrompono i plugin che leggono file all'esterno della pr
 
 ## Schema di configurazione
 
-Definisci le impostazioni configurabili in `configSchema`:
+Definire le impostazioni configurabili in `configSchema`:
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Chiave API esterna" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -181,9 +183,13 @@ Definisci le impostazioni configurabili in `configSchema`:
 
 Tipi di campo: `string`, `number`, `boolean`, `select`
 
-Opzioni dei campi: `default`, `min`, `max`, `enum`, `description`
+Opzioni campo: `default`, `min`, `max`, `enum`, `description`
 
-I valori di configurazione vengono memorizzati nel database e sono accessibili tramite la pagina di configurazione della dashboard.
+I valori di configurazione sono persistenti nel database e accessibili tramite la pagina di configurazione del dashboard.
+
+Un plugin installato su disco riceve la propria configurazione come `ctx.config` su ogni hook: i valori predefiniti `configSchema` vengono sovrascritti dai valori salvati, letti al momento della chiamata. `onResponse` è chiamato `(ctx, response)` e `onError` `(ctx, error)`, con `error` ridotto a `{ name, message }`; entrambi i valori sono disponibili anche come `ctx.response` e `ctx.error`.
+
+Ciò che `onRequest` scrive su `ctx.metadata`, restituito o meno, è visibile a `onResponse` e `onError` della stessa richiesta client, incluso un tentativo di failover che ignora `onRequest`. L'evento di completamento dello streaming non contiene metadati: correlalo con `requestId`.
 
 ## Eventi integrati
 

@@ -16,13 +16,13 @@ Queste cifre descrivono account di terze parti separati e condizioni di idoneit�
 
 | Metrico                                                  | Gettoni/mese         | Senso                                                                                                                                                                                                                                                                       |
 | -------------------------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Sovvenzione ricorrente documentata (costante)**        | **~ 111M**           | Livello gratuito** piscine** (catalogo per modello), viene conteggiato ogni pool condiviso** una volta** . La fonte live dietro `/api/free-tier/summary` e la pagina Budget del livello gratuito della dashboard.** Usa questo numero.**                                    |
-| **+ primo mese con crediti di iscrizione**               | **~ 111M**           | Crediti + costanti per l'iscrizione una tantum, deduplicati per account.** Solo il primo mese** — non si ripresenta.** Oggi equivale alla cifra costante:** nessun credito di iscrizione nel catalogo ha un importo in token pubblico, quindi non ne viene aggiunto alcuno. |
+| **Sovvenzione ricorrente documentata (costante)**        | **~ 135M**           | Livello gratuito** piscine** (catalogo per modello), viene conteggiato ogni pool condiviso** una volta** . La fonte live dietro `/api/free-tier/summary` e la pagina Budget del livello gratuito della dashboard.** Usa questo numero.**                                    |
+| **+ primo mese con crediti di iscrizione**               | **~ 266M**           | Crediti + costanti per l'iscrizione una tantum, deduplicati per account.** Solo il primo mese** — non si ripresenta.** Oggi equivale alla cifra costante:** nessun credito di iscrizione nel catalogo ha un importo in token pubblico, quindi non ne viene aggiunto alcuno. |
 | **+ permanentemente gratuito, nessun limite pubblicato** | _non quantificabile_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — accesso ricorrente reale, rate/concurrency-limited,** nessun limite di token da contare** . Elencati, mai sommati (contarli a `RPM×24/7` è l'inflazione che rifiutiamo).             |
 | **+ potenziamento dello sblocco del deposito**           | **+~ 24M**           | Una volta sola** $ 10** La ricarica OpenRouter aumenta il suo pool gratuito da 50 → 1000 req/day. Segnalato separatamente in modo da non gonfiare mai il numero costante.                                                                                                   |
-| **+ dietro un controllo d'identità regionale**           | **+~ 7M**            | `modelscope` (verifica del nome reale Alibaba Cloud vincolante + terraferma-Cina). Quota ricorrente reale, esposta come `gatedRecurringTokens` / `gatedProviders` e sulla dashboard. Mai riassunto nel titolo: +~ 7M dietro la verifica dell'identità regionale.            |
+| **+ dietro un controllo d'identità regionale**           | **+~ 12M**           | `modelscope` (verifica del nome reale Alibaba Cloud vincolante + terraferma-Cina). Quota ricorrente reale, esposta come `gatedRecurringTokens` / `gatedProviders` e sulla dashboard. Mai riassunto nel titolo: +~ 12 milioni dietro la verifica dell'identità regionale.    |
 
-**Titolo onesto:** _Cataloghi OmniRoute**~ 111 milioni di token gratuiti** un mese che puoi effettivamente utilizzare, da 26 pool con una quota pubblicata, oltre a una lunga coda di fornitori permanentemente gratuiti e senza limiti. RTK + La compressione Caveman (risparmio di token del 15–95%) si estende ulteriormente._
+**Titolo onesto:** _Cataloghi OmniRoute**~ 135 milioni di token gratuiti** un mese che puoi effettivamente utilizzare, da 34 pool con una quota pubblicata, oltre a una lunga coda di fornitori permanentemente gratuiti e senza limiti. RTK + La compressione Caveman (risparmio di token del 15–95%) si estende ulteriormente._
 
 > _Note storiche. Le figure sottostanti descrivono il catalogo dell'epoca; non sono i numeri di oggi._
 >
@@ -44,7 +44,7 @@ Il più grande** documentato** contributori alla cifra reale oggi: `groq` 24 mil
 
 ## Correzione, novembre 2026
 
-Fino a questo rilascio, questa pagina e la README dichiaravano 1,62 miliardi di token gratuiti al mese. Era sbagliato. Quattro pool ne trasportavano il 93% e tutti e quattro avevano cambiato fornitore mentre il nostro catalogo era rimasto lo stesso. La cifra reale oggi è ~ 111 milioni di token gratuiti al mese. La tabella mette ciò che è cambiato per ciascun fornitore accanto a ciò che abbiamo sbagliato.
+Fino a questo rilascio, questa pagina e la README dichiaravano 1,62 miliardi di token gratuiti al mese. Era sbagliato. Quattro pool ne trasportavano il 93% e tutti e quattro avevano cambiato fornitore mentre il nostro catalogo era rimasto lo stesso. La cifra reale oggi è ~ 135 milioni di token gratuiti al mese. La tabella mette ciò che è cambiato per ciascun fornitore accanto a ciò che abbiamo sbagliato.
 
 | Cosa è cambiato presso il fornitore (data, fonte)                                                                                                | Cosa abbiamo sbagliato (cosa, da quando)                                                                                              |
 | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
@@ -73,7 +73,7 @@ Una riga conta ai fini delle cifre libere quando tutto ciò vale:
 
 Cosa significa ogni conteggio pubblico:
 
-- **Fornitori con accesso gratuito** (50 oggi: 47 con chiave API, 2 senza chiave, 1 tramite account tool): fornitori con almeno una riga di catalogo che dia accesso gratuito, a seconda delle modalità con cui si raggiunge.
+- **Fornitori con accesso gratuito** (78 oggi: 75 con chiave API, 1 senza chiave, 2 tramite account tool): fornitori con almeno una riga di catalogo che dia accesso gratuito, a seconda delle modalità con cui si raggiunge.
 - **Righe di catalogo ad accesso libero** (214 oggi): una riga per fornitore e modello.
 - **Pool con una quota pubblicata** (12 oggi): le quote condivise dietro la cifra reale, ciascuna contata una volta.
 - **Modelli gratuiti distinti** (185 oggi): le righe raggruppate per modello ID.
@@ -85,9 +85,9 @@ Ogni conteggio è catalogato, non testato per chiamata: dice quello che elenca i
 
 Tre figure provengono dallo stesso catalogo, verificato il 23-11-2026:
 
-- **La cifra reale, ~ 111 milioni di token gratuiti al mese.** Ciascuna quota condivisa viene conteggiata una volta, quindi cinque modelli dietro un'indennità giornaliera costituiscono un'indennità. Questo è ciò che può effettivamente utilizzare un account presso ciascun fornitore. I crediti di iscrizione non aggiungono nulla oggi.
-- **La cifra più grande, ~ 11,7 miliardi sommati riga per riga** , offerte terminate comprese. Questo è il modo in cui contano gli altri cataloghi. Quasi tutta è storia: il 94,5% proviene da offerte che non esistono più. Lo README contrassegna questa figura con un asterisco. La nota a piè di pagina fornisce l'etichetta della somma delle righe, la cifra reale e un collegamento a questa sezione.
-- **Il catalogo live, ~ 650M sommati per riga live** : la stessa somma riga per riga senza le offerte terminate.
+- **La cifra reale, ~ 135 milioni di token gratuiti al mese.** Ciascuna quota condivisa viene conteggiata una volta, quindi cinque modelli dietro un'indennità giornaliera costituiscono un'indennità. Questo è ciò che può effettivamente utilizzare un account presso ciascun fornitore. I crediti di iscrizione non aggiungono nulla oggi.
+- **La cifra più grande, ~ 11.8B sommata riga per riga** , offerte terminate comprese. Questo è il modo in cui contano gli altri cataloghi. Quasi tutta è storia: il 94,2% proviene da offerte che non esistono più. Lo README contrassegna questa figura con un asterisco. La nota a piè di pagina fornisce l'etichetta della somma delle righe, la cifra reale e un collegamento a questa sezione.
+- **Il catalogo live, ~ 680M sommati per riga live** : la stessa somma riga per riga senza le offerte terminate.
 
 Il metodo riga per riga (`row-sum-v1`) segue quattro regole:
 
@@ -104,6 +104,7 @@ Fornitori la cui offerta gratuita è terminata o non è stata confermata. Rimang
 
 | Fornitore                | Da         | Perché                                                                                                       | Fonte                                              |
 | ------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| `logfare`                | 2026-12-17 | Azienda chiusa (sito e API buia); provider completamente rimosso                                             | logfare.ai                                         |
 | `mistral`                | 2026-11-23 | La modalità gratuita non include più l'accesso API                                                           | docs.mistral.ai (limiti di utilizzo)               |
 | `nara`                   | 2026-11-23 | Il piano gratuito non elenca modelli                                                                         | `router.bynara.id/api/plans`                       |
 | `llm7`                   | 2026-11-23 | Nessuna pagina ufficiale pubblica una quota gratuita                                                         | sito del fornitore                                 |
@@ -203,7 +204,7 @@ ciò che accade al clic: questa separazione viene mantenuta intenzionalmente.
 ## Metodologia e avvertenze
 
 - I numeri lo sono** stime con limite superiore** dai limiti del livello gratuito documentati di ciascun fornitore, controllati per ultimo** 23-11-2026** per ogni riga con una quota. I livelli gratuiti cambiano costantemente, — verifica nuovamente prima di fare affidamento su una cifra.
-- **Ciò che effettivamente garantisce una voce.** Nessuna voce ha una valutazione di confidenza per riga e API non serve a nessuno — tratta ogni cifra sopra come una stima della stessa qualità non dichiarata. Due fatti sono diversi, perché sono curati a mano piuttosto che dedotti: 89 voci recano un hard stop documentato in modo indipendente (39 di loro le righe xKiro, che condividono tutte un'indennità giornaliera) e 41 voci recano una divulgazione di formazione tempestiva. `hardStopGuaranteed` viene impostato solo quando i termini del fornitore dicono che il superamento della franchigia gratuita rifiuta la richiesta anziché iniziare silenziosamente a fatturarti, con la fonte in un commento accanto alla voce; il valore predefinito non è mai `true` e una voce che nessuno ha verificato rimane non impostata. Quindi un flag di hard-stop mancante significa "non stabilito", non "noto per fatturarti".** modalità STRICT** (la guardia di routing `freeAccessPolicy=strict` opt-in) si fida solo delle voci che portano il flag; ogni altro livello gratuito è escluso come `no-hard-stop` (vedi `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Quando la guardia filtra un pool, il registro visibile all'operatore riporta sia il conteggio delle esclusioni che la relativa condivisione `no-hard-stop`.
+- **Ciò che effettivamente garantisce una voce.** Nessuna voce ha una valutazione di confidenza per riga e API non serve a nessuno — tratta ogni cifra sopra come una stima della stessa qualità non dichiarata. Due fatti sono diversi, perché sono curati a mano piuttosto che dedotti: 89 voci recano un hard stop documentato in modo indipendente (39 di loro le righe xKiro, che condividono tutte un'indennità giornaliera) e 64 voci recano una divulgazione di formazione tempestiva. `hardStopGuaranteed` viene impostato solo quando i termini del fornitore dicono che il superamento della franchigia gratuita rifiuta la richiesta anziché iniziare silenziosamente a fatturarti, con la fonte in un commento accanto alla voce; il valore predefinito non è mai `true` e una voce che nessuno ha verificato rimane non impostata. Quindi un flag di hard-stop mancante significa "non stabilito", non "noto per fatturarti".** modalità STRICT** (la guardia di routing `freeAccessPolicy=strict` opt-in) si fida solo delle voci che portano il flag; ogni altro livello gratuito è escluso come `no-hard-stop` (vedi `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Quando la guardia filtra un pool, il registro visibile all'operatore riporta sia il conteggio delle esclusioni che la relativa condivisione `no-hard-stop`.
 - `estMonthlyFreeTokens` = solo token mensili ricorrenti.** I crediti per l'iscrizione una tantum non sono ricorrenti** e contano come 0. Anche i livelli fuori produzione valgono 0.
 - Limite token giornaliero → `monthly = daily × 30`. Solo RPD documentato → `RPD × ~800 output tokens × 30`. Solo RPM/TPM (nessun limite giornaliero) →** senza cappuccio** (vedi sotto).
 - **Accesso gratuito, ma nessun limite di token pubblicato** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): questi sono rate/concurrency-limited. Li classifichiamo `recurring-uncapped` e** non sommarli mai** — moltiplicando `RPM × 24/7 × 30d` produrrebbe un tetto fantastico (l'inflazione che rifiutiamo). NVIDIA di API è solo per uso di prova; vedi il suo avvertimento ToS di seguito.
@@ -219,7 +220,7 @@ La maggior parte delle cifre relative ai "token gratuiti al mese" in questo spaz
 
 - **Ogni pool condiviso viene conteggiato una volta.** Cinque modelli dietro un'indennità sono un'indennità, non cinque. La lettura riga per riga dello stesso catalogo, e il motivo per cui lo stampiamo, si trova su [Come contiamo](#how-we-count).
 - **I limiti giornalieri vengono convertiti, i tassi no.** Un limite tokens/day documentato diventa `× 30`; un limite requests/day documentato diventa `RPD × ~800 tokens × 30`; ha un fornitore che pubblica solo richieste al minuto** NO** cifra mensile ed è elencato come _uncapped_, mai sommato. Moltiplicando un limite di tasso per 24/7 si ottiene l’inflazione che rifiutiamo.
-- **Le quote dietro un controllo di identità regionale sono mostrate a parte** (`+~7M behind regional identity verification`), perché la maggior parte dei lettori non può usarli.
+- **Le quote dietro un controllo di identità regionale sono mostrate a parte** (+~ 12 milioni dietro la verifica dell'identità regionale), perché la maggior parte dei lettori non può usarli.
 - **I crediti di iscrizione sono validi solo per il primo mese** e riportato come seconda cifra, mai confusa con il numero fisso.
 - **Cosa fa il controllo dei documenti.** `npm run check:docs-counts` (modalità rilascio) ricalcola la cifra reale, la cifra del primo mese e le due somme riga per riga dal catalogo, e fallisce quando README, questa pagina o la Guida ai livelli gratuiti stampano un valore diverso o stampano la cifra grande senza la sua etichetta e quella reale. La carta di bilancio viene ridisegnata dagli stessi fatti al momento del rilascio.
 
@@ -330,7 +331,7 @@ La maggior parte delle cifre relative ai "token gratuiti al mese" in questo spaz
 
 ---
 
-## Livello gratuito per fornitore (catalogo controllato il 04-12-2026)
+## Livello gratuito per provider (catalogo controllato il 16-12-2026)
 
 > Generato dal catalogo per modello (`open-sse/config/freeModelCatalog.data.ts`) dall'aggiornamento derivato. Per cambiare una riga, cambiare il catalogo; le modifiche qui vengono sovrascritte. Le righe con un totale di token mensile pubblico vengono per prime, a partire dal totale più alto. Poi arrivano le offerte illimitate in base al credito del primo mese più alto, le offerte ricorrenti senza un totale mensile pubblico da parte del fornitore ID, le offerte di credito ricorrente da parte del fornitore ID, i crediti di iscrizione in base al credito del primo mese più alto e le offerte senza chiave da parte del fornitore ID. Gli importi uguali vengono ordinati dal fornitore ID, con i crediti mancanti per ultimi. `uncapped*` significa accesso gratuito ricorrente senza un limite massimo di token pubblicato e non contribuisce con token mensili al totale pubblico. `not counted` significa che un'offerta ricorrente non ha una quota mensile pubblica positiva nel catalogo. `not counted` seguito da (`avoid`) indica le quote ricorrenti escluse dal verdetto ToS. `behind a … check` significa che ogni record gratuito per il provider è recintato, con il primo cancello applicabile mostrato. `—` significa che il catalogo non ha un importo di token pubblico per quella cella. I fornitori la cui offerta è terminata sono in [Rimosso/nessun livello gratuito](#removed--no-free-tier).
 
@@ -338,6 +339,7 @@ La maggior parte delle cifre relative ai "token gratuiti al mese" in questo spaz
 | ---------------- | --------------------- | ---------------------------------------- | ---------------------- | ----------- | ------- |
 | `groq`           | ricorrente            | ~ 24M (4 tappi per modello)              | —                      | Attenzione  | 4       |
 | `cloudflare-ai`  | ricorrente            | ~ 23M                                    | —                      | Attenzione  | 6       |
+| `dreamprompting` | ricorrente            | ~ 15M                                    | —                      | Attenzione  | 1       |
 | `xkiro`          | ricorrente            | ~ 15M                                    | —                      | Attenzione  | 38      |
 | `plugsky`        | ricorrente            | ~ 7,5 milioni                            | —                      | Attenzione  | 2       |
 | `zylo-api`       | ricorrente            | ~ 6M                                     | —                      | Attenzione  | 10      |
@@ -345,11 +347,16 @@ La maggior parte delle cifre relative ai "token gratuiti al mese" in questo spaz
 | `routeway`       | ricorrente            | ~ 4,8 milioni                            | —                      | Attenzione  | 7       |
 | `gitlawb`        | ricorrente            | ~ 3,6 milioni                            | —                      | OK          | 1       |
 | `onomeo`         | ricorrente            | ~ 3,5 milioni                            | —                      | Attenzione  | 6       |
+| `jamaibase`      | ricorrente            | ~ 3M                                     | —                      | ambiguo     | 1       |
 | `meldport`       | ricorrente            | ~ 3M                                     | —                      | Attenzione  | 6       |
 | `dgrid`          | ricorrente            | ~ 2.4M                                   | —                      | Attenzione  | 1       |
 | `naga-ac`        | ricorrente            | ~ 2.4M                                   | —                      | Attenzione  | 13      |
+| `bee-heossi`     | ricorrente            | ~ 2M                                     | —                      | Attenzione  | 1       |
 | `lucidity`       | ricorrente            | ~ 1,9 milioni                            | —                      | Attenzione  | 8       |
+| `synap`          | ricorrente            | ~ 1,5 milioni                            | —                      | Attenzione  | 1       |
 | `bazaarlink`     | ricorrente            | ~ 1,4 milioni                            | —                      | Attenzione  | 1       |
+| `hanzo`          | ricorrente            | ~ 1,2 milioni                            | —                      | Attenzione  | 1       |
+| `inferbase`      | ricorrente            | ~ 1,2 milioni                            | —                      | Attenzione  | 1       |
 | `kenari`         | ricorrente            | ~ 1,2 milioni                            | —                      | Attenzione  | 15      |
 | `kiosapi`        | ricorrente            | ~ 1,2 milioni                            | —                      | Attenzione  | 3       |
 | `meganova-ai`    | ricorrente            | ~ 1,2 milioni                            | —                      | Attenzione  | 8       |
@@ -359,28 +366,52 @@ La maggior parte delle cifre relative ai "token gratuiti al mese" in questo spaz
 | `free-ai`        | ricorrente            | ~ 800K                                   | —                      | OK          | 10      |
 | `sambanova`      | ricorrente            | ~ 480K                                   | —                      | Attenzione  | 2       |
 | `morph`          | ricorrente            | ~ 160K                                   | —                      | OK          | 2       |
+| `rewind`         | ricorrente            | ~ 150K                                   | —                      | Attenzione  | 1       |
+| `miapi`          | ricorrente            | ~ 80K                                    | —                      | Attenzione  | 1       |
+| `agy`            | senza cappuccio       | senza cappuccio\*                        | —                      | Evitare     | 4       |
+| `aihubmix`       | senza cappuccio       | senza cappuccio\*                        | —                      | Attenzione  | 1       |
+| `anyapi`         | senza cappuccio       | senza cappuccio\*                        | —                      | Attenzione  | 3       |
+| `bigmodel`       | senza cappuccio       | dietro un controllo telefonico           | —                      | Attenzione  | 6       |
+| `empiriolabs`    | senza cappuccio       | senza cappuccio\*                        | —                      | Attenzione  | 3       |
 | `gemini`         | senza cappuccio       | senza cappuccio\*                        | —                      | Attenzione  | 4       |
 | `gizmo`          | senza cappuccio       | dietro un controllo della regione        | —                      | Attenzione  | 6       |
-| `glm`            | senza cappuccio       | senza cappuccio\*                        | —                      | OK          | 2       |
 | `iflytek`        | senza cappuccio       | senza cappuccio\*                        | —                      | Evitare     | 1       |
+| `infron`         | senza cappuccio       | senza cappuccio\*                        | —                      | Attenzione  | 1       |
 | `kilo-gateway`   | senza cappuccio       | senza cappuccio\*                        | —                      | Attenzione  | 4       |
+| `kilocode`       | senza cappuccio       | senza cappuccio\*                        | —                      | Attenzione  | 12      |
+| `llm-kiwi`       | senza cappuccio       | senza cappuccio\*                        | —                      | Attenzione  | 1       |
+| `merkium`        | senza cappuccio       | senza cappuccio\*                        | —                      | OK          | 7       |
+| `mixlayer`       | senza cappuccio       | senza cappuccio\*                        | —                      | OK          | 1       |
 | `nlpcloud`       | senza cappuccio       | senza cappuccio\*                        | —                      | Evitare     | 1       |
-| `nvidia`         | senza cappuccio       | senza cappuccio\*                        | —                      | Attenzione  | 1       |
+| `nvidia`         | senza cappuccio       | senza cappuccio\*                        | —                      | Attenzione  | 7       |
+| `opper`          | senza cappuccio       | senza cappuccio\*                        | —                      | OK          | 4       |
 | `sealion`        | senza cappuccio       | senza cappuccio\*                        | —                      | OK          | 5       |
+| `siliconflow-cn` | senza cappuccio       | dietro un assegno KYC                    | —                      | Attenzione  | 2       |
 | `sparkdesk`      | senza cappuccio       | senza cappuccio\*                        | —                      | Attenzione  | 1       |
 | `tokenharbor`    | senza cappuccio       | senza cappuccio\*                        | —                      | Attenzione  | 2       |
+| `typhoon`        | senza cappuccio       | senza cappuccio\*                        | —                      | Attenzione  | 1       |
+| `zai`            | senza cappuccio       | senza cappuccio\*                        | —                      | Attenzione  | 3       |
+| `zro`            | senza cappuccio       | senza cappuccio\*                        | —                      | OK          | 1       |
 | `aion`           | ricorrente            | dietro un controllo della carta          | —                      | OK          | 6       |
+| `gigachat`       | ricorrente            | dietro un controllo telefonico           | —                      | Attenzione  | 2       |
+| `gonka-broker`   | ricorrente            | dietro un controllo telefonico           | —                      | OK          | 3       |
 | `kiro`           | ricorrente            | non conteggiato (`avoid`)                | —                      | Evitare     | 7       |
 | `modelscope`     | ricorrente            | dietro un controllo d’identità regionale | —                      | Attenzione  | 2       |
+| `nabh-cloud`     | ricorrente            | non conteggiato                          | —                      | Attenzione  | 1       |
 | `nara`           | ricorrente            | dietro un assegno Telegram               | —                      | Attenzione  | 1       |
 | `navy`           | ricorrente            | dietro un assegno Discord                | —                      | Attenzione  | 5       |
 | `t3-web`         | ricorrente            | non conteggiato (`avoid`)                | —                      | Evitare     | 23      |
 | `bytez`          | credito (ric.)        | —                                        | —                      | ambiguo     | 1       |
+| `dahl`           | credito di iscrizione | —                                        | 100 milioni            | Attenzione  | 3       |
+| `regolo`         | credito di iscrizione | —                                        | 30M                    | OK          | 1       |
+| `gonkarouter`    | credito di iscrizione | —                                        | 1M                     | Attenzione  | 3       |
 | `agentrouter`    | credito di iscrizione | —                                        | —                      | Attenzione  | 1       |
 | `ai21`           | credito di iscrizione | —                                        | —                      | Evitare     | 2       |
-| `baichuan`       | credito di iscrizione | —                                        | —                      | ambiguo     | 1       |
+| `alibaba`        | credito di iscrizione | —                                        | —                      | Attenzione  | 2       |
+| `alibaba-cn`     | credito di iscrizione | —                                        | —                      | Attenzione  | 3       |
 | `byteplus`       | credito di iscrizione | —                                        | —                      | Attenzione  | 14      |
 | `cerebras`       | credito di iscrizione | —                                        | —                      | Attenzione  | 1       |
+| `crazyrouter`    | credito di iscrizione | —                                        | —                      | Attenzione  | 1       |
 | `doubao`         | credito di iscrizione | —                                        | —                      | ambiguo     | 3       |
 | `freemodel-dev`  | credito di iscrizione | —                                        | —                      | sconosciuto | 4       |
 | `monsterapi`     | credito di iscrizione | —                                        | —                      | ambiguo     | 1       |
@@ -389,11 +420,9 @@ La maggior parte delle cifre relative ai "token gratuiti al mese" in questo spaz
 | `scaleway`       | credito di iscrizione | —                                        | —                      | OK          | 3       |
 | `sensenova`      | credito di iscrizione | —                                        | —                      | Attenzione  | 1       |
 | `vertex`         | credito di iscrizione | —                                        | —                      | Attenzione  | 5       |
-| `agy`            | senza chiave          | —                                        | —                      | Evitare     | 3       |
-| `aihorde`        | senza chiave          | —                                        | —                      | OK          | 3       |
+| `aihorde`        | senza chiave          | —                                        | —                      | OK          | 2       |
 | `duckduckgo-web` | senza chiave          | —                                        | —                      | Evitare     | 6       |
 | `muse-spark-web` | senza chiave          | —                                        | —                      | Evitare     | 3       |
-| `ovhcloud`       | senza chiave          | —                                        | —                      | OK          | 5       |
 
 ---
 
@@ -441,14 +470,15 @@ La maggior parte delle cifre relative ai "token gratuiti al mese" in questo spaz
 - **`jina-reader`** — Il nostro freeNote spedito era "(nessuno)", che non è corretto. Jina Reader ha avuto un livello gratuito documentato pubblicamente sin dal lancio: accesso senza chiave a 20 RPM più una concessione di token una tantum di 10 milioni con una chiave API gratuita. …
 - **`kiro`** — Il catalogo è stato spedito freeNote "(none)" — ma Kiro ha un livello gratuito perpetuo e documentato di 50 credits/month. Il livello gratuito esiste dal lancio pubblico di Kiro(prezzi formalizzati ~ ottobre 2025). Questo è un…
 - **`llm7`** — I limiti tariffari sono aumentati rispetto allo freeNote spedito (20 RPM / 100 req/hr → 40 RPM / 200 req/hr). L'affermazione "nessuna registrazione richiesta" è ora obsoleta — è ora richiesto un token gratuito da token.llm7.io (anche se...
+- **`logfare`** — Logfare è stato chiuso il 17 dicembre 2026: la sua homepage afferma "Logfare si è spento" e che "il 17 dicembre 2026 il sito e API si sono oscurati", e `GET /v1/models` ora restituisce un singolo modello di lapide `logfare/shut-down`. Il fornitore è stato** completamente rimosso** dal catalogo (registro, immissione della chiave API, discovery set e catalogo di modelli gratuiti); il suo prefisso rimane in `RUNTIME_RETIRED_PROVIDER_IDS` come una lapide in modo che i pin obsoleti non si chiudano invece di ricadere in una combo per suffisso o in un nodo personalizzato sostitutivo — corrispondente al precedente di rimozione del servizio morto (`phind`). Questa non è una rimozione da parte dell'operatore, quindi non è presente alcuna voce `REMOVED_PROVIDERS.md`.
 - **`longcat`** — Il pubblico preview/beta è terminato ed i modelli Flash sono stati ritirati; rimane solo lo GA `LongCat-2.0`. Il livello gratuito è a** concessione una tantum di 10 milioni di token** sbloccato dopo la registrazione dell'account +** verifica KYC** — lo fa** non** resettare giornalmente o mensilmente. Al di là della sovvenzione, il pagamento è a consumo.
-- **`mistral`** — Lo freeNote fornito ("Livello Esperimento gratuito: accesso a velocità limitata a tutti i modelli") è corretto ma sottovalutato. La realtà attuale aggiunge limiti documentati specifici: 2 RPM, 500K TPM, 1B token/...
+- **`mistral`** — Lo freeNote fornito ("Livello Esperimento gratuito: accesso a velocità limitata a tutti i modelli") è corretto ma sottovalutato. La realtà attuale aggiunge specifici limiti documentati: 2 RPM, 500K TPM, 1B token/...
 - **`monsterapi`** — Lo freeNote spedito dice "Crediti gratuiti per l'inferenza GPU decentralizzata" che è parzialmente accurato — ci sono crediti di prova una tantum al momento dell'iscrizione. Tuttavia, il livello gratuito ricorrente ha 0 credits/month...
 - **`morph`** — Lo freeNote spedito menziona "250K credits/month" che corrisponde all'attuale allocazione del credito; tuttavia, il vincolo più significativo è di 200 requests/month che non è stato catturato nel c…
 - **`muse-spark-web`** — Lo freeNote fornito ("Gratuito con login — Piattaforma Meta AI con modelli Llama ") è ampiamente accurato per quanto riguarda i requisiti di accesso e l'accesso al modello Llama. Non è stato rilevato alcun inasprimento del piano gratuito; è r...
 - **`nlpcloud`** — Lo freeNote spedito riporta la dicitura "Crediti di prova per nuovi account", il che implica una prova una tantum. In realtà, il livello gratuito di NLP Cloud è un piano gratuito mensile ricorrente (10.000 requests/month), non un credito di prova...
 - **`nomic`** — Il nostro freeNote spedito riporta la dicitura "Free Nomic Embed API" senza alcuna qualifica, il che implica un accesso gratuito continuo. La realtà è un credito di prova token da 1 milione una tantum — dopo che il budget del token è stato consumato, gli abbonamenti a pagamento...
-- **`nous-research`** — Ricontrollato 15-10-2026: il [piano Nous Portal Free](https://portal.nousresearch.com/) offre modelli gratuiti con crediti mensili di $ 0, ma non stabilisce l'accesso gratuito per Hermes-4-405B o Hermes-4-70B. Entrambe le voci non verificate sono escluse dal catalogo gratuito spedito. Ciò non dimostra che Nous non abbia modelli liberi.
+- **`nous-research`** — Ricontrollato 15-10-2026: il [piano Nous Portal Free](https://portal.nousresearch.com/) offre modelli gratuiti con crediti mensili di $ 0, ma non stabilisce l'accesso gratuito per Hermes-4-405B o Hermes-4-70B. Entrambe le voci non verificate sono escluse dal catalogo gratuito spedito. Ciò non dimostra che Nous non abbia modelli liberi. Poiché #19562 l'importazione solo gratuita legge l'elenco dei modelli live di Nous allo stesso modo di quello di SiliconFlow(#17028): un modello il cui ID live termina con `:free` viene importato come gratuito e un flag esplicito a pagamento o un prezzo positivo nella stessa voce pone il veto. Hermes-4 è gratuito solo se l'elenco dei modelli di Nous lo contrassegna come tale.
 - **`nvidia`** — I due endpoint attivi nel catalogo gratuito (Gemma 4 31B e Nemotron 3.5 Super VL) sono classificati come `recurring-uncapped`: [NVIDIA di FAQ](https://docs.api.nvidia.com/nim/docs/product) garantisce ai membri del Programma per sviluppatori l'accesso gratuito API per la prototipazione e le loro pagine modello pubblicizzano endpoint gratuiti. Sono richiesti un account e una chiave API. L' [avviso di limite tariffario del catalogo](https://build.nvidia.com/search) pubblica fino a 40 RPM e 10.000 requests/day, soggetto a limitazioni del modello e del traffico; non pubblica alcuna indennità di token numerico. Gli importi pari a zero token/credit indicano un accesso non quantificato, un throughput illimitato o una garanzia di fatturazione. Rimangono restrizioni per l'uso di prova (`tos: caution`); i termini di prova possono consentire crediti. La riga legacy `openai/gpt-oss-120b` ritirata viene gestita separatamente in [#18443](https://github.com/cheaper-inference/OmniRoute/pull/18443) ed è esclusa dai due modelli attivi sopra.
 - **`ollama-cloud`** — Nuovo audit il 09-11-2026 (#19334): Ollama ha terminato il suo livello gratuito e ha trasferito tutti i modelli cloud al modello con pagamento in base al consumo per token (https://ollama.com/pricing). Rimosso dal catalogo del livello gratuito.
 - **`openrouter`** — RPD tightened from 200 to 50 for zero-credit accounts (RPM unchanged at 20). The catalog note was accurate on RPM but overstated the RPD by 4x for the no-credits baseline tier. **Runtime tracking (#6842)**: this is no longer just a static note — `open-sse/services/openrouterQuotaFetcher.ts` polls `/api/v1/key` + `/api/v1/credits` for per-key credit cap/remaining/reset and daily/weekly/monthly USD spend, and `open-sse/services/openrouterFreeWindow.ts` locally tracks the `:free`-model 50-or-1000-per-day + 20 RPM windows described above (corrected from `X-RateLimit-*` response headers on 429s), surfaced in Dashboard → Provider Quota.

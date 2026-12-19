@@ -4,59 +4,27 @@
 
 ---
 
-`devin-cli-agentic` haqiqiy Claude Code bajarilish muhitiga OmniRoute’ning mahalliy Anthropic
-Messages so‘nggi nuqtasidan foydalanish imkonini beradi, ayni paytda rasmiy Devin CLI model
-javoblarini ACP stdio orqali taqdim etadi. U mavjud Anthropic, Claude OAuth, Claude Web yoki
-`devin-cli` provayderlarini o‘zgartirmaydi.
+`devin-cli-agentic` haqiqiy Claude Code ish vaqtiga OmniRoute ning mahalliy Anthropic Messages so‘nggi nuqtasidan foydalanish imkonini beradi, rasmiy Devin CLI esa ACP stdio orqali model javoblarini taqdim etadi. U mavjud Anthropic, Claude OAuth, Claude Web yoki `devin-cli` provayderlarini o'zgartirmaydi.
 
-Mijoz boshqaruvidagi vosita chaqiruvlari uchun Claude formatidagi, vositalarni qo‘llab-quvvatlaydigan
-`devin-cli-agentic` (taxallusi `dva`) provayderi orqali marshrutlang. Eski `devin-cli` (`dv`) ACP
-ijrochisi faqat matn bilan ishlaydi: u Devin’ning vositalarsiz `summarizer` agentini ishga tushiradi
-va vosita chaqiruvlarini qaytara olmaydi. Uning model metama’lumotlari ham shunga mos ravishda
-belgilangan, shu sababli vositalarni talab qiladigan kombinatsiyali marshrutlash undan foydalanmaydi.
+Mijozga tegishli asbob qo'ng'iroqlari uchun Claude formatidagi asbob-uskunalarni qo'llab-quvvatlaydigan `devin-cli-agentic` (taxallus `dva`) orqali yo'naltiring. Eski `devin-cli` (`dv`) ACP ijrochisi faqat matndan iborat: u Devin ning no-tools jamlovchisini ishga tushiradi va asbob chaqiruvlarini qaytara olmaydi. Uning model meta-ma'lumotlari mos ravishda belgilangan, shuning uchun asbob talab qiladigan kombinatsiyalangan marshrutlash undan qochadi.
 
-> **Joriy holat: Claude Code `2.1.258` versiyasiga mahkamlangan; oflayn va jonli tekshiruv oxirgi
-> marta `2.1.220` versiyasida qayd etilgan.** `2.1.220` versiyasiga mahkamlash Devin CLI
-> `3000.2.17` va `swe-1-7-lightning` modeli orqali uchta izolyatsiyalangan ssenariyni muvaffaqiyatli
-> yakunladi; o‘sha yakuniy jonli ishga tushirish mijoz boshqaruvidagi `Read`, `Edit` va `Bash`
-> bosqichlarini, muvaffaqiyatli `npm test` natijalarini, loyiha buyruqlari va ko‘nikmalarining
-> aniqlanishini, faqat Devin orqali marshrutlashni hamda Claude tomon chiquvchi trafik yo‘qligini
-> tasdiqladi. Shundan so‘ng mahkamlangan versiya `2.1.258` ga ko‘tarildi (bu OmniRoute’ning Claude
-> identifikatori o‘zini tanishtiradigan CLI avlodi va Fable 5.1 darajasini bevosita taqdim etadigan
-> birinchi liniyadir). Yangi mahkamlangan versiyada o‘rnatish qatlami va `claude --version`
-> mahkamlangan asosiy tasvirda tekshirildi, shuningdek ko‘prikning modul testlari, `compose config`
-> va statik izolyatsiya isboti muvaffaqiyatli o‘tmoqda — biroq oflayn soxta ssenariy hamda uchta
-> ssenariydan iborat jonli to‘plam hali qayta ishga tushirilmagan. Ushbu mahkamlangan versiyali
-> ko‘prikka tayanishdan oldin ularni qayta ishga tushiring (“Mahkamlangan vositalarni yangilash”
-> bo‘limiga qarang).
+> **Joriy holat: pinned Claude Code `2.1.337` va Devin CLI `3000.16.16`; oflayn va jonli tekshirish oxirgi marta `2.1.220` da qayd etilgan.** `2.1.220` pin Devin CLI `3000.2.17` va `swe-1-7-lightning` modeli orqali uchta izolyatsiya qilingan stsenariyni yakunladi; Yakuniy jonli ishga tushirish mijozga tegishli `Read`, `Edit` va `Bash` burilishlari, muvaffaqiyatli `npm test` natijalari, loyiha buyrug‘i va mahorat kashfiyoti, faqat Devin uchun marshrutlash va nol Claude chiqishini isbotladi. Keyin pinlar `2.1.258` ga, keyinroq Devin CLI `3000.16.16` va Node `26.15.1` bilan `2.1.337` ga ko'tarildi. Qattiqlashtirilgan asosiy rasmda (linux/arm64) oldingi mahalliy tekshirish asboblarni o'rnatish qatlamlarini, Devin arxiv nazorat summasini, `claude --version` / `devin --version` va `compose config` ni qamrab olgan; `26.15.1` tugunida tekshirish hali ham kutilmoqda. Oflayn soxta stsenariy va jonli uchta stsenariy to'plami `2.1.220` dan beri qayta ishga tushirilmadi. Ushbu pinlar bilan ko'prikka tayanishdan oldin ularni qayta ishga tushiring (qarang: "Maqsadli asboblarni yangilash").
 
 ## Arxitektura
 
 ```text
-Claude Code 2.1.258 (izolyatsiyalangan, root bo‘lmagan Linux konteyneri)
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic (Claude formati, autentifikatsiyasiz provayder)
-  -> devin acp --agent-type summarizer (rasmiy ACP stdio, Devin vositalarisiz)
-  -> maxsus devin-auth jildidagi Devin hisobi
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
-Rasmiy CLI’ning standart ACP agenti o‘z vositalarini bajara oladi, shu sababli bu ko‘prik undan
-foydalanmaydi. U rasmiy CLI rejimida vositalarga ega bo‘lmagan, qat’iy belgilangan `summarizer`
-ACP agentini ishga tushiradi va ketma-ketlashtirilgan Anthropic so‘rovini bajarilish izi sifatida
-ramkalaydi. Claude boshqaruvidagi yana bir amal zarur bo‘lganda, javob aynan bitta mijoz vositasi
-konvertini o‘z ichiga olishi kerak. Har qanday ACP `tool_call` yoki `tool_call_update` javob
-muvaffaqiyatli deb bildirilishidan oldin rad etiladi.
+Rasmiy CLI ning standart ACP agenti o'z vositalarini bajarishi mumkin, shuning uchun bu ko'prik undan foydalanmaydi. Rasmiy CLI rejimida asboblar mavjud bo'lmagan statsionar `summarizer` ACP agentini ishga tushiradi va ketma-ketlashtirilgan Anthropic so'rovini bajarish izi sifatida ramkaga soladi. Klodga tegishli boshqa amal zarur bo‘lganda, javobda aynan bitta mijoz vositasi konvert bo‘lishi kerak. Har qanday ACP `tool_call` yoki `tool_call_update` javob muvaffaqiyatli deb xabar qilinishidan oldin rad etiladi.
 
-`open-sse/executors/devin-agentic/serializer.ts` faylidagi serializer `system`, `text`,
-`tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` va Claude Code taqdim
-etgan vositalarni saqlab qoladi. Tasvirlar va noma’lum bloklar aniq xato bilan yakunlanadi. Katta
-vosita natijalarida ko‘rinadigan qisqartirish belgisi ishlatiladi.
+`open-sse/executors/devin-agentic/serializer.ts` serializator `system`, `text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` va Claude Code tomonidan taqdim etilgan asboblarni saqlaydi. Rasmlar va noma'lum bloklar aniq muvaffaqiyatsizlikka uchraydi. Katta asboblar natijalari ko'rinadigan kesish belgisidan foydalanadi.
 
-Parser har bir model bosqichida bitta alohida `<tool>{...}</tool>` konvertini qabul qiladi. U
-nomni so‘rovdagi vositalar ro‘yxati bilan solishtiradi, argumentlarni o‘sha vositaning JSON
-Schema’siga muvofiq tekshiradi, bayon va amallar aralashmasini rad etadi hamda bitta
-chegaralangan tuzatishga ruxsat beradi. Keyin Claude Code hosil bo‘lgan Anthropic `tool_use`
-amalini mahalliy ravishda bajaradi va `tool_result` natijasini OmniRoute orqali qayta yuboradi.
+Tahlil qiluvchi har bir modelni aylantirish uchun bitta mustaqil `<tool>{...}</tool>` konvertini qabul qiladi. U so'rovning asboblar ro'yxati bilan nomni tekshiradi, ushbu vositaning JSON sxemasiga qarshi argumentlarni tasdiqlaydi, aralash narrative/actions rad etadi va bitta cheklangan tuzatishga ruxsat beradi. Claude kodi, natijada olingan Anthropic `tool_use` lokal ravishda bajaradi va `tool_result` ni OmniRoute orqali qaytarib yuboradi.
 
 ## Avtomatik marshrutlash
 
@@ -195,15 +163,9 @@ Nomlangan jildlar bilan birga ko‘prikka tegishli butun muhitni olib tashlang:
 
 ## Cheklovlar
 
-- Ko‘prik vositalarsiz qatʼiy belgilangan `summarizer` roliga tayanadi, chunki Devin CLI `3000.2.17`
-  neytral, vositalarsiz ACP agentini taqdim etmaydi. Adapter xulosa shaklidagi
-  oraliq javoblarni qoplaydi, ammo cheklangan bitta tuzatish urinishi baribir aniq xato bilan yakunlanishi mumkin.
-- Jonli ACP chaqiruvlari vaqtinchalik `502`/`504` javoblarini qaytarishi mumkin. Sinov vositasi ssenariylar
-  orasida tanaffus qiladi; doimiy nosozlik xavfsiz tarzda xato bilan yakunlanadi va hech qachon boshqa provayderni tanlamaydi.
-- ACP konteksti har bir Anthropic so‘rovidan qayta tuziladi; jarayon/sessiyaga
-  bog‘liqlik mavjud emas.
-- Har bir model javobida bitta vosita chaqiruvi qo‘llab-quvvatlanadi; parallel chaqiruvlar rad etiladi.
-- Tasvirlar ochiqchasiga qo‘llab-quvvatlanmaydi. Ko‘rish, fikrlash chiqishi, saʼy-harakat boshqaruvlari va 1M
-  kontekst oynasi taqdim etilmaydi.
-- SSE yaroqli Anthropic hayot sikli hodisalaridan foydalanadi, ammo cheklangan ACP navbati
-  yig‘ib bo‘lingandan keyin chiqariladi; ACP bo‘laklari bosqichma-bosqich uzatilmaydi.
+- Ko'prik belgilangan no-tools `summarizer` roliga tayanadi, chunki Devin CLI ( `3000.2.17` da tekshirilgan) neytral no-tools ACP agentini ko'rsatmaydi. Adapter qisqacha shakldagi oraliq javoblarni qoplaydi, lekin bitta cheklangan ta'mirlash hali ham aniq muvaffaqiyatsiz bo'lishi mumkin.
+- Jonli ACP qo'ng'iroqlari vaqtinchalik `502`/`504` javoblarini qaytarishi mumkin. Jabduqlar bo'shliqlari stsenariylari; doimiy nosozlik uzluksiz yopiq qoladi va hech qachon boshqa provayderni tanlamaydi.
+- ACP konteksti har bir Anthropic so'rovidan qayta tiklanadi; process/session yaqinligi yo'q.
+- Har bir model javobiga bitta asbob chaqiruvi qo'llab-quvvatlanadi; parallel qo'ng'iroqlar rad etiladi.
+- Rasmlar aniq qo'llab-quvvatlanmaydi. Vizyon, fikrlash natijasi, harakat nazorati va 1M kontekst oynasi reklama qilinmaydi.
+- SSE amaldagi Anthropic hayotiy sikli hodisalaridan foydalanadi, lekin cheklangan ACP navbati yig‘ilgandan keyin chiqariladi; ACP bo'laklari bosqichma-bosqich uzatilmaydi.

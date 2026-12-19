@@ -214,40 +214,41 @@ Bularning barchasi, agar qayd qilinmasa, boshqaruv authini (loopback/JWT, `requi
 
 ## CLI
 
-OmniRoute CLI interfeysi xarajatlar, foydalanish va narxlash buyruqlarini taqdim etadi (ular
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) faylida roʻyxatdan oʻtkazilgan).
+OmniRoute ning CLI xarajat, foydalanish va narxlash buyruqlarini ochib beradi ( [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) da ro'yxatdan o'tgan).
 
 ### `omniroute cost`
 
-`/api/usage/analytics` maʼlumotlari asosida jamlangan xarajatlar hisoboti.
+`/api/usage/analytics` dan jamlangan xarajatlar hisoboti.
 
 ```bash
-omniroute cost                          # oxirgi 30 kun, provayder bo‘yicha guruhlangan
-omniroute cost --period 7d              # oxirgi 7 kun
-omniroute cost --group-by model         # provider | model | combo | api-key | day bo‘yicha guruhlash
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-Ustunlar: guruh, soʻrovlar, kirish/chiqish tokenlari, xarajat (USD) va umumiy miqdorning foizi. Yakunda
-umumiy jami qatori chiqariladi (`--quiet` yoki `--output json` bilan chiqarilmaydi).
+Ustunlar: guruh, so'rovlar, tokenlar in/out, narx (USD) va jami %. Oxirida umumiy chiziq bosiladi ( `--quiet` yoki `--output json` bilan bosiladi).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # har bir provayder bo‘yicha xarajatlar xulosasi
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Budjetlar
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+Antigravity CLI ga kirgan mashinada `omniroute usage agy` ishga tushiring. U `agy usage` dan [mahalliy kvota hisobotini](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) uzatadi. `--json` ham, `--output json` mahalliy JSON javobini qaytaradi. Hisobot ushbu mahalliy CLI kirgan hisobga tegishli. Xarid qilingan kredit qoldiqlari uchun mahalliy [`/credits` panelini](https://antigravity.google/docs/cli/commands/credits/) oching. Kreditdan foydalanishga ruxsat beriladi. Reja kvotasi tugaganidan keyin kreditlarni sarflash uchun mos shaxsiy hisob uchun Antigravity CLI sozlamalarida [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) funksiyasini yoqing.
 
 ### `omniroute pricing`
 
@@ -260,8 +261,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show` buyrugʻi `GET /api/pricing/defaults` maʼlumotlarini oʻqiydi. Buning oʻrniga alohida model
-> narxlarini tahrirlash uchun boshqaruv panelidagi **Narxlash** sahifasi yoki `PATCH /api/pricing` dan foydalaning.
+> `pricing defaults show` `GET /api/pricing/defaults` ni o'qiydi. Buning o'rniga individual model narxlarini tahrirlash uchun foydalaning** Narxlash** asboblar paneli sahifasi yoki `PATCH /api/pricing`.
 
 ---
 

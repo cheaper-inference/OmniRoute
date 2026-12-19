@@ -120,24 +120,23 @@ penyedia lainnya.
 
 ---
 
-## Detail wire image
+## Detail gambar kawat
 
-Sebagai referensi, bridge yang kompatibel dengan cc mengirimkan hal-hal berikut pada setiap
-permintaan upstream (lihat `open-sse/services/claudeCodeCompatible.ts`):
+Sebagai referensi, jembatan yang kompatibel dengan cc mengirimkan yang berikut ini pada setiap permintaan upstream (lihat `open-sse/services/claudeCodeCompatible.ts`):
 
-| Header                                      | Nilai                                                                                                                 |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `Authorization`                             | `Bearer <api-key>`                                                                                                    |
-| `User-Agent`                                | `claude-cli/2.1.280 (external, sdk-cli)`                                                                              |
-| `anthropic-version`                         | `2023-06-01`                                                                                                          |
-| `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                              |
-| Toggle beta redact-thinking per koneksi     | Menambahkan `redact-thinking-2026-02-12` untuk upstream yang secara khusus memerlukan stream pemikiran yang disunting |
-| Toggle summarized thinking per koneksi      | Menambahkan `display: "summarized"` ke permintaan pemikiran CC Compatible yang belum menetapkan mode tampilan         |
-| `anthropic-dangerous-direct-browser-access` | `true`                                                                                                                |
-| `x-app`                                     | `cli`                                                                                                                 |
-| `X-Stainless-*`                             | Berbagai header Stainless SDK (bahasa, versi paket, OS, arsitektur, dll.)                                             |
+| Tajuk                                       | Nilai                                                                                                             |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `Authorization`                             | `Bearer <api-key>`                                                                                                |
+| `User-Agent`                                | `claude-cli/2.1.347 (external, sdk-cli)`                                                                          |
+| `anthropic-version`                         | `2023-06-01`                                                                                                      |
+| `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                          |
+| Tombol beta pemikiran redaksi per koneksi   | Menambahkan `redact-thinking-2026-02-12` untuk hulu yang secara khusus memerlukan aliran pemikiran yang disunting |
+| Toggle pemikiran ringkasan per koneksi      | Menambahkan `display: "summarized"` ke CC Permintaan pemikiran yang kompatibel yang belum menyetel mode tampilan  |
+| `anthropic-dangerous-direct-browser-access` | `true`                                                                                                            |
+| `x-app`                                     | `cli`                                                                                                             |
+| `X-Stainless-*`                             | Berbagai header SDK Stainless (lang, versi paket, OS, arch, dll.)                                                 |
 
-Inilah yang memungkinkan permintaan lolos dari WAF / daftar izin klien upstream.
+Inilah yang memungkinkan permintaan melewati daftar putih WAF /klien upstream.
 
 ---
 

@@ -229,34 +229,34 @@ Variáveis de ambiente relacionadas:
 docker compose up -d --scale redis=0
 ```
 
-## Compose de produção
+## Composição de produção
 
-Para obter um snapshot de produção isolado executado em paralelo com o ambiente de desenvolvimento, utilize `docker-compose.prod.yml`.
+Para um snapshot de produção isolado em execução juntamente com dev, utilize `docker-compose.prod.yml`.
 
-| Detalhe                        | Valor                                                                                         |
-| ------------------------------ | --------------------------------------------------------------------------------------------- |
-| Ficheiro                       | `docker-compose.prod.yml`                                                                     |
-| Porta predefinida do dashboard | `PROD_DASHBOARD_PORT=20130` (mapeada para a porta interna `${DASHBOARD_PORT:-20128}`)         |
-| Porta predefinida da API       | `PROD_API_PORT=20131`                                                                         |
-| Imagem                         | `omniroute:prod` (criada a partir do alvo `runner-cli`)                                       |
-| Contentor Redis                | `omniroute-redis-prod` (`redis:8.6.2`, volume dedicado `redis-prod-data`)                     |
-| Volume de dados                | `omniroute-prod-data` (com nome, persistente entre reconstruções)                             |
-| Verificações de estado         | `node healthcheck.mjs` + `redis-cli ping`, com `depends_on` condicionado pelo estado do Redis |
+| Detalhe                | Valor                                                                               |
+| ---------------------- | ----------------------------------------------------------------------------------- |
+| Ficheiro               | `docker-compose.prod.yml`                                                           |
+| Porta padrão do painel | `PROD_DASHBOARD_PORT=20130` (mapeado para `${DASHBOARD_PORT:-20128}` interno)       |
+| Porta API standard     | `PROD_API_PORT=20131`                                                               |
+| Imagem                 | `omniroute:prod` (construído a partir do destino `runner-cli` )                     |
+| contentor Redis        | `omniroute-redis-prod` (`redis:8.8.5`, volume `redis-prod-data` dedicado)           |
+| Volume de dados        | `omniroute-prod-data` (nomeado, persistido nas reconstruções)                       |
+| Verificações de saúde  | `node healthcheck.mjs` + `redis-cli ping`, com `depends_on` restrito à Redis health |
 
-Como utilizar:
+Como usar:
 
 ```bash
-# Criar e iniciar a stack de produção
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Acompanhar os registos
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Parar e remover a stack (manter os volumes)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-A stack de produção é executada em paralelo com o Compose de desenvolvimento (nomes de contentores, portas e volumes diferentes), permitindo-lhe continuar a iterar localmente enquanto o ambiente de produção permanece em execução.
+A pilha prod é executada em paralelo com o dev compose (diferentes nomes de contentores, portas e volumes), para que possa continuar a iterar localmente enquanto a produção permanece ativa.
 
 ## Estágios do Dockerfile
 
@@ -440,7 +440,7 @@ volumes:
   omniroute-data:
 ```
 
-O Caddy define os cabeçalhos de encaminhamento padrão para o contentor upstream. OmniRoute utiliza `NEXT_PUBLIC_BASE_URL` como origem pública canónica para os retornos de chamada OAuth e ligações públicas geradas; as gravações de painel autenticadas utilizam pedidos da mesma origem, além da proteção CSRF ligada à sessão. Ative `OMNIROUTE_TRUST_PROXY` apenas para implementações avançadas nas quais pretende intencionalmente que OmniRoute derive a origem pública de cabeçalhos encaminhados fiáveis em vez de configuração explícita.
+O Caddy define os cabeçalhos de encaminhamento padrão para o contentor upstream. OmniRoute utiliza `NEXT_PUBLIC_BASE_URL` como origem pública canónica para os retornos de chamada OAuth e links públicos gerados; as gravações de painel autenticadas utilizam pedidos da mesma origem, além da proteção CSRF ligada à sessão. Ative `OMNIROUTE_TRUST_PROXY` apenas para implementações avançadas nas quais pretende intencionalmente que OmniRoute derive a origem pública de cabeçalhos encaminhados fiáveis em vez de configuração explícita.
 
 ## Túnel Rápido do Cloudflare
 

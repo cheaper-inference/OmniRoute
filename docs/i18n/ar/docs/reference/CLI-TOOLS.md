@@ -50,19 +50,19 @@ omniroute setup-codex        omniroute setup-claude       omniroute setup-openco
 omniroute setup-cline        omniroute setup-kilo         omniroute setup-continue
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
-omniroute setup-5dive        omniroute setup-zed
-omniroute setup-whycodes
+omniroute setup-5dive        omniroute setup-zed          omniroute setup-whycodes
+omniroute setup-omp
 ```
 
-يقبل كل منها `--remote <url> --api-key <key>` (تكوين أداة محلية مقابل OmniRoute عن بعد)، `--dry-run` (معاينة بدون كتابة)، و `--port`. الأدوات التي لا تحتوي على الاكتشاف التلقائي للنماذج (Cline و Kilo و Roo و Goose و Aider و Qwen و 5dive و WhyCodes) تأخذ `--model <id>` (و `--yes` لعمليات التشغيل غير التفاعلية). `setup-5dive` هي الوصفة الوحيدة التي لا تُكتب تحت `$HOME`: فهي تقوم بتكوين أسطول وكلاء 5dive عن طريق كتابة ملف تعريف مصادقة مملوك للجذر على مضيف الأسطول، لذلك يتم إعادة تنفيذه من خلال `sudo` وليس لديه وضع بعيد خاص به. لإطلاق CLI مع حقن البيئة الصحيحة وعدم كتابة أي تكوين على الإطلاق، استخدم مشغل `omniroute run <target>` العام (claude، codex، aider، goose، opencode، qwen،gemini، Whycodes - الأهداف والأسماء المستعارة تأتي من `bin/cli/cli-manifest.mjs`)؛ تظل أدوات الإطلاق القديمة لكل أداة `omniroute launch` (رمز Claude ) و `omniroute launch-codex` (Codex) متاحة. Gemini CLI هو إطلاق فقط: إنه هدف `omniroute run` ولكن لا يحتوي على وصفة `setup-*`/`configure`.
+يقبل كل منها `--remote <url> --api-key <key>` (تكوين أداة محلية مقابل OmniRoute عن بعد)، `--dry-run` (معاينة بدون كتابة)، و `--port`. الأدوات التي لا تحتوي على الاكتشاف التلقائي للنماذج (Cline و Kilo و Roo و Goose و Aider و Qwen و 5dive و WhyCodes) تأخذ `--model <id>` (و `--yes` لعمليات التشغيل غير التفاعلية). `setup-5dive` هي الوصفة الوحيدة التي لا تُكتب تحت `$HOME`: فهي تقوم بتكوين أسطول وكلاء 5dive عن طريق كتابة ملف تعريف مصادقة مملوك للجذر على مضيف الأسطول، لذلك يتم إعادة تنفيذه من خلال `sudo` وليس لديه وضع بعيد خاص به. لإطلاق CLI مع حقن env الصحيح وعدم كتابة أي تكوين على الإطلاق، استخدم مشغل `omniroute run <target>` العام (كلود، كوديكس، مساعد، أوزة، opencode، qwen، جيميني، لماذا كودز، أهداف omp — والأسماء المستعارة تأتي من `bin/cli/cli-manifest.mjs`)؛ تظل أدوات الإطلاق القديمة لكل أداة `omniroute launch` (Claude Code) و `omniroute launch-codex` (Codex) متاحة. Gemini CLI هو إطلاق فقط: إنه هدف `omniroute run` ولكن لا يحتوي على وصفة `setup-*`/`configure`.
 
-> **المرجع الكامل:** الجدول الرئيسي - ما يكتبه كل أمر، كل علم، محلي مقابل بعيد، والأدوات التي تريد لاحقة `/v1` - موجود في** [التكامل CLI](../guides/CLI-INTEGRATIONS.md)** .
+> **المرجع الكامل:** الجدول الرئيسي — ما يكتبه كل أمر، كل علم، محلي مقابل بعيد، والأدوات التي تريد وجود — `/v1`** [التكامل CLI](../guides/CLI-INTEGRATIONS.md)** .
 
 ### تشغيل هذه داخل حاوية
 
-يتم تنفيذ أمر `setup-*` داخل حاوية OmniRoute ويكتب في الصفحة الرئيسية للحاوية، والتي لا يقرأها أي مضيف CLI والتي تختفي مع الحاوية. يكتشف OmniRoute ذلك ويخرج من `2` بالتعليمات بدلاً من الكتابة. هناك طريقتان مدعومتان للمضي قدمًا - تثبيت CLI على المضيف و `omniroute connect` على الحاوية، أو ربط تثبيت config dirs وتعيين `CLI_CONFIG_HOME` (ملف تعريف `host` للإنشاء). كل أمر `setup-*` ، بالإضافة إلى `omniroute configure` و `omniroute config set`، يقبل `--allow-container-write` عندما يكون تكوين CLIs الخاص بالحاوية هو ما تقصده بالفعل؛ `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` يفعل نفس الشيء بالنسبة للخادم. راجع [دليل Docker → تكوين أدوات المضيف CLI](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
+يتم تنفيذ أمر `setup-*` داخل حاوية OmniRoute ويكتب في الصفحة الرئيسية للحاوية، والتي لا يقرأها أي مضيف CLI والتي تختفي مع الحاوية. يكتشف OmniRoute ذلك ويخرج من `2` بالتعليمات بدلاً من الكتابة. هناك طريقتان مدعومتان لإعادة توجيه — تثبيت CLI على المضيف و `omniroute connect` على الحاوية، أو ربط تثبيت config dirs وتعيين `CLI_CONFIG_HOME` (ملف تعريف `host` ). كل أمر `setup-*` ، بالإضافة إلى `omniroute configure` و `omniroute config set`، يقبل `--allow-container-write` عندما يكون تكوين CLIs الخاص بالحاوية هو ما تقصده بالفعل؛ `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` يفعل نفس الشيء بالنسبة للخادم. راجع [دليل Docker → تكوين أدوات المضيف CLI](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
 
-لوحة القيادة** تطبيق نقطة النهاية** (`POST /api/cli-tools/apply`) يفرض نفس الحراسة: في الحاوية، الكتابة التي لا يتم ربط هدفها من المضيف تجيب**`422`** باستخدام `containerEphemeralTarget: true`، نص الخطأ الآمن و- بالنسبة للأدوات التي تحتوي على وصفة مضيف (claude، codex، opencode، cline، Kilo، continue) - `hostSetupCommand` (على سبيل المثال `omniroute setup-opencode`) للتشغيل على المضيف بدلاً من ذلك؛ لم يتم كتابة أي شيء. يستمر `dryRun: true` في العمل في وضع الحاوية ويعيد مسار هدف + للمعاينة المنقحة دون لمس القرص. لا تعد معاينة المحتوى تكوينًا يحمل بيانات الاعتماد للنسخ أو الاستيراد. قم بالتطبيق باستخدام مدخلات tool/base URL/API key/model الأصلية على المضيف، أو استخدم أمر الإعداد من جانب المضيف المشار إليه. راجع [أمان تكوين CLI](../security/CLI-CONFIGURATION.md) لرأس المعاينة وطلب العقد. هذا السلوك مقصود ومحمي من الانحدار بواسطة `tests/unit/api/cli-tools/apply-container-guard.test.ts` - لا "تصلح" 422 أبدًا عن طريق إزالة الحماية.
+لوحة القيادة** تطبيق نقطة النهاية** (`POST /api/cli-tools/apply`) يفرض نفس الحراسة: في الحاوية، الكتابة التي لا يتم ربط هدفها من المضيف تجيب**`422`** باستخدام `containerEphemeralTarget: true`، نص الخطأ الآمن و — للأدوات ذات وصفة المضيف (كلود، كوديكس، opencode، cline، كيلو، متابعة) — a `hostSetupCommand` (على سبيل المثال `omniroute setup-opencode`) للتشغيل على المضيف بدلاً من ذلك؛ لم يتم كتابة أي شيء. يستمر `dryRun: true` في العمل في وضع الحاوية ويعيد مسار هدف + للمعاينة المنقحة دون لمس القرص. لا تعد معاينة المحتوى تكوينًا يحمل بيانات الاعتماد للنسخ أو الاستيراد. قم بالتطبيق باستخدام مدخلات tool/base URL/API key/model الأصلية على المضيف، أو استخدم أمر الإعداد من جانب المضيف المشار إليه. راجع [أمان تكوين CLI](../security/CLI-CONFIGURATION.md) لرأس المعاينة وطلب العقد. هذا السلوك مقصود ومحمي من الانحدار بواسطة `tests/unit/api/cli-tools/apply-container-guard.test.ts` — أبدًا "إصلاح" 422 عن طريق إزالة الحماية.
 
 ---
 
@@ -72,14 +72,14 @@ omniroute setup-whycodes
 
 يحتوي كل إدخال على الحقول التالية (المعرّفة في `src/shared/schemas/cliCatalog.ts`):
 
-| الحقل                                           | النوع                                                        | الوصف                                                       |
-| ----------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------- |
-| `category`                                      | `"code" \| "agent"`                                          | الصفحة التي تظهر فيها الأداة                                |
-| `vendor`                                        | `string`                                                     | مصدر الأداة ("Anthropic"، "OSS (P. Gauthier)")              |
+| الحقل                                           | النوع                                                        | الوصف                                                      |
+| ----------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------- |
+| `category`                                      | `"code" \| "agent"`                                          | الصفحة التي تظهر فيها الأداة                               |
+| `vendor`                                        | `string`                                                     | مصدر الأداة ("Anthropic"، "OSS (P. Gauthier)")             |
 | `acpSpawnable`                                  | `boolean`                                                    | يمكن استخدامها أيضًا كوكيل ACP (تظهر شارة)                  |
 | `baseUrlSupport`                                | `"full" \| "partial" \| "none"`                              | مستوى دعم نقطة النهاية المخصّصة. `"none"` = قائمة مهام MITM |
-| `configType`                                    | `"env" \| "custom" \| "guide" \| "custom-builder" \| "mitm"` | آلية التكوين                                                |
-| `id`, `name`, `color`, `description`, `docsUrl` | قياسي                                                        | حقول العرض الأساسية                                         |
+| `configType`                                    | `"env" \| "custom" \| "guide" \| "custom-builder" \| "mitm"` | آلية التكوين                                               |
+| `id`, `name`, `color`, `description`, `docsUrl` | قياسي                                                        | حقول العرض الأساسية                                        |
 
 الإدخالات التي تحتوي على `baseUrlSupport: "none"` **لا تظهر** في صفحات لوحة المعلومات — بل تُسجّل في قائمة مهام MITM الخاصة بالخطة 11 (راجع `_tasks/features-v3.8.6/refactorpages/_orchestration/_plan11-mitm-backlog.md`).
 
@@ -88,9 +88,9 @@ omniroute setup-whycodes
 ليست كل أداة مفهرسة قابلة للاكتشاف أو التكوين أو التشغيل. لكل مستوى
 مصدر واحد يعلنه، ويحافظ اختبار الانحراف على اتساقها:
 
-| المستوى            | المعنى                                                                       | مُعلن عنه في                                                       |
+| المستوى            | المعنى                                                                       | مُعلن عنه في                                                        |
 | ------------------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| **مفهرسة**         | تظهر في كتالوج لوحة المعلومات (الاسم، والمورّد، والوثائق، ونوع التكوين)      | `src/shared/constants/cliTools.ts` (`CLI_TOOLS`)                   |
+| **مفهرسة**         | تظهر في كتالوج لوحة المعلومات (الاسم، والمورّد، والوثائق، ونوع التكوين)       | `src/shared/constants/cliTools.ts` (`CLI_TOOLS`)                   |
 | **قابلة للاكتشاف** | اكتشاف الملف الثنائي/التكوين، وفحوصات السلامة، ومسارات التكوين               | `src/shared/services/cliRuntime.ts` (كتالوج وقت تشغيل `CLI_TOOLS`) |
 | **قابلة للتكوين**  | مدعومة بواسطة `omniroute configure <cli>` (توجد وصفة إعداد)                  | `bin/cli/cli-manifest.mjs` (`configure: true`)                     |
 | **قابلة للتشغيل**  | مدعومة بواسطة `omniroute run <target>` (تم تعريف حقن متغيرات البيئة/الوسائط) | `bin/cli/cli-manifest.mjs` (`run: true`)                           |
@@ -109,36 +109,36 @@ omniroute setup-whycodes
 
 جميع الأدوات التي تظهر في `/dashboard/cli-code`. يتم توصيل الأشخاص الذين لديهم `baseUrlSupport: none` عبر MITM أو دليل يدوي بدلاً من قاعدة مخصصة URL:
 
-| بطاقة تعريف    | اسم                      | بائع                  | baseUrlSupport | configType | acpSpawnable |
-| -------------- | ------------------------ | --------------------- | -------------- | ---------- | ------------ |
-| كلود           | كود Claude               | Anthropic             | ممتلىء         | بيئة       | حقيقي        |
-| المخطوطة       | OpenAI Codex CLI         | OpenAI                | ممتلىء         | مخصص       | حقيقي        |
-| com.zcode      | ZCode (خطة الترميز GLM ) | Z.ai                  | لا أحد         | مخصص       | خطأ شنيع     |
+| بطاقة تعريف    | اسم                      | بائع                 | baseUrlSupport | configType | acpSpawnable |
+| -------------- | ------------------------ | -------------------- | -------------- | ---------- | ------------ |
+| كلود           | كود Claude               | Anthropic            | ممتلىء         | بيئة       | حقيقي        |
+| المخطوطة       | OpenAI Codex CLI         | OpenAI               | ممتلىء         | مخصص       | حقيقي        |
+| com.zcode      | ZCode (خطة الترميز GLM ) | Z.ai                 | لا أحد         | مخصص       | خطأ شنيع     |
 | كلاين          | Cline                    | OSS (كلود ديف سابقًا) | ممتلىء         | مخصص       | حقيقي        |
-| كيلو           | كود الكيلو               | كيلو-Org              | ممتلىء         | مخصص       | خطأ شنيع     |
-| رو             | كود رو                   | رو (OSS)              | ممتلىء         | مرشد       | خطأ شنيع     |
-| يكمل           | يكمل                     | continue.dev          | ممتلىء         | مرشد       | خطأ شنيع     |
-| مساعد          | مساعد                    | OSS (ب. غوتييه)       | ممتلىء         | مرشد       | حقيقي        |
-| صياغة          | ForgeCode                | تناقض HQ              | ممتلىء         | مخصص       | حقيقي        |
-| jcode          | jcode                    | 1جيهوانغ (OSS)        | ممتلىء         | مخصص       | خطأ شنيع     |
-| Deepseek-tui   | DeepSeek TUI             | هانتر باون (OSS)      | ممتلىء         | مخصص       | خطأ شنيع     |
-| الحوت الكودي   | CodeWhale                | همبون (OSS)           | ممتلىء         | مخصص       | خطأ شنيع     |
+| كيلو           | كود الكيلو               | كيلو-Org             | ممتلىء         | مخصص       | خطأ شنيع     |
+| رو             | كود رو                   | رو (OSS)             | ممتلىء         | مرشد       | خطأ شنيع     |
+| يكمل           | يكمل                     | continue.dev         | ممتلىء         | مرشد       | خطأ شنيع     |
+| مساعد          | مساعد                    | OSS (ب. غوتييه)      | ممتلىء         | مرشد       | حقيقي        |
+| صياغة          | ForgeCode                | تناقض HQ             | ممتلىء         | مخصص       | حقيقي        |
+| jcode          | jcode                    | 1جيهوانغ (OSS)       | ممتلىء         | مخصص       | خطأ شنيع     |
+| Deepseek-tui   | DeepSeek TUI             | هانتر باون (OSS)     | ممتلىء         | مخصص       | خطأ شنيع     |
+| الحوت الكودي   | CodeWhale                | همبون (OSS)          | ممتلىء         | مخصص       | خطأ شنيع     |
 | opencode       | OpenCode                 | شذوذ (SST سابقًا)     | ممتلىء         | مرشد       | حقيقي        |
-| الروبوت        | الروبوت المصنع           | مصنع AI               | جزئي           | مرشد       | خطأ شنيع     |
-| مساعد الطيار   | GitHub Copilot CLI       | GitHub/MS             | ممتلىء         | مخصص       | خطأ شنيع     |
-| المؤشر CLI     | Cursor CLI               | في أي مكان            | جزئي           | مرشد       | حقيقي        |
-| الهف           | الهف                     | ليونارد سيسر (OSS)    | ممتلىء         | مخصص       | خطأ شنيع     |
-| باي            | Pi (عامل ترميز pi)       | م. زيتشنر (OSS)       | ممتلىء         | مخصص       | خطأ شنيع     |
-| grok-build     | بناء Grok                | xAI                   | ممتلىء         | مخصص       | خطأ شنيع     |
-| معجب           | معجب                     | OSS (سحر)             | ممتلىء         | مخصص       | خطأ شنيع     |
-| كوين           | كود Qwen                 | Alibaba               | ممتلىء         | مرشد       | حقيقي        |
-| com.openclaude | OpenClaude               | جيتلاوب (OSS)         | ممتلىء         | مرشد       | خطأ شنيع     |
-| زيد            | Zed                      | صناعات Zed            | ممتلىء         | مرشد       | خطأ شنيع     |
-| المؤشر         | Cursor                   | في أي مكان            | لا أحد         | مرشد       | خطأ شنيع     |
-| مضاد الجاذبية  | Antigravity              | Google                | لا أحد         | ميتم       | خطأ شنيع     |
-| هيرميس         | هيرميس                   | أبحاث نوس             | لا أحد         | مرشد       | خطأ شنيع     |
-| كيرو           | Kiro AI                  | Amazon                | لا أحد         | ميتم       | خطأ شنيع     |
-| مخصص           | CLI مخصصة                | —                     | ممتلىء         | منشئ مخصص  | خطأ شنيع     |
+| الروبوت        | الروبوت المصنع           | مصنع AI              | جزئي           | مرشد       | خطأ شنيع     |
+| مساعد الطيار   | GitHub Copilot CLI       | GitHub/MS            | ممتلىء         | مخصص       | خطأ شنيع     |
+| المؤشر CLI     | Cursor CLI               | في أي مكان           | جزئي           | مرشد       | حقيقي        |
+| الهف           | الهف                     | ليونارد سيسر (OSS)   | ممتلىء         | مخصص       | خطأ شنيع     |
+| باي            | Pi (عامل ترميز pi)       | م. زيتشنر (OSS)      | ممتلىء         | مخصص       | خطأ شنيع     |
+| grok-build     | بناء Grok                | xAI                  | ممتلىء         | مخصص       | خطأ شنيع     |
+| معجب           | معجب                     | OSS (سحر)            | ممتلىء         | مخصص       | خطأ شنيع     |
+| كوين           | كود Qwen                 | Alibaba              | ممتلىء         | مرشد       | حقيقي        |
+| com.openclaude | OpenClaude               | جيتلاوب (OSS)        | ممتلىء         | مرشد       | خطأ شنيع     |
+| زيد            | Zed                      | صناعات Zed           | ممتلىء         | مرشد       | خطأ شنيع     |
+| المؤشر         | Cursor                   | في أي مكان           | لا أحد         | مرشد       | خطأ شنيع     |
+| مضاد الجاذبية  | Antigravity              | Google               | لا أحد         | ميتم       | خطأ شنيع     |
+| هيرميس         | هيرميس                   | أبحاث نوس            | لا أحد         | مرشد       | خطأ شنيع     |
+| كيرو           | Kiro AI                  | Amazon               | لا أحد         | ميتم       | خطأ شنيع     |
+| مخصص           | CLI مخصصة                | —                    | ممتلىء         | منشئ مخصص  | خطأ شنيع     |
 
 تعرض الأدوات التي تحتوي على `baseUrlSupport: "partial"` شارة "⚠ Base URL parcial" في بطاقة لوحة القيادة.
 ---
@@ -337,6 +337,9 @@ cargo install smelt  # Rust-based
 # Pi coding agent
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
+# Oh My Pi (omp)
+npm install -g @oh-my-pi/pi-coding-agent
+
 # jcode
 # see https://github.com/1jehuang/jcode for install
 ```
@@ -443,6 +446,64 @@ EOF
 **امتحان:** `opencode`
 
 > استخدم `opencode run "your prompt" --model omniroute/claude-sonnet-4-5-thinking --variant high` لإرسال متغيرات التفكير.
+
+---
+
+#### أوه ماي بي (أومب)
+
+[Oh My Pi](https://github.com/can1357/oh-my-pi) هو وكيل ترميز طرفي يقرأ مقدمي الخدمة المخصصين المتوافقين مع OpenAI من `~/.omp/agent/models.yml`. الوصفة التلقائية هي `omniroute setup-omp` (يمكن الوصول إليها أيضًا باسم `omniroute configure omp`، والتي تضيف منتقي نموذج لكل دور أولاً). يكتب ملفين تحت `~/.omp/agent/`:
+
+- `models.yml` — كتلة `providers.omniroute` مع `api: openai-completions` و `baseUrl` بما في ذلك `/v1` `authHeader: true` و `apiKey: OMNIROUTE_API_KEY` (قيمة المفتاح NAME — المتغيرة للبيئة لا تصل أبدًا إلى القرص) وتكوين اكتشاف منظم، لذلك تظهر نماذج الكتالوج تلقائيًا. يتم الحفاظ على الموفرين الحاليين، ويتم ترحيل `models.json` القديم إلى `models.yml` (لا يتم اختراقه مطلقًا)، ويتم رفض `models.yml` غير القابل للتحليل بدلاً من الكتابة فوقه.
+- `config.yml` — دمج `modelRoles` اختياري. تتم كتابة الأدوار التي تحددها فقط؛ تظل الأدوار غير المحددة ومفاتيح الإعدادات غير ذات الصلة دون تغيير.
+
+**ثَبَّتَ** (اختر واحدة؛ الطرق الرسمية من [oh-my-pi](https://github.com/can1357/oh-my-pi) ):
+
+```bash
+# macOS / Linux
+curl -fsSL https://omp.sh/install | sh
+
+# Homebrew
+brew install can1357/tap/omp
+
+# bun (recommended) or npm
+bun install -g @oh-my-pi/pi-coding-agent
+npm install -g @oh-my-pi/pi-coding-agent
+
+# Windows (PowerShell)
+irm https://omp.sh/install.ps1 | iex
+```
+
+الأدوار العشرة وكيفية تثبيت كل منها (القيم هي `omniroute/<id>` مع لاحقة `:thinking` اختيارية؛ يتم قبول مراجع `@alias` ونقلها في YAML):
+
+| دور       | دبوس مع                                |
+| --------- | -------------------------------------- |
+| `default` | `--model <id>` (أو `--role default=…`) |
+| `smol`    | `--role smol=<id>`                     |
+| `slow`    | `--role slow=<id>`                     |
+| `vision`  | `--role vision=<id>`                   |
+| `plan`    | `--role plan=<id>`                     |
+| `memory`  | `--role memory=<id>`                   |
+| `commit`  | `--role commit=<id>`                   |
+| `tiny`    | `--role tiny=<id>`                     |
+| `task`    | `--role task=<id>`                     |
+| `advisor` | `--role advisor=<id>`                  |
+
+يقوم `--roles-all` بتعيين اختيار `--model` لكل دور في تمريرة واحدة. يقوم `--dry-run` بمعاينة كلا الملفين دون الكتابة؛ تتم كتابة نسخة احتياطية ذات طابع زمني لـ `models.yml` (و `config.yml` عند دمج الأدوار فيها) قبل كل عملية استبدال (يختار `--no-backup` عدم الاشتراك).
+
+**يؤكد:**
+
+```bash
+omniroute setup-omp --dry-run --model <id>          # preview, writes nothing
+omp models omniroute                                # list discovered OmniRoute models
+```
+
+**امتحان:** `omp -p "reply with the single word OK"` (أو `omniroute run omp --model glm/glm-5.2 -- -p "reply OK"` لإطلاق بدون كتابة ضد منزل OMP معزول).
+
+**استكشاف الأخطاء وإصلاحها:**
+
+- **التراجع الصامت:** إذا كان `models.yml` غير صالح، فإن omp يحتفظ بموفريه المدمجين بدون خطأ — run `omp models omniroute`؛ القائمة الفارغة تعني أنه لم يتم تحميل موفر OmniRoute. أعد تشغيل `omniroute setup-omp` للإصلاح.
+- `omniroute run omp` لا يكتب شيئًا دائمًا: فهو يجسد منزل OMP معزولًا مؤقتًا (تمت إزالته عند الخروج) ويحذف متغيرات `OPENAI_*` / `ANTHROPIC_*` المتعارضة من بيئة الطفل.
+- **ما يرى المرصد:** يعكس الاكتشاف OmniRoute الخاص بـ `/v1/models` واحدًا لواحد، لذا يسرد منتقي `/model` كل نموذج يعدده الخادم — بما في ذلك كتالوجات image/no-auth والأسماء المستعارة المجمعة. تعرض المجموعات والموفرون الذين يحذف كتالوجهم `max_output_tokens` (على سبيل المثال `grok-cli`) إعدادات omp الافتراضية لمستويات الحد الأقصى والتفكير. قم بتضييق القائمة باستخدام أدوار `omp models find <pattern>` وpin بشكل صريح؛ لا يزال يتم احترام تجاوز `models:` المنسق لكل مزود إذا قمت بإضافة واحد يدويًا.
 
 ---
 
@@ -592,209 +653,191 @@ kiro-cli status
 
 ---
 
-## 10. واجهة سطر الأوامر الداخلية لـ OmniRoute
+## 10. CLIOmniRoute
 
-يوفّر الملف التنفيذي `omniroute` أوامر لإدارة دورة حياة الخادم، والإعداد، والتشخيصات، وإدارة المزوّدين. نقطة الدخول: `bin/omniroute.mjs`.
+يوفر ثنائي `omniroute` أوامر لدورة حياة الخادم والإعداد والتشخيص وإدارة الموفر. نقطة الدخول : `bin/omniroute.mjs`.
 
 ```bash
-omniroute                              # تشغيل الخادم (المنفذ الافتراضي 20128)
-omniroute setup                        # معالج إعداد تفاعلي
-omniroute doctor                       # فحص الإعدادات وقاعدة البيانات والمنافذ وبيئة التشغيل
-omniroute providers list               # اتصالات المزوّدين المُهيأة
-omniroute providers test-all           # اختبار كل اتصال نشط
-omniroute reset-password               # إعادة تعيين كلمة مرور المسؤول
-omniroute logs                         # بث سجلات الطلبات
-omniroute health                       # حالة صحية تفصيلية (قواطع الدائرة، وذاكرة التخزين المؤقت، والذاكرة)
-omniroute --version                    # طباعة الإصدار
-omniroute --help                       # عرض جميع الأوامر
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
 ### الإعداد والتهيئة
 
 ```bash
-omniroute setup                        # معالج إعداد تفاعلي
-omniroute setup --non-interactive      # وضع CI/الأتمتة (يقرأ متغيرات البيئة والعلامات)
-omniroute setup --password '<value>'   # تعيين كلمة مرور المسؤول مباشرةً
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # إضافة مزوّد واختباره في خطوة واحدة
+  --test-provider                      # Add and test a provider in one shot
 ```
 
-متغيرات البيئة المعروفة للإعداد غير التفاعلي:
+متغيرات البيئة المعترف بها للإعداد غير التفاعلي:
 
-| المتغير             | الغرض                                                           |
-| ------------------- | --------------------------------------------------------------- |
-| `OMNIROUTE_API_KEY` | مفتاح API للمزوّد (مرتبط بـ `--api-key` عبر Commander `.env()`) |
-| `DATA_DIR`          | تجاوز دليل بيانات OmniRoute                                     |
+| فار                 | غاية                                                           |
+| ------------------- | -------------------------------------------------------------- |
+| `OMNIROUTE_API_KEY` | مفتاح الموفر API (مرتبط بـ `--api-key` عبر Commander `.env()`) |
+| `DATA_DIR`          | تجاوز دليل بيانات OmniRoute                                    |
 
-تُمرَّر جميع المُدخلات غير التفاعلية الأخرى كعلامات، وليس كمتغيرات بيئة:
-`--password`، و`--provider`، و`--provider-name`، و`--provider-base-url`، و`--default-model`
-(راجع خيارات `omniroute setup` أعلاه).
+يتم تمرير كافة المدخلات غير التفاعلية الأخرى كأعلام، وليس كمتغيرات البيئة: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (راجع خيارات `omniroute setup` أعلاه).
 
-### التشخيصات
+### التشخيص
 
 ```bash
-omniroute doctor                       # فحص الإعدادات وقاعدة البيانات والمنافذ وبيئة التشغيل والذاكرة وحيوية الخادم
-omniroute doctor --json                # JSON قابل للقراءة آليًا
-omniroute doctor --no-liveness         # تخطي فحص صحة HTTP
-omniroute doctor --host 0.0.0.0        # تجاوز مضيف فحص الحيوية
-omniroute doctor --liveness-url <url>  # تجاوز URL الكامل لنقطة نهاية الصحة
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-ينفّذ الأمر doctor الفحوصات التالية: `Config`، و`Database`، و`Storage/encryption`،
-و`Port availability`، و`Node runtime`، و`Native binary` ‏(better-sqlite3)،
-و`Memory`، و`Server liveness`. وينهي التنفيذ برمز غير صفري إذا كانت نتيجة أي فحص هي `fail`.
+يقوم الطبيب بإجراء هذه الفحوصات: `Config`، `Database`، `Storage/encryption`، `Port availability`، `Node runtime`، و `Native binary` (better-sqlite3)، و `Memory`، و `Server liveness`. يخرج من غير الصفر إذا كان أي شيك هو `fail`.
 
-### إدارة المزوّدين
+### إدارة المزودين
 
 ```bash
-omniroute providers available                       # كتالوج مزوّدي OmniRoute
-omniroute providers available --search openai       # تصفية الكتالوج حسب المعرّف/الاسم/الاسم البديل/الفئة
-omniroute providers available --category api-key    # التصفية حسب الفئة (api-key، oauth، free، ...)
-omniroute providers available --json                # JSON قابل للقراءة آليًا
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # اتصالات المزوّدين المُهيأة
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # اختبار اتصال مُهيأ واحد
-omniroute providers test-all                        # اختبار كل اتصال نشط
-omniroute providers validate                        # تحقق بنيوي محلي فقط
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # تدفق OAuth الحالي
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-تعمل أوامر `providers add/import/auth/edit/remove` وفق نهج API أولًا، ولذلك تعمل مع
-السياق المحلي أو البعيد النشط. ينبغي إدخال بيانات الاعتماد باستخدام
-`--credential-stdin` أو `--credential-env`؛ ويعرض `--dry-run --json` فقط
-معلومات الوجود/البنية المنقّحة. يقرأ `providers available` كتالوج OmniRoute؛
-وتحتفظ أوامر `providers list/test/test-all/validate` بسلوك SQLite المحلي الخاص بها،
-ولا تتطلب تشغيل الخادم.
+`providers add/import/auth/edit/remove` هي واجهة برمجة التطبيقات (API) أولاً وبالتالي تعمل ضد السياق المحلي أو البعيد النشط. يجب أن يستخدم إدخال بيانات الاعتماد `--credential-stdin` أو `--credential-env`؛ تقارير `--dry-run --json` فقط presence/shape. المنقحة، يقرأ `providers available` كتالوج OmniRoute ؛ تحتفظ `providers list/test/test-all/validate` بسلوك SQLite المحلي ولا تتطلب تشغيل الخادم.
 
-بالنسبة إلى عقدة مخصّصة متوافقة مع OpenAI أو Anthropic، اربط بيانات الاعتماد
-بمعرّف العقدة الذي يعيده `omniroute nodes add`، باستخدام `omniroute keys add "$NODE_ID" --stdin`.
-يتطلب ذلك خادمًا قيد التشغيل ومصادقة إدارية للسياق النشط.
-تستخدم واجهة سطر الأوامر `POST /api/providers`، التي تتحقق من صحة العقدة وتنسخ إعدادات
-نقطة نهايتها إلى الاتصال. يؤدي عدم وجود العقدة، أو فشل التفويض، أو عدم توفر
-الخادم إلى إرجاع خطأ من دون إنشاء بيانات اعتماد احتياطية محلية.
+بالنسبة لعقدة مخصصة متوافقة مع OpenAI أو Anthropic، قم بإرفاق بيانات الاعتماد بالعقدة ID التي تم إرجاعها بواسطة `omniroute nodes add`، باستخدام `omniroute keys add "$NODE_ID" --stdin`. يتطلب هذا خادمًا قيد التشغيل ومصادقة الإدارة للسياق النشط. يستخدم CLI `POST /api/providers`، الذي يتحقق من صحة العقدة وينسخ إعدادات نقطة النهاية الخاصة بها في الاتصال. تقوم العقدة المفقودة أو فشل التفويض أو الخادم غير المتاح بإرجاع خطأ دون إنشاء بيانات اعتماد احتياطية محلية.
 
-يعيّن `nodes add --base-url` نقطة نهاية العقدة؛ وهي تختلف عن عنوان الخادم
-في `OMNIROUTE_BASE_URL`. بالنسبة إلى ملفات OpenAPI، استخدم
-`omniroute openapi dump --format json --out ./openapi.json`؛ ويحدد الخيار العام `--output`
-تنسيق عرض واجهة سطر الأوامر، وليس اسم ملف الوجهة.
+`nodes add --base-url` يعين نقطة نهاية العقدة؛ وهو يختلف عن عنوان الخادم الموجود في `OMNIROUTE_BASE_URL`. بالنسبة لملفات OpenAPI ، استخدم `omniroute openapi dump --format json --out ./openapi.json`؛ يحدد `--output` العام تنسيق العرض CLI ، وليس اسم الملف الوجهة.
 
-### الاسترداد وإعادة التعيين
+### الاسترداد وإعادة الضبط
 
 ```bash
-omniroute reset-password                # إعادة تعيين كلمة مرور المسؤول (أيضًا: omniroute-reset-password)
-omniroute reset-encrypted-columns       # عرض تحذير + تشغيل تجريبي لإعادة تعيين بيانات الاعتماد المشفرة
-omniroute reset-encrypted-columns --force  # تصفير بيانات الاعتماد المشفرة فعليًا في SQLite
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
-### تصدير بيانات الاعتماد (⚠ تعامل معها بحذر)
+### تصدير بيانات الاعتماد (مقبض ⚠ بعناية)
 
 ```bash
-omniroute auth export                                 # عرض تحذير + طلب تأكيد — دون الوصول إلى قاعدة البيانات
-omniroute auth export --force                          # تصدير بيانات الاعتماد المفكوكة التشفير لجميع الاتصالات إلى stdout بصيغة JSON
-omniroute auth export --force --id <id>                 # تصدير الاتصال المطابق فقط
-omniroute auth export --force --format env               # إخراج أسطر OMNIROUTE_<PROVIDER>_<FIELD>=<value>
-omniroute auth export --force --out creds.json           # الكتابة إلى ملف (يُنشأ بأذونات 0600)
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` يعمل **محليًا فقط** (قراءة مباشرة من SQLite، دون مسار HTTP)، ويطبع/يكتب عمدًا
-قيم `apiKey`/`accessToken`/`refreshToken`/`idToken` **بنص صريح** — وهذه ميزة وليست
-خطأً. لا تتم قراءة أي شيء من قاعدة البيانات، ولا يُفك تشفير أي شيء، دون `--force`. يظهر دائمًا
-شريط تحذير على stderr قبل إخراج أي نص صريح. يتطلب تعيين `STORAGE_ENCRYPTION_KEY`.
-يتم الإبلاغ عن الحقل الذي يفشل فك تشفيره (مفتاح قديم، أو نص مُشفّر تالف) بصيغة
-`<field>DecryptFailed: true` بدلًا من إيقاف عملية التصدير بأكملها أو كشف الخطأ الأساسي.
+`auth export` هو** محلي فقط** (قراءة SQLite مباشرة، لا يوجد طريق HTTP ) و prints/writes عمدا** نص عادي** قيم `apiKey`/`accessToken`/`refreshToken`/`idToken` — هي الميزة وليست خطأ. لا تتم قراءة أي شيء من قاعدة البيانات، ولا يتم فك تشفير أي شيء بدون `--force`. يتم دائمًا طباعة شعار تحذير stderr قبل إصدار أي نص عادي. يتطلب تعيين `STORAGE_ENCRYPTION_KEY`. يتم الإبلاغ عن الحقل الذي يفشل في فك التشفير (مفتاح قديم، نص مشفر تالف) كـ `<field>DecryptFailed: true` بدلاً من إحباط عملية التصدير بالكامل أو تسريب الخطأ الأساسي.
 
-### الأوامر الفرعية الأخرى
+### أوامر فرعية أخرى
 
-تفترض هذه الأوامر وجود خادم OmniRoute قيد التشغيل، ما لم يُذكر خلاف ذلك:
+تفترض هذه وجود خادم OmniRoute قيد التشغيل، ما لم يُذكر خلاف ذلك:
 
 ```bash
-omniroute status                       # حالة شاملة لوقت التشغيل
-omniroute logs                         # بث سجلات الطلبات (--json، --search، --follow)
-omniroute config list                  # عرض أدوات CLI المُهيأة
+omniroute status                       # Comprehensive runtime status
+omniroute logs                         # Stream request logs (--json, --search, --follow)
+omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code back to its own provider; works with OmniRoute stopped
+omniroute config disconnect codex      # Same for Codex
+omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
+omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # سرد المزوّدين المتاحين (اسم مستعار للأمر providers list)
-omniroute provider add                 # تسجيل OmniRoute كمزوّد في أداة
-omniroute keys add | list | remove     # إدارة مفاتيح API
-omniroute models [provider]            # سرد النماذج (--json، --search)
+omniroute provider list                # List available providers (alias of providers list)
+omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute keys add | list | remove     # Manage API keys
+omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
 
-omniroute backup                       # أخذ لقطة للإعدادات + قاعدة البيانات
-omniroute restore                      # الاستعادة من لقطة سابقة
+omniroute backup                       # Snapshot config + DB
+omniroute restore                      # Restore from a previous snapshot
 
-omniroute health                       # حالة صحية مفصّلة (قواطع الدائرة، ذاكرة التخزين المؤقت، الذاكرة)
-omniroute quota                        # استخدام حصة المزوّد
-omniroute cache                        # حالة ذاكرة التخزين المؤقت
-omniroute cache clear                  # مسح ذاكرات التخزين المؤقت الدلالية والخاصة بالتوقيعات
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute quota                        # Provider quota usage
+omniroute cache                        # Cache status
+omniroute cache clear                  # Clear semantic + signature caches
 
-omniroute mcp status | restart         # حالة خادم MCP / إعادة تشغيله
-omniroute a2a status | card            # حالة خادم A2A / بطاقة الوكيل
+omniroute mcp status | restart         # MCP server status / restart
+omniroute a2a status | card            # A2A server status / agent card
 
-omniroute tunnel list | create | stop  # إدارة الأنفاق (cloudflare/tailscale/ngrok)
-omniroute env show | get <k> | set <k> <v>  # فحص / تعيين متغيرات البيئة (مؤقتًا)
+omniroute tunnel list | create | stop  # Manage tunnels (cloudflare/tailscale/ngrok)
+omniroute env show | get <k> | set <k> <v>  # Inspect / set env vars (temporary)
 
-omniroute test                         # اختبار أولي لاتصال المزوّد
-omniroute update                       # التحقق من وجود تحديثات
-omniroute completion                   # إنشاء الإكمال التلقائي للصدفة
+omniroute test                         # Provider connectivity smoke test
+omniroute update                       # Check for updates
+omniroute completion                   # Generate shell completion
 ```
 
-### الخيارات الشائعة
+### أعلام مشتركة
 
-| الخيار              | الوصف                                                    |
-| ------------------- | -------------------------------------------------------- |
-| `--no-open`         | عدم فتح المتصفح تلقائيًا عند بدء التشغيل                 |
-| `--port <n>`        | تجاوز منفذ API (الافتراضي 20128)                         |
-| `--mcp`             | التشغيل كخادم MCP عبر stdio (لبيئات IDE)                 |
-| `--non-interactive` | وضع CI (دون مطالبات؛ يقرأ من البيئة/الخيارات)            |
-| `--json`            | مخرجات JSON قابلة للقراءة آليًا (doctor، providers، إلخ) |
-| `--help`, `-h`      | عرض المساعدة الخاصة بالأمر                               |
-| `--version`, `-v`   | طباعة الإصدار المُثبّت                                   |
+| علَم                 | وصف                                                    |
+| ------------------- | ------------------------------------------------------ |
+| `--no-open`         | لا تفتح المتصفح تلقائيًا عند البداية                    |
+| `--port <n>`        | تجاوز منفذ API (الافتراضي 20128)                       |
+| `--mcp`             | تشغيل كخادم MCP عبر stdio (لـ IDEs)                    |
+| `--non-interactive` | وضع CI (بدون مطالبات؛ القراءة من env/flags)            |
+| `--json`            | مخرجات JSON المقروءة آليًا (الطبيب، مقدمو الخدمة، إلخ.) |
+| `--help`, `-h`      | إظهار التعليمات الخاصة بالأمر                          |
+| `--version`, `-v`   | طباعة النسخة المثبتة                                   |
 
 ---
 
-## نقاط نهاية API المتاحة
+## نقاط النهاية API المتاحة
 
-| نقطة النهاية               | الوصف                               | الاستخدام                             |
-| -------------------------- | ----------------------------------- | ------------------------------------- |
-| `/v1/chat/completions`     | الدردشة القياسية (جميع المزوّدين)   | جميع الأدوات الحديثة                  |
-| `/v1/responses`            | واجهة Responses API (بتنسيق OpenAI) | Codex، وسير عمل الوكلاء               |
-| `/v1/completions`          | إكمالات النص القديمة                | الأدوات القديمة التي تستخدم `prompt:` |
-| `/v1/embeddings`           | تضمينات النص                        | RAG، والبحث                           |
-| `/v1/images/generations`   | توليد الصور                         | GPT-Image، وFlux، وغيرها              |
-| `/v1/audio/speech`         | تحويل النص إلى كلام                 | ElevenLabs، وOpenAI TTS               |
-| `/v1/audio/transcriptions` | تحويل الكلام إلى نص                 | Deepgram، وAssemblyAI                 |
+| نقطة النهاية               | وصف                                  | استخدم ل                           |
+| -------------------------- | ------------------------------------ | ---------------------------------- |
+| `/v1/chat/completions`     | الدردشة القياسية (جميع مقدمي الخدمة) | جميع الأدوات الحديثة               |
+| `/v1/responses`            | الردود API (تنسيق OpenAI )           | Codex، سير العمل الوكيل            |
+| `/v1/completions`          | إكمال النص القديم                    | الأدوات القديمة باستخدام `prompt:` |
+| `/v1/embeddings`           | تضمينات النص                         | RAG، بحث                           |
+| `/v1/images/generations`   | توليد الصورة                         | صورة GPT، التدفق، إلخ.             |
+| `/v1/audio/speech`         | تحويل النص إلى كلام                  | ElevenLabs, OpenAI TTS             |
+| `/v1/audio/transcriptions` | تحويل الكلام إلى نص                  | ديبجرام، AssemblyAI                |
 
-أمثلة جاهزة للصق باستخدام عنوان URL مرمّز لـ OmniRoute:
+أمثلة جاهزة للصق مع رمز OmniRoute URL:
 
 ```txt
-مثال على الرمز: sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token example: sk-your-omniroute-api-key
 
-عنوان OpenAI الأساسي القياسي: http://localhost:20128/v1
-نماذج VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-دردشة VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-استجابات VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-وسوم Ollama: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-دردشة Ollama: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+Standard OpenAI base: http://localhost:20128/v1
+VS Code models: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code responses: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama tags: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---
 
 ## استكشاف الأخطاء وإصلاحها
 
-| الخطأ                                          | السبب                            | الحل                                                    |
-| ---------------------------------------------- | -------------------------------- | ------------------------------------------------------- |
-| `Connection refused`                           | OmniRoute غير مشغّل              | `omniroute serve`                                       |
-| `401 Unauthorized`                             | مفتاح API غير صحيح               | تحقّق في `/dashboard/api-manager`                       |
-| `No combo configured`                          | لا توجد تركيبة توجيه نشطة        | قم بإعدادها في `/dashboard/combos`                      |
-| تعرض CLI الرسالة "not installed"               | الملف التنفيذي غير موجود في PATH | تحقّق باستخدام `which <command>`                        |
-| تعرض لوحة المعلومات "not detected" بعد التثبيت | ذاكرة التخزين المؤقت قديمة       | انقر فوق "⟳ تحديث الاكتشاف" في لوحة المعلومات           |
+| الخطأ                                          | السبب                            | الحل                                                  |
+| ---------------------------------------------- | -------------------------------- | ----------------------------------------------------- |
+| `Connection refused`                           | OmniRoute غير مشغّل               | `omniroute serve`                                     |
+| `401 Unauthorized`                             | مفتاح API غير صحيح               | تحقّق في `/dashboard/api-manager`                      |
+| `No combo configured`                          | لا توجد تركيبة توجيه نشطة        | قم بإعدادها في `/dashboard/combos`                    |
+| تعرض CLI الرسالة "not installed"               | الملف التنفيذي غير موجود في PATH | تحقّق باستخدام `which <command>`                       |
+| تعرض لوحة المعلومات "not detected" بعد التثبيت | ذاكرة التخزين المؤقت قديمة       | انقر فوق "⟳ تحديث الاكتشاف" في لوحة المعلومات         |
 | الرابط القديم `/dashboard/cli-tools`           | إشارة مرجعية لما قبل v3.8.6      | يُعاد توجيهه تلقائيًا إلى `/dashboard/cli-code` (308)   |
 | الرابط القديم `/dashboard/agents`              | إشارة مرجعية لما قبل v3.8.6      | يُعاد توجيهه تلقائيًا إلى `/dashboard/acp-agents` (308) |
 

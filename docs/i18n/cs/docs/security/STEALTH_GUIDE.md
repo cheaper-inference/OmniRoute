@@ -129,9 +129,9 @@ Platí pro: bloky `system`, všechny `messages[].content` a `tools[].description
 
 Pro relé Anthropic třetích stran, která přijímají pouze provoz „skutečného kódu Claude “:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` ve výchozím nastavení
 - Přepínač „Enable redact-thinking beta“ pro jednotlivá připojení přidá `redact-thinking-2026-02-12` když CC kompatibilní upstream konkrétně vyžaduje redigované toky myšlení.
 - Přepínač „Povolit zobrazení souhrnného myšlení“ pro jednotlivé připojení ukládá `providerSpecificData.requestDefaults.summarizeThinking` a přidává `display: "summarized"` do CC kompatibilních požadavků myšlení, které ještě nenastavovaly režim zobrazení
@@ -275,14 +275,16 @@ Všechny koncové body MITM vyžadují ověření správy (`requireCliToolsAuth`
 
 | Variabilní          | Výchozí                                       |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(nenastaveno; viz poznámka níže)_            |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
-Spotřebováno `open-sse/executors/base.ts::buildHeaders()` prostřednictvím dynamického vyhledávání.** Nabijte je, když poskytovatelé uvolní nové verze CLI** — zastaralé řetězce UA začnou být odmítány jako zastaralí klienti.
+Spotřebováno `open-sse/executors/base.ts::buildHeaders()` prostřednictvím dynamického vyhledávání.** Zvedněte je, když poskytovatelé uvolní nové verze CLI** — zastaralé řetězce UA začínají být odmítány jako zastaralí klienti.
+
+Kiro vytvoří svou identitu v `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId hash identifikátoru účtu) a použije `KIRO_USER_AGENT` v `open-sse/executors/kiro.ts` pouze tehdy, když pojmenuje verzi Kiro IDE novější než pin. Chcete-li sledovat nerovnosti verze Kiro, nastavte místo toho `KIRO_IDE_VERSION`.
 
 ## Přepínače režimu kompatibility CLI (`.env.example`, sekce 13)
 

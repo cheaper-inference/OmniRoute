@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Rubuta Saituna
 
-Ƙirƙirar samfurin (`docker-compose.prod.yml`) tana amfani da `redis:8.6.2-alpine`. Ƙara:
+Ƙirƙirar samfurin (`docker-compose.prod.yml`) tana amfani da `redis:8.8.5-alpine`. Ƙara:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -191,13 +191,13 @@ flowchart LR
 
 ## Magana
 
-| Fayil                              | Manufar                                                                              |
-| ---------------------------------- | ------------------------------------------------------------------------------------ |
-| `src/shared/utils/rateLimiter.ts`  | Abokin ciniki na farko Redis, Rubutun iyaka-ƙididdigar Lua, faɗuwar ƙwaƙwalwar ajiya |
-| `src/lib/db/apiKeys.ts`            | Amintaccen cache — Redis→SQLite fallback                                             |
-| `src/lib/quota/redisQuotaStore.ts` | Ware abokin ciniki Redis don kantin keɓaɓɓen zaɓi                                    |
-| `src/lib/quota/storeFactory.ts`    | Canza tsakanin `sqlite` da direbobin keɓaɓɓun `redis`                                |
-| `docker-compose.prod.yml`          | Prod Redis kwandon (hoton `redis:8.6.2-alpine`)                                      |
-| `.env.example`                     | Redis shaida                                                                         |
-| `src/app/api/local/redis/`         | hanyoyin API don kade-kaden kwantena                                                 |
-| `bin/cli/commands/redis.mjs`       | CLI umarni don dev gandun daji orchestration                                         |
+| Fayil                              | Manufar                                                                                     |
+| ---------------------------------- | ------------------------------------------------------------------------------------------- |
+| `src/shared/utils/rateLimiter.ts`  | Babban abokin ciniki na Redis, Rubutun iyaka-ƙididdigar ƙimar Lua, faɗuwar ƙwaƙwalwar ajiya |
+| `src/lib/db/apiKeys.ts`            | Amintaccen cache — Redis→SQLite fallback                                                    |
+| `src/lib/quota/redisQuotaStore.ts` | Ware abokin ciniki Redis don kantin keɓaɓɓen zaɓi                                           |
+| `src/lib/quota/storeFactory.ts`    | Canja tsakanin `sqlite` da direbobin keɓaɓɓun `redis`                                       |
+| `docker-compose.prod.yml`          | Prod Redis akwati (hoton `redis:8.8.5-alpine`)                                              |
+| `.env.example`                     | Redis shaida                                                                                |
+| `src/app/api/local/redis/`         | hanyoyin API don kidan ganga dev                                                            |
+| `bin/cli/commands/redis.mjs`       | CLI umarni don dev gandun daji orchestration                                                |

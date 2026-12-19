@@ -4,88 +4,72 @@
 
 ---
 
-Relays (Vercel, Deno, Cloudflare) suna kawo ƙarshen haɗin upstream a kan
-backend marar sabar domin OmniRoute ya iya fita daga tabbataccen yanki yayin da ake
-ajiye provider API key a ɓangaren sabar. Wannan takarda tana bayanin nau'ikan matsala
-biyu da masu gudanarwa suke fuskanta a production da kuma hanyoyin farfaɗowa da
-OmniRoute ke samarwa ga kowannensu.
+Relays (Vercel, Deno, Cloudflare) yana ƙare haɗin sama a kan baya maras sabar don haka OmniRoute zai iya ficewa daga tsayayyen yanki yayin da yake kiyaye maɓalli na uwar garken API. Wannan daftarin aiki ya ƙunshi tabbatar da sahihancin gida, ganewar ƙalubalen Cloudflare kai tsaye, da hanyoyin dawowa.
 
-## Yadda ake adana relay auth
+## Duba layin da aka zaɓa tukuna
 
-Lokacin da kuka tura relay daga **Settings → Proxy Pool → Deploy Relay**,
-tsarin turawar yana adana auth token na relay a cikin filin JSON na proxy mai suna
-`notes`:
+A ciki** Saituna → Proxy Pool** , nemo ƙarshen ƙarshen aikin da aka yi amfani da shi kuma danna** Gwaji** (`POST /api/settings/proxy/test` tare da `proxyId`). Lokacin da aka samar da `proxyId`, binciken yana warware ma'aikaci da aka ajiye, nau'in, da kuma bayanan sabar-gefen uwar garke tare daga ma'ajin bayanai maimakon barin filayen da aka kawo masu kira su mamaye wurin da aka nufa.
 
-- Idan an saita `STORAGE_ENCRYPTION_KEY`, ana rubuta token ɗin a matsayin `relayAuthEnc`
-  (an ɓoye shi da AES yayin ajiya).
-- In ba haka ba, ana rubuta shi a matsayin plaintext `relayAuth`.
+| Nemo                                      | Ma'ana / `authStatus`                                                                                                                      |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Bace ko abin rufe fuska                   | Ƙimar fanko ko an sake gyara (`***`) — `authStatus: "missing"` kafin tuntuɓar relay.                                                       |
+| Ba za a iya warware ɓarna a cikin gida ba | `relayAuthEnc` da aka adana ba za a iya warware shi tare da `STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"` kafin tuntuɓar relay. |
+| Relay yayi watsi da shaidar sa            | Ma'aikacin Cloudflare ya ƙi ƙalubalen da ba shi da manufa (`x-omniroute-relay-check`) tare da `401` — `authStatus: "rejected"`.            |
+| Relay ya karɓi takaddun sa                | Cloudflare Ma'aikaci ya wuce ƙalubalen kai tsaye (`204`) — `authStatus: "accepted"` (401/403 ya fito ne daga manufofin baƙi ko sama).      |
+| Asalin asalin 401 ko 403                  | Babu hujjar ƙalubale da aka dawo (misali Ma'aikaci, Deno, Vercel) — `authStatus: "unknown"`.                                               |
 
-A lokacin request, `extractRelayAuth(notes)` yana dawo da duk nau'in da yake akwai,
-don haka relay ɗin zai ci gaba da aiki bayan sake kunnawa.
+Ma'aikatan Cloudflare da aka sabunta suna ɗaure sirrin ba da sanda ta Ma'aikacin `secret_text` daure `OMNIROUTE_RELAY_AUTH` maimakon saka alamar a cikin jikin rubutun da aka ɗora, kuma su amsa binciken `GET` wanda ba shi da manufa kai tsaye yana ɗauke da `x-omniroute-relay-check`.
 
-## Nau'in matsala na 1 — token da ba za a iya warware ɓoyewarsa ba bayan sauya key
+## Yadda ake adana auth relay
 
-**Alama:** relays da suke aiki a baya yanzu suna dawo da kurakuran upstream
-`401`/auth bayan sauya `STORAGE_ENCRYPTION_KEY` a environment ko secret-manager.
-Ba za a iya sake warware ɓoyayyen blob na `relayAuthEnc` da aka adana ba, saboda haka
-`extractRelayAuth` yana dawo da empty string kuma relay ɗin ba ya aika auth.
+Lokacin da kuka tura relay daga** Saituna → Proxy Pool → Sanya Relay** , da tura kwararar kwarara tana adana alamar auth relay a cikin filin wakili `notes` JSON :
 
-**Farfaɗowa — gyara a wurin (ba tare da sake turawa ba):**
+- Idan an saita `STORAGE_ENCRYPTION_KEY`, ana rubuta alamar a matsayin `relayAuthEnc` (An rufaffen AES a hutawa).
+- In ba haka ba an rubuta shi a matsayin bayyanannen `relayAuth`.
 
-1. Buɗe **Settings → Proxy Pool**.
-2. Layukan relay da auth ɗinsu ya ɓace suna nuna alamar rawaya ta `auth missing` da
-   maɓallin **Repair**.
-3. Danna **Repair**. OmniRoute zai kira
-   `POST /api/settings/proxies/[id]/repair-relay`, wanda zai:
-   - warware ɓoyewar `relayAuthEnc` da **current** key,
-   - sake rubuta plaintext `relayAuth` cikin `notes`,
-   - dawo da `{ repaired: true, mode: "recovered" }`.
+A lokacin buƙatun `extractRelayAuth(notes)` yana dawo da kowane nau'i da yake akwai, don haka relay ɗin yana ci gaba da aiki gabaɗayan sake farawa.
 
-Relay ɗin zai ci gaba da aiki ba tare da sake shigar da bayanan izinin turawa ba.
+## Yanayin gazawa 1 — alamar da ba za a iya ɓoyewa ba bayan juyawa maɓalli
 
-Wannan yana aiki ne kawai idan `STORAGE_ENCRYPTION_KEY` na yanzu har yanzu zai iya
-warware ɓoyewar blob ɗin. Idan kun sauya key ɗin **ba tare da** migration ba, ba za
-a iya dawo da blob ɗin ba.
+**Alama:** relays waɗanda a baya suka yi aiki yanzu suna dawo da kurakuran `401`/auth a sama bayan yanayi ko jujjuyawar manajan sirri na `STORAGE_ENCRYPTION_KEY`. Ba za a iya ƙara ɓoye ɓoyayyen `relayAuthEnc` da aka adana ba, don haka `extractRelayAuth` yana dawo da kirtani mara komai kuma relay ɗin ba ta aika da sahihanci ba.
 
-## Nau'in matsala na 2 — token da ba za a iya dawo da shi ba (an sauya key ɗin gaba ɗaya)
+**Gyara — maidowa a wurin (babu sake aiki):**
 
-**Alama:** kun danna **Repair** kuma kuka samu
-`{ repaired: false, mode: "redeploy", status: 409 }`.
+1. Bude** Saituna → Proxy Pool** .
+2. Layukan da aka rasa wanda taswirar su ya ɓace suna nuna alamar `auth missing` mai launin rawaya da kuma a** Gyara** maballin.
+3. Danna** Gyara** . OmniRoute ta kira `POST /api/settings/proxies/[id]/repair-relay` don duba iya karatun gida:
+   - idan rubutun bayyananne ko rufaffen shaidar ya wanzu, yana mayar da `200 { repaired: false, mode: "noop" }` ba tare da canza bayanan da aka adana ba;
+   - idan takardar shaidar ta ɓace ko ba za a iya ɓoyewa ba (`STORAGE_ENCRYPTION_KEY` mismatch ko asara), yana dawo da `409` tare da `error.details.mode: "redeploy"` da `error.details.authState` don haka farfadowa zai iya sake yin aiki a bayyane.
 
-**Farfaɗowa — sake turawa:**
+Wannan yana aiki ne kawai idan `STORAGE_ENCRYPTION_KEY` na yanzu zai iya ɓoye ɓoyayyen ɓoye. Idan kun juya maɓallin** ba tare da** ƙaura, ba za a iya murmurewa ba.
 
-Ba za a iya dawo da token ɗin da aka adana ta amfani da key na yanzu ba. Sake tura
-relay ɗin daga modal ɗin da kuka yi amfani da shi tun farko (menu na **Deploy Relay**
-→ Vercel / Deno / Cloudflare). Tsarin turawar zai rubuta sabon token (wanda aka
-ɓoye da key na yanzu), sannan alamar `auth missing` ta layin za ta ɓace.
+## Yanayin rashin nasara 2 — alamar da ba za a iya murmurewa ba (maɓalli ya juya baya)
 
-A cikin UI, maɓallin **Repair** da kansa yana buɗe modal na sake turawa idan ba za
-a iya dawo da token ɗin ba, saboda haka ba sai kun neme shi da kanku ba.
+**Alama:** ka danna** Gyara** da `{ repaired: false, mode: "redeploy", status: 409 }`.
 
-## Nau'in matsala na 3 — ana iya isa relay amma ba ya cikin ƙoshin lafiya
+**Maidowa — sake turawa:**
 
-**Alama:** gwajin proxy (maɓallin `speed`) yana nuna relay ɗin yana aiki amma requests
-har yanzu suna gazawa lokaci-lokaci.
+Ba za a iya dawo da alamar da aka adana tare da maɓallin yanzu ba. Sake tura relay daga tsarin da kuka yi amfani da shi da farko (** Sanya Relay** menu → Vercel / Deno / Cloudflare). Gudun aikin turawa yana rubuta sabon alama (rufewa tare da maɓalli na yanzu) kuma alamar `auth missing` ta jere tana sharewa.
 
-Duba relay awareness headers da auto-test probe na OmniRoute ya dawo da su
-(duba **Settings → Proxy Pool** da counters na `relayTested` / `relayAlive`):
+A cikin UI, da** Gyara** maballin kanta yana haifar da tsarin sake fasalin lokacin da alamar ba ta iya murmurewa, don haka ba za ku taɓa farautarsa da hannu ba.
 
-- `x-relay-url` — relay backend ɗin da ya amsa.
-- `x-relay-mode` — `ts` | `bifrost` | `auto` na wannan request.
-- `x-relay-attempts` — adadin relay hops da aka gwada kafin samun nasara.
-- `x-relay-fallback` — `true` lokacin da request ya koma daga backend da aka fi so
-  zuwa TypeScript relay.
+## Yanayin kasawa 3 — relay yana iya kaiwa amma mara lafiya
 
-Yawan `x-relay-fallback` mai yawa tare da ƙarancin `relayAlive` yana nufin sidecar
-backend ba ya cikin ƙoshin lafiya, kuma ya kamata ku gyara shi ko ku sauya dabarar
-relay backend zuwa `ts` (duba `RELAY_BACKEND_STRATEGY.md`).
+**Alama:** gwajin wakili ( maballin `speed` ) yana nuna relay up amma har yanzu buƙatun sun kasa ci gaba.
 
-## Bayanin API
+Duba taken wayar da kai da aka dawo da binciken gwajin gwajin atomatik na OmniRoute(duba** Saituna → Proxy Pool** da lissafin `relayTested` / `relayAlive` ):
 
-| Hanya  | Path                                      | Body                    | Nasara                                                                                                                                           | Gazawa                                                                                                 |
-| ------ | ----------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: true, mode: "recovered" }` idan an sake samar da shi; `200 { repaired: false, mode: "noop" }` idan plaintext ya riga ya kasance | `409 { mode: "redeploy" }` ba za a iya dawo da shi ba; `400` ba nau'in relay ba ne; `404` ba a samu ba |
+- `x-relay-url` — wanda relay backend ya amsa.
+- `x-relay-mode` — `ts` | `bifrost` | `auto` don wannan buƙatar.
+- `x-relay-attempts` — nawa aka gwada relay hops kafin nasara.
+- `x-relay-fallback` — `true` lokacin da buƙatar ta fadi baya daga abin da aka fi so zuwa relay TypeScript.
 
-List route ɗin `GET /api/settings/proxies` yana haɗa
-`relayInfo: { isRelay, authMissing, repairMode }` marar secret ga kowane item domin
-dashboard ya iya nuna hanyar gyaran ba tare da taɓa fallasa token ɗin ba.
+Babban darajar `x-relay-fallback` tare da ƙananan `relayAlive` yana nufin ƙarshen motar gefen baya ba shi da lafiya kuma ya kamata ku gyara shi ko canza dabarar juyawa zuwa `ts` (duba `RELAY_BACKEND_STRATEGY.md`).
+
+## API reference
+
+| Hanya  | Hanya                                     | Jiki                    | Nasara                                                                                                   | Kasawa                                                                                                                    |
+| ------ | ----------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }` lokacin da za'a iya karanta rubutu ko rufaffen auth a cikin gida | `409 { mode: "redeploy", details: { authState } }` unrecoverable; `400` ba nau'in gudun ba da sanda ba; `404` bai samu ba |
+
+Hanyar jeri `GET /api/settings/proxies` tana haɗa `relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }` mara sirri ga kowane abu don haka dashboard ɗin zai iya ba da damar gyarawa da gyara bayanan mai amfani ba tare da taɓa fallasa alamar ba.

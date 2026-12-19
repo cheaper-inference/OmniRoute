@@ -124,51 +124,46 @@ Nebo prostřednictvím řídicího panelu: **Nastavení → Tunely → Cloudflar
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` používá **SDK `@ngrok/ngrok`** (v rámci procesu, bez
-podprocesu CLI). Nativní modul se při prvním spuštění importuje líně, aby na
-platformách bez předkompilovaných binárních souborů nedošlo k selhání aplikace při startu.
+`src/lib/ngrokTunnel.ts` používá**`@ngrok/ngrok` SDK** (probíhá, žádný podproces CLI ). Nativní modul se při prvním spuštění importuje líně, takže platformy bez předem sestavených binárních souborů aplikaci při startu nerozbijí.
 
 ### Předpoklady
 
 1. Zaregistrujte se na <https://ngrok.com>.
 2. Zkopírujte svůj authtoken z řídicího panelu ngrok.
-3. Zadejte ho jedním z následujících způsobů:
+3. Poskytněte jej buď prostřednictvím:
    - `.env`: `NGROK_AUTHTOKEN=<token>`, nebo
-   - řídicí panel: **Nastavení → Tunely → ngrok**, nebo
-   - tělo požadavku REST (jednorázově): `{"action":"enable","authToken":"<token>"}`.
+   - řídicí panel:** Nastavení → Tunely → ngrok** nebo
+   - tělo REST (jednorázové): `{"action":"enable","authToken":"<token>"}`, přijato pouze z tohoto počítače nebo jeho místní sítě (loopback nebo privátní LAN, nikdy přes reverzní proxy). Vzdálený řídicí panel umožňuje tunel pomocí `NGROK_AUTHTOKEN` serveru.
 
-Pokud není nakonfigurována žádná z těchto možností, stav vrátí `phase: "needs_auth"`.
+Pokud není nakonfigurováno ani jedno, vrátí status `phase: "needs_auth"`.
 
-### Povolení / zakázání přes REST
+### Povolit / zakázat prostřednictvím REST
 
 ```bash
-# Povolení (použije NGROK_AUTHTOKEN z prostředí)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# Povolení s tokenem zadaným přímo
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# Stav
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# Zakázání
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-Odpověď obsahuje přiřazenou adresu `publicUrl` (např.
-`https://abcd-1234.ngrok-free.app`). Vlastní domény, regiony a pravidla zásad
-je nutné nakonfigurovat v řídicím panelu ngrok — samotný OmniRoute pouze předává
-adresu URL místního cíle sadě SDK.
+Odpověď obsahuje přiřazené `publicUrl` (např. `https://abcd-1234.ngrok-free.app`). Vlastní domény, oblasti a pravidla zásad musí být nakonfigurovány v řídicím panelu ngrok — OmniRoute sám pouze předává místní cíl URL do SDK.
 
 ## 3. Tailscale Funnel
 
@@ -228,24 +223,25 @@ Pokud služba Funnel není povolena v konzoli pro správu, odpověď obsahuje
 | --------------- | ---------------------------------------------- |
 | `TAILSCALE_BIN` | Přepsání cesty k binárnímu souboru `tailscale` |
 
-## Přehled endpointů
+## Shrnutí koncového bodu
 
-| Endpoint                              | Metoda | Tělo                                | Autorizace |
-| ------------------------------------- | ------ | ----------------------------------- | ---------- |
-| `/api/tunnels/cloudflared`            | `GET`  | —                                   | správa     |
-| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | správa     |
-| `/api/tunnels/ngrok`                  | `GET`  | —                                   | správa     |
-| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | správa     |
-| `/api/tunnels/tailscale`              | `GET`  | —                                   | správa     |
-| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | správa     |
-| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | správa     |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | správa     |
-| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | správa     |
-| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | správa     |
-| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | správa     |
+| Koncový bod                           | Metoda | Tělo                                | Auth   |
+| ------------------------------------- | ------ | ----------------------------------- | ------ |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | řízení |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | řízení |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | řízení |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | řízení |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | řízení |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | řízení |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | řízení |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | řízení |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | řízení |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | řízení |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | řízení |
 
-Centrální endpoint `/api/settings/tunnels` neexistuje — každý backend je
-nezávislý.
+Neexistuje žádný centrální koncový bod `/api/settings/tunnels` — každý backend je nezávislý.
+
+ngrok `POST` přijímá `authToken` v těle pouze ze zpětné smyčky nebo soukromého LAN; vzdálený volající získá `403` a povolí tunel pomocí `NGROK_AUTHTOKEN` serveru.
 
 ## Důležité informace o zpětném volání OAuth
 
@@ -285,38 +281,29 @@ Pro programové monitorování se pravidelně dotazujte jednotlivých endpointů
 pro každý backend. Souběžný provoz více backendů je povolen; OmniRoute bude každý
 z nich sledovat nezávisle.
 
-## Řešení problémů
+## Odstraňování problémů
 
-### „Binární soubor cloudflared nebyl nalezen“
+### "cloudflared binární soubor nebyl nalezen"
 
-OmniRoute se při prvním použití pokusí o automatickou instalaci. Pokud je instalace
-zablokována (omezená síť, chybějící přístup ke GitHubu), stáhněte `cloudflared`
-ručně z <https://github.com/cloudflare/cloudflared/releases> a nastavte
+OmniRoute se pokusí o automatickou instalaci při prvním použití. Pokud je instalace blokována (omezená síť, žádný přístup GitHub ), stáhněte si `cloudflared` ručně z
+<https://github.com/cloudflare/cloudflared/releases> a set
 `CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### „ngrok: je vyžadován authtoken“
+### "ngrok: vyžadováno authtoken"
 
-`phase: "needs_auth"` znamená, že nebyl nalezen žádný authtoken. Nastavte
-`NGROK_AUTHTOKEN` v souboru `.env`, nakonfigurujte jej prostřednictvím řídicího
-panelu nebo předejte `authToken` v těle požadavku POST pro povolení.
+`phase: "needs_auth"` znamená, že nebyl nalezen žádný authtoken. Nastavte `NGROK_AUTHTOKEN` v `.env`, nakonfigurujte jej prostřednictvím řídicího panelu nebo z tohoto počítače nebo jeho místní sítě předejte `authToken` v těle enable POST.
 
-### „tailscale: funnel není povolen“
+### "tailscale: trychtýř není povolen"
 
-Pokud odpověď na povolení obsahuje `funnelNotEnabled: true`, je Funnel pro váš
-tailnet zakázán. Otevřete vrácenou adresu `enableUrl` (nebo stránku funkce v
-konzoli pro správu) a Funnel zapněte.
+Když odpověď na povolení obsahuje `funnelNotEnabled: true`, cesta je pro vaši koncovou síť deaktivována. Otevřete vrácený `enableUrl` (nebo stránku funkcí administrátorské konzole) a zapněte trychtýř.
 
-### Změny adresy URL tunelu narušují OAuth
+### Tunel URL změny break OAuth
 
-Použijte ngrok s rezervovanou doménou nebo Tailscale Funnel (obě možnosti jsou
-stabilní pro každý uzel). Tunely Cloudflare Quick Tunnel jsou z principu dočasné
-a pro dlouhodobá zpětná volání OAuth se nedoporučují.
+Použijte ngrok s rezervovanou doménou nebo Tailscale trychtýř (obojí stabilní na uzel). Rychlé tunely Cloudflare jsou svou konstrukcí pomíjivé a nedoporučují se pro dlouhotrvající zpětná volání OAuth.
 
-### Oprávnění odepřeno v systémech Linux/macOS pro Tailscale
+### Povolení odepřeno na Linux/macOS pro Tailscale
 
-`tailscaled` vyžaduje oprávnění uživatele root. Předejte `sudoPassword`
-příslušnému endpointu POST nebo spusťte démona sami
-(`sudo systemctl start tailscaled`).
+`tailscaled` potřebuje root. Poskytněte `sudoPassword` příslušnému koncovému bodu POST nebo spusťte démona sami (`sudo systemctl start tailscaled`).
 
 ## Viz také
 

@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-مسیرهای محلی، تولید شده یا خصوصی (همه نادیده گرفته شده، هرگز متعهد نشده اند، بیشتر توضیح داده نشده اند):
+مسیرهای محلی، تولید شده یا خصوصی (همه نادیده گرفته شده اند، هرگز متعهد نشده اند، بیشتر توضیح داده نشده اند):
 
 ```
 node_modules/            # npm dependencies
@@ -478,22 +478,21 @@ scripts/
 
 ## پیکربندی نسخه `config/` — و وضعیت دروازه
 
-| مسیر                                     | هدف                                                                                           |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `i18n.json` / `i18n-schema.json`         | مناطق پشتیبانی شده (منبع شمارش منطقه) و طرح آنها                                              |
-| `payloadRules.json`                      | قوانین بارگیری بالادست (`open-sse/services/payloadRules.ts`)                                  |
-| `cli-tools-manifest.json`                | مانیفست ابزارهای یکپارچه CLI (`bin/cli/cli-manifest.mjs`)                                     |
-| `alibaba-free-tier-allowlist.json`       | لیست مجاز مدل لایه آزاد Alibaba                                                               |
-| `ci/toolchain.json`                      | نسخه های زنجیره ابزار CI                                                                      |
-| `quality/quality-baseline.json`          | خط پایه جغجغه چند متری (پوشش، هشدار، تکرار، ...)                                              |
-| `quality/*-baseline.json`                | خطوط پایه منجمد برای گیتهای جداگانه (پیچیدگی، تکرار، اندازه فایل، تکههای چک تایپ، کشف تست، …) |
-| `quality/*-allowlist.json`               | فهرستهای مجاز گیت (وابستگیها، مجوزها، انتساب AI ، آزمونهای خواهر و برادر فراموش شده، …)       |
-| `quality/eslint-suppressions.json`       | سرکوبهای منجمد ESLint توسط `npm run lint` اعمال میشود                                         |
-| `quality/gate-manifest.json`             | مانیفست دروازه توسط `scripts/quality/gate-manifest.mjs` بررسی شد                              |
-| `quality/vitest-exclusions.json`         | موجودی قرنطینه برای `vitest.quarantine.config.ts`                                             |
-| `quality/skill-templates/`               | الگوهای متعارف SKILL.md توسط `scripts/quality/check-skill-contract.mjs` بررسی شده است         |
-| `quality/release-acceptance.schema.json` | طرح شواهد انتشار-پذیرش — ببینید [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)  |
-| `release/`                               | تطبیقهای تغییرات و مانیفست بومی wreq-js، فهرست مجوزها و اعلامیهها                             |
+| مسیر                                     | هدف                                                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `i18n.json` / `i18n-schema.json`         | مناطق پشتیبانی شده (منبع شمارش محلی) و طرح آنها                                                  |
+| `payloadRules.json`                      | قوانین بارگیری بالادست (`open-sse/services/payloadRules.ts`)                                     |
+| `cli-tools-manifest.json`                | مانیفست ابزارهای یکپارچه CLI (`bin/cli/cli-manifest.mjs`)                                        |
+| `alibaba-free-tier-allowlist.json`       | لیست مجاز مدل لایه آزاد Alibaba                                                                  |
+| `ci/toolchain.json`                      | نسخه های زنجیره ابزار CI                                                                         |
+| `quality/quality-baseline.json`          | خط پایه جغجغه چند متری (پوشش، هشدار، تکرار، ...)                                                 |
+| `quality/*-baseline.json`                | خطوط پایه منجمد برای گیتهای جداگانه (پیچیدگی، تکرار، اندازه فایل، برشهای بررسی تایپ، کشف تست، …) |
+| `quality/*-allowlist.json`               | فهرستهای مجاز گیت (وابستگیها، مجوزها، انتساب AI ، آزمونهای خواهر و برادر فراموش شده، …)          |
+| `quality/eslint-suppressions.json`       | سرکوبهای منجمد ESLint توسط `npm run lint` اعمال میشود                                            |
+| `quality/gate-manifest.json`             | مانیفست دروازه توسط `scripts/quality/gate-manifest.mjs` بررسی شد                                 |
+| `quality/vitest-exclusions.json`         | موجودی قرنطینه برای `vitest.quarantine.config.ts`                                                |
+| `quality/release-acceptance.schema.json` | طرح شواهد انتشار-پذیرش — ببینید [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)     |
+| `release/`                               | تطبیقهای تغییرات و مانیفست بومی wreq-js، فهرست مجوزها و اعلامیهها                                |
 
 ## قطعات تغییرات `changelog.d/` —
 

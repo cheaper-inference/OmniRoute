@@ -6,7 +6,9 @@
 
 ## 概述
 
-所有 OmniRoute 管理 API 路由均被划分为三个保护层级之一。分类是静态的，定义于 `src/server/authz/routeGuard.ts` 中，并在运行任何其他身份验证分支之前进行评估。
+所有OmniRoute管理API路由都分为三个保护层之一。分类是静态的，在`src/server/authz/routeGuard.ts`中定义，并在任何其他 auth 分支运行之前进行评估。
+
+在Microsoft Store 版本中，管理策略首先应用`LOCAL_ONLY` ，然后针对受限路由返回`403 STORE_EDITION_DISABLED` 。它阻止`/api/services`下的嵌入式服务处理程序中的每个方法，包括状态和模型读取，以及`/api/version-manager/check-update`下的CLIProxyAPI更新查找。它还阻止`/api/local` （本地服务启动器）、 `/api/vnc-session`、 `/api/system/version` （仪表板更新）和`/api/plugins/marketplace/install`下的突变，以及受限制的MITM、流量检查、隧道二进制文件和版本管理器操作。授权管道直接应答CORS预检。内置技能`eval_code`和`execute_command`在调用沙箱运行程序之前强制执行版本限制。
 
 ## 等级
 
@@ -65,23 +67,24 @@
 
 当且仅当请求携带其元数据包括`manage`范围（或`admin`）的`Authorization: Bearer <api-key>`时，也可以从非环回访问LOCAL_ONLY路径MAY的子集。剥离是通过`LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`按路径显式门控的，因此任何新LOCAL_ONLY路径的默认值仍然是严格环回。未经身份验证的请求和具有非管理密钥的请求仍会被`403 LOCAL_ONLY`拒绝。
 
-默认可绕过前缀是`/api/mcp/`和`/api/resilience/connections`。第二个是只读JSON ，不产生任何内容；它位于列表中，以便 Resilience > Connections 在远程仪表板（托管实例、隧道、反向代理）上加载以获取经过身份验证的仪表板会话或`manage`密钥，而匿名远程调用者在`requireLogin=false`时仍然会获得`403 LOCAL_ONLY` — 。存储了自己的列表的安装会保留该列表。 `/api/cli-tools/runtime/`和`/api/services/`被故意排除，因为它们可以生成任意子进程（`npm install`、 `node`），而这正是LOCAL_ONLY层所要防止的CVE类。
+默认可绕过前缀是`/api/mcp/`和`/api/resilience/connections`。第二个是只读JSON ，不产生任何内容；它位于列表中，以便 Resilience > Connections 在远程仪表板（托管实例、隧道、反向代理）上加载以获取经过身份验证的仪表板会话或`manage`密钥，而匿名远程调用者在`requireLogin=false`时仍然会获取`403 LOCAL_ONLY` — 。存储了自己的列表的安装会保留该列表。 `/api/cli-tools/runtime/`和`/api/services/`被故意排除，因为它们可以生成任意子进程（`npm install`、 `node`），而这正是LOCAL_ONLY层所要防止的CVE类。
 
 #### 读取方法豁免
 
 一些LOCAL_ONLY路径仅对`GET`/`HEAD`/`OPTIONS`豁免，通过精确路径（`LOCAL_ONLY_API_GET_EXEMPTIONS`）：读取不执行生成，写入方法执行。 `GET /api/skills/executions`是其中之一—它列出了存储的执行行（两个SQLite读取），因此技能>执行会加载到远程仪表板上，而运行技能并到达沙箱容器生成的`POST /api/skills/executions`则保持仅环回。豁免读取属于MANAGEMENT层。
 
-**#7895 — `mcp:connect`狭义范围：** `/api/mcp/`剥离ALSO接受持有窄`mcp:connect`范围 (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`) 的 Bearer key，通过`src/server/authz/policies/management.ts`中的`hasMcpConnectOrManageScope()`检查。其范围为`/api/mcp/` ONLY — `mcp:connect`在任何其他管理路由上不授予任何内容（包括所有其他LOCAL_ONLY旁路前缀，如果添加的话），并且故意将其从`MANAGEMENT_API_KEY_SCOPES`中排除。持有`manage`/`admin`密钥仍然像以前一样通过剥离；对于不需要广泛管理访问权限的仅使用 MCP 的远程调用者来说， `mcp:connect`是一种权限较低的替代方案。
+**#7895 — `mcp:connect`狭义范围：** `/api/mcp/`剥离ALSO接受持有窄`mcp:connect`范围 (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`) 的 Bearer key，通过`src/server/authz/policies/management.ts`中的`hasMcpConnectOrManageScope()`检查。其范围为MCP传输路线ONLY （`/api/mcp/stream`、 `/api/mcp/sse`、 `/api/mcp/status`、 `/api/mcp/tools`；策略中的`MCP_CONNECT_PATHS` ） —每一条`/api/mcp/*`路线（包括`/api/mcp/restart` ）都需要`manage`/`admin`。 `mcp:connect`在任何其他管理路由上不授予任何内容（包括所有其他LOCAL_ONLY旁路前缀，如果添加的话），并且它被故意排除在`MANAGEMENT_API_KEY_SCOPES`之外。持有`manage`/`admin`密钥仍然像以前一样通过剥离；对于不需要广泛管理访问权限的仅 MCP 远程调用者来说， `mcp:connect`是一种较低权限的替代方案。
 
-| 要求                                   | 小路                       | 结果           |
-| -------------------------------------- | -------------------------- | -------------- |
-| 无环回、无承载                         | `/api/mcp/*`               | 403 LOCAL_ONLY |
-| 非环回，具有`manage`范围的承载         | `/api/mcp/*`               | 允许           |
-| 非环回，具有`mcp:connect`范围的承载    | `/api/mcp/*`               | 允许           |
-| 非环回，无`manage`/`mcp:connect`的承载 | `/api/mcp/*`               | 403 LOCAL_ONLY |
-| 非环回，具有`mcp:connect`范围的承载    | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY |
-| 非环回，具有`manage`范围的承载         | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY |
-| 环回、 any/no承载                      | 任何LOCAL_ONLY             | 允许（门通过） |
+| 要求                                   | 小路                                 | 结果           |
+| -------------------------------------- | ------------------------------------ | -------------- |
+| 无环回、无承载                         | `/api/mcp/*`                         | 403 LOCAL_ONLY |
+| 非环回，具有`manage`范围的承载         | `/api/mcp/*`                         | 允许           |
+| 非环回，具有`mcp:connect`范围的承载    | `/api/mcp/{stream,sse,status,tools}` | 允许           |
+| 非环回，具有`mcp:connect`范围的承载    | 其他`/api/mcp/*` （例如`restart`）   | 403 LOCAL_ONLY |
+| 非环回，无`manage`/`mcp:connect`的承载 | `/api/mcp/*`                         | 403 LOCAL_ONLY |
+| 非环回，具有`mcp:connect`范围的承载    | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY |
+| 非环回，具有`manage`范围的承载         | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY |
+| 环回、 any/no承载                      | 任何LOCAL_ONLY                       | 允许（门通过） |
 
 #### 操作员指导和审核
 
@@ -103,6 +106,8 @@
 | 路线                                                             | 针对远程调用者跳过探测                                            |
 | ---------------------------------------------------------------- | ----------------------------------------------------------------- |
 | `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI运行时探针 (`allowLocalRuntimeProbe`) 和 CLI 后备生成          |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Rosebud CLI目录发现；远程调用者收到 403                           |
+| `POST /api/v1/images/generations`                                | 玫瑰花蕾CLI一代；远程调用者在任何工作之前都会收到 403             |
 | `GET /api/headroom/status`                                       | `which headroom`和 python `--version`探针                         |
 | `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew` |
 | `GET /api/tunnels/cloudflared` （从LOCAL_ONLY中获得豁免）        | `which cloudflared` PATH查找                                      |
@@ -145,7 +150,7 @@
 
 ### 全新安装的引导程序仅由真正的对等方环回— ，而不是`Host`
 
-如果没有配置管理密码（也没有`INITIAL_PASSWORD`）， `src/shared/utils/apiAuth.ts`中的`isAuthRequired()`会保持匿名引导程序打开**仅适用于环回对等体**。环回是根据受信任的对等点信号决定的，按顺序：带令牌标记的真实TCP对等点（`PEER_IP_HEADER` + `VIA_PROXY_HEADER`，策略看到的内容）、管道自己的`AUTHZ_HEADER_PEER_LOCALITY`判决（路由处理程序看到的内容，仅在设置`OMNIROUTE_PEER_STAMP_TOKEN`时受信任）或直接调用者的真实套接字对等点。 `Host` / `nextUrl.hostname`永远不会被咨询，并且第一个密码写入（`POST /api/settings/require-login`）处于相同的约束下，而不是向每个网络对等点（GHSA-7pq4-8pvv-rx7r）开放。 `managementPolicy`显式地传递自己的`peerContext`判决，因此ORIGINAL （预剥离）请求的标头永远不会决定它。
+如果没有配置管理密码（也没有`INITIAL_PASSWORD`）， `src/shared/utils/apiAuth.ts`中的`isAuthRequired()`会保持匿名引导程序打开**仅适用于环回对等体**。环回是根据受信任的对等点信号决定的，按顺序：带有令牌标记的真实TCP对等点（`PEER_IP_HEADER` + `VIA_PROXY_HEADER`，策略所看到的内容）、管道自己的`AUTHZ_HEADER_PEER_LOCALITY`判决（路由处理程序所看到的内容，仅在设置`OMNIROUTE_PEER_STAMP_TOKEN`时才受信任）或直接调用者的真实套接字对等点。 `Host` / `nextUrl.hostname`永远不会被咨询，并且第一个密码写入（`POST /api/settings/require-login`）处于相同的约束下，而不是向每个网络对等点（GHSA-7pq4-8pvv-rx7r）开放。 `managementPolicy`显式地传递自己的`peerContext`判决，因此ORIGINAL （预剥离）请求的标头永远不会决定它。
 
 ### 第 3 层— MANAGEMENT （默认）
 
@@ -202,32 +207,32 @@ managementPolicy.evaluate(ctx)
 | `tests/unit/authz/routeGuard.test.ts`        | 层级辅助函数的单元测试  |
 | `tests/unit/authz/management-policy.test.ts` | `evaluate()` 的单元测试 |
 
-## 在 OpenAPI 中记录安全层级
+## 在OpenAPI中记录安全层
 
-向 `docs/openapi.yaml` 添加新路由时，如果该路由已由 `routeGuard.ts` 分类，请应用对应的供应商扩展：
+当向`docs/openapi.yaml`添加新路由时，如果路由按`routeGuard.ts`分类，则应用相应的供应商扩展：
 
-| routeGuard.ts 分类           | YAML 注解                  | 强制执行规则                             |
-| ---------------------------- | -------------------------- | ---------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`    | `x-loopback-only: true`    | 无条件阻止来自非回环地址的访问           |
-| `ALWAYS_PROTECTED_API_PATHS` | `x-always-protected: true` | 即使 `requireLogin=false` 也要求认证     |
-| 内部管理/调试路由            | `x-internal: true`         | 默认不在 /dashboard/api-endpoints 中显示 |
-| 无（公开/标准认证）          | （无需注解）               | 由标准 `requireLogin` 控制的访问         |
+| routeGuard.ts分类               | YAML注释                   | 执行                                               |
+| ------------------------------- | -------------------------- | -------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`       | `x-loopback-only: true`    | 地区等级适用，除非豁免                             |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS` | 豁免操作中没有             | 安全方法 (GET/HEAD/OPTIONS) 在这些路径上保持可达性 |
+| `ALWAYS_PROTECTED_API_PATHS`    | `x-always-protected: true` | 即使使用`requireLogin=false`也需要身份验证         |
+| 内部admin/debug路线             | `x-internal: true`         | 默认情况下从 /dashboard/api-endpoints 隐藏         |
+| 无（公共/标准身份验证）         | （无需注释）               | 标准`requireLogin` -controlled访问                 |
 
 ### 验证
 
-以下两个脚本用于确保 YAML 注解与 `routeGuard.ts` 之间的一致性：
+两个脚本强制YAML注释和`routeGuard.ts`之间的一致性：
 
-- `scripts/check/check-openapi-coverage.mjs` — 覆盖率低于 99% 时失败
-- `scripts/check/check-openapi-security-tiers.mjs` — 当 `x-loopback-only` 或
-  `x-always-protected` 注解与编译时常量不一致时失败
+- 如果覆盖范围< 99%，`scripts/check/check-openapi-coverage.mjs` —失败
+- 如果`x-loopback-only`或`x-always-protected`注释与编译时常量不同，`scripts/check/check-openapi-security-tiers.mjs` —会失败
 
-这两个脚本都会在预提交钩子和 CI 中运行。
+这两个脚本都在预提交挂钩和CI中运行。
 
 ### 误报规则
 
-如果某个路由带有 `x-always-protected` 或 `x-loopback-only` 注解，但并不在
-`routeGuard.ts` 常量中，覆盖率脚本将失败。正确的修复方式始终是让 YAML 与
-`routeGuard.ts` 实际强制执行的规则保持一致 — 而不是在尚未实现相应强制执行逻辑的情况下，将路由添加到 `routeGuard.ts`。
+`LOCAL_ONLY_API_GET_EXEMPTIONS`中列出的路径不得在其安全方法操作中携带`x-loopback-only` ：运行时使它们有意可访问（隧道服务的仪表板轮询它们），因此注释会过度声明。检查员也强制执行此指示。
+
+如果在`routeGuard.ts`常量中为NOT路由上注释了`x-always-protected`或`x-loopback-only` ，则覆盖脚本将失败。解决方法始终是使YAML与`routeGuard.ts`实际强制—不向`routeGuard.ts`添加路由而不同时实现强制逻辑的内容保持一致。
 
 ---
 

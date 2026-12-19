@@ -358,6 +358,12 @@ mkpakọ na-ahụ maka cache bụ** mgbe niile na** — enweghị nhazi achọr�
 
 OpenRouter na-agụta dị ka onye na-eweta caching naanị maka ụdị `anthropic/*` : Arịrịọ koodu Claude na-edobe ebe nkwụsịtụ `cache_control` ha (4 na ọtụtụ) na onye nche na-echekwa prefix, ebe ezinụlọ OpenRouter ọ bụla ọzọ (`openai/`, `google/`, `qwen/`, ...) na-anọpụ iche na echeghị ya.
 
+#### Nkwụsi ike prefix (ebe nkwụsịtụ mpịakọta)
+
+Onye na-eweta dakọtara prefix cache site na ọdịnaya, ọ bụghị site na ebe nkwụsịtụ na-anọdụ — mana ebe nkwụsịtụ na-ekpebi prefix nke echekwara** ma ọlị** . Mgbe onye ahịa na-ebugharị ebe nkwụsị ya n'oge ọ bụla ( koodu Claude na-egosi ozi nke abụọ na nke ikpeazụ), mgbanwe nke na-eme omume dị iche iche na ngọngọ akara na-emepụta ahụ nke ozi mbụ na-agbanwe ka akara ngosi na-aga n'ihu. Onye na-eweta ya na-adakọ naanị ruo ebe nkwụsị ikpeazụ nke ka na-adakọ — na-emekarị usoro ahụ na-akpali — ma na-akwụghachi ụgwọ ihe niile ma emechaa ya.
+
+Ya mere mkpakọ ga-anọrịrị a** ọrụ dị ọcha nke ọdịnaya** : `cache_control` bụ metadata nke a na-ebufe site na emetụghị aka, ọ dịghị ihe kpatara ịwụpụ ngọngọ. Iwu ahụ na-ejikọ igwe igwe ozi ọ bụla; `session-dedup` (ọdịnaya ezipụlarị nnọkọ a), `read-lifecycle` (naanị mgbe emechara read/write metụrụ otu ụzọ ahụ aka) na ịka nká na-aga n'ihu (ntụgharị anya) abụghị ọrụ nke ozi ahụ naanị, nke mere ids ndị ahụ ji nọrọ n'èzí deterministic memo whitelist (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` na-echikota `tool_result` akara dị ka nke na-enweghị akara maka nke a (regression: `tests/unit/compression/rtk-cache-control-preserve.test.ts`), na mpaghara ndụ (`liveZone.ts`) na-akwado otu iwu ahụ n'otu ọkwa elu site na ijikwa prefix oyi kpọnwụrụ, byte-stable na machie naanị akara arịrịọ ugbu a.
+
 ### Ịka nká na-aga n'ihu
 
 Mkparịta ụka ogologo na-achịkọta ọtụtụ ntụgharị ozi, mana ntụgharị ndị okenye na-adịchaghị mkpa. Modul `progressiveAging.ts`** na-eweda ozi site n'ebe dị anya** (anya tụrụ site na njedebe nke mkparịta ụka). Site na ndabara mbupu (`verbatim: 2, light: 2, moderate: 3`):

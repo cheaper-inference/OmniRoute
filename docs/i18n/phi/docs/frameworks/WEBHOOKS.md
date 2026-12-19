@@ -14,21 +14,45 @@ Pipirmahan ng dispatcher ang bawat paghahatid gamit ang HMAC-SHA256, muling sumu
 
 Ang uri ng `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) ay tumutukoy sa mga sinusuportahang kaganapan:
 
-| Kaganapan                 | Sunog kapag                                                                                                    |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `request.completed`       | Matagumpay na nakumpleto ang isang proxy na kahilingan                                                         |
-| `request.failed`          | Ang isang proxy na kahilingan ay nabigo pagkatapos ng lahat ng retries/fallback                                |
-| `quota.exceeded`          | Ang isang API key ay tumatawid sa isang budget/quota threshold                                                 |
-| `proxy.set_aside`         | Ang isang miyembro ng proxy pool ay isinantabi pagkatapos ng paulit-ulit na pagtanggi (transition lang)        |
-| `proxy.pool.exhausted`    | Ang bawat miyembro ng saklaw ng proxy pool ay inilalaan                                                        |
-| `provider.reset_redeemed` | Ang awtomatikong pag-apply ng mga banked reset ay nag-redeem ng reset credit o ang Claude weekly session reset |
-| `provider.exhausted`      | Ang bawat account ng isang provider ay lumalamig (hindi hihigit sa isang beses bawat provider bawat 10 minuto) |
-| `token.refresh_failed`    | Nabigo ang pag-refresh OAuth token para sa koneksyon ng provider (kinakailangan ang tahasang subscription)     |
-| `test.ping`               | Sintetikong kaganapan na ginagamit ng endpoint ng pagsubok                                                     |
+| Kaganapan                 | Sunog kapag                                                                                                                 |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `request.completed`       | Matagumpay na nakumpleto ang isang proxy na kahilingan                                                                      |
+| `request.failed`          | Ang isang proxy na kahilingan ay nabigo pagkatapos ng lahat ng retries/fallback                                             |
+| `quota.exceeded`          | Ang isang API key ay tumatawid sa isang budget/quota threshold                                                              |
+| `proxy.set_aside`         | Ang isang miyembro ng proxy pool ay isinantabi pagkatapos ng paulit-ulit na pagtanggi (transition lang)                     |
+| `proxy.pool.exhausted`    | Ang bawat miyembro ng saklaw ng proxy pool ay inilalaan                                                                     |
+| `provider.reset_redeemed` | Ang awtomatikong pag-apply ng mga banked reset ay nag-redeem ng reset credit o ang Claude weekly session reset              |
+| `provider.exhausted`      | Ang bawat account ng isang provider ay lumalamig (hindi hihigit sa isang beses bawat provider bawat 10 minuto)              |
+| `connection.auth_failed`  | Nabigo ang isang account sa pagpapatotoo o nangangailangan ng muling pagpapatotoo (kinakailangan ang tahasang subscription) |
+| `token.refresh_failed`    | Nabigo ang pag-refresh OAuth token para sa koneksyon ng provider (kinakailangan ang tahasang subscription)                  |
+| `test.ping`               | Sintetikong kaganapan na ginamit ng endpoint ng pagsubok                                                                    |
 
 Tumatanggap ang mga subscription `"*"` para sa mga karaniwang kaganapan. Idagdag `"token.refresh_failed"` nang tahasan upang makatanggap ng mga alerto sa pag-refresh OAuth, kabilang ang kapag nag-subscribe sa `"*"`. Ang mga alerto sa pag-refresh ay nagdadala ng provider, ID ng koneksyon at nakapirming pag-uuri ng `refresh_failed`. Ang mga kredensyal at upstream na mga detalye ng error ay hindi kasama.
 
 > Tandaan: ang dispatcher API ay naka-wire, ngunit ang mga production call site para sa ilan sa mga hindi `test.ping` na kaganapan ay lumalapag pa rin. Suriin ang `grep dispatchEvent` upang makita kung aling mga landas ang kasalukuyang humihimok sa dispatcher sa iyong paglabas.
+
+### `connection.auth_failed`
+
+Pinangalanan ang isang account (koneksyon) ng isang provider pool na nabigo sa pag-authenticate, upang malaman ng isang operator ang tungkol sa isang binawi na pag-login habang ang router ay patuloy na nagsisilbi sa mga kliyente mula sa iba pang mga account. Dalawang mapagkukunan ang nagpapadala nito:
+
+- `stage: "request"`: isang live na kahilingan ang nakakuha ng 401/403 auth verdict para sa account na ito at lumipat ang router. Hindi hihigit sa isang beses bawat account bawat 10 minuto. Ang isang kahilingan na ang token ay na-refresh sa oras at ang muling pagsubok ay nagtagumpay ay walang ipapadala.
+- `needsReauth: true`: ang status ng account ay inilipat sa `expired` (isang tinanggihang refresh token, isang nawawalang refresh token, isang binawi na login). Ipinadala nang isang beses bawat episode, hindi na-deduped; `stage` ay `"request"` kapag ipinarada ng isang live na kahilingan ang account at `"refresh"` para sa mga pag-refresh ng background at mga pagsusuri sa kalusugan. Hindi iniuulat ang isang retiradong provider.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` ay ang display name ng koneksyon, o ang naka-mask na email nito. `code` ay isang maikling machine code (isang upstream na error code o OmniRoute's error class); ang libreng text ay bumaba. Ang payload ay hindi kailanman nagdadala ng mga token, refresh token, o upstream na mga katawan ng pagtugon.
+
+Tulad ng `token.refresh_failed`, ang kaganapang ito ay hindi sakop ng isang `*` na subscription: matatanggap lamang ito ng isang webhook kapag ang listahan ng kaganapan nito ay may pangalang `connection.auth_failed`.
 
 ## Arkitektura
 
@@ -41,7 +65,7 @@ Caller (handler, service, monitor)
     -> schedule retry or record final result and update failure count
 ```
 
-Magsisimula ang manggagawa sa Node.js server at ipagpatuloy ang mga nakabinbing paghahatid pagkatapos mag-restart. Ang bawat nakapila na paghahatid ay nagdadala ng parehong `X-Webhook-Id` sa lahat ng mga pagtatangka. Ang pag-restart pagkatapos tanggapin ng receiver ang kahilingan at bago itala SQLite ang resulta ay maaaring magdulot ng duplicate. Maaaring gamitin ng mga tatanggap ang ID para i-deduplicate.
+Magsisimula ang manggagawa sa Node.js server at magpapatuloy sa mga nakabinbing paghahatid pagkatapos mag-restart. Ang bawat nakapila na paghahatid ay nagdadala ng parehong `X-Webhook-Id` sa lahat ng mga pagtatangka. Ang pag-restart pagkatapos tanggapin ng receiver ang kahilingan at bago itala SQLite ang resulta ay maaaring magdulot ng duplicate. Maaaring gamitin ng mga tatanggap ang ID para i-deduplicate.
 
 ## Paglagda gamit ang HMAC
 

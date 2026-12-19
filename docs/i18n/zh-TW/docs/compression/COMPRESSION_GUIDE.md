@@ -314,11 +314,11 @@ RTK 模式的靈感來自 **[RTK AI](https://github.com/rtk-ai)** 所開發的 *
 
 ## 先進的壓縮系統
 
-除了上述 7 種模式（原始碼也接受`codex-responses`和`omniglyph`模式，本指南未涵蓋）之外，以下部分介紹了在這些模式內部或與這些模式一起工作的功能：工具結果壓縮和漸進老化是積極引擎的步驟`ultra`和 2（積極模式和堆疊管道的`aggressive`步驟），堆疊壓縮管道是`standard`模式的運行方式，快取`aggressive`输出模式和输出样式是选择加入的系统提示指令，默认情况下关闭，它们塑造模型的输出而不是压缩请求。
+除了上述 7 種模式（原始碼也接受`codex-responses`和`omniglyph`模式，本指南未涵蓋）之外，以下部分介紹了在這些模式內部或與這些模式一起工作的功能：工具結果壓縮和漸進老化是積極引擎的步驟`ultra`和 2（積極模式和堆疊管道的`aggressive`步驟），堆疊壓縮管道是`standard`模式的運行方式，快取`aggressive`輸出模式和輸出樣式是選擇加入的系統提示指令，預設關閉，它們塑造模型的輸出而不是壓縮請求。
 
 ### 快取感知壓縮
 
-Some providers (like Anthropic with prompt caching) support**提示快取**，这让他们可以缓存部分提示，以降低成本和延迟。啟用快取後，主動壓縮實際上可以**傷害**performance because it changes the cached tokens, invalidating the cache.
+一些提供者（例如帶有提示快取的Anthropic ）支持**提示快取**，這讓他們可以快取部分提示，以降低成本和延遲。啟用快取後，主動壓縮實際上可以**傷害**效能，因為它更改了快取的令牌，使快取無效。
 
 `cachingAware.ts`模組透過以下方式解決了這個問題**檢測快取上下文**和**調整壓縮策略**因此。
 
@@ -326,10 +326,10 @@ Some providers (like Anthropic with prompt caching) support**提示快取**，�
 
 1. **檢測快取上下文**—掃描請求正文中的`cache_control`標記
 2. **識別快取提供者**—檢查目標提供者是否支援快取
-3. **調整策略**— Downgrades `aggressive`/`ultra` to `standard` for caching providers
-4. **跳過系統提示**— System prompts are usually cached, so don't compress them
+3. **調整策略**—將快取提供者`aggressive`/`ultra`降級為`standard`
+4. **跳過系統提示**—系統提示通常會被快取，所以不要壓縮它們
 
-The strategy helper also returns a `deterministicOnly` flag, but the plan builder consumes only the strategy — nothing downstream reads the flag today.
+策略助理也傳回一個`deterministicOnly`標誌，但計畫建構器僅使用策略—下游今天不會讀取該標誌。
 
 #### 程式碼範例
 
@@ -358,13 +358,19 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 
 OpenRouter僅算是`anthropic/*`模型的快取提供者： Claude程式碼請求保留其`cache_control`斷點（最多 4 個），並且防護措施保護前綴，而其他所有OpenRouter系列（`openai/`、 `google/`、 `qwen/`等）保持剝離且不受防護。
 
+#### 前綴穩定性（滾動斷點）
+
+提供者透過內容來匹配快取的前綴，而不是透過斷點所在的位置—而是斷點決定快取哪個前綴**根本不**。當客戶端每次移動其斷點時（Claude代碼標記倒數第二個訊息），在標記區塊上表現不同的轉換會產生一個主體，其早期訊息隨著標記的前進而變化。然後，提供者僅匹配仍與— （通常是系統提示符號—相符的最後一個斷點，並重新計費之後的所有內容。
+
+Compression therefore has to stay a **pure function of the content**: `cache_control` is metadata that is carried through untouched, never a reason to skip a block. That rule binds the per-message engines; `session-dedup` (content already sent this session), `read-lifecycle` (only after a later read/write touches the same path) and progressive aging (turn distance) are not functions of the message alone, which is why those ids are outside the deterministic memo whitelist (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` compresses a marked `tool_result` exactly like an unmarked one for this reason (regression: `tests/unit/compression/rtk-cache-control-preserve.test.ts`), and the live zone (`liveZone.ts`) enforces the same rule one level up by reusing a frozen, byte-stable prefix and overlaying only the current request's markers.
+
 ### 漸進式老化
 
-长时间的对话会积累许多消息轮次，但较旧的轮次变得不那么相关。 `progressiveAging.ts`模組**根據轉彎距離降低訊息質量**（從對話結束開始測量的距離）。使用附帶的預設值（`verbatim: 2, light: 2, moderate: 3`）：
+長時間的對話會累積許多訊息輪次，但較舊的輪次變得不那麼相關。 `progressiveAging.ts`模組**根據轉彎距離降低訊息質量**（從對話結束開始測量的距離）。使用附帶的預設值（`verbatim: 2, light: 2, moderate: 3`）：
 
 - **最後 2 回合（距離≤ 2）** : 逐字保留
 - **距離3** ：穴居人壓縮（填充物去除）
-- **距離 4 +** : Assistant messages summarized; user messages reduced to their first line, capped at 120 characters; other roles untouched. System prompts, already-aged messages and the latest user message are always kept verbatim regardless of distance. Nothing is dropped outright, and the `light` band is unreachable with the shipped defaults (`light` equals `verbatim`).
+- **距離 4 +** ：助理訊息匯總；用戶訊息減少到第一行，上限為 120 個字元；其他角色不變。無論距離如何，系統提示、已過期的訊息和最新的用戶訊息始終逐字保留。沒有任何內容被徹底刪除，並且`light`帶無法透過附帶的預設值（`light`等於`verbatim`）存取。
 
 #### 程式碼範例
 
@@ -399,13 +405,13 @@ const { messages: aged, saved } = applyAging(messages, {
 
 ### 穴居人輸出模式
 
-穴居人輸出模式增加**系統提示說明**要求模型本身提供簡潔的輸出— `lite`級別要求保持完整句子的簡潔答案， `full`要求它“像聰明的穴居人一樣回答簡潔”， `ultra`要求電報輸出；說明只是詢問，他們不能保證。請求透過`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) 接收它們： `open-sse/handlers/chatCore.ts`首先使用 back-compat shim ( `open-sse/services/compression/outputStyles/backCompat.ts`中的`resolveOutputStyleSelection()` ) 解析選擇，當`outputStyles`為空時，它將啟用的`cavemanOutputMode`映射到`cavemanOutputMode.intensity`處的`terse-prose`輸出樣式（請參閱下面`cavemanOutputMode.enabled` `autoClarity` `intensity` compat ）； `outputStyles` `outputMode.ts`保存指令文本（`CAVEMAN_INSTRUCTION_BY_LANGUAGE`）、内容旁路和注入使用的放置助手；它自己的`applyCavemanOutputMode()`注入器没有生产调用者。
+穴居人輸出模式增加**系統提示說明**要求模型本身提供簡潔的輸出— `lite`級別要求保持完整句子的簡潔答案， `full`要求它“像聰明的穴居人一樣回答簡潔”， `ultra`要求電報輸出；說明只是詢問，他們不能保證。請求透過`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) 接收它們： `open-sse/handlers/chatCore.ts`首先使用 back-compat shim ( `open-sse/services/compression/outputStyles/backCompat.ts`中的`resolveOutputStyleSelection()` ) 解析選擇，當`outputStyles`為空時，它將啟用的`cavemanOutputMode`映射到`cavemanOutputMode.intensity`處的`terse-prose`輸出樣式（請參閱下面`cavemanOutputMode.enabled` `autoClarity` `intensity` compat ）； `outputStyles` `outputMode.ts`保存指令文字（`CAVEMAN_INSTRUCTION_BY_LANGUAGE`）、內容旁路和注入使用的放置助手；它自己的`applyCavemanOutputMode()`注入器沒有生產呼叫者。
 
 #### 它是如何運作的
 
 此模式不壓縮輸入。它將指令區塊新增至系統提示字元（請參閱下方的注入如何運作），並且為請求選擇的任何輸入壓縮模式仍然會在現在攜帶該區塊的主體上執行。在每個層級結束的共享邊界子句之前，英語`full`等級如下：
 
-> 「像聰明的穴居人一樣簡潔地回答。刪除文章（a/an/the），填充物（just/really/basically/actually/simply），寒暄，對沖。片段OK。簡短的同義詞（大而不廣泛，修復而不實施）。保持所有技術實質，代碼，錯誤， URLs，標識符準確。”
+> 「像聰明的穴居人一樣簡潔地回答。刪除文章（a/an/the）、填充物（just/really/basically/actually/simply）、寒暄、對沖。片段OK。簡短的同義詞（大而不廣泛，修復而不實施）。保持所有技術實質、代碼、錯誤、 URLs、標識符準確。」
 
 這尤其適用於：
 
@@ -438,7 +444,7 @@ Caveman輸出模式是**選擇加入**。開啟壓縮（`enabled: true`，壓縮
 | 簡潔的散文                   | `terse-prose`   | 刪除filler/articles/hedging；保持技術實質準確。與傳統穴居人輸出模式相同的文字（引用，未重新輸入）。                                                                        | en、pt-BR、es、de、fr、it、ru、zh、ja、id、vi |
 | 更少的程式碼                 | `less-code`     | YAGNI階梯：最小的工作變化，沒有未請求的抽象。                                                                                                                              | en、pt-BR、es、de、fr、it、ru、zh、ja、id、vi |
 | 馬尾辮（懶惰的高級開發人員） | `ponytail`      | 「最好的程式碼是從未寫過的程式碼」：重用>重寫、根本原因>症狀、最短工作差異。                                                                                               | en、pt-BR、es、de、fr、it、ru、zh、ja、id、vi |
-| 我有ADHD （行動優先）        | `i-have-adhd`   | 先行動（command/path/snippet在散文之前），編號有界步驟， ONE具體下一步，無preamble/recap/closers.改編自[ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT)。 | en、pt-BR、es、de、fr、it、ru、zh、ja、id、vi |
+| 我有ADHD （行動第一）        | `i-have-adhd`   | 先行動（command/path/snippet在散文之前），編號有界步驟， ONE具體下一步，無preamble/recap/closers.改編自[ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT)。 | en、pt-BR、es、de、fr、it、ru、zh、ja、id、vi |
 | UI防滑過濾器                 | `antislop-ui`   | 每一種視覺技術都必須通過目的測試（層次結構、同一性、可讀性）；沒有預設的gradients/glass/glow、上限調色盤、沒有模板佈局。兩種防傾斜樣式都添加了無死點控制/無製造聲明邊界。  | en、pt-BR、es、de、fr、it、ru、zh、ja、id、vi |
 | 防傾斜複製和人工過濾         | `antislop-copy` | 具體的文案（無破折號、通用CTAs、流行語、聊天機器人終結者、發明的事實）加上人員規則： WCAG AA對比、可見焦點、鍵盤範圍、 empty/loading/error狀態、移動回流。                 | en、pt-BR、es、de、fr、it、ru、zh、ja、id、vi |
 | 簡潔的CJK （文言）           | `terse-cjk`     | `full`/`ultra`用文言回答； `lite`只要求簡短的回答，不帶虛詞、寒暄或修飾。                                                                                                  | zh（區域設定門控，見下文）                    |
@@ -477,7 +483,7 @@ Caveman輸出模式是**選擇加入**。開啟壓縮（`enabled: true`，壓縮
 
 向後相容：當`outputStyles`為空時，舊的`cavemanOutputMode.enabled`設定映射到`cavemanOutputMode.intensity`處的`terse-prose` 。然後該區塊以`[OmniRoute Output Styles]`標記開始，舊的`applyCavemanOutputMode()`注入器在其中寫入`[OmniRoute Caveman Output Mode]`。在標記下方，文字與 en、pt-BR、es、de、fr、it、ru、id 和 vi 中的遺留注入相匹配；在 ja 和 zh 中，它在邊界子句之前帶有一個額外的空格。 `terse-prose`翻譯為 pt-BR、es、de、fr、it、ru、zh、ja、id 和 vi，因此解析語言為`hu`的請求將獲取舊注入器使用匈牙利語文本的英語文本。
 
-輸出樣式語言選擇（`resolveOutputStyleLanguage()` in `outputStyles/apply.ts`）：啟用`languageConfig.enabled`時， `autoDetect`對請求的`messages`陣列中包含文字（字串內容或其內容部分的`text` ）的最新使用者訊息進行取樣，並在其上執行 Caveman 引擎的偵測器 (`detectCompressionLanguage()`)。對於包含漢字但不包含假名的文本，偵測器會傳回`zh` ；否則，它將返回`it`、 `pt-BR`、 `es`、 `de`、 `fr`、 `ru`、 `ja`、 `hu`和`id`中具有最多提示的一個，而`en`當沒有符合的— `vi` `defaultLanguage`不會被檢測到，儘管樣式附帶`vi`文字。回應API主體保持在`input`中，它沒有被取樣，所以它得到`defaultLanguage`，然後是英文。當`messages`中沒有使用者訊息包含文字或`autoDetect`關閉時，先套用`defaultLanguage` ，然後套用英文。 `languageConfig.enabled`關閉時，語言為英語—除非壓縮組合應用於請求（分配給請求的路由組合的組合，或預設壓縮組合chatCore回退到內建堆疊管道）：應用組合將為該請求打開`languageConfig.enabled`並從組合的語言包設定`defaultLanguage` （如果它是組合的包之一，則保存的值，預設組合的第一個預設值，否則仍然適用的預設`autoDetect`的`en`組合。 Caveman 輸入引擎為每個文字部分選擇不同的規則包語言— ，並且在自動偵測關閉的情況下，在`enabledPacks`上進行門控。
+輸出樣式語言選擇（`resolveOutputStyleLanguage()` in `outputStyles/apply.ts`）：啟用`languageConfig.enabled`時， `autoDetect`對請求的`messages`陣列中包含文字（字串內容或其內容部分的`text` ）的最新使用者訊息進行取樣，並在其上執行 Caveman 引擎的偵測器 (`detectCompressionLanguage()`)。對於包含漢字且不含假名的文本，檢測器返回`zh` ；否則，它將返回`it`、 `pt-BR`、 `es`、 `de`、 `fr`、 `ru`、 `ja`、 `hu`和`id`中具有最多提示匹配的一個，而`en`當沒有匹配的— ， `vi` `defaultLanguage`不會被檢測到，儘管樣式附帶`vi`文字。回應API主體保持在`input`中，它沒有被取樣，所以它得到`defaultLanguage`，然後是英文。當`messages`中沒有使用者訊息包含文字或`autoDetect`關閉時，先套用`defaultLanguage` ，然後套用英文。 `languageConfig.enabled`關閉時，語言為英語—除非壓縮組合應用於請求（分配給請求的路由組合的組合，或預設壓縮組合chatCore回退到內建堆疊管道）：應用組合將為該請求打開`languageConfig.enabled`並從組合的語言包設定`defaultLanguage` （如果它是組合的包之一，則保存的值，預設組合的第一個預設值，否則仍然適用的預設`autoDetect`的`en`組合。 Caveman 輸入引擎為每個文字部分選擇不同的規則包語言— ，並且在自動偵測關閉的情況下，在`enabledPacks`上進行門控。
 
 樣式×語言矩陣由`tests/unit/compression/output-styles-i18n-matrix.test.ts`固定：每個目錄樣式都需要測試的`BASELINE_LANGUAGES`中的一個條目；非語言環境門控的樣式必須提供 pt-BR 翻譯（語言環境門控`terse-cjk`不受此規則約束），除非它列在`KNOWN_ENGLISH_ONLY`中，它可能只包含根本沒有翻譯的樣式—列出的具有任何測試的`BASELINE_LANGUAGES`通過測試；若要新增樣式，請參閱[EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style) 。
 

@@ -100,13 +100,27 @@ Vada to pašu query/URL pāri līdz** 4 pakalpojumu sniedzēji paralēli** (D22)
 
 ## Pakalpojumu sniedzēju katalogs
 
+### DeepSeek Search and Fetch
+
+The**DeepSeek Meklēt** karte pieder zem** Meklēšanas pakalpojumu sniedzēji** vietnē `/dashboard/providers`, ar meklēšanas un ieneses iespējām. Tas izmanto atsevišķus DeepSeek rīkus APIs neatkarīgi no DeepSeek tērzēšanas modeļa. Pievienojiet DeepSeek API taustiņu `deepseek-search` vai ļaujiet meklēšanas un izgūšanas maršrutiem atkārtoti izmantot aktīvu `deepseek` tērzēšanas savienojumu. API atslēgas savienojuma ierobežojumi joprojām attiecas uz šo atkāpšanos.
+
+`POST /v1/search` izmanto DeepSeek Search tikai tad, ja pieprasījums to nosauc. Pieprasījums bez `provider` turpina izvēlēties starp citiem meklēšanas nodrošinātājiem, pat ja ir aktīvs DeepSeek savienojums.
+
+Izmantojiet `provider: "deepseek-search"` ar `POST /v1/search` vai `POST /v1/web/fetch` (pieejams arī, izmantojot esošos MCP tīmekļa rīkus). Search papildus pieņem pieprasījumu aizstājvārdu `deepseek`. Meklēšana atbalsta tīmekļa rezultātus, 1–50 rezultātus un vaicājumus ar 1–128 unikoda rakstzīmēm, tostarp filtrus. `domain_filter`, `language` un day/week/month/year `time_range` karti vaicājuma operatoriem. Esošie vaicājumu operatori tiek saglabāti. `provider_options` atbalsta `need_content`, `ori_question` un IP balstītu `localization`; `content_options.full_page` iespējo arī `need_content`.
+
+Valsts, lappušu nobīde, stundu diapazoni un `content_options.max_characters` tiek noraidīti, nevis klusi ignorēti. Atnese pieņem HTTP(S) URLs bez iegultiem akreditācijas datiem, atgriež tikai atzīmes samazināšanu, ierobežo atgriezto saturu līdz 100 000 rakstzīmēm un neatbalsta pārmeklēšanas dziļumu vai atlasītāju gaidīšanu. Abi augšējie galapunkti ir fiksēti, un novirzīšana ir atspējota, lai aizsargātu API atslēgu.
+
+Maksa par katru veiksmīgu, neiztukšotu augšupējo pieprasījumu** 0,00075 USD** , neatkarīgi no rezultātu skaita. Tukši meklēšanas rezultāti un kļūmes maksā nulle; kešatmiņā saglabātās meklēšanas atbildes neveido vēl vienu augšupēju zvanu. Šī ir atsevišķa API cenu noteikšana: meklējumi, ko modelis veic, izmantojot DeepSeek servera puses rīkus, netiek iekasēti par katru pieprasījumu (tiek izmantotas tikai modeļa pilnvaras). Skatiet [oficiālo Search & Fetch rokasgrāmatu](https://api-docs.deepseek.com/guides/search/).
+
+### Kataloga atbilde
+
 `ProviderCatalog.tsx` atklāj pilnu pakalpojumu sniedzēju sarakstu no `GET /api/search/providers` (paplašināts F4, lai iekļautu izneses nodrošinātājus):
 
 | `kind` | `"search"` (24 pakalpojumu sniedzēji) vai `"fetch"` (firecrawl, Jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, paralēlā meklēšana, Keenable-search) |
 
 Statuss ir** atvasināts pēc pieprasījuma laika** pārbaudot, vai pastāv akreditācijas dati un vai visas atslēgas pašlaik ir atdzisušas.
 
-`codex-search` (Codex Web Search) nav savas atslēgas: tā atkārtoti izmanto pievienoto Codex (ChatGPT) kontu, tāpēc katra meklēšana tērē ChatGPT abonēšanas kvotu un aizņem apmēram 10–40 s. Tas darbojas, kad pieprasījums to nosauc; automātiskai atlasei ir nepieciešams `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` funkcijas karogs (pēc noklusējuma izslēgts).
+`codex-search` (Codex Web Search) nav savas atslēgas: tā atkārtoti izmanto pievienoto Codex (ChatGPT) kontu, tāpēc katra meklēšana tērē ChatGPT abonēšanas kvotu un aizņem apmēram 10–40 s. Tas darbojas, kad pieprasījums to nosauc; automātiskajai atlasei ir nepieciešams `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` līdzekļa karodziņš (pēc noklusējuma izslēgts).
 
 ---
 

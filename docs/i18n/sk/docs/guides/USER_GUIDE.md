@@ -606,28 +606,29 @@ post_install() {
 
 ### Premenné prostredia
 
-| Variabilné                              | Predvolené                   | Popis                                                                                                                                                               |
-| --------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | _(automaticky vygenerované)_ | tajný podpis JWT — sa vygeneroval automaticky pri prvom spustení a zachoval sa do `server.env`; nastavte ho explicitne, keď je dátový adresár efemérny              |
-| `INITIAL_PASSWORD`                      | _(nenastavené)_              | Prvé prihlasovacie heslo. inštalácie npm/source začínajú `CHANGEME`: nahraďte ho. Nenastavené: sprievodca vstupom                                                   |
-| `DATA_DIR`                              | `~/.omniroute`               | Adresár údajov (db, využitie, protokoly)                                                                                                                            |
-| `PORT`                                  | predvolený rámec             | Port služby (v príkladoch `20128` )                                                                                                                                 |
-| `HOSTNAME`                              | predvolený rámec             | Zviazať hostiteľa (Docker predvolene `0.0.0.0`)                                                                                                                     |
-| `NODE_ENV`                              | predvolená hodnota runtime   | Nastavte `production` na nasadenie                                                                                                                                  |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`     | Verejná základňa URL sa objavila na palubnej doske a bola vystavená serveru (nahrádza staršie `BASE_URL`)                                                           |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`      | Základný koncový bod synchronizácie s cloudom URL (nahrádza starý `CLOUD_URL`)                                                                                      |
-| `API_KEY_SECRET`                        | _(automaticky vygenerované)_ | HMAC tajomstvo pre vygenerované kľúče API — sa automaticky vygenerovalo pri prvom spustení a zachovalo sa do `server.env`                                           |
-| `REQUIRE_API_KEY`                       | `false`                      | Vynútiť kľúč API nosiča na `/v1/*`                                                                                                                                  |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                      | Umožnite overeným používateľom dashboardu odhaliť úplné uložené hodnoty kľúča API na požiadanie                                                                     |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                         | Kadencia obnovovania na strane servera pre údaje limitov poskytovateľa uložené vo vyrovnávacej pamäti; Tlačidlá obnovenia UI stále spúšťajú manuálnu synchronizáciu |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                      | Zakázať automatické snímky SQLite pred writes/import/restore; manuálne zálohovanie stále funguje                                                                    |
-| `APP_LOG_TO_FILE`                       | `true`                       | Umožňuje výstup protokolu aplikácie a auditu na disk                                                                                                                |
-| `AUTH_COOKIE_SECURE`                    | `false`                      | Vynútiť `Secure` auth cookie (za HTTPS reverzným proxy serverom)                                                                                                    |
-| `CLOUDFLARED_BIN`                       | odstaviť                     | Namiesto riadeného sťahovania použite existujúci binárny súbor `cloudflared`                                                                                        |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                      | Preprava pre spravované rýchle tunely (`http2`, `quic` alebo `auto`)                                                                                                |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                        | limit haldy Node.js v MB                                                                                                                                            |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                         | Maximálne rýchle položky vyrovnávacej pamäte                                                                                                                        |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                        | Maximálny počet záznamov sémantickej vyrovnávacej pamäte                                                                                                            |
+| Variabilné                                     | Predvolené                                            | Popis                                                                                                                                                                                  |
+| ---------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                   | _(automaticky vygenerované)_                          | tajný podpis JWT — sa vygeneroval automaticky pri prvom spustení a zachoval sa do `server.env`; nastavte ho explicitne, keď je dátový adresár efemérny                                 |
+| `INITIAL_PASSWORD`                             | _(nenastavené)_                                       | Prvé prihlasovacie heslo. inštalácie npm/source začínajú `CHANGEME`: nahraďte ho. Nenastavené: sprievodca vstupom                                                                      |
+| `DATA_DIR`                                     | `~/.omniroute`                                        | Adresár údajov (db, využitie, protokoly)                                                                                                                                               |
+| `PORT`                                         | predvolený rámec                                      | Port služby (v príkladoch `20128` )                                                                                                                                                    |
+| `HOSTNAME`                                     | predvolený rámec                                      | Zviazať hostiteľa (Docker predvolene `0.0.0.0`)                                                                                                                                        |
+| `NODE_ENV`                                     | predvolená hodnota runtime                            | Nastavte `production` na nasadenie                                                                                                                                                     |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                              | Verejná základňa URL sa objavila na palubnej doske a bola vystavená serveru (nahrádza staršie `BASE_URL`)                                                                              |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                               | Základný koncový bod synchronizácie s cloudom URL (nahrádza starý `CLOUD_URL`)                                                                                                         |
+| `API_KEY_SECRET`                               | _(automaticky vygenerované)_                          | HMAC tajomstvo pre vygenerované kľúče API — sa automaticky vygenerovalo pri prvom spustení a zachovalo sa do `server.env`                                                              |
+| `REQUIRE_API_KEY`                              | `false`                                               | Vynútiť kľúč API nosiča na `/v1/*`                                                                                                                                                     |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                               | Umožnite overeným používateľom dashboardu odhaliť úplné uložené hodnoty kľúča API na požiadanie                                                                                        |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                                  | Kadencia obnovovania na strane servera pre údaje limitov poskytovateľa uložené vo vyrovnávacej pamäti; Tlačidlá obnovenia UI stále spúšťajú manuálnu synchronizáciu                    |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _(nasleduje `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`)_ | Kadencia obnovovania na strane servera pre poskytovateľa vo vyrovnávacej pamäti obmedzuje údaje na pripojeniach s kľúčom API (bez protokolu OAuth); unset nasleduje po intervale OAuth |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                               | Zakázať automatické snímky SQLite pred writes/import/restore; manuálne zálohovanie stále funguje                                                                                       |
+| `APP_LOG_TO_FILE`                              | `true`                                                | Umožňuje výstup protokolu aplikácie a auditu na disk                                                                                                                                   |
+| `AUTH_COOKIE_SECURE`                           | `false`                                               | Vynútiť `Secure` auth cookie (za HTTPS reverzným proxy serverom)                                                                                                                       |
+| `CLOUDFLARED_BIN`                              | odstaviť                                              | Namiesto riadeného sťahovania použite existujúci binárny súbor `cloudflared`                                                                                                           |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                               | Preprava pre spravované rýchle tunely (`http2`, `quic` alebo `auto`)                                                                                                                   |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                                 | limit haldy Node.js v MB                                                                                                                                                               |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                                  | Maximálne rýchle položky vyrovnávacej pamäte                                                                                                                                           |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                                 | Maximálny počet záznamov sémantickej vyrovnávacej pamäte                                                                                                                               |
 
 Úplnú referenciu premenných prostredia nájdete v [README](../README.md).
 
@@ -664,7 +665,7 @@ post_install() {
 
 **xAI (`xai/`)** — Grok natívne: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — hostené v EÚ: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral ukončí činnosť Codestral 31. 12. 2026; OmniRoute to od tohto dátumu odmietne so 410)
+**Mistral (`mistral/`)** — hostené v EÚ: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (odíde 2027-04-30; použite `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral odíde Codestral 2026-12-31; OmniRoute to od tohto dátumu odmietne so 410)
 
 **zmätok (`pplx/`)** — Rozšírené vyhľadávanie: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
@@ -732,6 +733,12 @@ Poznámky:
 - Poskytovatelia OpenRouter a OpenAI/Anthropic-compatible sú spravovaní z** Dostupné modely** iba. Manuálne pridávanie, import a automatická synchronizácia všetkých pozemkov v rovnakom zozname dostupných modelov, takže pre týchto poskytovateľov neexistuje samostatná sekcia vlastných modelov.
 - The** Vlastné modely** časť je určená pre poskytovateľov, ktorí nevystavujú importy spravovaných dostupných modelov.
 
+### Vstavaná Anthropic s vlastným koncovým bodom Správy
+
+Ak chcete poslať vstavaný**Anthropic** Pripojenie pomocou kľúča API cez bránu, upravte pripojenie, vyberte** Pokročilé: prepíše základný URL** a zadajte úplný koncový bod správ brány, napríklad `https://gateway.example/v1/messages?deployment=blue`. OmniRoute používa toto URL na požiadavky a na kontrolu pripojenia. `beta=true` pridá iba vtedy, keď dotaz nemá parameter `beta` a zvyšok dotazu ponechá tak, ako bol napísaný, takže podpísané URL bude naďalej fungovať. URL ktorý neanalyzuje alebo ktorý nie je `http` alebo `https`, zlyhá pri požiadavke namiesto toho, aby sa vrátil späť na `api.anthropic.com`.
+
+Koncový bod sa vzťahuje iba na kľúče API. Token Claude OAuth (`sk-ant-oat…`) na tomto pripojení uchováva vlastný koncový bod Anthropic. Tokeny nastavenia patria poskytovateľovi kódu Claude, pozrite si [kód Claude s tokenom `claude setup-token`](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+
 ### Vlastní poskytovatelia kompatibilní s OpenAI
 
 Akákoľvek brána, ktorá hovorí OpenAI API (samostatne hostený proxy, vLLM, agregátor tretej strany), môže byť pridaná ako vlastný uzol poskytovateľa:
@@ -795,7 +802,7 @@ OMNIROUTE_PEER_URLS=http://gateway-a:20128/v1
 OMNIROUTE_PEER_MAX_HOPS=4
 ```
 
-Hlavičku `X-OmniRoute-Peer-Trace` dostanú iba žiadosti odoslané priamo na zozname povolených partnerov URL. Brána odmietne opakovanú inštanciu ID alebo vyčerpaný skokový rozpočet s HTTP `508 Loop Detected`; bežní poskytovatelia upstreamov nedostávajú žiadne rovnocenné metadáta.
+Hlavičku `X-OmniRoute-Peer-Trace` dostanú iba žiadosti odoslané priamo na zozname povolených partnerov URL. Brána odmietne opakovanú inštanciu ID alebo vyčerpaný skokový rozpočet s HTTP `508 Loop Detected`; bežní upstream poskytovatelia nedostávajú žiadne rovnocenné metadáta.
 
 Reťazenie rovnocenných partnerov nie je replikácia databázy alebo núdzové prepnutie hostiteľa. Každá brána uchováva nezávislý stav SQLite, vyrovnávaciu pamäť, počítadlá rýchlosti a relácie. Pre dostupnosť active/passive alebo active/active použite reverzný proxy server s kontrolou stavu alebo zlyhanie klienta a nikdy nepripájajte jednu databázu SQLite do viacerých spustených inštancií OmniRoute.
 
@@ -1092,7 +1099,7 @@ Stránka nastavení je usporiadaná do** 7 kariet** pre jednoduchú navigáciu:
 | **Bezpečnosť** | Login/Password nastavenia, IP Access Control, API auth for `/models`, Provider Blocking, prompt-injection guard                                                                                          |
 | **Smerovanie** | Globálna stratégia smerovania (Fill First / Round Robin / P2C / Random / Najmenej používané / Cost Optimized), aliasy modelu so zástupnými znakmi, záložné reťazce, predvolené kombinácie                |
 | **Odolnosť**   | Front žiadostí, ochladenie pripojenia, konfigurácia prerušovača poskytovateľa a správanie pri čakaní na ochladenie                                                                                       |
-| **Pokročilé**  | Globálna konfigurácia servera proxy (HTTP/SOCKS5), prepísania servera proxy podľa jednotlivých poskytovateľov                                                                                            |
+| **Pokročilé**  | Globálna konfigurácia servera proxy (HTTP/SOCKS5), prepíše server proxy podľa jednotlivých poskytovateľov                                                                                                |
 
 Všeobecné už neduplikuje protokolovanie a poznámky vo vyrovnávacej pamäti iba na čítanie. Nastavenia uchovávania a optimalizácie databázy sú zachované prostredníctvom `/api/settings/database`; manuálne vymazanie vyrovnávacej pamäte používa `DELETE /api/cache`. Obmedzenia riadkov protokolu požiadaviek a proxy sú riadené `CALL_LOGS_TABLE_MAX_ROWS` a `PROXY_LOGS_TABLE_MAX_ROWS`.
 
@@ -1187,7 +1194,7 @@ Je možné nastaviť globálne predvolené hodnoty komb** Dashboard → Settings
 
 Kombinované optimalizácie s nulovou latenciou sú voliteľné. Odísť** Optimalizácia s nulovou latenciou** deaktivované, aby sa zabránilo týmto funkciám latencie pretekať s záložnými cieľmi, preskakovať ciele na základe histórie TTFT alebo komprimovať záložné požiadavky; umožňuje nakonfigurované hedging, prediktívne preskoky TTFT a proaktívnu núdzovú kompresiu na výmenu vernosti routing/request za nižšiu latenciu chvosta.
 
-Zakázať** Vyrovnávacia pamäť tokenov odôvodnenia** keď upstream poskytovatelia vyžadujú prísne limity `max_tokens` / `maxOutputTokens`. Ak je povolené, kombinované smerovanie pridáva priestor pre model uvažovania iba pre modely so známym limitom výstupu a ponecháva limit tokenov klienta nezmenený, keď by bezpečná hodnota vo vyrovnávacej pamäti prekročila tento limit. Ak je klientsky limit už nad známym limitom, OmniRoute ho pred odoslaním upstream požiadavky zníži na tento limit.
+Zakázať** Vyrovnávacia pamäť tokenov odôvodnenia** keď upstream poskytovatelia vyžadujú prísne limity `max_tokens` / `maxOutputTokens`. Ak je povolené, kombinované smerovanie iba pridáva priestor pre model uvažovania pre modely so známym limitom výstupu a ponecháva limit tokenov klienta nezmenený, keď by bezpečná hodnota vo vyrovnávacej pamäti prekročila tento limit. Ak je klientsky limit už nad známym limitom, OmniRoute ho pred odoslaním upstream požiadavky zníži na tento limit.
 
 ---
 
@@ -1208,19 +1215,19 @@ Prístup cez** Dashboard → Health** . Prehľad stavu systému v reálnom čase
 
 ---
 
-## 🤖 Automatické smerovanie (bez konfigurácie)
+## 🤖 Auto-Routing (Zero-config)
 
-OmniRoute obsahuje **automatický smerovač riadený skóre**, ktorý pre každú požiadavku vyberie najlepší model spomedzi všetkých pripojených poskytovateľov — bez potreby udržiavať kombinácie. Stačí odoslať požiadavku s jednou z predpôn `auto/*` a OmniRoute priebežne zostaví virtuálnu kombináciu, pričom kandidátov hodnotí podľa latencie, nákladov, úspešnosti, vhodnosti kontextu, vhodnosti modelu pre danú úlohu, nedávnych zlyhaní, kvóty a stavu ističa.
+OmniRoute lode s a** skóre-riadený auto-router** ktorý vyberie najlepší model pre každú požiadavku naprieč všetkými pripojenými poskytovateľmi — bez kombinácie. Stačí poslať požiadavku s jednou z predpôn `auto/*` a OmniRoute za chodu zostaví virtuálne kombo, ktoré bude vyhodnocovať kandidátov podľa latencie, ceny, miery úspešnosti, prispôsobenia kontextu, vhodnosti modelu pre danú úlohu, nedávnych zlyhaní, kvóty a stavu ističa.
 
-| Predpona       | Optimalizuje pre                                                                                                                  |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `auto`         | Vyvážené predvolené nastavenie (latencia × náklady × úspešnosť)                                                                   |
-| `auto/coding`  | Programátorské úlohy: uprednostňuje Claude, GPT-5, GLM, Kimi, Qwen Coder a modely DeepSeek pre programovanie                      |
-| `auto/cheap`   | Najnižšia cena za token, akceptuje vyššiu latenciu                                                                                |
-| `auto/fast`    | Najnižšia latencia, ignoruje náklady                                                                                              |
-| `auto/offline` | Iba lokálni poskytovatelia (Ollama, vLLM, llama.cpp) — užitočné pre izolované prostredia                                          |
-| `auto/smart`   | Na prvom mieste je kvalita uvažovania (Opus, GPT-5 xhigh, R1, uvažovanie GLM 5.1)                                                 |
-| `auto/lkgp`    | „Posledný známy funkčný poskytovateľ“ — pripne posledného úspešného poskytovateľa a následne použije pravidlá záložného prepnutia |
+| Predpona       | Optimalizuje pre                                                                                                                                             |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `auto`         | Vyvážená predvolená hodnota (úspešnosť latencie × cena × )                                                                                                   |
+| `auto/coding`  | Úlohy kódovania: preferuje kódery Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek                                                                             |
+| `auto/cheap`   | Najnižšie $/token, akceptuje vyššiu latenciu                                                                                                                 |
+| `auto/fast`    | Najnižšia latencia, ignoruje náklady                                                                                                                         |
+| `auto/offline` | Uprednostňuje rezervu v rámci kvóty a limitu sadzby (balíček `offline-friendly` ). Nie iba lokálne: požiadavky stále smerujú vašim pripojeným poskytovateľom |
+| `auto/smart`   | Najprv kvalita zdôvodnenia (Opus, GPT-5 xhigh, R1, GLM 5.1 zdôvodnenie)                                                                                      |
+| `auto/lkgp`    | „Posledný známy dobrý poskytovateľ“ — pripne posledného úspešného poskytovateľa a potom sa vráti k pravidlám                                                 |
 
 Príklad:
 
@@ -1235,7 +1242,7 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-Automatický smerovač je podrobne opísaný v dokumente [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — vrátane postupu úpravy váh hodnotenia, pridávania poskytovateľov na čiernu listinu a kontroly rozhodnutí smerovania v časti **Ovládací panel → Automatická kombinácia**.
+Auto-router je plne opísaný v [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — vrátane toho, ako vyladiť váhy hodnotenia, poskytovateľov čiernej listiny a kontrolovať rozhodnutia o smerovaní v** Prístrojová doska → Auto Combo** .
 
 ---
 

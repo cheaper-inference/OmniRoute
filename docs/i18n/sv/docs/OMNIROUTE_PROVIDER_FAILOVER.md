@@ -20,6 +20,16 @@ Standardprincipen för flera leverantörer tillåter upp till tre leverantörsf�
   - En begäran som är fäst vid en anslutning (`x-omniroute-connection`) stannar kvar på den.
   - Ett prefix-id (`provider/model`) omdirigeras aldrig till en annan leverantör.
 
+## Hur en bar modell-id väljer sin leverantör
+
+Ett modell-id utan `provider/` -prefix går till modellens egen leverantör där OmniRoute kan berätta. Reglerna finns i `resolveModelByProviderInference` (`open-sse/services/model.ts`), och de namnger bara Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic och Gemini. Ingen regel namnger en sponsorleverantör; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` misslyckas om man gör det.
+
+- Ett id i OpenAI katalog, såsom `gpt-5.5`, går till OpenAI även när du inte har någon OpenAI anslutning. Undantaget är Codex. Med en aktiv Codex anslutning går Codex CLI standardmodeller, såsom `gpt-5.5`, till Codex även när OpenAI också är ansluten, och andra ID som båda katalogerna delar går till Codex när OpenAI inte är ansluten.
+- Claude koden får bara `claude-*` id:n när du slår på**Claude Code standard** växla på sidan för Claude Code provider. Den är avstängd som standard.
+- Claude Codes avstavnings-ID, såsom `claude-sonnet-4-6`, matchar också den prickade formen som andra kataloger använder (`claude-sonnet-4.6`). Om en aktiv leverantör servar det prickade formuläret får den begäran. Om flera do och Anthropic är en av dem, får Anthropic det. Annars är id:t tvetydigt och behöver ett prefix.
+- När ingen regel gäller, serverar den första aktiva leverantören i katalogordning id:t: ordningen för OmniRoute inbyggda modellkatalog, sedan leverantörer vars synkroniserade modelllista har id. De andra aktiva leverantörerna som betjänar det blir failover-mål (se ovan). Med flera kandidater och ingen aktiv, misslyckas begäran som tvetydig.
+- Ett `provider/model` prefix vinner alltid.
+
 Kretstillstånden är `closed`, `open` och `half_open`. En nedkylning schemalägger en avgränsad sond; en framgångsrik sond stänger kretsen och en misslyckad sond öppnar den igen.
 
 Provider failover körs inuti gatewayen. Se [När OmniRoute själv är otillgänglig](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) för klientbeteende under ett gateway-avbrott.

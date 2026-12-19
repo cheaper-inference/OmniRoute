@@ -229,34 +229,34 @@ Povezane varijable okruženja:
 docker compose up -d --scale redis=0
 ```
 
-## Produkcijski Compose
+## Proizvodnja Compose
 
-Za izoliranu produkcijsku snimku koja se izvodi uz razvojno okruženje upotrijebite `docker-compose.prod.yml`.
+Za izoliranu produkcijsku snimku koja radi uz dev, koristite `docker-compose.prod.yml`.
 
-| Pojedinost                       | Vrijednost                                                                          |
-| -------------------------------- | ----------------------------------------------------------------------------------- |
-| Datoteka                         | `docker-compose.prod.yml`                                                           |
-| Zadani priključak nadzorne ploče | `PROD_DASHBOARD_PORT=20130` (mapiran na interni `${DASHBOARD_PORT:-20128}`)         |
-| Zadani API priključak            | `PROD_API_PORT=20131`                                                               |
-| Slika                            | `omniroute:prod` (izrađena iz cilja `runner-cli`)                                   |
-| Redisov spremnik                 | `omniroute-redis-prod` (`redis:8.6.2`, namjenski volumen `redis-prod-data`)         |
-| Podatkovni volumen               | `omniroute-prod-data` (imenovan, zadržava se nakon ponovnih izgradnji)              |
-| Provjere ispravnosti             | `node healthcheck.mjs` + `redis-cli ping`, uz `depends_on` uvjetovan stanjem Redisa |
+| Detalj                           | Vrijednost                                                                               |
+| -------------------------------- | ---------------------------------------------------------------------------------------- |
+| File                             | `docker-compose.prod.yml`                                                                |
+| Zadani priključak nadzorne ploče | `PROD_DASHBOARD_PORT=20130` (preslikan na interni `${DASHBOARD_PORT:-20128}`)            |
+| Zadani API port                  | `PROD_API_PORT=20131`                                                                    |
+| Slika                            | `omniroute:prod` (izgrađen od cilja `runner-cli` )                                       |
+| Redis kontejner                  | `omniroute-redis-prod` (`redis:8.8.5`, namjenski `redis-prod-data` volumen)              |
+| Količina podataka                | `omniroute-prod-data` (nazvan, postojao kroz ponovne izgradnje)                          |
+| Zdravstveni pregledi             | `node healthcheck.mjs` + `redis-cli ping`, sa `depends_on` ograničenim na Redis zdravlje |
 
-Način upotrebe:
+Kako koristiti:
 
 ```bash
-# Izgradite i pokrenite produkcijski stog
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Pratite zapise u stvarnom vremenu
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Zaustavite i uklonite stog (zadržite volumene)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Produkcijski stog izvodi se paralelno s razvojnim Compose okruženjem (različiti nazivi spremnika, priključci i volumeni), pa možete nastaviti lokalni razvoj dok produkcijsko okruženje ostaje pokrenuto.
+Prod stack radi paralelno s razvojnim sastavljanjem (različiti nazivi spremnika, priključci i volumeni), tako da možete nastaviti lokalno ponavljati dok proizvodnja ne radi.
 
 ## Dockerfile faze
 

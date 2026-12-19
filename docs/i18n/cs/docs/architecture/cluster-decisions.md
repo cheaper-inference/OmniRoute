@@ -23,41 +23,41 @@ Tyto dva profily představují **možnosti škálování pro nasazení, která n
 
 ## Dva profily
 
-### `memory` — sidecar Qdrant pro vektorovou paměť
+### `memory` — Qdrant Vector Memory Sidecar
 
-**Kdy jej zapnout:**
+**Kdy zapnout:**
 
-- > 1M embeddingů na jedno nasazení (sqlite-vec se při velkém objemu začíná zpomalovat).
-- Nasazení s více replikami, které potřebuje sdílený vektorový stav mezi `omniroute-1/2/3`.
-- Již máte externí cluster Qdrant (Qdrant Cloud, místní nasazení).
+- > 1M vložení na nasazení (sqlite-vec se začne zpomalovat v měřítku).
+- Nasazení s více replikami, které vyžaduje sdílený vektorový stav napříč `omniroute-1/2/3`.
+- Již máte externí cluster Qdrant (Qdrant Cloud, on-prem).
 
-**Co přidává:**
+**Co dodává:**
 
-| Služba   | Image                   | Porty       | Poznámky                                          |
-| -------- | ----------------------- | ----------- | ------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | Index HNSW; trvalý svazek `omniroute_qdrant_data` |
+| Servis   | Obraz                   | Porty       | Poznámky                                                     |
+| -------- | ----------------------- | ----------- | ------------------------------------------------------------ |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | index HNSW ; přetrvávající hlasitost `omniroute_qdrant_data` |
 
-**Aktivace:** zapněte `qdrantEnabled = true` v uživatelském rozhraní Nastavení **nebo** nastavte proměnnou prostředí `QDRANT_HOST=qdrant`. Pravidla priority (tabulka nastavení → proměnná prostředí → výchozí hodnota) naleznete v souboru [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts).
+**Aktivace:** flip `qdrantEnabled = true` v Nastavení UI** nebo** nastavit `QDRANT_HOST=qdrant` env. Pravidla priority viz [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) (tabulka nastavení → env var → default).
 
-**Proměnné prostředí:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (viz řádky 1672–1683 v souboru `.env.example`).
+**Proměnné env:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (viz řádky `.env.example` 1672-1683).
 
-### `bifrost` — sidecar Bifrost pro směrovač 1. úrovně
+### `bifrost` — Bifrost Tier-1 Router Sidecar
 
-**Kdy jej zapnout:**
+**Kdy zapnout:**
 
-- Provozujete ≥3 repliky `omniroute` a chcete centralizovat rotaci poskytovatelů v jediném procesu Go.
-- Chcete jednotné místo pro audit a protokolování požadavků na upstream poskytovatele napříč všemi replikami.
-- Chcete horizontálně škálovat směrovací vrstvu 1. úrovně nezávisle na replikách OmniRoute.
+- Spouštíte repliky ≥ 3 `omniroute` a chcete střídání poskytovatelů centralizované v jediném procesu Go.
+- Chcete jediný povrch audit/logging pro požadavky poskytovatelů upstream napříč všemi replikami.
+- Chcete horizontální měřítko vrstvy směrování Tier-1 nezávisle na replikách OmniRoute.
 
-**Co přidává:**
+**Co dodává:**
 
-| Služba    | Image                             | Porty  | Poznámky                                                                            |
-| --------- | --------------------------------- | ------ | ----------------------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Směrovač 1. úrovně založený na Go; trvalý svazek protokolů `omniroute_bifrost_logs` |
+| Servis    | Obraz                             | Porty  | Poznámky                                                                      |
+| --------- | --------------------------------- | ------ | ----------------------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Router Tier-1 založený na Go; persistent logs volume `omniroute_bifrost_logs` |
 
-**Aktivace:** nastavte `BIFROST_BASE_URL=http://bifrost:8080` v souboru `.env.example`. Stávající trasa sidecar proxy v souboru [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (přidaná v PR #4381) tuto hodnotu automaticky použije.
+**Aktivace:** nastavit `BIFROST_BASE_URL=http://bifrost:8080` v `.env.example`. Stávající trasa proxy postranního vozíku v [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (přidaná v PR #4381) to automaticky vybere.
 
-**Proměnné prostředí:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (viz řádky 1685–1695 v souboru `.env.example`).
+**Proměnné env:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (viz řádky `.env.example` 1685-1695).
 
 ## Co tento PR výslovně NEDĚLÁ
 

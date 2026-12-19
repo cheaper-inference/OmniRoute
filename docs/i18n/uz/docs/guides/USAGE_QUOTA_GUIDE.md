@@ -152,73 +152,73 @@ Narxlash maʼlumotlari mavjud boʻlmagan modellar uchun OmniRoute ichki oʻrtach
 
 ---
 
-## Sana oraligʻi boʻyicha agregatsiya
+## Sana oralig'ini yig'ish
 
-`usageAnalytics.ts` moduli xom foydalanish maʼlumotlaridan boshqaruv paneli vidjetlarini hisoblaydi. U 7 ta vaqt oraligʻini qoʻllab-quvvatlaydi:
+`usageAnalytics.ts` moduli asboblar paneli vidjetlarini xom foydalanish ma'lumotlaridan hisoblab chiqadi. U 7 vaqt oralig'ini qo'llab-quvvatlaydi:
 
-| Oraliq   | Davr                                       | Qoʻllanish holati                         |
-| -------- | ------------------------------------------ | ----------------------------------------- |
-| `1d`     | Oxirgi 24 soat                             | Soatlik xarajat keskin oshishini aniqlash |
-| `7d`     | Oxirgi 7 kun                               | Haftalik koʻrib chiqish                   |
-| `30d`    | Oxirgi 30 kun                              | Oylik hisob-kitob                         |
-| `90d`    | Oxirgi 90 kun                              | Choraklik tahlil                          |
-| `ytd`    | Joriy yilning 1-yanvaridan boshlab         | Yillik budjetni kuzatish                  |
-| `all`    | Butun davr                                 | Butun davr statistikasi                   |
-| `custom` | Foydalanuvchi belgilagan boshlanish/tugash | Auditlar, maxsus soʻrovlar                |
+| Diapazon | Oyna                                          | Foydalanish holati                    |
+| -------- | --------------------------------------------- | ------------------------------------- |
+| `1d`     | Oxirgi 24 soat                                | Soatlik xarajatlarni aniqlash         |
+| `7d`     | Oxirgi 7 kun                                  | Haftalik ko'rib chiqish               |
+| `30d`    | Oxirgi 30 kun                                 | Oylik hisob-kitob                     |
+| `90d`    | Oxirgi 90 kun                                 | Har choraklik tahlil                  |
+| `ytd`    | Joriy yilning 1 yanvaridan boshlab            | Yillik byudjetni kuzatish             |
+| `all`    | Hamma vaqt                                    | Hayotiy statistika                    |
+| `custom` | Foydalanuvchi tomonidan belgilangan start/end | Tekshirishlar, vaqtinchalik so'rovlar |
 
-### Hisoblanadigan boshqaruv paneli vidjetlari
+### Hisoblangan asboblar paneli vidjetlari
 
-Har qanday sana oraligʻi uchun tahlil qatlami quyidagilarni hisoblaydi:
+Har qanday sana oralig'ida analitik qatlam quyidagilarni hisoblaydi:
 
-| Vidjet                                 | Tavsif                                                                 |
-| -------------------------------------- | ---------------------------------------------------------------------- |
-| **Umumiy koʻrsatkich kartalari**       | Jami soʻrovlar, jami xarajat, jami tokenlar, muvaffaqiyat ulushi       |
-| **Kunlik tendensiya diagrammasi**      | Kunlik xarajat + tokenlar, modellar boʻyicha ustma-ust joylashtirilgan |
-| **Faollik issiqlik xaritasi**          | Kun soati × hafta kuni kataklari, rang = soʻrovlar soni                |
-| **Modellar boʻyicha taqsimot**         | Modellar boʻyicha xarajatlarning doiraviy diagrammasi                  |
-| **Provayderlar boʻyicha taqsimot**     | Provayderlar boʻyicha soʻrovlarning ustunli diagrammasi                |
-| **Eng yuqori xarajatli API kalitlari** | Xarajat boʻyicha eng yuqori 10 ta kalit jadvali                        |
-| **Xatolar tahlili**                    | Vaqt davomida xatolar ulushi, eng koʻp uchraydigan xato toifalari      |
+| Vidjet                         | Tavsif                                                                 |
+| ------------------------------ | ---------------------------------------------------------------------- |
+| **Xulosa kartalari**           | Umumiy so'rovlar, umumiy xarajat, jami tokenlar, muvaffaqiyat darajasi |
+| **Kundalik trend grafigi**     | Kuniga + tokenlari narxi, model bo'yicha yig'ilgan                     |
+| **Faoliyat issiqlik xaritasi** | Kunning soati × haftaning kunlik tarmog'i, rang = so'rovi soni         |
+| **Modelning buzilishi**        | Model bo'yicha narxning doiraviy diagrammasi                           |
+| **Provayderning buzilishi**    | Provayder tomonidan so'rovlar paneli                                   |
+| **Eng yaxshi API kalitlari**   | Narxlari bo'yicha 10 ta kalitlar jadvali                               |
+| **Xato tahlili**               | Vaqt o'tishi bilan xato darajasi, eng yaxshi xato sinflari             |
 
-### Dasturiy foydalanish
+### Dasturiy kirish
 
 ````ts
 import { computeAnalytics } from "@/lib/usageAnalytics";
 
 const analytics = await computeAnalytics(
-  history,              // foydalanish tarixi yozuvlari
-  "7d",                 // vaqt oraligʻi: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
-  connectionMap,        // provayder ulanishlari xaritasi (connectionId → hisob nomi)
+  history,              // usage history records
+  "7d",                 // time range: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
+  connectionMap,        // provider connection map (connectionId → account name)
   {
-    startDate: "2025-01-01",  // ixtiyoriy: "custom" oraligʻi uchun
-    endDate: "2025-06-01",   // ixtiyoriy: "custom" oraligʻi uchun
+    startDate: "2025-01-01",  // optional: for "custom" range
+    endDate: "2025-06-01",   // optional: for "custom" range
   }
 );
 
-console.log(analytics.summary.totalCost);   // 12.34 (sent)
+console.log(analytics.summary.totalCost);   // 12.34 (cents)
 console.log(analytics.byModel[0]);           // { model, cost, requests, promptTokens, completionTokens }
 
 ---
 
-## Kvota cheklovlarini qoʻllash
+## Quota Enforcement
 
-Har bir API kaliti uchun kvota ikki joyda nazorat qilinadi:
+Per-API-key quota is enforced in two places:
 
-1. **Yumshoq chegara** (`quotaWarnAt`): foydalanish belgilangan chegaradan oshganda boshqaruv panelida ogohlantirish
-2. **Qatʼiy chegara** (`quotaLimit`): chegaradan oshganda soʻrov HTTP 429 bilan rad etiladi
+1. **Soft limit** (`quotaWarnAt`): dashboard warning when usage exceeds threshold
+2. **Hard limit** (`quotaLimit`): request rejected with HTTP 429 when exceeded
 
-### Sozlash
+### Configuration
 
 ```ts
-// Har bir API kaliti uchun
+// Per API key
 await updateApiKey(keyId, {
-  quotaWarnAt: 5_00,    // $5.00 — ogohlantirish koʻrsatish
-  quotaLimit: 10_00,    // $10.00 — qatʼiy toʻxtatish
+  quotaWarnAt: 5_00,    // $5.00 — show warning
+  quotaLimit: 10_00,    // $10.00 — hard stop
   quotaWindow: "month", // "day" | "week" | "month" | "all"
 });
 ````
 
-### Cheklovni qoʻllash jarayoni
+### Majburiy oqim
 
 ```
 Request ──▶ quotaCheck()
@@ -229,30 +229,55 @@ Request ──▶ quotaCheck()
                                    with Retry-After header
 ```
 
-### Kvota holati nusxalari
+### Snapshotlar kvotasi
 
-`quotaSnapshots` jadvali tendensiyalarni tahlil qilish uchun **kvotaning tarixiy holatini** saqlaydi:
+`quotaSnapshots` stol do'konlari** tarixiy kvota holati** trend tahlili uchun:
 
 | Maydon | Tavsif |
 | ----------- | -------------------------------- | ------ | ------- |
-| `apiKeyId` | Kuzatilayotgan kalit |
-| `window` | "day" | "week" | "month" |
-| `used` | Ushbu davrda sarflangan xarajat (sent) |
-| `limit` | Chegara (sent) |
-| `resetAt` | Davr qachon qayta boshlanishi |
-| `createdAt` | Holat nusxasi qachon olingani |
+| `apiKeyId` | Kalit kuzatilmoqda |
+| `window` | "kun" | "hafta" | "oy" |
+| `used` | Ushbu oynada ishlatilgan xarajat (tsent) |
+| `limit` | Cheklov (tsent) |
+| `resetAt` | Oyna qayta tiklanganda |
+| `createdAt` | Suratga olinganda |
 
-Holat nusxalari xarajati > 0 boʻlgan **har bir soʻrovda** olinadi va quyidagilar uchun ishlatiladi:
+Suratlar olinadi** har bir so'rov bo'yicha** > 0 narxidan foydalanadi va quyidagilar uchun ishlatiladi:
 
-- Boshqaruv panelida kvota sarfi indikatorini koʻrsatish
-- 30 kunlik kvota tendensiyasi diagrammalarini koʻrsatish
-- Foydalanish chegaraga yaqinlashganda ogohlantirishlarni ishga tushirish
+- Boshqaruv panelidagi kvota jarayoni satrini ko'rsating
+- 30 kunlik kvota trend jadvallarini ko'rsating
+- Foydalanish chegarasiga yaqinlashganda ogohlantirishlarni ishga tushiring
+
+---
+
+## SenseNova Token rejasi kvotasi
+
+SenseNova Token Plan balansi faqat API kalitini rad etadigan SenseNova konsoli tomonidan ochiladi. Uni o'qish uchun OmniRoute ulanishda saqlangan konsol loginidan (`signin.sensecore.cn`) yangilash tokenini talab qiladi. Bittasi bo'lmasa, ulanish uchun kvota ko'rsatilmaydi.
+
+**Qaysi ulanishlar:** o'rnatilgan `sensenova` provayderi va `providerSpecificData.baseUrl` xosti `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`) bo'lgan OpenAI- yoki Antropik-mos keluvchi maxsus ulanishlar.
+
+**Tokenni saqlash:** buning uchun asboblar paneli maydoni yo'q. Uni provayder aloqasi orqali yozing API, bu boshqaruv authini ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) talab qiladi va `providerSpecificData` allaqachon saqlangan kalitlar bilan birlashtiradi:
+
+```bash
+curl -X PUT http://localhost:20128/api/providers/<connection-id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
+```
+
+`sensenovaRefreshToken` va `sensenovaAccessToken` `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`) da ro‘yxatga olingan, shuning uchun ular dam olish vaqtida shifrlanadi va provayderning API javoblaridan o‘chiriladi.
+
+**Keyin nima bo'ladi** (`open-sse/services/sensenovaQuotaFetcher.ts`):
+
+- Kvota o'quvchi `https://signin.sensecore.cn/oauth2/token` da yangilash tokenini konsolga kirish tokeniga almashtiradi (taxminan 3 soat yoki konsol qaytariladigan `expires_in` ) va aylantirilgan `sensenovaRefreshToken`, `sensenovaAccessToken` va `sensenovaAccessTokenExpiresAt` ni ulanishga qayta yozadi.
+- Konsol har bir almashinuvda yangilash tokenini aylantiradi va avvalgisini bekor qiladi, shuning uchun bir xil tokenni ikkita ulanish yoki ikkita OmniRoute misolida saqlamang.
+- Balans `https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage` dan keladi; hisobning standart hovuzi ikkita oyna, `5h` va `7d` sifatida xabar qilinadi.
 
 ---
 
 ## REST API
 
-### Foydalanish yozuvlarini roʻyxatlash
+### Foydalanish yozuvlari roʻyxati
 
 ```bash
 GET /api/usage?range=7d&limit=100
@@ -284,7 +309,7 @@ Javob:
 }
 ```
 
-### Tahliliy xulosani olish
+### Analytics xulosasini oling
 
 ```bash
 GET /api/usage/analytics?range=7d&groupBy=model
@@ -312,24 +337,24 @@ Javob:
 }
 ```
 
-### Foydalanish tahlilini soʻrash
+### So'rovlardan foydalanish tahlili
 
-Foydalanish maʼlumotlariga bevosita REST eksport endpointlari orqali emas, balki boshqaruv paneli yoki MCP vositalari orqali kiriladi. Mavjud tahliliy imkoniyatlar:
+Foydalanish ma'lumotlariga bevosita REST eksportining so'nggi nuqtalari emas, balki asboblar paneli yoki MCP vositalari orqali kirish mumkin. Mavjud tahlillar:
 
-- **`/api/usage/analytics`** — jamlangan foydalanish koʻrsatkichlari (model, provayder, kalit boʻyicha guruhlash)
-- **`/api/usage/quota`** — har bir API kaliti uchun joriy kvota holati
-- **`/api/usage/history`** — soʻrovlar tarixi jurnallari
+- **`/api/usage/analytics`** — jamlangan foydalanish ko'rsatkichlari (model, provayder, kalit bo'yicha guruh)
+- **`/api/usage/quota`** — API uchun joriy kvota holati
+- **`/api/usage/history`** — so'rovlar tarixi jurnallari
 
 ---
 
 ## MCP vositalari
 
-Ikkita MCP vositasi agentlarga foydalanish maʼlumotlarini taqdim etadi (`open-sse/mcp-server/tools/` ga qarang):
+Ikkita MCP vositasi foydalanish ma'lumotlarini agentlarga taqdim etadi (qarang `open-sse/mcp-server/tools/`):
 
-| Vosita                  | Tavsif                                                                    |
-| ----------------------- | ------------------------------------------------------------------------- |
-| `omniroute_cost_report` | Berilgan davr uchun har bir kalit boʻyicha xarajatlar hisobotini yaratadi |
-| `omniroute_check_quota` | API kaliti uchun joriy kvota holatini qaytaradi                           |
+| Asbob                   | Tavsif                                                             |
+| ----------------------- | ------------------------------------------------------------------ |
+| `omniroute_cost_report` | Muayyan davr uchun har bir kalit uchun xarajat hisobotini yaratadi |
+| `omniroute_check_quota` | API kaliti uchun joriy kvota holatini qaytaradi                    |
 
 Agent chaqiruviga misol:
 
@@ -342,67 +367,68 @@ Agent chaqiruviga misol:
 
 ---
 
-## Saqlash muddati va tozalash
+## Saqlash va tozalash
 
-Foydalanish maʼlumotlari har bir soʻrov uchun ~1-10KB ga ortadi. Katta miqyosda bu sezilarli hajmni tashkil qilishi mumkin.
+Foydalanish maʼlumotlari har bir soʻrov uchun ~ 1-10KB oshadi. Masshtabda bu muhim bo'lishi mumkin.
 
-### Saqlash muddati sozlamalari
+### Saqlash sozlamalari
 
-Foydalanish tarixini saqlash muddati foydalanuvchi interfeysidagi Maʼlumotlar bazasi sozlamalari yoki `/api/settings/database` orqali sozlanadi.
+Foydalanish tarixini saqlash UI yoki `/api/settings/database` orqali ma'lumotlar bazasi sozlamalari orqali sozlanadi.
 
-Odatiy holatda foydalanish tarixi **90 kun** saqlanadi.
+Odatiy bo'lib, foydalanish tarixi saqlanadi** 90 kun** .
 
 ### Tozalash
 
 Eski yozuvlar `src/lib/db/cleanup.ts` tomonidan tozalanadi:
 
-- Fondagi cron jarayoni tomonidan ishga tushiriladi
-- `usage_history` jadvalidan yoshi sozlangan `usageHistory` saqlash muddatidan oshgan yozuvlarni oʻchiradi
+- Fondagi cron jarayoni tomonidan ishga tushirilgan
+- Konfiguratsiya qilingan `usageHistory` saqlash sozlamasidan eskiroq `usage_history` yozuvlarini oʻchirib tashlaydi
+- Saqlash sozlamasi ushbu cheklov oynasidan qisqaroq bo'lsa ham, qatorlarni har bir kalit haftalik USD limiti yoki input/output token chegarasi sifatida saqlaydi.
 
-### Saqlash hajmini hisoblash
+### Saqlash taxmini
 
-| Soʻrovlar tezligi     | 30 kunlik saqlash hajmi | 90 kunlik saqlash hajmi |
-| --------------------- | ----------------------- | ----------------------- |
-| Kuniga 100 soʻrov     | ~3MB                    | ~9MB                    |
-| Kuniga 1,000 soʻrov   | ~30MB                   | ~90MB                   |
-| Kuniga 10,000 soʻrov  | ~300MB                  | ~900MB                  |
-| Kuniga 100,000 soʻrov | ~3GB                    | ~9GB                    |
+| So'rov stavkasi | 30 kunlik saqlash | 90 kunlik saqlash |
+| --------------- | ----------------- | ----------------- |
+| 100 req/day     | ~ 3MB             | ~ 9MB             |
+| 1,000 req/day   | ~ 30 MB           | ~ 90 MB           |
+| 10,000 req/day  | ~ 300 MB          | ~ 900 MB          |
+| 100,000 req/day | ~ 3 GB            | ~ 9 GB            |
 
-Juda yuqori trafikda quyidagilarni koʻrib chiqing:
+Juda yuqori trafik uchun quyidagilarni ko'rib chiqing:
 
-- Maʼlumotlar bazasi sozlamalari orqali saqlash muddatini qisqartirish
-- Xom yozuvlar oʻrniga `aggregated_metrics` dan foydalanish (faqat tahlil uchun)
+- Ma'lumotlar bazasi sozlamalari orqali saqlash muddatini qisqartirish
+- Xom yozuvlar o'rniga `aggregated_metrics` foydalanish (faqat tahlil uchun)
 
 ---
 
-## Xarajatlarni optimallashtirish bo‘yicha maslahatlar
+## Xarajatlarni optimallashtirish bo'yicha maslahatlar
 
-### 1. To‘g‘ri modeldan foydalaning
+### 1. To'g'ri modeldan foydalaning
 
 ```bash
-# Tezkor javob — arzon va tez modeldan foydalaning
+# Quick answer — use cheap + fast
 curl -d '{"model":"auto/fast","messages":[...]}'
 
-# Murakkab vazifa — sifatli modeldan foydalaning
+# Complex task — use quality
 curl -d '{"model":"auto/smart","messages":[...]}'
 ```
 
 ### 2. Keshlashni yoqing
 
-Anthropic promptlarini keshlash **takroriy kontekst xarajatlarining 90% ini tejaydi**:
+Anthropic tezkor keshlash saqlaydi** 90% takroriy kontekstda** :
 
 ```ts
-// Keshlash avtomatik ishlaydi — shunchaki bir xil katta tizim promptini kiriting
+// The caching is automatic — just include the same large system prompt
 const response = await openai.chat({
   model: "claude-sonnet-4-5",
-  system: longSystemPrompt, // Avtomatik ravishda keshlanadi
+  system: longSystemPrompt, // Will be cached automatically
   messages: [{ role: "user", content: "..." }],
 });
 ```
 
-### 3. Siqishdan foydalaning
+### 3. Kompressiyadan foydalaning
 
-RTK + Caveman siqishi **vositalar ko‘p ishlatiladigan seanslarda xarajatlarning 15-95% ini tejaydi**:
+RTK + Caveman siqishni saqlaydi** 15-95% og'ir asboblar seanslarida** :
 
 ```ts
 const config = {
@@ -413,17 +439,17 @@ const config = {
 };
 ```
 
-### 4. Har bir kalit uchun kvotalar belgilang
+### 4. Har bir kalit uchun kvotalar o'rnating
 
-Xarajatlarning nazoratsiz oshib ketishining oldini olish uchun har doim `quotaLimit` ni belgilang:
+Qochqin xarajatlarni oldini olish uchun har doim `quotaLimit` o'rnating:
 
 ```ts
-await updateApiKey(keyId, { quotaLimit: 10_00 }); // Oyiga $10 limit
+await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 ```
 
-### 5. Eng ko‘p sarflovchilarni tekshiring
+### 5. Eng yaxshi iste'molchilarni tekshirish
 
-API kaliti bo‘yicha guruhlash va xarajat bo‘yicha saralash uchun boshqaruv paneli yoki **`/api/usage/analytics`** dan foydalaning:
+Boshqaruv panelidan foydalaning yoki**`/api/usage/analytics`** API kaliti bo'yicha guruhlash va narx bo'yicha saralash:
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -431,32 +457,32 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ---
 
-## Muammolarni bartaraf etish
+## Muammolarni bartaraf qilish; nosozliklarni TUZATISH
 
-### "Xarajat kutilganidan yuqori"
+### "Xaraj kutilganidan yuqori"
 
-1. **`/api/usage/analytics?groupBy=model`** ni tekshiring — qimmat modelni toping
-2. **`/api/usage/analytics?groupBy=apiKey`** ni tekshiring — eng ko‘p sarflovchini toping
-3. Narx ma’lumotlari yangilanganini tekshiring: `POST /api/pricing/sync`
+1. Tekshirish**`/api/usage/analytics?groupBy=model`** — qimmat modelni toping
+2. Tekshirish**`/api/usage/analytics?groupBy=apiKey`** — og'ir iste'molchini toping
+3. Narxlar maʼlumotlari yangilanganligini tekshiring: `POST /api/pricing/sync`
 
-### "Yozuvlar yo‘q"
+### "Yozuvlar etishmayapti"
 
-- Boshqaruv paneli → Ma’lumotlar bazasi → Tozalash bo‘limidagi ma’lumotlar bazasida saqlash sozlamalarini tekshiring — eski yozuvlar davriy tozalash vazifasi tomonidan o‘chiriladi (`src/lib/db/cleanup.ts`)
-- `src/lib/db/usage*.ts` dagi xatolarni tekshiring — ma’lumotlar bazasiga yozishdagi xatolar jurnalga qayd etiladi, ammo ko‘rsatilmaydi
-- So‘rov haqiqatan ham `chatCore` ga yetib borganini tekshiring — kombinatsiyali yo‘naltirishni tekshiring
+- Dashboard → Database → Cleanup ostida DB saqlash sozlamalarini tekshiring — eski yozuvlar davriy tozalash vazifasi (`src/lib/db/cleanup.ts`) tomonidan o‘chiriladi.
+- `src/lib/db/usage*.ts` — DB da xatoliklarni tekshiring. Yozish xatoliklari qayd qilinadi, lekin yuzaga chiqmaydi
+- So‘rov haqiqatda `chatCore` — birlashgan marshrutni tekshirishga yetganini tasdiqlang
 
-### "Kvota qo‘llanmayapti"
+### "Kvota bajarilmaydi"
 
-- Kalitning `quotaLimit` sozlamasini tekshiring
-- `quotaWindow` to‘g‘ri o‘rnatilganini tekshiring
-- `quotaSnapshots` yozuvlarini qidiring — ular har bir so‘rovda yaratilishi kerak
+- Kalitning `quotaLimit` sozlamalarini tekshiring
+- `quotaWindow` toʻgʻri oʻrnatilganligini tekshiring
+- `quotaSnapshots` yozuvlarini qidiring — ular har bir so'rov bo'yicha yaratilishi kerak
 
 ---
 
 ## Shuningdek qarang
 
-- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Foydalanish jadvallari sxemasi
-- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — Narxlarni sinxronlash uchun muhit o‘zgaruvchilari
-- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — `auto/fast`, `auto/cheap` xarajatlarni qanday kamaytiradi
-- [API_REFERENCE.md](../reference/API_REFERENCE.md) — `/api/usage/*` bo‘yicha to‘liq ma’lumotnoma
+- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Foydalanish jadvallari uchun sxema
+- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — pricing sync env vars
+- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Qanday `auto/fast`, `auto/cheap` xarajatlarni kamaytiradi
+- [API_REFERENCE.md](../reference/API_REFERENCE.md) — To'liq `/api/usage/*` ma'lumotnomasi
 - Manba: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`

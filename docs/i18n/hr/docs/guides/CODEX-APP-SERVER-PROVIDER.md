@@ -51,21 +51,37 @@ potrebno.
 
 1. Na nadzornoj ploči dodajte vezu za**OpenAI Codex (poslužitelj aplikacija)** . Nije potreban API ključ ili token (to je pružatelj usluga bez autentifikacije — auth koji posjeduje sidecar).
 2. Ako je Codex CLI prikolice** još nije prijavljen** , provjera zdravlja veze javlja _"pokrenuto, ali nije prijavljeno"_ (nije crvena pogreška autentifikacije). Koristiti** Prijavite se sa ChatGPT** : ovo pokreće standardni Codex device-OAuth u vašem pregledniku i zatim zapisuje `~/.codex/auth.json` u dijeljeni volumen putem** Primijeni autorizaciju** (ista jedna prijava služi i `codex` i `codex-app-server` pružateljima).
-3. Nakon prijave, provjera zdravlja postaje zelena (provjerava oba `/readyz`** i** `account/read` — tj. gore _i_ autentificiran) i pretvara u posao.
+3. Pokrenite test veze nakon prijave. Zahtijeva da `/readyz` vrati HTTP 200 i OmniRoute-ov WebSocket prijenos bude dostupan. Provjerava `account/read` i izvješćuje o zahtjevu za prijavom ako se zna da je CLI odjavljen. Neuvjerljiva istraga računa još uvijek može ostaviti test zelenim.
 
 Nadzorna ploča nikada ne briše zdravi postojeći `~/.codex/auth.json` — ona piše samo kada datoteke nema ili je njezin token ustajao (uvijek se radi sigurnosna kopija).
 
+### Korištenje računa i krediti
+
+Otvoriti** Ograničenja pružatelja → upotrebe** da biste vidjeli prozore korištenja računa prijavljenog Codex App Servera, stanje plaćenog kredita i bankovne resetirane kredite kada ih pruži Codex. Ovo također radi za Codex veze koje su eksplicitno konfigurirane za korištenje prijenosa poslužitelja aplikacija. Prijavite se na nadzornu ploču, zatim odaberite i potvrdite bankovni kredit u alatu za odabir kredita kako biste poništili ograničenja korištenja računa poslužitelja aplikacija. API klijenti trebaju vjerodajnicu za upravljanje za popis ili otkup bankarskih kredita. Verzije poslužitelja aplikacija ili računi koji izostavljaju pojedinosti o poništavanju kredita mogu prikazati broj bez ponude poništavanja.
+
+Potvrđeno resetiranje ne briše lokalno hlađenje OmniRoute-ove kvote za vezu prema zadanim postavkama: hlađenje traje do kraja. Uključite oznaku značajke `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` da biste je izbrisali i zaključali Codex model obitelji kvota čim novo očitanje iz istog demona i računa javi da je redovna upotreba ponovno dopuštena.
+
 ## 4. Scenariji implementacije
 
-- **Operator s već autentificiranim Codex CLI-jem** — montirajte svoj
-  `~/.codex` s glavnog računala u pomoćni servis (`codex-appserver-home`) i
-  preskočite korak prijave.
-- **Javni korisnik bez lokalno instaliranog codexa** — nije važno: pomoćni
-  servis sadrži CLI. Korisnik se autentificira samo putem nadzorne ploče.
-- **OmniRoute izravno na poslužitelju (bez pomoćnog servisa, codex na glavnom računalu)** — usmjerite
-  `OMNIROUTE_CODEX_APPSERVER_WS` na vlastiti `codex app-server` i provjerite je
-  li codex na glavnom računalu prijavljen; savjet „codex nije instaliran”
-  prikazuje se ako izvršna datoteka nedostaje.
+- **Operater s već autentificiranim Codex CLI** — montirajte svoj host `~/.codex` u prikolicu (`codex-appserver-home`) i preskočite korak prijave.
+- **Javni korisnik, kodeks nije instaliran lokalno** — nebitno: bočna prikolica ima CLI. Korisnik se autentificira samo putem nadzorne ploče.
+- **Bare-metal OmniRoute (bez prikolice, host codex)** — usmjerite `OMNIROUTE_CODEX_APPSERVER_WS` na svoj vlastiti `codex app-server` i provjerite je li kodeks domaćina prijavljen; savjet "kodeks nije instaliran" pojavljuje se ako nedostaje binarni.
+
+### Oporavak kada noviji model zakaže
+
+Najprije identificirajte prijenos na zahvaćenoj vezi. Lokalni Codex CLI konfiguriran za slanje zahtjeva OmniRoute je a** klijent** ; provjerite njegovu verziju na stroju na kojem ga pokrećete. `codex-app-server` pružatelj (ili `codex` veza koja koristi prijenos poslužitelja aplikacija) umjesto toga koristi CLI iza konfiguriranog URL poslužitelja aplikacija. Provjerite to vrijeme izvođenja, a ne drugi `codex` na vašoj radnoj stanici ili u OmniRoute spremniku aplikacije. Obična `codex` veza koja koristi HTTP ili Responses WebSocket ne koristi host CLI za upstream zahtjeve.
+
+- **Otpremljena bočna prikolica Compose:** iz direktorija projekta Compose provjerite CLI instaliran u prikolici:
+
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+
+- **Vaš vlastiti poslužitelj aplikacija:** pokrenuti `codex --version` na svom glavnom računalu pod istim korisnikom i okruženjem koje pokreće uslugu. Ako njegova naredba za pokretanje koristi eksplicitnu putanju izvršne datoteke, umjesto toga pokrenite tu izvršnu datoteku s `--version`.
+
+Ako potvrdite da je runtime zastario, ažurirajte ga putem postojeće metode instalacije. Isporučena prikolica nasljeđuje točan `@openai/codex` pin iz [Dockerfilea](../../Dockerfile), tako da se ponovnom izgradnjom istog izvora zadržava ista CLI verzija. Ponovno izradite prikolicu iz kompatibilne slike koja već sadrži noviji CLI ili je ponovno izradite iz izvora s novijim pinom prije ponovnog stvaranja. Za instalaciju glavnog računala ponovno pokrenite uslugu poslužitelja aplikacija nakon ažuriranja izvršne datoteke. Ponovno provjerite verziju, testirajte istu OmniRoute vezu i pokušajte ponovo s istim modelom.
+
+Test zelene veze potvrđuje spremnost, a ne nužno prijavu ili pristup modelu. Ako isti model i dalje ne radi, provjerite je li CLI prijavljen i je li model dostupan toj vezi i računu prije nego što pretpostavite da je CLI zastario.
 
 ## 5. Rezidencijalni / UDP izlazni promet (dodatak operatora, ne isporučuje se)
 

@@ -122,6 +122,12 @@ Imposta `"geminiSanitization": false` per disattivare questa funzionalità.
 
 Le variabili di ambiente devono raggiungere il processo del server opencode: quando l'host viene eseguito come servizio, la shell che esegue `opencode models` e l'ambiente del server sono diversi, quindi esporta la chiave dove il server la legge.
 
+### allegati PDF sui modelli Codex OAuth
+
+OpenCode v2 utilizza le modalità di input pubblicizzate dal tuo gateway OmniRoute. Una connessione OpenAI diretta ha il proprio catalogo, quindi lo stesso nome di modello può mostrare funzionalità diverse. Il prefisso `cx/` seleziona il provider OmniRouteCodex di OAuth, non il OpenAI API diretto .
+
+Se una voce `cx/` nello `GET /v1/models` del tuo gateway elenca solo `text` e `image` in `input_modalities`, il plugin non pubblicizza l'input PDF per quella voce. Un flag di allegato immagine non implica il supporto PDF. Se il gateway elenca già `pdf` ma OpenCode no, consenti al plugin di aggiornare il suo catalogo memorizzato nella cache e quindi riavvia OpenCode se il selettore è ancora obsoleto. Una modifica alle sole modalità di input può aggiornare il catalogo memorizzato nella cache senza attivare un ricaricamento nell'host in esecuzione. Se il gateway non elenca `pdf`, né un aggiornamento né un riavvio lo aggiungeranno. Utilizza un percorso che pubblicizza esplicitamente l'input PDF quando sono necessari allegati PDF.
+
 ## Vedi anche
 
 - [CLI-INTEGRATIONS.md](CLI-INTEGRATIONS.md) — tutte le integrazioni CLI `setup-*`, inclusa la

@@ -12,13 +12,13 @@
 | **Asenna (Avaa VSX)** | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — vaatii yhteensopivan kielimallin tarjoajan ja chat APIs |
 | **Lähde / ongelmat**  | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                            |
 | **Vaatii**            | VS Code 1.104 + (1.122 + käyttääksesi sitä ilman GitHub -sisäänkirjautumista tai Copilot suunnitelmaa)                        |
-| **Nykyinen julkaisu** | OmniCopilot v1.5.3 molemmissa myymälöissä (julkaistu 2026-11-29)                                                              |
+| **Nykyinen julkaisu** | OmniCopilot v1.5.5 molemmissa myymälöissä (julkaistu 2026-12-13)                                                              |
 
 Tallenna tilannekuva päälle** 2026-12-02 (13:25 UTC)** , nykyinen julkaisu:** 54 469 Marketplace-asennusta** ja** 23 856 avointa VSX -latausta** . Nämä ovat erilaisia myymälämittareita, eivät yhdistettyä käyttäjämäärää. Lähteet: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) ja [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
 Avoin VSX saatavuus ei itsessään varmista yhteensopivuutta kaikkien kyseistä rekisteriä käyttävien editorien kanssa. Tarkista editorin chat- ja kielimallin API tuki.
 
-> **Copilot -tilausta ei tarvita BYOK keskusteluun VS koodilla 1.122 +.** Microsoft tukee chattia, työkaluja ja MCP ilman GitHub -sisäänkirjautumista, kun palveluntarjoaja on määritetty. VS koodissa 1.104–1.121 laajennus toimii edelleen, mutta VS Code vaatii sisäänkirjautuneen Copilot suunnitelman. Sisäiset ehdotukset ja upotuksiin perustuvat ominaisuudet jäävät palveluntarjoajan API ulkopuolelle ja vaativat silti Copilot:n; Copilot Business/Enterprise järjestelmänvalvojat voivat poistaa käytöstä kolmannen osapuolen mallintarjoajat käytännöillä; haarukka näyttää mallit vain, jos se toteuttaa chat-palveluntarjoajan API. Varsinaisen palveluntarjoajan käytöstä voi silti periä maksuja. Katso [VS Code 1.122 -julkaisutiedot](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) ja [kielimalliopas](https://code.visualstudio.com/docs/agent-customization/language-models).
+> **Copilot -tilausta ei tarvita BYOK keskusteluun VS koodilla 1.122 +.** Microsoft tukee chattia, työkaluja ja MCP ilman GitHub -sisäänkirjautumista, kun palveluntarjoaja on määritetty. VS Codessa 1.104–1.121 laajennus toimii edelleen, mutta VS Code vaatii sisäänkirjautuneen Copilot -suunnitelman. Sisäiset ehdotukset ja upotuksiin perustuvat ominaisuudet jäävät palveluntarjoajan API ulkopuolelle ja vaativat silti Copilot:n; Copilot Business/Enterprise järjestelmänvalvojat voivat poistaa käytöstä kolmannen osapuolen mallintarjoajat käytännöillä; haarukka näyttää mallit vain, jos se toteuttaa chat-palveluntarjoajan API. Varsinaisen palveluntarjoajan käytöstä voi silti periä maksuja. Katso [VS Code 1.122 -julkaisutiedot](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) ja [kielimalliopas](https://code.visualstudio.com/docs/agent-customization/language-models).
 
 ---
 

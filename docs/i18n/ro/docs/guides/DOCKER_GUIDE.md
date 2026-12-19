@@ -229,34 +229,34 @@ Variabile de mediu asociate:
 docker compose up -d --scale redis=0
 ```
 
-## Compose pentru producție
+## Producția Compoziție
 
-Pentru un instantaneu de producție izolat care rulează în paralel cu mediul de dezvoltare, utilizați `docker-compose.prod.yml`.
+Pentru un instantaneu de producție izolat care rulează împreună cu dev, utilizați `docker-compose.prod.yml`.
 
-| Detaliu                             | Valoare                                                                                |
-| ----------------------------------- | -------------------------------------------------------------------------------------- |
-| Fișier                              | `docker-compose.prod.yml`                                                              |
-| Port implicit pentru panoul de bord | `PROD_DASHBOARD_PORT=20130` (mapat la portul intern `${DASHBOARD_PORT:-20128}`)        |
-| Port API implicit                   | `PROD_API_PORT=20131`                                                                  |
-| Imagine                             | `omniroute:prod` (construită din ținta `runner-cli`)                                   |
-| Container Redis                     | `omniroute-redis-prod` (`redis:8.6.2`, volum dedicat `redis-prod-data`)                |
-| Volum de date                       | `omniroute-prod-data` (denumit, păstrat între reconstruiri)                            |
-| Verificări de funcționare           | `node healthcheck.mjs` + `redis-cli ping`, cu `depends_on` condiționat de starea Redis |
+| Detaliu                              | Valoare                                                                          |
+| ------------------------------------ | -------------------------------------------------------------------------------- |
+| Fişier                               | `docker-compose.prod.yml`                                                        |
+| Port implicit pentru tabloul de bord | `PROD_DASHBOARD_PORT=20130` (mapată la `${DASHBOARD_PORT:-20128}` intern)        |
+| Port API implicit                    | `PROD_API_PORT=20131`                                                            |
+| Imagine                              | `omniroute:prod` (construit din ținta `runner-cli` )                             |
+| container Redis                      | `omniroute-redis-prod` (`redis:8.8.5`, volum dedicat `redis-prod-data` )         |
+| Volumul datelor                      | `omniroute-prod-data` (numit, a persistat pe parcursul reconstruirilor)          |
+| Controale de sănătate                | `node healthcheck.mjs` + `redis-cli ping`, cu `depends_on` gated on Redis health |
 
-Mod de utilizare:
+Cum se utilizează:
 
 ```bash
-# Construiți și porniți stiva de producție
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Urmăriți jurnalele în timp real
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Opriți și eliminați stiva (păstrați volumele)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Stiva de producție rulează în paralel cu configurația compose de dezvoltare (nume de containere, porturi și volume diferite), astfel încât puteți continua dezvoltarea locală în timp ce mediul de producție rămâne activ.
+Stack-ul de produse rulează în paralel cu scrierea dezvoltatorului (diferite nume de containere, porturi și volume), astfel încât să puteți continua să iterați la nivel local în timp ce producția continuă.
 
 ## Etapele Dockerfile
 

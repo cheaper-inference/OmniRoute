@@ -132,34 +132,34 @@ Is é an chéad mheaitseáil a úsáidtear. Ciallaíonn sé seo gur féidir leat
 
 ---
 
-## Clárlann Seachfhreastalaithe (CRUD)
+## Clárlann Seachfhreastalaí (CRUD)
 
-Is tábla SQLite (`proxy_registry`) í an chlárlann seachfhreastalaithe ina stóráiltear do chuid seachfhreastalaithe go léir. Tá na réimsí seo a leanas ag gach seachfhreastalaí:
+Is tábla SQLite (`proxy_registry`) í an chlár seachfhreastalaí a stórálann do sheachvótálaithe go léir. Tá:
 
-| Réimse     | Cineál     | Cur Síos                                                      |
-| ---------- | ---------- | ------------------------------------------------------------- |
-| `id`       | UUID       | Aitheantóir uathúil                                           |
-| `name`     | Teaghrán   | Lipéad atá soléite ag daoine                                  |
-| `type`     | Teaghrán   | Prótacal: `http`, `https`, `socks5`                           |
-| `host`     | Teaghrán   | Óstainm nó IP an tseachfhreastalaí                            |
-| `port`     | Slánuimhir | Uimhir phoirt                                                 |
-| `username` | Teaghrán   | Ainm úsáideora fíordheimhnithe (criptithe agus iad stóráilte) |
-| `password` | Teaghrán   | Focal faire fíordheimhnithe (criptithe agus iad stóráilte)    |
-| `region`   | Teaghrán   | Lipéad réigiúin gheografaigh                                  |
-| `notes`    | Teaghrán   | Nótaí saorthéacs                                              |
-| `status`   | Teaghrán   | `active` nó `inactive`                                        |
-| `source`   | Teaghrán   | `manual` nó `oneproxy`                                        |
+| Réimse     | Cineál     | Cur síos                               |
+| ---------- | ---------- | -------------------------------------- |
+| `id`       | UUID       | Aitheantóir uathúil                    |
+| `name`     | Teaghrán   | Lipéad inléite ag an duine             |
+| `type`     | Teaghrán   | Prótacal: `http`, `https`, `socks5`    |
+| `host`     | Teaghrán   | Óstainm seachfhreastalaí nó IP         |
+| `port`     | Slánuimhir | Uimhir phoirt                          |
+| `username` | Teaghrán   | Ainm úsáideora Údar (criptithe ar fos) |
+| `password` | Teaghrán   | Pasfhocal Údar (criptithe ar fos)      |
+| `region`   | Teaghrán   | Lipéad réigiún geografach              |
+| `notes`    | Teaghrán   | Nótaí téacs saor in aisce,             |
+| `status`   | Teaghrán   | `active` nó `inactive`                 |
+| `source`   | Teaghrán   | `manual` nó `oneproxy`                 |
 
-### Seachfhreastalaí a Chruthú
+### Proxy a Chruthú
 
 **Tríd an Deais:**
 
-1. Téigh chuig **Socruithe → Seachfhreastalaí**
-2. Cliceáil **Cuir Seachfhreastalaí Leis**
-3. Líon isteach an cineál, an t-óstach, an port agus, más mian leat, na dintiúir fíordheimhnithe
+1. Téigh go dtí** Socruithe → Proxy**
+2. Cliceáil** Cuir Seachfhreastalaí leis**
+3. Líon isteach an cineál, an t-óstach, an port, agus dintiúir an údair roghnach
 4. Sábháil
 
-**Tríd an API:**
+**Trí API:**
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies \
@@ -175,7 +175,7 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-### Seachfhreastalaí a Nuashonrú
+### Proxy á nuashonrú
 
 ```bash
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
@@ -187,56 +187,60 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Nóta:** Coinnítear na dintiúir mura seolann tú ionadaigh nach bhfuil folamh go sainráite. Má sheoltar teaghráin fholmha do `username`/`password`, coinneofar na luachanna atá stóráilte.
+Le haghaidh HTTP, HTTPS agus SOCKS5, fág ar lár `username` agus `password` chun dintiúir stóráilte a choinneáil. Glanann teaghrán follasach folamh an réimse sin.
 
-### Seachfhreastalaí a Scriosadh
+### Athsheoladh á cur in eagar
+
+Maidir le Cloudflare, Vercel agus Deno, athraigh an t-óstach go críochphointe iontaofa amháin don athsheachadán céanna. seolann OmniRoute ainm an athsheachadáin sin chuig an ósta cumraithe. Caomhnaíonn gnáthathruithe é, lena n-áirítear a léiriú criptithe. Déanann an painéal eagarthóireacht ar nótaí oibreora ar leithligh. Ní shoiléiríonn nótaí folamh nó nótaí ach an téacs sin. Áirítear leis an teorainn 1,000 carachtar aon meiteashonraí príobháideacha. Chun na hinnill a athrú, cruthaigh iontráil ar leith.
+
+### Seachfhreastalaí a scriosadh
 
 ```bash
-# Teipeann air má tá an seachfhreastalaí sannta d'aon raon
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Scriosadh éigeantach (baintear na sannacháin freisin)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Seachfhreastalaithe a Liostú
+### Proxies Liostú
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### Seachfhreastalaithe a Shannadh do Raonta
+### Proxies a Shannadh do Scópaí
 
 ```bash
-# Sann don raon domhanda
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Sann do sholáthraí ar leith
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Sann do cheangal/eochair ar leith
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### An Seachfhreastalaí Éifeachtach a Réiteach
+### Seachfhreastalaí Éifeachtach a Réiteach
 
-Seiceáil cén seachfhreastalaí a d'úsáidfí do cheangal ar leith:
+Seiceáil cé acu seachfhreastalaí a d'úsáidfí do nasc ar leith:
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-Filleann sé seo an seachfhreastalaí réitithe lena leibhéal (`account`, `provider`, nó `global`) agus lena fhoinse.
+Filleann sé an seachfhreastalaí réitithe lena leibhéal (`account`, `provider`, nó `global`) agus foinse.
 
-### Sannadh Bulc
+### Tasc Bulc
 
-Sann seachfhreastalaí amháin d'ilsholáthraithe nó d'ilcheangail ag an am céanna:
+Sann seachfhreastalaí amháin do sholáthraí iolracha nó naisc ag an am céanna:
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
@@ -248,25 +252,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### Iompórtáil/Easpórtáil
+### Import/Export
 
-Cuirtear seachfhreastalaithe san áireamh sa chóras **Cúltaca/Athchóiriú**. Nuair a easpórtálann tú do chumraíocht OmniRoute:
+Proxies san áireamh sa**Backup/Restore** córas. Nuair a easpórtálann tú do chumraíocht OmniRoute :
 
-1. Téigh chuig **Deais → Socruithe → Cúltaca**
-2. Cliceáil **Easpórtáil** — cuirtear clárlann agus sannacháin na seachfhreastalaithe san áireamh
-3. Chun athchóiriú a dhéanamh, cliceáil **Iompórtáil** agus uaslódáil an comhad cúltaca
+1. Téigh go dtí** Socruithe Painéal → →**
+2. Cliceáil** Easpórtáil** — proxy registry agus tascanna san áireamh
+3. Chun a chur ar ais, cliceáil** Iompórtáil** agus an comhad cúltaca a uaslódáil
 
-Tacaíonn an chlárlann seachfhreastalaithe freisin le **upsert de réir host+port** — má iompórtálann tú seachfhreastalaí atá ann cheana (an t-óstach agus an port céanna), nuashonraítear é in ionad dúblach a chruthú.
+Tacaíonn an chlár seachfhreastalaí freisin** upsert ag port + óstach** — má iompórtálann tú seachfhreastalaí atá ann cheana féin (an t-óstach céanna agus an port céanna), déanann sé nuashonrú in ionad dúblach a chruthú.
 
-### Ascú Oidhreachta
+### Imirce Oidhreacht
 
-Má chumraigh tú seachfhreastalaithe i leagan níos sine (roimh an gclárlann), aistríonn OmniRoute iad go huathoibríoch:
+Má chumraigh tú seachvótálaithe i leagan níos sine (réamhchlárú), aistríonn OmniRoute iad go huathoibríoch:
 
 ```
-Stór oidhreachta key_value → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-Tarlaíonn sé seo uair amháin ar an gcéad tosú tar éis uasghrádaithe. Úsáid `migrateLegacyProxyConfigToRegistry({ force: true })` chun é a rith arís.
+Tarlaíonn sé seo uair amháin ar an gcéad tosaithe tar éis uasghrádú. Bain úsáid as `migrateLegacyProxyConfigToRegistry({ force: true })` a athreáchtáil.
 
 ---
 

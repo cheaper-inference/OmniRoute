@@ -21,43 +21,43 @@ OmniRoute 現有的部署架構已經精簡且經過驗證：
 
 此處的兩個 profiles 是**針對觸及 SQLite 效能上限之部署所提供的橫向擴充選項**，而非遷移方案。兩者預設皆為停用。
 
-## 兩個 profiles
+## 兩個設定檔
 
-### `memory` — Qdrant 向量記憶體 Sidecar
+### `memory` — Qdrant向量記憶體 Sidecar
 
-**適合啟用的情況：**
+**何時開啟：**
 
-- 每個部署有 > 1M 個 embeddings（sqlite-vec 在大規模下開始變慢）。
-- 多副本部署需要在 `omniroute-1/2/3` 之間共享向量狀態。
-- 已有外部 Qdrant 叢集（Qdrant Cloud、自行部署）。
+- 每次部署> 1M 嵌入（sqlite-vec 開始大規模減慢）。
+- 需要跨`omniroute-1/2/3`共享向量狀態的多副本部署。
+- 您已經有一個外部Qdrant叢集（Qdrant Cloud、本地）。
 
-**新增內容：**
+**它添加了什麼：**
 
-| 服務     | 映像檔                  | 連接埠      | 備註                                             |
-| -------- | ----------------------- | ----------- | ------------------------------------------------ |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | HNSW 索引；持久化 volume `omniroute_qdrant_data` |
+| 服務     | 影像                    | 港口        | 筆記                                    |
+| -------- | ----------------------- | ----------- | --------------------------------------- |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW索引；持久卷`omniroute_qdrant_data` |
 
-**啟用方式：** 在設定 UI 中將 `qdrantEnabled = true`，**或**設定 `QDRANT_HOST=qdrant` 環境變數。優先順序規則請參閱 [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts)（設定資料表 → 環境變數 → 預設值）。
+**啟用設定:**在設定UI中翻轉`qdrantEnabled = true`**或者**設定`QDRANT_HOST=qdrant`環境。請參閱[`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts)以了解優先規則（設定表→ env var →預設值）。
 
-**環境變數：** `QDRANT_HOST`、`QDRANT_PORT`、`QDRANT_API_KEY`、`QDRANT_COLLECTION`、`QDRANT_VECTOR_SIZE`、`QDRANT_HNSW_EF_CONSTRUCT`（請參閱 `.env.example` 第 1672-1683 行）。
+**環境變數：** `QDRANT_HOST`、 `QDRANT_PORT`、 `QDRANT_API_KEY`、 `QDRANT_COLLECTION`、 `QDRANT_VECTOR_SIZE`、 `QDRANT_HNSW_EF_CONSTRUCT` （參閱`.env.example`第 1672-1683 行）。
 
-### `bifrost` — Bifrost Tier-1 路由器 Sidecar
+### `bifrost` — Bifrost Tier-1路由器邊車
 
-**適合啟用的情況：**
+**何時開啟：**
 
-- 執行 ≥3 個 `omniroute` 副本，且希望將提供者輪替集中於單一 Go 程序中。
-- 希望所有副本對上游提供者發出的請求都使用單一稽核／記錄介面。
-- 希望 Tier-1 路由層能獨立於 OmniRoute 副本進行橫向擴充。
+- 您執行≥ 3 `omniroute`副本，並希望提供者輪流集中在單一 Go 進程中。
+- 您需要一個audit/logging表面來處理所有副本上的上游提供者請求。
+- 您希望Tier-1路由層的水平擴展獨立於OmniRoute副本。
 
-**新增內容：**
+**它添加了什麼：**
 
-| 服務      | 映像檔                            | 連接埠 | 備註                                                                     |
-| --------- | --------------------------------- | ------ | ------------------------------------------------------------------------ |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | 以 Go 為基礎的 Tier-1 路由器；持久化日誌 volume `omniroute_bifrost_logs` |
+| 服務      | 影像                              | 港口   | 筆記                                                       |
+| --------- | --------------------------------- | ------ | ---------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | 基於Go的Tier-1路由器；持久性日誌卷`omniroute_bifrost_logs` |
 
-**啟用方式：** 在 `.env.example` 中設定 `BIFROST_BASE_URL=http://bifrost:8080`。位於 [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) 的現有 sidecar proxy 路由（於 PR #4381 新增）將自動採用此設定。
+**啟用設定:**在`.env.example`中設定`BIFROST_BASE_URL=http://bifrost:8080` 。 [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts)處現有的 sidecar 代理路由（在PR #4381中新增）將自動選擇此路由。
 
-**環境變數：** `BIFROST_BASE_URL`、`BIFROST_API_KEY`、`BIFROST_STREAMING_ENABLED`、`BIFROST_TIMEOUT_MS`（請參閱 `.env.example` 第 1685-1695 行）。
+**環境變數：** `BIFROST_BASE_URL`、 `BIFROST_API_KEY`、 `BIFROST_STREAMING_ENABLED`、 `BIFROST_TIMEOUT_MS` （參見`.env.example`第 1685-1695 行）。
 
 ## 此 PR 明確不執行的事項
 

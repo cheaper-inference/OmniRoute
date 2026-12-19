@@ -35,7 +35,7 @@ Te dwa profile to **opcje scale-out dla wdrożeń, które uderzają w sufit SQLi
 
 | Praca    | Obraz                   | Porty       | Notatki                                              |
 | -------- | ----------------------- | ----------- | ---------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | indeks HNSW ; stała objętość `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | indeks HNSW ; stała objętość `omniroute_qdrant_data` |
 
 **Aktywacja:** odwróć `qdrantEnabled = true` w Ustawieniach UI** Lub** ustaw `QDRANT_HOST=qdrant` env. Zobacz [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts), aby zapoznać się z regułami pierwszeństwa (tabela ustawień → env var → default).
 

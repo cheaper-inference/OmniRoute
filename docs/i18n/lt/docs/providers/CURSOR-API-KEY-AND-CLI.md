@@ -4,40 +4,20 @@
 
 ---
 
-Du būdai naudoti „Cursor“ per „OmniRoute“ be IDE seanso:
+Du būdai, kaip pakeisti Cursor už OmniRoute be IDE seanso:
 
-1. **`cursor-api` teikėjas** (kortelė „Cursor API“, alternatyvusis pavadinimas `cua`): API rakto
-   teikėjas, kuriame saugomas „Cursor“ naudotojo API raktas (`crsr_…`, sugeneruotas
-   adresu `https://cursor.com/dashboard/api`). Tada bet kuris „OmniRoute“ klientas gali pasiekti
-   „Cursor“ modelius per `/v1/chat/completions` kaip `cursor-api/<model>` arba
-   `cua/<model>`, naudodamas įprastus kvotos, atsarginio maršruto ir žurnalų registravimo sluoksnius. IDE
-   teikėjas (`cursor`, OAuth / IDE seansas) lieka nepakeistas.
-2. **„Cursor“ CLI tiesioginis persiuntimas**: nukreipkite „Cursor“ CLI (`agent`) į „OmniRoute“, kad
-   kiekviena CLI atliekama RPC užklausa būtų autentifikuojama naudojant „OmniRoute“ API raktą, persiunčiama
-   į „Cursor“ naudojant `cursor-api` ryšio prisijungimo duomenis ir įrašoma
-   žurnalų puslapyje.
+1. **`cursor-api` teikėjas** (kortelė "Cursor API", pseudonimas `cua`): API rakto teikėjas, turintis Cursor vartotojo API raktą (`crsr_…`, sugeneruotas `https://cursor.com/dashboard/api`). Tada bet kuris OmniRoute klientas pasiekia Cursor modelius per `/v1/chat/completions` kaip `cursor-api/<model>` arba `cua/<model>`, naudodamas įprastus kvotos, atsarginių dalių ir registravimo sluoksnius. IDE teikėjas (`cursor`, OAuth/IDE sesija) nesikeičia.
+2. **Cursor CLI praėjimas** : nukreipkite Cursor CLI (`agent`) į OmniRoute, kad kiekvienas RPC atliktas CLI būtų autentifikuotas naudojant OmniRoute API raktą, persiunčiamas į Cursor naudojant `cursor-api` ryšio kredencialus ir įrašytas žurnalų puslapyje.
 
-## Kodėl raktas pakeičiamas
+## Kodėl pakeičiamas raktas
 
-`api2.cursor.sh` atmeta neapdorotą `crsr_…` raktą kaip „Bearer“ prieigos raktą (401). „Cursor“
-CLI pirmiausia POST metodu siunčia raktą į `/auth/exchange_user_api_key` ir gauna seanso
-JWT, kurio galiojimas baigiasi po vienos valandos; grąžintas `refreshToken` turi tą pačią
-`exp` reikšmę, todėl atnaujinant raktą reikia pakeisti iš naujo.
-`open-sse/services/cursorApiKeyAuth.ts` atlieka šį pakeitimą, talpykloje saugo po vieną seanso
-prieigos raktą kiekvienam raktui, pakartotinai jį pakeičia likus penkioms minutėms iki galiojimo pabaigos ir pašalina talpykloje saugomą
-prieigos raktą, kai „Cursor“ atsako 401. `CursorExecutor` jį iškviečia prieš pat atverdamas
-aukštesniojo lygio srautą `cursor-api` ryšiams.
+`api2.cursor.sh` atmeta neapdorotą `crsr_…` raktą kaip nešiklio žetoną (401). Cursor CLI pirmiausia POSTs raktą į `/auth/exchange_user_api_key` ir gauna seansą JWT, kuris baigiasi po vienos valandos; grąžintame `refreshToken` yra tas pats `exp`, todėl atnaujinant reiškia pakartotinai pakeisti raktą. `open-sse/services/cursorApiKeyAuth.ts` atlieka tą keitimą, talpykloje išsaugo vieną seanso prieigos raktą kiekvienam raktui, iš naujo pakeičia penkias minutes iki galiojimo pabaigos ir atmeta talpykloje saugomą prieigos raktą, kai Cursor atsako 401. `CursorExecutor` jį iškviečia prieš pat atidarydamas srautą prieš `cursor-api` ryšius.
 
-## `cursor-api` teikėjas
+## `cursor-api` tiekėjas
 
-Registras: `open-sse/config/providers/registry/cursor/index.ts`
-(`cursor_apiProvider`, `authType: "apikey"`, tie patys `format`, `baseUrl` ir
-`models` kaip `cursor`). Katalogo kortelė:
-`src/shared/constants/providers/apikey/specialty-media.ts`. Vykdyklių susiejimas:
-`open-sse/executors/index.ts` (`"cursor-api"` / `cua` →
-`new CursorExecutor("cursor-api")`).
+Registras: `open-sse/config/providers/registry/cursor/index.ts` (`cursor_apiProvider`, `authType: "apikey"`, tas pats `format`, `baseUrl` ir `models` kaip `cursor`). Katalogo kortelė: `src/shared/constants/providers/apikey/specialty-media.ts`. Vykdytojo žemėlapis: `open-sse/executors/index.ts` (`"cursor-api"` / `cua` → `new CursorExecutor("cursor-api")`).
 
-Valdymo skydas: Teikėjai → Cursor API → Pridėti API raktą.
+Prietaisų skydelis: teikėjai → Cursor API → Pridėti API raktą.
 
 REST:
 
@@ -58,57 +38,44 @@ curl -sS http://localhost:20128/v1/chat/completions \
 
 Pastabos:
 
-- `cursor-api` modelių sąrašas gaunamas iš statinio „Cursor“ registro (to
-  paties sąrašo, kurį IDE teikėjas naudoja kaip atsarginį); „OmniRoute“ pagrindiniame kompiuteryje
-  nereikia įdiegti `cursor-agent`.
-- `POST /api/providers/{id}/refresh-cursor` skirtas tik `cursor` IDE teikėjui;
-  `cursor-api` ryšiai neturi atnaujintino IDE seanso.
+- `cursor-api` modelių sąrašas yra iš statinio Cursor registro (tas pats sąrašas, į kurį patenka IDE teikėjas); OmniRoute pagrindiniame kompiuteryje nereikia įdiegti `cursor-agent`.
+- `POST /api/providers/{id}/refresh-cursor` skirtas tik `cursor` IDE teikėjui; `cursor-api` jungtys neturi IDE seanso, kurį būtų galima atnaujinti.
 
-## Pirminiai modelių ID ir pastangų lygis
+## Vietinis modelis IDs ir pastangos
 
-Naudojant `cursor` / `cu` ir `cursor-api` / `cua`, bendras „Claude“ pastangų lygio normalizatorius
-palieka prašomo modelio ID nepakeistą. „Cursor“ gali nurodyti tokią priesagą kaip
-`-low` kaip tikro modelio ID dalį, o ne kaip „OmniRoute“ pastangų lygio alternatyvųjį pavadinimą.
-„Cursor“ vykdyklė išsaugo tikslų atitikmenį aktyviajame kataloge; kai
-atitikmens nėra, esamas modelio parinkiklis pats atlieka priesagos konvertavimą į parametrą.
+`cursor` / `cu` ir `cursor-api` / `cua` bendrai naudojamas Claude'o pastangų normalizatorius palieka nepažeistą prašomą modelį ID. Cursor gali reklamuoti priesagą, pvz. `-low` kaip tikrojo modelio ID dalį, o ne kaip OmniRoute pastangų slapyvardį. Cursor vykdytojas išsaugo tikslią tiesioginio katalogo atitiktį; kai atitikties nėra, esamam modelio sprendikliui priklauso priesagos ir parametro atsarginė dalis.
 
-Tai nekeičia pastangų lygio normalizavimo tiesioginiuose „Claude“, su „Claude“ suderinamuose
-ar „Vertex“ maršrutuose. Pasiekiamumas vis tiek priklauso nuo pasirinktos „Cursor“ paskyros
-katalogo ir suteiktų teisių.
+Tai nekeičia pastangų normalizavimo tiesioginiams Claude, Claude suderinamiems ar Vertex maršrutams. Prieinamumas vis tiek priklauso nuo pasirinktos Cursor paskyros katalogo ir teisių.
 
-## Cursor CLI skaidrusis perdavimas
+## Žetonų naudojimas ir talpykloje saugomi prieigos raktai
 
-Maršrutas: `src/app/api/cursor-cli/[...path]/route.ts` →
-`open-sse/handlers/cursorCliProxy.ts`. Priešdėlis `/api/cursor-cli/` yra
-užregistruotas faile `src/shared/constants/publicApiRoutes.ts`, nes apdorojimo programa
-pati vykdo autentifikavimą:
+Cursor praneša tikslius prieigos raktų skaičius, talpyklos nuskaitymas ir įrašymas talpykloje tik `turn_ended` atnaujinime, kuris uždaro posūkį, ir tas atnaujinimas sumuoja visą paleidimą. Segmentas, kuris pristabdo `tool_calls` ir atnaujinamas tame pačiame sraute, tokio atnaujinimo neturi, todėl OmniRoute įvertina jo naudojimą: `usage.estimated` yra `true`, raginimas skaičiuojamas nuo užklausos, o `prompt_tokens_details.cached_tokens` yra ankstesnio segmento raginimas, apribotas šio segmento raginimu (pirmas segmentas praneša, kad talpykloje nėra prieigos raktų). Paskutinis atnaujinto posūkio segmentas apskaičiuojamas taip pat: jis nepaiso Cursor vykdymo sumos ir praneša apie savo raginimą (`buildCursorUsage` in `open-sse/executors/cursor.ts`). Bendra vykdymo suma, atėmus ankstesnių segmentų pateiktą sumą, yra atsiskaitymo likutis, o ne to segmento raginimo dydis, o klientai savo konteksto dydį nustato iš `prompt_tokens`. Laikykite `cached_tokens` segmente su `estimated: true` kaip įvertinimą, o ne kaip paties Cursor skaičių.
 
-| Kelias                                                                                                                       | CLI naudojamas autentifikavimas | Ką daro OmniRoute                                                                                                                                                             |
-| ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /auth/exchange_user_api_key`                                                                                           | `Bearer <OmniRoute API raktas>` | Patikrina raktą, išduoda 1 val. galiojantį HS256 JWT (pasirašytą naudojant `JWT_SECRET`) ir jį grąžina                                                                        |
-| visi kiti keliai (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <tas JWT>`              | Patikrina išdavėją, auditoriją ir galiojimo laiką, parenka aktyvų `cursor-api` ryšį, pakeičia Authorization antraštę į gautą Cursor prieigos raktą ir srautu grąžina atsakymą |
+## Cursor CLI praėjimas
 
-CLI iškoduoja `exp` iš bet kokio gauto prieigos rakto, todėl, pateikus jam
-nepermatomą prieigos raktą, jis bando atlikti pakartotinį keitimą beveik prieš kiekvieną užklausą;
-išduotas JWT padeda to išvengti. Iš OmniRoute gautas 401 atsakymas priverčia CLI
-dar kartą atlikti keitimą.
+Maršrutas: `src/app/api/cursor-cli/[...path]/route.ts` → `open-sse/handlers/cursorCliProxy.ts`. Priešdėlis `/api/cursor-cli/` yra užregistruotas `src/shared/constants/publicApiRoutes.ts` nes tvarkytojas vykdo savo autentifikavimą:
+
+| Kelias                                                                                                                                | Auth tikimasi iš CLI         | Ką daro OmniRoute                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /auth/exchange_user_api_key`                                                                                                    | `Bearer <OmniRoute API key>` | Patvirtina raktą, nukaldina 1h HS256 JWT (pasirašyta su `JWT_SECRET`) ir grąžina                                                                                   |
+| kiekvienas kitas kelias (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, ...) | `Bearer <that JWT>`          | Patvirtina issuer/audience/expiry, pasirenka aktyvų `cursor-api` ryšį, pakeičia autorizacijos antraštę į pakeistą Cursor prieigos raktą ir perduoda atsakymą atgal |
+
+Persiunčiami tik `/aiserver.v1.*`, `/agent.v1.*` ir `/v1/traces`. Bet koks kitas kelias atsako į 404 ir niekada nesiunčiamas į Cursor. Ryšys parenkamas iš `cursor-api` jungčių, kurias leidžiama naudoti OmniRoute API klavišui (jo `allowedConnections` sąrašas, kaip ir pokalbiui); raktas be šio sąrašo gali naudoti bet kurį iš jų.
+
+CLI dekoduoja `exp` iš bet kokio gauto žetono, todėl įteikus jam nepermatomą žetoną, jis iš naujo pasikeičia beveik prieš kiekvieną užklausą; nukaldintas JWT to išvengia. 401 iš OmniRoute vėl keičia CLI.
 
 ### Sąranka
 
-1. Sukurkite OmniRoute API raktą (Valdymo skydas → API raktai) ir `cursor-api`
-   ryšį.
-2. Nurodykite CLI naudoti HTTP/1.1 agento srautui. Faile
-   `~/.cursor/cli-config.json`:
+1. Sukurkite OmniRoute API klavišą (prietaisų skydelio → API klavišus) ir `cursor-api` ryšį.
+2. Pasakykite CLI, kad agento srautui naudotų HTTP/1.1. `~/.cursor/cli-config.json`:
 
    ```json
    { "network": { "useHttp1ForAgent": true } }
    ```
 
-   Be šio nustatymo CLI pradeda agento užklausą per HTTP/2, naudodamas atskirai
-   sukonfigūruotą agento pagrindinį kompiuterį, o per galinį tašką siunčiami tik
-   valdymo lygmens RPC.
+   Be to CLI atidaro agento pakeitimą HTTP/2 į atskirai sukonfigūruotą agento pagrindinį kompiuterį ir tik valdymo plokštuma RPCs eina per galinį tašką.
 
-3. Paleiskite CLI naudodami OmniRoute:
+3. Paleiskite CLI prieš OmniRoute:
 
    ```bash
    export CURSOR_API_ENDPOINT=http://localhost:20128/api/cursor-cli
@@ -116,19 +83,19 @@ dar kartą atlikti keitimą.
    agent -p --trust "Reply with exactly OK"
    ```
 
-Kiekvienas perdavimo etapas žurnaluose rodomas su teikėju `cursor-api`, užklausos tipu `cursor-cli`,
-keliu `/api/cursor-cli/<rpc>` ir yra priskiriamas OmniRoute API raktui bei
-jį aptarnavusiam ryšiui.
+Kiekvienas šuolis patenka į žurnalus kaip teikėjas `cursor-api`, užklausos tipas `cursor-cli`, kelias `/api/cursor-cli/<rpc>`, priskirtas OmniRoute API raktui ir jį aptarnavusiam ryšiui.
 
-### Trikčių scenarijai
+### Gedimų režimai
 
-| Situacija                                            | Atsakymas CLI                                                 |
-| ---------------------------------------------------- | ------------------------------------------------------------- |
-| Nežinomas OmniRoute raktas ir `REQUIRE_API_KEY=true` | 401 `unauthenticated` keičiant raktą                          |
-| `REQUIRE_API_KEY=false`                              | anoniminis seansas (atitinka `/v1/*` veikimą)                 |
-| Nebegaliojantis / svetimas / pakeistas seanso JWT    | 401, CLI dar kartą atlieka keitimą                            |
-| OmniRoute API raktas atšauktas po keitimo            | 401 per kitą RPC                                              |
-| Nėra aktyvaus `cursor-api` ryšio                     | 503 `unavailable`                                             |
-| Cursor atmeta ryšio raktą                            | 401 `unauthenticated`, talpykloje esantis seansas pašalinamas |
-| Aukštesnio lygio paslauga nepasiekiama               | 502 `unavailable` (išvalytas pranešimas)                      |
-| `JWT_SECRET` nenustatytas                            | 503 keičiant raktą                                            |
+| Situacija                                            | Atsakymas į CLI                                  |
+| ---------------------------------------------------- | ------------------------------------------------ |
+| Nežinomas OmniRoute raktas ir `REQUIRE_API_KEY=true` | Keitimas 401 `unauthenticated`                   |
+| `REQUIRE_API_KEY=false`                              | anoniminis seansas (atspindi `/v1/*` elgesį)     |
+| Pasibaigęs / užsienio / sugadintas seansas JWT       | 401, CLI keičiasi iš naujo                       |
+| OmniRoute API raktas atšauktas po keitimo            | 401 ant kito RPC                                 |
+| Nėra aktyvaus `cursor-api` ryšio                     | 503 `unavailable`                                |
+| Raktas leidžia tik kitus ryšius                      | 403 `permission_denied`                          |
+| Kelias už persiunčiamų priešdėlių                    | 404 `unimplemented`                              |
+| Cursor atmeta ryšio raktą                            | 401 `unauthenticated`, talpyklos seansas nutrūko |
+| Prieš srovę nepasiekiama                             | 502 `unavailable` (išvalytas pranešimas)         |
+| `JWT_SECRET` nenustatytas                            | 503 keičiamas                                    |

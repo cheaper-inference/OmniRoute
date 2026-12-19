@@ -51,21 +51,37 @@ konfigurēšana nav nepieciešama.
 
 1. Informācijas panelī pievienojiet savienojumu**OpenAI Codex (lietotņu serveris)** . Nav nepieciešama API atslēga vai marķieris (tas ir bezautentizācijas nodrošinātājs — blakusvāģim pieder autentifikācija).
 2. Ja blakusvāģa Codex CLI ir** vēl nav pierakstījies** , savienojuma stāvokļa pārbaude ziņo, ka _"darbojas, bet nav pierakstījies"_ (nav sarkana autentifikācijas kļūda). Izmantot** Pierakstieties ar ChatGPT** : tas palaiž standarta Codex device-OAuth jūsu pārlūkprogrammā un pēc tam ieraksta `~/.codex/auth.json` koplietotajā sējumā, izmantojot** Lietot autentifikāciju** (tas pats pieteikšanās vārds kalpo gan `codex`, gan `codex-app-server` nodrošinātājiem).
-3. Kad esat pierakstījies, veselības pārbaude kļūst zaļa (tā pārbauda gan `/readyz`** un** `account/read` — ie up _and_ autentificēts) un pagriežas darbu.
+3. Pēc pierakstīšanās palaidiet savienojuma pārbaudi. Lai atgrieztos HTTP 200, ir nepieciešams `/readyz`, lai būtu pieejams OmniRouteWebSocket transports. Tas pārbauda `account/read` un ziņo par pierakstīšanās prasību, ja ir zināms, ka CLI ir atteicies. Nepārliecinoša konta pārbaude joprojām var atstāt testu zaļu.
 
 Informācijas panelis nekad neaizver veselu esošu `~/.codex/auth.json` — tas raksta tikai tad, ja faila nav vai tā marķieris ir novecojis (vienmēr tiek izveidots dublējums).
 
+### Konta izmantošana un kredīti
+
+Atvērt** Lietošanas → nodrošinātāja ierobežojumi** lai skatītu pierakstītā Codex App Server konta lietošanas logus, apmaksātā kredīta atlikumu un bankas atiestatīšanas kredītus, ja tos nodrošina Codex. Tas darbojas arī Codex savienojumiem, kas ir skaidri konfigurēti lietotņu servera transportēšanai. Pierakstieties informācijas panelī, pēc tam atlasiet un apstipriniet bankas kredītu kredīta atlasītājā, lai atiestatītu App Server konta lietošanas ierobežojumus. API klientiem ir nepieciešama vadības akreditācija, lai uzskaitītu vai izpirktu bankas kredītus. Lietotņu servera versijās vai kontos, kuros nav norādīta kredīta atiestatīšanas informācija, var tikt rādīts skaits, nepiedāvājot atiestatīšanu.
+
+Apstiprināta atiestatīšana pēc noklusējuma nedzēš OmniRoute savienojuma vietējās kvotas atdzišanu: atdzišana tiek pabeigta līdz beigām. Ieslēdziet `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` līdzekļa karogu, lai to notīrītu, un savienojuma Codex kvotas ģimenes modeļa bloķēšanu, tiklīdz jauna nolasījums no tā paša dēmona un konta ziņo, ka parasta lietošana atkal ir atļauta.
+
 ## 4. Izvietošanas scenāriji
 
-- **Operators ar jau autentificētu Codex CLI** — montējiet resursdatora
-  `~/.codex` blakusprocesā (`codex-appserver-home`) un izlaidiet pierakstīšanās
-  darbību.
-- **Publisks lietotājs, kam codex nav instalēts lokāli** — tam nav nozīmes:
-  blakusprocess ietver CLI. Lietotājs autentificējas tikai informācijas panelī.
-- **OmniRoute tieši serverī (bez blakusprocesa, ar resursdatora codex)** —
-  norādiet `OMNIROUTE_CODEX_APPSERVER_WS` uz savu `codex app-server` un
-  pārliecinieties, ka resursdatora codex ir pierakstīts; ja binārā faila nav,
-  tiek parādīta norāde "codex nav instalēts".
+- **Operators ar jau autentificētu Codex CLI** — uzstādiet saimniekdatoru `~/.codex` blakusvāģī (`codex-appserver-home`) un izlaidiet pierakstīšanās darbību.
+- **Publisks lietotājs, lokāli nav instalēts kodekss** — nav nozīmes: blakusvāģim ir CLI. Lietotājs autentificējas tikai caur informācijas paneli.
+- **Plikmetāla OmniRoute (bez blakusvāģa, saimnieka kodekss)** — norādiet `OMNIROUTE_CODEX_APPSERVER_WS` savā `codex app-server` un pārliecinieties, vai resursdatora kods ir pierakstījies; “Kodekss nav instalēts” tiek parādīts mājiens, ja trūkst binārā faila.
+
+### Atgūt, ja jaunāks modelis neizdodas
+
+Vispirms identificējiet transportu ietekmētajā savienojumā. Vietējais Codex CLI kas konfigurēts, lai nosūtītu pieprasījumus uz OmniRoute ir a** klients** ; pārbaudiet tā versiju iekārtā, kurā to palaižat. Tā vietā `codex-app-server` nodrošinātājs (vai `codex` savienojums, izmantojot lietotnes-servera transportu) izmanto CLI aiz konfigurētā lietotnes-servera URL. Pārbaudiet šo izpildlaiku, nevis citu `codex` jūsu darbstacijā vai OmniRoute lietotnes konteinerā. Vienkāršs `codex` savienojums, izmantojot HTTP vai atbildes WebSocket neizmanto resursdatora CLI augšupējiem pieprasījumiem.
+
+- **Nosūtīts Compose blakusvāģis:** no projekta Compose direktorijas pārbaudiet blakusvāģī uzstādīto CLI :
+
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+
+- **Jūsu lietotņu serveris:** palaist `codex --version` savā saimniekdatorā tajā pašā lietotāja un vidē, kurā tiek palaists pakalpojums. Ja tās palaišanas komanda izmanto skaidru izpildāmo ceļu, palaidiet šo izpildāmo failu ar `--version`.
+
+Ja esat pārliecināts, ka izpildlaiks ir novecojis, atjauniniet to, izmantojot esošo instalēšanas metodi. Piegādātais blakusvāģis manto precīzu `@openai/codex` tapu no [Dockerfile](../../Dockerfile), tāpēc, pārbūvējot to pašu avotu, tiek saglabāta tā pati CLI versija. Atkārtoti izveidojiet blakusvāģi no saderīga attēla, kurā jau ir ietverts jaunākais CLI, vai pārbūvējiet no avota, izmantojot jaunāku tapu, pirms to izveidojat. Lai veiktu resursdatora instalēšanu, pēc izpildāmā faila atjaunināšanas restartējiet lietotņu servera pakalpojumu. Atkārtoti pārbaudiet versiju, pārbaudiet to pašu OmniRoute savienojumu un vēlreiz mēģiniet to pašu modeli.
+
+Zaļā savienojuma pārbaude apstiprina gatavību, ne vienmēr pierakstīšanās vai modeļa piekļuvi. Ja tas pats modelis joprojām neizdodas, pārbaudiet, vai CLI ir pierakstījies un vai modelis ir pieejams šim savienojumam un kontam, pirms pieņemat, ka CLI ir novecojis.
 
 ## 5. Privātā/UDP izejošā trafika maršrutēšana (operatora papildinājums, netiek piegādāts)
 

@@ -6,25 +6,8 @@
 
 @AGENTS.md
 
-**Toutes les règles du projet vivent dans [`AGENTS.md`](AGENTS.md)** — la source unique de vérité pour chaque assistant AI ; l'importation ci-dessus le charge déjà. Ne réajoutez pas de règles de projet ici. Tout ce qui suit s'applique ONLY aux raffinements opérationnels du code Claude — des règles déjà définies dans `AGENTS.md`.
-
-## Isolation de l'arbre de travail — Claude Spécificités du code
-
-- Confirmez la branche de base avec l'opérateur via `AskUserQuestion` (Hard Rule #19) à moins qu'il ne vous l'ait déjà dit.
-- Créez l'arbre de travail avec `scripts/dev/new-worktree.sh <branch> <confirmed-base>` (il atterrit sous `.claude/worktrees/`, établit des liens physiques `node_modules` et copie `.husky/_`), puis appelez `EnterWorktree` avec son `path`. Passez toujours la base : sans elle, le script sélectionne le `release/*` le plus élevé, qui peut ne pas être celui confirmé par l'opérateur. Un arbre de travail que `EnterWorktree` crée lui-même n'a ni les liens physiques ni les hooks, donc aucune porte de pré-validation ne s'y exécute.
+Les règles de contributeur partagées résident dans [AGENTS.md](AGENTS.md) et sont chargées par l'importation ci-dessus.
 
 ## Sous-agents et git
 
-Chaque sous-agent qui touche git (outil d'agent ou script de workflow) obtient l'interdiction `git stash` de Hard Rule #22 a textuellement dans son invite — la récurrence enregistrée de l'incident de cache est passée par un sous-agent.
-
-## Planification des artefacts de remplacement du chemin des super pouvoirs —
-
-Les compétences de superpuissances annoncent les défauts sous `docs/superpowers/plans/`, `docs/superpowers/specs/` et `docs/research/`. Réécrivez chacun dans son équivalent `_tasks/` dans `AGENTS.md` → "Planning & Research Artifacts" avant d'écrire, et validez-le avec `git -C _tasks …`, jamais dans le dépôt principal.
-
-## Fichiers scratch — `_artifacts/`, pas `/tmp`
-
-Ce projet remplace le bloc-notes de session du harnais (`/tmp/claude-*/…`). Écrivez des fichiers temporaires, des exportations —, des zips générés, des sorties intermédiaires uniques — vers `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/`: un chemin `_*` racine gitignoré, afin que l'opérateur trouve et supprime toutes les rayures en un seul endroit. Les plans, spécifications, recherches et transferts durables sont plutôt confiés à `_tasks/` (Hard Rule #23).
-
-## Socle rouge
-
-Pour drainer un état rouge accumulé (pointe de base + rouge PRs), utilisez la compétence `/sweep-reds`.
+Incluez l'interdiction `git stash` de Hard Rule #22 a lors de l'attribution d'un travail Git à un sous-agent.

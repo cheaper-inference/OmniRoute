@@ -47,96 +47,75 @@ Ní tharmligeann OmniRoute an cinneadh riamh: cuireann an t-oiriúnóir an geata
 mar sin ní féidir le socruithe timpeallachta óstach ach an liosta ceadaithe a chúngú, ní féidir leo é a leathnú
 riamh thar admhálacha tomhaiste OmniRoute.
 
-## Clárlann na nInneall
+## Clárlann Inneall
 
-Tá an chlárlann suite in `open-sse/services/compression/engines/registry.ts`. Cuireann na hinnill conradh
-comhroinnte ar fáil:
+Cónaíonn an chlárlann i `open-sse/services/compression/engines/registry.ts`. Nochtann innill conradh comhroinnte:
 
-- `id`: aitheantas cobhsaí innill amhail `caveman` nó `rtk`
-- `apply(text, config)`: sean-chonair rite a úsáideann píblínte cruachta
-- `compress(input, config)`: príomhchonair rite a thugann téacs + staitisticí ar ais
-- `getConfigSchema()`: tugann sí ar ais cruth cosúil le JSON-Schema don chumraíocht bhailí
-- `validateConfig(config)`: tugann sí `{ valid, errors[] }` ar ais
+- `id`: aitheantas inneall cobhsaí ar nós `caveman` nó `rtk`
+- `apply(text, config)`: cosán forghníomhaithe oidhreachta a úsáideann píblínte cruachta
+- `compress(input, config)`: cosán forghníomhaithe príomhúil ag filleadh téacs + stats
+- `getConfigSchema()`: filleann sé an cruth atá cosúil le Scéimre JSON de chumraíocht bhailí
+- `validateConfig(config)`: filleann `{ valid, errors[] }`
 
-Úsáidtear `registerCompressionEngine(engine)` don chlárú (nó `registerEngine` i gcásanna casta),
-a ghlaonn `assertValidEngine()` agus `validateConfig(defaultConfig)` sula nglactar leis.
-Úsáid `unregisterCompressionEngine(id)` chun inneall a bhaint ag am rite.
+Úsáideann clárú `registerCompressionEngine(engine)` (nó `registerEngine` do chásanna chun cinn), a ghlaonn `assertValidEngine()` agus `validateConfig(defaultConfig)` sula nglactar leis. Úsáid `unregisterCompressionEngine(id)` chun inneall a bhaint ag am rite.
 
-Cláraíonn `strategySelector.ts` na hinnill ionsuite sula ritear an comhbhrú. Fágann sé seo gur féidir leis an réamhamharc,
-leis an gcomhbhrú ag am rite, leis an mód cruachta, le tástálacha, agus le hinnill amach anseo an chonair rite chéanna a úsáid.
+cláraíonn `strategySelector.ts` na hinnill ionsuite sula ritheann an comhbhrú. Ligeann sé seo réamhamharc, comhbhrú ama rite, modh cruachta, tástálacha, agus innill sa todhchaí úsáid a bhaint as an cosán céanna cur i gcrích.
 
-### Comhbhrú tuairiscí MCP (gaolmhar)
+### comhbhrú tuairisc MCP (gaolmhar)
 
-Déanann clárlann ar leith meiteashonraí tuairiscí uirlisí MCP a chomhbhrú ar leibhéal na clárlainne — féach
-`open-sse/mcp-server/descriptionCompressor.ts` agus [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Athúsáideann sí
-rialacha Caveman ach oibríonn sí ar mheiteashonraí uirlisí, seachas ar phálaí iarratais.
+Comhbhrúíonn clárlann ar leith meiteashonraí cur síos uirlis MCP ag leibhéal na clárlainne — féach `open-sse/mcp-server/descriptionCompressor.ts` agus [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Athúsáideann sé rialacha Caveman ach feidhmíonn sé ar mheiteashonraí uirlisí, ní iarrann sé ualaí pála.
 
-### Innill ionsuite bhreise
+### Innill bhreise ionsuite
 
-Taobh amuigh de Caveman, RTK, agus LLMLingua-2, soláthraíonn an chlárlann roinnt inneall speisialaithe gan chaillteanas /
-struchtúrtha (a úsáideann píblínte cruachta, an clós súgartha, agus tástálacha):
+Taobh amuigh de Caveman, RTK, agus LLMLingua-2, cuireann an chlárlann roinnt innill speisialaithe gan chaillteanas / struchtúracha (a úsáideann píblínte cruachta, an clós súgartha, agus tástálacha):
 
-| Inneall       | Aitheantas      | A ndéanann sé                                                                                                                                                                                                                    |
-| ------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): cuireann sé tagairtí atá seolta de réir ábhair in ionad bloic mhóra téacs chomhthadhaill, ionas go seoltar bloic athfhillteacha/móra uair amháin agus go ndéantar tagairt dóibh ina dhiaidh sin. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): dlúthú táblach gan chaillteanas ar phálaí d'eagair aonchineálacha JSON go foirm cholúnach `[N rows]`.                                                                                                    |
-| ionizer       | `ionizer`       | Sampláil rónna ag an tús/an lár/an deireadh le haghaidh bloic aonchineálacha an-mhór, agus an chuid láir a fágadh ar lár á stóráil mar thagairt CCR atá seolta de réir ábhair.                                                   |
-| session-dedup | `session-dedup` | Dí-dhúbláil thras-seala bunaithe ar ábhar (arna spreagadh ag TokenMizer): fágann sé ar lár téacs a chonacthas cheana i sealanna níos luaithe den seisiún céanna.                                                                 |
+| Inneall         | Id               | Cad a dhéanann sé                                                                                                                                                                                                                                              |
+| --------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CCR             | `ccr`            | Ábhar-Compress-Retrieve (H4): cuirtear tagairtí atá dírithe ar ábhar in ionad bloic téacs mór comhtheagmhálacha, mar sin seoltar bloic repeated/large uair amháin agus déantar tagairt dóibh ina dhiaidh sin.                                                  |
+| seomra cloiginn | `headroom`       | SmartCrusher (H3 + N5): balcadh tábla gan chailliúint ar ualaí pála-eagraithe JSON aonchineálach isteach i bhfoirm columnar `[N rows]`.                                                                                                                        |
+| ianóir          | `ionizer`        | sampláil as a chéile Head/middle/tail do bhloic aonchineálacha an-mhóra, ag stóráil an lárchriostaithe mar thagairt inneachar-dhírithe CCR.                                                                                                                    |
+| seisiún-dedup   | `session-dedup`  | Dídhúbailt tras-casaidh dírithe ar ábhar (TokenMizer-spreag): cuireann sé deireadh le téacs atá le feiceáil cheana féin i casadh níos luaithe den seisiún céanna.                                                                                              |
+| léamh-saolré    | `read-lifecycle` | Liostáil isteach, réamhshocrú as. Laghdaíonn uirlis Read-toradh go stub gearr uair amháin níos déanaí téann Read/Write i dteagmháil leis an gcosán céanna. Caillteanais agus shéimeantach: athscríobhann sé teachtaireacht a seoladh níos luaithe cheana féin. |
 
-**Treoir phrótacail aisghabhála CCR (#8033):** an chéad uair a chuireann CCR ≥1 bhloc in ionad i
-iarratas, cuireann an t-inneall teachtaireacht aonair, idéimpitéinseach `system` leis ag an tús (a thosaíonn leis an
-sentinel `[CCR protocol]`) chun conradh marcóra → uirlise a mhúineadh don ghlaoiteoir: cad is brí le marcóir
-`[CCR retrieve hash=<24hex> chars=N]`, go gcaithfear an hais a chóipeáil focal ar fhocal
-(na 24 charachtar heicsidheachúlacha ar fad — is dócha gurb iad haiseanna a cóipeáladh go mícheart is cúis le
-teipeanna "níor aimsíodh an bloc"), agus go gciallaíonn marcóir `[dedup:ref sha=...]` "féach siar sa stair", seachas "glaoigh ar an
-uirlis". Ní instealltar an nóta **ach amháin nuair a chruthaíonn `tools[]` fógartha an ghlaoiteora gur féidir leis
-`omniroute_ccr_retrieve` a bhaint amach i ndáiríre** (`callerSupportsCcrRetrieve()` in
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — ní fhaigheann glaoiteoir simplí atá comhoiriúnach le
-OpenAI treoir riamh chun glaoch ar rud nach féidir leis a bhaint amach mura bhfuil an uirlis sin aige.
-Cuirtear idéimpitéinseacht i bhfeidhm trí stair na dteachtaireachtaí a scanadh don sentinel sula ndéantar instealladh,
-ionas nach ndéanann iarratais ilseala (a athsheinneann teachtaireachtaí roimhe seo) an nóta a chruachadh
-uair amháin in aghaidh an tseala.
+**teagasc prótacal aisghabhála CCR (#8033):** an chéad uair a chuirtear CCR in ionad bloc ≥ 1 in iarratas, réamhdhéanann an t-inneall teachtaireacht `system` amháin, idempotent (ar a bhfuil an sentinel `[CCR protocol]` ) ag múineadh don ghlaoiteoir an marcóir conradh uirlis → : cad a chiallaíonn marcóir `[CCR retrieve hash=<24hex> chars=N]`, go gcaithfear an hash a chóipeáil focal ar fhocal (gach 24 carachtar heicsidheachúlach — nach bhfuarthas aon mhí-chóipeáil), agus gur dócha nach bhfuarthas "zjblock" mar chúis leis na mí- `[dedup:ref sha=...]`. ciallaíonn marcóir "féachaint siar ar an stair", ní "glaoch ar an uirlis". Tá an nóta instealladh** go dtí go gcruthóidh `tools[]` fógraithe an ghlaoiteora gur féidir leis `omniroute_ccr_retrieve` a bhaint amach i ndáiríre** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — ní fhaigheann glaoiteoir simplí OpenAI-comhoiriúnach gan an uirlis sin treoir chun glaoch ar rud éigin nach féidir leis a bhaint amach. Cuirtear an neamhláithreacht i bhfeidhm trí stair na dteachtaireachtaí a scanadh don fheighlí sula gcuirtear instealladh é, mar sin ní chruann iarratais iliompaithe (a athsheinntear teachtaireachtaí roimhe seo) an nóta uair amháin in aghaidh an tseala.
 
-## Caveman
+### Ábharthacht
 
-Díríonn mód Caveman ar chomhdhlúthú séimeantach gnáthphróis:
+Tá an socrú céime `compressToolResults` múchta de réir réamhshocraithe. Scórálann an rogha an diúltaithe caillte seo torthaí uirlis OpenAI comhrá agus Anthropic téacs-amháin de 1,000 carachtar ar a laghad in aghaidh an chasáin úsáideora is déanaí le téacs. Coinníonn sé torthaí marcáilte mar earráidí agus aschur atá cosúil le cód foinse slán. Coinnítear línte bána, ceannteidil Markdown, cód inlíne, bloic cód fál, agus línte le huimhreacha, cosáin, URLs, réimíreanna earráide, frámaí cruachta, nó péirí `key=value` lasmuigh den bhuiséad carachtar.
 
-- caomhnaíonn sé bloic chóid, URLanna, JSON, conairí agus sonraí struchtúrtha
-- baineann sé ábhar líonta, maolú cainte, comhthéacs athráite agus nathanna ceangail fadálacha
-- tacaíonn sé le pacáistí rialacha comhaid atá feasach ar theanga in `open-sse/services/compression/rules/`
-- tá sé fós ar fáil trí na seanmhóid `standard`, `aggressive` agus `ultra`
+## Fear Uaimh
 
-Is é `Dashboard -> Context & Cache -> Caveman` an comhéadan ar an deais.
+Díríonn mód Caveman ar chomhdhlúthú séimeantach den ghnáthphrós:
 
-Tuairiscíonn Caveman réamhtheachtach `~75%` níos lú comharthaí aschuir, meánchoigilteas aschuir de `65%` i dtagarmharcanna
-le raon `22-87%`, agus uirlis comhbhrú ionchuir de `~46%`. Úsáideann OmniRoute uimhir thaobh ionchuir
-Caveman agus coigilteas cruachta leid/comhthéacs á dhoiciméadú aige; fanann mód aschuir Caveman ina
-ghné ar leith d’iompar freagartha.
+- caomhnaíonn sé bloic chód fál, URLs, JSON, cosáin, agus sonraí struchtúrtha; ní chosnaítear cód illíne neamhfhálaithe ach amháin nuair is cosúil le tromlach láidir dá línte cód (`caveman.ts:241`)
+- baintear filler, fálaithe, comhthéacs arís agus arís eile, agus frásaíocht nascach briathra
+- tacaíonn sé le pacáistí rialacha comhaid atá feasach ar an teanga in `open-sse/services/compression/rules/`
+- fós ar fáil trí na modhanna oidhreachta `standard`, `aggressive`, agus `ultra`
+
+Is é `Dashboard -> Context & Cache -> Caveman` dromchla an deais.
+
+Tuairiscíonn Caveman in aghaidh an tsrutha `~75%` bhfuil níos lú comharthaí aschuir, coigilteas aschuir meán `65%` i tagarmharcanna le raon `22-87%`, agus uirlis comhbhrú ionchuir `~46%`. úsáideann OmniRoute uimhir an taobh ionchuir Caveman agus coigilteas prompt/context cruachta á dhoiciméadú; Tá modh aschuir Caveman fós ina ghné freagartha-iompraíochta ar leith.
 
 ## RTK
 
-Díríonn mód RTK ar aschur orduithe agus uirlisí:
+Díríonn mód RTK ar ordú agus aschur uirlisí:
 
-- braitheann sé aicmí aschuir amhail `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest,
-  tástálacha Cargo/Go, tiomsúcháin TypeScript/Vite/Webpack, ESLint, iniúchtaí/suiteálacha npm, logaí Docker,
-  `find`/`grep` sliogáin, rianta cruach agus logaí cineálacha
-- cuireann sé 49 scagaire JSON ó `open-sse/services/compression/engines/rtk/filters/` i bhfeidhm
-- tacaíonn sé leis an bpíblíne dhearbhaithe ar nós RTK: baint ANSI, ionadú, gearrchiorcadú match-output,
-  baint/coimeád línte, teascadh de réir líne, teascadh ceann/eireaball/uasmhéid líne, agus cúltaca nuair atá sé folamh
-- tacaíonn sé le scagairí tionscadail atá rialaithe ag iontaoibh in `.rtk/filters.json` agus scagairí domhanda in
-  `DATA_DIR/rtk/filters.json`
-- baineann sé seichimh ANSI, torann dul chun cinn, línte athráite agus téacs caighdeánach neamhchabhrach
-- caomhnaíonn sé teipeanna inghníomhaithe, rabhaidh, achoimrí, comhaid athraithe agus comhthéacs deiridh
-- is féidir leis, go roghnach, aschur amh folaithe a choinneáil le haghaidh aisghabhála/dífhabhtaithe trí bhealaí bainistíochta
-  fíordheimhnithe
+- aimsíonn sé aicmí aschuir mar `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, tástálacha Cargo/Go, tógann TypeScript/Vite/Webpack, ESLint, npm audit/installs, logaí Docker, blaosc `find`/`grep`, rianta stoic, agus logaí cineálacha
+- cuireann sé na scagairí JSON ionsuite ó `open-sse/services/compression/engines/rtk/filters/` i bhfeidhm (rith `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` don chomhaireamh)
+- Tacaíonn an píblíne dearbhaithe ar stíl RTK: ANSI stripping, athsholáthair, gearrchiorcad aschuir mheaitseáil, línte strip/keep, teascadh in aghaidh an líne, teascadh head/tail/max-line, agus cúlú folamh
+- tacaíonn sé le scagairí tionscadail iontaobhais i `.rtk/filters.json` agus scagairí domhanda i `DATA_DIR/rtk/filters.json`
+- sraitheanna ANSI stiallacha, torann dul chun cinn, línte arís agus arís eile, agus pláta coire gan chuidiú
+- caomhnaíonn teipeanna inchaingne, rabhaidh, achoimrí, comhaid athraithe, agus comhthéacs eireaball
+- caomhnaíonn línte toraidh an rith (`VET_OK`, `exit code 0`, `SUCCESS`, a marcóirí `[rtk:...]` féin) trí chéimeanna na líne: níor chosain ach diagnóisic stíl `error`/`fail` roimhe seo, mar sin scriostar liosta san áireamh a mheaitseálann líne `warning:` amháin an t-aon fhianaise gur ritheadh an rith
+- ritheann céimeanna scriosta líne an scagaire (`includePatterns` / `dropPatterns` / `collapsePatterns`) ach amháin nuair a dheimhnítear an t-ordú (muinín an bhrathadóra `>= 0.5`, nó patrún ordaithe an scagaire féin comhoiriúnaithe), toisc go dtiteann roghnú an scagaire ar ais go dtí an t-ábhar regexes agus gur bhuail inneachar amháin ná muinín `0.25`: bhí `cat README.md` ag teacht ar ais mar an dá líne `* bullet` a mheaitseálann an scagaire `git-branch`
+- cuireann sé deireadh le toradh uirlise a chomhcheanglaíonn roinnt comhad in aghaidh an chomhaid (`--- path ---`, `=== path ===`, `<file path=...>`) , ionas go gcoimeádann comhaid sa lár a gceanntásc agus a n-inneachar seachas imeacht taobh thiar de ghearrtha blob amháin head/tail amháin
+- is féidir leis an aschur amh athcheartaithe do recovery/debugging a choinneáil go roghnach trí bhealaí bainistíochta fíordheimhnithe
 
-Is é `Dashboard -> Context & Cache -> RTK` an comhéadan ar an deais.
+Is é `Dashboard -> Context & Cache -> RTK` dromchla an deais.
 
-Tá sonraí oibríochtúla maidir le scagairí saincheaptha, iontaoibh, fíorú agus aisghabháil aschuir amh le fáil in
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
+Tá sonraí oibriúcháin do scagairí saincheaptha, muinín, fíorú, agus aisghabháil amh-aschuir beo i [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
 
-Tuairiscíonn RTK réamhtheachtach coigilteas `60-90%` i gcomhbhrú aschuir orduithe. Léiríonn sampla a README
-seisiún 30 nóiméad de Claude Code ag dul ó `~118,000` comhartha go `~23,900`, nó coigilteas `79.7%`.
+Tuairiscíonn RTK in aghaidh an tsrutha coigilteas `60-90%` le haghaidh comhbhrú ordaithe-aschuir. Taispeánann a shampla README seisiún Cód Claude 30 nóiméad ag dul ó `~118,000` tokens go `~23,900`, nó `79.7%` a shábháil.
 
 ## LLMLingua-2 (bearradh Séimeantach)
 

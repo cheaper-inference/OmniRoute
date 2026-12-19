@@ -51,21 +51,37 @@ a tokenului.
 
 1. În tabloul de bord, adăugați o conexiune pentru**OpenAI Codex (Server de aplicații)** . Nu este necesară nicio cheie sau jeton API (este un furnizor fără autorizare — deține autentificarea sidecar-ului).
 2. Dacă Codex CLI al sidecarului este** încă neconectat** , verificarea sănătății conexiunii raportează _"în rulare, dar neconectat"_ (nu este o eroare roșie de autentificare). Utilizare** Conectați-vă cu ChatGPT** : aceasta rulează dispozitivul standard Codex -OAuth în browser și apoi scrie `~/.codex/auth.json` în volumul partajat prin** Aplicați autentificare** (aceeași autentificare deservește atât furnizorii `codex`, cât și furnizorii `codex-app-server` ).
-3. Odată conectat, verificarea de sănătate devine verde (verifică atât `/readyz`** şi** `account/read` — adică sus _și_ autentificat) și se transformă.
+3. Rulați testul de conectare după conectare. Este necesar ca `/readyz` să returneze HTTP 200 și transportul OmniRoute al WebSocket să fie disponibil. Sondează `account/read` și raportează o cerință de conectare dacă se știe că CLI este deconectat. O sondă de cont neconcludentă poate lăsa în continuare testul verde.
 
 Tabloul de bord nu distruge niciodată un `~/.codex/auth.json` — existent sănătos, îl scrie numai atunci când fișierul este absent sau simbolul său este învechit (se face întotdeauna o copie de rezervă).
 
+### Utilizarea contului și creditele
+
+Deschide** Limitele furnizorului → de utilizare** pentru a vedea ferestrele de utilizare ale contului Codex App Server conectat, soldul creditului plătit și creditele de resetare bancare atunci când sunt furnizate de Codex. Acest lucru funcționează și pentru conexiunile Codex configurate în mod explicit pentru a utiliza transportul App Server. Conectați-vă la tabloul de bord, apoi selectați și confirmați un credit bancar în selectorul de credite pentru a reseta limitele de utilizare ale contului App Server. Clienții API au nevoie de acreditări de management pentru a lista sau a valorifica creditele bancare. Versiunile App Server sau conturile care omit detaliile de resetare a creditului pot afișa o contorizare fără a oferi o resetare.
+
+O resetare confirmată nu șterge în mod implicit timpul de răcire local al cotei OmniRoute pentru conexiune: timpul de răcire se execută până la sfârșit. Activați indicatorul caracteristicii `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` pentru a-l șterge și blocarea modelului de familie de cotă Codex a conexiunii, de îndată ce o citire nouă de la același demon și cont raportează că utilizarea obișnuită este permisă din nou.
+
 ## 4. Scenarii de implementare
 
-- **Operator cu un Codex CLI deja autentificat** — montați directorul
-  `~/.codex` al gazdei în sidecar (`codex-appserver-home`) și omiteți etapa de
-  autentificare.
-- **Utilizator public, fără codex instalat local** — irelevant: sidecar-ul
-  conține CLI-ul. Utilizatorul se autentifică doar prin panoul de control.
-- **OmniRoute instalat direct pe sistem (fără sidecar, codex pe gazdă)** —
-  configurați `OMNIROUTE_CODEX_APPSERVER_WS` către propriul dvs.
-  `codex app-server` și asigurați-vă că instanța codex de pe gazdă este
-  autentificată; sugestia „codex nu este instalat” apare dacă binarul lipsește.
+- **Operator cu un Codex CLI deja autentificat** — montați gazda `~/.codex` în sidecar (`codex-appserver-home`) și omiteți pasul de conectare.
+- **Utilizator public, fără codex instalat local** — irelevant: sidecar-ul are CLI. Utilizatorul se autentifică doar prin tabloul de bord.
+- **OmniRoute bare-metal (fără sidecar, codex gazdă)** — indică `OMNIROUTE_CODEX_APPSERVER_WS` la propriul `codex app-server` și asigură-te că codexul gazdă este conectat; indicația „codex nu este instalat” apare dacă binarul lipsește.
+
+### Recuperați când un model mai nou eșuează
+
+Mai întâi identificați transportul pe conexiunea afectată. Un Codex CLI local configurat pentru a trimite cereri către OmniRoute este a** client** ; verificați versiunea sa pe mașina unde o lansați. Furnizorul `codex-app-server` (sau o conexiune `codex` care utilizează transportul aplicației-server) folosește în schimb CLI din spatele serverului de aplicații configurat URL. Verificați timpul de execuție, nu un alt `codex` pe stația dvs. de lucru sau în containerul aplicației OmniRoute. O conexiune `codex` simplă care utilizează HTTP sau Responses WebSocket nu folosește o gazdă CLI pentru cererile din amonte.
+
+- **Sidecar Compose livrat:** din directorul de proiect Compose, verificați CLI instalat în sidecar:
+
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+
+- **Propriul server de aplicații:** rulați `codex --version` pe gazda sa în același utilizator și mediu care lansează serviciul. Dacă comanda sa de lansare folosește o cale executabilă explicită, rulați acel executabil cu `--version`.
+
+Dacă confirmați că timpul de execuție este învechit, actualizați-l prin metoda de instalare existentă. Sidecar-ul livrat moștenește exact pinul `@openai/codex` din [Dockerfile](../../Dockerfile), așa că reconstruirea aceleiași surse păstrează aceeași versiune CLI. Recreează sidecar-ul dintr-o imagine compatibilă care conține deja CLI mai nou sau reconstruiește din sursă cu un pin mai nou înainte de a-l recrea. Pentru o instalare gazdă, reporniți serviciul server de aplicații după actualizarea executabilului. Verificați din nou versiunea, testați aceeași conexiune OmniRoute și încercați din nou același model.
+
+Un test de conexiune verde confirmă disponibilitatea, nu neapărat conectarea sau accesul la model. Dacă același model eșuează în continuare, verificați dacă CLI este conectat și că modelul este disponibil pentru acea conexiune și cont înainte de a presupune că CLI este depășit.
 
 ## 5. Ieșire prin rețea rezidențială / UDP (opțiune suplimentară pentru operator, neinclusă)
 

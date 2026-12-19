@@ -143,66 +143,66 @@ Duba [A2A-SERVER.md](./A2A-SERVER.md) don cikakkun bayanan protocol.
 
 ---
 
-## Kundi — ID na Ƙwarewa 45
+## Catalog — 45 Skill IDs
 
 ### Ƙwarewar API (23)
 
-| ID                     | Yanki           | Mafarin Shiga                                 |
-| :--------------------- | :-------------- | :-------------------------------------------- |
-| `omni-auth`            | auth            | Tantancewa + gudanar da zaman aiki            |
-| `omni-providers`       | providers       | Gudanar da haɗin mai samarwa                  |
-| `omni-models`          | models          | Kundin model da iyawa                         |
-| `omni-combos-routing`  | combos-routing  | Dabarun routing na haɗaka                     |
-| `omni-api-keys`        | api-keys        | Gudanar da maɓallan API                       |
-| `omni-usage-logs`      | usage-logs      | Rajistan amfani da kuɗi                       |
-| `omni-budget`          | budget          | Kariyar kasafin kuɗi                          |
-| `omni-settings`        | settings        | Saitunan gama-gari                            |
-| `omni-proxies`         | proxies         | Gudanar da tarin proxy                        |
-| `omni-cache`           | cache           | Cache na ma’ana + prompt                      |
-| `omni-compression`     | compression     | Injin matse context                           |
-| `omni-context-rtk`     | context-rtk     | Matse RTK                                     |
-| `omni-resilience`      | resilience      | Circuit breakers + lokutan jira               |
-| `omni-cli-tools`       | cli-tools       | REST proxy na kayan aikin CLI                 |
-| `omni-tunnels`         | tunnels         | Gudanar da tunnel                             |
-| `omni-sync-cloud`      | sync-cloud      | Daidaitawar cloud                             |
-| `omni-db-backups`      | db-backups      | Ajiyayyun bayanai na database                 |
-| `omni-webhooks`        | webhooks        | Mai rarraba al’amuran webhook                 |
-| `omni-mcp`             | mcp             | Sabar MCP (kayan aiki 110, hanyoyin sufuri 3) |
-| `omni-agents-a2a`      | agents-a2a      | Protocol na wakilin A2A                       |
-| `omni-version-manager` | version-manager | Gudanar da sigar da sabuntawa                 |
-| `omni-inference`       | inference       | Inference kai tsaye / kammalawa               |
+| ID                     | Yanki            | Wurin Shiga                                            |
+| :--------------------- | :--------------- | :----------------------------------------------------- |
+| `omni-auth`            | auth             | Gudanar da zaman Auth +                                |
+| `omni-providers`       | masu bayarwa     | Gudanar da haɗin mai bayarwa                           |
+| `omni-models`          | samfura          | Kataloji na samfuri da iyawa                           |
+| `omni-combos-routing`  | combos-routing   | Dabarun hanyoyin haɗa kai                              |
+| `omni-api-keys`        | api-keys         | API key management                                     |
+| `omni-usage-logs`      | amfani-logs      | Abubuwan amfani da farashin farashi                    |
+| `omni-budget`          | kasafin kudin    | Masu gadin kasafin kudi                                |
+| `omni-settings`        | saituna          | Saitunan duniya                                        |
+| `omni-proxies`         | wakilai          | Gudanar da tafkin wakili                               |
+| `omni-cache`           | cache            | Semantic + m cache                                     |
+| `omni-compression`     | matsawa          | Injin matsawa yanayi                                   |
+| `omni-context-rtk`     | mahallin-rtk     | RTK matsawa                                            |
+| `omni-resilience`      | juriya           | Masu satar kewayawa + cooldowns                        |
+| `omni-cli-tools`       | cli-kayan aiki   | CLI kayan aikin REST proxy                             |
+| `omni-tunnels`         | tunnels          | Gudanar da rami                                        |
+| `omni-sync-cloud`      | sync-Cloud       | Cloud daidaitawa                                       |
+| `omni-db-backups`      | db-baya          | Ajiyayyen bayanan bayanai                              |
+| `omni-webhooks`        | gidan yanar gizo | Mai aika taron Webhook                                 |
+| `omni-mcp`             | mcp              | uwar garken MCP (kayan aikin 110, jigilar kayayyaki 3) |
+| `omni-agents-a2a`      | agents-a2a       | A2A wakili yarjejeniya                                 |
+| `omni-version-manager` | sigar-manajan    | Siga da sarrafa sabuntawa                              |
+| `omni-inference`       | ra'ayi           | Fitowar kai tsaye / kammalawa                          |
 
 ### Ƙwarewar CLI (21)
 
-| ID                    | Yanki              | Tushen Umarnin CLI      |
+| ID                    | Yanki              | CLI Command Tushen      |
 | :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
+| `cli-serve`           | yi hidima          | `omniroute serve`       |
+| `cli-health`          | cli - lafiya       | `omniroute health`      |
+| `cli-providers`       | masu ba da sabis   | `omniroute providers`   |
 | `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
+| `cli-models`          | cli-model          | `omniroute models`      |
 | `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
+| `cli-routing`         | cli-routing        | `omniroute combo`       |
 | `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
+| `cli-compression`     | cli-matsi          | `omniroute compression` |
 | `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
+| `cli-cost-usage`      | cli-cost-amfani    | `omniroute cost`        |
+| `cli-mcp`             | ku-mcp             | `omniroute mcp`         |
 | `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
 | `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
 | `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
 | `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
+| `cli-batches`         | cli-batches        | `omniroute batches`     |
 | `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| `cli-plugins-skills`  | cli-plugins-basira | `omniroute plugin`      |
+| `cli-setup`           | cli-saitin         | `omniroute setup`       |
+| `cli-skill-collector` | cli-saitin         | `omniroute skills`      |
 
-### Tsarin aikin daidaitawa (1)
+### Tsarin aiki (1)
 
-| ID                 | Fanni            | Mashigarwa                        |
-| :----------------- | :--------------- | :-------------------------------- |
-| `config-codex-cli` | config-codex-cli | Tsarin aiki na daidaita Codex CLI |
+| ID                 | Yanki            | Wurin Shiga                |
+| :----------------- | :--------------- | :------------------------- |
+| `config-codex-cli` | config-codex-cli | Codex CLI daidaitawar aiki |
 
 ---
 

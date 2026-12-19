@@ -10,7 +10,7 @@ OmniRoute menerbitkan artifak npm + Docker. Gerbang ini menyediakan pengimbasan 
 | -------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------- | --------------------------- | -------------------------------------------------------- |
 | asal SLSA (npm)      | `npm --provenance` (OIDC)                                                                    | `npm-publish.yml`                             | hanya jika penerbitan gagal | lencana npmjs / `npm audit signatures`                   |
 | SBOM npm             | `@cyclonedx/cyclonedx-npm`                                                                   | `npm-publish.yml`                             | hanya jika generasi gagal   | Keluarkan artifak + aset                                 |
-| gambar SBOM          | `anchore/sbom-action` (syft)                                                                 | `docker-publish.yml` (bercantum)              | nasihat                     | artifak CycloneDX                                        |
+| gambar SBOM          | `anchore/sbom-action` (syft)                                                                 | `docker-publish.yml` (bercantum)              | nasihat                     | aliran kerja CycloneDX menjalankan artifak               |
 | pengesahan imej SBOM | BuildKit melalui `docker/build-push-action` (`sbom: generator=…`, pengimbas syft disematkan) | `docker-publish.yml` (bina, kesemua 4 varian) | hanya jika binaan gagal     | SPDX SBOM dilampirkan pada indeks imej dalam pendaftaran |
 | Pengesahan imej asal | BuildKit melalui `docker/build-push-action` (`provenance: mode=max`)                         | `docker-publish.yml` (bina, kesemua 4 varian) | hanya jika binaan gagal     | SLSA asal dilampirkan pada indeks imej dalam pendaftaran |
 | Trivy CVE (SARIF)    | `aquasecurity/trivy-action`                                                                  | `docker-publish.yml` (bercantum)              | nasihat                     | SARIF (HIGH+CRITICAL) → Tab Keselamatan                  |
@@ -24,7 +24,7 @@ Imej CVE ratchet menggunakan** dua langkah** dalam `docker-publish.yml`: langkah
 
 ## Mengesahkan pengesahan imej
 
-SPDX SBOM yang disahkan meliputi peringkat imej akhir, iaitu lalai BuildKit. Tugas `merge` masih menggunakan `anchore/sbom-action` untuk menerbitkan CycloneDX SBOM pelengkap sebagai artifak jalankan aliran kerja untuk versi selain `main`.
+SPDX SBOM yang disahkan meliputi peringkat imej akhir, iaitu lalai BuildKit. Tugas `merge` masih menggunakan `anchore/sbom-action` untuk menerbitkan CycloneDX SBOM pelengkap sebagai artifak jalankan aliran kerja untuk versi selain `main`. Ia tidak dilampirkan pada Keluaran GitHub : kerja hanya mempunyai `contents: read`, jadi muat naik keluaran tindakan dimatikan.
 
 Gantikan `<version>` dengan versi yang diterbitkan yang termasuk pengesahan dan jalankan arahan ini.
 
@@ -33,7 +33,7 @@ docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> -
 docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
 ```
 
-Perintah yang sama berfungsi dengan akhiran teg `-web`, `-bun` dan `-web-bun` serta dengan imej `diegosouzapw/omniroute` pada Docker Hub.
+Perintah yang sama berfungsi dengan akhiran tag `-web`, `-bun` dan `-web-bun` serta dengan imej `diegosouzapw/omniroute` pada Docker Hub.
 
 ## ⚠️ Varians CVE (gerbang osv/Trivy yang menghalang)
 

@@ -229,34 +229,34 @@ A kò dámọ̀ràn **pípa Redis** (olùdínwọ̀n ìwọ̀n lílò yóò sọ
 docker compose up -d --scale redis=0
 ```
 
-## Production Compose
+## Ṣiṣejade Ṣiṣejade
 
-Fún snapshot production tí a yà sọ́tọ̀, tí yóò máa ṣiṣẹ́ lẹ́gbẹ̀ẹ́ dev, lo `docker-compose.prod.yml`.
+Fun aworan iṣelọpọ ti o ya sọtọ ti n ṣiṣẹ lẹgbẹẹ dev, lo `docker-compose.prod.yml`.
 
-| Àlàyé                | Iye                                                                                  |
-| -------------------- | ------------------------------------------------------------------------------------ |
-| Fáìlì                | `docker-compose.prod.yml`                                                            |
-| Port dashboard àkọ́kọ́ | `PROD_DASHBOARD_PORT=20130` (tí a tọ́ka sí `${DASHBOARD_PORT:-20128}` inú)            |
-| Port API àkọ́kọ́       | `PROD_API_PORT=20131`                                                                |
-| Image                | `omniroute:prod` (tí a kọ láti target `runner-cli`)                                  |
-| Container Redis      | `omniroute-redis-prod` (`redis:8.6.2`, volume `redis-prod-data` àdáni)               |
-| Volume data          | `omniroute-prod-data` (tí a fún ní orúkọ, tí ó sì dúró láàárín àwọn àtúnkọ́)          |
-| Àwọn àyẹ̀wò ìlera     | `node healthcheck.mjs` + `redis-cli ping`, pẹ̀lú `depends_on` tí ìlera Redis ń ṣàkóso |
+| Ẹ̀kúnrẹ́rẹ́                | Iye                                                                                 |
+| ----------------------- | ----------------------------------------------------------------------------------- |
+| Faili                   | `docker-compose.prod.yml`                                                           |
+| Aiyipada Dasibodu ibudo | `PROD_DASHBOARD_PORT=20130` (a ya aworan si `${DASHBOARD_PORT:-20128}` inu)         |
+| Ibudo API aiyipada      | `PROD_API_PORT=20131`                                                               |
+| Aworan                  | `omniroute:prod` (ti a ṣe lati ibi-afẹde `runner-cli` )                             |
+| Redis eiyan             | `omniroute-redis-prod` (`redis:8.8.5`, iwọn didun `redis-prod-data` igbẹhin)        |
+| Iwọn data               | `omniroute-prod-data` (ti a npè ni, tẹsiwaju kọja awọn atunṣe)                      |
+| Awọn ayẹwo ilera        | `node healthcheck.mjs` + `redis-cli ping`, pẹlu `depends_on` gated lori Redis ilera |
 
-Bí a ṣe ń lò ó:
+Bi o ṣe le lo:
 
 ```bash
-# Kọ́ stack production náà kí o sì bẹ̀rẹ̀ rẹ̀
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Ṣàn àwọn log
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Dá a dúró (pa àwọn volume mọ́)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Stack prod náà ń ṣiṣẹ́ ní ìṣọ̀kan pẹ̀lú compose dev (àwọn orúkọ container, port, àti volume wọn yàtọ̀), nítorí náà o lè máa bá ìmúdójúìwọ̀n agbègbè lọ nígbà tí production ṣì ń ṣiṣẹ́.
+Akopọ prod n ṣiṣẹ ni afiwe pẹlu dev compose (awọn orukọ apoti oriṣiriṣi, awọn ebute oko oju omi, ati awọn iwọn didun), nitorinaa o le tẹsiwaju aṣetunṣe ni agbegbe lakoko ti iṣelọpọ duro.
 
 ## Awọn ipele Dockerfile
 

@@ -133,34 +133,34 @@ Uporabi se prvo ujemanje. To pomeni, da lahko globalni posredniški strežnik na
 
 ---
 
-## Register posredniških strežnikov (CRUD)
+## Register posrednikov (CRUD)
 
-Register posredniških strežnikov je tabela SQLite (`proxy_registry`), ki shranjuje vse vaše posredniške strežnike. Vsak posredniški strežnik ima:
+Register proxyjev je tabela SQLite (`proxy_registry`), ki shranjuje vse vaše proxyje. Vsak proxy ima:
 
-| Polje      | Vrsta        | Opis                                                              |
-| ---------- | ------------ | ----------------------------------------------------------------- |
-| `id`       | UUID         | Enolični identifikator                                            |
-| `name`     | Niz          | Človeku berljiva oznaka                                           |
-| `type`     | Niz          | Protokol: `http`, `https`, `socks5`                               |
-| `host`     | Niz          | Ime gostitelja ali IP posredniškega strežnika                     |
-| `port`     | Celo število | Številka vrat                                                     |
-| `username` | Niz          | Uporabniško ime za preverjanje pristnosti (šifrirano v mirovanju) |
-| `password` | Niz          | Geslo za preverjanje pristnosti (šifrirano v mirovanju)           |
-| `region`   | Niz          | Oznaka geografske regije                                          |
-| `notes`    | Niz          | Opombe v prostem besedilu                                         |
-| `status`   | Niz          | `active` ali `inactive`                                           |
-| `source`   | Niz          | `manual` ali `oneproxy`                                           |
+| Polje      | Vrsta        | Opis                                                   |
+| ---------- | ------------ | ------------------------------------------------------ |
+| `id`       | UUID         | Enolični identifikator                                 |
+| `name`     | Niz          | Človeku berljiva etiketa                               |
+| `type`     | Niz          | Protokol: `http`, `https`, `socks5`                    |
+| `host`     | Niz          | Ime gostitelja posrednika ali IP                       |
+| `port`     | Celo število | Številka vrat                                          |
+| `username` | Niz          | Uporabniško ime za preverjanje (šifrirano v mirovanju) |
+| `password` | Niz          | Geslo za avtorizacijo (šifrirano v mirovanju)          |
+| `region`   | Niz          | Oznaka geografske regije                               |
+| `notes`    | Niz          | Opombe s prostim besedilom                             |
+| `status`   | Niz          | `active` ali `inactive`                                |
+| `source`   | Niz          | `manual` ali `oneproxy`                                |
 
-### Ustvarjanje posredniškega strežnika
+### Ustvarjanje proxyja
 
 **Prek nadzorne plošče:**
 
-1. Pojdite na **Nastavitve → Posredniški strežnik**
-2. Kliknite **Dodaj posredniški strežnik**
-3. Vnesite vrsto, gostitelja, vrata in izbirne poverilnice za preverjanje pristnosti
-4. Shranite
+1. Pojdi na** Nastavitve → proxy**
+2. Kliknite** Dodaj proxy**
+3. Izpolnite vrsto, gostitelja, vrata in izbirne poverilnice za avt
+4. Shrani
 
-**Prek API-ja:**
+**Prek API:**
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies \
@@ -176,7 +176,7 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-### Posodabljanje posredniškega strežnika
+### Posodabljanje proxyja
 
 ```bash
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
@@ -188,56 +188,60 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Opomba:** Poverilnice se ohranijo, razen če izrecno pošljete neprazne nadomestne vrednosti. Če za `username`/`password` pošljete prazne nize, se bodo shranjene vrednosti ohranile.
+Za HTTP, HTTPS in SOCKS5 izpustite `username` in `password`, da ohranite shranjene poverilnice. Izrecno prazen niz počisti to polje.
 
-### Brisanje posredniškega strežnika
+### Urejanje releja
+
+Za Cloudflare, Vercel in Deno spremenite gostitelja samo v zaupanja vredno končno točko za isti rele. OmniRoute pošlje poverilnico tega releja konfiguriranemu gostitelju. Običajna urejanja ga ohranijo, vključno z njegovo šifrirano predstavitvijo. Nadzorna plošča ločeno ureja opombe operaterja. Prazne ali ničelne opombe počistijo samo to besedilo. Omejitev 1000 znakov vključuje vse zasebne metapodatke. Če želite zamenjati zaledja, ustvarite ločen vnos.
+
+### Brisanje proxyja
 
 ```bash
-# Ne uspe, če je posredniški strežnik dodeljen kateri koli ravni
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Prisilno brisanje (odstrani tudi dodelitve)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Prikaz seznama posredniških strežnikov
+### Posredniki za seznam
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### Dodeljevanje posredniških strežnikov ravnem
+### Dodeljevanje posrednikov obsegom
 
 ```bash
-# Dodelitev globalni ravni
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Dodelitev določenemu ponudniku
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Dodelitev določeni povezavi/ključu
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### Razreševanje dejanskega posredniškega strežnika
+### Razreševanje učinkovitega posrednika
 
-Preverite, kateri posredniški strežnik bi bil uporabljen za dano povezavo:
+Preverite, kateri proxy bi bil uporabljen za dano povezavo:
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-Vrne razrešeni posredniški strežnik z njegovo ravnjo (`account`, `provider` ali `global`) in virom.
+Vrne razrešen proxy z njegovo ravnjo (`account`, `provider` ali `global`) in izvorom.
 
-### Množično dodeljevanje
+### Množična dodelitev
 
-En posredniški strežnik dodelite več ponudnikom ali povezavam hkrati:
+En proxy dodelite več ponudnikom ali povezavam hkrati:
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
@@ -249,25 +253,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### Uvoz/izvoz
+### Import/Export
 
-Posredniški strežniki so vključeni v sistem **varnostnega kopiranja/obnovitve**. Ko izvozite konfiguracijo OmniRoute:
+Proxyji so vključeni v**Backup/Restore** sistem. Ko izvozite svojo konfiguracijo OmniRoute :
 
-1. Pojdite na **Nadzorna plošča → Nastavitve → Varnostno kopiranje**
-2. Kliknite **Izvozi** — vključeni so register posredniških strežnikov in dodelitve
-3. Za obnovitev kliknite **Uvozi** in naložite datoteko varnostne kopije
+1. Pojdi na** Nadzorna plošča → Nastavitve → Varnostno kopiranje**
+2. Kliknite** Izvozi** — proxy register in dodelitve so vključeni
+3. Če želite obnoviti, kliknite** Uvozi** in naložite datoteko varnostne kopije
 
-Register posredniških strežnikov podpira tudi **upsert po gostitelju+vratih** — če uvozite posredniški strežnik, ki že obstaja (isti gostitelj in vrata), se posodobi, namesto da bi bil ustvarjen dvojnik.
+Podpira tudi proxy register** upsert z vrati gostitelja +** — če uvozite proxy, ki že obstaja (isti gostitelj in vrata), se posodobi namesto ustvarjanja dvojnika.
 
-### Selitev iz starejše različice
+### Selitev podedovanja
 
-Če ste posredniške strežnike konfigurirali v starejši različici (pred uvedbo registra), jih OmniRoute samodejno preseli:
+Če ste proxy konfigurirali v starejši različici (predregistracija), jih OmniRoute samodejno preseli:
 
 ```
-Podedovana shramba key_value → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-To se izvede enkrat ob prvem zagonu po nadgradnji. Za ponovni zagon uporabite `migrateLegacyProxyConfigToRegistry({ force: true })`.
+To se zgodi enkrat ob prvem zagonu po nadgradnji. Za ponovni zagon uporabite `migrateLegacyProxyConfigToRegistry({ force: true })`.
 
 ---
 

@@ -143,66 +143,66 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ---
 
-## קטלוג — 45 מזהי מיומנויות
+## קטלוג — 45 Skill IDs
 
-### מיומנויות API‏ (23)
+### מיומנויות API (23)
 
-| מזהה                   | תחום            | נקודת כניסה                    |
-| :--------------------- | :-------------- | :----------------------------- |
-| `omni-auth`            | auth            | אימות + ניהול הפעלות           |
-| `omni-providers`       | providers       | ניהול חיבורי ספקים             |
-| `omni-models`          | models          | קטלוג מודלים ויכולות           |
-| `omni-combos-routing`  | combos-routing  | אסטרטגיות ניתוב משולבות        |
-| `omni-api-keys`        | api-keys        | ניהול מפתחות API               |
-| `omni-usage-logs`      | usage-logs      | יומני שימוש ועלויות            |
-| `omni-budget`          | budget          | מגבלות תקציב                   |
-| `omni-settings`        | settings        | הגדרות גלובליות                |
-| `omni-proxies`         | proxies         | ניהול מאגר שרתי proxy          |
-| `omni-cache`           | cache           | מטמון סמנטי + מטמון הנחיות     |
-| `omni-compression`     | compression     | מנועי דחיסת הקשר               |
-| `omni-context-rtk`     | context-rtk     | דחיסת RTK                      |
-| `omni-resilience`      | resilience      | מנתקי מעגל + תקופות צינון      |
-| `omni-cli-tools`       | cli-tools       | proxy של REST לכלי CLI         |
-| `omni-tunnels`         | tunnels         | ניהול מנהרות                   |
-| `omni-sync-cloud`      | sync-cloud      | סנכרון ענן                     |
-| `omni-db-backups`      | db-backups      | גיבויי מסד נתונים              |
-| `omni-webhooks`        | webhooks        | מפיץ אירועי Webhook            |
-| `omni-mcp`             | mcp             | שרת MCP‏ (110 כלים, 3 תעבורות) |
-| `omni-agents-a2a`      | agents-a2a      | פרוטוקול סוכני A2A             |
-| `omni-version-manager` | version-manager | ניהול גרסאות ועדכונים          |
-| `omni-inference`       | inference       | הסקה ישירה / השלמות            |
+| ID                     | אֵזוֹר          | נקודת כניסה                  |
+| :--------------------- | :------------ | :--------------------------- |
+| `omni-auth`            | אישור         | ניהול סשן של Auth +          |
+| `omni-providers`       | ספקים         | ניהול חיבורי ספקים           |
+| `omni-models`          | דגמים         | קטלוג דגמים ויכולות          |
+| `omni-combos-routing`  | ניתוב שילובים | אסטרטגיות ניתוב משולבות      |
+| `omni-api-keys`        | מפתחות api    | ניהול מפתחות API             |
+| `omni-usage-logs`      | יומני שימוש   | יומני שימוש ועלויות          |
+| `omni-budget`          | תַקצִיב         | שומרי תקציב                  |
+| `omni-settings`        | הגדרות        | הגדרות גלובליות              |
+| `omni-proxies`         | פרוקסי        | ניהול מאגר פרוקסי            |
+| `omni-cache`           | מטמון         | מטמון הפקודות + סמנטי        |
+| `omni-compression`     | דְחִיסָה         | מנועי דחיסת הקשר             |
+| `omni-context-rtk`     | context-rtk   | דחיסת RTK                    |
+| `omni-resilience`      | כּוֹשֵׁר הִתאוֹשְׁשׁוּת | מפסקי חשמל + cooldowns       |
+| `omni-cli-tools`       | cli-tools     | CLI tools REST proxy         |
+| `omni-tunnels`         | מנהרות        | ניהול מנהרות                 |
+| `omni-sync-cloud`      | סנכרון-ענן    | סנכרון בענן                  |
+| `omni-db-backups`      | גיבויים של db | גיבויים של מסדי נתונים       |
+| `omni-webhooks`        | webhooks      | שולח אירועי Webhook          |
+| `omni-mcp`             | mcp           | שרת MCP (110 כלים, 3 העברות) |
+| `omni-agents-a2a`      | agents-a2a    | פרוטוקול סוכן A2A            |
+| `omni-version-manager` | מנהל גרסאות   | ניהול גרסאות ועדכונים        |
+| `omni-inference`       | מַסְקָנָה         | הסקה ישירה / השלמות          |
 
-### מיומנויות CLI‏ (21)
+### מיומנויות CLI (21)
 
-| מזהה                  | תחום               | פקודת הבסיס של CLI      |
+| ID                    | אֵזוֹר               | CLI Command Root        |
 | :-------------------- | :----------------- | :---------------------- |
 | `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
+| `cli-health`          | קלי-בריאות         | `omniroute health`      |
+| `cli-providers`       | ספקי cli           | `omniroute providers`   |
+| `cli-keys`            | מקשי קלי           | `omniroute keys`        |
+| `cli-models`          | מודלים של cli      | `omniroute models`      |
+| `cli-chat`            | קלי-צ'אט           | `omniroute chat`        |
+| `cli-routing`         | ניתוב cli          | `omniroute combo`       |
+| `cli-resilience`      | קלי-חוסן           | `omniroute resilience`  |
+| `cli-compression`     | דחיסת cli          | `omniroute compression` |
+| `cli-contexts`        | קלי-קונטקסטים      | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-עלות-שימוש     | `omniroute cost`        |
 | `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
 | `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
 | `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
 | `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
+| `cli-policy-audit`    | cli-מדיניות-ביקורת | `omniroute policy`      |
+| `cli-batches`         | חבילות cli         | `omniroute batches`     |
 | `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugin`      |
+| `cli-setup`           | הגדרת cli          | `omniroute setup`       |
+| `cli-skill-collector` | הגדרת cli          | `omniroute skills`      |
 
-### תהליך עבודה להגדרה (1)
+### זרימת עבודה של תצורה (1)
 
-| מזהה               | תחום             | נקודת כניסה                     |
-| :----------------- | :--------------- | :------------------------------ |
-| `config-codex-cli` | config-codex-cli | תהליך הגדרת התצורה של Codex CLI |
+| ID                 | אֵזוֹר             | נקודת כניסה                    |
+| :----------------- | :--------------- | :----------------------------- |
+| `config-codex-cli` | config-codex-cli | זרימת עבודה של תצורת CLI Codex |
 
 ---
 

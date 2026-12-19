@@ -4,9 +4,9 @@
 
 ---
 
-> Yönlendirme, önbellek, sıkıştırma, bellek, beceriler, proxy, havuz, Radar ve bağlam kaynağı işlemlerini kapsayan 110 araca sahip Model Context Protocol sunucusu.
+> Yönlendirme, önbellek, sıkıştırma, bellek, beceriler, proxy, havuz, Radar ve bağlam kaynağı işlemlerine yönelik 129 araç içeren Model Bağlam Protokolü sunucusu.
 >
-> Doğruluk kaynağı: `open-sse/mcp-server/server.ts`, `countUniqueMcpTools()` ile **110 benzersiz araç** hesaplar: 45 standart tanım (altı CCR yaşam döngüsü aracı, agent-skills üçlüsü, `omniroute_radar_catalog` ve `omniroute_x_search` dâhil); ayrıca bellek (3), beceriler (4), GitHub becerileri (3), havuz (6), oyunlaştırma (8), eklentiler (8), Notion (6), Obsidian (22), yerel derlem (3) ve yalnızca RTK'ye özgü iki sıkıştırma aracı.
+> Gerçeğin kaynağı: `open-sse/mcp-server/server.ts` hesaplamaları** 110 benzersiz araç** `countUniqueMcpTools()` ile: 45 kanonik tanım (altı CCR yaşam döngüsü aracı, aracı becerileri üçlüsü, `omniroute_radar_catalog` ve `omniroute_x_search` dahil), artı bellek (3), beceriler (4), GitHub becerileri (3), havuz (6), oyunlaştırma (8), eklentiler (8), Notion (6), Obsidian (22), yerel derlem (3) ve yalnızca RTK'ye özel iki sıkıştırma aracı.
 
 ## Kurulum
 
@@ -51,7 +51,9 @@ Aktif HTTP aktarımı (`sse` veya `streamable-http`), `mcpTransport` ayarıyla s
 
 ### Uzaktan erişim (kapsam yönetimi bypass'ı)
 
-`/api/mcp/*` LOCAL_ONLY katmanındadır (`src/server/authz/routeGuard.ts`). Rota koruması geridöngüyü ve güvenilir özel LAN eşlerini tanır. Diğer istemciler, yapılandırılmış `/api/mcp/` bypass etkinleştirildiğinde aktarımlara erişebilir ve `mcp:connect`, `manage` veya `admin` ile bir `Authorization: Bearer <api-key>` sunarlar. Kimliği doğrulanmış bir kontrol paneli oturumu da bu bypassı karşılayabilir.
+[Rosebud varlığı ve oyun araçları,](../providers/ROSEBUD.md) bir yönetim kimlik bilgisi ve yerel veya LAN arayan birini gerektirir. API anahtar bağlantısı kısıtlamaları da geçerlidir.
+
+`/api/mcp/*` LOCAL_ONLY katmanındadır (`src/server/authz/routeGuard.ts`). Rota koruması geridöngüyü ve güvenilir özel LAN eşlerini tanır. Diğer istemciler, yapılandırılmış `/api/mcp/` atlaması etkinleştirildiğinde aktarımlara erişebilir ve `mcp:connect`, `manage` veya `admin` ile bir `Authorization: Bearer <api-key>` sunarlar. Kimliği doğrulanmış bir kontrol paneli oturumu da bu bypassı karşılayabilir.
 
 Yalnızca uzak MCP istemcisi için `mcp:connect` artı ihtiyaç duyduğu araçların kapsamlarını verin; örneğin `mcp:connect` ve `read:health` `omniroute_get_health` bağlanmaya ve çağrılmaya izin verir. Bağlantı kapsamı tek başına alet işlemlerine izin vermez. `OMNIROUTE_MCP_ENFORCE_SCOPES` bağımsız olarak `manage` veya `admin` içermeyen HTTP/SSE anahtarları için araç kapsamı kontrolleri zorunludur.
 
@@ -420,30 +422,30 @@ MCP araç, istem ve kaynak kayıtları, istemcilere sunulan meta veri miktarın�
 
 ---
 
-## Araç Sayısı Azaltma (F4.3)
+## Takım Kardinalitesinin Azaltılması (F4.3)
 
-Açıklama sıkıştırması her aracın meta verisini küçültür; **araç sayısı azaltma** ise hangi araçların duyurulacağını azaltarak bunu bir adım ileri taşır. `tools/list` bildiriminde daha az aracın tanıtılması, istemci modelinin araç kataloğu için ödediği istek başına token maliyetini ("katman 5" sıkıştırması) düşürür. Uygulama, `open-sse/mcp-server/toolCardinality.ts` içindeki (`reduceToolManifest`) saf ve durumsuz bir filtredir; `createMcpServer()` içindeki (`open-sse/mcp-server/server.ts`) kayıt döngüsüne bağlanmıştır.
+Açıklama sıkıştırması her aracın meta verilerini küçültür;** takım kardinalitesinin azaltılması** toplam duyurulan araçların sayısını azaltarak bir adım daha ileri gider. `tools/list` bildiriminde daha az aracın reklamını yapmak, müşteri modelinin araç kataloğu için ödediği istek başına belirteç maliyetini azaltır ("katman 5" sıkıştırma). Uygulama `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`) içindeki saf, durum bilgisi olmayan bir filtredir ve `createMcpServer()` (`open-sse/mcp-server/server.ts`) içindeki kayıt döngüsüne bağlanır.
 
-**İsteğe bağlıdır ve varsayılan olarak kapalıdır.** Filtre yalnızca iki ortam değişkeninden en az biri ayarlandığında çalışır; ikisi de ayarlanmamışsa 110 aracın tamamı değiştirilmeden duyurulur.
+**Etkinleştirme, varsayılan olarak kapalı.** Filtre yalnızca iki ortam değişkeninden en az biri ayarlandığında çalışır; her iki sette de 129 aracın tümü değişmeden duyurulur.
 
-| Değişken         | Mod                                                                                            |
-| :--------------- | :--------------------------------------------------------------------------------------------- |
-| `MCP_TOOL_DENY`  | Kara liste — `tools/list` listesinden her zaman çıkarılacak, virgülle ayrılmış araç adları     |
-| `MCP_TOOL_ALLOW` | İzin listesi — virgülle ayrılmış araç adları; yalnızca bunlar korunur, diğer her şey çıkarılır |
+| Değişken         | Mod                                                                                                            |
+| :--------------- | :------------------------------------------------------------------------------------------------------------- |
+| `MCP_TOOL_DENY`  | Her zaman `tools/list` çıkarılan — virgülle ayrılmış araç adlarını kara listeye alın                           |
+| `MCP_TOOL_ALLOW` | İzin verilenler listesi — virgülle ayrılmış araç adları; sadece bunlar hayatta kalır, geri kalan her şey düşer |
 
-`deny`, `allow` üzerinde önceliklidir. Adlar virgülle ayrılır, baştaki ve sondaki boşluklar kaldırılır ve boş girdiler yok sayılır. Örnekler:
+`deny` `allow` göre önceliklidir. Adlar virgülle ayrılır, kısaltılır ve boş girişler dikkate alınmaz. Örnekler:
 
 ```bash
-# Katalogdan iki aracı çıkar
+# Drop two tools from the catalog
 MCP_TOOL_DENY="omniroute_get_health,omniroute_list_combos" omniroute --mcp
 
-# Yalnızca yönlendirme + kota araçlarını duyur (izin listesi modu)
+# Announce only the routing + quota tools (allow-list mode)
 MCP_TOOL_ALLOW="omniroute_route_request,omniroute_check_quota" omniroute --mcp
 ```
 
-**Filtrelenen araçlar nasıl kaldırılır:** kayıt işlemi her zaman başarıyla tamamlanır; profilin reddettiği bir araç daha sonra MCP SDK tanıtıcısında `.disable()` ile devre dışı bırakılır. Böylece araç `tools/list` içinde hiçbir zaman görünmez, ancak bağlantılar sağlam kalır (temiz etkinleştirme/devre dışı bırakma, yeniden kayıt yoktur). Profil ayrıştırıcısı `readMcpToolProfileFromEnv(process.env)` şeklindedir ve her iki değişken de boş olduğunda `null` (filtreleme yok) döndürür.
+**Filtrelenen araçlar nasıl kaldırılır:** kayıt her zaman başarılı olur; profilin reddettiği bir araç MCP SDK tanıtıcısındaki `.disable()` d olur, bu nedenle hiçbir zaman `tools/list` görünmez ancak kablolama sağlam kalır (temiz enable/disable, yeniden kayıt olmaz). Profil ayrıştırıcısı `readMcpToolProfileFromEnv(process.env)` ve her iki değişken de boş olduğunda `null` (filtreleme yok) döndürür.
 
-`reduceToolManifest` arkasındaki daha kapsamlı `ToolProfile` yapısı ayrıca kapsam kesişimi filtrelemeyi (`allowScopes`, `read:*` tarzı joker karakter eşleştirmesiyle) ve deterministik bir `maxTools` sınırını destekler. Ancak bu iki ayar, kayıt sırasında tam bildirime ihtiyaç duyar ve günümüzde ortam değişkenleri üzerinden **sunulmaz** (`tools/list` düzeyinde bir kanca, takip edilen bir sonraki geliştirmedir). `estimateManifestTokens()`, azaltma öncesindeki ve sonrasındaki bildirim token maliyetini karşılaştırmak için kullanılabilir.
+`reduceToolManifest` arkasındaki daha zengin `ToolProfile` şekli aynı zamanda kapsam-kesişme filtrelemeyi (`allowScopes`, `read:*` -style joker karakter eşleşmesiyle) ve deterministik bir `maxTools` sınırını da destekler, ancak bu iki düğmenin kayıt sırasında tam bildirime ihtiyacı vardır ve bunlar** Olumsuz** bugün ortam değişkenleri aracılığıyla açığa çıkıyor (bir `tools/list` -level kancası izlenen bir takiptir). `estimateManifestTokens()` indirim öncesi ve sonrası manifesto token maliyetini karşılaştırmak için kullanılabilir.
 
 ---
 

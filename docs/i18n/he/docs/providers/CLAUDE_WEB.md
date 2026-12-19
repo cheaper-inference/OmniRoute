@@ -6,147 +6,111 @@
 
 ## `claude-web`
 
-`claude-web` שולח בקשות צ'אט בפורמט OpenAI דרך סשן דפדפן מאומת של `claude.ai`.
-המבצע מנרמל את קובץ ה-Cookie שסופק, מאתר ארגון מאומת אחד, מכין את מצב השיחה, בוחר תעבורה ישירה או תעבורת דפדפן ומתרגם בקפדנות את תגובת ה-SSE ממקור השירות. התזמור נמצא ב-
-`open-sse/executors/claude-web.ts:320`.
+`claude-web` שולח בקשות צ'אט בפורמט OpenAI דרך הפעלה של דפדפן `claude.ai` מאומתת. המבצע מנרמל את קובץ ה-cookie שסופק, פותר ארגון אחד מאומת, מכין מצב שיחה, בוחר העברה ישירה או דפדפן, ומתרגם בקפדנות את תגובת SSE במעלה הזרם. התזמור הוא ב- `open-sse/executors/claude-web.ts:320`.
 
-> **משתמשים חדשים בספקי Web Cookie?**
+> **חדש בספקי קובצי Cookie באינטרנט?**
 >
-> קראו את **`docs/getting-started/WEB-COOKIE-GUIDE.md`** לקבלת מידע על תהליך ההגדרה הכללי, הנחיות אימות, מגבלות ופתרון בעיות, לפני שתמשיכו למדריך הספציפי לספק זה.
+> לִקְרוֹא**`docs/getting-started/WEB-COOKIE-GUIDE.md`** לתהליך ההגדרה הכללי, הנחיות אימות, מגבלות ופתרון בעיות לפני ביצוע המדריך הספציפי לספק זה.
 
-### קטלוג מודלים
+### קטלוג דגמים
 
-מרשם הספקים חושף כעת בדיוק את שבעת מזהי המודלים הסטטיים האלה
-(`open-sse/config/providers/registry/claude/web/index.ts:11`):
+רישום הספקים חושף בדיוק את ארבעת המודלים הסטטיים האלה IDs (`open-sse/config/providers/registry/claude/web/index.ts:17`):
 
-| מזהה מודל                   | שם תצוגה                    |
-| --------------------------- | --------------------------- |
-| `claude-fable-5`            | Claude Fable 5 (אינטרנט)    |
-| `claude-opus-4-8`           | Claude Opus 4.8 (אינטרנט)   |
-| `claude-sonnet-5`           | Claude Sonnet 5 (אינטרנט)   |
-| `claude-haiku-4-5-20251001` | Claude Haiku 4.5 (אינטרנט)  |
-| `claude-opus-4-7`           | Claude Opus 4.7 (אינטרנט)   |
-| `claude-opus-4-6`           | Claude Opus 4.6 (אינטרנט)   |
-| `claude-sonnet-4-6`         | Claude Sonnet 4.6 (אינטרנט) |
+| דגם ID                   | שם תצוגה                    |
+| ------------------------ | --------------------------- |
+| `claude-sonnet-5-5`      | Claude Sonnet 5.5 (אינטרנט) |
+| `claude-haiku-5-5`       | Claude Haiku 5.5 (אינטרנט)  |
+| `claude-sonnet-5`        | Claude Sonnet 5 (אינטרנט)   |
+| `claude-3-opus-20240229` | Claude Opus 3 (אינטרנט)     |
 
-גילוי דינמי של מודלים אינו ממומש עבור ספק זה. הרשימה לעיל היא הקטלוג בזמן הריצה.
+כל דגם אחר ID מסורב עם 400 לפני שמשהו נשלח ל- `claude.ai`.
 
-### פרטי התחברות ואיתור ארגון
+> **דגם בדימוס:** `claude-sonnet-4-6` כבר לא מוצע על ידי בוחר claude.ai החינמי (הוא היה רשום כפרוש ב-2026-12-07 והוסר עד 2026-12-15), כך שהוא לא נמצא ברישום. בקשות שהוצמדו ל- `cw/claude-sonnet-4-6` מחזירות כעת 400; השתמש במודל רשום במקום זאת (`claude-haiku-5-5` הוא ברירת המחדל).
 
-ספקו את כותרת ה-Cookie המלאה של `claude.ai` או ערך סשן בלבד. ערכים ללא מעטפת
-מנורמלים ל-`sessionKey`; קובצי Cookie אחרים נשמרים אם סופקו. המבצע מקבל את קובץ
-ה-Cookie דרך `cookie` או `apiKey`, וקורא את הערכים האופציונליים `deviceId` ו-`orgId` מנתוני החיבור
-(`open-sse/executors/claude-web.ts:72`).
+גילוי מודלים דינמי אינו מיושם עבור ספק זה. הרשימה למעלה היא קטלוג זמן הריצה.
 
-אם `orgId` אינו קיים, המבצע קורא אל `GET https://claude.ai/api/organizations` ומשתמש בארגון הראשון
-שהוחזר על ידי סשן Claude Web המאומת
-(`open-sse/executors/claude-web.ts:141`). הוא נכשל באופן סגור כאשר לא מוחזר ארגון תקף,
-מדווח על הרשאת סשן שנדחתה כשגיאת 401, ומבחין בין אתגר Cloudflare לבין כשל אימות.
+> [!WARNING]
+> **Claude Web היא דרך למשתמשי claude.ai בחינם להגיע Claude, לא דרך למשתמשים בתשלום.** סביר מאוד להניח שחשבון בתשלום שמשתמש בו ייחסם לצמיתות בשל הפרת התנאים וההגבלות. מסיבה זו רשימת הדגמים של ספק זה מכילה רק את הדגמים שחשבון חינמי יכול להשתמש בהם, בתוספת Opus 3, אשר Claude Code אינו מציע.** למשתמשים בתשלום מומלץ מאוד להשתמש בקוד Claude או ב- Anthropic API במקום זאת** , אלא אם כן הם צריכים אופוס 3.
+
+### אישורים ופתרון ארגון
+
+ספק את הכותרת המלאה של `claude.ai` Cookie או ערך הפעלה חשוף. ערכים חשופים מנורמלים ל- `sessionKey`; עוגיות אחרות נשמרות אם הן מסופקות. המבצע מקבל את ה-cookie דרך `cookie` או `apiKey` וקורא ערכי `deviceId` ו- `orgId` אופציונליים מנתוני החיבור (`open-sse/executors/claude-web.ts:72`).
+
+אם `orgId` נעדר, המוציא לפועל קורא `GET https://claude.ai/api/organizations` ומשתמש בארגון הראשון שהוחזר על ידי הפעלת ה- Claude האינטרנט המאומתת (`open-sse/executors/claude-web.ts:141`). הוא נכשל בסגירה כאשר לא מוחזר ארגון חוקי, מדווח על אישור הפעלה שנדחה כ-401, ומבדיל בין אתגר Cloudflare לבין כשל אימות.
 
 ### פעולות שיחה
 
-האובייקט האופציונלי `claude_web` ברמה העליונה הוא קשיח. שדות לא מוכרים נדחים. השדות
-המתקבלים שלו מוגדרים ב-`open-sse/executors/claude-web/session.ts:50`:
+אובייקט `claude_web` האופציונלי ברמה העליונה הוא קפדני. שדות לא ידועים נדחים. השדות המקובלים שלו מוגדרים ב- `open-sse/executors/claude-web/session.ts:50`:
 
-| שדה                   | משמעות                                                      |
-| --------------------- | ----------------------------------------------------------- |
-| `operation`           | `completion` כברירת מחדל; השתמשו ב-`retry` לתור ניסיון חוזר |
-| `conversation_id`     | UUID מפורש עבור שיחה קיימת                                  |
-| `parent_message_uuid` | UUID מפורש עבור הודעת האב של המסייע                         |
-| `timezone`            | שם חוקי של אזור זמן לפי IANA                                |
-| `locale`              | אזור תקין מבחינה מבנית                                      |
-| `tool_states`         | מערך אופציונלי של מצבי כלי החשבון, מוגבל ל-128 רשומות       |
+| שָׂדֶה                   | מַשְׁמָעוּת                                                        |
+| --------------------- | ------------------------------------------------------------- |
+| `operation`           | `completion` כברירת מחדל; השתמש ב- `retry` לסיבוב ניסיון חוזר |
+| `conversation_id`     | UUID מפורשת לשיחה קיימת                                       |
+| `parent_message_uuid` | UUID מפורש להודעת עוזר ההורים                                 |
+| `timezone`            | שם אזור זמן IANA חוקי                                         |
+| `locale`              | מקום תקף מבחינה מבנית                                         |
+| `tool_states`         | מערך מצב-כלי חשבון אופציונלי, מוגבל ל-128 ערכים               |
 
-בקשות מוכנות משתמשות באחת משתי נקודות קצה של השירות במעלה הזרם
-(`open-sse/executors/claude-web.ts:203`):
+בקשות מוכנות משתמשות באחת משתי נקודות קצה במעלה הזרם (`open-sse/executors/claude-web.ts:203`):
 
-- תור חדש או תור המשך שולח בקשת
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion`.
-- ניסיון חוזר שולח בקשת
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion`.
+- תור חדש או המשך מפרסם ל- `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion`.
+- נסה שוב לפרסם ב- `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion`.
 
-תור חדש כולל את `create_conversation_params`. המשך שנשמר במטמון או קושר במפורש
-כולל את `parent_message_uuid` ומשמיט את `create_conversation_params`. ניסיון חוזר דורש הן
-מצב שיחה והן מצב הודעת אב, ואינו שולח הנחיה
-(`open-sse/executors/claude-web/session.ts:254`). שיחות חדשות פותחות את ממשק המשתמש המאומת
-ב-`/new`; המשכים שנשמרו במטמון או קושרו במפורש פותחים את דף השיחה המדויק
-(`open-sse/executors/claude-web/session.ts:324`).
+תור חדש כולל `create_conversation_params`. מעקב שמור או מקושר במפורש כולל `parent_message_uuid` ומשמיט `create_conversation_params`. ניסיון חוזר דורש הן שיחה והן מצב הודעת הורה ואינו שולח הנחיה (`open-sse/executors/claude-web/session.ts:254`). שיחות חדשות פותחות את ה- UI המאומת ב- `/new`; מעקבים מאוחסנים במטמון או בקישור מפורש פותחים את דף השיחה המדויק (`open-sse/executors/claude-web/session.ts:324`).
 
-מצב השיחה הוא מטמון בזיכרון, שהמפתח שלו מורכב מטווח חשבון מסוג SHA-256 ומתמליל המתקשר הקנוני.
-תוקף הרשומות פג לאחר 30 דקות והמטמון מוגבל ל-5,000 רשומות
-(`open-sse/executors/claude-web/session.ts:12`). המצב נשמר רק לאחר שמנתח הזרם הקשיח
-מזהה את `message_stop`; הפעלה מחדש של התהליך משליכה אותו. במקרה של החטאה במטמון,
-בקשה מרובת הודעות עוברת המרה סדרתית להנחיית שחזור אחת, במקום להשמיט בשקט
-הודעות קודמות.
+מצב השיחה הוא מטמון בזיכרון הממוקם על ידי היקף חשבון SHA-256 ותמלול המתקשר הקנוני. תוקף הערכים פג לאחר 30 דקות והמטמון מוגבל ל-5,000 ערכים (`open-sse/executors/claude-web/session.ts:12`). מצב מחויב רק לאחר שמנתח הזרמים הקפדני צופה `message_stop`; תהליך הפעלה מחדש בטל אותו. בהחמצת מטמון, בקשה מרובת הודעות מסודרת להנחיית שחזור אחת במקום להפיל בשקט הודעות קודמות.
 
-אזור ושעון זמן משתמשים בסדר העדיפות הבא: ערך `claude_web` מהבקשה, ערך החיבור,
-ערך זמן הריצה, ולאחר מכן `en-US` עבור אזור או `UTC` עבור אזור זמן
-(`open-sse/executors/claude-web/session.ts:218`).
+מקום ואזור זמן משתמשים בעדיפות זו: בקש ערך `claude_web`, ערך חיבור, ערך זמן ריצה, ואז `en-US` עבור locale או `UTC` עבור אזור זמן (`open-sse/executors/claude-web/session.ts:218`).
 
 ### כלים ומטעני בקשה
 
-בקשות ישירות ממירות רק כלי פונקציה תקינים מבחינה מבנית בפורמט OpenAI, שסופקו על ידי
-המתקשר. אין רשימת ברירת מחדל סטטית ומומצאת של כלים
-(`open-sse/executors/claude-web/payload.ts:102`).
+בקשות ישירות משנות רק כלי פונקציית OpenAI תקפים מבחינה מבנית שסופקו על ידי המתקשר. אין רשימת כלי ברירת מחדל סטטית מפוברקת (`open-sse/executors/claude-web/payload.ts:102`).
 
-בקשות דפדפן, לעומת זאת, לוכדות את בקשת ממשק המשתמש המאומת ושומרות את כלי החשבון,
-מצבי הכלים והסגנונות המותאמים אישית שלה. שדות השיחה, המודל, ההנמקה, ההנחיה ומזהי ההודעות
-שהוכנו עדיין דורסים את הבקשה שנלכדה
-(`open-sse/executors/claude-web/browserTransport.ts:175`). תבניות דפדפן מוגבלות לטווח המוגדר
-באמצעות גיבוב של החשבון, הארגון, קובץ ה-Cookie, האזור ואזור הזמן, ותוקפן פג לאחר 30 דקות
-(`open-sse/executors/claude-web/browserTransport.ts:11`,
-`open-sse/executors/claude-web/browserTransport.ts:158`). כאשר לבקשה ישירה אין כלים מטעם
-המתקשר, היא יכולה לעשות שימוש חוזר בתבנית זו המוגבלת לטווח; לכלים מפורשים של המתקשר יש קדימות
-(`open-sse/executors/claude-web/browserTransport.ts:214`).
+בקשות דפדפן במקום לוכדות את בקשת UI המאומתת ושומרות על כלי החשבון, מצבי הכלים והסגנונות המותאמים אישית שלה. שדות UUID של שיחה, מודל, הנמקה, הנחיה והודעה מוכנים עדיין עוקפים את הבקשה שנלכדה (`open-sse/executors/claude-web/browserTransport.ts:175`). תבניות הדפדפן נכללות ב-hash של חשבון, ארגון, קובץ cookie, מיקום ואזור זמן ופוגות לאחר 30 דקות (`open-sse/executors/claude-web/browserTransport.ts:11`, `open-sse/executors/claude-web/browserTransport.ts:158`). כאשר לבקשה ישירה אין כלים להתקשרות, היא יכולה לעשות שימוש חוזר בתבנית בהיקף זה; כלי מתקשר מפורשים מקבלים עדיפות (`open-sse/executors/claude-web/browserTransport.ts:214`).
 
-### בחירת תעבורה
+### בחירת תחבורה
 
-נתיב ברירת המחדל הוא `sendClaudeWebDirect()`, שקורא ל-`tlsFetchClaude()` באמצעות פרופיל
-Chrome 146 שהוגדר וקובץ ה-Cookie שסופק (`open-sse/services/claudeTlsClient.ts:23`). הוא אינו
-מפעיל פותר אתגרים ואינו מייצר קובץ Cookie חלופי.
+נתיב ברירת המחדל הוא `sendClaudeWebDirect()`, הקורא ל- `tlsFetchClaude()` עם פרופיל Chrome 146 המוגדר וקובץ ה-cookie שסופק (`open-sse/services/claudeTlsClient.ts:23`). הוא אינו משיק פותר או מייצר קובץ Cookie חלופי.
 
-הגדירו את `WEB_COOKIE_USE_BROWSER` לערך `1`,‏ `true` או `on` כדי להפוך את מתאם הדפדפן התחום לחשבון לתעבורה הראשית. הגדירו את `OMNIROUTE_BROWSER_POOL` לאחד מאותם ערכים כדי לאפשר לאתגר Cloudflare 403 מזוהה לעבור מתעבורה ישירה למתאם הדפדפן כחלופה (`open-sse/executors/claude-web.ts:195`). כשלי HTTP אחרים אינם מפעילים מעבר חלופי זה.
+הגדר `WEB_COOKIE_USE_BROWSER` ל- `1`, `true` או `on` כדי להפוך את מתאם הדפדפן בהיקף החשבון לשינוע הראשי. הגדר `OMNIROUTE_BROWSER_POOL` לאחד מאותם ערכים כדי לאפשר לאתגר Cloudflare 403 מוכר לרדת מהעברה ישירה למתאם הדפדפן (`open-sse/executors/claude-web.ts:195`). כשלים אחרים HTTP אינם מפעילים את הנפילה הזו.
 
-מתאם הדפדפן שומר קובצי Cookie בתוך אותו הקשר Playwright מאוגד, משתמש במפתח המגובב והתחום שתואר לעיל ושולח את ההשלמה מתוך הקשר זה (`open-sse/executors/claude-web/browserTransport.ts:444`). הוא לעולם אינו מייצא קובץ Cookie שנפתר בדפדפן אל לקוח ה-TLS הישיר. ניסיונות חוזרים בדפדפן דורשים תבנית ממשק משתמש שטרם פג תוקפה, המקושרת לאותו הקשר Playwright בפועל (`open-sse/executors/claude-web/browserTransport.ts:467`). קריאות תגובה בדפדפן מתבצעות באופן מצטבר בדף המאומת, מכבדות את ביטול הבקשה ומבטלות את גוף התגובה במעלה הזרם ברגע שהוא חורג מ-16 MiB (`open-sse/executors/claude-web/browserTransport.ts:259`).
+מתאם הדפדפן שומר קובצי Cookie בתוך אותו הקשר Playwright מאוחד, משתמש במפתח ה-hashed בטווח שתואר לעיל, ושולח את ההשלמה מהקשר זה (`open-sse/executors/claude-web/browserTransport.ts:444`). הוא אף פעם לא מייצא קובץ Cookie שנפתר באמצעות דפדפן ללקוח TLS הישיר. ניסיונות חוזרים של דפדפן דורשים תבנית UI שלא פג תוקף הקשורה לאותו הקשר Playwright בפועל (`open-sse/executors/claude-web/browserTransport.ts:467`). קריאות תגובת הדפדפן פועלות בהדרגה בדף המאומת, מכבדות את ביטול הבקשה ומבטלות את הגוף במעלה הזרם ברגע שהוא חורג מ-16 MiB (`open-sse/executors/claude-web/browserTransport.ts:259`).
 
-המבצע מחזיר ללוגר הבקשות המשותף היטל ביקורת מושחר: מזהי UUID של הארגון, השיחה וההודעה, טקסט ההנחיה, הגדרות הכלים, קובצי Cookie ומזהי המכשיר אינם נכללים (`open-sse/executors/claude-web.ts:237`,
-`open-sse/executors/claude-web.ts:252`). חריגות תעבורה מחזירות גם הן שגיאת חיבור כללית במקום ההודעה שנזרקה.
+המבצע מחזיר הקרנת ביקורת ערוכה ללוגן הבקשות המשותף: ארגון, שיחה והודעה UUIDs, טקסט הנחיה, הגדרות כלים, קובצי Cookie ומזהי מכשירים אינם נכללים (`open-sse/executors/claude-web.ts:237`, `open-sse/executors/claude-web.ts:252`). חריגות תחבורה גם מחזירות שגיאת חיבור כללית במקום ההודעה שנזרקה.
 
 ### התנהגות SSE
 
-`createClaudeWebResponse()` מטפל במסגור LF או CRLF ובשדות `data:` מרובי שורות. הוא ממפה הפרשי טקסט אל `content`, הפרשי חשיבה אל `reasoning_content` ואירועי מטא-נתונים מוכרים אל הרחבת התגובה `claude_web`. כל אירוע מטא-נתונים מוקרן דרך רשימת השדות המותרים הייחודית לו (`open-sse/executors/claude-web/stream.ts:37`). המטא-נתונים של השיחה, הודעת האב, הודעת העוזר והפעולה מוחזרים גם בכותרות `X-OmniRoute-Claude-Web-*` (`open-sse/executors/claude-web/stream.ts:364`).
+`createClaudeWebResponse()` מטפל בשדות LF או CRLF מסגור ושדות `data:` מרובי שורות. הוא ממפה דלתות טקסט ל- `content`, חשיבה דלתות ל- `reasoning_content`, ואירועי מטא נתונים ידועים להרחבת התגובה `claude_web`. כל אירוע מטא נתונים מוקרן דרך רשימת ההיתרים שלו בשדה (`open-sse/executors/claude-web/stream.ts:37`). המטא נתונים של השיחה, הודעת ההורה, הודעת העוזר והפעולה מוחזרים גם בכותרות `X-OmniRoute-Claude-Web-*` (`open-sse/executors/claude-web/stream.ts:364`).
 
-המנתח נכשל באופן סגור במקרה של JSON פגום, אירועי `error` במעלה הזרם, סוגי אירועים לא מוכרים, סדר לא תקין, אי-התאמות בבלוקי תוכן או EOF לפני `message_stop`. פלט מוזרם פולט מקטע סיום אחד ו-`[DONE]` אחד; פלט שנאגר משתמש באותו מנתח. המנתח מתייחס אל `message_stop` באופן מיידי כאירוע מסיים, מבטל נתונים עוקבים במעלה הזרם ומעביר ביטול במורד הזרם אל קורא הנתונים במעלה הזרם (`open-sse/executors/claude-web/stream.ts:461`,
-`open-sse/executors/claude-web/stream.ts:563`). שורות SSE שלא הסתיימו ואירועים שנצברו מוגבלים ל-1 MiB (`open-sse/executors/claude-web/stream.ts:17`,
-`open-sse/executors/claude-web/stream.ts:62`).
+המנתח נכשל בסגירה של JSON פגום, אירועי `error` במעלה הזרם, סוגי אירועים לא ידועים, הזמנה לא חוקית, אי התאמה של בלוקים של תוכן או EOF לפני `message_stop`. פלט סטרימינג פולט נתח גימור אחד ו- `[DONE]` אחד; פלט מאוחסן משתמש באותו מנתח. המנתח מתייחס `message_stop` כאל טרמינל באופן מיידי, מבטל נתונים נגררים במעלה הזרם, ומפיץ ביטול במורד הזרם לקורא במעלה הזרם (`open-sse/executors/claude-web/stream.ts:461`, `open-sse/executors/claude-web/stream.ts:563`). קווי SSE בלתי נגמרים ואירועים מצטברים מוגבלים ל-1 MiB (`open-sse/executors/claude-web/stream.ts:17`, `open-sse/executors/claude-web/stream.ts:62`).
 
 ### קבצים
 
-| קובץ                                                     | מטרה                     |
-| -------------------------------------------------------- | ------------------------ |
-| `open-sse/config/providers/registry/claude/web/index.ts` | רישום סטטי של מודלי ספק  |
-| `open-sse/executors/claude-web.ts`                       | תזמור המבצע              |
-| `open-sse/executors/claude-web/payload.ts`               | התמרת מטען וכלים         |
-| `open-sse/executors/claude-web/session.ts`               | מצב תור ומטמון תמלילים   |
-| `open-sse/executors/claude-web/transport.ts`             | מתאם תעבורה ישירה        |
-| `open-sse/executors/claude-web/browserTransport.ts`      | מתאם דפדפן התחום לחשבון  |
-| `open-sse/executors/claude-web/stream.ts`                | תרגום SSE קפדני          |
-| `open-sse/services/claudeTlsClient.ts`                   | תעבורת TLS מקורית        |
-| `open-sse/services/browserPool.ts`                       | הקשרי Playwright מאוגדים |
+| קוֹבֶץ                                                     | מַטָרָה                      |
+| -------------------------------------------------------- | ------------------------- |
+| `open-sse/config/providers/registry/claude/web/index.ts` | רישום דגמי ספקים סטטיים   |
+| `open-sse/executors/claude-web.ts`                       | תזמור מבצעים              |
+| `open-sse/executors/claude-web/payload.ts`               | מטען ושינוי כלי עבודה     |
+| `open-sse/executors/claude-web/session.ts`               | הפוך מצב ותמלול מטמון     |
+| `open-sse/executors/claude-web/transport.ts`             | מתאם הובלה ישיר           |
+| `open-sse/executors/claude-web/browserTransport.ts`      | מתאם דפדפן בהיקף חשבון    |
+| `open-sse/executors/claude-web/stream.ts`                | תרגום SSE קפדני           |
+| `open-sse/services/claudeTlsClient.ts`                   | תחבורה TLS ילידים         |
+| `open-sse/services/browserPool.ts`                       | הקשרים מאוחדים Playwright |
 
-### בדיקות
+### בּוֹחֵן
 
-הריצו את חבילת Claude Web הדטרמיניסטית ללא פרטי הזדהות אמיתיים:
+הפעל את חבילת האינטרנט הדטרמיניסטית Claude ללא אישורים אמיתיים:
 
 ```powershell
 node --import tsx/esm --test tests/unit/claude-web-auto-refresh.test.ts tests/unit/claude-web-browser-transport.test.ts tests/unit/claude-web-executor-split.test.ts tests/unit/claude-web-live-alignment.test.ts tests/unit/claude-web-payload-runtime.test.ts tests/unit/claude-web-session.test.ts tests/unit/claude-web-sonnet5-registry-6209.test.ts tests/unit/claude-web-stream.test.ts tests/unit/claude-web-transport.test.ts tests/unit/claude-web.test.ts tests/unit/issue-6662-repro.test.ts
 ```
 
-המקרים התלויים ב-Playwright בתוך `tests/unit/claude-web-auto-refresh.test.ts` מסומנים במפורש לדילוג. מאגר זה אינו מגדיר כעת סקריפט בדיקה חיה של Claude Web עם פרטי הזדהות, ולכן מקרים אלה, שעליהם מדלגים, אינם מהווים הוכחה להתנהגות בזמן ריצה.
+המקרים התלויים במחזאי ב- `tests/unit/claude-web-auto-refresh.test.ts` מדלגים במפורש. מאגר זה אינו מגדיר כעת סקריפט לבדיקה חיה Claude אינטרנט, כך שהמקרים שדילגו עליהם אינם הוכחה בזמן ריצה.
 
 ### הגדרה
 
-1. הפעילו את OmniRoute באמצעות `npm run dev` או מהתקנה בנויה.
-2. פתחו את Dashboard → Providers → Add Provider.
-3. בחרו בקטגוריה Web Cookie וב-Claude Web.
-4. הדביקו את כותרת ה-Cookie המלאה שהועתקה מבקשת `claude.ai` מאומתת.
+1. התחל OmniRoute עם `npm run dev` או התקנה בנויה.
+2. פתח את לוח המחוונים → ספקים → הוסף ספק.
+3. בחר בקטגוריית קובצי Cookie ו- Claude Web.
+4. הדבק את כותרת ה-Cookie המלאה שהועתקה מבקשת `claude.ai` מאומתת.

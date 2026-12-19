@@ -52,18 +52,18 @@ OmniRoute ਟੋਕਨਾਂ ਦੀ ਗਿਣਤੀ ਨੂੰ ਮਾਡਲ ਦ�
 
 **LiteLLM ਸਿੰਕ** ਔਪਟ-ਇਨ ਹੈ, ਮੂਲ ਰੂਪ ਵਿੱਚ ਅਯੋਗ ਹੈ। ਇਸ ਦੇ ਵਾਤਾਵਰਣ ਵੇਰੀਏਬਲ ( [`.env.example`](../../.env.example) ਦੇਖੋ) ਹਨ:
 
-| Env var                 | ਡਿਫਾਲਟ    | ਮਕਸਦ                                                             |
-| ----------------------- | --------- | ---------------------------------------------------------------- |
-| `PRICING_SYNC_ENABLED`  | `false`   | ਪਿਛੋਕੜ LiteLLM ਕੀਮਤ ਸਮਕਾਲੀਕਰਨ ਨੂੰ ਸਮਰੱਥ ਬਣਾਓ।                    |
-| `PRICING_SYNC_INTERVAL` | `86400`   | ਸਕਿੰਟਾਂ ਵਿੱਚ ਸਿੰਕ ਅੰਤਰਾਲ (ਰੋਜ਼ਾਨਾ)।                              |
+| Env var                 | ਡਿਫਾਲਟ    | ਮਕਸਦ                                                       |
+| ----------------------- | --------- | ---------------------------------------------------------- |
+| `PRICING_SYNC_ENABLED`  | `false`   | ਪਿਛੋਕੜ LiteLLM ਕੀਮਤ ਸਮਕਾਲੀਕਰਨ ਨੂੰ ਸਮਰੱਥ ਬਣਾਓ।                  |
+| `PRICING_SYNC_INTERVAL` | `86400`   | ਸਕਿੰਟਾਂ ਵਿੱਚ ਸਿੰਕ ਅੰਤਰਾਲ (ਰੋਜ਼ਾਨਾ)।                               |
 | `PRICING_SYNC_SOURCES`  | `litellm` | ਸਿਰਫ਼ ਇਸ ਸਿੰਕ ਲਈ ਸਰੋਤ ਚੋਣ; ਵਰਤਮਾਨ ਵਿੱਚ ਸਿਰਫ `litellm` ਸਮਰਥਿਤ ਹੈ। |
 
 **models.dev ਸਿੰਕ** LiteLLM ਸਿੰਕ ਤੋਂ ਵੱਖਰਾ ਹੈ ਅਤੇ ਮੂਲ ਰੂਪ ਵਿੱਚ ਅਯੋਗ ਵੀ ਹੈ। ਇਸਨੂੰ ਸੈਟਿੰਗਾਂ (models.dev ਸਿੰਕ) ਵਿੱਚ ਸਮਰੱਥ ਕਰੋ ਜਾਂ ਇਹਨਾਂ ਵੇਰੀਏਬਲਾਂ ਦੀ ਵਰਤੋਂ ਕਰੋ:
 
-| Env var                    | ਡਿਫਾਲਟ     | ਮਕਸਦ                                                                                                                                             |
-| -------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Env var                    | ਡਿਫਾਲਟ   | ਮਕਸਦ                                                                                                                      |
+| -------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `MODELS_DEV_SYNC_ENABLED`  | _(ਅਨਸੈੱਟ)_ | ਅਨਸੈੱਟ ਸੈਟਿੰਗਾਂ ਟੌਗਲ ਦੀ ਪਾਲਣਾ ਕਰਦਾ ਹੈ; `1/true/on/yes` ਚਾਲੂ ਕਰਦਾ ਹੈ ਅਤੇ `0/false/off/no` ਨੂੰ ਬੰਦ ਕਰਦਾ ਹੈ (ਭਾਵੇਂ ਸੈਟਿੰਗਾਂ ਇਸਨੂੰ ਸਮਰੱਥ ਕਰਦੀਆਂ ਹਨ)। |
-| `MODELS_DEV_SYNC_INTERVAL` | `86400`    | ਡਿਫੌਲਟ models.dev ਸਿੰਕ ਅੰਤਰਾਲ ਸਕਿੰਟਾਂ ਵਿੱਚ (ਰੋਜ਼ਾਨਾ)।                                                                                            |
+| `MODELS_DEV_SYNC_INTERVAL` | `86400`  | ਡਿਫੌਲਟ models.dev ਸਿੰਕ ਅੰਤਰਾਲ ਸਕਿੰਟਾਂ ਵਿੱਚ (ਰੋਜ਼ਾਨਾ)।                                                                             |
 
 `PRICING_SYNC_SOURCES` ਕਰਦਾ ਹੈ** ਨਹੀਂ** models.dev ਨੂੰ ਸਮਰੱਥ ਕਰੋ; ਇਹ ਸਿਰਫ਼ LiteLLM ਸਿੰਕ ਨੂੰ ਕੰਟਰੋਲ ਕਰਦਾ ਹੈ। ਯੂਜ਼ਰ ਓਵਰਰਾਈਡ ਨੂੰ ਮਿਟਾਉਣ ਨਾਲ ਸਿੰਕ ਕੀਤੇ ਨੇਮਸਪੇਸ ਨੂੰ ਸਾਫ਼ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ ਹੈ; ਅਗਲੀ ਉਪਲਬਧ ਕੀਮਤ ਪਰਤ ਪ੍ਰਭਾਵੀ ਹੋ ਜਾਂਦੀ ਹੈ। ਬਿਨਾਂ ਕੀਮਤ ਵਾਲੇ ਮਾਡਲ ਲਈ, ਮੈਨੂਅਲ ਓਵਰਰਾਈਡ ਜੋੜਨ ਤੋਂ ਪਹਿਲਾਂ ਸਿੰਕ ਸੈਟਿੰਗਾਂ ਅਤੇ `sourceMap` ਦੋਵਾਂ ਦੀ ਜਾਂਚ ਕਰੋ।
 
@@ -86,9 +86,9 @@ OmniRoute ਟੋਕਨਾਂ ਦੀ ਗਿਣਤੀ ਨੂੰ ਮਾਡਲ ਦ�
 - ਪ੍ਰਤੀ ਬੇਨਤੀ ਲਾਗਤ ਦੀ ਗਣਨਾ ਬੇਨਤੀ ਪੂਰੀ ਹੋਣ 'ਤੇ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। ਸ਼ੇਅਰਡ-ਕੋਟੇ ਦੀ ਖਪਤ [`src/lib/quota/spendRecorder.ts`](../../src/lib/quota/spendRecorder.ts) ਰਾਹੀਂ ਅਗਲੀ ਇਵੈਂਟ-ਲੂਪ ਟਿਕ 'ਤੇ ਨਿਯਤ ਕੀਤੀ ਗਈ ਹੈ।
 - API-ਕੁੰਜੀ ਖਰਚ ਨੂੰ [`SpendBatchWriter`](../../src/lib/spend/batchWriter.ts) (ਡਿਫਾਲਟ 60 ਫਲੱਸ਼ ਅੰਤਰਾਲ, 1,000-ਐਂਟਰੀ ਬਫਰ) ਦੁਆਰਾ ਬੈਚਾਂ ਵਿੱਚ ਬਫਰ ਅਤੇ ਫਲੱਸ਼ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। ਇਸ ਰਾਹੀਂ ਟਿਊਨੇਬਲ:
 
-  | Env var                             | ਡਿਫਾਲਟ  | ਮਕਸਦ                                  |
-  | ----------------------------------- | ------- | ------------------------------------- |
-  | `OMNIROUTE_SPEND_FLUSH_INTERVAL_MS` | `60000` | ਮਿਲੀਸਕਿੰਟ ਵਿੱਚ ਫਲੱਸ਼ ਅੰਤਰਾਲ।          |
+  | Env var                             | ਡਿਫਾਲਟ  | ਮਕਸਦ                           |
+  | ----------------------------------- | ------- | ------------------------------ |
+  | `OMNIROUTE_SPEND_FLUSH_INTERVAL_MS` | `60000` | ਮਿਲੀਸਕਿੰਟ ਵਿੱਚ ਫਲੱਸ਼ ਅੰਤਰਾਲ।        |
   | `OMNIROUTE_SPEND_MAX_BUFFER_SIZE`   | `1000`  | ਫਲੱਸ਼ ਤੋਂ ਪਹਿਲਾਂ ਅਧਿਕਤਮ ਬਫਰਡ ਐਂਟਰੀਆਂ। |
 
 ਲਾਗਤਾਂ ਇੱਕ ਸਹੀ ਪ੍ਰਦਾਤਾ-ਰਿਪੋਰਟ ਕੀਤੇ ਚਾਰਜ (`provider_cost_usd`), ਫਿਰ ਇੱਕ ਕੈਟਾਲਾਗ-ਕੀਮਤ ਬੇਨਤੀ ਸਨੈਪਸ਼ਾਟ (`calculated_cost_usd`), ਫਿਰ ਮੌਜੂਦਾ ਕੈਟਾਲਾਗ ਤੋਂ ਟੋਕਨ ਰੀਪ੍ਰਾਈਸਿੰਗ ਨੂੰ ਤਰਜੀਹ ਦਿੰਦੀਆਂ ਹਨ। ਸਟੋਰ ਕੀਤੀਆਂ ਲਾਗਤਾਂ ਨੂੰ ਉਹਨਾਂ ਦੇ ਟੋਕਨ ਕਾਉਂਟਸ ਦੁਆਰਾ ਦੁਬਾਰਾ ਚਾਰਜ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। ਪੁਰਾਤਨ ਟੋਕਨ-ਸਿਰਫ ਕਤਾਰਾਂ ਅਜੇ ਵੀ ਬਦਲਦੀਆਂ ਹਨ ਜਦੋਂ ਉਹਨਾਂ ਦੀ ਕੈਟਾਲਾਗ ਕੀਮਤ ਬਦਲਦੀ ਹੈ।
@@ -165,83 +165,84 @@ OmniRoute ਟੋਕਨਾਂ ਦੀ ਗਿਣਤੀ ਨੂੰ ਮਾਡਲ ਦ�
 
 ### ਵਰਤੋਂ ਅਤੇ ਲਾਗਤ ਵਿਸ਼ਲੇਸ਼ਣ
 
-| ਵਿਧੀ  | ਅੰਤ ਬਿੰਦੂ                | ਮਕਸਦ                                                                                                                                                          |
-| ----- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ਵਿਧੀ  | ਅੰਤ ਬਿੰਦੂ                   | ਮਕਸਦ                                                                                                                                             |
+| ----- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `GET` | `/api/usage/analytics`   | ਪੂਰਾ cost/usage ਵਿਸ਼ਲੇਸ਼ਣ: ਸੰਖੇਪ, ਰੋਜ਼ਾਨਾ ਰੁਝਾਨ, provider/model/API key/account/tier. ਦੁਆਰਾ ਪੁੱਛਗਿੱਛ: `range`, `startDate`, `endDate`, `apiKeyIds`, `presets` |
-| `GET` | `/api/usage/utilization` | ਸਮੇਂ ਦੇ ਨਾਲ ਪ੍ਰਤੀ-ਪ੍ਰਦਾਤਾ ਕੋਟੇ ਦੀ ਵਰਤੋਂ। ਪੁੱਛਗਿੱਛ: `range` (`1h`/`24h`/`7d`/`30d`), `provider`.                                                               |
-| `GET` | `/api/usage/history`     | ਕੱਚੀ ਵਰਤੋਂ ਇਤਿਹਾਸ ਦੀਆਂ ਕਤਾਰਾਂ।                                                                                                                                |
-| `GET` | `/api/usage/call-logs`   | ਪ੍ਰਤੀ-ਬੇਨਤੀ ਕਾਲ ਲੌਗ (ਮਾਡਲ, ਟੋਕਨ, ਲਾਗਤ, ਲੇਟੈਂਸੀ, ਸਥਿਤੀ)।                                                                                                       |
-| `GET` | `/api/usage/quota`       | ਪ੍ਰਦਾਤਾ ਕੋਟੇ ਦੀ ਸਥਿਤੀ।                                                                                                                                        |
-| `GET` | `/api/usage/proxy-logs`  | ਪ੍ਰੌਕਸੀ ਬੇਨਤੀ ਲੌਗਸ।                                                                                                                                           |
+| `GET` | `/api/usage/utilization` | ਸਮੇਂ ਦੇ ਨਾਲ ਪ੍ਰਤੀ-ਪ੍ਰਦਾਤਾ ਕੋਟੇ ਦੀ ਵਰਤੋਂ। ਪੁੱਛਗਿੱਛ: `range` (`1h`/`24h`/`7d`/`30d`), `provider`.                                                              |
+| `GET` | `/api/usage/history`     | ਕੱਚੀ ਵਰਤੋਂ ਇਤਿਹਾਸ ਦੀਆਂ ਕਤਾਰਾਂ।                                                                                                                        |
+| `GET` | `/api/usage/call-logs`   | ਪ੍ਰਤੀ-ਬੇਨਤੀ ਕਾਲ ਲੌਗ (ਮਾਡਲ, ਟੋਕਨ, ਲਾਗਤ, ਲੇਟੈਂਸੀ, ਸਥਿਤੀ)।                                                                                                 |
+| `GET` | `/api/usage/quota`       | ਪ੍ਰਦਾਤਾ ਕੋਟੇ ਦੀ ਸਥਿਤੀ।                                                                                                                              |
+| `GET` | `/api/usage/proxy-logs`  | ਪ੍ਰੌਕਸੀ ਬੇਨਤੀ ਲੌਗਸ।                                                                                                                                  |
 
 ### ਬਜਟ
 
-| ਵਿਧੀ   | ਅੰਤ ਬਿੰਦੂ                | ਮਕਸਦ                                                                          |
-| ------ | ------------------------ | ----------------------------------------------------------------------------- |
-| `GET`  | `/api/usage/budget`      | ਇੱਕ API ਕੁੰਜੀ ਲਈ ਲਾਗਤ ਸੰਖੇਪ + ਬਜਟ ਜਾਂਚ (`apiKeyId` ਪੁੱਛਗਿੱਛ ਪੈਰਾਮ ਦੀ ਲੋੜ ਹੈ)। |
+| ਵਿਧੀ   | ਅੰਤ ਬਿੰਦੂ                   | ਮਕਸਦ                                                               |
+| ------ | ------------------------ | ------------------------------------------------------------------ |
+| `GET`  | `/api/usage/budget`      | ਇੱਕ API ਕੁੰਜੀ ਲਈ ਲਾਗਤ ਸੰਖੇਪ + ਬਜਟ ਜਾਂਚ (`apiKeyId` ਪੁੱਛਗਿੱਛ ਪੈਰਾਮ ਦੀ ਲੋੜ ਹੈ)।  |
 | `POST` | `/api/usage/budget`      | ਇੱਕ API ਕੁੰਜੀ ਲਈ daily/weekly/monthly USD ਸੀਮਾ + ਚੇਤਾਵਨੀ ਥ੍ਰੈਸ਼ਹੋਲਡ ਸੈੱਟ ਕਰੋ। |
-| `GET`  | `/api/usage/budget/bulk` | API ਕੁੰਜੀਆਂ ਵਿੱਚ ਬਲਕ ਬਜਟ ਸਾਰਾਂਸ਼।                                             |
+| `GET`  | `/api/usage/budget/bulk` | API ਕੁੰਜੀਆਂ ਵਿੱਚ ਬਲਕ ਬਜਟ ਸਾਰਾਂਸ਼।                                        |
 
 > ਬਜਟ API ਪ੍ਰਤੀ ਸਕੋਪ ਕੀਤਾ ਗਿਆ ਹੈ**API ਕੁੰਜੀ** (`apiKeyId`) `GET /api/usage/budget` ਦੁਆਰਾ ਵਾਪਸ ਕੀਤੀਆਂ ਗਈਆਂ ਸੀਮਾਵਾਂ ਵਿੱਚ `dailyLimitUsd`, `weeklyLimitUsd`, `monthlyLimitUsd`, a `warningThreshold`, ਅਤੇ ਚੱਲ ਰਹੇ ਕੁੱਲ (`totalCostToday`, `totalCostMonth`, …) ਸ਼ਾਮਲ ਹਨ।
 
 ### ਕੀਮਤ
 
-| ਵਿਧੀ     | ਅੰਤ ਬਿੰਦੂ               | ਮਕਸਦ                                                                                                                                          |
-| -------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/pricing`          | ਵਿਲੀਨ ਕੀਤੀ ਚਾਰ-ਲੇਅਰ ਕੀਮਤ (user, models.dev, LiteLLM, ਡਿਫੌਲਟ)। `?includeSources=1` `pricing` + ਵਾਪਸ ਕਰਦਾ ਹੈ `sourceMap`                        |
-| `PATCH`  | `/api/pricing`          | `{ provider: { model: { input, output, cached, … } } }` ਲਈ ਕੀਮਤ ਨੂੰ ਓਵਰਰਾਈਡ ਕਰੋ।                                                              |
+| ਵਿਧੀ     | ਅੰਤ ਬਿੰਦੂ                  | ਮਕਸਦ                                                                                                                        |
+| -------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/pricing`          | ਵਿਲੀਨ ਕੀਤੀ ਚਾਰ-ਲੇਅਰ ਕੀਮਤ (user, models.dev, LiteLLM, ਡਿਫੌਲਟ)। `?includeSources=1` `pricing` + ਵਾਪਸ ਕਰਦਾ ਹੈ `sourceMap`         |
+| `PATCH`  | `/api/pricing`          | `{ provider: { model: { input, output, cached, … } } }` ਲਈ ਕੀਮਤ ਨੂੰ ਓਵਰਰਾਈਡ ਕਰੋ।                                               |
 | `DELETE` | `/api/pricing`          | ਉਪਭੋਗਤਾ ਕੀਮਤ ਓਵਰਰਾਈਡਾਂ ਨੂੰ ਹਟਾਓ (ਵਿਕਲਪਿਕ ਤੌਰ 'ਤੇ `?provider=&model=` ਦੁਆਰਾ ਸਕੋਪਡ); ਸਿੰਕ ਕੀਤੀਆਂ ਦਰਾਂ ਜਾਂ ਬਿਲਟ-ਇਨ ਡਿਫੌਲਟ ਫਾਲਬੈਕ ਵਜੋਂ ਰਹਿੰਦੇ ਹਨ। |
-| `GET`    | `/api/pricing/defaults` | ਡਿਫੌਲਟ per-1M ਫਾਲਬੈਕ ਦਰਾਂ ਦਿਖਾਓ।                                                                                                              |
-| `GET`    | `/api/pricing/models`   | ਮਾਡਲ ਦੁਆਰਾ ਕੀਮਤ ਨਿਰਧਾਰਤ ਕੀਤੀ ਗਈ ਹੈ।                                                                                                           |
-| `POST`   | `/api/pricing/sync`     | ਬਾਹਰੀ ਸਰੋਤਾਂ (LiteLLM) ਤੋਂ ਇੱਕ ਮੈਨੂਅਲ ਸਿੰਕ ਟ੍ਰਿਗਰ ਕਰੋ।                                                                                        |
-| `GET`    | `/api/pricing/sync`     | ਮੌਜੂਦਾ ਸਮਕਾਲੀ ਸਥਿਤੀ।                                                                                                                          |
-| `DELETE` | `/api/pricing/sync`     | ਸਿਰਫ਼ LiteLLM-ਸਿੰਕ ਕੀਤੀ ਕੀਮਤ ਨੂੰ ਸਾਫ਼ ਕਰੋ (`pricing_synced`); models.dev ਡਾਟਾ ਵੱਖਰਾ ਹੈ।                                                       |
+| `GET`    | `/api/pricing/defaults` | ਡਿਫੌਲਟ per-1M ਫਾਲਬੈਕ ਦਰਾਂ ਦਿਖਾਓ।                                                                                               |
+| `GET`    | `/api/pricing/models`   | ਮਾਡਲ ਦੁਆਰਾ ਕੀਮਤ ਨਿਰਧਾਰਤ ਕੀਤੀ ਗਈ ਹੈ।                                                                                           |
+| `POST`   | `/api/pricing/sync`     | ਬਾਹਰੀ ਸਰੋਤਾਂ (LiteLLM) ਤੋਂ ਇੱਕ ਮੈਨੂਅਲ ਸਿੰਕ ਟ੍ਰਿਗਰ ਕਰੋ।                                                                                |
+| `GET`    | `/api/pricing/sync`     | ਮੌਜੂਦਾ ਸਮਕਾਲੀ ਸਥਿਤੀ।                                                                                                          |
+| `DELETE` | `/api/pricing/sync`     | ਸਿਰਫ਼ LiteLLM-ਸਿੰਕ ਕੀਤੀ ਕੀਮਤ ਨੂੰ ਸਾਫ਼ ਕਰੋ (`pricing_synced`); models.dev ਡਾਟਾ ਵੱਖਰਾ ਹੈ।                                             |
 
 ### ਹੋਰ ਲਾਗਤ-ਸਬੰਧਤ ਅੰਤ ਬਿੰਦੂ
 
-| ਵਿਧੀ  | ਅੰਤ ਬਿੰਦੂ                     | ਮਕਸਦ                                                       |
-| ----- | ----------------------------- | ---------------------------------------------------------- |
+| ਵਿਧੀ  | ਅੰਤ ਬਿੰਦੂ                        | ਮਕਸਦ                                             |
+| ----- | ----------------------------- | ------------------------------------------------ |
 | `GET` | `/api/free-tier/summary`      | ਮੁਫ਼ਤ-ਮਾਡਲ ਟੋਕਨ ਕੁੱਲ, ਵਰਤਿਆ-ਇਸ-ਮਹੀਨੇ, ਅਤੇ ਬਾਕੀ ਮੁਫ਼ਤ ਭੱਤਾ। |
-| `GET` | `/api/quota/pools/[id]/usage` | ਸਾਂਝੇ ਕੋਟਾ ਪੂਲ ਲਈ ਵਰਤੋਂ।                                   |
+| `GET` | `/api/quota/pools/[id]/usage` | ਸਾਂਝੇ ਕੋਟਾ ਪੂਲ ਲਈ ਵਰਤੋਂ।                               |
 
 ---
 
 ## CLI
 
-OmniRoute ਦਾ CLI ਲਾਗਤ, ਵਰਤੋਂ ਅਤੇ ਕੀਮਤ-ਨਿਰਧਾਰਨ ਕਮਾਂਡਾਂ ਉਪਲਬਧ ਕਰਵਾਉਂਦਾ ਹੈ (ਜੋ
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ਵਿੱਚ ਰਜਿਸਟਰ ਕੀਤੀਆਂ ਗਈਆਂ ਹਨ)।
+OmniRoute's CLI ਲਾਗਤ, ਵਰਤੋਂ, ਅਤੇ ਕੀਮਤ ਦੇ ਹੁਕਮਾਂ ਨੂੰ ਉਜਾਗਰ ਕਰਦਾ ਹੈ ( [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ਵਿੱਚ ਰਜਿਸਟਰਡ)।
 
 ### `omniroute cost`
 
-`/api/usage/analytics` ਤੋਂ ਇਕੱਤਰ ਕੀਤੀ ਲਾਗਤ ਰਿਪੋਰਟ।
+`/api/usage/analytics` ਤੋਂ ਇਕੱਤਰ ਕੀਤੀ ਲਾਗਤ ਦੀ ਰਿਪੋਰਟ।
 
 ```bash
-omniroute cost                          # ਪਿਛਲੇ 30d, ਪ੍ਰਦਾਤਾ ਅਨੁਸਾਰ ਸਮੂਹਬੱਧ
-omniroute cost --period 7d              # ਪਿਛਲੇ 7 ਦਿਨ
-omniroute cost --group-by model         # provider | model | combo | api-key | day ਅਨੁਸਾਰ ਸਮੂਹਬੱਧ ਕਰੋ
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-ਕਾਲਮ: ਸਮੂਹ, ਬੇਨਤੀਆਂ, ਇਨਪੁੱਟ/ਆਉਟਪੁੱਟ ਟੋਕਨ, ਲਾਗਤ (USD), ਅਤੇ ਕੁੱਲ ਦਾ ਪ੍ਰਤੀਸ਼ਤ। ਅੰਤ ਵਿੱਚ
-ਸਮੁੱਚੇ ਕੁੱਲ ਦੀ ਇੱਕ ਲਾਈਨ ਦਿਖਾਈ ਜਾਂਦੀ ਹੈ (`--quiet` ਜਾਂ `--output json` ਨਾਲ ਇਸ ਨੂੰ ਲੁਕਾਇਆ ਜਾਂਦਾ ਹੈ)।
+ਕਾਲਮ: ਸਮੂਹ, ਬੇਨਤੀਆਂ, ਟੋਕਨ in/out, ਲਾਗਤ (USD), ਅਤੇ ਕੁੱਲ ਦਾ %। ਅੰਤ ਵਿੱਚ ਇੱਕ ਵਿਸ਼ਾਲ ਕੁੱਲ ਲਾਈਨ ਛਾਪੀ ਜਾਂਦੀ ਹੈ ( `--quiet` ਜਾਂ `--output json` ਨਾਲ ਦਬਾਇਆ ਜਾਂਦਾ ਹੈ)।
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # ਪ੍ਰਤੀ-ਪ੍ਰਦਾਤਾ ਲਾਗਤ ਸੰਖੇਪ
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# ਬਜਟ
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+ਮਸ਼ੀਨ ਉੱਤੇ `omniroute usage agy` ਚਲਾਓ ਜਿੱਥੇ ਤੁਸੀਂ Antigravity CLI ਵਿੱਚ ਸਾਈਨ ਇਨ ਕਰਦੇ ਹੋ। ਇਹ `agy usage` ਤੋਂ [ਮੂਲ ਕੋਟਾ ਰਿਪੋਰਟ](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) ਅੱਗੇ ਭੇਜਦਾ ਹੈ। `--json` ਅਤੇ `--output json` ਦੋਵੇਂ ਮੂਲ JSON ਜਵਾਬ ਵਾਪਸ ਕਰਦੇ ਹਨ। ਰਿਪੋਰਟ ਉਸ ਸਥਾਨਕ CLI ਵਿੱਚ ਸਾਈਨ ਇਨ ਕੀਤੇ ਖਾਤੇ ਦੀ ਹੈ। ਖਰੀਦੇ ਗਏ ਕ੍ਰੈਡਿਟ ਬਕਾਏ ਲਈ, ਨੇਟਿਵ [`/credits` ਪੈਨਲ](https://antigravity.google/docs/cli/commands/credits/) ਖੋਲ੍ਹੋ। ਕ੍ਰੈਡਿਟ ਦੀ ਵਰਤੋਂ ਔਪਟ-ਇਨ ਹੈ। ਤੁਹਾਡਾ ਪਲਾਨ ਕੋਟਾ ਖਤਮ ਹੋਣ ਤੋਂ ਬਾਅਦ ਕ੍ਰੈਡਿਟ ਖਰਚ ਕਰਨ ਲਈ ਇੱਕ ਯੋਗ ਨਿੱਜੀ ਖਾਤੇ ਲਈ Antigravity CLI ਸੈਟਿੰਗਾਂ ਵਿੱਚ [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) ਸਮਰੱਥ ਬਣਾਓ।
 
 ### `omniroute pricing`
 
@@ -254,8 +255,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show`, `GET /api/pricing/defaults` ਤੋਂ ਡਾਟਾ ਪੜ੍ਹਦਾ ਹੈ। ਇਸ ਦੀ ਬਜਾਏ ਵੱਖ-ਵੱਖ ਮਾਡਲਾਂ
-> ਦੀਆਂ ਕੀਮਤਾਂ ਸੋਧਣ ਲਈ, **ਕੀਮਤ-ਨਿਰਧਾਰਨ** ਡੈਸ਼ਬੋਰਡ ਪੰਨਾ ਜਾਂ `PATCH /api/pricing` ਵਰਤੋ।
+> `pricing defaults show` `GET /api/pricing/defaults` ਪੜ੍ਹਦਾ ਹੈ। ਇਸਦੀ ਬਜਾਏ ਵਿਅਕਤੀਗਤ ਮਾਡਲ ਕੀਮਤਾਂ ਨੂੰ ਸੰਪਾਦਿਤ ਕਰਨ ਲਈ, ਦੀ ਵਰਤੋਂ ਕਰੋ** ਕੀਮਤ** ਡੈਸ਼ਬੋਰਡ ਪੰਨਾ ਜਾਂ `PATCH /api/pricing`.
 
 ---
 

@@ -36,94 +36,75 @@ Atụnyere na codebase a: `coding-safe` na `balanced` na-ebuli `minCompressChars
 
 Ngwugwu ahụ na-edozi oke ihe nlereanya ya na profaịlụ ya site na nhazi gburugburu ya. OmniRoute anaghị enyefe mkpebi ahụ: ihe nkwụnye ahụ na-ejikọta ọnụ ụzọ ihe nlereanya na oke kachasị njedebe nke ngwugwu ahụ, ya mere ntọala gburugburu ebe obibi nwere ike naanị ime ka ndepụta ikike dị warara, ọ dịghị mgbe ọ ga-eme ka ọ gbasaa gafere akwụkwọ nnata OmniRoute tụrụ.
 
-## Ndebanye aha injin
+## Ndekọ engine
 
-Ndebanye aha ahụ dị na `open-sse/services/compression/engines/registry.ts`. Injin na-ekpughe
-nkwekọrịta ekekọrịtara:
+Ndebanye aha bi na `open-sse/services/compression/engines/registry.ts`. Injin na-ekpughe nkwekọrịta nkekọrịtara:
 
-- `id`: njirimara injin kwụsiri ike dị ka `caveman` ma ọ bụ `rtk`
-- `apply(text, config)`: ụzọ mmezu ochie nke pipeline agbakọtara na-eji
-- `compress(input, config)`: ụzọ mmezu bụ isi na-eweghachi ederede + stats
-- `getConfigSchema()`: na-eweghachi ọdịdị JSON-Schema-dị ka nke nhazi ziri ezi
-- `validateConfig(config)`: na-eweghachi `{ valid, errors[] }`
+- `id`: id engine kwụsiri ike dị ka `caveman` ma ọ bụ `rtk`
+- `apply(text, config)`: ụzọ mkpochapụ nke ọkpọkọ ọkpọkọ ji
+- `compress(input, config)`: ụzọ mkpochapụ izizi na-eweghachi stats + ederede
+- `getConfigSchema()`: na-eweghachi ụdị nhazi dị ka JSON-Schema
+- `validateConfig(config)`: laghachi `{ valid, errors[] }`
 
-Ndebanye aha na-eji `registerCompressionEngine(engine)` (ma ọ bụ `registerEngine` maka ikpe dị elu),
-nke na-akpọ `assertValidEngine()` na `validateConfig(defaultConfig)` tupu anabata.
-Jiri `unregisterCompressionEngine(id)` wepụ injin n'oge ọrụ.
+Ndebanye aha na-eji `registerCompressionEngine(engine)` (ma ọ bụ `registerEngine` maka ikpe dị elu), nke na-akpọ `assertValidEngine()` na `validateConfig(defaultConfig)` tupu ịnakwere. Jiri `unregisterCompressionEngine(id)` wepụ engine n'oge ọ na-agba ọsọ.
 
-`strategySelector.ts` na-edebanye aha injin ndị arụnyere tupu mkpakọ agba. Nke a na-enye ohere nlele,
-mkpakọ oge ọrụ, ọnọdụ agbakọtara, ule, na injin ndị ga-abịa n'ọdịnihu iji otu ụzọ mmezu ahụ.
+`strategySelector.ts` na-edebanye aha igwe arụnyere n'ime ya tupu mkpakọ agbaa. Nke a na-ahapụ ịhụchalụ, mkpakọ oge ojiri gaa, ọnọdụ stacked, ule, na injin n'ọdịnihu jiri otu ụzọ ogbugbu.
 
-### Mkpakọ nkọwa MCP (nke metụtara)
+### mkpakọ nkọwa MCP (metụtara)
 
-Ndebanye aha dị iche na-akpakọ metadata nkọwa ngwaọrụ MCP na ọkwa ndebanye aha — lee
-`open-sse/mcp-server/descriptionCompressor.ts` na [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Ọ na-eji
-iwu Caveman eme ihe ọzọ mana ọ na-arụ ọrụ na metadata ngwaọrụ, ọ bụghị ibu arịrịọ.
+Ndekọ dị iche na-akpakọ metadata nkọwa ngwa MCP na ọkwa ndekọ — hụ `open-sse/mcp-server/descriptionCompressor.ts` na [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Ọ na-ejigharị iwu Caveman mana ọ na-arụ ọrụ na metadata ngwaọrụ, ọ bụghị ịrịọ maka ibu ọrụ.
 
-### Injin ndị ọzọ arụnyere
+### Igwe arụnyere n'ime ya
 
-Na mgbakwunye na Caveman, RTK, na LLMLingua-2, ndebanye aha na-ebufe ọtụtụ injin na-enweghị mfu /
-nhazi pụrụ iche (nke pipeline agbakọtara, ebe egwuregwu, na ule na-eji):
+N'ofe Caveman, RTK, na LLMLingua-2, ụgbọ mmiri ndị na-edebanye aha na-ebuga ọtụtụ engines na-enweghị ihe ọ bụla pụrụ iche (nke a na-eji pipeline, ebe egwuregwu na ule):
 
-| Injin         | Id              | Ihe ọ na-eme                                                                                                                                                                       |
-| ------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): na-edochi nnukwu ngọngọ ederede na-aga n'ihu na ntụaka adreesị ọdịnaya, yabụ a na-eziga ngọngọ ugboro ugboro/nnukwu otu ugboro wee zoro aka na ya. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): mkpakọ tebụl na-enweghị mfu nke ibu JSON-array homogeneous n'ime ụdị `[N rows]` kọlụm.                                                                     |
-| ionizer       | `ionizer`       | Nlele ahịrị isi/etiti/ọdụ maka nnukwu ngọngọ homogeneous, na-echekwa etiti ahụ agbagọ dị ka ntụaka adreesị ọdịnaya CCR.                                                            |
-| session-dedup | `session-dedup` | Mwepụta oyiri n'ofe ntụgharị adreesị ọdịnaya (TokenMizer-inspired): na-agbagọ ederede ahụ ahụlarị na ntụgharị mbụ nke otu nnọkọ ahụ.                                               |
+| Injin    | Id               | Ihe ọ na-eme                                                                                                                                                                          |
+| -------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CCR      | `ccr`            | Content-Compress-Retrieve (H4): na-eji ntụnyere ọdịnaya na-edochi nnukwu ngọngọ ederede na-aga n'ihu, ya mere a na-eziga repeated/large blocks otu ugboro wee degharịa ya ma emechaa. |
+| isi ụlọ  | `headroom`       | SmartCrusher (H3 + N5): mkpirisi tabular na-enweghị atụ nke nrụnye ụgwọ ọrụ JSON-array n'ime ụdị `[N rows]` kọlụm.                                                                    |
+| ionizer  | `ionizer`        | nlebanya ahịrị Head/middle/tail maka nnukwu ihe jikọrọ ọnụ, na-echekwa etiti kpuchiri ekpuchi ka ọ bụrụ nrụtụ aka nwere ọdịnaya CCR.                                                  |
+| oge-deup | `session-dedup`  | Mwepụ ntugharị n'ofe nke a na-agwa ọdịnaya (TokenMizer-sitere n'ike mmụọ nsọ): na-ewepụ ederede ahụrụla na ntụgharị mbụ nke otu nnọkọ.                                                |
+| agụ-agụ  | `read-lifecycle` | Wepụ, gbanyụọ ndabara. Na-adaba Gụọ ngwá ọrụ-nsonaazụ nke obere stub ozugbo na-emecha Read/Write metụrụ otu ụzọ ahụ aka. Ọnwụ na nhụsianya: ọ na-edegharị ozi nke ezigara na mbụ.     |
 
-**Ntụziaka usoro nwetaghachi CCR (#8033):** oge mbụ CCR dochie ≥1 ngọngọ n'ime
-arịrịọ, injin ahụ na-agbakwunye otu ozi `system` na-enweghị mgbanwe (na-eduga na
-`[CCR protocol]` sentinel) na-akụziri onye na-akpọ oku akara → nkwekọrịta ngwaọrụ: ihe
-`[CCR retrieve hash=<24hex> chars=N]` akara pụtara, na a ga-edegharị hash ahụ n'ụzọ ziri ezi
-(mkpụrụedemede hex 24 niile — hashes e degharịrị ezighi ezi bụ ihe kpatara "ngọngọ ahụ ahụghị"
-mmejọ), na akara `[dedup:ref sha=...]` pụtara "leghachi anya n'akụkọ ihe mere eme", ọ bụghị "kpọọ
-ngwaọrụ ahụ". A na-agbakwunye ndetu ahụ **naanị mgbe `tools[]` onye na-akpọ oku kwupụtara na ọ nwere ike
-ịbanye `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` na
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — onye na-akpọ oku dakọtara na OpenAI
-na-enweghị ngwaọrụ ahụ anaghị anata ntụziaka ịkpọ ihe ọ na-enweghị ike ịbanye. A na-amanye enweghị mgbanwe site na
-ịlele akụkọ ozi maka sentinel tupu agbakwunye, yabụ arịrịọ ọtụtụ ntụgharị (nke na-egwu ozi ndị gara aga)
-anaghị agbakọta ndetu ahụ otu ugboro kwa ntụgharị.
+**CCR eweghachi-ntụziaka protocol (#8033):** oge mbụ CCR na-anọchi ≥ 1 ngọngọ na arịrịọ, engine na-akwadebe otu ozi `system` siri ike (na-eduga na `[CCR protocol]` sentinel) na-akụziri onye na-akpọ onye na-akpọ akara → ngwá ọrụ nkwekọrịta: ihe akara `[CCR retrieve hash=<24hex> chars=N]` pụtara, na a ghaghị depụtaghachi hash verbatim (ihe niile 24 hex characters — mis-copied a hashes `[dedup:ref sha=...]` akara pụtara "leghachi azụ n'akụkọ ihe mere eme", ọ bụghị "ịkpọ ngwá ọrụ". A na-agbanye ndetu ahụ** naanị mgbe `tools[]` onye na-akpọ oku na-akpọsa gosipụtara na ọ nwere ike iru `omniroute_ccr_retrieve` n'ezie** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — onye na-akpọ OpenAI dakọtara na enweghị ngwa ahụ anaghị enweta ntụziaka ịkpọ ihe ọ na-enweghị ike iru. A na-amanye ikike ikike site na inyocha akụkọ ihe mere eme nke sentinel tupu ịgbanye, ya mere arịrịọ ntụgharị ọtụtụ (nke na-emegharị ozi mbụ) anaghị etinye akwụkwọ ndetu otu ugboro n'otu oge.
 
-## Caveman
+### Mkpa
 
-Ụdị Caveman na-elekwasị anya na nkwụsị semantic nke ederede nkịtị:
+Agbanyụrụ ntọala nzọụkwụ `compressToolResults` na ndabara. Nbanye nbanye a na-efu efu bụ naanị OpenAI chat yana nsonaazụ ngwa Anthropic nke opekata mpe mkpụrụedemede 1,000 megidere onye ọrụ kacha ọhụrụ nwere ederede. Ọ na-edobe nsonaazụ ka akara dị ka mperi na mmepụta nke dị ka koodu isi mmalite adịghị. Ahịrị oghere, isi akara akara, koodu inline, ngọngọ koodu agbachiri, yana ahịrị nwere ọnụọgụ, ụzọ, URLs, prefixes njehie, okpokolo agba, ma ọ bụ ụzọ `key=value` ka edobere na mpụga mmefu ego agwa.
 
-- na-echekwa ngọngọ koodu, URL, JSON, ụzọ, na data ahaziri ahazi
-- na-ewepụ ihe ndochi, nchekwa, ihe gbasara ugboro ugboro, na ahịrịokwu njikọ okwu
-- na-akwado ngwugwu iwu faịlụ na-amata asụsụ na `open-sse/services/compression/rules/`
-- ka dị site na ụdị `standard`, `aggressive`, na `ultra` ochie
+## onye caveman
+
+Ụdị Caveman na-elekwasị anya na condensation semantic nke prose nkịtị:
+
+- na-echekwa ngọngọ koodu, URLs, JSON, ụzọ na data ahaziri; A na-echekwa koodu ahịrị ọtụtụ ahịrị enweghị mgbidi naanị mgbe ọtụtụ ahịrị ya dị ka koodu (`caveman.ts:241`)
+- na-ewepụ ihe ndochi, mgbochi, ihe gbara ya gburugburu, na nkebi okwu njikọ ọnụ
+- na-akwado ngwugwu iwu faịlụ mara asụsụ na `open-sse/services/compression/rules/`
+- ka dị site na ụdị `standard`, `aggressive` na `ultra`
 
 Elu dashboard bụ `Dashboard -> Context & Cache -> Caveman`.
 
-Caveman na-akọ na `~75%` obere akara ngosi mmepụta, `65%` nkezi nchekwa mmepụta na benchmarks
-nwere oke `22-87%`, yana ngwaọrụ mkpakọ ntinye `~46%`. OmniRoute na-eji nọmba ntinye Caveman
-mgbe ọ na-edekọ nchekwa ngwa ngwa/ihe gbasara; ụdị mmepụta Caveman ka bụ njirimara omume nzaghachi dị iche.
+Caveman upstream na-akọ `~75%` obere mmepụta ihe, `65%` nkezi mmepụta ego na benchmark nwere oke `22-87%`, yana ngwa ntinye ntinye `~46%`. OmniRoute na-eji nọmba ntinye-akụkụ Caveman mgbe ị na-edekọ nchekwa ego prompt/context ; Ụdị mmepụta Caveman na-anọgide na-abụ njirimara nzaghachi-omume dị iche.
 
 ## RTK
 
-Ụdị RTK na-elekwasị anya na iwu na mmepụta ngwaọrụ:
+RTK mode na-elekwasị anya na iwu na mmepụta ngwá ọrụ:
 
-- na-achọpụta klaasị mmepụta dị ka `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest,
-  Cargo/Go tests, TypeScript/Vite/Webpack builds, ESLint, npm audit/installs, Docker logs,
-  shell `find`/`grep`, stack traces, na ndekọ izugbe
-- na-etinye ihe nzacha JSON 49 site na `open-sse/services/compression/engines/rtk/filters/`
-- na-akwado pipeline nkwupụta ụdị RTK: mwepụ ANSI, dochie, mkpụmkpụ mmepụta dakọtara,
-  wepụ/debe ahịrị, mkpụmkpụ kwa ahịrị, mkpụmkpụ isi/ọdụ/ahịrị kachasị, na ndabere na-enweghị ihe ọ bụla
-- na-akwado ihe nzacha ọrụ nwere ntụkwasị obi na `.rtk/filters.json` na ihe nzacha zuru ụwa ọnụ na
-  `DATA_DIR/rtk/filters.json`
-- na-ewepụ usoro ANSI, mkpọtụ ọganihu, ahịrị ugboro ugboro, na ihe ndochi na-enweghị isi
-- na-echekwa ọdịda nwere ike ime, ịdọ aka ná ntị, nchịkọta, faịlụ agbanweela, na ihe gbasara ọdụ
-- nwere ike idobe mmepụta raw eweghachitere maka mgbake/ịchọpụta nsogbu site na njikwa nwere ikike
-  ụzọ
+- na-achọpụta klaasị mmepụta dị ka `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go ule , TypeScript/Vite/Webpack na-ewuli , ESLint, npm audit/installs, Docker logs , shei `find`/`grep`, stack traces , na generic logs
+- na-etinye nzacha JSON arụnyere na `open-sse/services/compression/engines/rtk/filters/` (gbaa `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` maka ọnụ ọgụgụ ahụ)
+- na-akwado pipeline nkwupụta ụdị RTK: ịpụpụ ANSI, dochie, mkpirisi nsonazụ egwuregwu, ahịrị strip/keep, mkpọtu ahịrị ọ bụla, mkpọtu head/tail/max-line, na ọdịda efu efu.
+- na-akwado nzacha ọrụ ntụkwasị obi na `.rtk/filters.json` na nzacha zuru ụwa ọnụ na `DATA_DIR/rtk/filters.json`
+- ibe ANSI usoro, mkpọtụ ọganihu, ahịrị ugboro ugboro, na efere esi mmiri na-adịghị enye aka
+- na-echekwa ọdịda enwere ike ime, ịdọ aka ná ntị, nchịkọta, faịlụ gbanwere na ọnọdụ ọdụ
+- na-echekwa ahịrị nsonaazụ ọsọ (`VET_OK`, `exit code 0`, `SUCCESS`, akara `[rtk:...]` nke ya) site na usoro ahịrị: naanị `error`/`fail` ụdị nchọpụta echedoro tupu oge eruo, yabụ tinye ndepụta dabara n'otu ahịrị `warning:` kpochapụrụ naanị ihe akaebe na-egosi na ọsọ ahụ gafere.
+- na-agba ọsọ usoro nhichapụ ahịrị nzacha (`includePatterns` / `dropPatterns` / `collapsePatterns`) naanị mgbe akwadoro iwu ahụ (kwenye ntụkwasị obi `>= 0.5`, ma ọ bụ usoro iwu nke nzacha dabara adaba), n'ihi na nhọrọ nzacha na-adaghachi na ọdịnaya regexes na otu ọdịnaya kụrụ bụ ntụkwasị obi `0.25`: `cat README.md` na-alọghachi dị ka ahịrị `* bullet` abụọ dabara na nzacha `git-branch`
+- na-ewepụ nsonaazụ ngwaọrụ nke na-ejikọta ọtụtụ faịlụ kwa faịlụ (`--- path ---`, `=== path ===`, `<file path=...>`), yabụ faịlụ ndị dị n'etiti na-edobe isi na ọdịnaya ha kama ịla n'azụ otu blọb head/tail zuru ezu.
+- nwere ike na-ahọrọ na-ejigide mmepụta rawacted maka recovery/debugging na ezigbo ụzọ njikwa
 
 Elu dashboard bụ `Dashboard -> Context & Cache -> RTK`.
 
-Nkọwa ọrụ maka ihe nzacha omenala, ntụkwasị obi, nyocha, na mgbake mmepụta raw dị na
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
+Nkọwa ọrụ maka nzacha ahaziri ahazi, ntụkwasị obi, nyochaa na mgbake ngwa-ngwa na-ebi na [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
 
-RTK na-akọ na `60-90%` nchekwa maka mkpakọ mmepụta iwu. Ihe atụ README ya na-egosi
-nnọkọ Claude Code nkeji 30 na-aga site na `~118,000` akara ngosi gaa na `~23,900`, ma ọ bụ `79.7%` echekwa.
+RTK upstream na-akọ ego `60-90%` maka mkpakọ mmepụta iwu. Ihe atụ README ya na-egosi nnọkọ Claude nkeji nkeji 30 na-aga site na akara `~118,000` gaa `~23,900`, ma ọ bụ `79.7%` echekwara.
 
 ## LLMLingua-2 (Semantic kwachaa)
 
@@ -390,7 +371,7 @@ Mkpakọ na-egosipụta ngwa MCP ise:
 - **Ngwugwu asụsụ Caveman `de` / `fr` / `ja` ezughị ezu.** Ha na-ebufe iwu `context` + `filler` + `structural` mana enweghị ngwugwu `dedup` / `ultra`, ya mere ike `ultra` adịghị ike karịa `full` maka asụsụ ndị ahụ (ha na-eji naanị iwu nke ha — enweghị ndabere na-agbachi nkịtị na iwu `dedup`/`ultra` Bekee, nke ga-emebi ederede mba ọzọ). `en` / `es` / `id` / `pt-BR` zuru ezu. A na-anabata onyinye nke `dedup.json` + `ultra.json` maka ngwugwu ndị ezughị ezu.
 - **Telemetry agbakọtara na-edepụta naanị injin ndị ejikọtara.** Nzọụkwụ pipeline agbakọtara nke injin ya gbara ọsọ mana o mepụtara nchekwa 0 % na-eweghachi `stats:null` ma yabụ na ọ pụtaghị na `engineBreakdown` — enweghị ike ịmata ya na nzọụkwụ a wụpụrụ. Ịmata ọdịiche dị n'etiti "gbaa ọsọ, 0 %" na "wụpụrụ" ga-achọ mgbanwe ụdị nbibi ma yigharịrị ya.
 
-## nkwado
+## Nkwado
 
 Ọnụ ụzọ elekwasị anya maka mpaghara a bụ:
 

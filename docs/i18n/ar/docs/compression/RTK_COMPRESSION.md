@@ -126,8 +126,8 @@ stripAnsi -> filterStderr -> replace -> matchOutput -> إسقاط/تضمين ا�
 | `rules.collapsePatterns`     | طي الأسطر المتطابقة المتكررة                         |
 | `rules.deduplicate`          | اشتراك اختياري لكل مرشح: طي الأسطر المكررة المتتالية |
 | `rules.truncateLineAt`       | اقتطاع كل سطر بأمان وفق Unicode                      |
-| `rules.onEmpty`              | رسالة احتياطية إذا رُشحت جميع الأسطر                 |
-| `tests[]`                    | عينات مضمّنة تستخدمها بوابة التحقق                   |
+| `rules.onEmpty`              | رسالة احتياطية إذا رُشحت جميع الأسطر                  |
+| `tests[]`                    | عينات مضمّنة تستخدمها بوابة التحقق                    |
 
 يُتوقع أن تتضمن المرشحات المضمّنة عينات `tests[]` مضمّنة. وينبغي أن تتضمنها المرشحات المخصصة
 أيضًا، خصوصًا عند مشاركتها عبر عدة مشاريع.
@@ -174,11 +174,11 @@ stripAnsi -> filterStderr -> replace -> matchOutput -> إسقاط/تضمين ا�
 
 `engines/rtk/renderers/fileListing.ts` يلخص الدليل وقوائم الملفات. يتم حفظ كل اسم وطريق؛ يتم إسقاط الأعمدة التي لا تحمل معلومات المسار فقط. أسماء القائمة المسموح بها بين قوسين.
 
-| المصدر (اسم `rtkConfig.renderers` )             | معترف بها من قبل                                                                                                                                                      | ملخص                                                                                                                                                                                                                                 |
-| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ls -l` (`shell-ls`)                            | أمر مرتبط بمجموعة خيارات قصيرة تحتوي على `l`                                                                                                                          | خط `total` ، ثم `mode size name` لكل إدخال (تحتفظ الارتباطات الرمزية `name -> target`). يتم إسقاط أعداد الارتباطات والتواريخ؛ يصبح owner/group متطابقًا في كل سطر سطرًا `owner:group` واحدًا، وإلا فإنه يبقى لكل إدخال.              |
-| `find` (`shell-find`)                           | أمر مترابط                                                                                                                                                            | المسارات مجمعة حسب الدليل كـ `dir/ (N)` بالإضافة إلى الأسماء ذات المسافة البادئة N، بترتيب الظهور الأول. يحتفظ الدليل الذي يحتوي على أقل من 3 إدخالات بمساراته الكاملة.                                                              |
-| `tree` (`shell-tree`)                           | أمر مرتبط، أو (بدون أمر) سطر جذر وموصل في السطر 2 وتذييل تتطابق أعداده                                                                                                | مسافتان لكل مستوى بدلاً من رسم الأحرف (Unicode، ASCII وتخطيطات غير قابلة للفصل)، `/` بعد دليل يحتوي على أطفال، يتم الاحتفاظ بالتذييل حرفيًا.                                                                                         |
+| المصدر (اسم `rtkConfig.renderers` )             | معترف بها من قبل                                                                                                                                                      | ملخص                                                                                                                                                                                                                                |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ls -l` (`shell-ls`)                            | أمر مرتبط بمجموعة خيارات قصيرة تحتوي على `l`                                                                                                                          | خط `total` ، ثم `mode size name` لكل إدخال (تحتفظ الارتباطات الرمزية `name -> target`). يتم إسقاط أعداد الارتباطات والتواريخ؛ يصبح owner/group متطابقًا في كل سطر سطرًا `owner:group` واحدًا، وإلا فإنه يبقى لكل إدخال.                |
+| `find` (`shell-find`)                           | أمر مترابط                                                                                                                                                            | المسارات مجمعة حسب الدليل كـ `dir/ (N)` بالإضافة إلى الأسماء ذات المسافة البادئة N، بترتيب الظهور الأول. يحتفظ الدليل الذي يحتوي على أقل من 3 إدخالات بمساراته الكاملة.                                                             |
+| `tree` (`shell-tree`)                           | أمر مرتبط، أو (بدون أمر) سطر جذر وموصل في السطر 2 وتذييل تتطابق أعداده                                                                                                | مسافتان لكل مستوى بدلاً من رسم الأحرف (Unicode، ASCII وتخطيطات غير قابلة للفصل)، `/` بعد دليل يحتوي على أطفال، يتم الاحتفاظ بالتذييل حرفيًا.                                                                                          |
 | قوائم `Glob` والدليل الأصلية (`native-listing`) | اسم الأداة `glob` أو `glob_file_search` `ls` `list` أو `list_dir` أو `list_directory` `listfiles` أو `list_files` أو `find_files` أو `file_search` أو `dir` (أي حالة) | مسار واحد لكل سطر، بشكل اختياري خلف رأس `Found N files` الذي يجب أن يتطابق عدده. تم تجميعها كـ `find`، لكن سلسلة المسارات تنتهي عندما يتغير الدليل، لأن ترتيب نتيجة Glob له معنى. لا يتم لمس مظروف رسالة `tool_result` / tool أبدًا. |
 
 يتم إرجاع القائمة** دون تغيير** عندما لا يتم تصنيف أي سطر: تشخيص (`find: …: Permission denied`, `ls: cannot open …`) أو ملاحظة اقتطاع أو تطابقات بحث (`path:12:text`) أو عدد `Found N` أو تذييل شجرة خاطئ أو نهايات CRLF/LF مختلطة (قد يكون CR الوحيد جزءًا من الاسم)، أو خيار يغير التخطيط (`ls -i`/`-R`/`--full-time`, `find -exec` /`-printf`/`-print0`/`-ls`, `tree -f`/`-F`/`-s`/`-J`). تتم قراءة قوائم CRLF وتلخيصها باستخدام LF. `ls` بدون `-l`، أنبوب إلى أي شيء ما عدا `head`/`tail`/`sort`/`uniq`/`cat` ونتيجة `find` أو `ls` بدون أمر مرتبط يظل على المسار القديم. بدون حفظ الرموز المميزة، أو فوق خط RTK وحدود الأحرف، يتم الاحتفاظ بالأصل أيضًا.
@@ -290,13 +290,13 @@ stripAnsi -> filterStderr -> replace -> matchOutput -> إسقاط/تضمين ا�
 — بما في ذلك `enableGrouping`، و`groupingThreshold`، و`stripCodeComments`، و`preserveDocstrings` —
 لدورة ذهاب وإياب عبر مخزن البيانات نفسه، وتبقى محفوظة بعد إعادة التشغيل.
 
-| المفتاح                | القيمة الافتراضية | الغرض                                                                        |
-| ---------------------- | ----------------- | ---------------------------------------------------------------------------- |
+| المفتاح                | القيمة الافتراضية | الغرض                                                                       |
+| ---------------------- | ----------------- | --------------------------------------------------------------------------- |
 | `deduplicateThreshold` | `3`               | على مستوى المحرك: الحد الأدنى للأسطر المتطابقة المتتالية لطيّها (بين 2 و100) |
 | `enableGrouping`       | `false`           | اختياري: طيّ سلاسل الأسطر المتتالية شبه المتكافئة                            |
-| `groupingThreshold`    | `3`               | الحد الأدنى لسلسلة الأسطر المتشابهة المتتالية التي تؤدي إلى التجميع          |
+| `groupingThreshold`    | `3`               | الحد الأدنى لسلسلة الأسطر المتشابهة المتتالية التي تؤدي إلى التجميع         |
 | `stripCodeComments`    | `false`           | اختياري: إزالة التعليقات من كتل الشيفرة المسيّجة (يتطلب `applyToCodeBlocks`) |
-| `preserveDocstrings`   | `true`            | عند إزالة التعليقات، الاحتفاظ بكتل JSDoc/`/** … */`                          |
+| `preserveDocstrings`   | `true`            | عند إزالة التعليقات، الاحتفاظ بكتل JSDoc/`/** … */`                         |
 
 ## واجهة API
 
@@ -307,7 +307,7 @@ stripAnsi -> filterStderr -> replace -> matchOutput -> إسقاط/تضمين ا�
 | `/api/context/rtk/filters`         | GET     | سرد دليل عوامل التصفية وتشخيصات التحميل              |
 | `/api/context/rtk/import`          | POST    | التحقق من ملفات مخطط RTK TOML بالإصدار v1 أو تثبيتها |
 | `/api/context/rtk/test`            | POST    | معاينة ضغط RTK لحمولة نصية واحدة                     |
-| `/api/context/rtk/raw-output/[id]` | GET     | قراءة المخرجات الأولية المنقّحة والمحتفَظ بها        |
+| `/api/context/rtk/raw-output/[id]` | GET     | قراءة المخرجات الأولية المنقّحة والمحتفَظ بها          |
 | `/api/compression/preview`         | POST    | معاينة أي وضع ضغط                                    |
 
 حمولة اختبار RTK:
@@ -359,11 +359,11 @@ stripAnsi -> filterStderr -> replace -> matchOutput -> إسقاط/تضمين ا�
 
 يعيد RTK عادةً النص المضغوط فقط. ولأغراض تصحيح الأخطاء، يمكن لـ `rawOutputRetention` الاحتفاظ بالمخرجات الأولية بعد تنقيحها:
 
-| القيمة     | السلوك                                                     |
-| ---------- | ---------------------------------------------------------- |
-| `never`    | عدم الاحتفاظ بالمخرجات الأولية                             |
+| القيمة     | السلوك                                                   |
+| ---------- | -------------------------------------------------------- |
+| `never`    | عدم الاحتفاظ بالمخرجات الأولية                           |
 | `failures` | الاحتفاظ فقط بالمخرجات التي يُرجّح أنها ناتجة عن حالات فشل |
-| `always`   | الاحتفاظ بكل مخرجات RTK الأولية المضغوطة، بعد تنقيحها      |
+| `always`   | الاحتفاظ بكل مخرجات RTK الأولية المضغوطة، بعد تنقيحها    |
 
 تُكتب الملفات المحتفَظ بها ضمن:
 
@@ -413,61 +413,71 @@ node --import tsx/esm --test \
 
 ---
 
-## مستويات الشدة (v3.8.16+)
+## مستويات الشدة (v3.8.16 +)
 
-يدعم RTK **3 مستويات شدة** توازن بين **حدة الضغط** و**الأمان**. يُضبط المستوى عبر `config.intensity` في إعدادات المحرك.
+يدعم RTK** 3 مستويات كثافة** أن التجارة بين** عدوانية الضغط** و** أمان** . يتم ضبط المستوى عبر `config.intensity` في تكوين المحرك.
 
 ### المستويات الثلاثة
 
-| المستوى                | عتبة الاقتطاع    | توفير التوكنات | المخاطرة    | الأنسب لـ                      |
-| ---------------------- | ---------------- | -------------- | ----------- | ------------------------------ |
-| `minimal`              | 24 سطرًا لكل قسم | ~20-40%        | منخفضة جدًا | بيئات الإنتاج ذات السياق الحرج |
-| `standard` (الافتراضي) | 24 سطرًا لكل قسم | ~50-70%        | منخفضة      | جلسات البرمجة اليومية          |
-| `aggressive`           | 16 سطرًا لكل قسم | ~70-90%        | متوسطة      | الجلسات الطويلة، أقصى توفير    |
+| مستوى                | ميزانية الخط (`maxLinesPerResult` x)   | أبقى الرأس / الذيل | وفورات رمزية | مخاطرة    | الأفضل ل                         |
+| -------------------- | -------------------------------------- | ------------------ | ------------ | --------- | -------------------------------- |
+| `minimal`            | x1.5 (180 سطرًا في الوضع الافتراضي 120) | 24 / 24            | ~20-40%      | منخفض جدًا | الإنتاج مع السياق النقدي         |
+| `standard` (افتراضي) | ×1 (120 سطرًا)                          | 24 / 24            | ~50-70%      | قليل      | جلسات الترميز اليومية            |
+| `aggressive`         | ×0.5 (60 سطرًا)                         | 16 / 16            | ~70-90%      | واسطة     | جلسات طويلة، أقصى قدر من التوفير |
+
+الشدة تقيس فقط** ميزانية line/char** . إنه ليس مفتاح أمان: كل مرحلة مرشح تعمل على كل مستوى، لذلك لا يزال `minimal` يسقط الخطوط التي تطابق `dropPatterns` الخاص بالمرشح ويظل يطبق `includePatterns` الخاص به.
 
 ### أين يحدث الاقتطاع
 
-تؤثر عتبة الاقتطاع على `lineFilter.ts`:
+يتم حساب الميزانية بـ `open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`) وقياسها إلى `maxLinesPerResult` / `maxCharsPerResult` في موقع الاستدعاء (`index.ts:369-374`) وتنفيذها بواسطة `smartTruncate()` (`engines/rtk/smartTruncate.ts`):
 
 ```ts
-// من open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-يُحتفظ بكلٍّ من **رأس** كل قسم و**ذيله**؛ أما المحتوى الأوسط فيُحذف عندما يبدأ الاقتطاع.
+كلا** رأس** و** ذيل** يتم الحفاظ على كل قسم. يتم إسقاط المحتوى الأوسط عند بدء الاقتطاع. يتم الاحتفاظ بخطوط الخطورة والخطوط المطابقة لـ `preserve.*Patterns` للمرشح خارج تلك الشرائح، ويتم إعادة حساب علامة `[rtk:truncated N lines]` بعد تمرير char، وبالتالي فإن الرقم الموجود في النص يتطابق دائمًا مع ما هو مفقود.
 
-### ما الذي يبقى وما الذي يُحذف
+### ما يبقى مقابل ما يتم قطعه
 
-| المحتوى                              | minimal     | standard    | aggressive  |
-| ------------------------------------ | ----------- | ----------- | ----------- |
-| الأخطاء / تتبعات المكدس              | ✅ محفوظة   | ✅ محفوظة   | ✅ محفوظة   |
-| إخفاقات الاختبارات                   | ✅ محفوظة   | ✅ محفوظة   | ✅ محفوظة   |
-| أخطاء البناء                         | ✅ محفوظة   | ✅ محفوظة   | ✅ محفوظة   |
-| نجاحات الاختبارات (المطوَّلة)        | ✅ محفوظة   | 🟡 مُختزَلة | 🟡 مُختزَلة |
-| المخرجات الروتينية (سجلات المعلومات) | 🟡 مُختزَلة | 🟡 مُختزَلة | ❌ محذوفة   |
-| أشرطة التقدم                         | 🟡 مُختزَلة | ❌ محذوفة   | ❌ محذوفة   |
-| اللافتات / رسوم ASCII                | 🟡 مُختزَلة | ❌ محذوفة   | ❌ محذوفة   |
+| محتوى                              | الحد الأدنى | معيار     | عنيف      |
+| ---------------------------------- | ----------- | --------- | --------- |
+| أخطاء / آثار المكدس                | ✅ محفوظ    | ✅ محفوظ  | ✅ محفوظ  |
+| فشل الاختبار                       | ✅ محفوظ    | ✅ محفوظ  | ✅ محفوظ  |
+| بناء الأخطاء                       | ✅ محفوظ    | ✅ محفوظ  | ✅ محفوظ  |
+| اجتياز الاختبار (مطول)             | ✅ محفوظ    | انهارت 🟡 | انهارت 🟡 |
+| الإخراج الروتيني (سجلات المعلومات) | انهارت 🟡   | انهارت 🟡 | انخفض ❌  |
+| أشرطة التقدم                       | انهارت 🟡   | انخفض ❌  | انخفض ❌  |
+| راية / ASCII فن                    | انهارت 🟡   | انخفض ❌  | انخفض ❌  |
+
+### ضمانات مراحل الخط
+
+- **خطوط النتيجة البقاء على قيد الحياة.** سطر حالة الخروج (`exit code 0` / `exit code 1`) ، ورمز الحالة الكبير مثل تلك البرامج النصية المطبوعة على شيك النجاح، وعلامات `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` الخاصة بخط الأنابيب معفاة من `dropPatterns`، ويتم الاحتفاظ بها دائمًا بواسطة `includePatterns`، ولا تنهار أبدًا (`severityVocabulary.ts:isOutcomeLine`، يتم استدعاؤها من `lineFilter.ts`). لا تزال الأسطر المطولة لكل اختبار (خط لكل اختبار ينتهي بـ `ok` أو سطر `PASS` يسمي ملف اختبار) قابلة للإسقاط: وهذا هو الغرض من قوائم تضمين jest/cargo.
+- **يمكن للمرشح حذف الأسطر فقط عند تأكيد الأمر الخاص به.** يعود اختيار الفلتر أيضًا إلى `match.patterns` الخاص بالفلتر، وإحدى نتائج المحتوى هي الثقة `0.25`. ولذلك تتطلب مراحل حذف السطر (`includePatterns` / `dropPatterns` / `collapsePatterns`) ثقة الكاشف `>= 0.5` أو نمط `commands` الخاص بالمرشح الذي يطابق الأمر المكتشف (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`). في الأدلة الأضعف، لا يزال المرشح يساهم بأنماط preserve/priority ، لكنه لا يستطيع حذف أي شيء.
+- **يتم حذف نتائج الملفات المتعددة لكل ملف.** يتم تقسيم نتيجة الأداة التي تقوم بتسلسل عدة ملفات (`--- path ---`، `=== path ===`، `<file path=...>`) إلى أجزاء ويحتفظ كل منها برأسه الخاص بالإضافة إلى شريحة من المحتوى الخاص به، ولكل منها عدد إسقاط خاص بها (`smartTruncate.ts:splitFileSegments`). أقل من رأسين يعني عدم وجود انقسام، لذلك لا يتم إعادة تشكيل قراءة الملف الواحد أبدًا.
+- **لا يتم تقييد القراءة غير التابعة لـ Shell عند نتيجة واحدة للكشف عن المحتوى.** بالنسبة لأدوات النمط `read`/`glob`/`grep` ، يحتاج التصنيف إلى نمطي محتوى متوازيين قبل تطبيق الحد الأقصى العام line/char (`index.ts:isDocumentLikeRead`).
 
 ### اختيار الشدة المناسبة
 
 ```
-                  هل فقدان السياق كارثي؟
+                  Is losing context catastrophic?
                   │
       ┌───────────┼───────────┐
       │           │           │
-     نعم          لا        غير متأكد
+    YES          NO          NOT SURE
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │      ما مدى أهمية    جرّب `standard` أولًا
-      │      الإنتاجية؟      (ينجح في 80% من
-      │           │          الحالات)
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
       │      ┌────┴────┐
       │      │         │
-      │    منخفضة     عالية
+      │     LOW       HIGH
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -475,9 +485,9 @@ config.intensity === "aggressive" ? 16 : 24,
       └──────┴─────────┘
 ```
 
-### ضبط الشدة
+### تكوين الشدة
 
-**لكل combo** (في إعدادات combo):
+**لكل التحرير والسرد** (في تكوين التحرير والسرد):
 
 ```json
 {
@@ -490,11 +500,9 @@ config.intensity === "aggressive" ? 16 : 24,
 }
 ```
 
-**برمجيًا**:
+**برمجيا** :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) هو من نوع
-`CompressionEngine` ولا يوفّر الطريقة `updateConfig`. حدِّث إعدادات المحرك
-عبر الدالة المساعدة في السجل بدلًا من ذلك:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) هو `CompressionEngine` وليس له طريقة `updateConfig`. قم بتحديث تكوين المحرك من خلال مساعد التسجيل بدلاً من ذلك:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -504,7 +512,7 @@ updateEngineConfig("rtk", { intensity: "aggressive" });
 
 ### التحقق من التأثير
 
-استخدم **Verify Gate** (انظر أدناه) للتأكد من أن مرشّحك آمن عند مستوى الشدة الذي اخترته:
+استخدم** بوابة التحقق** (انظر أدناه) للتأكد من أن الفلتر الخاص بك آمن بالكثافة التي اخترتها:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -517,63 +525,63 @@ if (!result.passed) {
 
 ---
 
-## تطوير عوامل تصفية مخصصة (v3.8.16+)
+## تطوير المرشح المخصص (v3.8.16 +)
 
-يحتوي الدليل `engines/rtk/filters/` على **أكثر من 49 ملف JSON لعوامل تصفية مضمّنة**. يمكنك إضافة عوامل التصفية الخاصة بك لضغط مخرجات الأدوات المخصصة التي لا تغطيها الإعدادات الافتراضية.
+يحتوي دليل `engines/rtk/filters/`** 49 ملف + مدمج لتصفية JSON** . يمكنك إضافة أدواتك الخاصة لضغط الإخراج من الأدوات المخصصة التي لا تغطيها الإعدادات الافتراضية.
 
-### مخطط عامل التصفية (Zod)
+### مخطط التصفية (Zod)
 
 ```ts
 {
-  "id": "string",                      // مطلوب. معرّف عامل التصفية (بصيغة kebab-case، مثل "python-traceback")
-  "label": "string",                   // مطلوب. اسم عامل التصفية القابل للقراءة
-  "description": "string",             // اختياري (القيمة الافتراضية: ""). وصف موجز لما يفعله عامل التصفية
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // اختياري (0-100، القيمة الافتراضية: 50). ترتيب التنفيذ (الأعلى أولًا)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // أسماء الأوامر المراد مطابقتها (مثل "python"، و"pytest")
-    "patterns": ["string"],            // أنماط التعبيرات النمطية لمطابقة المخرجات
-    "outputTypes": ["string"]          // فئات المخرجات المكتشفة (مثل "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // اختياري (القيمة الافتراضية: false). إزالة رموز ألوان ANSI
-    "replace": [                       // قواعد البحث والاستبدال (القيمة الافتراضية: [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // إيقاف المعالجة عند مطابقة النمط (القيمة الافتراضية: [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // التجاوز إذا تطابق هذا النمط
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // الأسطر التي يجب الاحتفاظ بها (أنماط تعبيرات نمطية، القيمة الافتراضية: [])
-    "dropPatterns": ["string"],        // الأسطر التي يجب حذفها (أنماط تعبيرات نمطية، القيمة الافتراضية: [])
-    "collapsePatterns": ["string"],    // الأسطر التي يجب اختزالها إلى ظهور واحد (القيمة الافتراضية: [])
-    "deduplicate": boolean,            // اختياري (القيمة الافتراضية: false). إزالة الأسطر المكررة
-    "truncateLineAt": number,          // اختياري (القيمة الافتراضية: 0). اقتطاع الأسطر عند الحد الأقصى من الأحرف
-    "maxLines": number,                // اختياري (القيمة الافتراضية: 0). حد أقصى صارم لإجمالي عدد الأسطر
-    "headLines": number,               // اختياري (القيمة الافتراضية: 20). الاحتفاظ بأول N سطرًا من المخرجات المطابقة
-    "tailLines": number,               // اختياري (القيمة الافتراضية: 20). الاحتفاظ بآخر N سطرًا من المخرجات المطابقة
-    "onEmpty": "string",               // اختياري (القيمة الافتراضية: ""). رسالة احتياطية إذا جرت تصفية جميع الأسطر
-    "filterStderr": boolean            // اختياري (القيمة الافتراضية: false). تصفية مخرجات stderr أيضًا
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // الأنماط التي يجب الاحتفاظ بها دائمًا (القيمة الافتراضية: [])
-    "summaryPatterns": ["string"]      // أنماط سطر الملخص النهائي (القيمة الافتراضية: [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // اختبارات مضمّنة للتحقق (القيمة الافتراضية: [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // مطلوب. اسم الاختبار
-      "input": "sample output",        // مطلوب. نص عينة الإدخال
-      "expected": "expected output",   // مطلوب. المخرجات المضغوطة المتوقعة
-      "command": "optional command"    // اختياري. سياق الأمر
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### مثال: عامل تصفية Python Traceback
+### مثال: مرشح Python Traceback
 
 ```json
 {
@@ -616,34 +624,34 @@ if (!result.passed) {
 }
 ```
 
-### تحميل عوامل التصفية المخصصة
+### جارٍ تحميل المرشحات المخصصة
 
-ضع الملف في موقع معروف:
+ضع الملف في مكان معروف:
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # على مستوى المستخدم
-<project>/.rtk/filters/my-filter.json      # على مستوى المشروع
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-تُحمّل عوامل التصفية تلقائيًا عند بدء التشغيل عبر `loadRtkFilters()` في `open-sse/services/compression/engines/rtk/filterLoader.ts`. يكتشف المُحمِّل عوامل التصفية من:
+يتم تحميل المرشحات تلقائيًا عند بدء التشغيل عبر `loadRtkFilters()` في `open-sse/services/compression/engines/rtk/filterLoader.ts`. يكتشف المُحمل عوامل التصفية من:
 
-- الكتالوج المضمّن: `open-sse/services/compression/engines/rtk/filters/`
+- كتالوج مدمج: `open-sse/services/compression/engines/rtk/filters/`
 - دليل المستخدم: `~/.omniroute/rtk/filters/`
 - دليل المشروع: `<project>/.rtk/filters/`
 
-لتحميل عوامل التصفية برمجيًا:
+لتحميل المرشحات برمجياً:
 
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// الخيارات: customFiltersEnabled (تحميل عوامل تصفية المستخدم/المشروع، مفعّل افتراضيًا)،
-// trustProjectFilters، وrefresh.
+// Options: customFiltersEnabled (load user/project filters, default on),
+// trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
-### التحقق من الصحة
+### تصديق
 
-يجري التحقق من عوامل التصفية وفق مخطط Zod عند تحميلها. سيفشل تحميل أي عامل تصفية ذي بنية غير صحيحة، وسيُسجَّل خطأ:
+يتم التحقق من صحة المرشحات مقابل مخطط Zod عند التحميل. سيفشل مرشح ذو بنية سيئة في التحميل ويسجل خطأ:
 
 ```
 RTK_FILTER_LOADER: filter "my-filter" failed validation:
@@ -651,39 +659,39 @@ RTK_FILTER_LOADER: filter "my-filter" failed validation:
   - match.commands: must not be empty
 ```
 
-للتحقق من جميع عوامل التصفية المثبّتة، استدعِ `runRtkFilterTests()` المُصدَّرة من `open-sse/services/compression/engines/rtk/verify.ts`.
+للتحقق من صحة كافة عوامل التصفية المثبتة، اتصل بـ `runRtkFilterTests()` الذي تم تصديره من `open-sse/services/compression/engines/rtk/verify.ts`.
 
 ### أفضل الممارسات
 
-1. **أدرِج `tests[]` دائمًا** — فهي تثبت أن عامل التصفية يعمل وتمنع التراجعات
-2. **استخدم `matchOutput` للاختصارات** — إذا كان سطر واحد يروي القصة، فاستبدل الكتلة بأكملها
-3. **فضّل `keep` على `strip`** — قواعد «الاحتفاظ دائمًا» الصريحة أكثر أمانًا من قواعد «الإزالة دائمًا»
-4. **اختبر عند مستويات الشدة الثلاثة جميعها** — يجب ألا يُحدث `minimal` أي تغيير، بينما يجب أن يحافظ `aggressive` على الأخطاء
-5. **استخدم الحقل `unless`** — احمِ الاختصارات بشرط «لا تُفعِّلها إذا كان X موجودًا»
+1. **قم دائمًا بتضمين `tests[]`** — تثبت أن عامل التصفية الخاص بك يعمل ويمنع التراجعات
+2. **استخدم `matchOutput` للدوائر القصيرة** — إذا كان هناك سطر واحد يحكي القصة، فاستبدل الكتلة بأكملها
+3. **تفضل `keep` على `strip`** قواعد — الصريحة "للحفاظ دائمًا" أكثر أمانًا من "الإزالة دائمًا"
+4. **اختبار على جميع مستويات الشدة الثلاثة** يعمل — `minimal` فقط على توسيع ميزانية الخط، لذا فإن المرشح الذي يحذف الكثير يكون مرئيًا هناك بنفس القدر؛ يجب أن يظل `aggressive` يحتفظ بالأخطاء
+5. **استخدم حقل `unless`** — حارس دوائر قصيرة مع "لا يتم تشغيله في حالة وجود X"
 
 ---
 
-## استعادة المخرجات الأولية وبوابة التحقق
+## استعادة المخرجات الخام والتحقق من البوابة
 
-عندما يضغط RTK المخرجات بشدة، يمكنك **استعادة النص الأصلي** لأغراض تصحيح الأخطاء أو التدقيق أو إعادة التشغيل.
+عندما يقوم RTK بضغط المخرجات بقوة، يمكنك فعل ذلك** استعادة النص الأصلي** لتصحيح الأخطاء أو التدقيق أو إعادة التشغيل.
 
-### كيفية عمل استعادة المخرجات الأولية
+### كيف يعمل استرداد المخرجات الخام
 
 ```
-المخرجات الأصلية (10K رمز)
+Original output (10K tokens)
         │
         ▼
-ضغط RTK (مع rawOutput.enabled=true)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ المخرجات المضغوطة (2K رمز)  ──▶ إلى LLM
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ المخرجات الأصلية (10K رمز)   ──▶ مخزّنة في DB
-                                                  (مرتبطة بواسطة request_id)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### تمكين تخزين المخرجات الأولية
+### تمكين تخزين المخرجات الخام
 
-**لكل طلب** (في إعدادات combo):
+**لكل طلب** (في تكوين التحرير والسرد):
 
 ```json
 {
@@ -692,43 +700,42 @@ RTK_FILTER_LOADER: filter "my-filter" failed validation:
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // حد أقصى 1MB
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**الإعداد الافتراضي**: `rawOutput.enabled: false` (يوفّر مساحة التخزين).
+**تقصير** : `rawOutput.enabled: false` (يحفظ التخزين).
 
 ### تكلفة التخزين
 
-| لكل طلب                   | حد أقصى 1MB  | حد أقصى 10MB  |
-| ------------------------- | ------------ | ------------- |
-| متوسط المخرجات المضغوطة   | ~5KB         | ~5KB          |
-| المخرجات الأولية المخزّنة | ~50-500KB    | ~500KB-5MB    |
-| مع 1000 طلب/يوم           | 50-500MB/يوم | 500MB-5GB/يوم |
+| لكل طلب                 | سقف 1 ميجا بايت    | سقف 10 ميجا بايت |
+| ----------------------- | ------------------ | ---------------- |
+| متوسط الإخراج المضغوط   | ~ 5 كيلو بايت      | ~ 5 كيلو بايت    |
+| تم تخزين المخرجات الخام | ~ 50-500 كيلو بايت | ~ 500KB-5MB      |
+| بـ 1000 requests/day    | 50-500MB/day       | 500MB-5GB/day    |
 
-> **التوصية**: فعّل المخرجات الأولية فقط أثناء **جلسات تصحيح الأخطاء** أو **التدقيق بأخذ عينات**، وليس بصورة دائمة.
+> **توصية** : تمكين الإخراج الخام فقط لـ** جلسات تصحيح الأخطاء** أو** التدقيق بالعينة** ، ليس دائمًا.
 
-### استعادة النص الأصلي
+### استعادة الأصل
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // pointerId من إحصاءات الضغط
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
   console.log("Original output:", raw);
 }
 ```
 
-تتم إعادة `pointerId` في `CompressionStats.rtkRawOutputPointers[]` بعد الضغط.
-راجع `open-sse/services/compression/engines/rtk/rawOutput.ts:102` للاطلاع على توقيع الدالة.
+يتم إرجاع `pointerId` إلى `CompressionStats.rtkRawOutputPointers[]` بعد الضغط. راجع `open-sse/services/compression/engines/rtk/rawOutput.ts:102` لتوقيع الوظيفة.
 
 ### بوابة التحقق
 
-يتحقق **التحقق من مرشحات RTK** (`open-sse/services/compression/engines/rtk/verify.ts`) من جميع المرشحات باستخدام `tests[]` الخاصة بها، ويضمن صحة السلوك عند مستويات الشدة الثلاثة جميعها.
+ال** التحقق من تصفية RTK** (`open-sse/services/compression/engines/rtk/verify.ts`) يتحقق من صحة جميع المرشحات مقابل `tests[]` الخاصة بها ويضمن صحة السلوك في جميع مستويات الشدة الثلاثة.
 
-**استدعِ `runRtkFilterTests()`** لتشغيل التحقق:
+**اتصل `runRtkFilterTests()`** لتشغيل التحقق:
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
@@ -748,26 +755,26 @@ if (!result.passed) {
 }
 ```
 
-**ما الذي يتحقق منه**:
+**ما يثبت صحته** :
 
-1. تحميل كل مرشح واجتيازه التحقق من صحة المخطط
-2. إنتاج كل مُدخل في `tests[]` للمخرجات المتوقعة
-3. أن تكون شدة `minimal` بلا تأثير (تحافظ على النص الأصلي ولا تطبّق سوى المرشحات البنيوية)
-4. أن تحافظ شدة `aggressive` على الأخطاء وإخفاقات الاختبارات وتتبعات المكدس
-5. ألا تكون المخرجات المضغوطة أكبر من المدخلات الأصلية مطلقًا
+1. يقوم كل مرشح بتحميل وتمرير التحقق من صحة المخطط
+2. كل إدخال `tests[]` ينتج عنه مخرجات متوقعة
+3. تعمل كثافة `minimal` على توسيع ميزانية الخط (x1.5) ولكنها لا تزال تنطبق على كل مرحلة من مراحل التصفية
+4. تحافظ كثافة `aggressive` على الأخطاء وفشل الاختبار وتتبعات المكدس
+5. لا يكون الإخراج المضغوط أبدًا أكبر من الإدخال الأصلي
 
-- المصدر: `open-sse/services/compression/engines/rtk/` (63 ملفًا، ~70KB)
+- المصدر: `open-sse/services/compression/engines/rtk/` (وحدات المحرك بالإضافة إلى `filters/`)
 
-- **قبل دمج تغيير في أحد المرشحات** — تأكد دائمًا من اجتياز الاختبارات
-- **بعد ترقية محرك RTK** — ربما يكون المخطط قد تغيّر
-- **دوريًا ضمن المراقبة** — للحماية من الانحراف في تجهيزات الاختبار
-- **عند إضافة أداة جديدة أو عائلة أوامر جديدة** — لإثبات أن المرشح الجديد يعمل
+- **قبل دمج تغيير الفلتر** — يضمن دائمًا اجتياز الاختبارات
+- **بعد ترقية محرك RTK** ربما تغير مخطط —
+- **بشكل دوري في المراقبة** — يحمي من الانجراف في تركيبات الاختبار
+- **عند إضافة عائلة tool/command جديدة** يثبت — أن الفلتر الجديد يعمل
 
 ---
 
-## انظر أيضًا
+## انظر أيضا
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — نظرة عامة كاملة على مسار الضغط
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — سجل المحركات والمحركات المضمّنة
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — المحركات المخصصة، وحزم اللغات، ومسارات المعالجة المتراكبة
-- المصدر: `open-sse/services/compression/engines/rtk/` (63 ملفًا، ~70KB)
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — نظرة عامة على خط أنابيب الضغط الكامل
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — محرك التسجيل والمحركات المدمجة
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — محركات مخصصة، وحزم اللغات، وخطوط الأنابيب المكدسة
+- المصدر: `open-sse/services/compression/engines/rtk/` (وحدات المحرك بالإضافة إلى `filters/`)

@@ -474,11 +474,11 @@ Is féidir le dhá mhainneachtain OmniRoute seisiúin Codex CLI -uair an chloig 
 | Siomptóim                                                                              | Cúis dócha                                                                            | cnag                     |
 | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------ |
 | Coinníonn an seisiún cuntais a aistriú / cailltear leanúnachas taisce pras idir casadh | Cleamhnas an tseisiúin TTL is `0` (míchumas)                                          | `sessionAffinityTtlMs`   |
-| Faigheann nasc bás i lár an réasúnaithe agus níl aon leid ar fáil don chliaint         | Sruthán faire díomhaoin fired tar éis 10 nóiméad gan aon smután in aghaidh an tsrutha | `STREAM_IDLE_TIMEOUT_MS` |
+| Faigheann nasc bás ar bhonn lár na réasúnaíochta gan aon leid ar fáil don chliaint     | Sruthán faire díomhaoin fired tar éis 10 nóiméad gan aon smután in aghaidh an tsrutha | `STREAM_IDLE_TIMEOUT_MS` |
 
 Pléanna gaolmhara: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (titeann tasc fada), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (cén fáth a mainneachtainí cleamhnas). Rianú: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
 
-### 1. Cleamhnas an tseisiúin — pin comhrá amháin le cuntas amháin
+### 1. Cleamhnas seisiúin — pin comhrá amháin le cuntas amháin
 
 **Réamhshocrú:** `sessionAffinityTtlMs = 0` (faoi mhíchumas).
 
@@ -488,6 +488,8 @@ Pléanna gaolmhara: [#7126](https://github.com/cheaper-inference/OmniRoute/discu
 - Nó socruithe PATCH le `sessionAffinityTtlMs` isteach** milleasoicind** ( raon Zod `0`–`86_400_000`, ie suas le 24 uair an chloig)
 
 > Athainmnithe in #7274 ón Codex-amháin `codexSessionAffinityTtlMs`. Glactar leis an eochair oidhreachta fós mar ailias inléite amháin; ba cheart do chumraíochtaí nua `sessionAffinityTtlMs` a úsáid . Baineann cleamhnas anois le** ar bith** soláthraí nuair a bhíonn an TTL thuas `0`, ní hamháin Codex — féach cleamhnas Seisiún [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) →.
+
+> **Qoder agus soláthraithe eile.** Tá an socrú domhanda agus coinnítear an bioráin in aghaidh an tsoláthraí, mar sin coinníonn TTL thuas `0` cuntas Qoder amháin le haghaidh seisiún amháin. Tógann OmniRoute an eochair seisiúin ó cheanntásc seisiúin (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), ón gcorp (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), nó eile ó hash den chéad teachtaireacht úsáideora. Leis an TTL ag `0` (an réamhshocrú), is féidir le teaglama gach cas a sheoladh chuig cuntas Qoder difriúil, agus cailleann cas a bhogann go cuntas eile taisce pras an chéad cheann. Ar an iompar PAT cuireann OmniRoute tús le próiseas nua `qodercli` do gach iarratas, mar sin coinníonn cleamhnas an cuntas ach ní seisiún cliant Qoder. Féach [Qoder sa Treoir do Sholáthraithe](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **Cad a bhriseann nuair a fhanann sé ag 0**
 
@@ -561,7 +563,7 @@ D'athrófaí iompar do gach cliant mar shampla, ní hamháin Codex. Déan na sna
 
 ### Ag diagnóisíodh ciorruithe díomhaoin
 
-Nuair a lasann an faire díomhaoin, logálann OmniRoute líne atá múnlaithe mar:
+Nuair a bhuailtear an faire díomhaoin, logálann OmniRoute líne mar a leanas:
 
 ```text
 [STREAM] Idle timeout: no data from codex for 600000ms (model: cx/gpt-5.5)

@@ -122,22 +122,21 @@ mana-mana penyedia lain.
 
 ## Butiran imej wayar
 
-Sebagai rujukan, jambatan serasi cc menghantar perkara berikut pada setiap permintaan
-huluan (lihat `open-sse/services/claudeCodeCompatible.ts`):
+Untuk rujukan, jambatan serasi cc menghantar perkara berikut pada setiap permintaan huluan (lihat `open-sse/services/claudeCodeCompatible.ts`):
 
-| Pengepala                                     | Nilai                                                                                                           |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `Authorization`                               | `Bearer <api-key>`                                                                                              |
-| `User-Agent`                                  | `claude-cli/2.1.280 (external, sdk-cli)`                                                                        |
-| `anthropic-version`                           | `2023-06-01`                                                                                                    |
-| `anthropic-beta`                              | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                        |
-| Togol beta redact-thinking setiap sambungan   | Menambah `redact-thinking-2026-02-12` untuk huluan yang secara khusus memerlukan strim pemikiran yang disunting |
-| Togol pemikiran diringkaskan setiap sambungan | Menambah `display: "summarized"` pada permintaan pemikiran CC Compatible yang belum menetapkan mod paparan      |
-| `anthropic-dangerous-direct-browser-access`   | `true`                                                                                                          |
-| `x-app`                                       | `cli`                                                                                                           |
-| `X-Stainless-*`                               | Pelbagai pengepala SDK Stainless (bahasa, versi pakej, OS, seni bina dan sebagainya)                            |
+| Pengepala                                   | Nilai                                                                                                            |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `Authorization`                             | `Bearer <api-key>`                                                                                               |
+| `User-Agent`                                | `claude-cli/2.1.347 (external, sdk-cli)`                                                                         |
+| `anthropic-version`                         | `2023-06-01`                                                                                                     |
+| `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                         |
+| Togol beta pemikiran redaksi per sambungan  | Menambah `redact-thinking-2026-02-12` untuk huluan yang secara khusus memerlukan aliran pemikiran yang disunting |
+| Togol pemikiran ringkasan per sambungan     | Menambah `display: "summarized"` pada CC Permintaan pemikiran serasi yang belum menetapkan mod paparan           |
+| `anthropic-dangerous-direct-browser-access` | `true`                                                                                                           |
+| `x-app`                                     | `cli`                                                                                                            |
+| `X-Stainless-*`                             | Pelbagai pengepala SDK tahan karat (lang, versi pakej, OS, arch, dll.)                                           |
 
-Inilah yang membolehkan permintaan melepasi WAF / senarai putih klien huluan.
+Inilah yang membolehkan permintaan melepasi WAF huluan / senarai putih pelanggan.
 
 ---
 

@@ -4,84 +4,72 @@
 
 ---
 
-Déanann athsheachadáin (Vercel, Deno, Cloudflare) an nasc in aghaidh srutha a fhoirceannadh ar inneall gan freastalaí ionas gur féidir le OmniRoute trácht amach a sheoladh ó réigiún cobhsaí agus eochair API an tsoláthraí a choinneáil ar thaobh an fhreastalaí. Clúdaíonn an doiciméad seo an dá mhodh teipe a bhíonn le sárú ag oibreoirí i dtáirgeadh agus na bealaí athshlánaithe a chuireann OmniRoute ar fáil do gach ceann díobh.
+Cuireann athsheachadáin (Vercel, Deno, Cloudflare) deireadh leis an nasc in aghaidh an tsrutha ar inneall gan fhreastalaí ionas gur féidir le OmniRoute imeacht ó réigiún cobhsaí agus an soláthraí API eochair ar thaobh an fhreastalaí a choinneáil. Clúdaíonn an doiciméad seo fíorú dintiúr áitiúil, diagnóis dhúshlán Cloudflare díreach, agus bealaí aisghabhála.
 
-## Conas a stóráiltear fíordheimhniú an athsheachadáin
+## Seiceáil an tsraith roghnaithe ar dtús
 
-Nuair a imscarann tú athsheachadán ó **Socruithe → Linn Seachfhreastalaithe → Imscar Athsheachadán**, stórálann an próiseas imscartha comhartha fíordheimhnithe an athsheachadáin i réimse JSON `notes` an tseachfhreastalaí:
+I** Socruithe → Proxy Pool** , aimsigh an críochphointe a úsáideann do thasc agus cliceáil** Tástáil** (`POST /api/settings/proxy/test` le `proxyId`). Nuair a chuirtear `proxyId` ar fáil, réitíonn an taiscéalaí an t-óstach sábháilte, an cineál, agus an t-ainmfhocal freastalaí ar an taobh le chéile ón mbunachar sonraí in ionad ligean do réimsí an ghlaoiteora an ceann scríbe a shárú.
 
-- Má tá `STORAGE_ENCRYPTION_KEY` socraithe, scríobhtar an comhartha mar `relayAuthEnc`
-  (criptithe le AES agus é stóráilte).
-- Seachas sin, scríobhtar é mar ghnáth-théacs `relayAuth`.
+| Lorg                               | Brí / `authStatus`                                                                                                                                         |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Údar ar iarraidh nó faoi chumhdach | Luach folamh nó athghníomhaithe (`***`) — `authStatus: "missing"` roimh dul i dteagmháil leis an athsheachadán.                                            |
+| Ní féidir díchriptiú go háitiúil   | Ní féidir `relayAuthEnc` stóráilte a dhíchriptiú le `STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"` roimh dul i dteagmháil leis an athsheachadán. |
+| Dhiúltaigh Relay a dintiúr         | Dhiúltaigh Cloudflare Worker an dúshlán díreach, gan sprice (`x-omniroute-relay-check`) le `401` — `authStatus: "rejected"`.                               |
+| Ghlac Relay lena cháil             | D'éirigh le Cloudflare Oibrí an dúshlán díreach (`204`) — `authStatus: "accepted"` ( tháinig 401/403 ó bheartas óstála nó in aghaidh an tsrutha).          |
+| Bunús anaithnid 401 nó 403         | Níor tugadh cruthúnas dúshláin ar ais (m.sh. Oibrí níos sine, Deno, Vercel) — `authStatus: "unknown"`.                                                     |
 
-Ag am iarratais, tugann `extractRelayAuth(notes)` ar ais cibé foirm atá ann,
-mar sin leanann an t-athsheachadán ag obair tar éis atosuithe.
+Nascann Oibrithe Cloudflare nuashonraithe an rún sealaíochta tríd an Oibrí atá ceangailteach `secret_text` `OMNIROUTE_RELAY_AUTH` in ionad an chomhartha a neadú taobh istigh den chorp scripte uaslódáilte, agus freagraíonn siad taiscéalaí `GET` saor ó sprice a iompraíonn `x-omniroute-relay-check`.
 
-## Modh teipe 1 — comhartha nach féidir a dhíchriptiú tar éis rothlú eochrach
+## Conas a stóráiltear an t-údar sealaíochta
 
-**Siomptóm:** tugann athsheachadáin a d’oibrigh roimhe seo earráidí `401`/fíordheimhnithe
-ón bhfoinse in aghaidh srutha ar ais tar éis rothlú
-`STORAGE_ENCRYPTION_KEY` sa timpeallacht nó sa bhainisteoir rún. Ní féidir an bhloba
-`relayAuthEnc` stóráilte a dhíchriptiú a thuilleadh, mar sin tugann
-`extractRelayAuth` an teaghrán folamh ar ais agus ní sheolann an t-athsheachadán aon
-fhíordheimhniú.
+Nuair a imscarann tú sealaíochta ó** Socruithe → Proxy Pool → Imscaradh Leaschraolacháin** , stórálann an sreabhadh imscaradh chomhartha údaraithe an athsheachadáin sa réimse seachfhreastalaí `notes` JSON :
 
-**Athshlánú — deisiú san áit (gan ath-imscaradh):**
+- Má shocraítear `STORAGE_ENCRYPTION_KEY`, scríobhtar an comhartha mar `relayAuthEnc` (AES-criptithe ar fos).
+- Seachas sin scríobhtar é mar ghnáththéacs `relayAuth`.
 
-1. Oscail **Socruithe → Linn Seachfhreastalaithe**.
-2. Taispeánann rónna athsheachadáin a bhfuil a bhfíordheimhniú ar iarraidh suaitheantas buí `fíordheimhniú ar iarraidh` agus cnaipe
-   **Deisigh**.
-3. Cliceáil **Deisigh**. Glaonn OmniRoute ar
-   `POST /api/settings/proxies/[id]/repair-relay`, a dhéanann na nithe seo:
-   - díchriptíonn sé `relayAuthEnc` leis an eochair **reatha**,
-   - scríobhann sé an gnáth-théacs `relayAuth` ar ais isteach i `notes`,
-   - tugann sé `{ repaired: true, mode: "recovered" }` ar ais.
+Nuair a iarrtar é, filleann `extractRelayAuth(notes)` cibé foirm atá i láthair, agus mar sin coinníonn an t-athsheachadán ag obair thar atosuithe.
 
-Tosaíonn an t-athsheachadán ag freastal arís gan aon dintiúir imscartha a chur isteach an athuair.
+## Modh teipe 1 — comhartha neamh-dhíchriptithe tar éis eochair-uainíochta
 
-Ní oibríonn sé seo ach amháin más féidir leis an `STORAGE_ENCRYPTION_KEY` reatha an
-bloba a dhíchriptiú fós. Má rothlaigh tú an eochair **gan** aistriú, ní féidir
-an bhloba a athshlánú.
+**siomptóim:** Filleann athsheachadáin a d'oibrigh roimhe seo anois earráidí in aghaidh srutha `401`/auth tar éis uainíocht timpeallachta nó bainisteoir rúnda `STORAGE_ENCRYPTION_KEY`. Ní féidir an blob `relayAuthEnc` stóráilte a dhíchriptiú a thuilleadh, mar sin cuireann `extractRelayAuth` an sreangán folamh ar ais agus ní sheolann an sealaíocht aon údarás.
 
-## Modh teipe 2 — comhartha do-athshlánaithe (an eochair rothlaithe amach)
+**Deisiúchán — aisghabháil i bhfeidhm (gan ath-imscaradh):**
 
-**Siomptóm:** chliceáil tú **Deisigh** agus fuair tú
-`{ repaired: false, mode: "redeploy", status: 409 }`.
+1. Oscail** Socruithe → Proxy Pool** .
+2. Léiríonn sraitheanna sealaíochta a bhfuil a n-údar ar iarraidh suaitheantas buí `auth missing` agus a** Deisiúchán** cnaipe.
+3. Cliceáil** Deisiúchán** . Cuireann OmniRoute glaoch ar `POST /api/settings/proxies/[id]/repair-relay` chun inléiteacht áitiúil a sheiceáil:
+   - má tá gnáththéacs inléite nó dintiúir criptithe ann, filleann sé `200 { repaired: false, mode: "noop" }` gan na nótaí stóráilte a athrú;
+   - má tá an dintiúir in easnamh nó neamh-dhíchriptithe (`STORAGE_ENCRYPTION_KEY` neamhréir nó caillteanas), filleann sé `409` le `error.details.mode: "redeploy"` agus `error.details.authState` ionas gur féidir an t-aisghabháil a ath-imscaradh go sainráite.
 
-**Athshlánú — ath-imscaradh:**
+Ní oibríonn sé seo ach amháin más féidir leis an `STORAGE_ENCRYPTION_KEY` reatha an blob a dhíchriptiú fós. Má rothlaigh tú an eochair** sin** ar imirce, tá an blob do-aisghabhála.
 
-Ní féidir an comhartha stóráilte a athshlánú leis an eochair reatha. Ath-imscar an t-athsheachadán
-ón módal céanna a d’úsáid tú ar dtús (roghchlár **Imscar Athsheachadán** → Vercel / Deno
-/ Cloudflare). Scríobhann an próiseas imscartha comhartha úr (criptithe leis an eochair reatha)
-agus glantar suaitheantas `fíordheimhniú ar iarraidh` na ró.
+## Mód teip 2 — comhartha do-aisghabhála (eochair rothlaithe ar shiúl)
 
-Sa chomhéadan úsáideora, osclaíonn an cnaipe **Deisigh** féin an módal ath-imscartha nuair nach féidir
-an comhartha a athshlánú, mar sin ní gá duit cuardach a dhéanamh air de láimh riamh.
+**siomptóim:** chliceáil tú** Deisiúchán** agus fuair `{ repaired: false, mode: "redeploy", status: 409 }`.
 
-## Modh teipe 3 — athsheachadán insroichte ach míshláintiúil
+**Aisghabháil — ath-imscaradh:**
 
-**Siomptóm:** taispeánann tástáil an tseachfhreastalaí (cnaipe `speed`) go bhfuil an t-athsheachadán ar fáil ach
-teipeann ar iarratais ó am go chéile fós.
+Ní féidir an comhartha stóráilte a aisghabháil leis an eochair reatha. Athimscar an athsheachadán ón módúil céanna a d'úsáid tú ar dtús (** Imscaradh Leaschraolacháin** roghchlár → Vercel / Deno / Cloudflare). Scríobhann an sreabhadh imlonnaithe comhartha úr (criptithe leis an eochair reatha) agus glanann suaitheantas `auth missing` na sraithe.
 
-Seiceáil na ceanntásca feasachta athsheachadáin a thugann taiscéalaí uath-thástála OmniRoute ar ais
-(féach **Socruithe → Linn Seachfhreastalaithe** agus na cuntair `relayTested` / `relayAlive`):
+Sa UI, an** Deisiúchán** Spreagann an cnaipe féin an modh ath-imlonnaithe nuair nach féidir an comhartha a aisghabháil, mar sin ní gá duit cuardach a dhéanamh air de láimh.
 
-- `x-relay-url` — cén t-inneall athsheachadáin a d’fhreagair.
+## Modh teip 3 — sealaíochta insroichte ach míshláintiúil
+
+**siomptóim:** taispeánann an tástáil seachfhreastalaí (cnaipe `speed` ) an t-athsheachadán ach teipeann ar iarratais ó am go chéile.
+
+Seiceáil na ceanntásca feasachta sealaíochta ar ais ag taiscéalaí uathoibríoch-tástála OmniRoute(féach** Socruithe → Proxy Pool** agus na cuntair `relayTested` / `relayAlive` ):
+
+- `x-relay-url` — a d'fhreagair inneall sealaíochta.
 - `x-relay-mode` — `ts` | `bifrost` | `auto` don iarratas sin.
-- `x-relay-attempts` — cé mhéad léim athsheachadáin a triaileadh sular éirigh leis.
-- `x-relay-fallback` — `true` nuair a d’aistrigh an t-iarratas ón inneall tosaíochta
-  go dtí an t-athsheachadán TypeScript mar rogha thánaisteach.
+- `x-relay-attempts` — cé mhéad leannlusanna sealaíochta a baineadh triail as sular éirigh leo.
+- `x-relay-fallback` — `true` nuair a thit an t-iarratas siar ón inneall roghnaithe go dtí an sealaíocht TypeScript.
 
-Ciallaíonn ráta ard `x-relay-fallback` agus luach íseal `relayAlive` go bhfuil inneall
-an taobhcharr míshláintiúil agus gur cheart duit é a dheisiú nó straitéis inneall an athsheachadáin
-a athrú go `ts` (féach `RELAY_BACKEND_STRATEGY.md`).
+Ciallaíonn ráta ard `x-relay-fallback` agus `relayAlive` íseal go bhfuil inneall an taobhcharr míshláintiúil agus ba cheart duit é a shocrú nó an straitéis inneall sealaíochta a athrú go `ts` (féach `RELAY_BACKEND_STRATEGY.md`).
 
-## Tagairt API
+## tagairt API
 
-| Modh   | Conair                                    | Corp                    | Rath                                                                                                                                              | Teip                                                                                            |
-| ------ | ----------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: true, mode: "recovered" }` nuair a athdhíorthaítear é; `200 { repaired: false, mode: "noop" }` nuair atá gnáth-théacs ann cheana | `409 { mode: "redeploy" }` do-athshlánaithe; `400` ní cineál athsheachadáin é; `404` gan aimsiú |
+| Modh   | Conair                                    | Corp                    | Rath                                                                                                  | Teip                                                                                                               |
+| ------ | ----------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }` nuair atá gnáththéacs nó údarás criptithe inléite go háitiúil | `409 { mode: "redeploy", details: { authState } }` do-aisghabhála; `400` ní cineál sealaíochta é; `404` gan aimsiú |
 
-Ceanglaíonn an bealach liosta `GET /api/settings/proxies`
-`relayInfo: { isRelay, authMissing, repairMode }` gan rúin le gach mír ionas gur féidir leis an deais
-an rogha deisiúcháin a léiriú gan an comhartha a nochtadh riamh.
+Ceanglaíonn an liosta bealach `GET /api/settings/proxies` `relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }` saor ó rún le gach mír ionas gur féidir leis an deais acmhainn deisiúcháin a sholáthar agus nótaí úsáideora a chur in eagar gan an comhartha a nochtadh riamh.

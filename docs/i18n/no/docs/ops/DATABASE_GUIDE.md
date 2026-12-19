@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Kryptering av lagrede data
+## Kryptering i hvile
 
-Sensitive felt (API-nøkler, OAuth-tokener, tilkoblingsstrenger) krypteres ved lagring med **AES-256-GCM**.
+Sensitive felt (API nøkler, OAuth tokens, tilkoblingsstrenger) krypteres i hvile med**AES-256-GCM** .
 
-### Slik fungerer det
+### Hvordan det fungerer
 
 ```ts
-// src/lib/db/encryption.ts (forenklet)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -344,30 +344,33 @@ return { encrypted, iv, authTag };
 
 - `provider_connections.api_key` — kryptert på applikasjonsnivå
 - `provider_connections.access_token`, `refresh_token`, `id_token` — kryptert på applikasjonsnivå
-- `key_value`-oppføringer med `namespace = "secrets"` — kryptert på applikasjonsnivå
-- `proxy_registry.auth` — kryptert på applikasjonsnivå (hvis angitt)
+- `key_value` oppføringer med `namespace = "secrets"` — kryptert på applikasjonsnivå
+- `proxy_registry.password` — kryptert på applikasjonsnivå
+- `webhooks.secret` — kryptert på applikasjonsnivå (nøkkelen webhook-signaturen er laget med)
+
+Proxy-passord og webhook-hemmeligheter krypteres når de lagres med `STORAGE_ENCRYPTION_KEY` sett. Rader som er lagret før nøkkelen ble satt, skrives ikke om ved oppstart: de forblir klartekst til de redigeres og lagres igjen, og de fortsetter å fungere i mellomtiden. For å kryptere en gammel rad, åpne proxyen eller webhook i dashbordet og lagre den på nytt.
 
 ### Krypteringsnøkkel
 
-Krypteringsnøkkelen utledes fra en **passfrase** (angitt via miljøvariabelen `STORAGE_ENCRYPTION_KEY`) og et **salt** (lagret i databasen). Begge kreves for å dekryptere data.
+Krypteringsnøkkelen er avledet fra en** passordfrase** (sett via `STORAGE_ENCRYPTION_KEY` env var) og en** salt** (lagret i DB). Begge er nødvendige for å dekryptere data.
 
 ```bash
-# Generer en sikker passfrase
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Angi i .env
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Kritisk**: Hvis krypteringsnøkkelen går tapt, mister du tilgangen til alle krypterte data. **Sikkerhetskopier nøkkelen separat fra databasen**.
+> **Kritisk** : Å miste krypteringsnøkkelen betyr å miste tilgangen til alle krypterte data.** Sikkerhetskopier nøkkelen separat fra databasen** .
 
-### Dette krypteres IKKE
+### Hva er NOT kryptert
 
-Av ytelseshensyn lagres følgende i klartekst:
+Av ytelsesgrunner lagres følgende i klartekst:
 
-- Visningsnavn for leverandører
+- Visningsnavn på leverandører
 - Modelldefinisjoner (allerede offentlige)
-- Rutingsregler
+- Ruteregler
 - Bruksoppføringer (ingen PII)
 
 ---

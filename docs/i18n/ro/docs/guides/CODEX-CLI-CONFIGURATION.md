@@ -475,12 +475,12 @@ codex debug models --bundled       # listează catalogul de modele inclus sub fo
 
 ## Sarcini de lungă durată
 
-Două valori implicite OmniRoute pot sabota în tăcere sesiunile Codex CLI de mai multe ore. Nici o setare Codex CLI — nu este ambele live pe partea OmniRoute. Utilizatorii care migrează o configurație de la proxy-urile din amonte care fixează conturile și dezactivează limitele de inactivitate le lovesc adesea pe ambele și concluzionează OmniRoute „nu poate susține o sesiune lungă”.
+Două valori implicite OmniRoute pot sabota în tăcere sesiunile Codex CLI de mai multe ore. Nici o setare Codex CLI — nu este ambele live pe partea OmniRoute. Utilizatorii care migrează o configurație de la proxy-uri din amonte care fixează conturi și dezactivează limitele de inactivitate le lovesc adesea pe ambele și concluzionează OmniRoute „nu poate susține o sesiune lungă”.
 
-| Simptom                                                                                  | Cauza probabila                                                                       | Buton                    |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------ |
-| Sesiunea continuă să schimbe conturile / continuitatea prompt-cache se pierde între ture | Afinitatea sesiunii TTL este `0` (dezactivată)                                        | `sessionAffinityTtlMs`   |
-| Conexiunea moare la mijlocul raționamentului, fără nicio solicitare adresată clientului  | Stream inactiv watchdog a fost declanșat după 10 minute fără nicio porțiune în amonte | `STREAM_IDLE_TIMEOUT_MS` |
+| Simptom                                                                                    | Cauza probabila                                                                   | Buton                    |
+| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | ------------------------ |
+| Sesiunea continuă să schimbe conturile / continuitatea prompt-cache se pierde între ture   | Afinitatea sesiunii TTL este `0` (dezactivată)                                    | `sessionAffinityTtlMs`   |
+| Conexiunea se stinge la mijlocul raționamentului fără nicio solicitare adresată clientului | Stream inactiv watchdog a fost declanșat după 10 minute fără o porțiune în amonte | `STREAM_IDLE_TIMEOUT_MS` |
 
 Discuții înrudite: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (sarcini lungi), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (de ce afinitatea este dezactivată implicit). Urmărire: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
 
@@ -495,9 +495,11 @@ Discuții înrudite: [#7126](https://github.com/cheaper-inference/OmniRoute/disc
 
 > Redenumită în #7274 din `codexSessionAffinityTtlMs` numai pentru Codex. Cheia moștenită este încă acceptată ca alias numai pentru citire; noile configurații ar trebui să folosească `sessionAffinityTtlMs`. Afinitatea se aplică acum pentru** orice** provider odată ce TTL este peste `0`, nu numai Codex — vezi [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Afinitatea sesiunii.
 
+> **Qoder și alți furnizori.** Setarea este globală și codul PIN este păstrat pentru fiecare furnizor, așa că un TTL deasupra `0` păstrează, de asemenea, un cont Qoder pentru o sesiune. OmniRoute preia cheia de sesiune dintr-un antet de sesiune (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), din corp (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`) sau dintr-un hash al primului mesaj de utilizator. Cu TTL la `0` (implicit), un combo poate trimite fiecare viraj la un alt cont Qoder, iar o tură care se mută într-un alt cont pierde memoria cache promptă a primului. Pe transportul PAT OmniRoute începe un nou proces `qodercli` pentru fiecare cerere, astfel încât afinity păstrează contul, dar nu o sesiune client Qoder. Consultați [Qoder în Ghidul furnizorilor](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
+
 **Ce se rupe când rămâne la 0**
 
-Fiecare tură a unei conversații Codex cu mai multe ture este direcționată independent de strategia combo activă și poate ateriza pe un** cont diferit pe tură** . Acest lucru întrerupe continuitatea sesiunii în amonte / prompt-cache. OmniRoute consultă numai anteturile de sesiune Codex (`x-codex-session-id` / `x-session-id` / `x-omniroute-session`) și câmpurile de corp precum `prompt_cache_key` / `session_id` atunci când TTL este mai mare decât `0` (`extractSessionAffinityKey` în `src/sse/services/auth.ts`).
+Fiecare tură a unei conversații Codex cu mai multe ture este direcționată independent de strategia combo activă și poate ateriza pe un** cont diferit pe tură** . Asta întrerupe continuitatea sesiunii în amonte/promp-cache-ului. OmniRoute consultă numai anteturile de sesiune Codex (`x-codex-session-id` / `x-session-id` / `x-omniroute-session`) și câmpurile de corp precum `prompt_cache_key` / `session_id` atunci când TTL este mai mare decât `0` (`extractSessionAffinityKey` în `src/sse/services/auth.ts`).
 
 **Recomandat pentru o singură sarcină de mai multe ore**
 
@@ -521,7 +523,7 @@ Un raționament Codex / rotire a sculei care rămâne tăcut mai mult de 10 minu
 
 Detaliu critic: SSE sintetic al lui OmniRoute** bataile inimii nu se reseteaza** ceasul inactiv. Doar o bucată de corp reală în amonte actualizează `lastChunkTime`. Un model liniștit care încă „gândește” arată identic cu un blocat în amonte din punctul de vedere al câinelui de pază.
 
-Inactivitate corporală asociată Undici: `FETCH_BODY_TIMEOUT_MS` (de asemenea, este implicit la aceeași linie de bază de 10 minute; `0` îl dezactivează). Pentru streaming, `FETCH_TIMEOUT_MS` acoperă numai configurarea conexiunii / primele antete — odată ce fluxul este activ, blocajele sunt guvernate de `STREAM_IDLE_TIMEOUT_MS` și `FETCH_BODY_TIMEOUT_MS`.
+Inactivitate corporală asociată Undici: `FETCH_BODY_TIMEOUT_MS` (de asemenea, este implicit la aceeași linie de bază de 10 minute; `0` îl dezactivează). Pentru streaming, `FETCH_TIMEOUT_MS` acoperă numai configurarea conexiunii/primele anteturi — odată ce fluxul este activ, blocajele sunt guvernate de `STREAM_IDLE_TIMEOUT_MS` și `FETCH_BODY_TIMEOUT_MS`.
 
 **Recomandat pentru o singură sarcină de mai multe ore**
 

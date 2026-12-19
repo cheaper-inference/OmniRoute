@@ -11,7 +11,7 @@ Ntụle ebumnuche vs ndị na-anya ụzọ AI mepere emepe ama ama.
 | Njirimara                                                 |                  OmniRoute 3.8                   |     LiteLLM 1.x      | OpenRouter (SaaS) |     Portkey      |
 | --------------------------------------------------------- | :----------------------------------------------: | :------------------: | :---------------: | :--------------: |
 | **Ndị na-enye ihe**                                       |                     **329**                      |         ~100         |        ~50        |       ~30        |
-| **Ndị na-enye ohere n'efu**                               |              **50 nwere ohere efu**              |         n/a          |       ngafe       |       n/a        |
+| **Ndị na-enye ohere n'efu**                               |              **78 nwere ohere efu**              |         n/a          |       ngafe       |       n/a        |
 | **Onye na-anabata onwe ya**                               |                        ✅                        |          ✅          |        ❌         |      ⚠ ugwo      |
 | **OAuth katalọgụ ndenye**                                 |                      **23**                      | ele mmadụ anya n'ihu |        ❌         |        ❌        |
 | **combos na-adaghachi na-akpaghị aka**                    |                  **22 atụmatụ**                  |    dabere na mkpa    |   dabere n'ọkwa   |       arọ        |
@@ -38,7 +38,7 @@ Ntụle ebumnuche vs ndị na-anya ụzọ AI mepere emepe ama ama.
 
 ## Mgbe ịhọrọ OmniRoute
 
-- Ị na-elekọta onwe gị ma chọọ** mkpuchi onye na-eweta kacha** (ndị na-enye 541, 50 nwere ohere efu)
+- Ị na-elekọta onwe gị ma chọọ** mkpuchi onye na-eweta kacha** (ndị na-enye 541, 78 nwere ohere efu)
 - Ị chọrọ a** ihe nkesa MCP arụnyere n'ime ya** (ngwaọrụ LLM, ebe nchekwa, nka ekpughere dị ka ngwaọrụ)
 - Ị chọrọ**A2A protocol** maka ndị nnọchi anya ọrụ na-arụ ọrụ
 - Ị chọrọ** stealth mkpịsị aka mkpịsị aka** (JA3/JA4) iji zere nchọta site n'elu CAPTCHAs

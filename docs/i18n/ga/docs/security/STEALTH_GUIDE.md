@@ -120,9 +120,9 @@ Curtha i bhfeidhm ar: bloic `system`, gach `messages[].content`, agus `tools[].d
 
 Maidir le hathsheachadáin Anthropic tríú páirtí nach nglacann ach le trácht “fíor-Chód Claude ”:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` de réir réamhshocraithe
 - Cuireann an scorán in aghaidh an naisc "Enable redact- Thinking beta" `redact-thinking-2026-02-12` leis nuair a éilíonn CC In aghaidh srutha go sonrach sruthanna smaointeoireachta athcheartaithe
 - Scoránaigh an nasc "Cumasaigh taispeáint smaointeoireachta achomair" `providerSpecificData.requestDefaults.summarizeThinking` agus cuireann sé `display: "summarized"` le CC Iarratais smaointeoireachta comhoiriúnacha nár shocraigh mód taispeána cheana
@@ -264,14 +264,16 @@ Ina theannta sin, suiteálann `updateNssDatabases()` i mbunachair sonraí NSS in
 
 | Athróg              | Réamhshocrú                                   |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(díshuiteáil; féach an nóta thíos)_          |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Arna ithe ag `open-sse/executors/base.ts::buildHeaders()` trí chuardach dinimiciúil.** Buail iad seo nuair a scaoileann soláthraithe leaganacha nua CLI** tosaíonn teaghráin — stale UA ag fáil diúltaithe mar chliaint atá as dáta.
+
+Tógann Kiro a chéannacht in `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, an machineId a hash den aitheantóir cuntais) agus ní fheidhmíonn sé `KIRO_USER_AGENT` in `open-sse/executors/kiro.ts` ach amháin nuair a ainmníonn sé leagan Kiro IDE níos nuaí ná an bioráin. Chun bump leagan-urláir Kiro a leanúint, socraigh `KIRO_IDE_VERSION` ina ionad.
 
 ## Scoránaigh Mhód Comhoiriúnachta CLI (`.env.example` rannán 13)
 

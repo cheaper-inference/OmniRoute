@@ -106,7 +106,7 @@ Konstantes:
 
 ### `claudeCodeObfuscation.ts`
 
-Ievieto unikodu** nulles platuma galdnieks** (`U+200D`) pēc "sensitīvo" klientu nosaukumu pirmās rakstzīmes, tāpēc augšupējie filtri nevar tos atpazīt. Noklusējuma vārdu saraksts:
+Ievieto Unicode** nulles platuma galdnieks** (`U+200D`) pēc "sensitīvo" klientu nosaukumu pirmās rakstzīmes, tāpēc augšupējie filtri nevar tos atpazīt. Noklusējuma vārdu saraksts:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
@@ -119,9 +119,9 @@ Attiecas uz: `system` blokiem, visiem `messages[].content` un `tools[].descripti
 
 Trešās puses Anthropic relejiem, kas pieņem tikai "īstu Claude koda" trafiku:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` pēc noklusējuma
 - Katram savienojumam paredzētais pārslēgs “Iespējot rediģēšanas domāšanas beta versiju” pievieno `redact-thinking-2026-02-12`, ja CC saderīgam augšpus ir īpaši nepieciešamas rediģētas domāšanas straumes.
 - Katram savienojumam paredzētais pārslēgs "Iespējot apkopoto domāšanas displeju" saglabā `providerSpecificData.requestDefaults.summarizeThinking` un pievieno `display: "summarized"` CC Saderīgi domāšanas pieprasījumi, kuriem vēl nav iestatīts displeja režīms.
@@ -265,14 +265,16 @@ Visiem MITM galapunktiem ir nepieciešama pārvaldības autentifikācija (`requi
 
 | Mainīgs             | Noklusējums                                   |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(atiestatīts; skatiet piezīmi zemāk)_        |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Patērē `open-sse/executors/base.ts::buildHeaders()`, izmantojot dinamisko meklēšanu.** Sasitiet tos, kad pakalpojumu sniedzēji izlaiž jaunas CLI versijas** — novecojušas UA virknes tiek noraidītas kā novecojuši klienti.
+
+Kiro veido savu identitāti `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId ir konta identifikatora jaucējvārds) un lieto `KIRO_USER_AGENT` `open-sse/executors/kiro.ts` tikai tad, ja tā nosauc Kiro IDE versiju, kas ir jaunāka par tapu. Lai ievērotu Kiro versijas grīdas nelīdzenumu, tā vietā iestatiet `KIRO_IDE_VERSION`.
 
 ## CLI saderības režīma slēdži (`.env.example` 13. sadaļa)
 

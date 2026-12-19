@@ -36,41 +36,40 @@ Zie [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md) voor de Agent Skills-ca
 
 ## Concepten
 
-### Skillbronnen
+### Vaardigheidsbronnen
 
-Drie bronnen van skills bestaan naast elkaar in hetzelfde register:
+In hetzelfde register bestaan drie bronnen van vaardigheden naast elkaar:
 
-1. **Ingebouwde skills** (`src/lib/skills/builtins.ts`) — worden meegeleverd met OmniRoute. Ze dekken de meest voorkomende situaties:
+1. **Ingebouwde vaardigheden** (`src/lib/skills/builtins.ts`) — geleverd met OmniRoute. Behandel de veel voorkomende gevallen:
    - `file_read`, `file_write` — sandbox-werkruimte per API-sleutel onder `<DATA_DIR>/skills/workspaces/<hashed-key>/`
-   - `http_request` — uitgaande HTTP via `safeOutboundFetch` met `guard: "public-only"`
-   - `web_search` — configureerbare zoekprovider met caching (`executeWebSearch`)
-   - `eval_code` — uitvoering van `node` of `python` in een Docker-sandbox
-   - `execute_command` — uitvoering van shell-opdrachten in een Docker-sandbox
-   - `browser` — door Playwright ondersteunde basisstructuur, standaard uitgeschakeld (`builtin/browser.ts`)
-2. **SkillsMP** (de OmniRoute Marketplace) — opgehaald van `https://skillsmp.com/api/v1/skills/search`. Vereist `skillsmpApiKey` in Instellingen.
-3. **SkillsSH** (de communitycatalogus van `skills.sh`) — opgehaald van `https://skills.sh/api/search`. Geen authenticatie vereist; SKILL.md-inhoud wordt opgehaald via GitHub raw.
+   - `http_request` — uitgaande HTTP tot en met `safeOutboundFetch` met `guard: "public-only"`
+   - `web_search` — plug-in zoekmachine met caching (`executeWebSearch`)
+   - `eval_code` — Docker-sandboxed `node` of `python` -uitvoering
+   - `execute_command` — Docker-sandbox shell-opdracht
+2. **SkillsMP** (de OmniRoute Marktplaats) — opgehaald van `https://skillsmp.com/api/v1/skills/search`. Vereist `skillsmpApiKey` in Instellingen.
+3. **SkillsSH** (`skills.sh` community catalog) — opgehaald uit `https://skills.sh/api/search`. Geen verificatie nodig; SKILL.md inhoud opgehaald uit GitHub raw.
 
-Eén enkele "actieve provider" bepaalt vanuit welke catalogus het dashboard installeert (`src/lib/skills/providerSettings.ts`). Wijzig deze via **Instellingen → Geheugen en skills**. Standaard: `skillsmp`.
+Eén enkele "actieve provider" bepaalt vanuit welke catalogus de dashboardinstallaties worden geïnstalleerd (`src/lib/skills/providerSettings.ts`). Schakel het onder** Instellingen → Geheugen en vaardigheden** . Standaard: `skillsmp`.
 
-### Skillidentiteit
+### Vaardigheidsidentiteit
 
-Skills worden in het in-memory register (`src/lib/skills/registry.ts`) geïdentificeerd aan de hand van `name@version`. De versie moet semver zijn (`^\d+\.\d+\.\d+$`). `resolveVersion()` ondersteunt de beperkingen `^`, `~`, `>`, `>=`, `<`, `<=`, `==` en exacte overeenkomsten.
+Vaardigheden worden door `name@version` ingetoetst in het in-memory register (`src/lib/skills/registry.ts`). Versie moet semver (`^\d+\.\d+\.\d+$`) zijn. `resolveVersion()` begrijpt `^`, `~`, `>`, `>=`, `<`, `<=`, `==` en exacte match-beperkingen.
 
-### Skillmodus
+### Vaardigheidsmodus
 
-Elke skill heeft een runtime-modus die bepaalt wanneer deze wordt geïnjecteerd:
+Elke vaardigheid heeft een runtime-modus die bepaalt wanneer deze wordt geïnjecteerd:
 
-| Modus  | Gedrag                                                                                                              |
-| ------ | ------------------------------------------------------------------------------------------------------------------- |
-| `on`   | Altijd geïnjecteerd als tooldefinitie                                                                               |
-| `off`  | Nooit geïnjecteerd, nooit uitvoerbaar                                                                               |
-| `auto` | Beoordeeld aan de hand van het inkomende verzoek; alleen geïnjecteerd als de score ≥ `AUTO_MIN_SCORE` (standaard 3) |
+| Modus  | Gedrag                                                                                                          |
+| ------ | --------------------------------------------------------------------------------------------------------------- |
+| `on`   | Altijd geïnjecteerd als gereedschapsdefinitie                                                                   |
+| `off`  | Nooit geïnjecteerd, nooit uitvoerbaar                                                                           |
+| `auto` | Gescoord op basis van het binnenkomende verzoek; alleen geïnjecteerd als score ≥ `AUTO_MIN_SCORE` (standaard 3) |
 
-`auto` is de standaardinstelling voor via de marketplace geïnstalleerde skills. `enabled=true` en `mode="off"` betekenen samen "geregistreerd maar inactief" — het omschakelen van `enabled` via de legacy-kolom werkt ook `mode` bij, zodat oudere codepaden consistent blijven (`src/app/api/skills/[id]/route.ts`).
+`auto` is de standaard voor op de marktplaats geïnstalleerde vaardigheden. `enabled=true` en `mode="off"` betekenen samen "geregistreerd maar inactief". — schakelen tussen `enabled` via de oude kolom stoot ook `mode` tegen zodat oudere codepaden consistent blijven (`src/app/api/skills/[id]/route.ts`).
 
-### Status (uitvoeringen)
+### Status (executies)
 
-Skilluitvoeringen worden bijgehouden in de tabel `skill_executions` met de volgende statussen (`src/lib/skills/types.ts`):
+Uitvoeringen van vaardigheden worden bijgehouden in de `skill_executions` tabel met de volgende statussen (`src/lib/skills/types.ts`):
 
 ```ts
 enum SkillStatus {
@@ -84,44 +83,44 @@ enum SkillStatus {
 
 ### Registercache
 
-`SkillRegistry` is een singleton met een TTL-cache van 60 seconden (`registry.ts:14`). `loadFromDatabase()` is idempotent en dedupliceert gelijktijdige aanroepen via `pendingLoad`. Elke schrijfbewerking (`register`/`unregister`/`unregisterById`) maakt de cache ongeldig. Zoek versies op via `getSkillVersions(name)` en `resolveVersion(name, constraint)`.
+`SkillRegistry` is een singleton met een TTL cache van 60 seconden (`registry.ts:14`). `loadFromDatabase()` is idempotent en ontdubbelt gelijktijdige oproepen via `pendingLoad`. Elke schrijfactie (`register`/`unregister`/`unregisterById`) maakt de cache ongeldig. Zoek versies op via `getSkillVersions(name)` en `resolveVersion(name, constraint)`.
 
 ### Providerbewuste injectie
 
-`injectSkills()` in `src/lib/skills/injection.ts` is het toegangspunt dat geregistreerde skills omzet in providerspecifieke tooldefinities:
+`injectSkills()` in `src/lib/skills/injection.ts` is het startpunt dat geregistreerde vaardigheden omzet in providerspecifieke tooldefinities:
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-De toolnaam wordt gecodeerd als `name@version`, zodat de handler de juiste versie kan selecteren wanneer het model deze terugroept.
+De gereedschapsnaam is gecodeerd als `name@version`, zodat de handler de juiste versie kan kiezen wanneer het model deze terugroept.
 
-### AUTO-scoring
+### AUTO Scoren
 
-Wanneer `mode="auto"` is ingesteld, wordt elke kandidaat-skill beoordeeld op basis van de aanvraagcontext (`scoreAutoSkill()` in `injection.ts`):
+Wanneer `mode="auto"` wordt elke kandidaatvaardigheid gescoord op basis van de verzoekcontext (`scoreAutoSkill()` in `injection.ts`):
 
-| Signaal                                                | Punten       |
-| ------------------------------------------------------ | ------------ |
-| Skillnaam komt letterlijk voor in de context           | +6           |
-| Elke naamtoken komt overeen met een contexttoken       | +2           |
-| Elke tag-substring komt overeen met de context         | +3           |
-| Elke beschrijvingstoken komt overeen met de context    | +1           |
-| Achtergrondreden komt overeen met een naamtoken        | +2 per token |
-| Achtergrondreden komt overeen met een tag              | +2 per token |
-| Providerhint in tags komt overeen met aanvraagprovider | +2 / −2      |
+| Signaal                                                               | Punten        |
+| --------------------------------------------------------------------- | ------------- |
+| De naam van de vaardigheid wordt letterlijk in de context weergegeven | +6            |
+| Elk naamtoken komt overeen met een contexttoken                       | +2            |
+| Elke tag-subtekenreeks komt overeen met de context                    | +3            |
+| Elk beschrijvingstoken komt overeen met de context                    | +1            |
+| Achtergrondreden komt overeen met een naamtoken                       | + 2 per token |
+| Achtergrondreden komt overeen met een tag                             | + 2 per token |
+| Providerhint in tags komt overeen met verzoekprovider                 | +2 / −2       |
 
-De beste `AUTO_MAX_SKILLS = 5` skills met `score >= AUTO_MIN_SCORE = 3` worden geïnjecteerd. Bij een gelijke score wordt eerst gesorteerd op `installCount` (aflopend) en daarna op alfabetische naam (`injection.ts:225-235`).
+Top `AUTO_MAX_SKILLS = 5` vaardigheden met `score >= AUTO_MIN_SCORE = 3` worden geïnjecteerd. De banden worden verbroken door `installCount` (desc) en vervolgens de alfabetische naam (`injection.ts:225-235`).
 
-### Onderschepping van toolaanroepen
+### Onderschepping van tooloproepen
 
-`handleToolCallExecution()` in `src/lib/skills/interception.ts` wordt door de chathandler aangeroepen nadat de upstream een respons met een toolaanroep retourneert:
+`handleToolCallExecution()` in `src/lib/skills/interception.ts` wordt aangeroepen door de chat-handler nadat de upstream een tool-calling-antwoord retourneert:
 
-1. `extractToolCalls()` leest providerspecifieke structuren (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
-2. Aliassen van ingebouwde tools (bijv. `omniroute_web_search` → `web_search`) worden eerst omgezet. Ingebouwde handlers worden inline uitgevoerd.
-3. Al het overige wordt gerouteerd via `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
-4. Resultaten worden terug in de respons ingevoegd — als `tool_results`-, `function_call_output`-items of, waar van toepassing, Anthropic-`tool_result`-blokken.
+1. `extractToolCalls()` leest providerspecifieke vormen (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
+2. Ingebouwde toolaliassen (bijv. `omniroute_web_search` → `web_search`) worden eerst opgelost. Ingebouwde handlers werken inline.
+3. Al het andere loopt via `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
+4. De resultaten worden, indien van toepassing, teruggekoppeld naar de respons — `tool_results`, `function_call_output` items of Anthropic `tool_result` blokken.
 
-`customSkillExecutionEnabled` in de uitvoeringscontext kan worden ingesteld op `false` om alleen ingebouwde onderschepping toe te staan (gebruikt door aanvraagpaden die door gebruikers gedefinieerde handlers expliciet uitschakelen).
+`customSkillExecutionEnabled` in de uitvoeringscontext kan worden ingesteld op `false` om alleen ingebouwde onderschepping toe te staan (gebruikt door aanvraagpaden die door de gebruiker gedefinieerde handlers expliciet uitschakelen).
 
 ---
 
@@ -183,12 +182,6 @@ Standaard toegestane images: `alpine:3.20`, `node:22-alpine`, `python:3.12-alpin
 
 ---
 
-## Hybride executor (preview)
-
-`src/lib/skills/hybrid.ts` definieert een `HybridExecutor` die per aanroep kiest tussen `direct`-uitvoering (in het proces) en `sandbox`-uitvoering, met een `autoUpgrade`-pad dat opnieuw probeert bij time-out- of geheugenfouten. De geïntegreerde `directExecutor`- / `sandboxRunner`-implementaties zijn stubs (`executeDirect`, `executeInSandbox` retourneren tijdelijke objecten) — beschouw deze module als een contract waaraan nog wordt gewerkt. De daadwerkelijke uitvoering verloopt nog steeds via `skillExecutor` + `SandboxRunner`.
-
----
-
 ## Opslag
 
 Het schema bevindt zich in twee migraties:
@@ -238,7 +231,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-De `handlerCode` reeks is a** naam van de handler opzoeken** — niet uitvoerbare code. De uitvoerder wijst het toe via `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Marketplace-installaties slaan de SKILL.md tekst in dit veld op als documentatie en route-uitvoering via door modellen gegenereerde toolaanroepen. Willekeurige, door de gebruiker aangeleverde bron wordt niet geëvalueerd.
+De `handlerCode` reeks is a** naam van de handler opzoeken** — niet uitvoerbare code. De uitvoerder wijst het toe via `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`). Marketplace-installaties slaan de `SKILL.md` tekst in plaats daarvan in dit veld op: wanneer het model zo'n tool aanroept, retourneert OmniRoute die tekst als het toolresultaat, tot 32.000 tekens en met een melding wanneer deze is afgekapt. Willekeurige, door de gebruiker aangeleverde bron wordt niet geëvalueerd en er wordt geen code van een marktplaats uitgevoerd.
 
 ---
 
@@ -257,21 +250,15 @@ Zie [MCP-SERVER.md](./MCP-SERVER.md) voor het instellen van het transport en het
 
 ---
 
-## A2A-integratie
+## Een nieuwe ingebouwde vaardigheid toevoegen
 
-`src/lib/skills/a2a.ts` exporteert de A2A-skilldescriptor `memory_aware_routing` en een helper `registerA2ASkill(registry)`. Aangepaste A2A-skills bevinden zich in `src/lib/a2a/skills/` en worden afgehandeld via `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`). Zie [A2A-SERVER.md](./A2A-SERVER.md) voor de volledige taaklevenscyclus.
-
----
-
-## Een nieuwe ingebouwde skill toevoegen
-
-1. **Definieer de handler** in `src/lib/skills/builtins.ts` (of een bestand in dezelfde directory onder `src/lib/skills/builtin/`). Signatuur: `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **Codepad in een sandbox?** Roep `sandboxRunner.run(image, command, env, sandboxConfig({...}))` aan. Gebruik `normalizeImage()` voor controle tegen de allowlist.
-3. **Bestandssysteempad?** Haal dit altijd door `resolveWorkspacePath(input, context)` voordat de schijf wordt benaderd.
-4. **Netwerkaanroep?** Gebruik `safeOutboundFetch` met `guard: "public-only"`; ontsmet headers via `sanitizeHeaders()`.
-5. **Registreer** door het item aan `builtinSkills` toe te voegen (of tijdens het opstarten iets als `registerBrowserSkill(executor)` aan te roepen).
-6. **Koppel aliassen voor ingebouwde tools** (optioneel) in `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) als het bovenliggende model een andere naam genereert.
-7. **Tests** in `src/lib/skills/__tests__/` (Vitest).
+1. **Definieer de behandelaar** in `src/lib/skills/builtins.ts`. Handtekening: `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **Codepad in een sandbox?** Bel `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Gebruik `normalizeImage()` tegen de toelatingslijst.
+3. **Bestandssysteempad?** Ga altijd door `resolveWorkspacePath(input, context)` voordat u de schijf aanraakt.
+4. **Netwerkoproep?** Gebruik `safeOutboundFetch` met `guard: "public-only"`; headers opschonen via `sanitizeHeaders()`.
+5. **Register** door de vermelding toe te voegen aan `builtinSkills`.
+6. **Bedrade ingebouwde tool-aliassen** (optioneel) in `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) als het stroomopwaartse model een andere naam uitzendt.
+7. **Testen** in `src/lib/skills/__tests__/` (Vitest).
 
 ---
 
@@ -297,93 +284,89 @@ Zie [MCP-SERVER.md](./MCP-SERVER.md) voor het instellen van het transport en het
 
 ---
 
-## Uitvoeringslevenscyclus (v3.8.16+)
+## Uitvoeringslevenscyclus (v3.8.16 +)
 
-De `SkillExecutor` (`src/lib/skills/executor.ts`) is een **singleton** die elke aanroep van een skill beheert. Inzicht in de levenscyclus ervan is essentieel voor het debuggen van time-outs, nieuwe pogingen en de uitvoeringsstatus.
+`SkillExecutor` (`src/lib/skills/executor.ts`) is a** eenling** dat elke aanroep van vaardigheden beheert. Het begrijpen van de levenscyclus ervan is van cruciaal belang voor het opsporen van fouten in time-outs, nieuwe pogingen en de uitvoeringsstatus.
 
-### De levenscyclus in 5 fasen
+### De levenscyclus van 5 fasen
 
 ```
-   execute() aangeroepen
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← in wachtrij, nog niet gestart (DB-rij aangemaakt)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ handler starten
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← handler aangeroepen met time-out
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (geen ander pad — beëindigd door bovenliggend proces)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   DB-rij bijgewerkt met status, uitvoer, durationMs
+   DB row updated with status, output, durationMs
 ```
 
 ### Standaardconfiguratie
 
-| Instelling   | Standaard      | Configureerbaar via                  |
-| ------------ | -------------- | ------------------------------------ |
-| `timeout`    | `30000` (30 s) | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`            | `skillExecutor.setMaxRetries(count)` |
+| Instelling | Standaard     | Configureerbaar via            |
+| ---------- | ------------- | ------------------------------ |
+| `timeout`  | `30000` (30s) | `skillExecutor.setTimeout(ms)` |
 
-> **Belangrijk**: De executor is een singleton — het aanroepen van `setTimeout()` heeft wereldwijd invloed op alle daaropvolgende aanroepen. Time-outs per skill worden momenteel niet ondersteund; als u verschillende time-outs per skill nodig hebt, gebruik dan afzonderlijke processen of maak een fork van de executor.
+> **Belangrijk** : De uitvoerder is een singleton — die `setTimeout()` aanroept en heeft invloed op alle volgende aanroepen wereldwijd. Time-outs per vaardigheid worden momenteel niet ondersteund; als je per vaardigheid verschillende time-outs nodig hebt, dien dan afzonderlijke processen in of splits de uitvoerder.
 
 ### Statuswaarden
 
-Uit `src/lib/skills/types.ts`:
+Van `src/lib/skills/types.ts`:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // In wachtrij, nog niet gestart
-  RUNNING = "running", // Handler aangeroepen
-  SUCCESS = "success", // Handler heeft geldige uitvoer geretourneerd
-  ERROR = "error", // Handler heeft een uitzondering gegenereerd
-  TIMEOUT = "timeout", // Time-out van de executor overschreden
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **Opmerking**: De status `TIMEOUT` is gedefinieerd in de enum, maar wordt door de huidige implementatie van de executor **niet daadwerkelijk naar de DB geschreven** — time-outs verschijnen als `ERROR` met het bericht `"Skill execution timed out"`. De status-enum is gereserveerd voor toekomstig gebruik.
+> **Opmerking** : De `TIMEOUT` status wordt gedefinieerd in de enum, maar is dat wel** niet daadwerkelijk naar de DB geschreven** door de huidige uitvoerderimplementatie verschijnen — time-outs als `ERROR` met het bericht `"Skill execution timed out"`. De statusenum is gereserveerd voor toekomstig gebruik.
 
-### Uitvoeringen inspecteren
+### Executies inspecteren
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// Een specifieke uitvoering ophalen op basis van ID
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
   console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// Recente uitvoeringen voor een API-sleutel weergeven
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// Het totale aantal uitvoeringen tellen
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### Gedrag bij nieuwe pogingen
+### Gedrag opnieuw proberen
 
-De instelling `maxRetries` wordt opgeslagen, maar wordt **momenteel niet gebruikt** door de methode `execute()` van de executor — deze voert slechts één poging uit. De waarde `maxRetries` wordt beschikbaar gesteld voor toekomstige implementaties en voor hooks die deze waarde willen uitlezen.
+De executeur probeert het niet opnieuw. De `execute()` methode maakt een enkele poging. `maxRetries` is nog steeds een veld van de vaardigheidsconfiguratie (`SkillConfigSchema` in `src/lib/skills/schemas.ts`, standaard `3`), maar de uitvoerder leest het niet.
 
-Voorlopig moeten nieuwe pogingen binnen de skill-handler zelf worden geïmplementeerd. Ingebouwde
-skills worden bij de executor geregistreerd (bijvoorbeeld `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` in `src/lib/skills/builtin/`); elke handler die
-u registreert, kan een eigen lus voor nieuwe pogingen bevatten:
+Voorlopig moeten nieuwe pogingen worden geïmplementeerd in de vaardigheidshandler zelf. Ingebouwde vaardigheden worden tegen de executeur geregistreerd (bijvoorbeeld `registerBuiltinSkills(executor)`); welke handler u ook registreert, kan zijn eigen herhalingslus inpakken:
 
 ```ts
-// binnen een skill-handler
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -439,38 +422,23 @@ er is geen drempelwaarde met een decimaal getal zoals `0.6` en er vindt geen sco
 
 ---
 
-## Catalogus met ingebouwde skills
+## Ingebouwde vaardighedencatalogus
 
-OmniRoute wordt geleverd met een zorgvuldig samengestelde set ingebouwde skills in `src/lib/skills/builtin/`. De meestgebruikte zijn:
-
-### Skill voor browserautomatisering
-
-De browserskill (`src/lib/skills/builtin/browser.ts`) biedt headless-browserautomatisering via Playwright/Puppeteer. **Deze is geïmplementeerd, maar maakt geen deel uit van de standaardcatalogus met skills** — installeer de browserextensieplug-in afzonderlijk om deze te gebruiken.
-
-```ts
-// Inschakelen in uw configuratie
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // Altijd expliciet aanroepen vereisen
-  allowedSkills: ["browser"],
-  timeout: 60000, // 60s voor het laden van pagina's
-  maxRetries: 1,
-};
-```
+OmniRoute wordt geleverd met een samengestelde reeks ingebouwde vaardigheden (`src/lib/skills/builtins.ts`). De meest voorkomende:
 
 ### Andere ingebouwde categorieën
 
-| Categorie       | Skills                                            | Modus  |
-| --------------- | ------------------------------------------------- | ------ |
-| Bestands-I/O    | `file_read`, `file_write`                         | AUTO   |
-| HTTP            | `http_request`                                    | AUTO   |
-| Zoeken          | `web_search`                                      | AUTO   |
-| Code-uitvoering | `eval_code` (JavaScript/Python in een sandbox)    | HYBRID |
-| Systeem         | `execute_command` (CLI-uitvoering in een sandbox) | MANUAL |
+| Categorie    | Vaardigheden                                    | Modus  |
+| ------------ | ----------------------------------------------- | ------ |
+| I/O          | `file_read`, `file_write`                       | AUTO   |
+| HTTP         | `http_request`                                  | AUTO   |
+| Zoekopdracht | `web_search`                                    | AUTO   |
+| Code Exec    | `eval_code` ( JavaScript/Python in de zandbak)  | HYBRID |
+| Systeem      | `execute_command` ( CLI -uitvoering in sandbox) | MANUAL |
 
-### Een aangepaste skill toevoegen
+### Een aangepaste vaardigheid toevoegen
 
-Bekijk de [Plugin-SDK en skillsintegratie](./PLUGIN_SDK.md) om te zien hoe u via het plug-insysteem een aangepaste skill toevoegt.
+Zie de [Plugin SDK & Skills-integratie](./PLUGIN_SDK.md) voor hoe u een aangepaste vaardigheid kunt toevoegen via het plug-insysteem.
 
 ---
 

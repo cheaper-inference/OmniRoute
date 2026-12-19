@@ -129,12 +129,12 @@ Primijenjeno na: `system` blokove, sve `messages[].content` i `tools[].descripti
 
 Za Anthropic releje treće strane koji prihvaćaju samo promet "stvarnog Claude koda":
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` prema zadanim postavkama
 - Prekidač za svaku vezu "Omogući redact-thinking beta" dodaje `redact-thinking-2026-02-12` kada CC kompatibilan uzvodno zahtijeva posebno redigirane streamove razmišljanja
-- Prekidač "Omogući prikaz sažetog razmišljanja" po vezi pohranjuje `providerSpecificData.requestDefaults.summarizeThinking` i dodaje `display: "summarized"` u CC kompatibilne zahtjeve za razmišljanje koji već nisu postavili način prikaza
+- Preklopnik "Omogući prikaz sažetog razmišljanja" po vezi pohranjuje `providerSpecificData.requestDefaults.summarizeThinking` i dodaje `display: "summarized"` u CC kompatibilne zahtjeve za razmišljanje koji već nisu postavili način prikaza
 - `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` ( obitelj Opus/Sonnet 4.x)
 - Zadana staza: `/v1/messages?beta=true`
 
@@ -271,16 +271,18 @@ Sve MITM krajnje točke zahtijevaju autentifikaciju za upravljanje (`requireCliT
 
 ## User-Agent nadjačava — env vars (`.env.example` odjeljak 12)
 
-| Varijabilna         | Zadano                                        |
-| ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
-| `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| Varijabilna         | Zadano                                         |
+| ------------------- | ---------------------------------------------- |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`           |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)`  |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                    |
+| `KIRO_USER_AGENT`   | _(nije postavljeno; vidi napomenu u nastavku)_ |
+| `QODER_USER_AGENT`  | `Qoder-Cli`                                    |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                               |
 
 Konzumira `open-sse/executors/base.ts::buildHeaders()` putem dinamičkog pretraživanja.** Uklonite ih kada pružatelji izdaju nove CLI verzije** — stale UA nizovi počinju se odbijati kao zastarjeli klijenti.
+
+Kiro gradi svoj identitet u `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId hash identifikatora računa) i primjenjuje `KIRO_USER_AGENT` u `open-sse/executors/kiro.ts` samo kada imenuje Kiro IDE verziju noviju od pina. Za praćenje Kiro verzije-poda, postavite `KIRO_IDE_VERSION` umjesto toga.
 
 ## Prekidači načina kompatibilnosti CLI-ja (`.env.example`, odjeljak 13)
 

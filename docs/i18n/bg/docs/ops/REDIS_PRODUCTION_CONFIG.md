@@ -106,11 +106,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Compose Settings
 
-Продуктът compose (`docker-compose.prod.yml`) използва `redis:8.6.2-alpine`. добавете:
+Продуктът compose (`docker-compose.prod.yml`) използва `redis:8.8.5-alpine`. добавете:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -160,7 +160,7 @@ redis:
 
 Всеки сървър, използван тук, трябва да изпълнява Lua скриптове: ограничителят на скоростта е един `EVAL`. На сървър без Lua, `checkRateLimit()` регистрира `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` и брои за процес, така че всяка реплика налага ограничението сама. Споделеното хранилище за афинитет на сесия за включване (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) също чете и актуализира пинове с `EVAL`; без Lua регистрира `[SESSION_AFFINITY] Redis error; falling back to SQLite.` и всяка реплика запазва свои собствени щифтове. Другите работни натоварвания използват обикновени команди (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, хешове и набори), а Redis бекендът на семантичния кеш не изпраща `FT.*` команди.
 
-Тествано с OmniRoute 3.8.52: KiviDB 1.2.0 с неговия Lua образ (`kividb/kividb:v1.2.0-lua`). Ограничителят на скоростта (включително втори процес, споделящ броячите), кешът за удостоверяване, съхранението на квотите, прекъсвачът на веригата за загряване, съхраняването на семантичния кеш и `/v1/chat/completions` заявката през манипулатора на чат преминаха 18 от 19-те проверки, които преминават през Redis 8.10.3. Този, който се различава: `INCRBYFLOAT` съхранява `0.1 + 0.2` като `0.30000000000000004` където Redis съхранява `0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). Хранилището за квота анализира и двете с `parseFloat`, но двете числа се различават в последните цифри, така че сравнение, което попада точно на границата на квотата, може да излезе различно. Хранилището за афинитет на сесия не беше част от това изпълнение. ( [настройка](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [резултати](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
+Тествано с OmniRoute 3.8.52: KiviDB 1.2.0 с неговия Lua образ (`kividb/kividb:v1.2.0-lua`). Ограничителят на скоростта (включително втори процес, споделящ броячите), кешът за удостоверяване, хранилището на квотата, прекъсвачът на веригата за загряване, съхраняването на семантичен кеш и `/v1/chat/completions` заявка през манипулатора на чат преминаха 18 от 19-те проверки, които преминават през Redis 8.10.3. Този, който се различава: `INCRBYFLOAT` съхранява `0.1 + 0.2` като `0.30000000000000004` където Redis съхранява `0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). Хранилището за квота анализира и двете с `parseFloat`, но двете числа се различават в последните цифри, така че сравнение, което попада точно на границата на квотата, може да излезе различно. Хранилището за афинитет на сесия не беше част от това изпълнение. ( [настройка](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [резултати](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
 
 ---
 
@@ -183,13 +183,13 @@ flowchart LR
 
 ## Референции
 
-| Файл                               | Цел                                                                                          |
-| ---------------------------------- | -------------------------------------------------------------------------------------------- |
-| `src/shared/utils/rateLimiter.ts`  | Основен Redis клиент, скрипт за ограничаване на скоростта на Lua, резервен вариант в паметта |
-| `src/lib/db/apiKeys.ts`            | Auth кеш — Redis→SQLite резервен                                                             |
-| `src/lib/quota/redisQuotaStore.ts` | Отделен Redis клиент за опционално хранилище на квоти                                        |
-| `src/lib/quota/storeFactory.ts`    | Превключва между драйвери за квоти `sqlite` и `redis`                                        |
-| `docker-compose.prod.yml`          | Продуктов Redis контейнер (изображение `redis:8.6.2-alpine`)                                 |
-| `.env.example`                     | Redis env vars документация                                                                  |
-| `src/app/api/local/redis/`         | API маршрути за оркестрация на контейнер за разработка                                       |
-| `bin/cli/commands/redis.mjs`       | CLI команди за оркестрация на контейнер за разработка                                        |
+| Файл                               | Цел                                                                                      |
+| ---------------------------------- | ---------------------------------------------------------------------------------------- |
+| `src/shared/utils/rateLimiter.ts`  | Основен Redis клиент, Lua скрипт за ограничаване на скоростта, резервен резерв в паметта |
+| `src/lib/db/apiKeys.ts`            | Auth кеш — Redis→SQLite резервен                                                         |
+| `src/lib/quota/redisQuotaStore.ts` | Отделен Redis клиент за опционално хранилище на квоти                                    |
+| `src/lib/quota/storeFactory.ts`    | Превключва между драйвери за квоти `sqlite` и `redis`                                    |
+| `docker-compose.prod.yml`          | Продуктов Redis контейнер (изображение `redis:8.8.5-alpine`)                             |
+| `.env.example`                     | Redis env vars документация                                                              |
+| `src/app/api/local/redis/`         | API маршрути за оркестрация на контейнер за разработка                                   |
+| `bin/cli/commands/redis.mjs`       | CLI команди за оркестрация на контейнер за разработка                                    |

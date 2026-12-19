@@ -4,54 +4,27 @@
 
 ---
 
-`devin-cli-agentic` lar den virkelige Claude Code-kjøretiden bruke OmniRoutes lokale Anthropic
-Messages-endepunkt, mens den offisielle Devin CLI-en leverer modellsvar over ACP stdio. Den
-endrer ikke de eksisterende leverandørene Anthropic, Claude OAuth, Claude Web eller `devin-cli`.
+`devin-cli-agentic` lar den ekte Claude -koden kjøretid bruke OmniRoute lokale Anthropic Messages-endepunkt mens den offisielle Devin CLI leverer modellsvar over ACP stdio. Den endrer ikke de eksisterende leverandørene av Anthropic, Claude OAuth, Claude Web eller `devin-cli`.
 
-For klienteide verktøykall rutes trafikken gjennom `devin-cli-agentic` (alias `dva`), den
-verktøystøttende leverandøren i Claude-format. Den eldre `devin-cli` (`dv`) ACP-eksekutoren er
-kun tekstbasert: Den kjører Devins verktøyløse oppsummeringsagent og kan ikke returnere verktøykall. Modellens
-metadata er merket tilsvarende, slik at kombinasjonsruting som krever verktøy, unngår den.
+For klienteide verktøyanrop, rute gjennom `devin-cli-agentic` (alias `dva`), leverandøren med verktøykompatible Claude-formater. Den eldre `devin-cli` (`dv`) ACP -utføreren er kun tekst: den kjører Devin no-tools summarizer og kan ikke returnere verktøykall. Modellens metadata er merket tilsvarende, så verktøykrevende kombinasjonsruting vil unngå det.
 
-> **Gjeldende status: Claude Code er låst til `2.1.258`; frakoblet og direkte validering ble sist registrert
-> på `2.1.220`.** Låsingen til `2.1.220` fullførte tre isolerte scenarioer gjennom Devin CLI
-> `3000.2.17` og modellen `swe-1-7-lightning`; den siste direkte kjøringen bekreftet klienteide `Read`-,
-> `Edit`- og `Bash`-runder, vellykkede `npm test`-resultater, oppdagelse av prosjektkommandoer og ferdigheter,
-> ruting utelukkende gjennom Devin og ingen utgående Claude-trafikk. Låsingen ble deretter oppdatert til `2.1.258`
-> (CLI-generasjonen som OmniRoutes Claude-identitet utgir seg for å være, og den første linjen som leveres
-> med innebygd støtte for Fable 5.1-nivået). Med den nye låsingen ble installasjonslaget og `claude --version`
-> verifisert på det låste basis-imaget, og bridge-enhetstestsamlingen, `compose config` og det
-> statiske isolasjonsbeviset består — men det frakoblede mock-scenarioet og den direkte scenariopakken med tre
-> scenarioer er ennå ikke kjørt på nytt. Kjør dem på nytt (se «Oppdatering av låste verktøy») før du stoler på
-> bridgen med denne låsingen.
+> **Gjeldende status: festet Claude Code `2.1.337` og Devin CLI `3000.16.16`; offline og live validering sist registrert på `2.1.220`.** `2.1.220` pinnen fullførte tre isolerte scenarier gjennom Devin CLI `3000.2.17` og modellen `swe-1-7-lightning`; den siste live-kjøringen beviste klienteide `Read`, `Edit`, og `Bash` svinger, vellykkede `npm test` resultater, prosjektkommandoer og ferdighetsoppdagelse, ruting kun for Devin og null Claude utgang. Pinnene ble deretter hevet til `2.1.258` og senere til `2.1.337` med Devin CLI `3000.16.16` og Node `26.15.1`. Tidligere lokal validering på det festede basisbildet (linux/arm64) dekket verktøyinstallasjonslagene, Devin -arkivets kontrollsum, `claude --version` / `devin --version` og `compose config`; validering på Node `26.15.1` venter fortsatt. Det frakoblede mock-scenarioet og live-serien med tre scenarier har ikke blitt kjørt på nytt siden `2.1.220`. Kjør dem på nytt (se "Oppdatering av pinnede verktøy") før du stoler på broen med disse pinnene.
 
 ## Arkitektur
 
 ```text
-Claude Code 2.1.258 (isolert Linux-container uten root-tilgang)
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic (Claude-format, leverandør uten autentisering)
-  -> devin acp --agent-type summarizer (offisiell ACP stdio, ingen Devin-verktøy)
-  -> Devin-konto i det dedikerte devin-auth-volumet
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
-Standard-ACP-agenten til den offisielle CLI-en kan kjøre sine egne verktøy, så denne bridgen bruker
-den ikke. Den starter den faste ACP-agenten `summarizer`, som ikke har verktøy i den offisielle
-CLI-modusen, og rammer inn den serialiserte Anthropic-forespørselen som et kjøringsspor. Når en annen
-Claude-eid handling er nødvendig, må svaret inneholde nøyaktig én klientverktøykonvolutt. Alle ACP-
-`tool_call` eller `tool_call_update` avvises før et svar kan rapporteres som
-vellykket.
+Den offisielle CLI standard ACP agent kan kjøre sine egne verktøy, så denne broen bruker den ikke. Den starter den faste `summarizer` ACP agenten, hvis offisielle CLI modus ikke har noen verktøy, og rammer inn den serialiserte Anthropic forespørselen som en utførelsessporing. Når en annen Claude-eid handling er nødvendig, må svaret inneholde nøyaktig én klientverktøykonvolutt. Eventuelle ACP `tool_call` eller `tool_call_update` blir avvist før et svar kan rapporteres som vellykket.
 
-Serialisereren i `open-sse/executors/devin-agentic/serializer.ts` bevarer `system`,
-`text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` og
-verktøyene levert av Claude Code. Bilder og ukjente blokker feiler eksplisitt. Store verktøyresultater
-bruker en synlig avkortingsmarkør.
+Serializeren i `open-sse/executors/devin-agentic/serializer.ts` bevarer `system`, `text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` og verktøyene levert av Claude Code. Bilder og ukjente blokker mislykkes eksplisitt. Store verktøyresultater bruker en synlig trunkeringsmarkør.
 
-Parseren godtar én frittstående `<tool>{...}</tool>`-konvolutt per modellrunde. Den kontrollerer
-navnet mot forespørselens verktøyliste, validerer argumentene mot verktøyets JSON
-Schema, avviser blandet narrativ/handlinger og tillater ett begrenset reparasjonsforsøk. Claude Code
-kjører deretter den resulterende Anthropic-`tool_use` lokalt og sender `tool_result` tilbake gjennom
-OmniRoute.
+Parseren godtar én frittstående `<tool>{...}</tool>` -konvolutt per modellomvending. Den sjekker navnet mot forespørselens verktøyliste, validerer argumenter mot det verktøyets JSON skjema, avviser blandet narrative/actions og tillater én begrenset reparasjon. Claude -koden utfører deretter den resulterende Anthropic `tool_use` lokalt og sender `tool_result` tilbake gjennom OmniRoute.
 
 ## Automatisk ruting
 
@@ -187,16 +160,11 @@ Fjern hele miljøet som tilhører broen, inkludert navngitte volumer:
 ./scripts/devin-bridge/clean --all
 ```
 
-## Begrensninger
+## Grenser
 
-- Broen er avhengig av den faste, verktøyløse rollen `summarizer` fordi Devin CLI `3000.2.17`
-  ikke tilbyr en nøytral ACP-agent uten verktøy. Adapteren kompenserer for sammendragsformede
-  mellomsvar, men ett avgrenset reparasjonsforsøk kan fortsatt mislykkes eksplisitt.
-- Live ACP-kall kan returnere midlertidige `502`-/`504`-svar. Testverktøyet legger inn pauser mellom scenarioene;
-  vedvarende feil håndteres fortsatt ved sikker avvisning, og en annen leverandør velges aldri.
-- ACP-konteksten rekonstrueres fra hver Anthropic-forespørsel; det finnes ingen prosess-/sesjonstilknytning.
-- Ett verktøykall støttes per modellsvar; parallelle kall avvises.
-- Bilder støttes eksplisitt ikke. Syn, tenkingsutdata, innsatskontroller og et kontekstvindu på 1M
-  oppgis ikke som støttet.
-- SSE bruker gyldige Anthropic-livssyklushendelser, men sendes først etter at den avgrensede ACP-runden er
-  samlet inn; ACP-segmenter videresendes ikke fortløpende.
+- Broen er avhengig av den faste no-tools `summarizer` rollen fordi Devin CLI (avkrysset på `3000.2.17`) ikke eksponerer en nøytral no-tools ACP agent. Adapteren kompenserer for oppsummeringsformede mellomsvar, men én begrenset reparasjon kan fortsatt mislykkes eksplisitt.
+- Live ACP -anrop kan returnere forbigående `502`/`504` -svar. Scenariene for selerommet; vedvarende feil forblir feillukket og velger aldri en annen leverandør.
+- ACP konteksten rekonstrueres fra hver Anthropic forespørsel; det er ingen process/session affinitet.
+- Ett verktøykall støttes per modellsvar; parallelle anrop avvises.
+- Bilder støttes eksplisitt ikke. Visjon, tenkning, innsatskontroller og et 1M kontekstvindu annonseres ikke.
+- SSE bruker gyldige Anthropic -livssyklushendelser, men sendes ut etter at den avgrensede ACP svingen er samlet; ACP biter videresendes ikke trinnvis.

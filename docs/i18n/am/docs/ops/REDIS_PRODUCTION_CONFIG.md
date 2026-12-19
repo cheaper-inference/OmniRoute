@@ -113,11 +113,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker ቅንብሮችን ጻፍ
 
-ፕሮድ አዘጋጅ (`docker-compose.prod.yml`) `redis:8.6.2-alpine` ይጠቀማል። አክል፡
+ፕሮድ አዘጋጅ (`docker-compose.prod.yml`) `redis:8.8.5-alpine` ይጠቀማል። አክል፡
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -165,7 +165,7 @@ redis:
 
 ### 6. Redis-ተኳሃኝ አገልጋዮች
 
-እዚህ ጥቅም ላይ የሚውለው ማንኛውም አገልጋይ የ Lua ስክሪፕቶችን ማሄድ አለበት፡ የዋጋ ገደብ አንድ `EVAL` ነው። ሉአ በሌለበት አገልጋይ ላይ `checkRateLimit()` `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` ይመዘግባል እና በየሂደቱ ይቆጥራል፣ ስለዚህ እያንዳንዱ ቅጂ በራሱ ገደቡን ያስፈጽማል። የመርጦ መግባቱ የጋራ ክፍለ-ጊዜ-ግንኙነት ማከማቻ (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) እንዲሁም ፒኖችን በ `EVAL` ያነብባል እና ያዘምናል፤ ያለ Lua `[SESSION_AFFINITY] Redis error; falling back to SQLite.` ይመዘግባል እና እያንዳንዱ ቅጂ የራሱን ፒን ይይዛል። ሌሎቹ የሥራ ጫናዎች ግልጽ ትዕዛዞችን (`SET ... EX`፣ `GET`፣ `DEL`፣ `MGET`፣ `EXPIRE`፣ `INCRBYFLOAT`፣ hashes and sets) ይጠቀማሉ፣ እና የትርጉም መሸጎጫ Redis ጀርባ ምንም `FT.*` ትዕዛዞችን አይልክም።
+እዚህ ጥቅም ላይ የሚውለው ማንኛውም አገልጋይ የ Lua ስክሪፕቶችን ማሄድ አለበት፡ የዋጋ ገደብ አንድ `EVAL` ነው። ሉአ በሌለበት አገልጋይ ላይ `checkRateLimit()` `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` ይመዘግባል እና በየሂደቱ ይቆጥራል፣ ስለዚህ እያንዳንዱ ቅጂ በራሱ ገደቡን ያስፈጽማል። የመርጦ መግባቱ የጋራ ክፍለ-ጊዜ ተዛማጅነት መደብር (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) እንዲሁም ፒኖችን በ `EVAL` ያነብባል እና ያዘምናል፤ ያለ Lua `[SESSION_AFFINITY] Redis error; falling back to SQLite.` ይመዘግባል እና እያንዳንዱ ቅጂ የራሱን ፒን ይይዛል። ሌሎቹ የሥራ ጫናዎች ግልጽ ትዕዛዞችን (`SET ... EX`፣ `GET`፣ `DEL`፣ `MGET`፣ `EXPIRE`፣ `INCRBYFLOAT`፣ hashes and sets) ይጠቀማሉ፣ እና የትርጉም መሸጎጫ Redis ጀርባ ምንም `FT.*` ትዕዛዞችን አይልክም።
 
 የተፈተነ በ OmniRoute 3.8.52 KiviDB 1.2.0 ከሉአ ምስሉ (`kividb/kividb:v1.2.0-lua`) ጋር። የፍጥነት ቆጣቢው (የሁለተኛ ሂደት ቆጣሪዎችን ማጋራትን ጨምሮ)፣ የዋስትና መሸጎጫ፣ የኮታ ማከማቻ፣ የማሞቅ ሰርክ ሰሪ፣ የትርጉም መሸጎጫ መደብር እና በቻት ተቆጣጣሪው በኩል `/v1/chat/completions` ጥያቄ በ Redis 8.10.3 ላይ ከሚያልፉት 19 ቼኮች 18ቱን አልፏል። የሚለየው: `INCRBYFLOAT` `0.1 + 0.2` እንደ `0.30000000000000004` ያከማቻል Redis የሚያከማችበት `0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) )። የኮታ ማከማቻው ሁለቱንም በ `parseFloat` ይተነትናል፣ ነገር ግን ሁለቱ ቁጥሮች በመጨረሻዎቹ አሃዞች ይለያያሉ፣ ስለዚህ በኮታ ወሰን ላይ በትክክል የሚወድቅ ንፅፅር በተለየ መንገድ ሊወጣ ይችላል። የክፍለ-ጊዜው ተዛማጅነት ያለው መደብር የዚያ ሩጫ አካል አልነበረም። ( [ማዋቀር](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md) ፣ [ውጤቶች](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
 
@@ -196,7 +196,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Auth cache — Redis→SQLite fallback                |
 | `src/lib/quota/redisQuotaStore.ts` | ለአማራጭ የኮታ መደብር የተለየ Redis ደንበኛ                    |
 | `src/lib/quota/storeFactory.ts`    | `sqlite` እና `redis` ኮታ ነጂዎች መካከል ይቀያየራል።          |
-| `docker-compose.prod.yml`          | Prod Redis መያዣ (ምስል `redis:8.6.2-alpine`)         |
+| `docker-compose.prod.yml`          | Prod Redis መያዣ (ምስል `redis:8.8.5-alpine`)         |
 | `.env.example`                     | Redis env vars ሰነድ                                |
 | `src/app/api/local/redis/`         | API መስመሮች ለ dev ኮንቴነር ኦርኬስትራ                      |
-| `bin/cli/commands/redis.mjs`       | CLI ለ dev ኮንቴነር ኦርኬስትራ ያዛል                        |
+| `bin/cli/commands/redis.mjs`       | CLI ለዴቭ ኮንቴይነር ኦርኬስትራ ያዛል                         |

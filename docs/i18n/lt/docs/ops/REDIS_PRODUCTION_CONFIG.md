@@ -106,11 +106,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Sukurti nustatymus
 
-Prod kompozicija (`docker-compose.prod.yml`) naudoja `redis:8.6.2-alpine`. Pridėti:
+Prod kompozicija (`docker-compose.prod.yml`) naudoja `redis:8.8.5-alpine`. Pridėti:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -189,7 +189,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Auth talpyklos — Redis→SQLite atsarginis variantas                              |
 | `src/lib/quota/redisQuotaStore.ts` | Atskiras Redis klientas pasirenkamai kvotų parduotuvei                          |
 | `src/lib/quota/storeFactory.ts`    | Perjungia `sqlite` ir `redis` kvotos tvarkykles                                 |
-| `docker-compose.prod.yml`          | Prod Redis konteineris (vaizdas `redis:8.6.2-alpine`)                           |
+| `docker-compose.prod.yml`          | Prod Redis konteineris (vaizdas `redis:8.8.5-alpine`)                           |
 | `.env.example`                     | Redis env vars dokumentacija                                                    |
 | `src/app/api/local/redis/`         | API maršrutai, skirti dev konteinerių orkestravimui                             |
 | `bin/cli/commands/redis.mjs`       | CLI komandos, skirtos dev konteinerių orkestravimui                             |

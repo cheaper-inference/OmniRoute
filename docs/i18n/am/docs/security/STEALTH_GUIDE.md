@@ -124,9 +124,9 @@ aider, continue.dev, copilot, avante, codecompanion
 
 "እውነተኛ Claude ኮድ" ትራፊክን ብቻ ለሚቀበሉ የሶስተኛ ወገን Anthropic ቅብብሎሽ፡-
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` በነባሪ
 - የየአንድ-ግንኙነት "ዳግም-አስተሳሰብ ቤታ አንቃ" መቀያየር `redact-thinking-2026-02-12` ይጨምራል CC ተኳሃኝ የሆነ የላይኛው ዥረት በተለይ የተቀየረ የአስተሳሰብ ዥረቶችን ሲፈልግ
 - "የተጠቃለለ የአስተሳሰብ ማሳያን አንቃ" የሚለው ግንኙነት `providerSpecificData.requestDefaults.summarizeThinking` ያከማቻል እና `display: "summarized"` ወደ CC ያክላል የማሳያ ሁነታን ያላዘጋጁ ተኳሃኝ የአስተሳሰብ ጥያቄዎች
@@ -266,18 +266,20 @@ interface CliFingerprint {
 
 ---
 
-## የተጠቃሚ-ወኪል — env varsን ይሽራል (`.env.example` ክፍል 12)
+## የተጠቃሚ ወኪል — env varsን ይሽራል (`.env.example` ክፍል 12)
 
 | ተለዋዋጭ               | ነባሪ                                           |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(ያልተቀናበረ፤ ማስታወሻ ከዚህ በታች ይመልከቱ)_              |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
-በተለዋዋጭ ፍለጋ በ `open-sse/executors/base.ts::buildHeaders()` የተበላ።** አቅራቢዎች አዲስ CLI ስሪቶችን ሲለቁ እነዚህን ያጥፉ** — የቆዩ UA ሕብረቁምፊዎች ጊዜ ያለፈባቸው ደንበኞች ውድቅ መደረግ ይጀምራሉ።
+በተለዋዋጭ ፍለጋ በ `open-sse/executors/base.ts::buildHeaders()` የተበላ።** አቅራቢዎች አዲስ CLI ስሪቶችን ሲለቁ እነዚህን ያጥፉ** — የቆየ UA ሕብረቁምፊዎች ጊዜ ያለፈባቸው ደንበኞች ውድቅ መደረግ ይጀምራሉ።
+
+Kiro ማንነቱን በ `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`፣ የመለያ መለያው machineId ሀሽ) ይገነባል እና `KIRO_USER_AGENT` በ `open-sse/executors/kiro.ts` የሚተገበረው ከፒን የበለጠ የ Kiro IDE ስሪት ሲሰይም ብቻ ነው። የ Kiro ስሪት-ፎቅ እብጠትን ለመከተል በምትኩ `KIRO_IDE_VERSION` ያዘጋጁ።
 
 ## የCLI ተኳኋኝነት ሁነታ መቀያየሪያዎች (`.env.example` ክፍል 13)
 

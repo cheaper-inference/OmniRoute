@@ -12,7 +12,7 @@
 | **Instalați (Deschideți VSX)** | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — necesită un furnizor de model de limbă compatibil și chat APIs |
 | **Sursa/probleme**             | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                   |
 | **Necesită**                   | Cod VS 1.104 + (1.122 + pentru a-l folosi fără o conectare GitHub sau un plan Copilot )                                              |
-| **Lansarea curentă**           | OmniCopilot v1.5.3 pe ambele magazine (lansat 2026-11-29)                                                                            |
+| **Lansarea curentă**           | OmniCopilot v1.5.5 pe ambele magazine (lansat 2026-12-13)                                                                            |
 
 Stocați instantaneul activat** 2026-12-02 (13:25 UTC)** , versiunea curentă:** 54.469 instalări pe piață** şi** 23.856 descărcări Open VSX** . Acestea sunt valori diferite pentru magazin, nu un număr combinat de utilizatori. Surse: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) și [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 

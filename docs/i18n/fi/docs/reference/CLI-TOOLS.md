@@ -50,19 +50,19 @@ omniroute setup-codex        omniroute setup-claude       omniroute setup-openco
 omniroute setup-cline        omniroute setup-kilo         omniroute setup-continue
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
-omniroute setup-5dive        omniroute setup-zed
-omniroute setup-whycodes
+omniroute setup-5dive        omniroute setup-zed          omniroute setup-whycodes
+omniroute setup-omp
 ```
 
-Jokainen hyväksyy `--remote <url> --api-key <key>` (paikallisen työkalun määrittäminen etä- OmniRoute tä vastaan), `--dry-run` (esikatselu ilman kirjoittamista) ja `--port`. Työkalut, joissa ei ole mallin automaattista etsintää (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) ottavat `--model <id>` (ja `--yes` ei-interaktiivisille juoksuille). `setup-5dive` on yksi resepti, joka ei kirjoita `$HOME` alle: se määrittää 5dive-agenttijoukon kirjoittamalla juuriomistetun todennusprofiilin laivaston isäntään, joten se suorittaa uudelleen `sudo` kautta eikä sillä ole omaa etätilaa. Jos haluat käynnistää CLI jossa on oikea env injektoitu ja asetuksia ei ole kirjoitettu ollenkaan, käytä yleistä `omniroute run <target>` käynnistintä (claude, codex, aider, goose, opencode, qwen, gemini, Whycodes — kohteet ja aliakset tulevat `bin/cli/cli-manifest.mjs`); vanhat työkalukohtaiset kantoraketit `omniroute launch` (Claude Code) ja `omniroute launch-codex` (Codex) ovat edelleen saatavilla. Gemini CLI on vain käynnistys: se on `omniroute run` kohde, mutta sillä ei ole `setup-*`/`configure` -reseptiä.
+Jokainen hyväksyy `--remote <url> --api-key <key>` (paikallisen työkalun määrittäminen etä- OmniRoute tä vastaan), `--dry-run` (esikatselu ilman kirjoittamista) ja `--port`. Työkalut, joissa ei ole mallin automaattista etsintää (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) ottavat `--model <id>` (ja `--yes` ei-interaktiivisille juoksuille). `setup-5dive` on yksi resepti, joka ei kirjoita `$HOME` alle: se määrittää 5dive-agenttijoukon kirjoittamalla juuriomistetun todennusprofiilin laivaston isäntään, joten se suorittaa uudelleen `sudo` kautta eikä sillä ole omaa etätilaa. Jos haluat käynnistää CLI, jossa on oikea env injektoitu ja asetuksia ei ole kirjoitettu ollenkaan, käytä yleistä `omniroute run <target>` käynnistintä (claude, codex, aider, goose, opencode, qwen, gemini, Whycodes, omp — -kohteet ja aliakset tulevat `bin/cli/cli-manifest.mjs`:stä); vanhat työkalukohtaiset kantoraketit `omniroute launch` (Claude Code) ja `omniroute launch-codex` (Codex) ovat edelleen saatavilla. Gemini CLI on vain käynnistys: se on `omniroute run` kohde, mutta sillä ei ole `setup-*`/`configure` -reseptiä.
 
-> **Täydellinen viite:** päätaulukko – mitä kukin komento kirjoittaa, jokainen lippu, paikallinen vs. kaukosäädin ja mitkä työkalut haluavat `/v1` liitteen – asuu** [CLI -integraatiot](../guides/CLI-INTEGRATIONS.md)** .
+> **Täydellinen viite:** päätaulukko — mitä kukin komento kirjoittaa, jokainen lippu, paikallinen vs kaukosäädin ja mitkä työkalut haluavat `/v1` -liitteen —** [CLI -integraatiot](../guides/CLI-INTEGRATIONS.md)** .
 
 ### Näitä ajaa säiliön sisällä
 
-OmniRoute säilön sisällä suoritettu `setup-*` komento kirjoittaa säilön omaan kotiin, jota mikään isäntä CLI ei lue ja joka katoaa säilön mukana. OmniRoute havaitsee sen ja poistuu `2` ohjeilla kirjoittamisen sijaan. Kaksi tuettua tapaa edetä – asenna CLI isäntään ja `omniroute connect` säiliöön tai liitä konfigurointihakemistot ja aseta `CLI_CONFIG_HOME` ( `host` profiili). Jokainen `setup-*` komento, sekä `omniroute configure` ja `omniroute config set`, hyväksyy `--allow-container-write` määritettäessä säilön omaa CLIs, mitä todella tarkoitit; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` tekee saman palvelimelle. Katso [Docker -opas → Isäntä- CLI työkalujen määrittäminen](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
+OmniRoute säilön sisällä suoritettu `setup-*` komento kirjoittaa säilön omaan kotiin, jota mikään isäntä CLI ei lue ja joka katoaa säilön mukana. OmniRoute havaitsee sen ja poistuu `2` ohjeilla kirjoittamisen sijaan. Kaksi tuettua tapaa siirtää — asentaa CLI isäntään ja `omniroute connect` säiliöön tai sidota konfigurointihakemistot ja aseta `CLI_CONFIG_HOME` ( `host` profiili). Jokainen `setup-*` -komento, sekä `omniroute configure` ja `omniroute config set`, hyväksyy `--allow-container-write` määritettäessä säilön omaa CLIs komentoa. `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` tekee saman palvelimelle. Katso [Docker Guide → Isäntä CLI työkalujen määrittäminen](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
 
-Kojelaudan** soveltaa päätepistettä** (`POST /api/cli-tools/apply`) pakottaa saman suojan: säilössä vastaa isäntäkoneesta kirjoitus, jonka kohdetta ei ole sidottu**`422`** `containerEphemeralTarget: true` kanssa turvallinen virheteksti ja — työkaluille, joissa on isäntäresepti (claude, codex, opencode, cline, kilo, jatka) — `hostSetupCommand` (esim. `omniroute setup-opencode`), joka suoritetaan sen sijaan isännässä; mitään ei ole kirjoitettu. `dryRun: true` jatkaa työskentelyä säilötilassa ja palauttaa muokatun esikatselun + kohdepolun koskematta levyyn. Esikatselusisältö ei ole valtuustietoja sisältävä konfiguraatio kopioitavaksi tai tuotavaksi. Käytä isäntäkoneen alkuperäisten tool/base URL/API key/model -tulojen kanssa tai käytä ilmoitettua isäntäpuolen asetuskomentoa. Katso [CLI Configuration Security](../security/CLI-CONFIGURATION.md) esikatseluotsikko ja pyyntösopimus. Tämä käyttäytyminen on tahallista ja `tests/unit/api/cli-tools/apply-container-guard.test.ts` n suojaama regressiosta – älä koskaan "korjaa" 422:ta poistamalla suojus.
+Kojelaudan** soveltaa päätepistettä** (`POST /api/cli-tools/apply`) pakottaa saman suojan: säilössä vastaus, jonka kohde ei ole sidottu isännästä**`422`** komennolla `containerEphemeralTarget: true`, turvallinen virheteksti ja — työkaluille, joissa on isäntäresepti (claude, codex, opencode, cline, kilo, jatka) — a `hostSetupCommand` (esim. `omniroute setup-opencode`) suorittaaksesi sen sijaan isännässä; mitään ei ole kirjoitettu. `dryRun: true` jatkaa työskentelyä säilötilassa ja palauttaa muokatun esikatselun + kohdepolun koskematta levyyn. Esikatselusisältö ei ole valtuustietoja sisältävä konfiguraatio kopioitavaksi tai tuotavaksi. Käytä isäntäkoneen alkuperäisillä tool/base URL/API key/model -tuloilla tai käytä ilmoitettua isäntäpuolen asetuskomentoa. Katso esikatselun otsikko ja pyyntösopimus [CLI -määrityssuojauksesta](../security/CLI-CONFIGURATION.md). Tämä käyttäytyminen on tahallista, ja `tests/unit/api/cli-tools/apply-container-guard.test.ts` — suojaa sitä regressiolta. Älä koskaan "korjaa" 422:ta poistamalla suojan.
 
 ---
 
@@ -337,6 +337,9 @@ cargo install smelt  # Rust-based
 # Pi coding agent
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
+# Oh My Pi (omp)
+npm install -g @oh-my-pi/pi-coding-agent
+
 # jcode
 # see https://github.com/1jehuang/jcode for install
 ```
@@ -349,7 +352,7 @@ npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 2. Etsi työkalusi ruudukosta
 3. Napsauta korttia avataksesi työkalun tietosivun
 4. Valitse API -avain ja perus- URL
-5. Napsauta** Käytä Config** tai kopioi manuaalinen konfigurointikatkelma
+5. Napsauta** Käytä konfiguraatiota** tai kopioi manuaalinen konfigurointikatkelma
 
 ---
 
@@ -443,6 +446,64 @@ EOF
 **Testata:** `opencode`
 
 > Käytä `opencode run "your prompt" --model omniroute/claude-sonnet-4-5-thinking --variant high` ajattelumuunnelmien lähettämiseen.
+
+---
+
+#### Oh My Pi (omp)
+
+[Oh My Pi](https://github.com/can1357/oh-my-pi) on päätekoodausagentti, joka lukee räätälöityjä OpenAI-yhteensopivia palveluntarjoajia `~/.omp/agent/models.yml`. Automaattinen resepti on `omniroute setup-omp` (saatavilla myös nimellä `omniroute configure omp`, joka lisää ensin roolimallin valitsimen). Se kirjoittaa kaksi tiedostoa `~/.omp/agent/` n alle:
+
+- `models.yml` — `providers.omniroute` lohko, jossa on `api: openai-completions`, `baseUrl` mukaan lukien `/v1`, `authHeader: true`, `apiKey: OMNIROUTE_API_KEY` (ympäristömuuttuja NAME — avainarvo ei koskaan laskeudu levylle) ja strukturoitu etsintäkokoonpano, joten luettelomallit tulevat näkyviin automaattisesti. Olemassa olevat palveluntarjoajat säilytetään, vanha `models.json` siirretään `models.yml` ksi (ei koskaan lohkottu), ja jäsentämätön `models.yml` hylätään sen sijaan, että se korvataan.
+- `config.yml` — valinnainen `modelRoles` -yhdistäminen. Vain valitsemasi roolit kirjoitetaan; valitsemattomat roolit ja asiaankuulumattomat asetusnäppäimet pysyvät koskemattomina.
+
+**Asentaa** (valitse yksi; viralliset menetelmät [oh-my-pi:stä](https://github.com/can1357/oh-my-pi) ):
+
+```bash
+# macOS / Linux
+curl -fsSL https://omp.sh/install | sh
+
+# Homebrew
+brew install can1357/tap/omp
+
+# bun (recommended) or npm
+bun install -g @oh-my-pi/pi-coding-agent
+npm install -g @oh-my-pi/pi-coding-agent
+
+# Windows (PowerShell)
+irm https://omp.sh/install.ps1 | iex
+```
+
+Kymmenen roolia ja niiden kiinnittäminen (arvot ovat `omniroute/<id>` valinnaisella `:thinking` liitteellä; `@alias` -viittaukset hyväksytään ja lainataan YAML ssä):
+
+| Rooli     | Kiinnitä se kanssa                      |
+| --------- | --------------------------------------- |
+| `default` | `--model <id>` (tai `--role default=…`) |
+| `smol`    | `--role smol=<id>`                      |
+| `slow`    | `--role slow=<id>`                      |
+| `vision`  | `--role vision=<id>`                    |
+| `plan`    | `--role plan=<id>`                      |
+| `memory`  | `--role memory=<id>`                    |
+| `commit`  | `--role commit=<id>`                    |
+| `tiny`    | `--role tiny=<id>`                      |
+| `task`    | `--role task=<id>`                      |
+| `advisor` | `--role advisor=<id>`                   |
+
+`--roles-all` määrittää `--model` -valinnan jokaiselle roolille yhdellä kertaa. `--dry-run` esikatselee molemmat tiedostot kirjoittamatta; aikaleimattu `models.yml` (ja `config.yml` :n, kun roolit yhdistetään siihen) aikaleimattu varmuuskopio kirjoitetaan ennen jokaista korvausta (`--no-backup` poistaa käytöstä).
+
+**Vahvista:**
+
+```bash
+omniroute setup-omp --dry-run --model <id>          # preview, writes nothing
+omp models omniroute                                # list discovered OmniRoute models
+```
+
+**Testata:** `omp -p "reply with the single word OK"` (tai `omniroute run omp --model glm/glm-5.2 -- -p "reply OK"` ei-kirjoitettavalle käynnistykselle poisheitettävään eristettyyn OMP kotiin).
+
+**Vianetsintä:**
+
+- **Hiljainen varmistus:** jos `models.yml` on virheellinen, omp säilyttää sisäänrakennetut palveluntarjoajansa ilman virhettä — run `omp models omniroute`; tyhjä lista tarkoittaa, että OmniRoute palveluntarjoajaa ei ole ladattu. Suorita `omniroute setup-omp` uudelleen korjattavaksi.
+- `omniroute run omp` ei kirjoita mitään kestävää: se toteuttaa väliaikaisesti eristetyn OMP kodin (poistetaan poistuttaessa) ja puhdistaa ristiriitaiset `OPENAI_*` / `ANTHROPIC_*` -muuttujat lapsiympäristöstä.
+- **Mitä om näkee:** löytö peilaa OmniRoute `/v1/models` :n yksitellen, joten `/model` valitsin luettelee kaikki mallit, jotka palvelin luettelee — mukaan lukien image/no-auth -luettelot ja yhdistelmäaliakset. Yhdistelmät ja toimittajat, joiden luettelosta puuttuu `max_output_tokens` (esimerkiksi `grok-cli`), näyttävät omp:n oletusarvot max-out- ja ajattelutasoille. Rajaa luetteloa `omp models find <pattern>` ja pin-rooleilla. Kuroitu `models:` ohitus palveluntarjoajaa kohden on edelleen kunnia, jos lisäät sellaisen käsin.
 
 ---
 
@@ -594,194 +655,176 @@ varten**Kiro IDE** työpöytäsovellus, käytä MITM -päätepistettä, jonka Om
 
 ## 10. Sisäinen OmniRoute CLI
 
-`omniroute`-suoritettava tiedosto tarjoaa komennot palvelimen elinkaaren hallintaan, määritykseen, diagnostiikkaan ja palveluntarjoajien hallintaan. Aloituspiste: `bin/omniroute.mjs`.
+`omniroute` binaari tarjoaa komentoja palvelimen elinkaarelle, asennukselle, diagnostiikalle ja palveluntarjoajan hallintaan. Sisääntulo: `bin/omniroute.mjs`.
 
 ```bash
-omniroute                              # Käynnistä palvelin (oletusportti 20128)
-omniroute setup                        # Vuorovaikutteinen ohjattu määritys
-omniroute doctor                       # Tarkista määritykset, tietokanta, portit ja suoritusympäristö
-omniroute providers list               # Määritetyt palveluntarjoajayhteydet
-omniroute providers test-all           # Testaa jokainen aktiivinen yhteys
-omniroute reset-password               # Nollaa järjestelmänvalvojan salasana
-omniroute logs                         # Suoratoista pyyntölokeja
-omniroute health                       # Yksityiskohtainen toimintatila (katkaisijat, välimuisti, muisti)
-omniroute --version                    # Tulosta versio
-omniroute --help                       # Näytä kaikki komennot
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
-### Määritys ja alustus
+### Asennus ja alustus
 
 ```bash
-omniroute setup                        # Vuorovaikutteinen ohjattu määritys
-omniroute setup --non-interactive      # CI-/automaatiotila (lukee ympäristömuuttujia ja valitsimia)
-omniroute setup --password '<value>'   # Aseta järjestelmänvalvojan salasana suoraan
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # Lisää ja testaa palveluntarjoaja yhdellä kertaa
+  --test-provider                      # Add and test a provider in one shot
 ```
 
-Ei-vuorovaikutteisen määrityksen tunnistetut ympäristömuuttujat:
+Tunnistetut ympäristömuuttujat ei-interaktiiviselle asennukselle:
 
-| Muuttuja            | Tarkoitus                                                                                              |
-| ------------------- | ------------------------------------------------------------------------------------------------------ |
-| `OMNIROUTE_API_KEY` | Palveluntarjoajan API-avain (sidottu `--api-key`-valitsimeen Commander-kirjaston `.env()`-toiminnolla) |
-| `DATA_DIR`          | Ohita OmniRoute-datihakemiston oletusarvo                                                              |
+| Var                 | Tarkoitus                                                                         |
+| ------------------- | --------------------------------------------------------------------------------- |
+| `OMNIROUTE_API_KEY` | Palveluntarjoajan API -avain (sidottu `--api-key` :hen Commander `.env()` kautta) |
+| `DATA_DIR`          | Ohita OmniRoute -datahakemisto                                                    |
 
-Kaikki muut ei-vuorovaikutteiset syötteet välitetään valitsimina, eivät ympäristömuuttujina:
-`--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model`
-(katso edellä olevat `omniroute setup`-valinnat).
+Kaikki muut ei-interaktiiviset syötteet välitetään lippuina, ei ympäristömuuttujina: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (katso yllä olevat `omniroute setup` -asetukset).
 
 ### Diagnostiikka
 
 ```bash
-omniroute doctor                       # Tarkista määritykset, tietokanta, portit, suoritusympäristö, muisti ja palvelimen toimivuus
-omniroute doctor --json                # Koneluettava JSON
-omniroute doctor --no-liveness         # Ohita HTTP-toimintatilatarkistus
-omniroute doctor --host 0.0.0.0        # Ohita toimivuustarkistuksen isäntä
-omniroute doctor --liveness-url <url>  # Ohita toimintilatarkistuksen URL kokonaan
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-Doctor suorittaa seuraavat tarkistukset: `Config`, `Database`, `Storage/encryption`,
-`Port availability`, `Node runtime`, `Native binary` (better-sqlite3),
-`Memory` ja `Server liveness`. Se päättyy nollasta poikkeavalla tilakoodilla, jos minkä tahansa tarkistuksen tulos on `fail`.
+Lääkäri suorittaa nämä tarkastukset: `Config`, `Database`, `Storage/encryption`, `Port availability`, `Node runtime`, `Native binary` (better-sqlite3), `Memory` ja `Server liveness`. Se poistuu nollasta poikkeavalla tavalla, jos jokin tarkistus on `fail`.
 
-### Palveluntarjoajien hallinta
+### Palveluntarjoajan hallinta
 
 ```bash
-omniroute providers available                       # OmniRoute-palveluntarjoajaluettelo
-omniroute providers available --search openai       # Suodata luetteloa tunnuksen/nimen/aliaksen/luokan perusteella
-omniroute providers available --category api-key    # Suodata luokan mukaan (api-key, oauth, free, ...)
-omniroute providers available --json                # Koneluettava JSON
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # Määritetyt palveluntarjoajayhteydet
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # Testaa yksi määritetty yhteys
-omniroute providers test-all                        # Testaa jokainen aktiivinen yhteys
-omniroute providers validate                        # Vain paikallinen rakenteellinen validointi
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # Olemassa oleva OAuth-työnkulku
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` käyttävät ensisijaisesti APIa ja toimivat siksi
-aktiivisessa paikallisessa tai etäkontekstissa. Tunnistetiedot tulee syöttää käyttäen
-`--credential-stdin`- tai `--credential-env`-valitsinta; `--dry-run --json` raportoi vain
-peitetyn olemassaolon ja rakenteen. `providers available` lukee OmniRoute-luetteloa;
-`providers list/test/test-all/validate` säilyttävät paikallisen SQLite-toimintansa eivätkä
-edellytä palvelimen olevan käynnissä.
+`providers add/import/auth/edit/remove` ovat API-ensimmäisiä ja toimivat siksi aktiivista paikallista tai etäkontekstia vastaan. Tunnistetietojen syötteen tulee käyttää `--credential-stdin` tai `--credential-env`; `--dry-run --json` raportoi vain redaktoidut presence/shape. `providers available` lukee OmniRoute -luettelon; `providers list/test/test-all/validate` säilyttää paikallisen SQLite käyttäytymisensä eivätkä vaadi palvelimen olevan käynnissä.
 
-Mukautetussa OpenAI- tai Anthropic-yhteensopivassa solmussa tunnistetiedot liitetään
-`omniroute nodes add` -komennon palauttamaan solmutunnukseen komennolla `omniroute keys add "$NODE_ID" --stdin`.
-Tämä edellyttää käynnissä olevaa palvelinta ja aktiivisen kontekstin hallintatason todennusta.
-CLI käyttää `POST /api/providers` -pyyntöä, joka validoi solmun ja kopioi sen päätepisteen
-asetukset yhteyteen. Puuttuva solmu, valtuutusvirhe tai tavoittamaton
-palvelin palauttaa virheen luomatta paikallista varatunnistetietoa.
+Jos haluat mukautetun OpenAI- tai Anthropic-yhteensopivan solmun, liitä valtuustiedot solmuun ID, jonka `omniroute nodes add` palauttaa käyttämällä `omniroute keys add "$NODE_ID" --stdin`. Tämä vaatii käynnissä olevan palvelimen ja hallinnan todennuksen aktiiviselle kontekstille. CLI käyttää `POST /api/providers`, joka vahvistaa solmun ja kopioi sen päätepisteen asetukset yhteyteen. Puuttuva solmu, valtuutusvirhe tai palvelin ei ole käytettävissä, palauttaa virheilmoituksen luomatta paikallista varatunnistetietoa.
 
-`nodes add --base-url` määrittää solmun päätepisteen; se on eri asia kuin palvelimen osoite
-muuttujassa `OMNIROUTE_BASE_URL`. Käytä OpenAPI-tiedostoille komentoa
-`omniroute openapi dump --format json --out ./openapi.json`; yleinen `--output`
-valitsee CLI-tulosteen muotoilun, ei kohdetiedoston nimeä.
+`nodes add --base-url` asettaa solmun päätepisteen; se eroaa palvelimen osoitteesta `OMNIROUTE_BASE_URL`:ssä. Käytä OpenAPI tiedostoille `omniroute openapi dump --format json --out ./openapi.json`; yleinen `--output` valitsee CLI -näytön muotoilun, ei kohdetiedoston nimeä.
 
 ### Palautus ja nollaus
 
 ```bash
-omniroute reset-password                # Nollaa järjestelmänvalvojan salasana (myös: omniroute-reset-password)
-omniroute reset-encrypted-columns       # Näytä varoitus ja kuivaharjoittelu salattujen tunnistetietojen nollaamisesta
-omniroute reset-encrypted-columns --force  # Aseta salatut tunnistetiedot SQLite-tietokannassa null-arvoon
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
-### Tunnistetietojen vienti (⚠ käsittele varoen)
+### Credential Export (⚠ käsittele varovasti)
 
 ```bash
-omniroute auth export                                 # Näytä varoitus ja vahvistusvaihe — ei tietokannan käyttöä
-omniroute auth export --force                          # Vie KAIKKIEN yhteyksien SALAAMATTOMAT tunnistetiedot vakiotulosteeseen JSON-muodossa
-omniroute auth export --force --id <id>                 # Vie vain täsmäävä yhteys
-omniroute auth export --force --format env               # Tulosta OMNIROUTE_<PROVIDER>_<FIELD>=<value>-rivit
-omniroute auth export --force --out creds.json           # Kirjoita tiedostoon (luodaan käyttöoikeuksilla 0600)
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` on **vain paikallinen** (suora SQLite-luku, ei HTTP-reittiä), ja se tulostaa/kirjoittaa tarkoituksellisesti
-`apiKey`-/`accessToken`-/`refreshToken`-/`idToken`-arvot **selväkielisinä** — se on ominaisuus, ei
-virhe. Tietokannasta ei lueta mitään eikä mitään pureta salauksesta ilman `--force`-valitsinta. Stderr-virtaan
-tulostetaan aina varoitus ennen selväkielisten tietojen lähettämistä. Edellyttää, että `STORAGE_ENCRYPTION_KEY` on
-asetettu. Kenttä, jonka salauksen purkaminen epäonnistuu (vanhentunut avain, vioittunut salateksti), ilmoitetaan muodossa
-`<field>DecryptFailed: true` sen sijaan, että koko vienti keskeytettäisiin tai taustalla oleva virhe paljastettaisiin.
+`auth export` on** vain paikallinen** (suora SQLite -luku, ei HTTP -reittiä) ja tarkoituksellisesti prints/writes** selkeä teksti** `apiKey`/`accessToken`/`refreshToken`/`idToken` arvot — joka on ominaisuus, ei vika. Tietokannasta ei lueta mitään, eikä salausta pureta ilman `--force`. Stderr-varoitusbanneri tulostuu aina ennen kuin tekstiä lähetetään. Vaatii `STORAGE_ENCRYPTION_KEY` asettamisen. Kenttä, jonka salauksen purkaminen ei onnistu (vanhentunut avain, vioittunut salateksti), raportoidaan `<field>DecryptFailed: true` sen sijaan, että koko vienti keskeytettäisiin tai taustalla oleva virhe vuotaisi.
 
 ### Muut alikomennot
 
-Nämä edellyttävät käynnissä olevaa OmniRoute-palvelinta, ellei toisin mainita:
+Nämä olettavat, että OmniRoute palvelin on käynnissä, ellei toisin mainita:
 
 ```bash
-omniroute status                       # Kattava suorituksenaikainen tila
-omniroute logs                         # Suoratoista pyyntölokeja (--json, --search, --follow)
-omniroute config list                  # Näytä määritetyt komentorivityökalut
+omniroute status                       # Comprehensive runtime status
+omniroute logs                         # Stream request logs (--json, --search, --follow)
+omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code back to its own provider; works with OmniRoute stopped
+omniroute config disconnect codex      # Same for Codex
+omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
+omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # Luettele käytettävissä olevat palveluntarjoajat (providers list -komennon alias)
-omniroute provider add                 # Rekisteröi OmniRoute palveluntarjoajaksi työkaluun
-omniroute keys add | list | remove     # Hallitse API-avaimia
-omniroute models [provider]            # Luettele mallit (--json, --search)
+omniroute provider list                # List available providers (alias of providers list)
+omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute keys add | list | remove     # Manage API keys
+omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
 
-omniroute backup                       # Luo tilannevedos määrityksistä ja tietokannasta
-omniroute restore                      # Palauta aiemmasta tilannevedoksesta
+omniroute backup                       # Snapshot config + DB
+omniroute restore                      # Restore from a previous snapshot
 
-omniroute health                       # Yksityiskohtaiset kuntotiedot (katkaisimet, välimuisti, muisti)
-omniroute quota                        # Palveluntarjoajan kiintiön käyttö
-omniroute cache                        # Välimuistin tila
-omniroute cache clear                  # Tyhjennä semanttiset välimuistit ja allekirjoitusvälimuistit
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute quota                        # Provider quota usage
+omniroute cache                        # Cache status
+omniroute cache clear                  # Clear semantic + signature caches
 
-omniroute mcp status | restart         # MCP-palvelimen tila / uudelleenkäynnistys
-omniroute a2a status | card            # A2A-palvelimen tila / agenttikortti
+omniroute mcp status | restart         # MCP server status / restart
+omniroute a2a status | card            # A2A server status / agent card
 
-omniroute tunnel list | create | stop  # Hallitse tunneleita (cloudflare/tailscale/ngrok)
-omniroute env show | get <k> | set <k> <v>  # Tarkastele / aseta ympäristömuuttujia (väliaikaisesti)
+omniroute tunnel list | create | stop  # Manage tunnels (cloudflare/tailscale/ngrok)
+omniroute env show | get <k> | set <k> <v>  # Inspect / set env vars (temporary)
 
-omniroute test                         # Palveluntarjoajan yhteyden toimivuustesti
-omniroute update                       # Tarkista päivitykset
-omniroute completion                   # Luo komentotulkin täydennysmääritykset
+omniroute test                         # Provider connectivity smoke test
+omniroute update                       # Check for updates
+omniroute completion                   # Generate shell completion
 ```
 
-### Yleiset valitsimet
+### Yhteiset liput
 
-| Valitsin            | Kuvaus                                                                 |
-| ------------------- | ---------------------------------------------------------------------- |
-| `--no-open`         | Älä avaa selainta automaattisesti käynnistettäessä                     |
-| `--port <n>`        | Ohita API-portti (oletus 20128)                                        |
-| `--mcp`             | Suorita MCP-palvelimena stdio-yhteyden kautta (IDE-ympäristöjä varten) |
-| `--non-interactive` | CI-tila (ei kehotteita; lukee ympäristömuuttujista/valitsimista)       |
-| `--json`            | Koneluettava JSON-tuloste (doctor, providers jne.)                     |
-| `--help`, `-h`      | Näytä komentokohtainen ohje                                            |
-| `--version`, `-v`   | Tulosta asennettu versio                                               |
+| Lippu               | Kuvaus                                                        |
+| ------------------- | ------------------------------------------------------------- |
+| `--no-open`         | Älä avaa selainta automaattisesti käynnistyksen yhteydessä    |
+| `--port <n>`        | Ohita API portti (oletus 20128)                               |
+| `--mcp`             | Suorita MCP palvelimena stdion kautta ( IDEs:lle)             |
+| `--non-interactive` | CI -tila (ei kehotteita; lukee env/flags)                     |
+| `--json`            | Koneluettava JSON -tulostus (lääkäri, palveluntarjoajat jne.) |
+| `--help`, `-h`      | Näytä komentokohtainen ohje                                   |
+| `--version`, `-v`   | Tulosta asennettu versio                                      |
 
 ---
 
-## Käytettävissä olevat API-päätepisteet
+## Saatavilla olevat API -päätepisteet
 
-| Päätepiste                 | Kuvaus                                           | Käyttötarkoitus                                       |
-| -------------------------- | ------------------------------------------------ | ----------------------------------------------------- |
-| `/v1/chat/completions`     | Tavallinen keskustelu (kaikki palveluntarjoajat) | Kaikki nykyaikaiset työkalut                          |
-| `/v1/responses`            | Responses API (OpenAI-muoto)                     | Codex, agenttipohjaiset työnkulut                     |
-| `/v1/completions`          | Vanha tekstintäydennysrajapinta                  | Vanhemmat työkalut, jotka käyttävät `prompt:`-kenttää |
-| `/v1/embeddings`           | Tekstiupotukset                                  | RAG, haku                                             |
-| `/v1/images/generations`   | Kuvien generointi                                | GPT-Image, Flux jne.                                  |
-| `/v1/audio/speech`         | Tekstistä puheeksi                               | ElevenLabs, OpenAI TTS                                |
-| `/v1/audio/transcriptions` | Puheesta tekstiksi                               | Deepgram, AssemblyAI                                  |
+| Päätepiste                 | Kuvaus                                   | Käytä                                          |
+| -------------------------- | ---------------------------------------- | ---------------------------------------------- |
+| `/v1/chat/completions`     | Normaali chat (kaikki palveluntarjoajat) | Kaikki nykyaikaiset työkalut                   |
+| `/v1/responses`            | Vastaukset API (OpenAI muoto)            | Codex, agenttityönkulut                        |
+| `/v1/completions`          | Vanhat tekstin täydennykset              | Vanhemmat työkalut, joissa käytetään `prompt:` |
+| `/v1/embeddings`           | Tekstin upotukset                        | RAG, etsi                                      |
+| `/v1/images/generations`   | Kuvan luominen                           | GPT-kuva, vuo jne.                             |
+| `/v1/audio/speech`         | Tekstistä puheeksi                       | ElevenLabs, OpenAI TTS                         |
+| `/v1/audio/transcriptions` | Puhe tekstiksi                           | Deepgram, AssemblyAI                           |
 
-Valmiit kopioitavat esimerkit tokenin sisältävällä OmniRoute-URL-osoitteella:
+Liitämisvalmiita esimerkkejä tokenoidulla OmniRoute URL llä:
 
 ```txt
-Token-esimerkki: sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token example: sk-your-omniroute-api-key
 
-OpenAI-vakioperusosoite: http://localhost:20128/v1
-VS Code -mallit: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-VS Code -keskustelu: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-VS Code -vastaukset: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-Ollama-tunnisteet: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-Ollama-keskustelu: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+Standard OpenAI base: http://localhost:20128/v1
+VS Code models: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code responses: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama tags: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---

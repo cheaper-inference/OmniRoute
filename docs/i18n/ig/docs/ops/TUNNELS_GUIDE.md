@@ -124,51 +124,46 @@ Ma ọ bụ site na dashboard: **Settings → Tunnels → Cloudflare**.
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` na-eji **`@ngrok/ngrok` SDK** (n'ime usoro ahụ, enweghị
-usoro nta CLI). A na-ebubata modul native ahụ naanị mgbe mmalite mbụ mere ka
-nyiwe ndị na-enweghị binaries e wuru tupu oge eruo ghara ime ka ngwa ahụ daa mgbe ọ na-amalite.
+`src/lib/ngrokTunnel.ts` na-eji**`@ngrok/ngrok` SDK** (n'ime usoro, enweghị usoro CLI ). A na-ebubata modul nke ala ahụ n'ume n'isi mmalite nke mbụ ka nyiwe na-enweghị ọnụọgụ abụọ e bugoro ụzọ ghara imebi ngwa na buut.
 
-### Ihe ndị achọrọ tupu ịmalite
+### Ihe achọrọ
 
 1. Debanye aha na <https://ngrok.com>.
-2. Detuo authtoken gị site na dashboard ngrok.
-3. Nye ya site n'otu n'ime ụzọ ndị a:
+2. Detuo akwụkwọ ikike gị site na dashboard ngrok.
+3. Nye ya site na:
    - `.env`: `NGROK_AUTHTOKEN=<token>`, ma ọ bụ
-   - Dashboard: **Settings → Tunnels → ngrok**, ma ọ bụ
-   - Ahụ REST (otu ojiji): `{"action":"enable","authToken":"<token>"}`.
+   - Dashboard:** Ntọala → Tunnels → ngrok** , ma ọ bụ
+   - ahụ REST (otu agba): `{"action":"enable","authToken":"<token>"}`, anara naanị site na igwe a ma ọ bụ netwọkụ mpaghara ya (loopback ma ọ bụ LAN nzuzo, ọ dịghị mgbe ọ bụla site na onye nnọchi anya). Dashboard dịpụrụ adịpụ na-eme ka ọwara ahụ nwee `NGROK_AUTHTOKEN` nkesa.
 
-Ọ bụrụ na ahazighị nke ọ bụla, status ga-eweghachi `phase: "needs_auth"`.
+Ọ bụrụ na ahazighị nke ọ bụla, ọkwa ga-alaghachi `phase: "needs_auth"`.
 
-### Kwado / gbanyụọ site na REST
+### Kwado/ gbanyụọ site na REST
 
 ```bash
-# Kwado (na-eji NGROK_AUTHTOKEN sitere na env)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# Jiri token dị n'ime arịrịọ kwado
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# Ọnọdụ
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# Gbanyụọ
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-Nzaghachi ahụ gụnyere `publicUrl` e kenyere (dịka ọmụmaatụ,
-`https://abcd-1234.ngrok-free.app`). A ghaghị ịhazi ngalaba omenala, mpaghara, na iwu policy
-na dashboard ngrok — OmniRoute n'onwe ya na-ebufe naanị URL ebumnuche mpaghara
-gaa na SDK.
+Nzaghachi gụnyere `publicUrl` ekenyere (dịka `https://abcd-1234.ngrok-free.app`). A ga-ahazirịrị ngalaba omenala, mpaghara na iwu amụma na ngrok dashboard — OmniRoute n'onwe ya na-ebuga URL mpaghara na SDK.
 
 ## 3. Tailscale Funnel
 
@@ -228,24 +223,25 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
 | --------------- | ------------------------------ |
 | `TAILSCALE_BIN` | Dochie path binary `tailscale` |
 
-## Nchịkọta endpoint
+## Nchịkọta njedebe
 
-| Endpoint                              | Usoro  | Ahụ                                 | Nyocha ikike |
-| ------------------------------------- | ------ | ----------------------------------- | ------------ |
-| `/api/tunnels/cloudflared`            | `GET`  | —                                   | njikwa       |
-| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | njikwa       |
-| `/api/tunnels/ngrok`                  | `GET`  | —                                   | njikwa       |
-| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | njikwa       |
-| `/api/tunnels/tailscale`              | `GET`  | —                                   | njikwa       |
-| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | njikwa       |
-| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | njikwa       |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | njikwa       |
-| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | njikwa       |
-| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | njikwa       |
-| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | njikwa       |
+| Ebe njedebe                           | Usoro  | Ahụ                                 | Auth   |
+| ------------------------------------- | ------ | ----------------------------------- | ------ |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | njikwa |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | njikwa |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | njikwa |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | njikwa |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | njikwa |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | njikwa |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | njikwa |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | njikwa |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | njikwa |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | njikwa |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | njikwa |
 
-Enweghị endpoint etiti `/api/settings/tunnels` — backend nke ọ bụla na-arụ ọrụ
-n'onwe ya.
+Enweghị ebe ngwụcha `/api/settings/tunnels` etiti — azụ azụ ọ bụla nwere onwe ya.
+
+ngrok `POST` na-anabata `authToken` n'ime ahụ naanị site na loopback ma ọ bụ LAN nkeonwe; onye na-akpọ oku dịpụrụ adịpụ na-enweta `403` wee mee ka ọwara ahụ nwee `NGROK_AUTHTOKEN` nkesa.
 
 ## Ihe ndị a ga-atụle gbasara OAuth callback
 
@@ -285,39 +281,29 @@ Maka nlekota site na mmemme, na-enyocha endpoint `GET` nke backend ọ bụla mg
 niile. A na-ekwe ka ihe karịrị otu backend rụọ ọrụ n'otu oge; OmniRoute ga-
 eso nke ọ bụla n'onwe ya.
 
-## Ịdozi nsogbu
+## Nchọpụta nsogbu
 
-### "ahụghị binary cloudflared"
+### "Ahụghị ọnụọgụ abụọ nke igwe ojii"
 
-OmniRoute na-anwa ịwụnye ya na-akpaghị aka mgbe e ji ya rụọ ọrụ na nke mbụ. Ọ
-bụrụ na egbochiri nrụnye ahụ (netwọk amachibidoro, enweghị ohere ịnweta GitHub),
-jiri aka budata `cloudflared` site na
-<https://github.com/cloudflare/cloudflared/releases> ma tọọ
+OmniRoute na-anwa ịwụnye akpaaka na ojiji mbụ. Ọ bụrụ na egbochiri nrụnye (netwọk amachibidoro, enweghị ohere GitHub ), jiri aka budata `cloudflared` site na
+<https://github.com/cloudflare/cloudflared/releases> na set
 `CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### "ngrok: achọrọ authtoken"
+### "ngrok: a chọrọ akwụkwọ ikike"
 
-`phase: "needs_auth"` pụtara na ahụghị authtoken ọ bụla. Tọọ `NGROK_AUTHTOKEN`
-na `.env`, hazie ya site na dashboard, ma ọ bụ tinye `authToken` n'ahụ arịrịọ
-POST nke enable.
+`phase: "needs_auth"` pụtara na ọnweghị akwụkwọ nyocha ahụrụ. Tọọ `NGROK_AUTHTOKEN` na `.env`, hazie ya site na dashboard, ma ọ bụ, site na igwe a ma ọ bụ netwọk mpaghara ya, gafere `authToken` n'ime ahụ POST.
 
-### "tailscale: agbanyeghị funnel"
+### "tailscale: a naghị akwado oghere"
 
-Mgbe nzaghachi enable nwere `funnelNotEnabled: true`, agbanyụrụ Funnel maka
-tailnet gị. Mepee `enableUrl` eweghachiri (ma ọ bụ ibe njirimara dị na admin
-console) wee gbanye Funnel.
+Mgbe nzaghachi nyere aka gụnyere `funnelNotEnabled: true`, Funnel nwere nkwarụ maka tailnet gị. Mepee `enableUrl` (ma ọ bụ ibe njikwa njikwa njikwa) laghachi azụ wee gbanye Funnel.
 
-### Mgbanwe URL tunnel na-emebi OAuth
+### Ọwara URL na-agbanwe ezumike OAuth
 
-Jiri ngrok nwere domain edobere iche ma ọ bụ Tailscale Funnel (ha abụọ na-adịgide
-adịgide maka node ọ bụla). Cloudflare Quick Tunnels na-adịru nwa oge n'ihi
-nhazi ha, a naghị atụ aro ha maka OAuth callback ndị ga-adị ogologo oge.
+Jiri ngrok nwere ngalaba echekwara ma ọ bụ Tailscale Funnel (ha abụọ kwụsiri ike kwa ọnụ). Ọwara Cloudflare ngwa ngwa bụ ihe na-apụta site na imewe ma akwadoghị ya maka azụ azụ OAuth dị ogologo.
 
-### Ajụrụ ikike na Linux/macOS maka Tailscale
+### Ajuru ikike na Linux/macOS maka Tailscale
 
-`tailscaled` chọrọ ikike root. Nye `sudoPassword` na endpoint POST kwesịrị
-ekwesị, ma ọ bụ jiri aka gị mee ka daemon rụọ ọrụ
-(`sudo systemctl start tailscaled`).
+`tailscaled` chọrọ mgbọrọgwụ. Nye `sudoPassword` na njedebe POST dị mkpa, ma ọ bụ mee daemon n'onwe gị (`sudo systemctl start tailscaled`).
 
 ## Hụkwa
 

@@ -31,7 +31,7 @@ Domin `codex-app-server` baya sake yin alama, ba ya ɗaukar faɗakarwa na sake k
                              read by the sidecar's codex app-server)
 ```
 
-- Sidecar na saurara** kawai** a kan hanyar sadarwa ta ciki (`ws://codex-app-server:1456`) a bayan alamar iyawa. Yana da** taba** an buga shi ga mai watsa shiri ko intanet.
+- Sidecar tana saurare** kawai** a kan hanyar sadarwa ta ciki (`ws://codex-app-server:1456`) a bayan alamar iyawa. Yana da** taba** an buga shi ga mai watsa shiri ko intanet.
 - Motar gefe tana amfani da `omniroute:cli-no-docker`, wanda aka gina daga maƙasudin `runner-cli-no-docker`, wanda ya haɗa da Codex CLI.
 
 ## 2. Kaddamar da shi
@@ -49,21 +49,38 @@ Sidecar yana ƙirƙirar token ɗin damar WS a farkon kunnawa (cikin volume ɗin
 ## 3. Haɗa shiga +
 
 1. A cikin dashboard, ƙara haɗi don**OpenAI Codex (App-Server)** . Babu maɓallin API ko alamar da ake buƙata (mai ba da izini ne — motar gefe ta mallaki auth).
-2. Idan gefan Codex CLI ne** har yanzu ba a shiga ba** , Binciken lafiyar haɗin haɗin yana ba da rahoton _"yana gudana amma ba a shiga ba"_ (ba kuskuren jajayen auth ba). Amfani** Shiga tare da ChatGPT** : wannan yana gudanar da daidaitaccen na'urar Codex -OAuth a cikin burauzar ku sannan ya rubuta `~/.codex/auth.json` cikin ƙarar da aka raba ta hanyar.** Aiwatar da izini** (shiga guda ɗaya yana hidimar duka masu samar da `codex` da `codex-app-server` ).
-3. Da zarar an shiga, gwajin lafiyar ya zama kore (yana tabbatar da duka `/readyz`** kuma** `account/read` — watau up _and_ authenticated) kuma ya juya aiki.
+2. Idan Codex CLI na sidecar ne** har yanzu ba a shiga ba** , Binciken lafiyar haɗin haɗin yana ba da rahoton _"yana gudana amma ba a shiga ba"_ (ba kuskuren jajayen auth ba). Amfani** Shiga tare da ChatGPT** : wannan yana gudanar da daidaitaccen na'urar Codex -OAuth a cikin burauzar ku sannan ya rubuta `~/.codex/auth.json` cikin ƙarar da aka raba ta hanyar.** Aiwatar da izini** (shiga guda ɗaya yana hidimar duka masu samar da `codex` da `codex-app-server` ).
+3. Guda gwajin haɗin gwiwa bayan shiga. Yana buƙatar `/readyz` don dawo da HTTP 200 da OmniRoute's WebSocket transport don samuwa. Yana bincika `account/read` kuma yana ba da rahoton buƙatun shiga idan an san za a fita CLI. Binciken asusun da ba ya ƙarewa zai iya barin gwajin kore.
 
 Dashboard ɗin ba ya taɓa ƙoshin lafiya data kasance `~/.codex/auth.json` — tana rubutawa kawai lokacin da fayil ɗin baya nan ko kuma alamar sa ta lalace (ana ɗauka koyaushe).
 
-## 4. Yanayin turawa
+### Amfani da asusun ajiya da ƙididdiga
 
-- **Mai gudanarwa da Codex CLI wanda aka riga aka tabbatar da shi** — mount
-  `~/.codex` na host ɗinka cikin sidecar (`codex-appserver-home`) sannan ka tsallake matakin shiga.
-- **Mai amfani na jama'a, ba shi da codex da aka shigar a na'urarsa** — wannan ba matsala ba ce: sidecar yana da
-  CLI. Mai amfani yana tabbatar da kansa ne kawai ta dashboard.
-- **OmniRoute na bare-metal (babu sidecar, codex na host)** — saita
-  `OMNIROUTE_CODEX_APPSERVER_WS` zuwa `codex app-server` naka kuma ka tabbatar an shiga
-  codex na host; alamar "ba a shigar da codex ba" za ta bayyana idan binary
-  ɗin ba ya nan.
+Bude** Amfani → Iyakar Mai bayarwa** don ganin tagogin amfani da asusun Codex App Server ɗin da aka sa hannu, da ma'aunin ƙiredit da aka biya, da kiredit ɗin sake saitin banki lokacin da Codex ya bayar. Wannan kuma yana aiki don haɗin Codex wanda aka tsara a sarari don amfani da jigilar App Server. Shiga cikin dashboard, sannan zaɓi kuma tabbatar da ƙimar banki a cikin mai karɓar kiredit don sake saita iyakokin amfani da asusun Sabar App. abokan ciniki API suna buƙatar takardar shaidar gudanarwa don jeri ko fansar kiredit na banki. Siffofin Sabar App ko asusun da suka tsallake bayanan sake saitin-kiredit na iya nuna ƙidayar ba tare da bayar da sake saiti ba.
+
+Sake saitin da aka tabbatar baya share sanyin keɓanta na gida na OmniRoute don haɗin kai ta tsohuwa: sanyi yana gudana zuwa ƙarshensa. Kunna alamar fasalin `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` don share ta, da kuma kulle ƙirar dangi na Codex na haɗin gwiwa, da zaran sabon karatu daga daemon iri ɗaya da rahoton asusun cewa an sake barin amfani na yau da kullun.
+
+## 4. Yanayin ƙaddamarwa
+
+- **Mai aiki tare da ingantaccen Codex CLI** — hawa `~/.codex` mai masaukin ku a cikin motar gefe (`codex-appserver-home`) kuma ku tsallake matakin shiga.
+- **Mai amfani da jama'a, babu codex da aka shigar a cikin gida** — maras dacewa: motar gefe tana da CLI. Mai amfani yana tabbatarwa kawai ta cikin dashboard.
+- **Bare-metal OmniRoute (babu motar gefe, codex mai watsa shiri)** — point `OMNIROUTE_CODEX_APPSERVER_WS` a `codex app-server` ɗin ku kuma tabbatar an shigar da codex mai watsa shiri; alamar "codex not install" yana bayyana idan binary ya ɓace.
+
+### Warke lokacin da sabon samfurin ya gaza
+
+Da farko gano jigilar kaya akan haɗin da abin ya shafa. Codex CLI na gida da aka saita don aika buƙatun zuwa OmniRoute shine a** abokin ciniki** ; duba sigar sa akan na'urar da kuka kaddamar da ita. Mai ba da `codex-app-server` (ko haɗin `codex` ta amfani da jigilar sabar-sabar) a maimakon haka yana amfani da CLI a bayan ƙaƙƙarfan sabar-sabar URL. Duba wancan lokacin aiki, ba wani `codex` daban ba akan wurin aiki ko a cikin kwandon app na OmniRoute. Haɗin `codex` bayyananne ta amfani da HTTP ko Amsoshi WebSocket baya amfani da CLI mai watsa shiri don buƙatun sama.
+
+- **Ƙaddamar da motar gefe:** daga kundin adireshin aikin, duba CLI da aka shigar a cikin motar gefe:
+
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+
+- **Sabar-app na ku:** gudanar da `codex --version` akan mai masaukinsa a ƙarƙashin mai amfani da mahallin da ya ƙaddamar da sabis ɗin. Idan umarnin ƙaddamar da shi yana amfani da ƙayyadadden hanyar aiwatarwa, gudanar da abin aiwatarwa tare da `--version` maimakon.
+
+Idan kun tabbatar da lokacin aiki ya tsufa, sabunta shi ta hanyar shigar da yake yanzu. Motar gefen da aka aika ta gaji ainihin fil ɗin `@openai/codex` daga [Dockerfile](../../Dockerfile), don haka sake gina tushe iri ɗaya yana kiyaye sigar CLI iri ɗaya. Sake ƙirƙirar motar gefen daga hoto mai jituwa wanda ya riga ya ƙunshi sabon CLI, ko sake ginawa daga tushe tare da sabon fil kafin sake ƙirƙira shi. Don shigarwar mai watsa shiri, sake kunna sabis na uwar garken app bayan an sabunta abin aiwatarwa. Sake duba sigar, gwada haɗin OmniRoute iri ɗaya, sannan a sake gwada samfurin iri ɗaya.
+
+Gwajin haɗin kore yana tabbatar da shirye-shiryen, ba dole ba ne shiga ko samfurin samfurin ba. Idan samfurin iri ɗaya ya gaza, tabbatar da cewa an shigar da CLI kuma samfurin yana samuwa ga wannan haɗin da asusun kafin ɗaukan CLI ya tsufa.
 
 ## 5. Residential / UDP egress (ƙarin zaɓi na mai gudanarwa, ba a haɗa shi ba)
 

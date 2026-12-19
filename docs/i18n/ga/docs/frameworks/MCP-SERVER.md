@@ -4,9 +4,9 @@
 
 ---
 
-> Freastalaí Model Context Protocol ina bhfuil 110 uirlis thar oibríochtaí ródaithe, taisce, comhbhrúite, cuimhne, scileanna, seachfhreastalaí, linn, Radar, agus foinse comhthéacs.
+> Freastalaí Prótacail Comhthéacs Samhail le 129 uirlis trasna ródú, taisce, comhbhrú, cuimhne, scileanna, seachfhreastalaí, linn snámha, Radar, agus oibríochtaí foinse comhthéacs.
 >
-> Foinse na fírinne: ríomhann `open-sse/mcp-server/server.ts` **110 uirlis uathúla** le `countUniqueMcpTools()`: 45 sainmhíniú canónach (lena n-áirítear na sé uirlis saolré CCR, tríréad scileanna gníomhaire, `omniroute_radar_catalog`, agus `omniroute_x_search`), chomh maith le cuimhne (3), scileanna (4), scileanna GitHub (3), linn (6), cluicheú (8), breiseáin (8), Notion (6), Obsidian (22), corpas áitiúil (3), agus dhá uirlis chomhbhrúite RTK amháin.
+> Foinse na fírinne: ríomhtar `open-sse/mcp-server/server.ts`** 110 uirlisí uathúla** le `countUniqueMcpTools()`: 45 sainmhínithe canónacha (lena n-áirítear na sé uirlisí saolré CCR, an triúr scileanna gníomhaire, `omniroute_radar_catalog`, agus `omniroute_x_search`), móide cuimhne (3), scileanna (4), scileanna GitHub (3), linn (6), gamification (8), forlíontáin (8), Notion (6), Obsidian (22), corpas áitiúil (3), agus dhá uirlis comhbhrú RTK-on.
 
 ## Suiteáil
 
@@ -50,6 +50,8 @@ Nochtann an freastalaí MCP trí iompar, gach ceann acu le tacaíocht ón monarc
 Roghnaíonn an suíomh `mcpTransport` iompar gníomhach HTTP (`sse` nó `streamable-http`). Dúnann malartú iompair na seisiúin atá ann cheana féin ar an iompar eile.
 
 ### Cianrochtain (bainistigh seachbhóthar scóip)
+
+Tá dintiúr bainistíochta agus glaoiteoir áitiúil nó LAN ag teastáil ó [shócmhainn Rosebud agus uirlisí cluiche](../providers/ROSEBUD.md). Tá srianta nasc eochair API i bhfeidhm freisin.
 
 Tá `/api/mcp/*` sa chiseal LOCAL_ONLY (`src/server/authz/routeGuard.ts`). Aithníonn an garda bealaigh lúb ar ais agus piaraí LAN príobháideacha iontaofa. Is féidir le cliaint eile na hiompróirí a bhaint amach nuair a bhíonn an seachbhóthar `/api/mcp/` cumraithe cumasaithe agus cuireann siad `Authorization: Bearer <api-key>` i láthair le `mcp:connect`, `manage` nó `admin`. Féadfaidh seisiún fíordheimhnithe ar an deais an seachbhóthar seo a shásamh freisin.
 
@@ -417,30 +419,30 @@ Is féidir le formáidí uirlisí, leideanna, acmhainneacha MCP cur síos a chom
 - Cuir tús/tuirlingt tríd an phróiseas trí `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS=false` nó `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION=false`.
 - Nochtar staitisticí fíor-ama trí `omniroute_compression_status` faoi `analytics.mcpDescriptionCompression` agus tá sé marcáilte le `source: "mcp_metadata_estimate"` chun é a dhifriú ó admhálacha úsáide soláthraí fíor.
 
-## Laghdú Líon na nUirlisí (F4.3)
+## Laghdú Cairdíneacht Uirlis (F4.3)
 
-Cuireann comhbhrú cur síos ar mhéadrachtaí gach uirlis i bhfeidhm; téann **laghdú uirlis-lion** níos faide fós trí laghdú ar _cé mhéad_ uirlis a fógraítear ar chor ar bith. Laghdaíonn fógraíocht níos lú uirlisí i liosta Manifest `tools/list` an costas comhartha in aghaidh an iarratais a íocann múnla an chliaint don chatalóg uirlisí ("comhbhrú sraith 5"). Is scagaire neamhstáit gan stáit iad an t-impriseamh in `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), a nasctar isteach sa lúb clárnúcháin in `createMcpServer()` (`open-sse/mcp-server/server.ts`).
+Laghdaíonn comhbhrú tuairisce meiteashonraí gach uirlis;** laghdú uirlis-cardinality** céim amháin eile trí laghdú a dhéanamh ar _cé mhéad_ uirlisí a fhógraítear. Laghdaíonn fógraíocht níos lú uirlisí sa léiriú `tools/list` an costas dearbháin in aghaidh an iarratais a íocann múnla an chliaint as an gcatalóg uirlisí (comhbhrú "ciseal 5"). Is scagaire íon gan stát é an cur i bhfeidhm i `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), sreangaithe isteach sa lúb clárúcháin i `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Roghnach, as amhlaidh de réir réamhshocraithe.** Ní rithann an scagaire ach nuair a shocrútear a laghad de dhá athróg timpeallachta; gan iad á socrú, fógraítear na 110 uirlis go léir gan athrú.
+**Liostáil isteach, amach de réir réamhshocraithe.** Ní ritheann an scagaire ach amháin nuair a shocraítear ar a laghad ceann amháin de dhá athróg timpeallachta; gan ceachtar den dá shraith, fógraítear na 129 uirlis ar fad gan athrú.
 
-| Athróg           | Mód                                                                                                      |
-| :--------------- | :------------------------------------------------------------------------------------------------------- |
-| `MCP_TOOL_DENY`  | Dubhliosta — ainmneacha uirlisí scartha le camóg a bhaintear i gcónaí ó `tools/list`                     |
-| `MCP_TOOL_ALLOW` | Liosta ceadaithe — ainmneacha uirlisí scartha le camóg; ní maireann ach iad seo, tógtar gach rud eile as |
+| Athróg           | Mód                                                                                                  |
+| :--------------- | :--------------------------------------------------------------------------------------------------- |
+| `MCP_TOOL_DENY`  | Liosta dubh ainmneacha uirlisí camóg-scartha — a thittear i gcónaí ó `tools/list`                    |
+| `MCP_TOOL_ALLOW` | Ceadaigh-liosta ainmneacha uirlisí — camóg-scartha; ní mhaireann ach iad seo, tá gach rud eile báite |
 
-Tosaíonn `deny` os cionn `allow`. Scartha le camóg iad na hainmneacha, baintear spásanna bána, agus fágann iad a bhaineann le folamh ina n-éagsúla. Samplaí:
+Bíonn tosaíocht ag `deny` thar `allow`. Déantar ainmneacha a dheighilt le camóga, bearrtha, agus déantar neamhaird de iontrálacha folamha. Samplaí:
 
 ```bash
-# Bain dhá uirlis as an catalóg
+# Drop two tools from the catalog
 MCP_TOOL_DENY="omniroute_get_health,omniroute_list_combos" omniroute --mcp
 
-# Fógraigh ach na huirlisí ródú + cuóta (mód liosta ceadaithe)
+# Announce only the routing + quota tools (allow-list mode)
 MCP_TOOL_ALLOW="omniroute_route_request,omniroute_check_quota" omniroute --mcp
 ```
 
-**Conas a bhaintear uirlisí scagtha:** éiríonn le clárnúchán i gcónaí; díultaíonn próifíl uirlis ansin ar an sciath MCP SDK trí `.disable()`, ionas nach bhfeicfear riamh iad in `tools/list` ach go gcoinneoidh an nascadh i bhfeidhm (cumasaigh/díchumasaigh glan, gan athchlárnú). Is é an parsálaí próifíle `readMcpToolProfileFromEnv(process.env)`, a thugann `null` (gan scagadh) ar ais nuair a bhíonn an dá athróg folamh.
+**Conas a bhaintear uirlisí scagtha:** éiríonn le clárú i gcónaí; uirlis a dhiúltaíonn an phróifíl tá `.disable()` d ansin ar an láimhseáil MCP SDK, mar sin ní fheictear riamh i `tools/list` ach fanann an sreangú slán (glan enable/disable, gan aon athchlárú). Is é `readMcpToolProfileFromEnv(process.env)` an parsálaí próifíle, a sheolann `null` ar ais (gan scagadh) nuair a bhíonn an dá vars folamh.
 
-Tacaíonn an cruth níos saibhre `ToolProfile` atá taobh thiar de `reduceToolManifest` le scagadh idirbhreise scópa (`allowScopes`, le meaitseáil saoire stíl `read:*`) agus le huasteorainn `maxTools` cinnte, ach teastaíonn an manifest iomlán ag am clárnúcháin le haghaidh an dá chnaipe sin agus ní bhíonn siad **nochttha** tríd na haithreacha timpeallachta inniu (tá beanntán leibhéal `tools/list` á rianú mar leanúint). Tá `estimateManifestTokens()` ar fáil le costas comhartha an manifest a chur i gcomparáid roimh agus i ndiaidh an laghduithe.
+Tacaíonn an cruth `ToolProfile` níos saibhre taobh thiar de `reduceToolManifest` freisin le scagadh trasnaithe scóip (`allowScopes`, le meaitseáil saoróg `read:*` -style ) agus caipín `maxTools` cinntitheach, ach tá an léiriú iomlán ag teastáil ón dá chnap sin ag am clárúcháin agus tá** nach bhfuil** nochta trí na hathróga timpeallachta inniu (leantach rianaithe é duán `tools/list` -level ). Tá `estimateManifestTokens()` ar fáil chun comparáid a dhéanamh idir an costas dearbhán follasach roimh agus tar éis laghdú.
 
 ---
 

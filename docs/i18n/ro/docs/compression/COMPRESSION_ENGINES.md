@@ -37,91 +37,75 @@ Măsurat pe această bază de cod: `coding-safe` și `balanced` ridică `minComp
 
 Pachetul își rezolvă propriul domeniu de aplicare și profil din configurația mediului. OmniRoute nu deleagă niciodată decizia: adaptorul fixează poarta modelului la cel mai restrictiv domeniu de aplicare al pachetului, astfel încât setările mediului gazdă nu pot decât să restrângă lista de permise, să nu o extindă niciodată dincolo de chitanțele măsurate ale OmniRoute.
 
-## Registrul motoarelor
+## Registrul motorului
 
-Registrul se află în `open-sse/services/compression/engines/registry.ts`. Motoarele expun un contract
-comun:
+Registrul locuiește în `open-sse/services/compression/engines/registry.ts`. Motoarele expun un contract comun:
 
-- `id`: ID stabil al motorului, precum `caveman` sau `rtk`
-- `apply(text, config)`: calea de execuție moștenită, utilizată de pipeline-urile stivuite
-- `compress(input, config)`: calea principală de execuție, care returnează textul + statisticile
-- `getConfigSchema()`: returnează structura similară cu JSON Schema a configurației valide
+- `id`: id-ul motor stabil, cum ar `caveman` sau `rtk`
+- `apply(text, config)`: calea de execuție moștenită utilizată de conductele stivuite
+- `compress(input, config)`: calea de execuție primară care returnează text + stats
+- `getConfigSchema()`: returnează forma JSON-Schema-like a configurației valide
 - `validateConfig(config)`: returnează `{ valid, errors[] }`
 
-Înregistrarea utilizează `registerCompressionEngine(engine)` (sau `registerEngine` pentru cazuri avansate),
-care apelează `assertValidEngine()` și `validateConfig(defaultConfig)` înainte de acceptare.
-Utilizați `unregisterCompressionEngine(id)` pentru a elimina un motor în timpul execuției.
+Înregistrarea folosește `registerCompressionEngine(engine)` (sau `registerEngine` pentru cazuri avansate), care apelează `assertValidEngine()` și `validateConfig(defaultConfig)` înainte de a accepta. Utilizați `unregisterCompressionEngine(id)` pentru a elimina un motor în timpul rulării.
 
-`strategySelector.ts` înregistrează motoarele încorporate înainte de rularea comprimării. Astfel, previzualizarea,
-comprimarea în timpul execuției, modul stivuit, testele și motoarele viitoare pot utiliza aceeași cale de execuție.
+`strategySelector.ts` înregistrează motoarele încorporate înainte de rularea compresiei. Acest lucru permite previzualizării, compresiei de rulare, modul stivuit, testele și motoarele viitoare să utilizeze aceeași cale de execuție.
 
-### Comprimarea descrierilor MCP (subiect asociat)
+### MCP descriere compresie (relativ)
 
-Un registru separat comprimă metadatele descrierilor instrumentelor MCP la nivelul registrului — consultați
-`open-sse/mcp-server/descriptionCompressor.ts` și [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Acesta reutilizează
-regulile Caveman, dar operează asupra metadatelor instrumentelor, nu asupra sarcinilor utile ale cererilor.
+Un registru separat comprimă metadatele descrierii instrumentului MCP la nivel de registru — vezi `open-sse/mcp-server/descriptionCompressor.ts` și [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Refolosește regulile Caveman, dar operează pe metadatele instrumentului, nu solicită încărcături utile.
 
-### Motoare încorporate suplimentare
+### Motoare suplimentare incorporate
 
-Pe lângă Caveman, RTK și LLMLingua-2, registrul include mai multe motoare specializate fără pierderi /
-structurale (utilizate de pipeline-urile stivuite, mediul de testare interactiv și teste):
+Dincolo de Caveman, RTK și LLMLingua-2, registrul oferă mai multe motoare specializate fără pierderi / structurale (utilizate de conducte stivuite, locul de joacă și teste):
 
-| Motor         | ID              | Ce face                                                                                                                                                                                                   |
-| ------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): înlocuiește blocurile mari de text contiguu cu referințe adresate după conținut, astfel încât blocurile repetate/mari să fie trimise o singură dată și referite ulterior. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): compactare tabelară fără pierderi a sarcinilor utile constând în matrice JSON omogene, într-o formă columnară `[N rows]`.                                                         |
-| ionizer       | `ionizer`       | Eșantionează rânduri de la începutul/mijlocul/sfârșitul blocurilor omogene foarte mari, stocând secțiunea mediană omisă ca referință CCR adresată după conținut.                                          |
-| session-dedup | `session-dedup` | Deduplicare adresată după conținut între interacțiuni (inspirată de TokenMizer): omite textul deja întâlnit în interacțiunile anterioare ale aceleiași sesiuni.                                           |
+| Motor                 | Id               | Ce face                                                                                                                                                                                                                                 |
+| --------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CCR                   | `ccr`            | Content-Compress-Retrieve (H4): înlocuiește blocurile mari de text învecinate cu referințe adresate conținutului, astfel încât blocurile repeated/large sunt trimise o dată și referite ulterior.                                       |
+| spațiu pentru cap     | `headroom`       | SmartCrusher (H3 + N5): compactare tabelară fără pierderi a sarcinilor utile JSON omogene într-o formă `[N rows]` coloană.                                                                                                              |
+| ionizator             | `ionizer`        | eșantionarea rândurilor Head/middle/tail pentru blocuri omogene foarte mari, stocând mijlocul elidizat ca referință adresată conținutului CCR.                                                                                          |
+| sesiune-dedus         | `session-dedup`  | Deduplicarea încrucișată încrucișată de conținut (inspirată de TokenMizer): elidează textul deja văzut în rândurile anterioare ale aceleiași sesiuni.                                                                                   |
+| citire-ciclu de viață | `read-lifecycle` | Opt-in, implicit dezactivat. Restrânge rezultatul instrumentului Citire într-un stub scurt odată ce un Read/Write strict ulterioară atinge aceeași cale. Cu pierdere și semantică: rescrie un mesaj cu o tură mai devreme deja trimisă. |
 
-**Instrucțiune privind protocolul de recuperare CCR (#8033):** prima dată când CCR înlocuiește ≥1 bloc dintr-o
-cerere, motorul adaugă la început un singur mesaj `system` idempotent (începând cu santinela
-`[CCR protocol]`), care explică apelantului contractul marcaj → instrument: ce înseamnă un marcaj
-`[CCR retrieve hash=<24hex> chars=N]`, faptul că hash-ul trebuie copiat textual
-(toate cele 24 de caractere hexazecimale — hash-urile copiate greșit reprezintă cauza probabilă a erorilor
-„blocul nu a fost găsit”) și faptul că un marcaj `[dedup:ref sha=...]` înseamnă „caută înapoi în istoric”, nu „apelează
-instrumentul”. Nota este injectată **numai atunci când `tools[]` declarate de apelant demonstrează că acesta poate
-accesa efectiv `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` din
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — un apelant simplu,
-compatibil cu OpenAI, fără acel instrument, nu primește niciodată instrucțiunea de a apela ceva
-ce nu poate accesa. Idempotența este asigurată prin scanarea istoricului mesajelor pentru santinelă
-înainte de injectare, astfel încât cererile cu mai multe interacțiuni (care redau mesajele anterioare) să nu adauge
-nota încă o dată la fiecare interacțiune.
+**CCR instrucțiuni de preluare-protocol (#8033):** prima dată când CCR înlocuiește blocul ≥ 1 într-o solicitare, motorul adaugă un singur mesaj `system` idempotent (conducând cu sentinelul `[CCR protocol]` ) învățând apelantul marcatorul instrumentul → contract: ce înseamnă un marker `[CCR retrieve hash=<24hex> chars=N]`, că hash-ul trebuie copiat literal (toate cele 24 de caractere — nu sunt cauzate probabil de erori de blocare). găsit" ratează), și că un marker `[dedup:ref sha=...]` înseamnă "priviți înapoi în istorie", nu "sunați instrumentul". Nota este injectată** numai atunci când `tools[]` anunțat de apelant demonstrează că poate ajunge efectiv `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` în `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — un apelant simplu compatibil OpenAI fără acel instrument nu primește niciodată o instrucțiune să apeleze ceva la care nu poate ajunge. Idempotenta este impusă prin scanarea istoricului mesajelor pentru santinelă înainte de injectare, astfel încât cererile cu mai multe ture (care reda mesajele anterioare) nu stivuiesc nota o dată pe tură.
 
-## Caveman
+### Relevanţă
 
-Modul Caveman se concentrează pe condensarea semantică a prozei obișnuite:
+Setarea pasului `compressToolResults` este dezactivată în mod implicit. Această înscriere cu pierderi obține rezultate de chat OpenAI doar text și instrument Anthropic de cel puțin 1.000 de caractere față de cel mai recent rând de utilizator cu text. Păstrează intact rezultatele marcate ca erori și rezultate care arată ca codul sursă. Liniile goale, anteturile Markdown, codul inline, blocurile de cod îngrădite și liniile cu numere, căi, URLs, prefixe de eroare, cadre de stivă sau perechi `key=value` sunt păstrate în afara bugetului de caractere.
 
-- păstrează blocurile de cod, URL-urile, JSON-ul, căile și datele structurate
-- elimină textul de umplutură, formulările ezitante, contextul repetat și expresiile de legătură verbose
-- acceptă pachete de reguli specifice limbii pentru fișiere în `open-sse/services/compression/rules/`
+## Omul cavernelor
+
+Modul Caveman se concentrează pe condensarea semantică a prozei normale:
+
+- păstrează blocurile de cod îngrădite, URLs, JSON, căile și datele structurate; Codul neîngrădit cu mai multe linii este protejat numai atunci când o mare parte a liniilor sale arată ca cod (`caveman.ts:241`)
+- elimină umplerea, acoperirea, contextul repetat și frazele conjunctive verbose
+- acceptă pachete de reguli de fișiere care știe limba în `open-sse/services/compression/rules/`
 - rămâne disponibil prin modurile vechi `standard`, `aggressive` și `ultra`
 
-Secțiunea din panoul de control este `Dashboard -> Context & Cache -> Caveman`.
+Suprafața tabloului de bord este `Dashboard -> Context & Cache -> Caveman`.
 
-Proiectul Caveman din amonte raportează cu `~75%` mai puțini tokeni de ieșire, economii medii de `65%` pentru ieșire în testele de performanță, cu un interval de `22-87%`, și un instrument de comprimare a intrării de `~46%`. OmniRoute utilizează valoarea Caveman pentru partea de intrare atunci când documentează economiile cumulate pentru prompt/context; modul de ieșire Caveman rămâne o funcționalitate separată privind comportamentul răspunsului.
+Caveman în amonte raportează `~75%` mai puține jetoane de ieșire, `65%` economii medii de ieșire în benchmark-uri cu un interval `22-87%` și un instrument de compresie de intrare `~46%`. OmniRoute folosește numărul din partea de intrare a Caveman atunci când documentează economiile prompt/context stivuite; Modul de ieșire Caveman rămâne o caracteristică separată de răspuns-comportament.
 
 ## RTK
 
-Modul RTK se concentrează pe ieșirea comenzilor și a instrumentelor:
+Modul RTK se concentrează pe comandă și instrumente:
 
-- detectează clase de ieșire precum `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest,
-  testele Cargo/Go, buildurile TypeScript/Vite/Webpack, ESLint, auditurile/instalările npm, jurnalele Docker,
-  comenzile shell `find`/`grep`, traseele stivei și jurnalele generice
-- aplică 49 de filtre JSON din `open-sse/services/compression/engines/rtk/filters/`
-- acceptă pipeline-ul declarativ în stil RTK: eliminarea ANSI, înlocuire, scurtcircuitarea la potrivirea ieșirii,
-  eliminarea/păstrarea liniilor, trunchierea fiecărei linii, trunchierea începutului/sfârșitului/numărului maxim de linii și revenirea alternativă când rezultatul este gol
-- acceptă filtre de proiect condiționate de încredere în `.rtk/filters.json` și filtre globale în
-  `DATA_DIR/rtk/filters.json`
-- elimină secvențele ANSI, zgomotul indicatorilor de progres, liniile repetate și textul standard inutil
-- păstrează erorile asupra cărora se poate acționa, avertismentele, rezumatele, fișierele modificate și contextul final
-- poate păstra opțional ieșirea brută redactată pentru recuperare/depanare prin rute de administrare autentificate
+- detectează clase de ieșire, cum ar fi `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go tests, TypeScript/Vite/Webpack builds, ESLint, npm audit/installs, Docker logs, shell `find`/`grep`, stiva urme și jurnalele generice
+- aplică filtrele JSON încorporate din `open-sse/services/compression/engines/rtk/filters/` (rulați `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` pentru numărare)
+- acceptă conducta declarativă în stil RTK: ANSI stripping, replace, match-output short-circuit, linii strip/keep, trunchiere pe linie, trunchiere head/tail/max-line și fallback on-empty
+- acceptă filtre de proiect bazate pe încredere în `.rtk/filters.json` și filtre globale în `DATA_DIR/rtk/filters.json`
+- secvențe ANSI, zgomot de progres, linii repetate și boilerplate inutil
+- păstrează eșecurile acționabile, avertismentele, rezumatele, fișierele modificate și contextul final
+- păstrează liniile de rezultat al rulării (`VET_OK`, `exit code 0`, `SUCCESS`, propriile sale markeri `[rtk:...]` ) prin etapele liniei: doar diagnosticele de stil `error`/`fail` au fost protejate înainte, astfel încât o listă de includere care se potrivea cu o linie `warning:` a șters singura dovadă că rularea a trecut
+- rulează etapele de ștergere a liniilor unui filtru (`includePatterns` / `dropPatterns` / `collapsePatterns`) numai atunci când comanda este confirmată (încrederea detectorului `>= 0.5`, sau modelul de comandă propriu al filtrului este potrivit), deoarece selecția filtrului revine și la regexe de conținut și o accesare a conținutului este încredere `0.25`: `cat README.md` `* bullet` se potriveau cu filtrul care se potriveau cu două linii `git-branch`
+- elidează un rezultat al instrumentului care concatenează mai multe fișiere per fișier (`--- path ---`, `=== path ===`, `<file path=...>`), astfel încât fișierele din mijloc își păstrează antetul și conținutul în loc să dispară în spatele unei tăieturi head/tail întregi.
+- poate reține opțional rezultatul brut redactat pentru recovery/debugging prin rute de gestionare autentificate
 
-Secțiunea din panoul de control este `Dashboard -> Context & Cache -> RTK`.
+Suprafața tabloului de bord este `Dashboard -> Context & Cache -> RTK`.
 
-Detaliile operaționale pentru filtrele personalizate, încredere, verificare și recuperarea ieșirii brute se găsesc în
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
+Detalii operaționale pentru filtre personalizate, încredere, verificare și recuperarea rezultatelor brute live în [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
 
-Proiectul RTK din amonte raportează economii de `60-90%` pentru comprimarea ieșirii comenzilor. Exemplul din README prezintă o sesiune Claude Code de 30 de minute care scade de la `~118,000` de tokeni la `~23,900`, adică o economie de `79.7%`.
+RTK în amonte raportează economii `60-90%` pentru compresia comandă-ieșire. Exemplul său README arată o sesiune de cod Claude de 30 de minute care trece de la jetoane `~118,000` la `~23,900` sau `79.7%` salvat.
 
 ## LLMLingua-2 (Tăiere semantică)
 

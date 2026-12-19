@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 کیپچر `open-sse/handlers/chatCore.ts` میں ہوتا ہے (دو سائٹس، دو `cacheReasoningFromAssistantMessage` کال سائٹس پر)۔ ری پلے `open-sse/translator/index.ts` میں اسکیما جبر کے بعد لیکن ڈسپیچ سے پہلے ہوتا ہے۔
 
-ٹول کال کے اندراجات کو `buildToolCallCacheKey()` کے تحت ذخیرہ کیا جاتا ہے، درخواست کے دائرہ کار کا ایک ڈائجسٹ اور ٹول کال آئی ڈی، لہذا وہی آئی ڈی جو کسی اور API کلید یا سیشن کے ذریعے استعمال ہوتی ہے وہ اندراج کو منتخب نہیں کرتی ہے۔ دائرہ کار `buildReasoningCacheScope()` سے آتا ہے : API کلید id، نیز سیشن کلید جب درخواست میں ایک ہو۔ لہذا `tool_call_id` کالم اور ڈیش بورڈ ان اندراجات کے لیے یہ ڈائجسٹ دکھاتے ہیں۔
+ٹول کال کے اندراجات کو `buildToolCallCacheKey()` کے تحت ذخیرہ کیا جاتا ہے، درخواست کے دائرہ کار کا ایک ڈائجسٹ، فراہم کنندہ اور ماڈل، اور ٹول کال آئی ڈی، لہذا وہی آئی ڈی جو کسی اور API کلید، سیشن، یا ہدف کے ذریعے استعمال ہوتی ہے وہ اندراج کو منتخب یا اوور رائٹ نہیں کرتی ہے۔ دائرہ کار `buildReasoningCacheScope()` سے آتا ہے : API کلید id، نیز سیشن کلید جب درخواست میں ایک ہو۔ لہذا `tool_call_id` کالم اور ڈیش بورڈ ان اندراجات کے لیے یہ ڈائجسٹ دکھاتے ہیں۔ کیپچر اور ری پلے دونوں درخواست کردہ provider/model شناخت کا استعمال کرتے ہیں، اس سے پہلے کہ لائف سائیکل عرفی نام یا کوشش کے متغیر نارملائزیشن اپ اسٹریم ماڈل کو تبدیل کرے، لہذا دونوں اطراف ایک ہی اندراج کو کلید اور درست کریں۔
 
-سادہ (نان ٹول کال) اسسٹنٹ ٹرنز کو مختلف طریقے سے کلید کیا جاتا ہے: `buildAssistantMessageCacheKey()` سیشن کے دائرہ کار کو ہضم کرتا ہے اور اس موڑ تک نارملائزڈ OpenAI-فارمیٹ ٹرانسکرپٹ، کیونکہ DeepSeek `tools` موجود ہونے کے بعد _every_ prior ٹرن کی استدلال کی ضرورت ہوتی ہے۔ جوابات-API اہداف کے لیے (مثال کے طور پر `opencode-go/deepseek-v4-flash`، `/responses` کی طرف روٹ کیا گیا) اپ اسٹریم باڈی `input` لے جاتی ہے، `messages` نہیں، لہذا `translateRequest()` (`open-sse/translator/index.ts`) پیوٹ ٹرانسکرپٹ کی رپورٹ کرتا ہے جسے اس نے کال بیک آپشن کے ذریعے ہضم کیا تھا اور کیپچر سائٹس اسی ٹرانسکرپٹ کو ہضم کرتی ہیں۔ ریسپانس ری پلے پاس ہر سورس فارمیٹ کے لیے OpenAI پیوٹ پر چلتا ہے، اس لیے Anthropic میسجز کلائنٹس (Claude → OpenAI → جوابات) بھی دوبارہ چلائے جاتے ہیں۔
+سادہ (نان ٹول کال) اسسٹنٹ ٹرنز کو مختلف طریقے سے کلید کیا جاتا ہے: `buildAssistantMessageCacheKey()` سیشن کے دائرہ کار، فراہم کنندہ اور ماڈل کو ہضم کرتا ہے، نیز اس موڑ تک معمول کے مطابق OpenAI-فارمیٹ ٹرانسکرپٹ، کیونکہ DeepSeek `tools` کے موجود ہونے کے بعد _every_ پہلے کی موڑ کی استدلال کی ضرورت ہوتی ہے۔ جوابات-API اہداف کے لیے (مثال کے طور پر `opencode-go/deepseek-v4-flash`، `/responses` کی طرف روٹ کیا گیا) اپ اسٹریم باڈی `input` لے جاتی ہے، `messages` نہیں، لہذا `translateRequest()` (`open-sse/translator/index.ts`) پیوٹ ٹرانسکرپٹ کی رپورٹ کرتا ہے جسے اس نے کال بیک آپشن کے ذریعے ہضم کیا تھا اور کیپچر سائٹس اسی ٹرانسکرپٹ کو ہضم کرتی ہیں۔ ریسپانس ری پلے پاس ہر سورس فارمیٹ کے لیے OpenAI پیوٹ پر چلتا ہے، اس لیے Anthropic میسجز کلائنٹس (Claude → OpenAI → جوابات) بھی دوبارہ چلائے جاتے ہیں۔
 
 ## ذخیرہ — ہائبرڈ میموری + SQLite
 
@@ -157,8 +157,9 @@ CREATE TABLE IF NOT EXISTS reasoning_cache (
 ## آپریشنل نوٹس
 
 - **صفائی:** `cleanupReasoningCache()` میعاد ختم ہونے والی میموری اندراجات کو صاف کرتا ہے اور `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')` چلاتا ہے۔ ہیلتھ چیک ورکرز اسے وقتاً فوقتاً کال کرتے ہیں۔
-- **کریش ریکوری:** دوبارہ شروع کرنے کے بعد، میموری خالی ہے لیکن DB اب بھی غیر ختم شدہ اندراجات ہیں۔ دیے گئے `tool_call_id` کے لیے پہلی تلاش ایک DB ہٹ ہے۔ اس کے بعد کی تلاش میموری ہٹ ہیں۔
-- **کوئی استدلال، کوئی ذخیرہ:** `cacheReasoningFromAssistantMessage` `0` واپس کرتا ہے جب اسسٹنٹ میسج میں `reasoning_content` / `reasoning` فیلڈ نہیں ہے، لہذا غیر سوچنے والے جوابات کی کوئی قیمت نہیں ہے۔
+- **کریش ریکوری:** دوبارہ شروع کرنے کے بعد، میموری خالی ہے لیکن DB اب بھی غیر ختم شدہ اندراجات ہیں۔ دیے گئے `tool_call_id` کی پہلی تلاش ایک DB ہٹ ہے۔ اس کے بعد کی تلاش میموری ہٹ ہیں۔
+- **اپ گریڈ نوٹ:** provider/model نام کی جگہ کی تبدیلی سے پہلے کے اندراجات برقرار رہیں پچھلا ڈائجسٹ استعمال کریں اور اب مماثل نہیں رہیں۔ وہ SQLite میں اس وقت تک رہتے ہیں جب تک کہ ان کی 2 h TTL ختم نہ ہو جائے اور پھر انہیں صاف کر دیا جائے۔
+- **کوئی استدلال، کوئی ذخیرہ:** `cacheReasoningFromAssistantMessage` `0` لوٹاتا ہے جب اسسٹنٹ میسج میں `reasoning_content` / `reasoning` فیلڈ نہیں ہے، لہذا غیر سوچنے والے جوابات کی کوئی قیمت نہیں ہے۔
 - **لکھنا بھی بند ہے:** `chatCore.ts` (نان سٹریمنگ اور سٹریمنگ) میں دونوں کال سائٹیں صرف `cacheReasoningFromAssistantMessage()` کال کرتی ہیں جب `requiresReasoningReplay(provider, model)` `true` — ہو اسی طرح ریڈ سائیڈ چیکس کی پیش گوئی کرتے ہیں۔ وہ انسٹال جو کبھی بھی ری پلے فراہم کنندہ کو ہاتھ نہیں لگاتے ہیں ہر استدلال پر مبنی جواب پر لکھنے، انڈیکس اپ ڈیٹ اور try/catch کی ادائیگی بند کردیتے ہیں۔
 - **غیر سخت فراہم کنندگان:** جب `requiresReasoningReplay` `false` ہے اور ہدف کی شکل OpenAI ہے، مترجم** سٹرپس** باہر جانے والے پیغامات سے کوئی بھی `reasoning_content` فیلڈ — OpenAI چیٹ تکمیل اسے قبول نہیں کرتا ہے۔
 

@@ -4,146 +4,148 @@
 
 ---
 
-> **Kort samengevat**: Een provider is een verbinding met een AI-dienst (zoals OpenAI, Anthropic of Google). Je hebt minstens één provider nodig om OmniRoute te gebruiken.
+> **TL;DR** : Een provider is een verbinding met een AI -service (zoals OpenAI, Anthropic, Google). Je hebt minimaal één provider nodig om OmniRoute te gebruiken.
 
 ---
 
-## Wat is een provider?
+## Wat is een aanbieder?
 
-Zie een provider als een **telecomprovider**. Net zoals je een telecomprovider nodig hebt om te bellen, heb je een AI-provider nodig om AI-modellen te gebruiken. OmniRoute is als een telefoon die met **alle providers** werkt — je kunt automatisch tussen providers wisselen.
+Denk aan een aanbieder als a** telefoonmaatschappij** . Net zoals je een telefoonmaatschappij nodig hebt om te kunnen bellen, heb je voor het gebruik van AI -modellen een AI provider nodig. OmniRoute is als een telefoon waarmee je kunt werken** alle vervoerders** — kunt u er automatisch tussen schakelen.
 
-### Typen providers
+### Soorten aanbieders
 
-| Type            | Wat het is                    | Voorbeelden                     | Kosten                   |
-| --------------- | ----------------------------- | ------------------------------- | ------------------------ |
-| **Gratis**      | Geen betaling vereist         | Kiro, Pollinations              | $0                       |
-| **API-sleutel** | Je hebt een API-sleutel nodig | OpenAI, Anthropic, Google       | Betalen per gebruik      |
-| **OAuth**       | Inloggen met je account       | Claude Code, GitHub Copilot     | Abonnement               |
-| **Webcookie**   | Gebruikt je browsersessie     | ChatGPT Web (Codex), Gemini Web | $0 (gebruikt je account) |
+| Type            | Wat het is                         | Voorbeelden                     | Kosten                    |
+| --------------- | ---------------------------------- | ------------------------------- | ------------------------- |
+| **Vrij**        | Geen betaling vereist              | Kiro, bestuivingen              | $0                        |
+| **API sleutel** | Je hebt een API sleutel nodig      | OpenAI, Anthropic, Google       | Betaal per gebruik        |
+| **OAuth**       | Log in met uw account              | Claude -code, GitHub Copilot    | Abonnement                |
+| **Webcookie**   | Maakt gebruik van uw browsersessie | ChatGPT Web (Codex), Gemini Web | $ 0 (gebruikt uw account) |
 
-### Webcookieproviders
+### Aanbieders van webcookies
 
-Zie **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** voor algemene installatie-instructies, beperkingen, probleemoplossing en providerspecifieke richtlijnen voor authenticatie.
+Zien** [WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** voor algemene installatie-instructies, beperkingen, probleemoplossing en providerspecifieke authenticatierichtlijnen.
 ---
 
-## Snel aan de slag: verbind uw eerste provider
+## Kimi API compatibiliteit
 
-### Optionele configuratie van gratis providers bij de eerste uitvoering
+Het Moonshot Open Platform API gebruikt de provider ID en het modelvoorvoegsel `kimi`, bijvoorbeeld `kimi/k3`. Bestaande `moonshot/...` verzoeken werken nog steeds. Kimi Code, Kimi Code API-key en Kimi Web blijven afzonderlijke integraties.
 
-De wizard voor de eerste uitvoering biedt een expliciete kaart **Gratis providers instellen**. De wizard leidt de huidige
-lijst met geschikte providers af uit OmniRoute's register van providers waarvoor geen authenticatie vereist is. Vervolgens kunt u elke
-provider controleren en deselecteren voordat u bevestigt. OmniRoute toont de waarschuwing van de provider en een link naar de website
-zodat u eerst de voorwaarden, privacy, beschikbaarheid en limieten van de externe partij kunt controleren.
+Bij de upgrade behoudt de migratie `20261115232030_canonical_kimi_provider` de verbinding IDs, de inloggegevens en de aangepaste basis URLs terwijl de opgeslagen API providerinstellingen, routeringsdoelen, toegangsregels en providerbudgetten worden samengevoegd. Historische gebruiks- en oproeplogboeken behouden hun opgenomen namen. Expliciete Kimi -instellingen winnen gewone conflicten; handmatige modeloverschrijvingen behouden prioriteit. Providertokenbudgetten behouden het uitgegeven gebruik en de strengere ingeschakelde limiet. Modeltokenbeleid houdt exacte scopestrings, IDs, caps, schema's, tellers en resetlogboeken onafhankelijk bij. Incompatibele resetschema's voor providers, conflicterende actieve Kimi quotavensters of een chaos-selectorconflict dat de accountselectie zou verbreden, stopt de migratie atomair; los deze conflicten op voordat u de upgrade opnieuw probeert. Onleesbare erfenis JSON blijft behouden. Een opgeslagen Chaos-overschrijving met de naam `kimi` of `moonshot` stopt ook de migratie wanneer een verbinding ID overeenkomt met die naam en een andere verbinding van vóór de upgrade dezelfde onbewerkte providernaam gebruikt, inclusief uitgeschakelde overschrijvingen en inactieve verbindingen; hernoem de botsende verbinding of los de overschrijving op voordat u het opnieuw probeert.
 
-Deze actie is optioneel: bij het voltooien van de wizard worden nooit stilzwijgend verbindingen met gratis providers aangemaakt.
-Er worden alleen providers aangemaakt die nog ontbreken, bestaande aangepaste verbindingen blijven
-ongewijzigd en aangemaakte, reeds geconfigureerde en mislukte providers worden afzonderlijk gerapporteerd. Na een gedeeltelijk resultaat kunt u
-veilig alleen de mislukte providers opnieuw proberen.
+Modeldetectie maakt gebruik van de basis URL van de geselecteerde verbinding, inclusief CN eindpunten. Zowel stream- als niet-streamclients gebruiken upstream SSE; niet-stream-clients ontvangen gebufferde JSON.
 
-### Optie A: gratis provider (geen creditcard)
+## Snelle start: sluit uw eerste provider aan
+
+### Optionele eerste installatie via gratis provider
+
+De wizard voor de eerste keer uitvoeren biedt een expliciete** Gratis providers instellen** kaart. Het leidt de huidige in aanmerking komende lijst af uit OmniRoute's no-auth provider register, waarna u elke provider kunt bekijken en deselecteren voordat u bevestigt. OmniRoute toont de waarschuwing van de provider en een link naar zijn site, zodat u eerst de voorwaarden, privacy, beschikbaarheid en tarieflimieten van derden kunt bekijken.
+
+Deze actie is optioneel: als u de wizard voltooit, worden er nooit stille verbindingen met gratis providers tot stand gebracht. Het creëert alleen providers die nog ontbreken, laat bestaande aangepaste verbindingen onaangeroerd en maakt rapporten, reeds geconfigureerde en mislukte providers afzonderlijk. U kunt alleen de fouten veilig opnieuw proberen na een gedeeltelijk resultaat.
+
+### Optie A: Gratis aanbieder (geen creditcard)
 
 1. Open het dashboard op `http://localhost:20128`
-2. Ga naar **Providers** → **Provider toevoegen**
-3. Selecteer een van deze gratis providers:
-   - **Kiro AI** — Gratis Claude-modellen (geen authenticatie nodig)
-   - **Pollinations** — Gratis GPT-5, Claude en Gemini (geen sleutel nodig)
-   - **LongCat** — 10 miljoen tokens gratis (eenmalige toekenning, account + KYC vereist)
-   - **Cloudflare AI** — Meer dan 50 modellen, 10.000 neuronen per dag
-   - **MLX Gemma 26B** — Lokaal Apple Silicon-model (~38,5 tok/s, ~15,9 GB RAM)
-   - **MLX Qwen 3.8 27B** — Lokaal Apple Silicon-model (~9,1 tok/s, ~13,1 GB RAM)
-4. Klik op **Verbinden**
-5. Klaar! U hebt nu gratis toegang tot AI.
+2. Ga naar** Aanbieders** →** Aanbieder toevoegen**
+3. Selecteer een van deze gratis aanbieders:
+   - **Kiro AI** — Gratis Claude modellen (geen auth nodig)
+   - **Bestuivingen** — Gratis GPT-5, Claude, Gemini (geen sleutel nodig)
+   - **LongCat** — 10 miljoen tokens gratis (eenmalige subsidie, vereist account + KYC)
+   - **Cloudflare AI** — 50 + modellen, 10K neurons/day
+   - **MLX Gemma 26B** — Lokaal Apple Silicon-model (~ 38,5 tok/s, ~ 15,9 GB RAM)
+   - **MLX Qwen 3.8 27B** — Lokaal Apple Silicon-model (~ 9.1 tok/s, ~ 13.1GB RAM)
+4. Klik** Verbinden**
+5. Klaar! Je hebt nu gratis AI toegang.
 
-### Optie B: provider met API-sleutel (betaald)
+### Optie B: API Key Provider (Betaald)
 
-1. Verkrijg een API-sleutel via de website van de provider:
+1. Haal een API sleutel op via de website van de provider:
    - **OpenAI**: https://platform.openai.com/api-keys
    - **Anthropic**: https://console.anthropic.com/
    - **Google**: https://aistudio.google.com/apikey
    - **DeepSeek**: https://platform.deepseek.com/
    - **Groq**: https://console.groq.com/
 2. Open het dashboard op `http://localhost:20128`
-3. Ga naar **Providers** → **Provider toevoegen**
-4. Selecteer uw provider
-5. Plak uw API-sleutel
-6. Klik op **Verbinden**
-7. Klaar! U hebt nu toegang tot de modellen van die provider.
+3. Ga naar** Aanbieders** →** Aanbieder toevoegen**
+4. Selecteer uw aanbieder
+5. Plak uw API sleutel
+6. Klik** Verbinden**
+7. Klaar! U heeft nu toegang tot de modellen van die aanbieder.
 
-### Optie C: OAuth-provider (abonnement)
+### Optie C: OAuth Provider (Abonnement)
 
 1. Open het dashboard op `http://localhost:20128`
-2. Ga naar **Providers** → **Provider toevoegen**
-3. Selecteer uw provider (bijvoorbeeld Claude Code of GitHub Copilot)
-4. Klik op **Verbinden met OAuth**
-5. Meld u aan met uw account
-6. Klaar! U hebt nu toegang tot de modellen van uw abonnement.
+2. Ga naar** Aanbieders** →** Aanbieder toevoegen**
+3. Selecteer uw provider (bijvoorbeeld Claude Code, GitHub Copilot)
+4. Klik** Neem contact op met OAuth**
+5. Log in met uw account
+6. Klaar! U heeft nu toegang tot uw abonnementsmodellen.
 
-### Optie D: lokale MLX-modellen (Apple Silicon)
+### Optie D: Lokale MLX modellen (Apple Silicon)
 
-Voor Apple Silicon-Macs met gedeeld geheugen ondersteunt OmniRoute verbindingen met lokale MLX-modellen die via `mlx-lm.server` worden uitgevoerd als reguliere, met OpenAI compatibele lokale providers.
+Voor Apple Silicon Macs met uniform geheugen ondersteunt OmniRoute het verbinden met lokale MLX modellen die via `mlx-lm.server` draaien als reguliere OpenAI-compatibele lokale providers.
 
 #### Vereisten
 
-- **Apple Silicon-Mac** (M1/M2/M3/M4) met bij voorkeur minimaal 24 GB gedeeld geheugen
-- **uv**-pakketbeheerder: `curl -LsSf https://astral.sh/uv/install.sh | sh`
-- **mlx-lm**: `uv pip install mlx-lm`
+- **Apple Silicon Mac** (M1/M2/M3/M4) met 24 GB + unified geheugen aanbevolen
+- **uv** pakketbeheerder: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+- **mlx-lm** : `uv pip install mlx-lm`
 
-#### Snel aan de slag
+#### Snel beginnen
 
-1. **Installeer afhankelijkheden**:
+1. **Installeer afhankelijkheden** :
 
    ```bash
-   # Installeer uv als dit nog niet is geïnstalleerd
+   # Install uv if not already installed
    curl -LsSf https://astral.sh/uv/install.sh | sh
 
-   # Installeer mlx-lm
+   # Install mlx-lm
    uv pip install mlx-lm
    ```
 
-2. **Start MLX-servers handmatig** (in afzonderlijke terminals):
+2. **Start MLX servers handmatig** (in aparte terminals):
 
-   ```bash
-   # Terminal 1: Gemma 4 26B A4B IT-QAT (poort 11435)
+```bash
+   # Terminal 1: Gemma 4 26B A4B IT-QAT (port 11435)
    uv run mlx_lm.server --model mlx-community/gemma-4-26B-A4B-it-qat-q4_0-mlx-aligned --port 11435 --host 127.0.0.1
 
-   # Terminal 2: Qwen 3.8 27B MLX Mixed (poort 11436)
+   # Terminal 2: Qwen 3.8 27B MLX Mixed (port 11436)
    uv run mlx_lm.server --model maglun/Qwen3.8-27B-MLX-Mixed-3.80bpw --port 11436 --host 127.0.0.1
-   ```
+```
 
-3. **Maak verbinding via het OmniRoute-dashboard**:
-   - Ga naar **Providers** → **Provider toevoegen**
-   - Selecteer **MLX Gemma 26B** of **MLX Qwen 3.8 27B**
-   - Klik op **Verbinden** (geen API-sleutel nodig)
+3. **Maak verbinding in OmniRoute Dashboard** :
+   - Ga naar** Aanbieders** →** Aanbieder toevoegen**
+   - Selecteer**MLX Gemma 26B** of**MLX Qwen 3.8 27B**
+   - Klik** Verbinden** (geen API sleutel nodig)
 
-4. **Gebruik met OpenCode**:
+4. **Gebruik met OpenCode** :
    ```bash
-   # Configureer OpenCode voor gebruik met OmniRoute
+   # Configure OpenCode to use OmniRoute
    opencode config set api.base_url http://localhost:20128/v1
    opencode config set api.key <your-omniroute-api-key>
 
-   # Gebruik MLX-modellen
+   # Use MLX models
    opencode run --model mlx-gemma/gemma-4-26b
    opencode run --model mlx-qwen/qwen3.8-27b
    ```
 
 #### Geheugenbeheer
 
-**Belangrijk**: met 24 GB gedeeld geheugen kan er slechts **één groot MLX-model tegelijk worden uitgevoerd**.
+**Belangrijk** : Alleen met 24 GB uniform geheugen** er kan één groot MLX model tegelijk worden uitgevoerd** .
 
-- Gemma 26B: ~15,9 GB piekgeheugen
-- Qwen 3.8 27B: ~13,1 GB piekgeheugen
+- Gemma 26B: ~ 15,9 GB piekgeheugen
+- Qwen 3.8 27B: ~ 13,1 GB piekgeheugen
 
 U moet dit handmatig beheren:
 
-- Voer slechts één MLX-server tegelijk uit, of
+- Voer slechts één MLX -server tegelijk uit, of
 - Voer beide uit op afzonderlijke machines, of
-- Stop de ene voordat u de andere start
+- Stop het ene voordat je aan het andere begint
 
-OmniRoute beheert MLX-serverprocessen niet automatisch — het stuurt alleen verzoeken door naar de met OpenAI compatibele eindpunten die u configureert.
+OmniRoute beheert niet automatisch MLX serverprocessen. — stuurt alleen verzoeken door naar de OpenAI-compatibele eindpunten die u configureert.
 
-#### Ondersteuning voor functieaanroepen
+#### Ondersteuning voor tooloproepen
 
-Beide modellen ondersteunen met OpenAI compatibele functieaanroepen. Test dit met:
+Beide modellen ondersteunen OpenAI-compatibele tooloproepen. Testen met:
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -156,176 +158,155 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-#### Probleemoplossing
+#### Problemen oplossen
 
-| Probleem                   | Oplossing                                                                                               |
-| -------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Server start niet          | Controleer `uv run mlx_lm.server --help` en verifieer de model-ID's                                     |
-| Onvoldoende geheugen       | Zorg dat slechts één model wordt uitgevoerd; sluit andere apps; controleer Activiteitenweergave         |
-| Verbinding geweigerd       | Controleer of de server op de juiste poort (11435/11436) wordt uitgevoerd                               |
-| Trage antwoorden           | Bij het eerste verzoek wordt het model in het geheugen geladen (~30-60 s); volgende verzoeken zijn snel |
-| Functieaanroepen mislukken | Controleer of het model functies ondersteunt; controleer de OmniRoute-logboeken op omzettingsfouten     |
+| Probleem                   | Oplossing                                                                                         |
+| -------------------------- | ------------------------------------------------------------------------------------------------- |
+| Server wil niet starten    | Controleer `uv run mlx_lm.server --help` en verifieer model IDs                                   |
+| Geen geheugen meer         | Zorg ervoor dat er slechts één model actief is; sluit andere apps; controleer Activiteitenmonitor |
+| Verbinding geweigerd       | Controleer of de server op de juiste poort draait (11435/11436)                                   |
+| Trage reacties             | Eerste verzoek laadt het model in het geheugen (~ 30-60s); daaropvolgende verzoeken zijn snel     |
+| Gereedschapsoproep mislukt | Zorg ervoor dat het model tools ondersteunt; controleer OmniRoute -logboeken op vertaalfouten     |
 
 ---
 
 ## Beste gratis aanbieders
 
-Deze aanbieders bieden **gratis toegang** zonder creditcard:
+Deze aanbieders bieden** gratis toegang** zonder creditcard:
 
-| Aanbieder         | Gratis quotum      | Modellen                                 | Verbinding maken         |
-| ----------------- | ------------------ | ---------------------------------------- | ------------------------ |
-| **Kiro AI**       | 50 credits/maand   | Claude Sonnet 4.5, Haiku 4.5, Opus 4.6   | Geen authenticatie nodig |
-| **Pollinations**  | Geen sleutel nodig | GPT-5, Claude, Gemini, DeepSeek, Llama 4 | Geen authenticatie nodig |
-| **LongCat**       | Eenmalig 10M       | LongCat-2.0                              | API-sleutel + KYC        |
-| **Cloudflare AI** | 10K neuronen/dag   | Meer dan 50 modellen                     | Geen authenticatie nodig |
-| **NVIDIA NIM**    | ~40 RPM            | 129 modellen                             | API-sleutel nodig        |
-| **Cerebras**      | $5 aanmeldtegoed   | GLM 4.7, GPT-OSS 120B                    | API-sleutel + kaart      |
+| Aanbieder         | Gratis quotum      | Modellen                                 | Hoe verbinding te maken |
+| ----------------- | ------------------ | ---------------------------------------- | ----------------------- |
+| **Kiro AI**       | 50 credits/month   | Claude Sonnet 4.5, Haiku 4.5, Opus 4.6   | Geen autorisatie nodig  |
+| **Bestuivingen**  | Geen sleutel nodig | GPT-5, Claude, Gemini, DeepSeek, Llama 4 | Geen autorisatie nodig  |
+| **LongCat**       | 10M eenmalig       | LongCat-2.0                              | API -sleutel + KYC      |
+| **Cloudflare AI** | 10K neurons/day    | 50 + modellen                            | Geen autorisatie nodig  |
+| **NVIDIA NIM**    | ~40 RPM            | 129 modellen                             | API sleutel nodig       |
+| **Cerebras**      | $ 5 aanmeldtegoed  | GLM 4.7, GPT-OSS 120B                    | API sleutel + -kaart    |
 
-**Tip**: Verbind meerdere gratis aanbieders voor **onbeperkte gratis AI** met automatische terugval!
-
----
-
-## Beste betaalde providers
-
-Deze providers bieden **hoogwaardige modellen** met API-sleutels:
-
-| Provider      | Beste modellen              | Kosten                 | Gratis niveau              |
-| ------------- | --------------------------- | ---------------------- | -------------------------- |
-| **OpenAI**    | GPT-5, GPT-4o               | $2.50-$10/1M tokens    | $5 gratis tegoed           |
-| **Anthropic** | Claude Opus 4.6, Sonnet 4.6 | $3-$15/1M tokens       | $5 gratis tegoed           |
-| **Google**    | Gemini 2.5 Pro, Flash       | $0.075-$1.25/1M tokens | 1.500 gratis verzoeken/dag |
-| **DeepSeek**  | DeepSeek V4                 | $0.14-$0.28/1M tokens  | 5M gratis tokens           |
-| **Groq**      | Llama 4, Mixtral            | $0.05-$0.27/1M tokens  | 30 RPM gratis              |
-| **xAI**       | Grok 3                      | $0.30-$0.60/1M tokens  | —                          |
+**Tip** : Verbind meerdere gratis providers voor** onbeperkt gratis AI** met automatische terugval!
 
 ---
 
-## Verbinding maken met een provider (stap voor stap)
+## Beste betaalde aanbieders
 
-### Stap 1: Open het dashboard
+Deze aanbieders bieden** hoogwaardige modellen** met API sleutels:
 
-Ga in je browser naar `http://localhost:20128`.
+| Aanbieder     | Beste modellen              | Kosten                   | Gratis niveau           |
+| ------------- | --------------------------- | ------------------------ | ----------------------- |
+| **OpenAI**    | GPT-5, GPT-4o               | $ 2,50-$10/1M -tokens    | $ 5 gratis tegoeden     |
+| **Anthropic** | Claude Opus 4.6, Sonnet 4.6 | $3-$15/1M tokens         | $ 5 gratis tegoeden     |
+| **Google**    | Gemini 2.5 Pro, Flash       | $ 0,075-$1.25/1M -tokens | 1.500 req/day gratis    |
+| **DeepSeek**  | DeepSeek V4                 | $0,14-$0.28/1M -tokens   | 5 miljoen gratis tokens |
+| **Groq**      | Llama 4, Mixtral            | $ 0,05-$0.27/1M -tokens  | 30 RPM gratis           |
+| **xAI**       | Grok 3                      | $ 0,30-$0.60/1M -tokens  | —                       |
+
+---
+
+## Een provider aansluiten (stap voor stap)
+
+### Stap 1: Open het Dashboard
+
+Ga naar `http://localhost:20128` in uw browser.
 
 ### Stap 2: Ga naar Providers
 
-Klik in de zijbalk op **Providers**.
+Klik** Aanbieders** in de zijbalk.
 
 ### Stap 3: Klik op Provider toevoegen
 
-Klik op de knop **+ Provider toevoegen**.
+Klik op de**+ Provider toevoegen** knop.
 
-### Stap 4: Selecteer je provider
+### Stap 4: Selecteer uw aanbieder
 
-Blader door de lijst of zoek naar je provider. Klik erop.
+Blader door de lijst of zoek uw provider. Klik erop.
 
-### Stap 5: Voer je inloggegevens in
+### Stap 5: Voer referenties in
 
-- **Gratis providers**: Geen inloggegevens nodig — klik gewoon op **Verbinden**
-- **Providers met een API-sleutel**: Plak je API-sleutel
-- **OAuth-providers**: Klik op **Verbinden met OAuth** en log in
+- **Gratis aanbieders** : Geen inloggegevens nodig — klik gewoon** Verbinden**
+- **API sleutelaanbieders** : Plak uw API sleutel
+- **OAuth aanbieders** : Klik** Neem contact op met OAuth** en inloggen
 
 ### Stap 6: Test de verbinding
 
-Klik op **Verbinding testen** om te controleren of deze werkt.
+Klik** Verbinding testen** om te verifiëren dat het werkt.
 
 ### Stap 7: Klaar!
 
-Je provider is nu verbonden. Je kunt deze gebruiken met `model: "auto"` of de provider rechtstreeks opgeven.
+Uw provider is nu verbonden. Je kunt het gebruiken met `model: "auto"` of de provider rechtstreeks opgeven.
 
 ---
 
 ## Meerdere providers gebruiken
 
-OmniRoute werkt het beste met **meerdere providers**. Dit biedt je:
+OmniRoute werkt het beste met** meerdere aanbieders** . Dit geeft je:
 
-- **Automatische terugval** — Als één provider uitvalt, probeert OmniRoute de volgende
-- **Kostenoptimalisatie** — OmniRoute kiest voor elk verzoek de goedkoopste provider
-- **Snelheidsoptimalisatie** — OmniRoute kiest voor elk verzoek de snelste provider
-- **Kwaliteitsoptimalisatie** — OmniRoute kiest voor elke taak de beste provider
+- **Automatische terugval** — Als de ene provider faalt, probeert OmniRoute de volgende
+- **Kostenoptimalisatie** — OmniRoute kiest voor iedere aanvraag de goedkoopste aanbieder
+- **Snelheidsoptimalisatie** — OmniRoute kiest voor iedere aanvraag de snelste aanbieder
+- **Kwaliteitsoptimalisatie** — OmniRoute kiest voor elke taak de beste aanbieder
 
-### Aanbevolen configuratie
+### Aanbevolen installatie
 
-Verbind ten minste **3 providers** voor de beste ervaring:
+Verbind tenminste** 3 aanbieders** voor de beste ervaring:
 
-1. **Eén gratis provider** (Kiro of Pollinations) — Altijd beschikbaar
-2. **Eén snelle provider** (Groq, Cerebras) — Voor snelle antwoorden
-3. **Eén kwaliteitsprovider** (OpenAI, Anthropic, Google) — Voor complexe taken
+1. **Eén gratis aanbieder** (Kiro of Bestuivingen) — Altijd leverbaar
+2. **Eén snelle aanbieder** (Groq, Cerebras) — Voor snelle reacties
+3. **Eén kwaliteitsaanbieder** (OpenAI, Anthropic, Google) — Voor complexe taken
 
-Gebruik vervolgens `model: "auto"`. OmniRoute kiest dan automatisch de beste provider voor elk verzoek.
+Gebruik dan `model: "auto"` en OmniRoute kiest automatisch de beste voor elk verzoek.
 
 ---
 
-## Providerspecifieke configuratie
+## Provider-specifieke installatie
 
 ### OpenAI
 
-1. Verkrijg een API-sleutel: https://platform.openai.com/api-keys
-2. In OmniRoute: Providers → Add Provider → OpenAI
-3. Plak de API-sleutel → Connect
+1. Verkrijg API sleutel: https://platform.openai.com/api-keys
+2. In OmniRoute: Providers → Provider → OpenAI toevoegen
+3. Plak de API -sleutel → Connect
 
 ### Anthropic
 
-1. Verkrijg een API-sleutel: https://console.anthropic.com/
-2. In OmniRoute: Providers → Add Provider → Anthropic
-3. Plak de API-sleutel → Connect
+1. Verkrijg API sleutel: https://console.anthropic.com/
+2. In OmniRoute: Providers → Provider → Anthropic toevoegen
+3. Plak de API -sleutel → Connect
 
 ### Google (Gemini)
 
-1. Verkrijg een API-sleutel: https://aistudio.google.com/apikey
-2. In OmniRoute: Providers → Add Provider → Gemini
-3. Plak de API-sleutel → Connect
+1. Verkrijg API sleutel: https://aistudio.google.com/apikey
+2. In OmniRoute: Providers → Provider → Gemini toevoegen
+3. Plak de API -sleutel → Connect
 
 ### DeepSeek
 
-1. Verkrijg een API-sleutel: https://platform.deepseek.com/
-2. In OmniRoute: Providers → Add Provider → DeepSeek
-3. Plak de API-sleutel → Connect
+1. Verkrijg API sleutel: https://platform.deepseek.com/
+2. In OmniRoute: Providers → Provider → DeepSeek toevoegen
+3. Plak de API -sleutel → Connect
 
-### Qoder: kies het transport voor referenties
+### Qoder: kies het identificatietransport
 
-Qoder vereist referenties. De twee transportmethoden hebben verschillende mogelijkheden; alleen een modelnaam
-geeft niet aan wat een bepaalde verbinding kan doen.
+Qoder vereist inloggegevens. De twee transportschepen hebben verschillende mogelijkheden; een modelnaam alleen geeft niet aan wat een bepaalde verbinding kan doen.
 
-| Referentie                            | OmniRoute-transport                           | Toolaanroepen door de aanroeper                           | Streaming                                                                                  |
-| ------------------------------------- | --------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| PAT die begint met `pt-`              | Lokaal `qodercli`-proces op de OmniRoute-host | Niet ondersteund                                          | Gebufferd: SSE wordt pas verzonden nadat de CLI het volledige antwoord heeft geretourneerd |
-| Niet-PAT-toegangstoken of API-sleutel | DashScope OpenAI-compatibel HTTP-eindpunt     | Doorgegeven, afhankelijk van het upstreammodel/de sleutel | Upstream HTTP/SSE-pad                                                                      |
+| Referentie                            | OmniRoute vervoer                             | Bellerhulpmiddel bellen                                          | Streamen                                                                                     |
+| ------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| PAT beginnend met `pt-`               | Lokaal `qodercli` proces op de OmniRoute host | Niet ondersteund                                                 | Gebufferd: SSE wordt pas uitgezonden nadat de CLI het volledige antwoord heeft geretourneerd |
+| Niet-PAT-toegangstoken of API sleutel | DashScope OpenAI-compatibel HTTP eindpunt     | Er doorheen gegaan, onderworpen aan de stroomopwaartse model/key | Stroomopwaarts HTTP/SSE pad                                                                  |
 
-Installeer voor een PAT de Qoder CLI op dezelfde host of in dezelfde container als OmniRoute. Het uitvoerbare bestand
-moet vindbaar zijn als `qodercli`; stel anders `CLI_QODER_BIN` in op het pad naar het uitvoerbare bestand. Een CLI
-die alleen op de Docker-host is geïnstalleerd, is niet automatisch aanwezig in de container. Ontbrekende
-binaire bestanden veroorzaken een expliciete foutmelding die u naar de installatie- of padinstelling verwijst.
+Voor een PAT installeert u de Qoder CLI op dezelfde host of container als OmniRoute. Het uitvoerbare bestand moet detecteerbaar zijn als `qodercli`, of `CLI_QODER_BIN` instellen op het uitvoerbare pad. Een CLI die alleen op de Docker host is geïnstalleerd, is niet automatisch aanwezig in de container. Ontbrekende binaire bestanden produceren een expliciete fout die u naar de installatie- of padinstelling leidt.
 
-Het PAT-chatpad heeft een procestime-out van 45 seconden. Het zet het gesprek om in één
-prompt en roept de CLI aan in niet-streamende afdrukmodus. Het aanvragen van `stream: true` wijzigt
-de responsschil naar SSE; dit biedt geen incrementele upstreamlevering van tokens.
-Voor CLI-validatie/modelvermelding geldt een afzonderlijke time-out van 20 seconden. Dit zijn de huidige standaardwaarden
-in de code, geen configureerbare dashboardinstellingen.
+Het PAT -chatpad heeft een procestime-out van 45 seconden. Het vlakt het gesprek af tot een prompt en roept de CLI op in de niet-streaming afdrukmodus. Als u `stream: true` aanvraagt, wordt de antwoordenvelop gewijzigd in SSE; het biedt geen incrementele stroomopwaartse tokenlevering. CLI validation/model -lijst gebruikt een afzonderlijke time-out van 20 seconden. Dit zijn de huidige standaardcodes, geen configureerbare dashboardinstellingen.
 
-Gebruik PAT-verbindingen voor gewone chat. Agentaanvragen die `tools` of verouderde `functions`
-bevatten, sluiten PAT-accounts uit tijdens de selectie van referenties, inclusief vastgezette combinatiedoelen. Een gemengde
-Qoder-pool kan nog steeds het HTTP-account selecteren. Rechtstreekse aanroepen van de PAT-executor mislukken eveneens
-expliciet voordat de CLI wordt gestart, in plaats van tooldefinities stilzwijgend te negeren. Deze
-beperking heeft betrekking op tools die door de API-aanroeper worden aangeleverd, niet op interne tools die de Qoder
-CLI mogelijk zelf gebruikt. Een HTTP-sleutel garandeert niet dat elk model tools ondersteunt; de normale
-controles van modelmogelijkheden blijven van toepassing.
+Gebruik PAT verbindingen voor gewone chat. Agentverzoeken met `tools` of verouderde `functions` sluiten PAT accounts uit tijdens de selectie van inloggegevens, inclusief vastgezette combo-doelen. Een gemengde Qoder pool kan nog steeds zijn HTTP account selecteren. Directe aanroepen naar de PAT uitvoerder mislukken ook expliciet voordat de CLI wordt gestart, in plaats van stilzwijgend gereedschapsdefinities te laten vallen. Deze beperking heeft betrekking op tools die door de API beller worden geleverd, en niet op interne tools die de Qoder CLI zelf zou kunnen gebruiken. Een HTTP sleutel garandeert niet dat elk model tools ondersteunt; normale modelcapaciteitscontroles zijn nog steeds van toepassing.
 
-Browser-OAuth is alleen beschikbaar wanneer de beheerder alle vijf instellingen configureert:
-`QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`,
-`QODER_OAUTH_CLIENT_ID` en `QODER_OAUTH_CLIENT_SECRET`. Deze zijn standaard leeg; een
-niet-geconfigureerde installatie moet een ondersteunde importmethode voor referenties gebruiken in plaats van aan te nemen
-dat de aanmeldingsstroom via de browser gereed is.
+Browser OAuth is alleen beschikbaar als de beheerder alle vijf de instellingen configureert: `QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`, `QODER_OAUTH_CLIENT_ID` en `QODER_OAUTH_CLIENT_SECRET`. Ze zijn standaard leeg; een niet-geconfigureerde installatie moet een ondersteunde import van referenties gebruiken in plaats van aan te nemen dat de browseraanmeldingsstroom gereed is.
 
-Implementatiereferenties: [Qoder-executor](../../open-sse/executors/qoder.ts),
-[CLI-runtime](../../open-sse/services/qoderCli.ts) en
-[OAuth-configuratie](../../src/lib/oauth/constants/oauth.ts). Incrementele PAT-streaming
-en een configureerbare time-out zijn afzonderlijke verbeteringen; dit gedrag belooft deze niet.
+Implementatiereferenties: [Qoder executor](../../open-sse/executors/qoder.ts), [CLI runtime](../../open-sse/services/qoderCli.ts) en [OAuth configuratie](../../src/lib/oauth/constants/oauth.ts). Incrementele PAT -streaming en een configureerbare time-out zijn afzonderlijke verbeteringen; dit gedrag belooft hen niet.
 
 ### Groq
 
-1. Verkrijg een API-sleutel: https://console.groq.com/
-2. In OmniRoute: Providers → Add Provider → Groq
-3. Plak de API-sleutel → Connect
+1. Verkrijg API sleutel: https://console.groq.com/
+2. In OmniRoute: Providers → Provider → Groq toevoegen
+3. Plak de API -sleutel → Connect
 
 ---
 
@@ -333,37 +314,37 @@ en een configureerbare time-out zijn afzonderlijke verbeteringen; dit gedrag bel
 
 ### "Moet ik betalen om OmniRoute te gebruiken?"
 
-**Nee!** OmniRoute is gratis en open source. Je kunt gratis providers (Kiro, Pollinations) gebruiken zonder iets te betalen. Je betaalt alleen als je ervoor kiest om betaalde providers te gebruiken.
+**Nee!** OmniRoute is gratis en open source. U kunt gebruik maken van gratis aanbieders (Kiro, Pollinations) zonder iets te betalen. Je betaalt alleen als je kiest voor betaalde aanbieders.
 
-### "Met welke provider kan ik het beste beginnen?"
+### "Met welke aanbieder moet ik beginnen?"
 
-Begin met **Kiro AI** — deze is gratis, vereist geen API-sleutel en geeft je toegang tot Claude-modellen. Voeg daarna naar behoefte meer providers toe.
+Begin met**Kiro AI** — is gratis, vereist geen API sleutel en geeft je toegang tot Claude modellen. Voeg vervolgens indien nodig meer providers toe.
 
 ### "Kan ik meerdere providers tegelijk gebruiken?"
 
-**Ja!** Dat is precies het doel van OmniRoute. Verbind meerdere providers en gebruik `model: "auto"` om OmniRoute voor elk verzoek de beste provider te laten kiezen.
+**Ja!** Dat is het hele punt van OmniRoute. Verbind meerdere providers en gebruik `model: "auto"` om OmniRoute voor elke aanvraag de beste te laten kiezen.
 
-### "Wat gebeurt er als een provider uitvalt?"
+### "Wat als een provider uitvalt?"
 
-OmniRoute slaat providers die niet werken automatisch over en probeert de volgende. Je hoeft niets te doen.
+OmniRoute slaat automatisch mislukte providers over en probeert de volgende. Je hoeft niets te doen.
 
 ### "Hoe ontkoppel ik een provider?"
 
-Ga naar Providers → klik op de provider → klik op **Ontkoppelen**.
+Ga naar Providers → klik op de provider → klik** Verbreek de verbinding** .
 
-### "Kan ik mijn bestaande API-sleutels gebruiken?"
+### "Kan ik mijn bestaande API sleutels gebruiken?"
 
-**Ja!** Als je al API-sleutels hebt voor OpenAI, Anthropic, Google enzovoort, kun je deze in OmniRoute gebruiken. Plak ze gewoon wanneer je verbinding maakt met de provider.
+**Ja!** Als je al API sleutels hebt voor OpenAI, Anthropic, Google enz., kun je deze in OmniRoute gebruiken. Plak ze gewoon bij het verbinden met de provider.
 
 ---
 
-## Wat nu?
+## Wat is het volgende?
 
-- **[Handleiding voor Auto-Combo](./AUTO-COMBO-GUIDE.md)** — Laat OmniRoute de beste AI voor je kiezen
-- **[Handleiding voor gratis abonnementen](./FREE-TIERS-GUIDE.md)** — Krijg gratis AI zonder creditcard
-- **[Probleemoplossing](../guides/TROUBLESHOOTING.md)** — Los veelvoorkomende problemen op
-- **[Providerreferentie](../reference/PROVIDER_REFERENCE.md)** — Volledige lijst van 226 providers
+- **[Gids voor automatische combo's](./AUTO-COMBO-GUIDE.md)** — Laat OmniRoute de beste AI voor u kiezen
+- **[Gratis niveausgids](./FREE-TIERS-GUIDE.md)** — Ontvang gratis AI zonder creditcard
+- **[Problemen oplossen](../guides/TROUBLESHOOTING.md)** — Veelvoorkomende problemen oplossen
+- **[Leveranciersreferentie](../reference/PROVIDER_REFERENCE.md)** — Volledige lijst van 226 aanbieders
 
-## Cursor-afbeeldingen
+## Cursor afbeeldingen
 
-Afbeeldingen van Cursor-abonnementen gebruiken `IMAGE_PROVIDERS.cursor` (`cursor-agent-image`). Zie [CURSOR_IMAGE.md](../providers/CURSOR_IMAGE.md).
+Cursor -planafbeeldingen gebruiken `IMAGE_PROVIDERS.cursor` (`cursor-agent-image`). Zie [CURSOR_IMAGE](../providers/CURSOR_IMAGE.md)

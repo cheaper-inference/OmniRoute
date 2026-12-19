@@ -37,86 +37,75 @@ Bu kod tabanında ölçüldüğünde: `coding-safe` ve `balanced`, `minCompressC
 
 Paket, kendi model kapsamını ve profilini ortam yapılandırmasından çözer. OmniRoute kararı asla devretmez: adaptör, model geçidini paketin en kısıtlayıcı kapsamına sabitler, böylece ana bilgisayar ortamı ayarları izin verilenler listesini yalnızca daraltabilir, OmniRoute'un ölçülen makbuzlarının ötesine asla genişletemez.
 
-## Motor Kayıt Defteri
+## Motor Kaydı
 
-Kayıt defteri `open-sse/services/compression/engines/registry.ts` içinde bulunur. Motorlar ortak bir
-sözleşme sunar:
+Kayıt defteri `open-sse/services/compression/engines/registry.ts` yaşıyor. Motorlar paylaşılan bir sözleşmeyi ortaya çıkarır:
 
 - `id`: `caveman` veya `rtk` gibi kararlı motor kimliği
-- `apply(text, config)`: yığınlanmış işlem hatları tarafından kullanılan eski yürütme yolu
-- `compress(input, config)`: metin + istatistik döndüren birincil yürütme yolu
-- `getConfigSchema()`: geçerli yapılandırmanın JSON-Schema benzeri yapısını döndürür
+- `apply(text, config)`: yığılmış işlem hatları tarafından kullanılan eski yürütme yolu
+- `compress(input, config)`: metin + istatistiklerini döndüren birincil yürütme yolu
+- `getConfigSchema()`: geçerli yapılandırmanın JSON Şeması benzeri şeklini döndürür
 - `validateConfig(config)`: `{ valid, errors[] }` döndürür
 
-Kayıt işlemi, kabul etmeden önce `assertValidEngine()` ve `validateConfig(defaultConfig)` çağrılarını
-yapan `registerCompressionEngine(engine)` (veya gelişmiş durumlar için `registerEngine`) kullanılarak gerçekleştirilir.
-Çalışma zamanında bir motoru kaldırmak için `unregisterCompressionEngine(id)` kullanın.
+Kayıt, kabul etmeden önce `assertValidEngine()` ve `validateConfig(defaultConfig)` çağıran `registerCompressionEngine(engine)` (veya gelişmiş durumlar için `registerEngine` ) kullanır. Çalışma zamanında bir motoru kaldırmak için `unregisterCompressionEngine(id)` kullanın.
 
-`strategySelector.ts`, sıkıştırma çalıştırılmadan önce yerleşik motorları kaydeder. Bu sayede önizleme,
-çalışma zamanı sıkıştırması, yığınlanmış mod, testler ve gelecekteki motorlar aynı yürütme yolunu kullanabilir.
+`strategySelector.ts` sıkıştırma çalıştırılmadan önce yerleşik motorları kaydeder. Bu, önizlemenin, çalışma zamanı sıkıştırmasının, yığın modunun, testlerin ve gelecekteki motorların aynı yürütme yolunu kullanmasına olanak tanır.
 
 ### MCP açıklama sıkıştırması (ilgili)
 
-Ayrı bir kayıt defteri, MCP araç açıklaması meta verilerini kayıt defteri düzeyinde sıkıştırır — bkz.
-`open-sse/mcp-server/descriptionCompressor.ts` ve [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Caveman
-kurallarını yeniden kullanır ancak istek yükleri üzerinde değil, araç meta verileri üzerinde çalışır.
+Ayrı bir kayıt defteri, MCP aracı açıklama meta verilerini kayıt defteri düzeyinde sıkıştırır — (bkz. `open-sse/mcp-server/descriptionCompressor.ts` ve [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Caveman kurallarını yeniden kullanır ancak talep yükleri yerine araç meta verileri üzerinde çalışır.
 
 ### Ek yerleşik motorlar
 
-Caveman, RTK ve LLMLingua-2'nin yanı sıra kayıt defteri, çeşitli özelleştirilmiş kayıpsız /
-yapısal motorlarla birlikte gelir (yığınlanmış işlem hatları, deneme ortamı ve testler tarafından kullanılır):
+Caveman, RTK ve LLMLingua-2 ötesinde, kayıt defteri birkaç özel kayıpsız/yapısal motor (yığılmış boru hatları, oyun alanı ve testler tarafından kullanılır) gönderir:
 
-| Motor         | Kimlik          | Yaptığı iş                                                                                                                                                                                              |
-| ------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): büyük ve bitişik metin bloklarını içerik adresli referanslarla değiştirir; böylece tekrarlanan/büyük bloklar bir kez gönderilir ve sonrasında bunlara referans verilir. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): homojen JSON dizisi yüklerini sütun tabanlı bir `[N rows]` biçimine dönüştüren kayıpsız tablo sıkıştırması.                                                                     |
-| ionizer       | `ionizer`       | Çok büyük homojen bloklar için baş/orta/son satır örneklemesi yapar ve çıkarılan orta bölümü CCR içerik adresli referansı olarak saklar.                                                                |
-| session-dedup | `session-dedup` | İçerik adresli, konuşma turları arası tekilleştirme (TokenMizer'dan esinlenmiştir): aynı oturumun önceki turlarında zaten görülen metni çıkarır.                                                        |
+| Motor                  | İD               | Ne işe yarar                                                                                                                                                                                                                     |
+| ---------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CCR                    | `ccr`            | İçerik Sıkıştırma-Alma (H4): büyük bitişik metin bloklarını içerik adresli referanslarla değiştirir, böylece repeated/large blokları bir kez gönderilir ve daha sonra başvurulur.                                                |
+| boşluk payı            | `headroom`       | SmartCrusher (H3 + N5): homojen JSON dizisi yüklerinin sütunlu bir `[N rows]` formuna kayıpsız tablo halinde sıkıştırılması.                                                                                                     |
+| iyonlaştırıcı          | `ionizer`        | Çok büyük homojen bloklar için Head/middle/tail satır örneklemesi, atlanan ortayı CCR içerik adresli bir referans olarak saklar.                                                                                                 |
+| oturum tekilleştirildi | `session-dedup`  | İçerik adresli çapraz dönüş tekilleştirme (TokenMizer'dan ilham alınmıştır): aynı oturumun önceki dönüşlerinde zaten görülen metni ortadan kaldırır.                                                                             |
+| okuma yaşam döngüsü    | `read-lifecycle` | Etkinleştir, varsayılan olarak kapalı. Kesinlikle daha sonraki bir Read/Write aynı yola dokunduğunda Okuma aracı sonucunu kısa bir saplamaya daraltır. Kayıplı ve anlamsal: daha önce gönderilmiş olan bir mesajı yeniden yazar. |
 
-**CCR alma protokolü talimatı (#8033):** CCR'nin bir istekte ilk kez ≥1 bloğu
-değiştirdiği durumda motor, çağırana işaretçi → araç sözleşmesini öğreten, başında
-`[CCR protocol]` gözcü değeri bulunan, tek ve idempotent bir `system` mesajı ekler: bir
-`[CCR retrieve hash=<24hex> chars=N]` işaretçisinin ne anlama geldiğini, hash değerinin birebir
-kopyalanması gerektiğini (24 onaltılık karakterin tamamı — hatalı kopyalanan hash değerleri,
-"blok bulunamadı" hatalarının olası nedenidir) ve bir `[dedup:ref sha=...]` işaretçisinin
-"aracı çağır" değil, "geçmişe bak" anlamına geldiğini açıklar. Not, **yalnızca çağıranın bildirdiği
-`tools[]`, `omniroute_ccr_retrieve` aracına gerçekten erişebildiğini kanıtladığında** eklenir
-(`open-sse/services/compression/engines/ccr/protocolInstruction.ts` içindeki
-`callerSupportsCcrRetrieve()`) — bu araca sahip olmayan düz bir OpenAI uyumlu çağıran, erişemeyeceği
-bir şeyi çağırma talimatı almaz. İdempotentlik, ekleme işleminden önce mesaj geçmişinde gözcü
-değerin aranmasıyla sağlanır; böylece önceki mesajları yeniden oynatan çok turlu isteklerde not,
-her turda yeniden eklenerek yığılmaz.
+**CCR alma protokolü talimatı (#8033):** CCR bir istekte ≥ 1 bloğunun yerini ilk aldığında, motor arayana işaretleyici → aracı sözleşmesini öğreten tek, bağımsız `system` mesajı ( `[CCR protocol]` sentinel ile başlayan) hazırlar: bir `[CCR retrieve hash=<24hex> chars=N]` işaretleyicinin ne anlama geldiğini, hash'in kelimesi kelimesine kopyalanması gerektiğini ( — yanlış kopyalanan 24 hex karakterin tümü, "blok bulunamadı" hatalarının olası nedenidir) ve bir `[dedup:ref sha=...]` işaretleyicisinin şu anlama geldiğini gösterir: "Aracı çağır" değil, "geçmişe bakın". Not enjekte edildi** yalnızca arayanın reklamı yapılan `tools[]` gerçekten `omniroute_ccr_retrieve` ulaşabileceğini kanıtladığında** (`callerSupportsCcrRetrieve()` `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — Bu araca sahip olmayan, OpenAI uyumlu bir arayan asla ulaşamayacağı bir şeyi arama talimatı almaz. Idempotency, enjekte etmeden önce sentinel için mesaj geçmişinin taranmasıyla uygulanır, bu nedenle çok turlu istekler (önceki mesajları tekrarlayan) notu her turda bir kez istiflemez.
 
-## Caveman
+### Alaka düzeyi
 
-Caveman modu, normal düzyazının anlamsal olarak yoğunlaştırılmasına odaklanır:
+`compressToolResults` adım ayarı varsayılan olarak kapalıdır. Bu kayıplı katılım, en son kullanıcının metinle dönüşüne karşı en az 1.000 karakterlik salt metinden oluşan OpenAI sohbeti ve Anthropic aracı sonuçlarını puanlar. Sonuçları hata olarak işaretlenmiş halde tutar ve kaynak koduna zarar vermeden görünen çıktıyı korur. Boş satırlar, İşaretleme başlıkları, satır içi kod, çitle çevrilmiş kod blokları ve sayıların, yolların, URLs, hata öneklerinin, yığın çerçevelerinin veya `key=value` çiftlerinin bulunduğu satırlar karakter bütçesinin dışında tutulur.
 
-- kod bloklarını, URL'leri, JSON'u, yolları ve yapılandırılmış verileri korur
-- dolgu ifadelerini, ihtiyat belirten ifadeleri, tekrarlanan bağlamı ve gereksiz uzunluktaki bağlayıcı ifadeleri kaldırır
-- `open-sse/services/compression/rules/` içindeki dile duyarlı dosya kural paketlerini destekler
-- eski `standard`, `aggressive` ve `ultra` modları üzerinden kullanılmaya devam eder
+## Mağara adamı
 
-Gösterge panelindeki konumu `Dashboard -> Context & Cache -> Caveman` şeklindedir.
+Mağara Adamı modu normal düzyazının anlamsal yoğunlaştırılmasına odaklanır:
 
-Caveman upstream'i, kıyaslamalarda `~75%` daha az çıktı tokenı ve `22-87%` aralığında ortalama `65%` çıktı tasarrufunun yanı sıra `~46%` oranında bir girdi sıkıştırma aracı bildirir. OmniRoute, yığılmış istem/bağlam tasarruflarını belgelendirirken Caveman'ın girdi tarafındaki oranını kullanır; Caveman çıktı modu ise ayrı bir yanıt davranışı özelliği olmaya devam eder.
+- çitlerle çevrili kod bloklarını, URLs, JSON, yolları ve yapılandırılmış verileri korur; korumasız çok satırlı kod yalnızca satırlarının büyük çoğunluğu koda (`caveman.ts:241`) benzediğinde korunur
+- dolguyu, korunmayı, tekrarlanan bağlamı ve ayrıntılı bağlayıcı ifadeleri ortadan kaldırır
+- `open-sse/services/compression/rules/` dile duyarlı dosya kural paketlerini destekler
+- eski `standard`, `aggressive` ve `ultra` modları aracılığıyla kullanılabilir olmaya devam eder
+
+Gösterge paneli yüzeyi `Dashboard -> Context & Cache -> Caveman`.
+
+Caveman upstream, `~75%` daha az çıkış tokenı, `22-87%` aralığına sahip kıyaslamalarda `65%` ortalama çıktı tasarrufu ve bir `~46%` giriş sıkıştırma aracı rapor ediyor. OmniRoute yığılmış prompt/context tasarruflarını belgelendirirken Caveman giriş tarafı numarasını kullanır; Mağara Adamı çıkış modu ayrı bir tepki-davranış özelliği olmaya devam ediyor.
 
 ## RTK
 
-RTK modu, komut ve araç çıktılarına odaklanır:
+RTK modu komut ve araç çıktısına odaklanır:
 
-- `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go testleri, TypeScript/Vite/Webpack derlemeleri, ESLint, npm denetimleri/kurulumları, Docker günlükleri, kabuk `find`/`grep` çıktıları, yığın izleri ve genel günlükler gibi çıktı sınıflarını algılar
-- `open-sse/services/compression/engines/rtk/filters/` içindeki 49 JSON filtresini uygular
-- RTK tarzı bildirimsel işlem hattını destekler: ANSI temizleme, değiştirme, match-output kısa devresi, satır kaldırma/tutma, satır başına kısaltma, baş/son/azami satır kısaltması ve boş sonuç durumunda geri dönüş
-- `.rtk/filters.json` içindeki güven denetimli proje filtrelerini ve `DATA_DIR/rtk/filters.json` içindeki global filtreleri destekler
-- ANSI dizilerini, ilerleme gürültüsünü, tekrarlanan satırları ve yararsız standart metinleri temizler
-- işlem yapılabilir hataları, uyarıları, özetleri, değiştirilen dosyaları ve son bağlamı korur
-- kimliği doğrulanmış yönetim yolları üzerinden kurtarma/hata ayıklama amacıyla redakte edilmiş ham çıktıyı isteğe bağlı olarak saklayabilir
+- `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go testleri, TypeScript/Vite/Webpack yapıları, ESLint, npm audit/installs, Docker günlükleri, kabuk `find`/`grep`, yığın izlemeleri ve genel günlükler gibi çıktı sınıflarını algılar
+- yerleşik JSON filtrelerini `open-sse/services/compression/engines/rtk/filters/` uygular (sayım için `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` çalıştırın)
+- RTK tarzı bildirimsel boru hattını destekler: ANSI çıkarma, değiştirme, çıkış kısa devresini eşleştirme, strip/keep hatları, hat başına kesme, head/tail/max-line kesme ve boş durumda geri dönüş
+- `.rtk/filters.json` güven kapılı proje filtrelerini ve `DATA_DIR/rtk/filters.json` global filtreleri destekler
+- ANSI dizilerini, ilerleme gürültüsünü, tekrarlanan satırları ve faydasız ortak metinleri çıkarır
+- eyleme geçirilebilir arızaları, uyarıları, özetleri, değiştirilen dosyaları ve kuyruk içeriğini korur
+- satır aşamaları boyunca çalıştırma sonuç satırlarını (`VET_OK`, `exit code 0`, `SUCCESS`, kendi `[rtk:...]` işaretçileri) korur: daha önce yalnızca `error`/`fail` tarzı tanılamalar korunuyordu, bu nedenle bir `warning:` satırıyla eşleşen bir dahil etme listesi, çalıştırmanın başarılı olduğuna dair tek kanıtı sildi
+- bir filtrenin satır silme aşamalarını (`includePatterns` / `dropPatterns` / `collapsePatterns`) yalnızca komut onaylandığında çalıştırır (algılayıcı güveni `>= 0.5` veya filtrenin kendi komut modeli eşleştiğinde), çünkü filtre seçimi de içerik normal ifadelerine geri döner ve bir içerik isabeti güvendir `0.25`: `cat README.md` `git-branch` filtresiyle eşleşen iki `* bullet` satırı olarak geri geliyordu
+- dosya başına birkaç dosyayı (`--- path ---`, `=== path ===`, `<file path=...>`) birleştiren bir araç sonucunu ortadan kaldırır, böylece ortadaki dosyalar tek bir tam blob head/tail kesiminin arkasında kaybolmak yerine başlıklarını ve içeriklerini korur
+- isteğe bağlı olarak kimliği doğrulanmış yönetim yolları aracılığıyla recovery/debugging için düzenlenmiş ham çıktıyı koruyabilir
 
-Gösterge panelindeki konumu `Dashboard -> Context & Cache -> RTK` şeklindedir.
+Gösterge paneli yüzeyi `Dashboard -> Context & Cache -> RTK`.
 
-Özel filtreler, güven, doğrulama ve ham çıktı kurtarmayla ilgili operasyonel ayrıntılar [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md) içinde yer alır.
+Özel filtreler, güven, doğrulama ve ham çıktı kurtarmaya ilişkin operasyonel ayrıntılar [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md) yayında.
 
-RTK upstream'i, komut çıktısı sıkıştırmasında `60-90%` tasarruf bildirir. README örneğinde, 30 dakikalık bir Claude Code oturumunun `~118,000` tokendan `~23,900` tokena düştüğü, yani `79.7%` tasarruf sağlandığı gösterilir.
+RTK upstream, komut çıkışı sıkıştırması için `60-90%` tasarrufunu bildirir. README örneği, `~118,000` belirteçlerinden `~23,900` veya kaydedilen `79.7%` giden 30 dakikalık bir Claude Code oturumunu gösterir.
 
 ## LLMLingua-2 (Anlamsal Budama)
 

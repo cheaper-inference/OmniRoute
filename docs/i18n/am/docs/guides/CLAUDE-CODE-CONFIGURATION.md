@@ -256,11 +256,17 @@ export ANTHROPIC_DEFAULT_HAIKU_MODEL="glm/glm-4.7-flash"
 
 ## መላ መፈለግ
 
+### የዘገዩ የመሳሪያዎች ትርጓሜዎች በ Anthropic ውድቅ ተደረገ
+
+የመሃል-ውይይት `tool_addition` ሙሉ የመሳሪያውን ትርጉም የሚይዝ የ Anthropic `inline-tools-2026-09-15` ቤታ ያስፈልገዋል። OmniRoute ያንን ብሎክ ወደ ይፋዊው Anthropic መልእክቶች የመጨረሻ ነጥብ ሲልክ፣ ኦፕሬተር ሌሎች የቅድመ-ይሁንታ ቶከኖችን ቢያዋቅርም አስፈላጊውን ቤታ በመጨረሻው ጥያቄ ላይ ያስቀምጣል። ይህ በቀጥታ በ Anthropic ኦፊሴላዊ የመጨረሻ ነጥብ ላይ የሚያመለክቱ ተኳሃኝ ግንኙነቶችንም ይመለከታል። በጥያቄው ውስጥ አስቀድሞ የተገለጸውን መሳሪያ ማጣቀሻ በምትኩ በደንበኛው የተደራደረ `mid-conversation-tool-changes-2026-07-01` ቤታ ማቆየት ይችላል፣ ይህም OmniRoute ወደ ይፋዊው Anthropic መልእክቶች የመጨረሻ ነጥብ ብቻ ያስተላልፋል።
+
+ለሶስተኛ ወገን አንትሮፖክ-ተኳሃኝ የመጨረሻ ነጥቦች፣ OmniRoute ከ `mid-conversation-tool-changes-2026-07-01` በስተቀር በደንበኛ የተደራደሩ ቤታዎችን ያስተላልፋል፣ እና ከጥያቄው የመስመር ውስጥ መሳሪያዎች ድጋፍ አይሰጥም። ተገኝነት እና የሚደገፉ ቅርጸቶችን ለማግኘት [Anthropic መካከለኛ የውይይት መሣሪያ ለውጦች መመሪያን](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages) ይመልከቱ።
+
 **Claude ኮድ የመግቢያ መንገዱን ችላ ይላል።** — አረጋግጥ `ANTHROPIC_BASE_URL` እንዳለው** `/v1` የለም** እና `claude` እንደገና ያስጀምሩ (env በሚነሳበት ጊዜ አንድ ጊዜ ይነበባል)። `omniroute launch` ይህንን ለእርስዎ ያስተናግዳል።
 
 **`/model` መራጭ ባዶ ነው / የጎደሉ የጌትዌይ ሞዴሎች** — Claude ኮድ v2.1.219 + እና `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` ያስፈልገዋል። በቃሚው ውስጥ `claude*` / `anthropic*` ሞዴል IDs ብቻ ይታያል; ማንኛውንም ሌላ ሞዴል በ `ANTHROPIC_MODEL=<id>` ያስገድዱ (ይህ መገለጫዎች የሚያደርጉት ነው)።
 
-**`400 Ambiguous model 'claude-…'`** — Claude ኮድ ሁልጊዜ ይልካል** ቅድመ ቅጥያ የሌለው** ሞዴል IDs (ለምሳሌ `claude-opus-4-8`)፣ ስለዚህ ሁለቱም የ Claude ኮድ (`cc/…`) እና Claude (`claude/…`) አቅራቢዎች ሲገናኙ ባዶ መታወቂያው ከሁለት መንገዶች ጋር ይዛመዳል እና OmniRoute ለመገመት ፈቃደኛ አይሆንም። በማንኛውም መንገድ አስተካክሉት፡ ቅድመ ቅጥያ መታወቂያን በ `ANTHROPIC_MODEL=cc/claude-opus-4-8` ይሰኩት ወይም አንቃ** ላልተቀየሙ Claude ሞዴሎች Claude ኮድን ይምረጡ** — በ Claude አቅራቢ ገጽ ላይ ያለውን መቀያየር፣ ወይም `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (ነባሪ ጠፍቷል፣ [አካባቢን](../reference/ENVIRONMENT.md) ይመልከቱ) — በምትኩ ባዶ `claude-*` IDs ወደ Claude ኮድ የሚያመራው። ግልጽ የሆኑ የአቅራቢዎች ቅድመ ቅጥያዎች ሁልጊዜ ያሸንፋሉ።
+**`400 Ambiguous model 'claude-…'`** — Claude ኮድ ሁልጊዜ ይልካል** ቅድመ ቅጥያ የሌለው** ሞዴል IDs (ለምሳሌ `claude-opus-4-8`)፣ ስለዚህ ሁለቱም የ Claude ኮድ (`cc/…`) እና Claude (`claude/…`) አቅራቢዎች ሲገናኙ ባዶ መታወቂያው ከሁለት መንገዶች ጋር ይዛመዳል እና OmniRoute ለመገመት ፈቃደኛ አይሆንም። በማንኛውም መንገድ አስተካክሉት፡ ቅድመ ቅጥያ መታወቂያን በ `ANTHROPIC_MODEL=cc/claude-opus-4-8` ይሰኩት ወይም ያብሩት።**Claude ኮድ ነባሪ** — በ Claude ኮድ አቅራቢ ገጽ ላይ ያለውን መቀያየር፣ ወይም `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (ነባሪ ጠፍቷል፣ [አካባቢን](../reference/ENVIRONMENT.md) ይመልከቱ) — በምትኩ ባዶ `claude-*` IDs ወደ Claude ኮድ የሚወስደው። ግልጽ የሆኑ የአቅራቢዎች ቅድመ ቅጥያዎች ሁልጊዜ ያሸንፋሉ። ከሁለቱም ጋር ያልተገናኘ፣ እንደ `claude-sonnet-4-6` ያለ የተሰረዘ መታወቂያ እንዲሁ ከተጠቆመው ቅጽ ጋር ይዛመዳል (`claude-sonnet-4.6`)፡ እሱን የሚያገለግል አንድ ንቁ አቅራቢ ጥያቄውን ያገኛል፣ እና ብዙ ሲያደርጉ Anthropic ከነሱ አንዱ ከሆነ ያገኛል ( [ባዶ የሞዴል መታወቂያ አቅራቢውን እንዴት እንደሚመርጥ](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) )።
 
 **"ራስ-ሰር ሁነታ… ይህ ክፍለ ጊዜ ብቁ አይደለም" (የክላሲፋየር ጥያቄዎች ተከፍለዋል)** — በራስ ሁነታ Claude ኮድ አገልጋዩ በራሱ የሞዴል ጥያቄዎች ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ) ውስጥ ያሉትን ድርጊቶች እንዲገመግም ይጠይቃል። ያ `anthropic-beta` እሴት `dangerous-tool-use-2026-09-03` እና `safeguards` አካል መስክ Anthropic እንደ ጥንድ ለመድረስ ያስፈልገዋል፣ እና `safeguard_results` እና የላይኛው መሳሪያ አጠቃቀም IDs ሳይለወጥ ተመልሶ ይመጣል። OmniRoute ይህን የሚያደርገው ጥያቄው ወደ ቤተኛ `claude` አቅራቢ ወይም ወደ `anthropic-compatible-*` መስቀለኛ መንገድ ሲተላለፍ፣ ሲተላለፍም ባይሆንም (የመመለሻ ጠባቂ `tests/integration/claude-auto-mode-classifier-e2e.test.ts`)። ሌሎች ኢላማዎች ግምገማውን መመለስ አይችሉም፣ ስለዚህ Claude ኮድ ወደ ራሱ የክላሲፋየር ጥያቄዎች ይመለሳል እና ማስታወቂያውን ያሳያል፡-
 

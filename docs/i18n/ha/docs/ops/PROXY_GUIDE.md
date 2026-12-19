@@ -132,31 +132,31 @@ Wanda aka fara samu shi ake amfani da shi. Wannan yana nufin za ka iya saita pro
 
 ---
 
-## Rijistar Proxy (CRUD)
+## Wakilci Registry (CRUD)
 
-Rijistar proxy tebur ne na SQLite (`proxy_registry`) wanda ke adana dukkan proxy-proxy ɗinka. Kowane proxy yana da:
+Wurin rajistar wakili shine tebur SQLite (`proxy_registry`) wanda ke adana duk wakilan ku. Kowane wakili yana da:
 
-| Filin      | Nau'i   | Bayani                                                   |
-| ---------- | ------- | -------------------------------------------------------- |
-| `id`       | UUID    | Mai ganowa na musamman                                   |
-| `name`     | String  | Lakabi mai sauƙin fahimta                                |
-| `type`     | String  | Ka'ida: `http`, `https`, `socks5`                        |
-| `host`     | String  | Sunan host ko IP na proxy                                |
-| `port`     | Integer | Lambar port                                              |
-| `username` | String  | Sunan mai amfani na tantancewa (an ɓoye shi yayin ajiya) |
-| `password` | String  | Kalmar sirrin tantancewa (an ɓoye ta yayin ajiya)        |
-| `region`   | String  | Lakabin yankin ƙasa                                      |
-| `notes`    | String  | Bayanan rubutu na zaɓi                                   |
-| `status`   | String  | `active` ko `inactive`                                   |
-| `source`   | String  | `manual` ko `oneproxy`                                   |
+| Filin      | Nau'in | Bayani                                  |
+| ---------- | ------ | --------------------------------------- |
+| `id`       | UUID   | Mai ganowa na musamman                  |
+| `name`     | Zaren  | Label mai iya karantawa ɗan adam        |
+| `type`     | Zaren  | Protocol: `http`, `https`, `socks5`     |
+| `host`     | Zaren  | Sunan wakili ko IP                      |
+| `port`     | lamba  | Lambar tashar jiragen ruwa              |
+| `username` | Zaren  | Auth sunan mai amfani (rufewa a sauran) |
+| `password` | Zaren  | Ƙimar kalmar sirri (rufewa a sauran)    |
+| `region`   | Zaren  | Alamar yankin yanki                     |
+| `notes`    | Zaren  | Bayanan rubutu kyauta                   |
+| `status`   | Zaren  | `active` or `inactive`                  |
+| `source`   | Zaren  | `manual` or `oneproxy`                  |
 
-### Ƙirƙirar Proxy
+### Ƙirƙirar wakili
 
-**Ta Dashboard:**
+**Ta hanyar Dashboard:**
 
-1. Je zuwa **Settings → Proxy**
-2. Danna **Add Proxy**
-3. Cika nau'i, host, port, da bayanan tantancewa na zaɓi
+1. Je zuwa** Saituna → Proxy**
+2. Danna** Ƙara Wakili**
+3. Cika nau'in, mai masaukin baki, tashar jiragen ruwa, da takaddun shaida na zaɓi na zaɓi
 4. Ajiye
 
 **Ta API:**
@@ -175,7 +175,7 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-### Sabunta Proxy
+### Ana ɗaukaka wakili
 
 ```bash
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
@@ -187,56 +187,60 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Lura:** Ana kiyaye bayanan tantancewa sai dai idan ka aika sabbin bayanai marasa fanko kai tsaye. Aika zaren da babu komai a ciki don `username`/`password` zai sa a ci gaba da amfani da ƙimomin da aka adana.
+Don HTTP, HTTPS da SOCKS5, cire `username` da `password` don adana bayanan shaidar da aka adana. Keɓaɓɓen kirtani mara komai yana share filin.
 
-### Share Proxy
+### Gyaran gudun ba da sanda
+
+Don Cloudflare, Vercel da Deno, canza mai watsa shiri kawai zuwa amintaccen wurin ƙarshen don gudun ba da sanda iri ɗaya. OmniRoute yana aika da wannan shaidar relay zuwa ga mai masaukin da aka saita. Gyaran yau da kullun yana adana shi, gami da rufaffen wakilcin sa. Dashboard yana gyara bayanin kula na ma'aikaci daban. Rubutun fanko ko maras tushe suna share rubutun kawai. Iyakar haruffa 1,000 sun haɗa da kowane metadata na sirri. Don canza baya, ƙirƙirar shigarwa daban.
+
+### Share wakili
 
 ```bash
-# Zai gaza idan an sanya proxy ga kowane mataki
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Share da ƙarfi (yana cire abubuwan da aka sanya masa ma)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Jera Proxy-Proxies
+### Jerin Wakilai
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### Sanya Proxy-Proxies ga Matakai
+### Bayar da Proxies zuwa Iyakoki
 
 ```bash
-# Sanya ga matakin duniya
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Sanya ga takamaiman mai bayarwa
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Sanya ga takamaiman haɗi/key
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### Tantance Proxy da Za a Yi Amfani da Shi
+### Magance Wakilci Mai inganci
 
-Bincika proxy ɗin da za a yi amfani da shi ga wani takamaiman haɗi:
+Bincika wanne wakili za a yi amfani da shi don haɗin da aka bayar:
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-Yana dawo da proxy da aka tantance tare da matakinsa (`account`, `provider`, ko `global`) da tushensa.
+Yana dawo da wakili mai warwarewa tare da matakinsa (`account`, `provider`, ko `global`) da tushensa.
 
-### Sanya ga Abubuwa da Yawa
+### Babban Ayyuka
 
-Sanya proxy ɗaya ga masu bayarwa ko haɗe-haɗe da yawa a lokaci guda:
+Sanya wakili ɗaya ga masu samarwa da yawa ko haɗin kai lokaci guda:
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
@@ -248,25 +252,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### Shigo da/Fitar da Bayanai
+### Import/Export
 
-Ana haɗa proxy-proxies cikin tsarin **Backup/Restore**. Lokacin da ka fitar da daidaitawar OmniRoute ɗinka:
+Ana haɗa wakilai a cikin**Backup/Restore** tsarin. Lokacin da kuke fitar da tsarin OmniRoute ɗinku:
 
-1. Je zuwa **Dashboard → Settings → Backup**
-2. Danna **Export** — an haɗa rijistar proxy da abubuwan da aka sanya
-3. Don maidowa, danna **Import** sannan ka loda fayil ɗin ajiyar bayanai
+1. Je zuwa** Dashboard → Saituna → Ajiyayyen**
+2. Danna** fitarwa** An haɗa rajistar wakili na — da ayyuka
+3. Don maidowa, danna** Shigo da** kuma upload da madadin fayil
 
-Rijistar proxy kuma tana goyon bayan **upsert ta host+port** — idan ka shigo da proxy wanda ya riga ya wanzu (host da port iri ɗaya), za a sabunta shi maimakon ƙirƙirar kwafi.
+Rijistar wakili kuma tana goyan bayan** mai masaukin baki tashar +** — idan kun shigo da wakili wanda ya riga ya wanzu (mai masaukin baki daya da tashar jiragen ruwa), yana sabuntawa maimakon ƙirƙirar kwafi.
 
-### Ƙaura daga Tsohon Tsari
+### Hijira na gado
 
-Idan ka saita proxies a tsohuwar sigar (kafin registry), OmniRoute zai ƙaura da su ta atomatik:
+Idan kun saita proxies a cikin tsohuwar sigar (pre-registry), OmniRoute yana ƙaura ta atomatik zuwa gare su:
 
 ```
-Tsohon ma’ajin key_value → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-Wannan yana faruwa sau ɗaya a fara kunnawa bayan sabuntawa. Yi amfani da `migrateLegacyProxyConfigToRegistry({ force: true })` don sake gudanar da shi.
+Wannan yana faruwa sau ɗaya a farawa na farko bayan haɓakawa. Yi amfani da `migrateLegacyProxyConfigToRegistry({ force: true })` don sake gudu.
 
 ---
 

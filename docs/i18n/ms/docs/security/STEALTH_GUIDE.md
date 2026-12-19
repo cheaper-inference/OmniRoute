@@ -120,9 +120,9 @@ Digunakan pada: blok `system`, semua `messages[].content`, dan `tools[].descript
 
 Untuk geganti Anthropic pihak ketiga yang hanya menerima trafik "Kod Claude sebenar":
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` secara lalai
 - Togol setiap sambungan "Dayakan suntingan beta" menambah `redact-thinking-2026-02-12` apabila CC Serasi huluan memerlukan aliran pemikiran yang disunting secara khusus
 - Togol setiap sambungan "Dayakan paparan pemikiran ringkas" menyimpan `providerSpecificData.requestDefaults.summarizeThinking` dan menambahkan `display: "summarized"` pada CC Permintaan pemikiran serasi yang belum menetapkan mod paparan
@@ -131,7 +131,7 @@ Untuk geganti Anthropic pihak ketiga yang hanya menerima trafik "Kod Claude sebe
 
 Modul kakak dalam berkas yang sama:
 
-- `claudeCodeConstraints.ts` — suhu + peraturan kawalan cache
+- peraturan kawalan cache `claudeCodeConstraints.ts` — suhu +
 - `claudeCodeToolRemapper.ts` — pemetaan semula nama alat
 - penormalan muatan tambahan `claudeCodeExtraRemap.ts` —
 
@@ -264,14 +264,16 @@ Semua titik akhir MITM memerlukan pengesahan pengurusan (`requireCliToolsAuth`).
 
 | Pembolehubah        | Lalai                                         |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(tidak ditetapkan; lihat nota di bawah)_     |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Digunakan oleh `open-sse/executors/base.ts::buildHeaders()` melalui carian dinamik.** Bantah ini apabila pembekal mengeluarkan versi CLI baharu** rentetan UA basi — mula ditolak sebagai pelanggan lapuk.
+
+Kiro builds its identity in `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, the machineId a hash of the account identifier) and applies `KIRO_USER_AGENT` in `open-sse/executors/kiro.ts` only when it names a Kiro IDE version newer than the pin. To follow a Kiro version-floor bump, set `KIRO_IDE_VERSION` instead.
 
 ## Togol Mod Keserasian CLI (`.env.example` bahagian 13)
 

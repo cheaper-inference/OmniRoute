@@ -73,7 +73,7 @@ OmniRoute与边缘主动识别非官方客户端（TLS JA3/JA4、标头排序、
 
 ## Claude代码隐形捆绑包
 
-当`cliCompatMode`启用时， OmniRoute会重新调整传出Claude请求的形状，以便它们与`claude-cli`流量无法区分。三个模块协作：
+当`cliCompatMode`打开时， OmniRoute会重新调整传出Claude请求，以便它们与`claude-cli`流量无法区分。三个模块协作：
 
 ### `claudeCodeFingerprint.ts`
 
@@ -119,9 +119,9 @@ aider, continue.dev, copilot, avante, codecompanion
 
 对于仅接受“真实Claude代码”流量的第三方Anthropic中继：
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - 默认为`anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
 - 当CC兼容上游特别需要编辑思维流时，每个连接的“启用编辑思维测试版”切换会添加`redact-thinking-2026-02-12`
 - 每个连接的“启用汇总思维显示”切换存储`providerSpecificData.requestDefaults.summarizeThinking`并将`display: "summarized"`添加到CC尚未设置显示模式的兼容思维请求
@@ -265,14 +265,16 @@ interface CliFingerprint {
 
 | 多变的              | 默认                                          |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _（未设置；参见下面的注释）_                  |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 由`open-sse/executors/base.ts::buildHeaders()`通过动态查找使用。**当提供者发布新的CLI版本时，请注意这些**—过时的UA字符串开始被视为过时的客户端而被拒绝。
+
+Kiro在`open-sse/shared/kiroIdentity.ts`中构建其身份（`KiroIDE-<version>-<machineId>`， machineId是帐户标识符的哈希值），并且仅当它指定比 pin 更新的Kiro IDE版本时，才在`open-sse/executors/kiro.ts`中应用`KIRO_USER_AGENT` 。要遵循Kiro版本下限提升，请设置`KIRO_IDE_VERSION` 。
 
 ## CLI 兼容模式开关（`.env.example` 第 13 节）
 

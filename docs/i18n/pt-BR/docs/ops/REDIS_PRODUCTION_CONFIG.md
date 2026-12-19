@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Configurações de composição Docker
 
-O prod compose (`docker-compose.prod.yml`) usa `redis:8.6.2-alpine`. Adicionar:
+O prod compose (`docker-compose.prod.yml`) usa `redis:8.8.5-alpine`. Adicionar:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -143,7 +143,7 @@ redis:
 
 **Redis único para todas as réplicas** — o script Lua do limitador de taxa depende de um único espaço de chave autoritativo. Múltiplas instâncias Redis atrás de réplicas perderiam a atomicidade e dobrariam o orçamento. Use um único Redis (ou cluster Redis Sentinel com failover) para todas as réplicas de aplicativos.
 
-**Contagem de conexões:** Cada réplica de aplicativo é aberta** 2 conexões TCP** para Redis (cliente limitador de taxa + quota store client). Com 10 réplicas → 20 conexões, bem dentro do limite máximo de conexões de 10k de uma instância Redis padrão.
+**Contagem de conexões:** Cada réplica do aplicativo é aberta** 2 conexões TCP** para Redis (cliente limitador de taxa + quota store client). Com 10 réplicas → 20 conexões, bem dentro do limite máximo de conexões de 10k de uma instância Redis padrão.
 
 ### 5. Monitoramento
 
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Cache de autenticação — Redis→SQLite fallback                             |
 | `src/lib/quota/redisQuotaStore.ts` | Cliente Redis separado para armazenamento de cotas opcional               |
 | `src/lib/quota/storeFactory.ts`    | Alterna entre drivers de cota `sqlite` e `redis`                          |
-| `docker-compose.prod.yml`          | Contêiner Prod Redis (imagem `redis:8.6.2-alpine`)                        |
+| `docker-compose.prod.yml`          | Contêiner Prod Redis (imagem `redis:8.8.5-alpine`)                        |
 | `.env.example`                     | documentação Redis env vars                                               |
 | `src/app/api/local/redis/`         | rotas API para orquestração de contêineres de desenvolvimento             |
 | `bin/cli/commands/redis.mjs`       | Comandos CLI para orquestração de contêiner de desenvolvimento            |

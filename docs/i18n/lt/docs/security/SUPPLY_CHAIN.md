@@ -8,9 +8,9 @@ OmniRoute skelbia npm + Docker artefaktus. Šie vartai suteikia kilmę, inventor
 
 | Vartai                        | Įrankis                                                                                   | Kur                                              | Blokai?                                | Išvestis                                           |
 | ----------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------ | -------------------------------------- | -------------------------------------------------- |
-| SLSA kilmė (npm)              | `npm --provenance` (OIDC)                                                                 | `npm-publish.yml`                                | tik jei nepavyksta paskelbti           | ženklelis npmjs / `npm audit signatures`           |
+| SLSA kilmė (npm)              | `npm --provenance` (OIDC)                                                                 | `npm-publish.yml`                                | tik jei nepavyks paskelbti             | ženklelis npmjs / `npm audit signatures`           |
 | SBOM npm                      | `@cyclonedx/cyclonedx-npm`                                                                | `npm-publish.yml`                                | tik jei generavimas nepavyksta         | Išleisk išteklių + artefaktą                       |
-| SBOM vaizdas                  | `anchore/sbom-action` (syft)                                                              | `docker-publish.yml` (sujungti)                  | patariamoji                            | CycloneDX artefaktas                               |
+| SBOM vaizdas                  | `anchore/sbom-action` (syft)                                                              | `docker-publish.yml` (sujungti)                  | patariamoji                            | CycloneDX darbo eigos paleidimo artefaktas         |
 | SBOM vaizdo patvirtinimas     | BuildKit per `docker/build-push-action` (`sbom: generator=…`, prisegtas Syft skaitytuvas) | `docker-publish.yml` (statyti, visi 4 variantai) | tik tuo atveju, jei nepavyksta sukurti | SPDX SBOM pridedamas prie vaizdų rodyklės registre |
 | Kilmės atvaizdo patvirtinimas | BuildKit per `docker/build-push-action` (`provenance: mode=max`)                          | `docker-publish.yml` (statyti, visi 4 variantai) | tik tuo atveju, jei nepavyksta sukurti | SLSA kilmė, pridėta prie vaizdų rodyklės registre  |
 | Trivy CVE (SARIF)             | `aquasecurity/trivy-action`                                                               | `docker-publish.yml` (sujungti)                  | patariamoji                            | SARIF (HIGH+CRITICAL) → Saugumo skirtukas          |
@@ -24,7 +24,7 @@ Vaizdas CVE reketas naudoja** du žingsniai** `docker-publish.yml`: SARIF žings
 
 ## Atvaizdų patvirtinimų tikrinimas
 
-Patvirtintas SPDX SBOM apima galutinį vaizdo etapą, kuris yra numatytasis BuildKit. `merge` užduotis vis dar naudoja `anchore/sbom-action`, kad paskelbtų papildomą CycloneDX SBOM kaip darbo eigos paleidimo artefaktą kitoms nei `main` versijoms.
+Patvirtintas SPDX SBOM apima galutinį vaizdo etapą, kuris yra numatytasis BuildKit. `merge` užduotis vis dar naudoja `anchore/sbom-action`, kad paskelbtų papildomą CycloneDX SBOM kaip darbo eigos paleidimo artefaktą kitoms nei `main` versijoms. Jis nepridėtas prie GitHub Release: užduotis turi tik `contents: read`, todėl veiksmo leidimo įkėlimas išjungtas.
 
 Pakeiskite `<version>` paskelbta versija, kurioje yra atestacijos, ir paleiskite šias komandas.
 

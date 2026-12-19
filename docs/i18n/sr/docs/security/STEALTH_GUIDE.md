@@ -126,9 +126,9 @@ aider, continue.dev, copilot, avante, codecompanion
 
 За Anthropic релеје треће стране који прихватају само саобраћај „правог Claude кода“:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` подразумевано
 - Прекидач „Енабле редацт-тхинкинг бета“ по вези додаје `redact-thinking-2026-02-12` када CC компатибилан узводно захтева редиговане токове размишљања
 - Прекидач „Омогући приказ сажетог размишљања“ по вези чува `providerSpecificData.requestDefaults.summarizeThinking` и додаје `display: "summarized"` у CC Компатибилни захтеви за размишљање који већ нису поставили режим приказа
@@ -270,14 +270,16 @@ interface CliFingerprint {
 
 | Променљива          | Подразумевано                                 |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(неподешено; види напомену испод)_           |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Користи `open-sse/executors/base.ts::buildHeaders()` путем динамичког претраживања.** Повећајте их када провајдери објаве нове CLI верзије** — застарели UA стрингови почињу да се одбијају као застарели клијенти.
+
+Kiro гради свој идентитет у `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId хеш идентификатора налога) и примењује `KIRO_USER_AGENT` у `open-sse/executors/kiro.ts` само када именује Kiro IDE верзију новију од пина. Да бисте пратили Kiro верзију на спрату, поставите `KIRO_IDE_VERSION` уместо тога.
 
 ## Прекидачи режима компатибилности CLI-ја (`.env.example`, одељак 13)
 

@@ -12,7 +12,7 @@
 | **安裝（開啟VSX）** | [開放VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) —需要相容的語言模型提供者和聊天APIs           |
 | **來源/問題**       | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)               |
 | **需要**            | VS代碼 1.104 + （1.122 +無需GitHub登入或Copilot計劃即可使用）                                                    |
-| **目前版本**        | 兩家商店均發布OmniCopilot v1.5.3（2026-11-29 發布）                                                              |
+| **目前版本**        | 兩家商店均發布OmniCopilot v1.5.5（2026-12-13 發布）                                                              |
 
 將快照儲存在**2026-12-02 ( UTC)** ，目前版本：** 54,469 市場安裝**和**23,856 次開放式VSX下載**。這些是不同的商店指標，而不是合併的用戶數量。來源： [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)和[Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest) 。
 

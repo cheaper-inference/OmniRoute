@@ -38,39 +38,38 @@ Agento įgūdžių katalogą, generatorių, MCP įrankius ir A2A įgūdžius ras
 
 ### Įgūdžių šaltiniai
 
-Tame pačiame registre naudojami trys įgūdžių šaltiniai:
+Tame pačiame registre egzistuoja trys įgūdžių šaltiniai:
 
-1. **Integruotieji įgūdžiai** (`src/lib/skills/builtins.ts`) — pateikiami kartu su OmniRoute. Apima dažniausiai pasitaikančius atvejus:
-   - `file_read`, `file_write` — kiekvienam API raktui skirta izoliuota darbo sritis, esanti `<DATA_DIR>/skills/workspaces/<hashed-key>/`
-   - `http_request` — siunčiamas HTTP ryšys per `safeOutboundFetch`, naudojant `guard: "public-only"`
-   - `web_search` — keičiamas paieškos teikėjas su podėliu (`executeWebSearch`)
-   - `eval_code` — Docker aplinkoje izoliuotas `node` arba `python` vykdymas
-   - `execute_command` — Docker aplinkoje izoliuota apvalkalo komanda
-   - `browser` — Playwright pagrįsta bazinė struktūra, pagal numatytąsias nuostatas išjungta (`builtin/browser.ts`)
-2. **SkillsMP** (OmniRoute prekyvietė) — gaunami iš `https://skillsmp.com/api/v1/skills/search`. Nustatymuose būtinas `skillsmpApiKey`.
-3. **SkillsSH** (`skills.sh` bendruomenės katalogas) — gaunami iš `https://skills.sh/api/search`. Autentifikavimas nereikalingas; SKILL.md turinys gaunamas tiesiogiai iš GitHub neapdoroto turinio.
+1. **Integruoti įgūdžiai** (`src/lib/skills/builtins.ts`) — pristatomas kartu su OmniRoute. Apsvarstykite dažniausiai pasitaikančius atvejus:
+   - `file_read`, `file_write` — API rakto smėlio dėžės darbo sritis pagal `<DATA_DIR>/skills/workspaces/<hashed-key>/`
+   - `http_request` — išeinantis HTTP per `safeOutboundFetch` su `guard: "public-only"`
+   - `web_search` — prijungiamas paieškos teikėjas su talpyklos kaupimu (`executeWebSearch`)
+   - `eval_code` — Docker smėlio dėžės `node` arba `python` vykdymas
+   - `execute_command` — Docker-sandboxed apvalkalo komanda
+2. **SkillsMP** ( OmniRoute Marketplace) — paimtas iš `https://skillsmp.com/api/v1/skills/search`. Nustatymuose reikia `skillsmpApiKey`.
+3. **SkillsSH** (`skills.sh` bendruomenės katalogas ) — paimtas iš `https://skills.sh/api/search`. Nereikia patvirtinimo; SKILL.md turinys ištrauktas iš GitHub raw.
 
-Vienas „aktyvus teikėjas“ nustato, iš kurio katalogo valdymo skydelis diegia įgūdžius (`src/lib/skills/providerSettings.ts`). Jį galite pakeisti skiltyje **Nustatymai → Atmintis ir įgūdžiai**. Numatytoji reikšmė: `skillsmp`.
+Vienas „aktyvus teikėjas“ valdo, iš kurio katalogo prietaisų skydelis įdiegiamas (`src/lib/skills/providerSettings.ts`). Perjunkite jį žemiau** Nustatymai → Atmintis ir įgūdžiai** . Numatytasis: `skillsmp`.
 
-### Įgūdžio tapatybė
+### Įgūdžių tapatybė
 
-Atminties registre (`src/lib/skills/registry.ts`) įgūdžių raktai yra `name@version`. Versija turi atitikti semantinio versijavimo formatą (`^\d+\.\d+\.\d+$`). `resolveVersion()` supranta `^`, `~`, `>`, `>=`, `<`, `<=`, `==` ir tikslaus atitikimo apribojimus.
+Įgūdžiai įrašomi `name@version` atminties registre (`src/lib/skills/registry.ts`). Versija turi būti semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` supranta `^`, `~`, `>`, `>=`, `<`, `<=`, `==` ir tikslios atitikties apribojimus.
 
-### Įgūdžio režimas
+### Įgūdžių režimas
 
-Kiekvienas įgūdis turi vykdymo režimą, kuris nustato, kada jis įtraukiamas:
+Kiekvienas įgūdis turi vykdymo režimą, kuris valdo, kada jis įvedamas:
 
-| Režimas | Elgsena                                                                                                           |
+| Režimas | Elgesys                                                                                                           |
 | ------- | ----------------------------------------------------------------------------------------------------------------- |
-| `on`    | Visada įtraukiamas kaip įrankio apibrėžtis                                                                        |
-| `off`   | Niekada neįtraukiamas ir negali būti vykdomas                                                                     |
-| `auto`  | Įvertinamas pagal gaunamą užklausą; įtraukiamas tik tada, jei įvertis ≥ `AUTO_MIN_SCORE` (numatytoji reikšmė – 3) |
+| `on`    | Visada įpurškiama kaip įrankio apibrėžimas                                                                        |
+| `off`   | Niekada neįšvirkščiama, niekada nevykdoma                                                                         |
+| `auto`  | Įvertinama pagal gaunamą užklausą; įšvirkščiama tik tuo atveju, jei rezultatas ≥ `AUTO_MIN_SCORE` (numatytasis 3) |
 
-`auto` yra numatytasis iš prekyvietės įdiegtų įgūdžių režimas. `enabled=true` ir `mode="off"` kartu reiškia „užregistruotas, bet neaktyvus“ — per senąjį stulpelį perjungus `enabled`, taip pat pakeičiamas `mode`, kad senesni kodo vykdymo keliai išliktų suderinti (`src/app/api/skills/[id]/route.ts`).
+`auto` yra numatytasis prekyvietėje įdiegtų įgūdžių nustatymas. `enabled=true` ir `mode="off"` kartu reiškia „užregistruotas, bet neaktyvus“ — perjungiamas `enabled` per senąjį stulpelį, taip pat trikdo `mode` todėl senesni kodų keliai išlieka nuoseklūs (`src/app/api/skills/[id]/route.ts`).
 
 ### Būsena (vykdymai)
 
-Įgūdžių vykdymai stebimi lentelėje `skill_executions`, naudojant šias būsenas (`src/lib/skills/types.ts`):
+Įgūdžių vykdymai stebimi `skill_executions` lentelėje su šiomis būsenomis (`src/lib/skills/types.ts`):
 
 ```ts
 enum SkillStatus {
@@ -82,46 +81,46 @@ enum SkillStatus {
 }
 ```
 
-### Registro podėlis
+### Registro talpykla
 
-`SkillRegistry` yra vienetinis objektas su 60 sekundžių TTL podėliu (`registry.ts:14`). `loadFromDatabase()` yra idempotentinė ir per `pendingLoad` pašalina pasikartojančius lygiagrečius iškvietimus. Bet kokia rašymo operacija (`register`/`unregister`/`unregisterById`) panaikina podėlio galiojimą. Versijų ieškokite naudodami `getSkillVersions(name)` ir `resolveVersion(name, constraint)`.
+`SkillRegistry` yra vienetas su 60 sekundžių TTL talpykla (`registry.ts:14`). `loadFromDatabase()` yra idempotentas ir pašalina vienu metu vykstančius skambučius per `pendingLoad`. Bet koks rašymas (`register`/`unregister`/`unregisterById`) panaikina talpyklą. Ieškokite versijų per `getSkillVersions(name)` ir `resolveVersion(name, constraint)`.
 
-### Į teikėją atsižvelgiantis įtraukimas
+### Teikėjo žinanti injekcija
 
-`injectSkills()`, esanti `src/lib/skills/injection.ts`, yra įvesties taškas, kuris užregistruotus įgūdžius paverčia konkrečiam teikėjui skirtomis įrankių apibrėžtimis:
+`injectSkills()` `src/lib/skills/injection.ts` yra įvesties taškas, paverčiantis registruotus įgūdžius į konkretaus teikėjo įrankių apibrėžimus:
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-Įrankio pavadinimas užkoduojamas kaip `name@version`, kad modeliui jį iškvietus apdorojimo programa galėtų pasirinkti tinkamą versiją.
+Įrankio pavadinimas užkoduotas kaip `name@version` todėl prižiūrėtojas gali pasirinkti tinkamą versiją, kai modelis jį iškviečia.
 
-### AUTO vertinimas
+### AUTO taškų
 
-Kai `mode="auto"`, kiekvienas galimas įgūdis įvertinamas pagal užklausos kontekstą (`scoreAutoSkill()` faile `injection.ts`):
+Kai `mode="auto"`, kiekvienas kandidato įgūdis įvertinamas pagal užklausos kontekstą (`scoreAutoSkill()` in `injection.ts`):
 
-| Požymis                                                     | Taškai         |
-| ----------------------------------------------------------- | -------------- |
-| Įgūdžio pavadinimas kontekste pateikiamas pažodžiui         | +6             |
-| Kiekvienas pavadinimo elementas atitinka konteksto elementą | +2             |
-| Kiekviena žymos poeilutė atitinka kontekstą                 | +3             |
-| Kiekvienas aprašo elementas atitinka kontekstą              | +1             |
-| Foninė priežastis atitinka pavadinimo elementą              | +2 už elementą |
-| Foninė priežastis atitinka žymą                             | +2 už elementą |
-| Teikėjo užuomina žymose atitinka užklausos teikėją          | +2 / −2        |
+| Signalas                                                              | Taškai        |
+| --------------------------------------------------------------------- | ------------- |
+| Įgūdžio pavadinimas kontekste pateikiamas pažodžiui                   | +6            |
+| Kiekvienas vardo atpažinimo ženklas atitinka konteksto prieigos raktą | +2            |
+| Kiekviena žymos poeilutė atitinka kontekstą                           | +3            |
+| Kiekvienas aprašymo prieigos raktas atitinka kontekstą                | +1            |
+| Fono priežastis atitinka pavadinimo prieigos raktą                    | + 2 už žetoną |
+| Fono priežastis atitinka žymą                                         | + 2 už žetoną |
+| Teikėjo užuomina žymose atitinka užklausos teikėją                    | +2 / −2       |
 
-Įterpiami daugiausia `AUTO_MAX_SKILLS = 5` įgūdžiai, kurių `score >= AUTO_MIN_SCORE = 3`. Vienodų įverčių atveju pirmiausia atsižvelgiama į `installCount` (mažėjančia tvarka), o tada į pavadinimą abėcėlės tvarka (`injection.ts:225-235`).
+Suleidžiami geriausi `AUTO_MAX_SKILLS = 5` įgūdžiai su `score >= AUTO_MIN_SCORE = 3`. Ryšiai nutraukiami `installCount` (desc), tada abėcėliniu pavadinimu (`injection.ts:225-235`).
 
-### Įrankių iškvietimų perėmimas
+### Įrankio skambučių perėmimas
 
-`handleToolCallExecution()` faile `src/lib/skills/interception.ts` iškviečiama pokalbių apdorojimo programos, kai pirminė paslauga grąžina atsakymą su įrankio iškvietimu:
+`handleToolCallExecution()` `src/lib/skills/interception.ts` iškviečia pokalbių tvarkytojas po to, kai prieš srovę grąžina įrankio iškvietimo atsaką:
 
-1. `extractToolCalls()` nuskaito konkrečiam teikėjui būdingas struktūras („OpenAI“ `tool_calls` / „Responses“ `function_call`, „Anthropic“ `tool_use`, „Gemini“ `functionCalls`).
-2. Pirmiausia nustatomos integruotųjų įrankių alternatyvos (pvz., `omniroute_web_search` → `web_search`). Integruotosios apdorojimo programos vykdomos tiesiogiai.
-3. Visa kita nukreipiama per `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
-4. Rezultatai įterpiami atgal į atsakymą — kaip `tool_results`, `function_call_output` elementai arba, jei taikoma, „Anthropic“ `tool_result` blokai.
+1. `extractToolCalls()` skaito konkrečias teikėjo formas (OpenAI `tool_calls` / Atsakymai `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
+2. Pirmiausia išsprendžiami įtaisytųjų įrankių slapyvardžiai (pvz. `omniroute_web_search` → `web_search`). Integruoti tvarkyklės veikia vienoje eilėje.
+3. Visa kita eina per `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
+4. Rezultatai sujungiami atgal į atsako — `tool_results`, `function_call_output` elementus arba Anthropic `tool_result` blokus.
 
-Vykdymo kontekste `customSkillExecutionEnabled` galima nustatyti į `false`, kad būtų leidžiamas tik integruotųjų įrankių perėmimas (tai naudojama užklausų keliuose, kuriuose naudotojo apibrėžtos apdorojimo programos yra aiškiai išjungtos).
+`customSkillExecutionEnabled` vykdymo kontekste gali būti nustatytas į `false`, kad būtų leidžiamas tik integruotas perėmimas (naudojamas užklausų keliuose, kurie aiškiai išjungia vartotojo apibrėžtas tvarkykles).
 
 ---
 
@@ -183,12 +182,6 @@ Pagal numatytuosius nustatymus leidžiami atvaizdai: `alpine:3.20`, `node:22-alp
 
 ---
 
-## Hibridinis vykdytojas (peržiūros versija)
-
-`src/lib/skills/hybrid.ts` apibrėžia `HybridExecutor`, kuris kiekvienam iškvietimui pasirenka tarp `direct` (vykdymo tame pačiame procese) ir `sandbox` vykdymo, o skirtojo laiko viršijimo ar atminties klaidų atveju turi pakartotinio bandymo kelią `autoUpgrade`. Integruotos `directExecutor` / `sandboxRunner` realizacijos yra ruošiniai (`executeDirect`, `executeInSandbox` grąžina laikinus objektus) — laikykite šį modulį kuriama sutartimi. Tikrasis vykdymas vis dar atliekamas per `skillExecutor` + `SandboxRunner`.
-
----
-
 ## Saugykla
 
 Schema apibrėžta dviejose migracijose:
@@ -202,7 +195,7 @@ Schema apibrėžta dviejose migracijose:
 
 ## REST API
 
-Visi galutiniai taškai veikia pagal `src/app/api/skills/`. Valdymo galiniai taškai (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) reikalauja** valdymo pažymėjimas** per `requireManagementAuth()`. marketplace/install srautuose naudojamas lengvesnis `isAuthenticated()` (seanso arba API klavišas).
+Visi galutiniai taškai veikia pagal `src/app/api/skills/`. Valdymo galiniai taškai (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) reikalauja** valdymo pažymėjimas** per `requireManagementAuth()`. marketplace/install srautams naudojamas lengvesnis `isAuthenticated()` (seanso arba API klavišas).
 
 | Galutinis taškas | Metodas | Tikslas |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
@@ -238,7 +231,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-`handlerCode` eilutė yra a** tvarkytojo vardo paieška** — nevykdomas kodas. Vykdytojas susieja jį per `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Prekyvietės diegimai išsaugo SKILL.md tekstą šiame lauke kaip dokumentaciją ir maršruto vykdymą naudojant modelio sugeneruotų įrankių iškvietimus. Savavališkas vartotojo pateiktas šaltinis nėra vertinamas.
+`handlerCode` eilutė yra a** tvarkytojo vardo paieška** — nevykdomas kodas. Vykdytojas susieja jį per `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`). Prekyvietės diegimai šiame lauke išsaugo `SKILL.md` tekstą: kai modelis iškviečia tokį įrankį, OmniRoute grąžina tą tekstą kaip įrankio rezultatą, iki 32 000 simbolių ir su pranešimu, kai jis buvo sutrumpintas. Savavališkas vartotojo pateiktas šaltinis nėra vertinamas ir nevykdomas joks kodas iš prekyvietės.
 
 ---
 
@@ -257,21 +250,15 @@ Transporto konfigūravimą ir aprėpties priskyrimus žr. [MCP-SERVER.md](./MCP-
 
 ---
 
-## A2A integracija
-
-`src/lib/skills/a2a.ts` eksportuoja `memory_aware_routing` A2A įgūdžio deskriptorių ir pagalbinę funkciją `registerA2ASkill(registry)`. Pasirinktiniai A2A įgūdžiai yra kataloge `src/lib/a2a/skills/` ir nukreipiami per `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`). Visą užduoties gyvavimo ciklą žr. [A2A-SERVER.md](./A2A-SERVER.md).
-
----
-
 ## Naujo integruoto įgūdžio pridėjimas
 
-1. **Apibrėžkite apdorojimo funkciją** faile `src/lib/skills/builtins.ts` (arba gretimame faile, esančiame `src/lib/skills/builtin/`). Signatūra: `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **Izoliuotas kodo vykdymo kelias?** Iškvieskite `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Su leidžiamų elementų sąrašu naudokite `normalizeImage()`.
-3. **Failų sistemos kelias?** Prieš naudodami diską visada perduokite per `resolveWorkspacePath(input, context)`.
-4. **Tinklo užklausa?** Naudokite `safeOutboundFetch` su `guard: "public-only"`; antraštes išvalykite naudodami `sanitizeHeaders()`.
-5. **Užregistruokite**, pridėdami įrašą prie `builtinSkills` (arba paleidimo metu iškviesdami `registerBrowserSkill(executor)` tipo funkciją).
-6. **Susiekite integruotų įrankių alternatyvius pavadinimus** (pasirinktinai) faile `BUILTIN_TOOL_ALIASES` (`interception.ts:23`), jei pirminis modelis pateikia kitokį pavadinimą.
-7. **Testai** kataloge `src/lib/skills/__tests__/` (Vitest).
+1. **Apibrėžkite prižiūrėtoją** in `src/lib/skills/builtins.ts`. Parašas: `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **Smėlio dėžės kodo kelias?** Skambink `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Naudokite `normalizeImage()` prieš leidžiamą sąrašą.
+3. **Failų sistemos kelias?** Prieš liesdami diską, visada praeikite pro `resolveWorkspacePath(input, context)`.
+4. **Tinklo skambutis?** Naudokite `safeOutboundFetch` su `guard: "public-only"`; išvalykite antraštes per `sanitizeHeaders()`.
+5. **Registruotis** pridedant įrašą prie `builtinSkills`.
+6. **Įtaisytieji įrankių slapyvardžiai** (pasirenkama) `BUILTIN_TOOL_ALIASES` (`interception.ts:23`), jei prieš srovę naudojamas modelis skleidžia kitą pavadinimą.
+7. **Testai** `src/lib/skills/__tests__/` (Vitest).
 
 ---
 
@@ -297,44 +284,43 @@ Transporto konfigūravimą ir aprėpties priskyrimus žr. [MCP-SERVER.md](./MCP-
 
 ---
 
-## Vykdymo gyvavimo ciklas (v3.8.16+)
+## Vykdymo gyvavimo ciklas (v3.8.16 +)
 
-`SkillExecutor` (`src/lib/skills/executor.ts`) yra **vienetinis objektas**, valdantis kiekvieną gebėjimo iškvietimą. Suprasti jo gyvavimo ciklą yra labai svarbu derinant skirtąjį laiką, pakartotinius bandymus ir vykdymo būseną.
+`SkillExecutor` (`src/lib/skills/executor.ts`) yra a** vienvietis** kuri valdo kiekvieną įgūdžių iškvietimą. Suprasti jo gyvavimo ciklą labai svarbu derinant skirtąjį laiką, bandant pakartotinai ir vykdymo būseną.
 
 ### 5 etapų gyvavimo ciklas
 
 ```
-   iškviesta execute()
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← įtraukta į eilę, dar nepradėta (sukurta DB eilutė)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ paleisti apdorojimo funkciją
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← apdorojimo funkcija iškviesta taikant skirtąjį laiką
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (kito kelio nėra — nutraukė pirminis procesas)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   DB eilutėje atnaujinta būsena, išvestis, durationMs
+   DB row updated with status, output, durationMs
 ```
 
 ### Numatytoji konfigūracija
 
-| Nustatymas   | Numatytoji reikšmė | Konfigūruojama naudojant             |
-| ------------ | ------------------ | ------------------------------------ |
-| `timeout`    | `30000` (30 sek.)  | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`                | `skillExecutor.setMaxRetries(count)` |
+| Nustatymas | Numatytoji    | Konfigūruojama per             |
+| ---------- | ------------- | ------------------------------ |
+| `timeout`  | `30000` (30s) | `skillExecutor.setTimeout(ms)` |
 
-> **Svarbu**: Vykdyklė yra vienetinis objektas — `setTimeout()` iškvietimas visuotinai paveikia visus vėlesnius iškvietimus. Atskiro gebėjimo skirtojo laiko nustatymai šiuo metu nepalaikomi; jei skirtingiems gebėjimams reikia skirtingo skirtojo laiko, paleiskite atskirus procesus arba sukurkite vykdyklės atšaką.
+> **Svarbu** : Vykdytojas yra vienetinis —, iškviečiantis `setTimeout()` turi įtakos visoms paskesnėms iškvietimams visame pasaulyje. Vieno įgūdžio skirtasis laikas šiuo metu nepalaikomas; Jei jums reikia skirtingų skirtumų kiekvienam įgūdžiui, pateikite atskirus procesus arba suteikite vykdytoją.
 
 ### Būsenos reikšmės
 
@@ -342,48 +328,45 @@ Iš `src/lib/skills/types.ts`:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // Įtraukta į eilę, dar nepradėta
-  RUNNING = "running", // Apdorojimo funkcija iškviesta
-  SUCCESS = "success", // Apdorojimo funkcija grąžino tinkamą išvestį
-  ERROR = "error", // Apdorojimo funkcija išmetė išimtį
-  TIMEOUT = "timeout", // Viršytas vykdyklės skirtasis laikas
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **Pastaba**: Būsena `TIMEOUT` yra apibrėžta išvardijime, tačiau dabartinis vykdyklės įgyvendinimas jos **iš tikrųjų neįrašo į DB** — skirtojo laiko viršijimai pateikiami kaip `ERROR` su pranešimu `"Skill execution timed out"`. Būsenos išvardijimas rezervuotas naudoti ateityje.
+> **Pastaba** : `TIMEOUT` būsena yra apibrėžta sąraše, bet yra** iš tikrųjų neparašyta DB** pagal dabartinį vykdytojo įgyvendinimą — skirtasis laikas rodomas kaip `ERROR` su pranešimu `"Skill execution timed out"`. Būsenos sąrašas yra rezervuotas naudoti ateityje.
 
-### Vykdymų tikrinimas
+### Egzekucijos tikrinimas
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// Gauti konkretų vykdymą pagal ID
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
-  console.log(`${exec.skillName}: ${exec.status} per ${exec.durationMs} ms`);
+  console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// Pateikti naujausių API rakto vykdymų sąrašą
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
-  console.log(`${e.skillName} → ${e.status} (${e.durationMs} ms)`);
+  console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// Suskaičiuoti visus vykdymus
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### Pakartotinių bandymų veikimas
+### Pakartotinis elgesys
 
-Nustatymas `maxRetries` yra saugomas, tačiau vykdyklės metodas `execute()` jo **šiuo metu nenaudoja** — atliekamas tik vienas bandymas. Reikšmė `maxRetries` pateikiama būsimam įgyvendinimui ir ją norintiems nuskaityti kabliams.
+Vykdytojas nebando iš naujo. Jo `execute()` metodas atlieka vieną bandymą. `maxRetries` vis dar yra įgūdžių konfigūracijos laukas (`SkillConfigSchema` in `src/lib/skills/schemas.ts`, default `3`), bet vykdytojas jo neskaito.
 
-Kol kas pakartotiniai bandymai turi būti įgyvendinti pačioje gebėjimo apdorojimo funkcijoje. Integruotieji
-gebėjimai registruojami vykdyklėje (pvz., `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)`, esančios `src/lib/skills/builtin/`); bet kuri jūsų
-registruojama apdorojimo funkcija gali turėti savo pakartotinių bandymų ciklą:
+Kol kas pakartotiniai bandymai turi būti įdiegti pačioje įgūdžių tvarkyklėje. Įdiegti įgūdžiai registruojami prieš vykdytoją (pvz., `registerBuiltinSkills(executor)`); bet kuris tvarkytojas, kurį registruojate, gali sudaryti savo pakartotinio bandymo kilpą:
 
 ```ts
-// gebėjimo apdorojimo funkcijos viduje
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -439,38 +422,23 @@ slankiojo kablelio `0.6` tipo slenksčio ir vertinimo faile `registry.ts` nėra.
 
 ---
 
-## Integruotų įgūdžių katalogas
+## Integruotas įgūdžių katalogas
 
-„OmniRoute“ pateikiamas su kruopščiai atrinktu integruotų įgūdžių rinkiniu, esančiu `src/lib/skills/builtin/`. Dažniausiai naudojami:
+OmniRoute laivai su kuruojamu integruotų įgūdžių rinkiniu (`src/lib/skills/builtins.ts`). Labiausiai paplitę:
 
-### Naršyklės automatizavimo įgūdis
+### Kitos įmontuotos kategorijos
 
-Naršyklės įgūdis (`src/lib/skills/builtin/browser.ts`) suteikia naršyklės be grafinės sąsajos automatizavimą naudojant „Playwright“ / „Puppeteer“. **Jis įgyvendintas, tačiau neįtrauktas į numatytąjį įgūdžių katalogą** — norėdami jį naudoti, atskirai įdiekite naršyklės plėtinio papildinį.
+| Kategorija | Įgūdžiai                                      | Režimas |
+| ---------- | --------------------------------------------- | ------- |
+| Failas I/O | `file_read`, `file_write`                     | AUTO    |
+| HTTP       | `http_request`                                | AUTO    |
+| Ieškoti    | `web_search`                                  | AUTO    |
+| Code Exec  | `eval_code` (smėlio dėžė JavaScript/Python)   | HYBRID  |
+| Sistema    | `execute_command` (smėlio dėžės CLI vykdymas) | MANUAL  |
 
-```ts
-// Įjunkite savo konfigūracijoje
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // Visada reikalauti aiškaus iškvietimo
-  allowedSkills: ["browser"],
-  timeout: 60000, // 60 sek. puslapiams įkelti
-  maxRetries: 1,
-};
-```
+### Pasirinkto įgūdžių pridėjimas
 
-### Kitos integruotų įgūdžių kategorijos
-
-| Kategorija    | Įgūdžiai                                    | Režimas |
-| ------------- | ------------------------------------------- | ------- |
-| Failų I/O     | `file_read`, `file_write`                   | AUTO    |
-| HTTP          | `http_request`                              | AUTO    |
-| Paieška       | `web_search`                                | AUTO    |
-| Kodo vykdymas | `eval_code` (izoliuotas JavaScript/Python)  | HYBRID  |
-| Sistema       | `execute_command` (izoliuotas CLI vykdymas) | MANUAL  |
-
-### Pasirinktinio įgūdžio pridėjimas
-
-Kaip pridėti pasirinktinį įgūdį naudojant papildinių sistemą, žr. [Papildinių SDK ir įgūdžių integravimas](./PLUGIN_SDK.md).
+Žr. [Plugin SDK & Skills Integration](./PLUGIN_SDK.md), kaip pridėti pasirinktinį įgūdį naudojant papildinio sistemą.
 
 ---
 

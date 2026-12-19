@@ -51,13 +51,21 @@ Dị ka ndepụta ndị dị n'elu, ọ na-agbanwe naanị mgbasa ozi:
 
 ## Katalọgụ siri ike (`leanCatalog`)
 
-Nhọrọ nke atọ nke boolean, `false` na ndabara, maka ndị ahịa na-akpagbu na ndepụta `/v1/models` dị ogologo juputara na ụdị sịntetik (#9418, #13562). Otu mgbanwe na-emetụta, naanị na ndepụta ọha:
+Nbanye boolean, `false` na ndabara, maka ndị ahịa na-akpagbu na ndepụta `/v1/models` ogologo juputara na ụdị sịntetik (#9418, #13562). Otu mgbanwe na-emetụta, naanị na ndepụta ọha:
 
-- `hideAutoCombos` — a naghị akpọsa combos ndị arụnyere n'ime `auto/*` ;
+- `hideAutoCombos` — a naghị agbasa ozi n'ime `auto/*` combos;
 - `hideNoThinkVariants` — a naghị akpọsa `no-think/*` ;
-- ọ dịghị mgbalị-suffix variants (`-low` / `-medium` / `-high`), otu mmetụta dị ka `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- enweghị mgbalị-ntụpọ variants (`-low` / `-medium` / `-high`), otu mmetụta dị ka `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
 - prefixes canonical naanị — ụdị ọ bụla ka edepụtara otu ugboro n'okpuru ezigbo onye na-eweta ya kama ugboro abụọ (utu aha + canonical). Ajụjụ `?prefix=alias|canonical|dual` doro anya ka na-emeri.
 
 Ngwakọta nke gị na-anọ na ndepụta. Gbanwee ya n'ime ya** Ntọala → ụzọ → Model API ndepụta** , ma ọ bụ ya na `PATCH /api/settings {"leanCatalog": true}`.
 
 Dị ka ndepụta ndị ọzọ na ibe a ọ na-agbanwe naanị mgbasa ozi: id ọ bụla zoro ezo ka na-aga mgbe ezigara ya nke ọma, na katalọgụ dashboard (`GET /api/models/catalog`) adịghị ebelata.
+
+## Onye na-enye aha n'ụdị (`catalogProviderInName`)
+
+Nbanye boolean, `false` na ndabara, maka ndị ahịa na-egosi naanị `name` ihe nlereanya na enweghị ike ịgwa onye na-eweta ụzọ ahịrị gaa (#20369, #4516). Mgbe ọ bụ `true`, `name` ahịrị onye na-eweta ọrụ na ndepụta ọha na-ejedebe na ` · <Provider>`, dịka ọmụmaatụ `Claude Haiku 5.5 · OpenRouter`. Labelụ a chọrọ ka emee ọkọlọtọ `MODEL_CATALOG_INCLUDE_NAMES`, nke bụ ndabara ya. Mgbe ọkọlọtọ ahụ nwere nkwarụ, ndepụta ahụ na-ewepụ `name` n'ahịrị ọ bụla, yabụ suffix anaghị apụta ọbụlagodi mgbe `catalogProviderInName` bụ eziokwu.
+
+Gbanwee ya n'ime ya** Ntọala → ụzọ → Model API ndepụta** , ma ọ bụ ya na `PATCH /api/settings {"catalogProviderInName": true}`.
+
+Ntọala na-agbanwe aha ngosi mgbe ị na-echekwa ụdị IDs, ntụgharị na nzacha katalọgụ. Enwere ike ịgbanye ya n'adabereghị na `leanCatalog`.

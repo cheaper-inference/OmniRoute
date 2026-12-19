@@ -254,14 +254,11 @@ Dateien: `open-sse/services/routing/otel.ts`
 
 ## 5. Erklärbarkeit
 
-- `GET /v1/explain/routing` gibt die neuesten `RoutingEvent`s (die tatsächlichen
-  Entscheidungen, neueste zuerst) sowie die Qualitätsübersicht pro Anbieter/Modell zurück.
-- Die Authentifizierung entspricht `/v1/combos` (Bearer-API-Schlüssel oder Dashboard-Sitzung;
-  anonymer Zugriff bei lokalen Einzelbenutzer-Bereitstellungen mit `REQUIRE_API_KEY=false`).
-- Aufrufbezogene Traces auf Combo-Ebene bleiben über die bestehende
-  `decisionTrace.ts` verfügbar (Header `X-OmniRoute-Combo-Trace`).
-- Sicherheit: Ereignisse enthalten ausschließlich Routing-Metadaten, niemals Prompts,
-  Request-Bodys oder Zugangsdaten.
+- `GET /v1/explain/routing` gibt die aktuellen `RoutingEvent` s (die tatsächlichen Entscheidungen, neueste zuerst) und den per-provider/model Qualitäts-Snapshot zurück.
+- Auth spiegelt `/v1/combos` wider (Träger- API Schlüssel oder Dashboard-Sitzung; anonym bei lokalen Einzelbenutzerbereitstellungen mit `REQUIRE_API_KEY=false`).
+- Ein Ereignis gehört zum API -Schlüssel seiner Anfrage. Ein gewöhnlicher Schlüssel liest nur seine eigenen Ereignisse. Ein `manage` -scope Schlüssel und eine Dashboard-Sitzung ohne Schlüssel lesen alle Ereignisse. Ein unbekannter oder widerrufener Schlüssel erhält 401. Mit `REQUIRE_API_KEY=false` ruft ein anonymer Lesevorgang alle Ereignisse ab, sodass dieser Bereich Ereignisse nur schützt, wenn API -Schlüssel erforderlich sind.
+- Ablaufverfolgungen pro Aufruf auf Combo-Ebene bleiben über die vorhandene `decisionTrace.ts` (Header `X-OmniRoute-Combo-Trace`) verfügbar.
+- Sicherheit: Ereignisse enthalten nur Routing-Metadaten, niemals prompts/bodies/credentials.
 
 ## 6. Integration der Evaluierungsebene (Vorbereitung auf Future AGI)
 

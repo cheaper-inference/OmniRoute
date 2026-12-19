@@ -185,22 +185,22 @@ lista comună de excludere pentru antetele hop-by-hop/încadrare (inclusiv auten
 
 ## §3 Configurare
 
-### 3.1 Pornirea/oprirea serverului MITM
+### 3.1 Start/stop serverul MITM
 
-Utilizați cardul AgentBridge Server de la `/dashboard/tools/agent-bridge`:
+Utilizați cardul server AgentBridge la `/dashboard/tools/agent-bridge`:
 
-| Acțiune                           | Descriere                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pornire server                    | Pornește `src/mitm/server.cjs` pe portul 443. În modelul cu CA rădăcină, creează `ca.crt` la prima pornire și acordă încredere certificatului activ atunci când este disponibilă o parolă sudo                                                                                                                                                                                                                                                 |
-| Oprire server                     | Oprește în mod controlat procesul copil                                                                                                                                                                                                                                                                                                                                                                                                        |
-| Repornire server                  | Oprire + pornire (preia modificările destinației și certificatul regenerat)                                                                                                                                                                                                                                                                                                                                                                    |
-| Acordare încredere certificatului | Instalează certificatul activ în depozitul de încredere al sistemului de operare: `DATA_DIR/mitm/ca.crt` în modelul cu CA rădăcină, `DATA_DIR/mitm/server.crt` într-o instalare veche cu certificat terminal                                                                                                                                                                                                                                   |
-| Descărcare certificat             | Descarcă certificatul activ pentru instalare manuală (`omniroute-mitm-ca.crt` = `ca.crt` sau `omniroute-mitm.crt` = `server.crt` într-o instalare veche cu certificat terminal)                                                                                                                                                                                                                                                                |
-| Regenerare certificat             | Nu modifică niciodată modelul certificatului. Instalare veche cu certificat terminal: emite un nou `server.crt`/`server.key` (reporniți serverul pentru a-l furniza). Model cu CA rădăcină: rotește `ca.crt`/`ca.key`, operațiune refuzată cât timp serverul rulează; încrederea într-o CA veche este revocată mai întâi (necesită parola sudo), altfel rotația este anulată. După aceea, clienții trebuie să acorde din nou încredere noii CA |
+| Acţiune            | Descriere                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Porniți serverul   | Afișează `src/mitm/server.cjs` pe portul 443. Sub modelul root-CA creează `ca.crt` la prima pornire și are încredere în certificatul activ atunci când este disponibilă o parolă sudo                                                                                                                                                                                                                               |
+| Opriți serverul    | Închide grațios procesul copil                                                                                                                                                                                                                                                                                                                                                                                      |
+| Reporniți serverul | Stop + start (preia modificările țintei și un certificat regenerat)                                                                                                                                                                                                                                                                                                                                                 |
+| Cert de încredere  | Instalează certificatul activ în magazinul de încredere OS : `DATA_DIR/mitm/ca.crt` sub modelul root-CA, `DATA_DIR/mitm/server.crt` pe o instalare moștenită                                                                                                                                                                                                                                                        |
+| Descărcați Cert    | Descarcă certificatul activ pentru instalarea manuală (`omniroute-mitm-ca.crt` = `ca.crt`, sau `omniroute-mitm.crt` = `server.crt` pe o instalare moștenită)                                                                                                                                                                                                                                                        |
+| Regenerare Cert    | Nu schimbă niciodată modelul de certificat. Instalare Legacy-leaf: creează un nou `server.crt`/`server.key` (reporniți serverul pentru a-l servi). Modelul Root-CA: rotește `ca.crt`/`ca.key`, refuzat în timp ce serverul rulează; un vechi CA de încredere nu este mai întâi de încredere (are nevoie de parola sudo) sau rotația este întreruptă. Clienții trebuie să aibă încredere din nou în noul CA ulterior |
 
-### 3.2 Acordarea încrederii certificatului
+### 3.2 Aveți încredere în certificat
 
-Certificatul CA AgentBridge trebuie să fie considerat de încredere de către sistemul de operare înainte ca IDE-urile să accepte conexiunea MITM.
+Certificatul AgentBridge CA trebuie să fie de încredere de către OS înainte ca IDEs să accepte conexiunea MITM.
 
 **Linux (NSS — Chrome/Firefox):**
 
@@ -208,7 +208,7 @@ Certificatul CA AgentBridge trebuie să fie considerat de încredere de către s
 certutil -A -d sql:$HOME/.pki/nssdb -n "OmniRoute AgentBridge" -t CT,, -i ~/.omniroute/mitm/ca.crt
 ```
 
-**macOS (Keychain):**
+**macOS (Bloc de chei):**
 
 ```bash
 sudo security add-trusted-cert -d -r trustRoot \
@@ -221,34 +221,23 @@ sudo security add-trusted-cert -d -r trustRoot \
 certutil -addstore -f Root $env:USERPROFILE\.omniroute\mitm\ca.crt
 ```
 
-Alternativ, utilizați butonul „Trust Cert” din panoul de control (rulează comanda corespunzătoare sistemului dvs. de operare, solicitând parola sudo dacă este necesar).
+Sau utilizați butonul „Trust Cert” din tabloul de bord (execută comanda corespunzătoare pentru OS dvs., cu promptul sudo dacă este necesar).
 
-#### IDE-urile bazate pe Electron ignoră depozitul de încredere al sistemului de operare (`NODE_EXTRA_CA_CERTS`)
+#### IDEs bazat pe electroni ignoră magazinul de încredere OS (`NODE_EXTRA_CA_CERTS`)
 
-Unele IDE-uri — în special **Antigravity IDE** și alte aplicații derivate din Electron / VS Code — includ
-propriul lor mediu de execuție Node.js, care **nu consultă depozitul de încredere al sistemului de operare** pentru conexiunile
-`fetch`/HTTPS de ieșire. Acordarea încrederii CA la nivelul sistemului de operare/NSS este suficientă pentru componenta **backend** nativă
-a IDE-ului (de exemplu, un server de limbaj Go, care utilizează pachetul CA al sistemului de operare), însă componenta **frontend Electron**
-va continua să eșueze la TLS — acest lucru se manifestă prin faptul că aplicația apare ca fiind _deconectată_ sau afișează o _„eroare de conexiune”_,
-chiar dacă jurnalul MITM arată că apelurile de inițializare ale backendului returnează `200`. Sunt necesari doi pași,
-iar ambii sunt importanți:
+Unele IDEs — în special**Antigravity IDE** și alte aplicații Electron / VS derivate din cod — își grupează propriul timp de rulare Node.js care** nu consultă magazinul de încredere OS** pentru ieșire `fetch`/HTTPS. A avea încredere în CA la nivelul OS/NSS este suficient pentru nativul lui IDE** backend** (de exemplu, un server de limbă Go care utilizează pachetul OS CA. Cel din Antigravity 2.25.0 pe macOS a fost raportat că respinge un CA de încredere pentru sistemul de operare, vezi Limitări cunoscute în §5), dar**Electron frontend** va eșua în continuare TLS — apare ca aplicația fiind _deconectată_ sau afișând o _"eroare de conectare"_, chiar dacă jurnalul MITM arată apelurile de bootstrap ale backend-ului care returnează `200`. Sunt necesari doi pași și ambii contează:
 
-1. Indicați explicit mediului de execuție certificatul CA:
+1. Indicați timpul de execuție către CA în mod explicit:
    ```bash
    export NODE_EXTRA_CA_CERTS=/path/to/omniroute-agentbridge-ca.crt
    ```
-2. **Lansați IDE-ul din shell-ul respectiv.** Pornirea acestuia din pictograma de pe desktop / Dock / meniul Start
-   **nu** moștenește exporturile shell-ului, iar `~/.config/environment.d/*.conf` se aplică numai după
-   o nouă autentificare grafică. Închideți mai întâi complet IDE-ul — blocarea de instanță unică din Electron face ca o a doua
-   lansare doar să focalizeze procesul existent, iar noul mediu să fie ignorat.
+2. **Lansați IDE din acel shell.** Pornirea acestuia de pe pictograma de pe desktop / Dock / meniul Start nu** nu** moștenește exporturile shell, iar `~/.config/environment.d/*.conf` se aplică numai după o nouă conectare grafică. Ieșiți complet din blocarea singleton IDE first — Electron înseamnă că o a doua lansare concentrează doar procesul existent și noul mediu este ignorat.
 
-Pasul de acordare a încrederii la nivelul sistemului de operare + NSS de mai sus rămâne necesar (stiva de rețea Chromium utilizată de unele fluxuri
-de autentificare citește depozitul NSS per utilizator și are propriile fixări statice pentru `*.googleapis.com`, pe care o
-CA locală considerată de încredere le suprascrie). `NODE_EXTRA_CA_CERTS` acoperă suplimentar calea Node `fetch`.
+Pasul OS-trust + NSS de mai sus rămâne necesar (stiva de rețea Chromium utilizată de unele fluxuri de autentificare citește magazinul NSS per utilizator și are propriile pin-uri statice pentru `*.googleapis.com` pe care un CA de încredere local îi înlocuiește). `NODE_EXTRA_CA_CERTS` acoperă calea Node `fetch` deasupra acestuia.
 
-### 3.3 Rutarea DNS
+### 3.3 rutare DNS
 
-Pentru fiecare agent pe care doriți să îl interceptați, gazda sau gazdele API ale acestuia trebuie să se rezolve la `127.0.0.1`. AgentBridge gestionează automat intrările din `/etc/hosts` atunci când activați sau dezactivați DNS-ul pentru un agent în expertul de configurare.
+Pentru fiecare agent pe care doriți să-l interceptați, gazda(urile) API trebuie să se rezolve în `127.0.0.1`. AgentBridge gestionează automat intrările `/etc/hosts` atunci când comutați DNS pentru un agent în Expertul de configurare.
 
 Exemple de intrări `/etc/hosts` pentru GitHub Copilot:
 
@@ -257,76 +246,62 @@ Exemple de intrări `/etc/hosts` pentru GitHub Copilot:
 127.0.0.1 copilot-proxy.githubusercontent.com
 ```
 
-### 3.4 Maparea modelelor
+### 3.4 Maparea modelului
 
-Utilizați tabelul Model Mapping din cardul fiecărui agent pentru a defini mapările sursă → destinație:
+Utilizați tabelul de mapare model din fiecare card de agent pentru a defini mapările țintă → sursă:
 
-| Model sursă (nativ agentului) | Model destinație (OmniRoute) |
-| ----------------------------- | ---------------------------- |
-| `gpt-4o`                      | `claude-sonnet-4.7`          |
-| `*` (metacaracter)            | `claude-haiku-4.7`           |
+| Model sursă (agent nativ) | Model țintă (OmniRoute) |
+| ------------------------- | ----------------------- |
+| `gpt-4o`                  | `claude-sonnet-4.7`     |
+| `*` (wildcard)            | `claude-haiku-4.7`      |
 
-Metacaracterul `*` mapează orice model nerecunoscut la destinația specificată. Mapările sunt păstrate în tabelul `agent_bridge_mappings`.
+Wildcard `*` mapează orice model nerecunoscut la ținta specificată. A persistat în tabelul `agent_bridge_mappings`.
 
-> **Sfat — descoperiți ID-urile reale ale modelelor agentului.** Un IDE poate trimite nume de modele care diferă de
-> etichetele din interfața sa și care se schimbă între versiunile majore. De exemplu, **Antigravity 2** trimite
-> `gemini-3.1-pro-low`, `gemini-pro-agent` și `gemini-3.1-flash-lite` prin rețea — nu
-> `gemini-2.5-pro`, afișat în documentația mai veche. Trimiteți un mesaj de chat fără să existe o mapare corespunzătoare: MITM
-> înregistrează valoarea exactă primită pentru `model:` și transmite cererea mai departe. Mapați acea valoare literală, iar
-> următoarea cerere va fi interceptată și direcționată către destinația dvs.
+> **Sfat — descoperi modelul real al agentului IDs.** Un IDE poate trimite nume de model care diferă de etichetele sale UI și care se schimbă între versiunile majore. De exemplu**Antigravity 2** trimite `gemini-3.1-pro-low`, `gemini-pro-agent` și `gemini-3.1-flash-lite` peste firul — nu `gemini-2.5-pro` afișat în documentele mai vechi. Trimiteți o singură conversație de chat fără o mapare corespunzătoare: MITM înregistrează exact `model:` primit și trece cererea. Cartografiați acea valoare literală, apoi următoarea solicitare este interceptată și direcționată către ținta dvs.
 
-### 3.5 Notificare privind riscurile
+### 3.5 Notificare de risc
 
-AgentBridge interceptează acreditările (tokenuri OAuth, chei API) pe care IDE-ul le folosește pentru autentificarea la furnizorii din amonte. Acestea sunt **mascate înainte de înregistrarea în jurnale** (consultați §2.7), dar sunt vizibile pentru nivelul MITM al OmniRoute. La prima activare a fiecărui agent este afișată o fereastră modală cu o notificare privind riscurile, care poate fi închisă.
+AgentBridge interceptează acreditările (tokens OAuth, chei API ) pe care IDE le folosește pentru a se autentifica cu furnizorii din amonte. Acestea sunt** mascat înainte de logare** (vezi §2.7) dar sunt vizibile pentru stratul MITM al lui OmniRoute. Prima activare a fiecărui agent arată un mod de notificare de risc care poate fi respins.
 
 ### 3.6 Întreținere și diagnosticare
 
-Panoul de control include un card **Întreținere și diagnosticare** (`AgentBridgeMaintenanceCard`, în `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`) care expune rutele operaționale MITM care anterior nu aveau interfață. Subtitlul acestuia este: _„Testați automat canalul de capturare, anulați starea reziduală a sistemului și transferați configurația între dispozitive.”_ Funcțiile client auxiliare ale cardului se află în `src/lib/inspector/agentBridgeMaintenanceApi.ts`.
+Tabloul de bord expune a** Întreținere și diagnosticare** card (`AgentBridgeMaintenanceCard`, în `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`) care afișează rute operaționale MITM care anterior nu aveau UI. Subtitlul său: _"Testează automat conducta de captură, anulează starea rămasă a sistemului și mută-ți configurația între mașini."_ Ajutoarele clientului cardului locuiesc în `src/lib/inspector/agentBridgeMaintenanceApi.ts`.
 
-| Buton                      | Rută                                   | Ce face                                                                                                                                                                                                                                      |
-| -------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Diagnosticare**          | `GET /api/tools/agent-bridge/diagnose` | Rulează autotestul canalului de capturare și afișează un raport pentru fiecare verificare (✓/✗ + sugestie de remediere).                                                                                                                     |
-| **Reparare**               | `POST /api/tools/agent-bridge/repair`  | Anulează starea MITM orfană din sistem (intrări DNS falsificate, CA rădăcină, proxy de sistem) rămasă în urma unei blocări sau a unui SIGKILL. Este idempotent — raportează „Nimic de reparat” când starea este curată.                      |
-| **Eliminare CA**           | `DELETE /api/tools/agent-bridge/cert`  | Anulează încrederea și elimină CA-ul rădăcină MITM din depozitul de încredere al sistemului de operare (explicit, idempotent). Este afișat numai când CA-ul este considerat de încredere; necesită o confirmare în linie „Eliminați CA-ul?”. |
-| **Exportare configurație** | `GET /api/tools/agent-bridge/config`   | Descarcă fișierul JSON portabil de configurare (consultați §3.7).                                                                                                                                                                            |
-| **Importare configurație** | `POST /api/tools/agent-bridge/config`  | Încarcă un fișier JSON de configurare exportat anterior (consultați §3.7).                                                                                                                                                                   |
+| Buton             | Traseu                                 | Ce face                                                                                                                                                                                                        |
+| ----------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Diagnostica**   | `GET /api/tools/agent-bridge/diagnose` | Executează autotestarea conductei de captură și afișează un raport de verificare (sfat de remediere ✓/✗ + ).                                                                                                   |
+| **Repara**        | `POST /api/tools/agent-bridge/repair`  | Anulează starea orfană a sistemului MITM ( intrări falsificate DNS, rădăcină CA, proxy de sistem) lăsată în urmă de o blocare sau SIGKILL. Idempotent — raportează „Nimic de reparat” când starea este curată. |
+| **Eliminați CA**  | `DELETE /api/tools/agent-bridge/cert`  | Anulează încrederea și elimină rădăcina MITM CA din magazinul de încredere OS (explicit, idempotent). Afișat numai când CA este în prezent de încredere; necesită un inline „Eliminați CA?” confirmare.        |
+| **Export config** | `GET /api/tools/agent-bridge/config`   | Descarcă configurația portabilă JSON (vezi §3.7).                                                                                                                                                              |
+| **Import config** | `POST /api/tools/agent-bridge/config`  | Încarcă o configurație JSON exportată anterior (vezi §3.7).                                                                                                                                                    |
 
-Fiecare card de agent are, de asemenea, propriul buton **Restabilire valori implicite** (`POST
-/api/tools/agent-bridge/agents/{id}/reset`) — o anulare cu un singur clic, pentru fiecare agent, care elimină falsificarea numai pentru gazdele
-agentului respectiv, șterge mapările de modele salvate și resetează starea `dns_enabled`/`setup_completed`,
-astfel încât IDE-ul să comunice din nou cu serviciul real din amonte după ce este repornit complet. Acesta **nu** afectează
-serverul MITM partajat sau CA-ul rădăcină (este posibil ca alți agenți să depindă în continuare de acestea) — acestea rămân accesibile
-prin cardul Server și prin acțiunea **Eliminare CA** de mai sus. Pe Windows, rulează, de asemenea, în regim de efort maxim,
-`ipconfig /flushdns`, deoarece clientul DNS Windows memorează în cache intrările din fișierul hosts și, în caz contrar, nu va elimina
-o falsificare care tocmai a fost ștearsă.
+Fiecare card de agent are și propria sa** Restabiliți valoarea implicită** butonul (`POST /api/tools/agent-bridge/agents/{id}/reset`) — o anulare cu un singur clic, per agent, care anulează falsificarea doar gazdele acelui agent, șterge mapările modelului salvat și resetează starea `dns_enabled`/`setup_completed`, astfel încât IDE vorbește din nou cu realul din amonte odată repornit complet. Da** nu** atingeți serverul MITM partajat sau CA rădăcină (alți agenți pot depinde în continuare de ei) — aceștia rămân accesibile prin cardul serverului și prin** Eliminați CA** acțiunea de mai sus. Pe Windows de asemenea, cel mai bun efort rulează `ipconfig /flushdns`, deoarece clientul Windows DNS memorează în cache intrările fișierelor hosts și nu va arunca o falsificare tocmai eliminată altfel.
 
-**Verificări de diagnosticare** (`summarizeDiagnostics()` în `src/mitm/inspector/diagnostics.ts`). Ruta rulează testul cu efecte pentru fiecare verificare și transmite valorile booleene către funcția pură de sintetizare; sunt returnate un singur verdict `healthy` și câte o sugestie pentru fiecare eșec:
+**Verificări de diagnosticare** (`summarizeDiagnostics()` în `src/mitm/inspector/diagnostics.ts`). Ruta rulează sonda eficientă pentru fiecare și alimentează valorile booleene în rezumatorul pur; este returnat un singur verdict `healthy` plus un indiciu per eșec:
 
-| Numele verificării | Ce verifică                                                                    | Sugestie în caz de eșec                                                                                                                                                                      |
-| ------------------ | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `server-running`   | Procesul serverului MITM este activ                                            | „Serverul MITM nu rulează. Porniți-l din fila AgentBridge.”                                                                                                                                  |
-| `server-reachable` | Serverul MITM acceptă conexiuni pe portul său (test TCP)                       | „Serverul MITM nu acceptă conexiuni pe portul său. Verificați dacă portul este liber și dacă aveți privilegii pentru a-l asocia.”                                                            |
-| `cert-exists`      | Certificatul MITM a fost generat pe disc                                       | „Nu a fost generat încă niciun certificat MITM. Generați unul din fila AgentBridge.”                                                                                                         |
-| `cert-trusted`     | CA-ul rădăcină MITM se află în depozitul de încredere al sistemului de operare | „CA-ul rădăcină MITM nu este considerat de încredere de către depozitul sistemului de operare, astfel că interceptarea TLS va eșua. Acordați încredere certificatului din fila AgentBridge.” |
-| `dns-configured`   | Numele de gazdă țintă sunt falsificate în `/etc/hosts`                         | „Numele de gazdă țintă nu sunt falsificate în /etc/hosts, astfel încât traficul nu ajunge niciodată la proxy. Activați DNS pentru agenții pe care doriți să-i capturați.”                    |
+| Verificați numele  | Ceea ce verifică                                           | Indiciu despre eșec                                                                                                                                                 |
+| ------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `server-running`   | Procesul serverului MITM este activ                        | "Serverul MITM nu rulează. Porniți-l din fila AgentBridge."                                                                                                         |
+| `server-reachable` | Serverul MITM acceptă conexiuni pe portul său (sonda TCP ) | "Serverul MITM nu acceptă conexiuni pe portul său. Verificați dacă portul este liber și că aveți privilegii de a-l lega."                                           |
+| `cert-exists`      | Certificatul MITM a fost generat pe disc                   | „Nu a fost generat încă niciun certificat MITM. Generați unul din fila AgentBridge.”                                                                                |
+| `cert-trusted`     | Rădăcina MITM CA se află în magazinul de încredere OS      | „Rădăcina CA MITM nu este de încredere de către magazinul OS, așa că interceptarea TLS va eșua. Aveți încredere în certificatul din fila AgentBridge.”              |
+| `dns-configured`   | Numele de gazdă țintă sunt falsificate în `/etc/hosts`     | „Numele de gazdă țintă nu sunt falsificate în /etc/hosts, așa că traficul nu ajunge niciodată la proxy. Activați DNS pentru agenții pe care doriți să-l capturați.” |
 
-**Banner pentru starea orfană:** când pagina detectează o stare rămasă în urma unei blocări (falsificare DNS / CA / proxy de sistem), cardul afișează un banner de culoarea chihlimbarului — _„O sesiune anterioară a lăsat în urmă o stare de sistem (falsificare DNS, CA sau proxy de sistem). Rulați Reparare pentru a o curăța.”_ — și evidențiază butonul **Reparare**. `Repair` este echivalentul la nivel de aplicație al opțiunii `--cleanup` din ProxyBridge (delegă către `repairMitm()` în `src/mitm/manager.ts`).
+**Banner de stat orfan:** când pagina detectează starea lăsată în urmă de o blocare (DNS spoof / CA / proxy de sistem), cardul afișează un banner chihlimbar — _"O sesiune anterioară a lăsat starea sistemului în urmă (DNS spoof, CA, sau proxy de sistem). Rulați Reparație pentru a o curăța."_ — și evidențiază** Repara** buton. `Repair` este analogul stratului de aplicație al steagului `--cleanup` al lui ProxyBridge(delegă la `repairMitm()` în `src/mitm/manager.ts`).
 
-> CA rădăcină MITM rămâne instalată între oprire și pornire pentru a evita solicitările sudo
-> repetate (același comportament ca în mitmproxy/Charles), astfel că eliminarea sa este o acțiune explicită
-> **Elimină CA**, nu ceva ce se întâmplă automat la oprire.
+> Rădăcina MITM CA este păstrată instalată peste stop/start pentru a evita solicitările repetate de sudo (același comportament ca și mitmproxy/Charles), deci eliminarea acesteia este explicită** Eliminați CA** acțiune mai degrabă decât ceva care se întâmplă automat la oprire.
 
-### 3.7 Importul/exportul configurației portabile
+### 3.7 Configurare portabilă import/export
 
-AgentBridge poate serializa starea **configurabilă de operator** într-un obiect binar JSON cu versiune, astfel încât o configurație să poată fi reprodusă pe mai multe mașini. Serializatorul este `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), validat de `AgentBridgeConfigSchema`.
+AgentBridge poate serializa** reglabil de operator** stare într-un blob JSON versionat, astfel încât o configurare să poată fi replicată pe mașini. Serializatorul este `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), validat de `AgentBridgeConfigSchema`.
 
-Exportul include exact trei componente (valorile implicite integrate **NU** sunt exportate în mod intenționat, astfel încât importul să nu le dubleze și să nu intre în conflict cu acestea):
+Exportul include exact trei piese (valorile implicite încorporate sunt în mod intenționat**NOT** exportate, deci importul nu se dublează niciodată sau le combate):
 
-| Câmp             | Sursă                                                            | Note                                                                       |
+| Domeniu          | Sursă                                                            | Note                                                                       |
 | ---------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `bypassPatterns` | modele de ocolire definite de utilizator (`agent_bridge_bypass`) | modelele implicite pentru bănci/administrații publice/okta sunt excluse    |
-| `customHosts`    | gazde personalizate Traffic Inspector (`inspector_custom_hosts`) | fiecare: `{ host, kind: "llm"\|"app"\|"custom", label? }`                  |
-| `agentMappings`  | mapări de modele pentru fiecare agent (`agent_bridge_mappings`)  | `{ [agentId]: [{ source, target }] }` pentru fiecare agent care are mapări |
+| `bypassPatterns` | modele de ocolire definite de utilizator (`agent_bridge_bypass`) | modelele bank/gov/okta implicite sunt excluse                              |
+| `customHosts`    | Gazde personalizate Traffic Inspector (`inspector_custom_hosts`) | fiecare: `{ host, kind: "llm"\|"app"\|"custom", label? }`                  |
+| `agentMappings`  | mapări de model per agent (`agent_bridge_mappings`)              | `{ [agentId]: [{ source, target }] }` pentru fiecare agent care are mapări |
 
 ```jsonc
 // GET /api/tools/agent-bridge/config
@@ -334,19 +309,17 @@ Exportul include exact trei componente (valorile implicite integrate **NU** sunt
   "version": 1,
   "bypassPatterns": ["*.internal.example.com"],
   "customHosts": [{ "host": "api.example.com", "kind": "llm", "label": null }],
-  "agentMappings": {
-    "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }],
-  },
+  "agentMappings": { "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }] },
 }
 ```
 
-**Comportamentul la import** (`POST /api/tools/agent-bridge/config`): modelele de ocolire și mapările pentru fiecare agent sunt **înlocuite integral**; gazdele personalizate sunt adăugate **idempotent** (`INSERT OR IGNORE`). Răspunsul indică numărul de elemente aplicate din fiecare categorie:
+**Comportamentul de import** (`POST /api/tools/agent-bridge/config`): tipare de ocolire și mapări per agent** înlocuiți cu ridicata** ; sunt adăugate gazde personalizate** idempotent** (`INSERT OR IGNORE`). Răspunsul raportează câte din fiecare au fost aplicate:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
 ```
 
-Ce **NU** este inclus în configurație: starea de funcționare a serverului, căile certificatelor, starea DNS pentru fiecare agent, calea către CA-ul upstream și setările TPROXY — acestea reprezintă starea gazdei/a mediului de execuție, nu preferințe portabile.
+Ce este**NOT** în config: starea de rulare a serverului, căile de certificare, starea DNS per agent, calea CA în amonte și setările TPROXY — acestea sunt starea host/runtime, nu preferințe portabile.
 
 ---
 
@@ -387,88 +360,83 @@ Detectarea utilizează căi specifice sistemului de operare și verificări ale 
 
 ## §5 Securitate
 
-### Reguli stricte aplicate
+### Reguli dure aplicate
 
-| Regulă                              | Aplicare                                                                                                          |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| **#12** `sanitizeErrorMessage`      | Toate erorile gestionarilor sunt igienizate înainte de răspuns sau de introducerea în buffer                      |
-| **#13** Transmiterea mediului shell | Editările în `/etc/hosts` folosesc opțiunea `env` — fără interpolarea căilor în șiruri                            |
-| **#15 + #17** `isLocalOnlyPath()`   | `/api/tools/agent-bridge/` este LOCAL_ONLY + SPAWN_CAPABLE — accesul loopback este impus înainte de autentificare |
+| Regulă                            | Aplicație                                                                                              |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| **#12** `sanitizeErrorMessage`    | Toate erorile de gestionare sunt dezinfectate înainte de răspuns sau de intrare în tampon              |
+| **#13** Shell env-trecere         | editările `/etc/hosts` folosesc opțiunea `env` — fără interpolare de șir de căi                        |
+| **#15 + #17** `isLocalOnlyPath()` | `/api/tools/agent-bridge/` este LOCAL_ONLY + SPAWN_CAPABLE — loopback aplicat înainte de autentificare |
 
-### Lista de ocolire pentru gazde sensibile
+### Ocoliți lista pentru gazde sensibile
 
-Lista de ocolire garantează că instituțiile financiare, furnizorii OAuth/SSO și alte gazde sensibile nu sunt **niciodată decriptate**. Traficul TLS al acestora trece printr-un tunel TCP transparent — OmniRoute nu vede niciodată textul în clar.
+Lista de ocolire asigură că instituțiile financiare, furnizorii OAuth/SSO și alte gazde sensibile sunt** niciodată decriptat** . Traficul lor TLS trece ca un tunel TCP transparent — OmniRoute nu vede niciodată textul simplu.
 
-Modelele implicite de ocolire includ:
+Modelele de ocolire implicite includ:
 
-- `*.bank.*`, `*.gov.*` (instituții financiare/guvernamentale)
-- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/identitate)
+- `*.bank.*`, `*.gov.*` (financial/government)
+- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/identity)
 - `*.apple.com`, `*.icloud.com` (servicii de sistem Apple)
 
-Modelele de ocolire adăugate de utilizator sunt stocate în tabelul `agent_bridge_bypass` și au prioritate față de orice altceva.
+Modelele de ocolire adăugate de utilizator sunt stocate în tabelul `agent_bridge_bypass` și au prioritate asupra tuturor.
 
-### Mascarea secretelor
+### Mascare secretă
 
-Se aplică `maskSecrets()` din `src/mitm/maskSecrets.ts`:
+`maskSecrets()` din `src/mitm/maskSecrets.ts` se aplică:
 
-- Pentru fiecare corp al cererii înainte de `TrafficBuffer.push()`
-- Pentru fiecare antet înainte de jurnalizare sau difuzare
+- La fiecare cerere organism înainte de `TrafficBuffer.push()`
+- Pe fiecare antet înainte de înregistrare sau difuzare
 
-Modele: tokenuri cu prefixul `sk-`/`ak-`/`pk-`, tokenuri `Bearer` și tokenuri generice cu ≥40 de caractere.
+Modele: jetoane de prefix `sk-`/`ak-`/`pk-`, jetoane `Bearer` și jetoane generice ≥ 40 de caractere.
 
-### Certificatul CA din amonte
+### Upstream CA cert
 
-Când este setată variabila `AGENTBRIDGE_UPSTREAM_CA_CERT`, fișierul este citit la pornire. Dacă acea cale există, dar fișierul nu poate fi citit, AgentBridge înregistrează o eroare clară și refuză să pornească (prevenind erorile TLS nedetectate în mediile corporative).
+Când `AGENTBRIDGE_UPSTREAM_CA_CERT` este setat, fișierul este citit la pornire. Dacă calea există, dar fișierul nu poate fi citit, AgentBridge înregistrează o eroare clară și refuză să pornească (previne eșecurile TLS silențioase în mediile corporative).
 
 ### Limitări cunoscute
 
-- **Portul 443 necesită privilegii**: Pe Linux, AgentBridge necesită `setcap 'cap_net_bind_service=+ep'` pe binarul Node sau trebuie rulat prin `authbind`. Expertul de configurare afișează instrucțiuni specifice sistemului de operare.
-- **Este necesară repornirea IDE-ului**: După redirecționarea DNS, IDE-ul trebuie repornit pentru ca noua rezoluție a gazdei să intre în vigoare.
-- **Tokenuri OAuth codificate direct**: Unii agenți (Kiro, Antigravity) stochează local tokenurile OAuth de reîmprospătare. Acestea sunt transparente pentru AgentBridge — acesta vede tokenul Bearer în fiecare cerere, care este mascat înainte de jurnalizare.
-- **Interfețele Electron necesită `NODE_EXTRA_CA_CERTS`**: IDE-urile a căror interfață rulează într-un mediu Node/Electron inclus ignoră depozitul de încredere al sistemului de operare/NSS și trebuie lansate dintr-un shell cu `NODE_EXTRA_CA_CERTS` setată (consultați §3.2). Simptom atunci când lipsește: backendul IDE-ului se autentifică (MITM afișează răspunsuri `200`), dar interfața rămâne deconectată.
-- **Instalările multiple ale aceluiași IDE sunt independente**: o instalare de sistem (de exemplu, `/usr/share/antigravity/antigravity`) și o instalare „Full” locală a utilizatorului (de exemplu, `~/AntigravityIDE_Full/antigravity-ide`) sunt procese separate, cu propriile lor medii de execuție — fiecare trebuie relansată cu certificatul CA injectat. Identificați care dintre ele rulează după calea binarului înainte de relansare.
-- **Identitatea este stabilită de promptul de sistem al agentului, nu de modelul rutat**: atunci când remapați modelul unui agent către un alt furnizor, răspunsul continuă să revendice identitatea nativă a agentului (de exemplu, Antigravity răspunde „Sunt alimentat de Gemini”), deoarece IDE-ul injectează acest lucru în promptul de sistem. Confirmați backendul real în `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`), nu întrebând modelul cine este.
+- **Portul 443 necesită privilegii** : Pe Linux, AgentBridge are nevoie `setcap 'cap_net_bind_service=+ep'` pe binarul Node sau rulează prin `authbind`. Asistentul de configurare afișează instrucțiuni specifice sistemului de operare.
+- **este necesară repornirea IDE** : După redirecționarea DNS, IDE trebuie repornit pentru ca noua rezoluție gazdă să intre în vigoare.
+- **Jetoane OAuth codificate** : Unii agenți (Kiro, Antigravity) stochează local jetoane de reîmprospătare OAuth. Acestea sunt transparente pentru AgentBridge — vede simbolul Bearer în fiecare cerere, care este mascat înainte de înregistrare.
+- **frontend-urile Electron au nevoie `NODE_EXTRA_CA_CERTS`** : IDEs a cărui interfață rulează pe un runtime Node/Electron grupat ignoră magazinul de încredere OS/NSS și trebuie lansat dintr-un shell cu `NODE_EXTRA_CA_CERTS` setat (vezi §3.2). Simptom când lipsește: backend-ul IDE se autentifică (MITM arată `200` s), dar UI rămâne deconectat.
+- **Antigravity 2.25.0 pe macOS: serverul de limbă nu acceptă bridge-ul CA** : într-un raport despre Antigravity 2.25.0 (#18016), Go `language_server` eșuează cu `x509: certificate signed by unknown authority` în timp ce `security verify-cert` și `curl` acceptă certificatul bridge pe aceeași mașină. Binarul poartă o listă de rădăcină Google încorporată și nu are niciun semnal pentru rădăcini personalizate. Șirurile sale numesc un câmp `ca_cert_path`, dar nu s-a găsit nimic care să-l stabilească. Nu se cunoaște nicio modalitate acceptată de a face acea construcție să accepte podul CA, așa că AgentBridge nu o poate intercepta. Alte versiuni Antigravity și alte platforme nu au fost verificate.
+- **Mai multe instalări ale aceluiași IDE sunt independente** : o instalare de sistem (de ex. `/usr/share/antigravity/antigravity`) și o instalare „Completă” locală de utilizator (de ex. `~/AntigravityIDE_Full/antigravity-ide`) sunt procese separate cu propriile lor timpi de execuție — fiecare trebuie relansat cu CA injectat. Identificați care dintre ele rulează după calea sa binară înainte de relansare.
+- **Identitatea este setată de promptul de sistem al agentului, nu de modelul direcționat** : când remapați modelul unui agent la un alt furnizor, răspunsul pretinde în continuare identitatea nativă a agentului (de exemplu Antigravity răspunde „Sunt alimentat de Gemini”) deoarece IDE o injectează în promptul de sistem. Confirmați backend-ul real în `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`), nu întrebând modelul cine este.
 
 ---
 
 ## §6 Depanare
 
-### Conflict pe portul 443
+### Conflictul portului 443
 
 Dacă un alt proces ascultă deja pe portul 443 (server web, VPN etc.):
 
 ```bash
-lsof -i :443          # găsește procesul
-sudo fuser -k 443/tcp  # oprește forțat procesul (utilizați cu atenție)
+lsof -i :443          # find the process
+sudo fuser -k 443/tcp  # force-kill (use with care)
 ```
 
-Alternativ, configurați un port neprivilegiat în setările AgentBridge și configurați reguli de redirecționare `iptables` / `pf`.
+Ca alternativă, configurați un port neprivilegiat în setările AgentBridge și configurați regulile de redirecționare `iptables` / `pf`.
 
-### Certificat care nu este de încredere
+### Certificatul nu este de încredere
 
-Dacă IDE-ul afișează erori TLS după pornirea AgentBridge:
+Dacă IDE arată erori TLS după pornirea AgentBridge:
 
-1. Verificați dacă certificatul a fost instalat: `security find-certificate -c "OmniRoute AgentBridge"` (macOS) sau `certutil -L -d sql:$HOME/.pki/nssdb` (Linux/NSS)
-2. Unele aplicații își gestionează propriul magazin de încredere (Firefox, Chrome pe Linux). Rulați din nou „Trust Cert” și verificați magazinul de certificate specific NSS/Firefox.
-3. Reporniți IDE-ul după acordarea încrederii — sesiunile TLS aflate în desfășurare utilizează starea de încredere anterioară.
+1. Verificați că certificatul a fost instalat: `security find-certificate -c "OmniRoute AgentBridge"` (macOS) sau `certutil -L -d sql:$HOME/.pki/nssdb` (Linux/NSS)
+2. Unele aplicații își păstrează propriul magazin de încredere (Firefox, Chrome pe Linux). Rulați „Trust Cert” din nou și verificați magazinul de certificate NSS/Firefox-specific.
+3. Reporniți IDE după TLS — timpul zborului au încredere în vechea stare de încredere.
 
-### IDE deconectat / „eroare de conexiune” în ciuda unei CA de încredere
+### IDE sa deconectat / „eroare de conectare” în ciuda unui CA de încredere
 
-Simptom: după redirecționarea DNS și acordarea încrederii pentru CA, un IDE bazat pe Electron (de exemplu, Antigravity)
-se deschide **cu utilizatorul deconectat** sau afișează o eroare de autentificare/conexiune, deși jurnalul MITM arată că
-apelurile de inițializare (`loadCodeAssist`, `fetchAvailableModels`, …) returnează `200`.
+Simptom: după redirecționarea DNS și încrederea în CA, se deschide un IDE bazat pe electroni (de ex. Antigravity)** deconectat** sau arată o eroare authentication/connection, totuși jurnalul MITM arată apelurile bootstrap (`loadCodeAssist`, `fetchAvailableModels`, …) care returnează `200`.
 
-Cauză: mediul de execuție **Node/Electron inclus în IDE ignoră magazinul de încredere al sistemului de operare**. Componenta backend
-nativă (un server de limbaj Go) acordă încredere CA-ului sistemului de operare și se autentifică, dar componenta frontend Electron
-nu o face — astfel, interfața cu utilizatorul consideră că este offline.
+Cauza: IDE-urile** runtime Node/Electron inclus ignoră depozitul de încredere OS** . Backend-ul nativ (un server de limbă Go) are încredere în OS CA și se autentifică, dar frontend-ul Electron nu — așa că UI crede că este offline.
 
-Remediere (ambii pași): exportați `NODE_EXTRA_CA_CERTS=<ca.crt>` **și relansați IDE-ul din acel
-shell**, nu de la pictograma de pe desktop. Închideți mai întâi complet IDE-ul — blocarea pentru instanță unică din Electron înseamnă
-că o a doua lansare doar aduce în prim-plan procesul existent, iar noul mediu este ignorat. Consultați §3.2.
-Aceasta reflectă un raport deschis în amonte, în care un agent independent funcționează printr-un MITM, dar varianta IDE
-eșuează în aceeași configurație.
+Dacă jurnalul serverului de limbă (`~/Library/Logs/Antigravity/language_server.log` pe macOS) arată `x509: certificate signed by unknown authority`, backend-ul în sine respinge CA și soluția de mai jos nu se aplică. Vezi Limitări cunoscute în §5.
 
-### DNS nepropagat
+Remediere (ambele pași): export `NODE_EXTRA_CA_CERTS=<ca.crt>`** și relansați IDE din acel shell** , nu din pictograma de pe desktop. Ieșiți complet din blocarea singleton IDE first — Electron înseamnă că o a doua lansare concentrează doar procesul existent și noul mediu este ignorat. Vezi §3.2. Acest lucru reflectă un raport deschis în amonte în care un agent autonom lucrează printr-un MITM, dar varianta IDE eșuează în aceeași configurare.
+
+### DNS nu este propagat
 
 Verificați dacă `/etc/hosts` a fost actualizat:
 
@@ -476,7 +444,7 @@ Verificați dacă `/etc/hosts` a fost actualizat:
 grep "omniroute\|127.0.0.1.*github\|127.0.0.1.*cursor" /etc/hosts
 ```
 
-Goliți memoria cache DNS:
+Spălați memoria cache DNS :
 
 ```bash
 # macOS
@@ -487,20 +455,20 @@ sudo systemctl restart systemd-resolved
 ipconfig /flushdns
 ```
 
-### IDE nedetectat
+### IDE nu a fost detectat
 
-Detectarea automată utilizează căi de instalare uzuale. Dacă detectarea eșuează, dar IDE-ul este instalat:
+Detectarea automată folosește căi comune de instalare. Dacă detectarea eșuează, dar IDE este instalat:
 
-- Verificați dacă fișierul binar al IDE-ului se află într-o locație nestandard
-- Expertul de configurare funcționează în continuare — eșecul detectării înseamnă doar că insigna nu va afișa calea de instalare
+- Verificați dacă binarul IDE este într-o locație non-standard
+- Asistentul de configurare încă funcționează eșecul de detectare — înseamnă doar că insigna nu va afișa calea de instalare
 
-### Erori ale handlerului (preluarea din amonte eșuează)
+### Erori de gestionare (preluare în amonte eșuează)
 
 Dacă AgentBridge interceptează, dar toate solicitările eșuează:
 
-1. Verificați dacă este conectat cel puțin un furnizor la `/dashboard/providers`
-2. Verificați jurnalele serverului OmniRoute: `APP_LOG_LEVEL=debug` în `.env`
-3. Verificați dacă `OMNIROUTE_BASE_URL` indică endpointul corect al routerului (implicit: `http://127.0.0.1:20128`)
+1. Verificați că cel puțin un furnizor este conectat la `/dashboard/providers`
+2. Verificați jurnalele serverului OmniRoute : `APP_LOG_LEVEL=debug` în `.env`
+3. Verificați punctele `OMNIROUTE_BASE_URL` către punctul final corect al routerului (implicit: `http://127.0.0.1:20128`)
 
 ---
 

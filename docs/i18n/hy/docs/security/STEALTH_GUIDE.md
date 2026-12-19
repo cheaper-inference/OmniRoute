@@ -120,9 +120,9 @@ aider, continue.dev, copilot, avante, codecompanion
 
 Երրորդ կողմի Anthropic ռելեների համար, որոնք ընդունում են միայն «իրական Claude Code» տրաֆիկը.
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` լռելյայն
 - «Enable redact-thinking beta» անջատիչը մեկ կապի համար ավելացնում է `redact-thinking-2026-02-12`, երբ CC Համատեղելի հոսանքին հակառակ հատուկ պահանջում է խմբագրված մտածողության հոսքեր
 - Մեկ կապի «Միացնել ամփոփված մտածողության ցուցադրումը» անջատիչը պահում է `providerSpecificData.requestDefaults.summarizeThinking` և ավելացնում `display: "summarized"` CC Համատեղելի մտածողության հարցումներ, որոնք դեռ ցուցադրման ռեժիմ չեն սահմանել:
@@ -266,14 +266,16 @@ interface CliFingerprint {
 
 | Փոփոխական           | Կանխադրված                                    |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(չսահմանված; տե՛ս ստորև նշված նշումը)_       |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Սպառվում է `open-sse/executors/base.ts::buildHeaders()` ի կողմից դինամիկ որոնման միջոցով:** Բացեք դրանք, երբ մատակարարները թողարկեն CLI նոր տարբերակները** — հնացած UA տողերը սկսում են մերժվել որպես հնացած հաճախորդներ:
+
+Kiro կառուցում է իր ինքնությունը `open-sse/shared/kiroIdentity.ts` ում (`KiroIDE-<version>-<machineId>`, հաշվեհամարի նույնացուցիչի machineId a hash-ը) և `KIRO_USER_AGENT` կիրառում է `open-sse/executors/kiro.ts` ում միայն այն դեպքում, երբ անվանում է Kiro IDE ավելի նոր տարբերակ, քան փին: Kiro տարբերակի հատակի բախմանը հետևելու համար փոխարենը սահմանեք `KIRO_IDE_VERSION` :
 
 ## CLI համատեղելիության ռեժիմի փոխարկիչներ (`.env.example` բաժին 13)
 

@@ -151,33 +151,33 @@ Para modelos sem dados de preços, o OmniRoute recorre à **estimativa de custo*
 
 ---
 
-## Agregação por intervalo de datas
+## Agregação de intervalo de datas
 
-O módulo `usageAnalytics.ts` calcula os widgets do painel a partir de dados brutos de uso. Ele oferece suporte a 7 intervalos de tempo:
+O módulo `usageAnalytics.ts` calcula widgets do painel a partir de dados brutos de uso. Suporta 7 intervalos de tempo:
 
-| Intervalo | Janela                            | Caso de uso                         |
-| --------- | --------------------------------- | ----------------------------------- |
-| `1d`      | Últimas 24 horas                  | Detecção de picos de custo por hora |
-| `7d`      | Últimos 7 dias                    | Revisão semanal                     |
-| `30d`     | Últimos 30 dias                   | Faturamento mensal                  |
-| `90d`     | Últimos 90 dias                   | Análise trimestral                  |
-| `ytd`     | Desde 1º de janeiro do ano atual  | Acompanhamento do orçamento anual   |
-| `all`     | Todo o período                    | Estatísticas de todo o período      |
-| `custom`  | Início/fim definidos pelo usuário | Auditorias, consultas ad hoc        |
+| Faixa    | Janela                              | Caso de uso                        |
+| -------- | ----------------------------------- | ---------------------------------- |
+| `1d`     | Últimas 24 horas                    | Detecção de pico de custo por hora |
+| `7d`     | Últimos 7 dias                      | Revisão semanal                    |
+| `30d`    | Últimos 30 dias                     | Faturamento mensal                 |
+| `90d`    | Últimos 90 dias                     | Análise trimestral                 |
+| `ytd`    | Desde 1º de janeiro do ano corrente | Acompanhamento do orçamento anual  |
+| `all`    | Todo o tempo                        | Estatísticas vitalícias            |
+| `custom` | start/end definido pelo usuário     | Auditorias, consultas ad hoc       |
 
-### Widgets calculados no painel
+### Widgets do painel computados
 
-Para qualquer intervalo de datas, a camada de análise calcula:
+Para qualquer intervalo de datas, a camada analítica calcula:
 
-| Widget                          | Descrição                                                           |
-| ------------------------------- | ------------------------------------------------------------------- |
-| **Cartões de resumo**           | Total de requisições, custo total, total de tokens, taxa de sucesso |
-| **Gráfico de tendência diária** | Custo + tokens por dia, empilhados por modelo                       |
-| **Mapa de calor de atividade**  | Grade de hora do dia × dia da semana, cor = contagem de requisições |
-| **Distribuição por modelo**     | Gráfico de pizza do custo por modelo                                |
-| **Distribuição por provedor**   | Gráfico de barras de requisições por provedor                       |
-| **Principais chaves de API**    | Tabela das 10 principais chaves por custo                           |
-| **Análise de erros**            | Taxa de erros ao longo do tempo, principais classes de erro         |
+| Widget                          | Descrição                                                                 |
+| ------------------------------- | ------------------------------------------------------------------------- |
+| **Cartões de resumo**           | Total de solicitações, custo total, total de tokens, taxa de sucesso      |
+| **Gráfico de tendência diária** | Custo de tokens + por dia, empilhados por modelo                          |
+| **Mapa de calor de atividades** | Grade de hora do dia × dia da semana, contagem de solicitações = em cores |
+| **Detalhamento do modelo**      | Gráfico de pizza de custo por modelo                                      |
+| **Análise do provedor**         | Gráfico de barras de solicitações por provedor                            |
+| **Principais teclas API**       | Tabela das 10 principais chaves por custo                                 |
+| **Análise de erros**            | Taxa de erro ao longo do tempo, principais classes de erro                |
 
 ### Acesso programático
 
@@ -185,34 +185,34 @@ Para qualquer intervalo de datas, a camada de análise calcula:
 import { computeAnalytics } from "@/lib/usageAnalytics";
 
 const analytics = await computeAnalytics(
-  history,              // registros do histórico de uso
-  "7d",                 // intervalo de tempo: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
-  connectionMap,        // mapa de conexões dos provedores (connectionId → nome da conta)
+  history,              // usage history records
+  "7d",                 // time range: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
+  connectionMap,        // provider connection map (connectionId → account name)
   {
-    startDate: "2025-01-01",  // opcional: para o intervalo "custom"
-    endDate: "2025-06-01",   // opcional: para o intervalo "custom"
+    startDate: "2025-01-01",  // optional: for "custom" range
+    endDate: "2025-06-01",   // optional: for "custom" range
   }
 );
 
-console.log(analytics.summary.totalCost);   // 12.34 (centavos)
+console.log(analytics.summary.totalCost);   // 12.34 (cents)
 console.log(analytics.byModel[0]);           // { model, cost, requests, promptTokens, completionTokens }
 
 ---
 
-## Aplicação de cotas
+## Quota Enforcement
 
-A cota por chave de API é aplicada em dois pontos:
+Per-API-key quota is enforced in two places:
 
-1. **Limite de aviso** (`quotaWarnAt`): aviso no painel quando o uso ultrapassa o limiar
-2. **Limite rígido** (`quotaLimit`): requisição rejeitada com HTTP 429 quando excedido
+1. **Soft limit** (`quotaWarnAt`): dashboard warning when usage exceeds threshold
+2. **Hard limit** (`quotaLimit`): request rejected with HTTP 429 when exceeded
 
-### Configuração
+### Configuration
 
 ```ts
-// Por chave de API
+// Per API key
 await updateApiKey(keyId, {
-  quotaWarnAt: 5_00,    // $5.00 — exibir aviso
-  quotaLimit: 10_00,    // $10.00 — bloqueio
+  quotaWarnAt: 5_00,    // $5.00 — show warning
+  quotaLimit: 10_00,    // $10.00 — hard stop
   quotaWindow: "month", // "day" | "week" | "month" | "all"
 });
 ````
@@ -220,36 +220,61 @@ await updateApiKey(keyId, {
 ### Fluxo de aplicação
 
 ```
-Requisição ──▶ quotaCheck()
+Request ──▶ quotaCheck()
               │
-              ├── Dentro do limite?  ──▶ permitir
+              ├── Within limit?  ──▶ allow
               │
-              └── Acima do limite?  ──▶ 429 Too Many Requests
-                                   com cabeçalho Retry-After
+              └── Over limit?  ──▶ 429 Too Many Requests
+                                   with Retry-After header
 ```
 
-### Snapshots de cotas
+### Instantâneos de cota
 
-A tabela `quotaSnapshots` armazena o **estado histórico das cotas** para análise de tendências:
+lojas de mesa `quotaSnapshots`** estado histórico da cota** para análise de tendências:
 
 | Campo | Descrição |
 | ----------- | -------------------------------- | ------ | ------- |
-| `apiKeyId` | A chave que está sendo monitorada |
-| `window` | "day" | "week" | "month" |
-| `used` | Custo utilizado nesta janela (centavos) |
+| `apiKeyId` | A chave que está sendo rastreada |
+| `window` | "dia" | "semana" | "mês" |
+| `used` | Custo usado nesta janela (centavos) |
 | `limit` | O limite (centavos) |
-| `resetAt` | Quando a janela é reiniciada |
-| `createdAt` | Quando o snapshot foi criado |
+| `resetAt` | Quando a janela for reiniciada |
+| `createdAt` | Quando o instantâneo foi tirado |
 
-Os snapshots são criados **a cada requisição** com custo > 0 e usados para:
+Instantâneos são tirados** em cada pedido** que usa custo > 0 e costumava:
 
-- Renderizar a barra de progresso da cota no painel
-- Exibir gráficos de tendência de cotas dos últimos 30 dias
-- Disparar alertas quando o uso se aproxima do limite
+- Renderize a barra de progresso da cota no painel
+- Mostrar gráficos de tendências de cotas de 30 dias
+- Acionar alertas quando o uso se aproximar do limite
 
 ---
 
-## API REST
+## Cota do plano de token SenseNova
+
+O saldo SenseNova Token Plan é exposto apenas pelo console SenseNova, que rejeita a chave API de inferência. Para lê-lo, OmniRoute precisa de um token de atualização do login do console (`signin.sensecore.cn`) armazenado na conexão. Sem ela, nenhuma cota será mostrada para a conexão.
+
+**Quais conexões:** o provedor `sensenova` integrado e conexões personalizadas compatíveis com OpenAI ou Anthropic cujo host `providerSpecificData.baseUrl` é `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`).
+
+**Armazenando o token:** não há campo de painel para isso. Escreva-o através da conexão do provedor API, que requer autenticação de gerenciamento ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) e mescla `providerSpecificData` com as chaves já armazenadas:
+
+```bash
+curl -X PUT http://localhost:20128/api/providers/<connection-id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
+```
+
+`sensenovaRefreshToken` e `sensenovaAccessToken` estão listados em `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), portanto, são criptografados em repouso e removidos das respostas do provedor API.
+
+**O que acontece a seguir** (`open-sse/services/sensenovaQuotaFetcher.ts`):
+
+- O leitor de cota troca o token de atualização em `https://signin.sensecore.cn/oauth2/token` por um token de acesso ao console (cerca de 3 horas, ou o `expires_in` que o console retorna) e grava os `sensenovaRefreshToken`, `sensenovaAccessToken` e `sensenovaAccessTokenExpiresAt` girados de volta na conexão.
+- O console gira o token de atualização em cada troca e invalida a anterior, portanto, não armazene o mesmo token em duas conexões ou duas instâncias OmniRoute.
+- O saldo vem de `https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage`; o pool padrão da conta é relatado como duas janelas, `5h` e `7d`.
+
+---
+
+## REST API
 
 ### Listar registros de uso
 
@@ -283,7 +308,7 @@ Resposta:
 }
 ```
 
-### Obter resumo analítico
+### Obtenha o resumo do Analytics
 
 ```bash
 GET /api/usage/analytics?range=7d&groupBy=model
@@ -311,26 +336,26 @@ Resposta:
 }
 ```
 
-### Consultar análises de uso
+### Consultar análise de uso
 
-Os dados de uso são acessados pelo painel ou pelas ferramentas MCP, não por endpoints REST de exportação direta. Análises disponíveis:
+Os dados de uso são acessados por meio do painel ou das ferramentas MCP, e não dos endpoints de exportação diretos REST. Análises disponíveis:
 
-- **`/api/usage/analytics`** — métricas de uso agregadas (agrupadas por modelo, provedor, chave)
-- **`/api/usage/quota`** — status atual da cota por chave de API
-- **`/api/usage/history`** — logs do histórico de requisições
+- **`/api/usage/analytics`** métricas de uso agregadas — (agrupar por modelo, provedor, chave)
+- **`/api/usage/quota`** status atual da cota — por chave API
+- **`/api/usage/history`** registros de histórico de solicitação —
 
 ---
 
 ## Ferramentas MCP
 
-Duas ferramentas MCP disponibilizam dados de uso para agentes (consulte `open-sse/mcp-server/tools/`):
+Duas ferramentas MCP expõem dados de uso aos agentes (consulte `open-sse/mcp-server/tools/`):
 
-| Ferramenta              | Descrição                                                         |
-| ----------------------- | ----------------------------------------------------------------- |
-| `omniroute_cost_report` | Gera um relatório de custos por chave para um determinado período |
-| `omniroute_check_quota` | Retorna o status atual da cota de uma chave de API                |
+| Ferramenta              | Descrição                                                        |
+| ----------------------- | ---------------------------------------------------------------- |
+| `omniroute_cost_report` | Gera um relatório de custo por chave para um determinado período |
+| `omniroute_check_quota` | Retorna o status atual da cota para uma chave API                |
 
-Exemplo de chamada por um agente:
+Exemplo de invocação de agente:
 
 ```json
 {
@@ -341,36 +366,37 @@ Exemplo de chamada por um agente:
 
 ---
 
-## Retenção e limpeza
+## Retenção e Limpeza
 
-Os dados de uso crescem cerca de 1 a 10 KB por requisição. Em grande escala, isso pode ser significativo.
+Os dados de uso aumentam ~ 1 a 10 KB por solicitação. Em escala, isso pode ser significativo.
 
 ### Configurações de retenção
 
-A retenção do histórico de uso é configurada nas Configurações do banco de dados na interface ou via `/api/settings/database`.
+A retenção do histórico de uso é configurada por meio das Configurações do banco de dados no UI ou via `/api/settings/database`.
 
-Por padrão, o histórico de uso é mantido por **90 dias**.
+Por padrão, o histórico de uso é retido para** 90 dias** .
 
-### Limpeza
+### Limpar
 
-Os registros antigos são removidos por `src/lib/db/cleanup.ts`:
+Registros antigos são limpos por `src/lib/db/cleanup.ts`:
 
-- Acionada pelo processo cron em segundo plano
-- Exclui registros de `usage_history` mais antigos que o período de retenção configurado em `usageHistory`
+- Acionado pelo processo cron em segundo plano
+- Exclui registros do `usage_history` mais antigos que a configuração de retenção `usageHistory` definida
+- Mantém nas linhas um limite USD semanal por chave ou limite de token input/output que ainda conta, mesmo quando a configuração de retenção é menor que a janela desse limite
 
 ### Estimativa de armazenamento
 
-| Taxa de requisições | Armazenamento em 30 dias | Armazenamento em 90 dias |
+| Taxa de solicitação | Armazenamento de 30 dias | Armazenamento de 90 dias |
 | ------------------- | ------------------------ | ------------------------ |
-| 100 req/dia         | ~3MB                     | ~9MB                     |
-| 1.000 req/dia       | ~30MB                    | ~90MB                    |
-| 10.000 req/dia      | ~300MB                   | ~900MB                   |
-| 100.000 req/dia     | ~3GB                     | ~9GB                     |
+| 100 req/day         | ~ 3MB                    | ~ 9MB                    |
+| 1,000 req/day       | ~ 30MB                   | ~ 90MB                   |
+| 10,000 req/day      | 300 MB ~                 | ~ 900 MB                 |
+| 100,000 req/day     | ~ 3GB                    | ~ 9GB                    |
 
 Para tráfego muito alto, considere:
 
-- Reduzir o período de retenção nas Configurações do banco de dados
-- Usar `aggregated_metrics` em vez de registros brutos (apenas para análises)
+- Reduzindo o período de retenção por meio das configurações do banco de dados
+- Usando `aggregated_metrics` em vez de registros brutos (somente para análise)
 
 ---
 
@@ -379,29 +405,29 @@ Para tráfego muito alto, considere:
 ### 1. Use o modelo certo
 
 ```bash
-# Resposta rápida — use barato + rápido
+# Quick answer — use cheap + fast
 curl -d '{"model":"auto/fast","messages":[...]}'
 
-# Tarefa complexa — use qualidade
+# Complex task — use quality
 curl -d '{"model":"auto/smart","messages":[...]}'
 ```
 
-### 2. Ative o cache
+### 2. Habilite o cache
 
-O cache de prompts da Anthropic economiza **90% em contextos repetidos**:
+O cache do prompt Anthropic salva** 90% em contexto repetido** :
 
 ```ts
-// O cache é automático — basta incluir o mesmo prompt de sistema extenso
+// The caching is automatic — just include the same large system prompt
 const response = await openai.chat({
   model: "claude-sonnet-4-5",
-  system: longSystemPrompt, // Será armazenado em cache automaticamente
+  system: longSystemPrompt, // Will be cached automatically
   messages: [{ role: "user", content: "..." }],
 });
 ```
 
 ### 3. Use compressão
 
-A compressão RTK + Caveman economiza **15-95% em sessões com uso intensivo de ferramentas**:
+Compressão RTK + Caveman salva** 15-95% em sessões com muitas ferramentas** :
 
 ```ts
 const config = {
@@ -414,15 +440,15 @@ const config = {
 
 ### 4. Defina cotas por chave
 
-Sempre defina `quotaLimit` para evitar custos descontrolados:
+Sempre defina `quotaLimit` para evitar custos excessivos:
 
 ```ts
-await updateApiKey(keyId, { quotaLimit: 10_00 }); // Limite de US$ 10/mês
+await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 ```
 
-### 5. Audite os maiores consumidores
+### 5. Audite os principais consumidores
 
-Use o painel ou **`/api/usage/analytics`** para agrupar por chave de API e ordenar por custo:
+Use o painel ou**`/api/usage/analytics`** para agrupar por chave API e classificar por custo:
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -432,30 +458,30 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ## Solução de problemas
 
-### "O custo está maior que o esperado"
+### “O custo é maior que o esperado”
 
-1. Consulte **`/api/usage/analytics?groupBy=model`** — encontre o modelo caro
-2. Consulte **`/api/usage/analytics?groupBy=apiKey`** — encontre o consumidor de alto uso
+1. Verificar**`/api/usage/analytics?groupBy=model`** — encontre o modelo caro
+2. Verificar**`/api/usage/analytics?groupBy=apiKey`** — encontre o consumidor pesado
 3. Verifique se os dados de preços estão atualizados: `POST /api/pricing/sync`
 
-### "Registros ausentes"
+### "Registros faltando"
 
-- Verifique as configurações de retenção do banco de dados em Painel → Banco de dados → Limpeza — registros antigos são excluídos pela tarefa de limpeza periódica (`src/lib/db/cleanup.ts`)
-- Verifique se há erros em `src/lib/db/usage*.ts` — falhas de gravação no banco de dados são registradas nos logs, mas não são exibidas
-- Verifique se a solicitação realmente chegou a `chatCore` — confira o roteamento de combos
+- Verifique as configurações de retenção DB no Painel → Banco de dados → Limpeza Os registros antigos — são excluídos pela tarefa de limpeza periódica (`src/lib/db/cleanup.ts`)
+- Verifique se há erros em `src/lib/db/usage*.ts` — DB falhas de gravação são registradas, mas não aparecem
+- Verifique se a solicitação realmente atingiu `chatCore` — check combo routing
 
-### "A cota não está sendo aplicada"
+### "Cota não aplicada"
 
 - Verifique a configuração `quotaLimit` da chave
-- Verifique se `quotaWindow` está definido corretamente
-- Procure registros de `quotaSnapshots` — eles devem ser criados a cada solicitação
+- Verifique se `quotaWindow` está configurado corretamente
+- Procure por registros `quotaSnapshots` — eles devem ser criados em cada solicitação
 
 ---
 
 ## Veja também
 
-- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Esquema das tabelas de uso
-- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — Variáveis de ambiente da sincronização de preços
-- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Como `auto/fast`, `auto/cheap` reduzem os custos
-- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Referência completa de `/api/usage/*`
-- Código-fonte: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`
+- Esquema [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — para tabelas de uso
+- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — preços sincronização env vars
+- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Como `auto/fast` e `auto/cheap` reduzem custos
+- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Referência completa `/api/usage/*`
+- Fonte: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`
