@@ -121,8 +121,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 541,
-    "ciRuns": 421,
+    "batchSeq": 542,
+    "ciRuns": 422,
     "landedPrs": 985,
     "landedBatches": 375,
     "redBatches": 48,
@@ -130,16 +130,6 @@
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-18T02:27:44.697Z",
-      "type": "checks-green",
-      "batchId": "b489",
-      "prs": [
-        22847
-      ],
-      "sha": "43d43045ddd0bcdee9c885937fd63524c10a4819",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50209525283"
-    },
     {
       "at": "2026-12-18T02:28:14.254Z",
       "type": "land-blessed",
@@ -3141,9 +3131,27 @@
       "sha": "e4dd77c36261b7f8f985a1369577f813cc8e6b46",
       "detail": "re-running the failed jobs of b541 once (Gate / CI, Unit Tests (13/16)) before dequeuing #22484",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50550038656"
+    },
+    {
+      "at": "2026-12-19T22:57:19.121Z",
+      "type": "batch-started",
+      "batchId": "b542",
+      "prs": [
+        23184,
+        21304
+      ],
+      "sha": "59f67d0b0e08cfa9a50063a08b7ffa922669398d",
+      "detail": "2 PR(s) on e4dd77c36261; window 9; stacked on b541, compared with a3e510290dae",
+      "labeledAt": {
+        "21304": "2026-12-19T22:55:52Z",
+        "23184": "2026-12-19T22:51:24Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50550623988"
     }
   ],
-  "updatedAt": "2026-12-19T22:50:26.265Z",
+  "updatedAt": "2026-12-19T22:57:20.710Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3154,5 +3162,49 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-19T22:50:20.915Z"
+  "lastFullReadAt": "2026-12-19T22:56:45.577Z",
+  "stack": [
+    {
+      "batchId": "b542",
+      "candidateRef": "omni-queue/release-v3.8.56/b542-59f67d0b0e08",
+      "candidateSha": "59f67d0b0e08cfa9a50063a08b7ffa922669398d",
+      "baseSha": "e4dd77c36261b7f8f985a1369577f813cc8e6b46",
+      "compareSha": "a3e510290daeb1a85182e521adbefe8fc278dc8a",
+      "treeSha": "cb7d1adf6f9132ac3582244986975bd4d6b0d86a",
+      "prs": [
+        {
+          "n": 23184,
+          "head": "29769b8d686d4494c36d749f507bdec1a009e912",
+          "title": "fix(chatgpt-web): disclose prompt compaction in chat responses",
+          "author": "ywt-helloworld",
+          "labeledAt": "2026-12-19T22:51:24Z"
+        },
+        {
+          "n": 21304,
+          "head": "299e90396cbdf65a457071d4fa9792f95c20a36d",
+          "title": "fix(db): preserve SQLite file mode and fsync parent directory on atomic save (#21277)",
+          "author": "zerafachris",
+          "labeledAt": "2026-12-19T22:55:52Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 20308,
+          "head": "153497b85de5722060c2e37e9c6352ddf00f2f9a",
+          "title": "fix(routing): retain discovered Claude versions across refresh failures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-19T21:45:25Z"
+        },
+        {
+          "n": 22484,
+          "head": "593a29f36ff86a4953527df546376971d531916a",
+          "title": "fix(pii): prevent email regex ReDoS and add @ fast-path in sanitizePII",
+          "author": "Ardem2025",
+          "labeledAt": "2026-12-19T22:19:31Z"
+        }
+      ],
+      "startedAt": "2026-12-19T22:57:16.241Z",
+      "status": "testing"
+    }
+  ]
 }
