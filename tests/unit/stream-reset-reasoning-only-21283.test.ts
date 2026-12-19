@@ -135,6 +135,16 @@ test("#21283: a second cut during the re-send keeps the original error and is no
   assert.ok(r.outcomes.some((event) => event.attempt === 1 && event.outcome === "no-stream"));
 });
 
+test("#21283: a reasoning-only cut in the middle of a frame is still refused", async () => {
+  // The partial frame already reached the client; a re-sent answer would glue to it.
+  const r = await run([...THINKING, 'data: {"choices":[{"delta":{"reasoning_content":"Ste'], {
+    truncateError: reset(),
+  });
+  assert.deepEqual(r.continueArgs, [], "no re-send after a partial frame");
+  assert.ok(r.errored);
+  assert.ok(r.outcomes.some((event) => event.outcome === "refused"));
+});
+
 test("#21283: reasoning followed by a tool call is still refused", async () => {
   const r = await run([...THINKING, TOOL_CALL], { truncateError: reset() });
   assert.deepEqual(r.continueArgs, [], "a tool call is a side effect: no re-send");

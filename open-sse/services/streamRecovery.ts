@@ -914,9 +914,12 @@ export function createRecoverableStream(
 
   // #21283: on the chat format, reasoning alone does not block the re-send. It is not a
   // side effect, and finishContinuation() stitches only the answer text of the re-send.
-  // The Responses format keeps counting rendered reasoning as content (#16377).
+  // Only when the cut fell on a frame boundary: a partial frame already on the client
+  // would glue to the re-sent answer. The Responses format keeps counting rendered
+  // reasoning as content (#16377).
   const reasoningBlocksResend = (): boolean =>
-    emittedReasoningText.length > 0 && !(emittedParsedOpenAi && !emittedParsedResponses);
+    emittedReasoningText.length > 0 &&
+    (!(emittedParsedOpenAi && !emittedParsedResponses) || emittedTail.trim().length > 0);
 
   // A cut after engagement that rendered nothing usable is safe to re-send: no side
   // effect was shown (no text, no tool call, and no reasoning outside the chat format)
