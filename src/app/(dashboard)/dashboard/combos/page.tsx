@@ -1072,6 +1072,7 @@ function CombosPageContent() {
   const [promptCompressionEnabled, setPromptCompressionEnabled] = useState(false);
   const [selectedIntelligentComboId, setSelectedIntelligentComboId] = useState<string | null>(null);
   const comboDragIndexRef = useRef<number | null>(null);
+  const comboOrderRevisionRef = useRef<string | null>(null);
   const intelligentCombos = useMemo(
     () => combos.filter((combo) => isIntelligentStrategy(combo?.strategy)),
     [combos]
@@ -1110,11 +1111,12 @@ function CombosPageContent() {
 
   const fetchData = async () => {
     try {
-      const [combosRes, providersRes, metricsRes, nodesRes] = await Promise.all([
+      const [combosRes, providersRes, metricsRes, nodesRes, revisionRes] = await Promise.all([
         fetch("/api/combos"),
         fetch("/api/providers"),
         fetch("/api/combos/metrics"),
         fetch("/api/provider-nodes"),
+        fetch("/api/combos/reorder"),
       ]);
       const combosData = await combosRes.json();
       const providersData = await providersRes.json();
@@ -1123,6 +1125,11 @@ function CombosPageContent() {
 
       const nextCombos = combosRes.ok ? (combosData.combos || []).filter((c) => !c.isHidden) : null;
       if (nextCombos) setCombos(nextCombos);
+      // The revision of the order that was just read: a reorder sends it back, so the server
+      // refuses (409) a drop that was based on an order another tab or client has since changed.
+      comboOrderRevisionRef.current = revisionRes.ok
+        ? ((await revisionRes.json()).revision ?? null)
+        : null;
       if (providersRes.ok) {
         const active = (providersData.connections || []).filter(isEligibleActiveConnection);
         setActiveProviders(active);
@@ -1409,9 +1416,11 @@ function CombosPageContent() {
     setComboDragIndex(index);
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("text/plain", combos[index]?.id || `${index}`);
-    if (e.currentTarget instanceof HTMLElement) {
+    // React clears currentTarget once the handler returns: keep the element for the timeout.
+    const target = e.currentTarget;
+    if (target instanceof HTMLElement) {
       setTimeout(() => {
-        e.currentTarget.style.opacity = "0.5";
+        target.style.opacity = "0.5";
       }, 0);
     }
   };
@@ -1447,17 +1456,23 @@ function CombosPageContent() {
       const res = await fetch("/api/combos/reorder", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ comboIds: nextCombos.map((combo) => combo.id) }),
+        body: JSON.stringify({
+          comboIds: nextCombos.map((combo) => combo.id),
+          ...(comboOrderRevisionRef.current ? { revision: comboOrderRevisionRef.current } : {}),
+        }),
       });
       const data = await res.json();
 
       if (!res.ok) {
+        // 409: the order changed since this page read it. Take the current list before the user retries.
+        if (res.status === 409) void fetchData();
         throw new Error(data.error?.message || data.error || "Failed to reorder combos");
       }
 
       if (Array.isArray(data.combos)) {
         setCombos(data.combos);
       }
+      if (typeof data.revision === "string") comboOrderRevisionRef.current = data.revision;
     } catch {
       setCombos(previousCombos);
       notify.error(getI18nOrFallback(t, "failedReorder", "Failed to save combo order"));
