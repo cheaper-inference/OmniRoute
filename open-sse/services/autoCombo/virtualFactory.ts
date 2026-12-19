@@ -1,4 +1,8 @@
 import {
+  canonicalAutoComboProviderId,
+  hasNativeAutoComboInventory,
+} from "../../config/providerRegistry.ts";
+import {
   BROWSER_BACKED_NOAUTH_PROVIDER_IDS,
   getAutoRoutableEmulatedNoAuthProviders,
 } from "./emulatedNoAuthAllowlist";
@@ -37,10 +41,10 @@ import type { AutoVariant } from "./autoPrefix";
 import { buildFamilyCandidateFilter, type ModelFamily } from "./modelFamily";
 import { getHiddenModelsByProvider } from "@/models";
 import {
+  getNativeAutoComboCandidates,
   admitSyncedModelsByConnection,
   getActiveConnectionAdmissionRefs,
-  getCustomModels,
-  getSyncedAvailableModelsByConnection,
+  readAutoComboModelCatalog,
 } from "@/lib/db/models";
 import { filterPaidOnlyCandidatesWithDiagnosis } from "./paidModelFilter";
 import { filterLockoutCandidates, warnPoolDrop } from "./modelLockoutFilter";
@@ -64,6 +68,7 @@ import { resolveProviderAlias } from "../model.ts";
 import { filterExcludedCandidates } from "./candidateOverrides";
 import { getExcludedConnectionIds } from "@/lib/db/autoCandidateOverrides";
 import { isNoAuthProviderReadyForAutoRouting } from "./noAuthReadiness";
+import { getModelEndpointDecision } from "../modelEndpointPolicy.ts";
 import {
   filterResilienceBlockedCandidates,
   buildConnectionResilienceMap,
@@ -563,6 +568,23 @@ export function isDeclaredNonChatModel(model: {
   return endpoints.length > 0 && !endpoints.some((e) => CHAT_CAPABLE_ENDPOINTS.has(e));
 }
 
+/**
+ * KEA-10934: the provider's own endpoint policy (OpenAI image/video/embedding ids,
+ * OpenRouter Batch-only `:batch` variants) keeps a model out of chat pools even when
+ * its stored row carries the synthetic `["chat"]` default or no endpoint metadata.
+ * /v1/models applies the same rule (catalogModelPolicy.ts).
+ */
+export function isProviderPolicyNonChatModel(
+  providerId: string,
+  model: { id: string; supportedEndpoints?: unknown }
+): boolean {
+  const endpoints = Array.isArray(model.supportedEndpoints)
+    ? model.supportedEndpoints.filter((e): e is string => typeof e === "string")
+    : undefined;
+  const decision = getModelEndpointDecision(providerId, model.id, endpoints);
+  return decision.reason === "provider-policy" && !decision.chatSelectable;
+}
+
 export async function prepareVirtualAutoComboInputs(
   options: {
     includeResolvedCapabilities?: boolean;
@@ -620,9 +642,11 @@ export async function prepareVirtualAutoComboInputs(
   const registry = getProviderRegistry();
   const connectionsByProvider = new Map<string, VirtualFactoryConn[]>();
   for (const conn of validConnections) {
-    const providerConnections = connectionsByProvider.get(conn.provider) ?? [];
+    if (registry[resolveProviderId(conn.provider)]?.manualRoutingOnly) continue;
+    const providerKey = canonicalAutoComboProviderId(conn.provider);
+    const providerConnections = connectionsByProvider.get(providerKey) ?? [];
     providerConnections.push(conn);
-    connectionsByProvider.set(conn.provider, providerConnections);
+    connectionsByProvider.set(providerKey, providerConnections);
   }
 
   // Build one logical candidate per provider/model and keep account fallback as an
@@ -633,6 +657,34 @@ export async function prepareVirtualAutoComboInputs(
   const candidateBuildYield = createCooperativeYieldBudget();
   for (const [providerId, providerConnections] of connectionsByProvider) {
     const providerInfo = registry[providerId];
+    if (hasNativeAutoComboInventory(providerId)) {
+      try {
+        const models = (providerInfo?.models ?? []).flatMap((model) =>
+          typeof model?.id === "string" && model.id.trim()
+            ? [{ ...model, id: model.id.trim() }]
+            : []
+        );
+        for (const candidate of await getNativeAutoComboCandidates(
+          providerId,
+          providerConnections,
+          models,
+          () => candidateBuildYield.yieldIfDue()
+        )) {
+          await candidateBuildYield.yieldIfDue();
+          candidatePool.push({
+            provider: providerId,
+            connectionId: null,
+            allowedConnectionIds: candidate.allowedConnectionIds,
+            model: candidate.modelId,
+            modelStr: providerId + "/" + candidate.modelId,
+            costPer1MTokens: resolveVirtualCost(providerId, candidate.modelId),
+          });
+        }
+      } catch {
+        // An unreadable native inventory does not widen that group or suppress other providers.
+      }
+      continue;
+    }
     const registryModelIds = Array.isArray(providerInfo?.models)
       ? providerInfo.models
           .map((model) => (typeof model?.id === "string" ? model.id.trim() : ""))
@@ -651,11 +703,8 @@ export async function prepareVirtualAutoComboInputs(
     // synced a subset (e.g. OpenRouter with importFreeModelsOnly).
     // A free-only connection contributes only its free rows; a provider whose
     // free-only connections list no free model has nothing to expand.
-    const [storedByConnection, admissionRefs, rawCustomModels] = await Promise.all([
-      getSyncedAvailableModelsByConnection(providerId),
-      getActiveConnectionAdmissionRefs(providerId),
-      getCustomModels(providerId),
-    ]);
+    const { storedByConnection, rawCustomModels } = readAutoComboModelCatalog(providerId);
+    const admissionRefs = await getActiveConnectionAdmissionRefs(providerId);
     const admitted = admitSyncedModelsByConnection(providerId, storedByConnection, admissionRefs);
     const syncedByConnection = admitted.byConnection;
     // The `customModels` key_value blob is operator-writable and is stored as raw
@@ -682,13 +731,20 @@ export async function prepareVirtualAutoComboInputs(
       for (const m of models) {
         if (!m.id || hiddenModels?.has(m.id)) continue;
         userVisibleIds.add(m.id);
-        if (isDeclaredNonChatModel(m)) nonChatIds.add(m.id);
+        if (isDeclaredNonChatModel(m) || isProviderPolicyNonChatModel(providerId, m)) {
+          nonChatIds.add(m.id);
+        }
       }
     }
     for (const m of customModels) {
       if (!m.id || hiddenModels?.has(m.id)) continue;
       userVisibleIds.add(m.id);
-      if (isDeclaredNonChatModel(m)) nonChatIds.add(m.id);
+      if (
+        isDeclaredNonChatModel(m) ||
+        isProviderPolicyNonChatModel(providerId, { ...m, id: m.id })
+      ) {
+        nonChatIds.add(m.id);
+      }
     }
     // Decided before dropping non-chat ids: an image-only sync must not fall back to
     // the provider's static catalog.
@@ -700,7 +756,9 @@ export async function prepareVirtualAutoComboInputs(
     for (const modelId of modelIds) {
       await candidateBuildYield.yieldIfDue();
       if (hiddenModels?.has(modelId)) continue;
-      if (nonChatIds.has(modelId)) continue;
+      if (nonChatIds.has(modelId) || isProviderPolicyNonChatModel(providerId, { id: modelId })) {
+        continue;
+      }
 
       const allowedConnectionIds = providerConnections
         .filter((conn) => {

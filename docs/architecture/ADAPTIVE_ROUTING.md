@@ -251,6 +251,11 @@ Files: `open-sse/services/routing/otel.ts`
   decisions, newest first) and the per-provider/model quality snapshot.
 - Auth mirrors `/v1/combos` (Bearer API key or dashboard session; anonymous on
   single-user local deployments with `REQUIRE_API_KEY=false`).
+- An event belongs to the API key of its request. An ordinary key reads only its
+  own events. A `manage`-scope key and a dashboard session without a key read all
+  events. An unknown or revoked key gets 401. With `REQUIRE_API_KEY=false`, an
+  anonymous read gets all events, so this scope protects events only when API
+  keys are required.
 - Combo-level per-invocation traces remain available via the existing
   `decisionTrace.ts` (header `X-OmniRoute-Combo-Trace`).
 - Safety: events carry only routing metadata, never prompts/bodies/credentials.

@@ -12,9 +12,17 @@ export function startVisiblePolling(
   intervalMs: number
 ): () => void {
   let stopped = false;
-  const tick = () => {
-    if (stopped || !isTabVisible()) return;
-    void poll();
+  let pending = false;
+  const tick = async () => {
+    if (stopped || pending || !isTabVisible()) return;
+    pending = true;
+    try {
+      await poll();
+    } catch {
+      // Polling is best effort; a failed tick must not stop subsequent refreshes.
+    } finally {
+      pending = false;
+    }
   };
 
   queueMicrotask(tick);

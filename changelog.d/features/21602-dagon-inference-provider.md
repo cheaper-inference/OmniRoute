@@ -1,0 +1,1 @@
+- **feat(providers):** Add Dagon Inference as an OpenAI-compatible gateway provider with model discovery, key validation and Anthropic Messages / Responses alternates ([#21602](https://github.com/cheaper-inference/OmniRoute/pull/21602))

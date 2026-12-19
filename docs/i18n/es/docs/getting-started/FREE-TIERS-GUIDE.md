@@ -107,28 +107,6 @@ Conecte varios proveedores cuyos términos y modelo de privacidad se ajusten a s
 
 ---
 
-## Procedente de dsh "Nuestro modelo gratuito"
-
-El complemento [dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) para el host del agente dsh llega a dos canales ascendentes. OmniRoute ya tiene un proveedor para cada uno, pero sólo uno de ellos es una ruta libre en OmniRoute:
-
-| Carril de complementos | Río arriba                                           | proveedor OmniRoute         | Gratis en OmniRoute? | Cómo conectarse                                                                     |
-| ---------------------- | ---------------------------------------------------- | --------------------------- | -------------------- | ----------------------------------------------------------------------------------- |
-| canal kilo             | Puerta de enlace kilo AI (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | Sí                   | Clave API opcional: déjela vacía para usar el grupo gratuito de la puerta de enlace |
-| carril libre           | OpenCode Zen (`opencode.ai`)                         | `opencode-zen`              | No                   | Tu propia clave OpenCode API de [opencode.ai/zen](https://opencode.ai/zen)          |
-
-**Kilo.** Llame al grupo gratuito como `kilo-gateway/<model>` o `kg/<model>`, por ejemplo `kg/kilo-auto/free` (el enrutador automático gratuito de Kilo) o uno de los modelos `:free` de la puerta de enlace. El conjunto gratuito gira; `kilo-gateway` pasa a través de identificadores de modelo que no están en la lista integrada de OmniRoute, por lo que se puede llamar a un modelo que la puerta de enlace enumera hoy antes de que el catálogo lo incluya. Las tarjetas modelo gratuitas de Kilo dicen que el proveedor inicial puede registrar las indicaciones y utilizarlas para mejorar sus servicios, por lo que no envíe datos confidenciales.
-
-**OpenCode.** El carril gratuito del complemento es la oferta sin clave de OpenCode. OmniRoute no ofrece esa oferta como acceso gratuito:
-
-- El proveedor OpenCode sin llave de OmniRoute se eliminó a petición del operador de OpenCode(consulte [Proveedores eliminados](../reference/REMOVED_PROVIDERS.md) ).
-- [La documentación del punto final](https://opencode.ai/v2/docs/console/models/#endpoints) de OpenCode vincula sus ofertas de chat gratuito con el propio cliente de OpenCode, por lo que OmniRoute no las cuenta ni las identifica como gratuitas.
-
-Los identificadores de modelo que muestra el complemento, como `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` y `nemotron-3.5-lightning-free`, se encuentran en el catálogo `opencode-zen`. Conecte `opencode-zen` con su propia clave OpenCode para usarlas según los términos de su cuenta OpenCode.
-
-**El puerto local del complemento.** El complemento puede exponer sus modelos en un puerto local compatible con OpenAI ( `18899` predeterminado). Cualquier punto final de este tipo se puede agregar como un [proveedor personalizado compatible con OpenAI](../guides/USER_GUIDE.md#custom-openai-compatible-providers), pero OmniRoute no instala, inicia ni actualiza el complemento, y el complemento decide qué flujo ascendente atiende cada solicitud. Las restricciones OpenCode anteriores se aplican a la oferta de OpenCode independientemente del cliente que envíe la solicitud.
-
----
-
 ## Leer el catálogo correctamente
 
 - `NOAUTH` significa que OmniRoute no solicita una credencial del proveedor; no

@@ -1,0 +1,1 @@
+- **feat(providers):** add seven OpenAI-compatible providers and document recurring allowances for Synap402, Bee by HEOSSI, and MIAPI, plus conditional free access from AIHubMix, Infron, and Zro. SimpleLLM ended its free offer.

@@ -84,7 +84,10 @@ function resolveSize(size?: string, ratio?: string): string {
     const [w, h] = entry.split("x").map(Number);
     return Math.abs(Math.log(w / h) - aspect);
   };
-  return sizes.reduce((closest, next) => (distance(next) < distance(closest) ? next : closest));
+  return sizes.reduce(
+    (closest, next) => (distance(next) < distance(closest) ? next : closest),
+    sizes[0]
+  );
 }
 
 async function referenceBytes(input: string, signal: AbortSignal): Promise<Buffer> {

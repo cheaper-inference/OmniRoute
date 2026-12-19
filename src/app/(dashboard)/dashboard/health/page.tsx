@@ -154,10 +154,8 @@ function HealthSnapshot() {
   useEffect(() => {
     // Skips ticks while the tab is hidden and catches up on return: these
     // three endpoints hit the same process that serves the LLM proxy.
-    return startVisiblePolling(() => {
-      void fetchHealth();
-      void fetchExtras();
-      void fetchDbHealth();
+    return startVisiblePolling(async () => {
+      await Promise.allSettled([fetchHealth(), fetchExtras(), fetchDbHealth()]);
     }, 15000);
   }, [fetchHealth, fetchExtras, fetchDbHealth]);
 

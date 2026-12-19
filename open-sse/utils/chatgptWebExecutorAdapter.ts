@@ -396,6 +396,12 @@ function buildPrompt(body: JsonRecord, tools: unknown[]): string {
   let transcript: string;
   if (singleUserOnly) {
     transcript = userMessages[0].text;
+    // A lone message is not compacted, so the clamp below would silently cut its middle.
+    if (transcript.length > MAX_PROMPT_CHARS) {
+      throw new Error(
+        `ChatGPT Web clean-room adapter prompt is too large (${transcript.length} chars, limit ${MAX_PROMPT_CHARS})`
+      );
+    }
   } else {
     const fixed = [toolPrompt, continuationCheckpoint, forcedToolInstruction]
       .filter(Boolean)

@@ -13,6 +13,8 @@ import { usesCcWireImage } from "../services/ccWireImageBuiltins.ts";
 
 export const ANTHROPIC_VERSION_HEADER = "2023-06-01";
 const CLAUDE_CODE_BETA = "claude-code-20250219";
+const INLINE_TOOLS_BETA = "inline-tools-2026-09-15";
+const MID_CONVERSATION_TOOL_CHANGES_BETA = "mid-conversation-tool-changes-2026-07-01";
 
 const ANTHROPIC_BETA_BASE = Object.freeze([
   CLAUDE_CODE_BETA,
@@ -75,6 +77,60 @@ export function appendAnthropicBetaHeader(
 
   if (!existingValues.includes(betaHeader)) {
     headers[existingKey] = [...existingValues, betaHeader].join(",");
+  }
+}
+
+/**
+ * The public Messages API requires inline-tools for by-value tool additions.
+ * Call after request normalization, and only for native Anthropic Messages.
+ * By-reference changes can use the client's separately negotiated beta.
+ */
+export function maybeAppendInlineToolDefinitionBeta(
+  headers: Record<string, string>,
+  body: unknown
+): void {
+  if (!body || typeof body !== "object") return;
+  const messages = (body as { messages?: unknown }).messages;
+  if (!Array.isArray(messages)) return;
+  const toolDefinition = messages.some(
+    (message) =>
+      message?.role === "system" &&
+      Array.isArray(message.content) &&
+      message.content.some(
+        (block: { type?: unknown; tool?: { type?: unknown } } | null) =>
+          block?.type === "tool_addition" && block.tool?.type === "tool_definition"
+      )
+  );
+  if (toolDefinition) appendAnthropicBetaHeader(headers, INLINE_TOOLS_BETA);
+}
+
+/**
+ * Client betas forwarded only to the official Messages endpoint (#22116): a third-party
+ * Anthropic-compatible relay that refuses unknown betas would answer 400, so the general
+ * client allowlist (FORWARDABLE_CLIENT_BETAS) does not carry them.
+ */
+const OFFICIAL_ENDPOINT_CLIENT_BETAS = new Set([MID_CONVERSATION_TOOL_CHANGES_BETA]);
+
+/** True when the request goes to Anthropic's own Messages endpoint. */
+export function isOfficialAnthropicMessagesUrl(url: string): boolean {
+  const endpoint = URL.parse(url);
+  return endpoint?.origin === "https://api.anthropic.com" && endpoint.pathname === "/v1/messages";
+}
+
+/**
+ * Forward the client's official-endpoint-only betas. Call only when the request goes to
+ * https://api.anthropic.com/v1/messages; a beta the client did not send is never added.
+ */
+export function appendOfficialEndpointClientBetas(
+  headers: Record<string, string>,
+  clientBeta: string | null | undefined
+): void {
+  if (typeof clientBeta !== "string") return;
+  for (const token of clientBeta.split(",")) {
+    const flag = token.trim();
+    if (OFFICIAL_ENDPOINT_CLIENT_BETAS.has(flag.toLowerCase())) {
+      appendAnthropicBetaHeader(headers, flag);
+    }
   }
 }
 
@@ -309,7 +365,9 @@ export const FORWARDABLE_CLIENT_BETAS = Object.freeze([
   "dangerous-tool-use-2026-09-03",
   "afk-mode-2026-01-31",
   "timing-2026-09-09",
-  "inline-tools-2026-09-15",
+  INLINE_TOOLS_BETA,
+  // mid-conversation-tool-changes-2026-07-01 is not here: it goes only to the official
+  // Messages endpoint (appendOfficialEndpointClientBetas, #22116).
   // Top-level `thread` {type:create|continue,previous_message_id} (#15705), captured from
   // @anthropic-ai/claude-code@2.1.291 (`v("message_threads","message-threads-2026-08-12")`).
   // The body field passes through; without this beta upstream 400s "thread: Extra inputs".

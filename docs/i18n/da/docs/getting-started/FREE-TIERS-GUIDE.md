@@ -110,28 +110,6 @@ Forbind flere udbydere, hvis vilkår og privatlivsmodel passer til dit brugstilf
 
 ---
 
-## Kommer fra dsh "Vores gratis model"
-
-[Dsh-vores-fri-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) -pluginet til dsh-agentværten når to opstrøms. OmniRoute har allerede en udbyder til hver, men kun én af dem er en gratis sti i OmniRoute:
-
-| Plugin bane | Opstrøms                                    | OmniRoute udbyder           | Gratis i OmniRoute? | Sådan forbinder du                                                         |
-| ----------- | ------------------------------------------- | --------------------------- | ------------------- | -------------------------------------------------------------------------- |
-| Kilo kanal  | Kilo AI gateway (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | Ja                  | API -nøgle valgfri: Lad den være tom for at bruge gatewayens gratis pulje  |
-| Fri bane    | OpenCode Zen (`opencode.ai`)                | `opencode-zen`              | Ingen               | Din egen OpenCode API nøgle fra [opencode.ai/zen](https://opencode.ai/zen) |
-
-**Kilo.** Kald den gratis pulje som `kilo-gateway/<model>` eller `kg/<model>`, for eksempel `kg/kilo-auto/free` (Kilos gratis auto-router) eller en af gatewayens `:free` modeller. Det frie sæt roterer; `kilo-gateway` passerer gennem model-id'er, der ikke er i OmniRoute's indbyggede liste, så en model, som gatewayen viser i dag, kan kaldes, før kataloget inkluderer den. Kilos gratis modelkort siger, at prompter kan logges af upstream-udbyderen og bruges til at forbedre dens tjenester, så send ikke følsomme data.
-
-**OpenCode.** Pluginnets gratis bane er OpenCode nøglefri tilbud. OmniRoute giver ikke dette tilbud som gratis adgang:
-
-- OmniRoute nøglefri OpenCode udbyder blev fjernet efter anmodning fra OpenCode operatør (se [Fjernede udbydere](../reference/REMOVED_PROVIDERS.md) ).
-- OpenCode[slutpunktsdokumentation](https://opencode.ai/v2/docs/console/models/#endpoints) knytter dets gratis chattilbud til OpenCode egen klient, så OmniRoute tæller eller mærker dem ikke som gratis.
-
-Model-id'erne, som plugin'et viser, såsom `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` og `nemotron-3.5-lightning-free`, er i `opencode-zen` kataloget. Forbind `opencode-zen` med din egen OpenCode nøgle for at bruge dem under din OpenCode -kontos vilkår.
-
-**Pluginnets lokale port.** Pluginnet kan eksponere sine modeller på en lokal OpenAI-kompatibel port (standard `18899`). Ethvert sådant slutpunkt kan tilføjes som en [brugerdefineret OpenAI-kompatibel udbyder](../guides/USER_GUIDE.md#custom-openai-compatible-providers), men OmniRoute installerer, starter eller opdaterer ikke pluginnet, og plugin'et bestemmer, hvilken upstream der tjener hver anmodning. OpenCode -begrænsningerne ovenfor gælder for OpenCode tilbud, uanset hvilken klient der sender anmodningen.
-
----
-
 ## Sådan læses kataloget korrekt
 
 - `NOAUTH` betyder, at OmniRoute ikke beder dig om legitimationsoplysninger til en udbyder; det

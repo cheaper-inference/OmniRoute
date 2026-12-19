@@ -18,6 +18,7 @@ import {
   responseCarriesToolCalls,
 } from "@/lib/semanticCache";
 import { isSmallEnoughForSemanticCache as defaultIsSmallEnough } from "../../utils/estimateSize.ts";
+import { resolveSemanticCacheConfig } from "../../config/semanticCacheConfig.ts";
 import { getSemanticCacheManager } from "../../services/cache/semanticCacheManager.ts";
 
 type LoggerLike = { debug?: (...args: unknown[]) => void } | null | undefined;
@@ -89,7 +90,13 @@ export function storeSemanticCacheResponse(
     args.body.temperature,
     args.body.top_p,
     args.apiKeyId ?? undefined,
-    outputContractOf(args.body)
+    outputContractOf(args.body),
+    // #22632: match the manager's provider scoping, or a response cached for one
+    // provider is served to another one serving the same model id.
+    {
+      provider: args.provider,
+      cacheByProvider: resolveSemanticCacheConfig().cacheByProvider,
+    }
   );
   const tokensSaved = args.usage?.prompt_tokens + args.usage?.completion_tokens || 0;
   deps.setCachedResponse(

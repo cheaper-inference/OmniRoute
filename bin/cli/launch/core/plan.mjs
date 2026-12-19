@@ -2,6 +2,7 @@
 // PURE: no I/O.
 
 import {
+  compareStringsByCodeUnit,
   ADAPTER_ERROR_CODES,
   LaunchError,
   NO_AUTH_SENTINEL,
@@ -247,7 +248,11 @@ function pushEach(lines, items, format) {
 }
 
 function pushEnvLines(lines, env) {
-  pushEach(lines, Object.keys(env.set).sort(), (key) => `env set: ${key}=${env.set[key]}`);
+  pushEach(
+    lines,
+    Object.keys(env.set).sort(compareStringsByCodeUnit),
+    (key) => `env set: ${key}=${env.set[key]}`
+  );
   if (env.unset.length > 0) lines.push(`env unset: ${env.unset.join(", ")}`);
 }
 

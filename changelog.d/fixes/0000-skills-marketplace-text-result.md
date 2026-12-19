@@ -1,0 +1,1 @@
+- **fix(skills):** a skill installed from SkillsMP or skills.sh now returns its `SKILL.md` text (up to 32,000 characters, with a notice when cut) when the model calls it, instead of failing with `Handler not found`

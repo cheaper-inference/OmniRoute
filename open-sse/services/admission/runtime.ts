@@ -22,9 +22,11 @@ import {
 import { buildErrorBody } from "../../utils/error.ts";
 import { getProcessStore } from "@/shared/utils/processSingleton";
 import { CORS_HEADERS } from "../../utils/cors.ts";
+import type { RequestPriorityClass } from "../../utils/requestPriority.ts";
 import {
   checkResourcePressureGuard,
   getResourcePressureObservation,
+  recordBackgroundPressureShed,
   type ResourcePressureGuardResult,
   type ResourcePressureObservation,
 } from "../../utils/resourcePressure.ts";
@@ -127,6 +129,12 @@ export type AdaptiveAdmissionAcquireInput = {
   maxWaitMs?: number;
   /** Authoritative streaming class; wins body stream inference when set. */
   streaming?: boolean;
+  /**
+   * Verified by the caller against the process-local self-hop token (KEA-9162). The
+   * parent request already passed the pressure fuse, so the self-hop skips it.
+   */
+  internalSelfHop?: boolean;
+  requestPriority?: RequestPriorityClass;
 };
 
 export type AdaptiveAdmissionAdmitted = {
@@ -162,7 +170,7 @@ export type AdaptiveAdmissionRuntimeOptions = {
   config?: AdaptiveAdmissionConfig;
   env?: NodeJS.ProcessEnv | Record<string, string | undefined>;
   clock?: Partial<AdmissionClock>;
-  checkResourcePressure?: () => ResourcePressureGuardResult | null;
+  checkResourcePressure?: (priority?: RequestPriorityClass) => ResourcePressureGuardResult | null;
   getResourcePressureObservation?: () => ResourcePressureObservation;
   /** Test seam: observe pressure values fed into the controller after dedupe. */
   onPressureObserved?: (pressure: AdmissionPressure) => void;
@@ -316,7 +324,9 @@ function classifyHttpOutcome(status: number, signal?: AbortSignal): AdmissionRel
 class AdaptiveAdmissionRuntimeImpl implements AdaptiveAdmissionRuntime {
   private readonly controller: AdaptiveAdmissionController;
   private readonly costConfig: ReturnType<typeof resolveCostConfig>;
-  private readonly checkResourcePressure: () => ResourcePressureGuardResult | null;
+  private readonly checkResourcePressure: NonNullable<
+    AdaptiveAdmissionRuntimeOptions["checkResourcePressure"]
+  >;
   private readonly getResourcePressureObservation: () => ResourcePressureObservation;
   private readonly onPressureObserved?: (pressure: AdmissionPressure) => void;
   private readonly nowMs: () => number;
@@ -339,20 +349,28 @@ class AdaptiveAdmissionRuntimeImpl implements AdaptiveAdmissionRuntime {
     this.nowMs = options.nowMs ?? options.clock?.now ?? (() => Date.now());
   }
 
+  private checkRequestPressure(
+    input: AdaptiveAdmissionAcquireInput
+  ): ResourcePressureGuardResult | null {
+    if (input.internalSelfHop === true) return null;
+    try {
+      const guard = this.checkResourcePressure(input.requestPriority);
+      if (guard && input.requestPriority === "background") recordBackgroundPressureShed();
+      return guard;
+    } catch {
+      // Fail open on sampling/check failures.
+      return null;
+    }
+  }
+
   async acquire(input: AdaptiveAdmissionAcquireInput): Promise<AdaptiveAdmissionAcquireResult> {
     if (this.disposed) {
       return buildAdmissionRejectResponse("ADMISSION_SHUTDOWN");
     }
 
-    // Independent safety fuse first — never acquire provider work on critical guard.
+    // Apply the pressure fuse before waiting for capacity or pricing the body.
     // Still feed pressure observations so the controller learns from critical samples.
-    let guard: ResourcePressureGuardResult | null = null;
-    try {
-      guard = this.checkResourcePressure();
-    } catch {
-      // Fail open on sampling/check failures.
-    }
-
+    const guard = this.checkRequestPressure(input);
     this.feedFreshPressureObservation();
 
     if (guard) {
@@ -364,13 +382,10 @@ class AdaptiveAdmissionRuntimeImpl implements AdaptiveAdmissionRuntime {
       };
     }
 
-    const features = extractAdmissionCostFeatures(
-      input.body,
-      {
-        streaming: input.streaming,
-        cost: this.costConfig,
-      }
-    );
+    const features = extractAdmissionCostFeatures(input.body, {
+      streaming: input.streaming,
+      cost: this.costConfig,
+    });
     let result: AdmissionAcquireResult;
     try {
       result = await this.controller.acquire({

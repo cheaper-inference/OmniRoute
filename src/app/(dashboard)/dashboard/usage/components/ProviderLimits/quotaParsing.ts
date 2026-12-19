@@ -232,7 +232,7 @@ function parseAntigravity(data: any) {
     .filter(Boolean);
 }
 
-function buildBankedResetCreditsQuota(count: number) {
+function buildBankedResetCreditsQuota(count?: number) {
   return {
     name: "banked_reset_credits",
     used: 0,
@@ -243,6 +243,7 @@ function buildBankedResetCreditsQuota(count: number) {
     isResetCredits: true,
     remainingPercentage: 100,
     creditCount: count,
+    ...(count === undefined ? { resetCreditRedemptionPending: true } : {}),
   };
 }
 
@@ -254,9 +255,13 @@ function parseCodex(data: any) {
     })
   );
 
-  const bankedResetCredits = Number(data?.bankedResetCredits);
-  if (Number.isFinite(bankedResetCredits) && bankedResetCredits > 0) {
-    quotas.push(buildBankedResetCreditsQuota(bankedResetCredits));
+  if (data?.resetCreditRedemptionPending === true) {
+    quotas.push(buildBankedResetCreditsQuota());
+  } else {
+    const bankedResetCredits = Number(data?.bankedResetCredits);
+    if (Number.isFinite(bankedResetCredits) && bankedResetCredits > 0) {
+      quotas.push(buildBankedResetCreditsQuota(bankedResetCredits));
+    }
   }
 
   return quotas;
@@ -274,6 +279,9 @@ function buildClaudeExtraUsageQuota(extraUsage: any) {
   const scale = claudeExtraUsageScale(extraUsage);
   const monthlyLimit = Number(extraUsage?.monthly_limit ?? 0) / scale;
   const usedCredits = Number(extraUsage?.used_credits ?? 0) / scale;
+  const monthlySpendReported = [extraUsage?.monthly_limit, extraUsage?.used_credits].every(
+    (value) => typeof value === "number" && Number.isFinite(value) && value >= 0
+  );
   const utilization = Number(extraUsage?.utilization ?? 0);
   const remainingPercentage = Number.isFinite(utilization)
     ? Math.max(0, 100 - utilization)
@@ -284,6 +292,7 @@ function buildClaudeExtraUsageQuota(extraUsage: any) {
     used: Number.isFinite(usedCredits) ? usedCredits : 0,
     total: Number.isFinite(monthlyLimit) ? monthlyLimit : 0,
     currency: extraUsage?.currency,
+    monthlySpendReported,
   });
 }
 
@@ -569,7 +578,7 @@ function parseProviderQuotas(providerId: string, data: any) {
   if (providerId === "github") return parseGithub(data);
   if (GLM_FAMILY_PROVIDERS.includes(providerId)) return parseGlmFamily(data);
   if (providerId === "antigravity" || providerId === "agy") return parseAntigravity(data);
-  if (providerId === "codex") return parseCodex(data);
+  if (["codex", "codex-app-server"].includes(providerId)) return parseCodex(data);
   if (providerId === "claude") return parseClaude(data);
   if (providerId === "deepseek") return parseDeepseek(data);
   if (providerId === "kilocode") return parseKilocode(data);

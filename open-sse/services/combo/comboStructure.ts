@@ -35,7 +35,11 @@ import { parseModel, stripContextWindowSuffix } from "../model.ts";
 import { dedupeTargetsByExecutionKey, isRecord } from "./comboData.ts";
 import { isComboModelVisible } from "./comboVisibility.ts";
 import { getTargetProvider, MAX_COMBO_DEPTH } from "./comboPredicates.ts";
-import { evaluateContextLimit, getModelContextOverrideValue } from "./contextOverrideGate.ts";
+import {
+  evaluateContextLimit,
+  getModelContextOverrideSource,
+  getModelContextOverrideValue,
+} from "./contextOverrideGate.ts";
 import {
   contextRequirementsForTarget,
   exceedsKnownOutputLimit,
@@ -565,6 +569,13 @@ const OVERRIDE_REJECT_TRUST_MARGIN = 5;
  * that rejected it is a heuristic known to overstate repetitive content by a
  * similar multiple — so a near-boundary override rejection is more likely
  * estimate noise than a genuine overflow.
+ *
+ * Only a `manual` (operator-declared) override carries that trust. An
+ * `auto:discovery` override is a machine measurement of the same upstream
+ * window a catalog entry describes, so it must not outrank a sibling that is
+ * known to FIT the request: doing so routed a measured 465k-token request to a
+ * 262k-window target (1.78x over, inside the 5x trust margin), which then had to
+ * purge 66% of the conversation via `purify_history` to fit (#21027).
  */
 function isNearBoundaryOverrideReject(
   target: ResolvedComboTarget,
@@ -573,6 +584,7 @@ function isNearBoundaryOverrideReject(
   if (requirements.requiredContextTokens <= 0) return false;
   const override = getModelContextOverrideValue(target.modelStr);
   if (override == null || override <= 0) return false;
+  if (getModelContextOverrideSource(target.modelStr) !== "manual") return false;
   if (override >= requirements.requiredContextTokens) return false;
   return requirements.requiredContextTokens <= override * OVERRIDE_REJECT_TRUST_MARGIN;
 }
@@ -895,11 +907,13 @@ function filterTargetsWithCompatibilityDetails(
         (targetReasons.get(target) || []).includes("context_window") &&
         isNearBoundaryOverrideReject(target, requirementsFor(target))
     );
-    const preferredTier = [
-      ...overrideVerifiedCompatible,
-      ...overrideTrustedRejects,
-      ...catalogOnlyCompatible,
-    ];
+    // #19257: Auto keeps score order among confirmed-fitting targets unless a
+    // near-boundary override reject needs the #13870 protection above.
+    const keepFitOrder =
+      options?.preserveStrategyOrder === true && overrideTrustedRejects.length === 0;
+    const preferredTier = keepFitOrder
+      ? knownContextCompatible
+      : [...overrideVerifiedCompatible, ...overrideTrustedRejects, ...catalogOnlyCompatible];
     if (preferredTier.length > 0) {
       const preferredSet = new Set(preferredTier);
       const reordered = [
@@ -912,7 +926,15 @@ function filterTargetsWithCompatibilityDetails(
       // filter over `targets`) is already correct and re-wrapping it would be
       // a no-op.
       const changedOrder = reordered.some((target, index) => target !== compatible[index]);
-      if (changedOrder) return preferConfirmedVisionTargets(reordered, requirements);
+      if (changedOrder) {
+        log.info(
+          "COMBO",
+          `${label}: ${keepFitOrder ? "context-fit" : "override-first context"} tiering reordered targets to ${reordered
+            .map((target) => target.modelStr)
+            .join(", ")}`
+        );
+        return preferConfirmedVisionTargets(reordered, requirements);
+      }
     }
   }
 

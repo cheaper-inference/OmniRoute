@@ -18,10 +18,13 @@ import * as prl from "../utils/providerRequestLogging.ts";
 import { appendToolCallArgumentDelta } from "../utils/toolCallArguments.ts";
 import { normalizeClaudeAdaptiveThinking } from "../services/claudeAdaptiveThinking.ts";
 import {
+  BEDROCK_CLAUDE_MODEL,
+  bedrockClaudeSpecId as claudeSpecId,
   claudeModelSupportsThinking,
   claudeThinkingFromOpenAIRequest,
 } from "../translator/request/openai-to-claude/thinkingConfig.ts";
 import { fitThinkingToMaxTokens } from "../translator/request/openai-to-claude/thinkingBudget.ts";
+import { claudeModelRejectsAssistantPrefill } from "../services/assistantPrefillError.ts";
 
 const encoder = new TextEncoder();
 
@@ -59,7 +62,6 @@ function decodeBase64(value) {
 // Converse prompt caching works only at explicit `cachePoint` blocks, and only on
 // model families that support it; other models reject the block.
 const BEDROCK_CACHE_POINT_MODEL = /anthropic\.claude|amazon\.nova/i;
-const BEDROCK_CLAUDE_MODEL = /anthropic\.claude/i;
 // Converse accepts at most 4 cache points per request.
 const BEDROCK_MAX_CACHE_POINTS = 4;
 
@@ -517,11 +519,8 @@ function toolConfigFromOpenAI(tools, toolChoice): ToolConfiguration | undefined 
 
 // A Bedrock id wraps the Claude id in a region, a provider and a version
 // (us.anthropic.claude-sonnet-4-5-20250929-v1:0); the model specs know the inner one.
-function claudeSpecId(model) {
-  return String(model)
-    .replace(/^.*anthropic\./i, "")
-    .replace(/-v\d+(?::.*)?$/i, "");
-}
+// Moved to thinkingConfig.ts (bedrockClaudeSpecId) so chatCore's final-output-budget
+// gate mirrors the executor's fitting; claudeSpecId is the local alias.
 
 function lastAssistantUsesTool(messages) {
   const assistant = messages.filter((message) => message.role === "assistant").at(-1);
@@ -572,6 +571,13 @@ function claudeThinkingFields(model, request, inferenceConfig, payload) {
   };
 }
 
+// Claude 4.6+ answers 400 to a Converse request whose last turn is the assistant's. Same-role
+// turns are already merged, so one pop leaves a user turn; a lone turn is kept.
+function dropRejectedAssistantPrefill(model, messages) {
+  if (!claudeModelRejectsAssistantPrefill(model) || messages.length < 2) return;
+  if (messages.at(-1)?.role === "assistant") messages.pop();
+}
+
 export function openAIToBedrockConverse(model, body) {
   const request = asRecord(body);
   const messages = Array.isArray(request.messages) ? request.messages : [];
@@ -600,6 +606,8 @@ export function openAIToBedrockConverse(model, body) {
     modelId: model,
     messages: messagesFromOpenAI(messages, cachePoints),
   };
+
+  dropRejectedAssistantPrefill(model, payload.messages);
 
   const system = systemBlocksFromOpenAI(messages, cachePoints);
   if (cachePoints) enforceCachePointLimit(system, payload.messages);
@@ -714,12 +722,12 @@ function done() {
   return encoder.encode("data: [DONE]\n\n");
 }
 
-function openAIChunk(model, delta, finishReason = null, usage = undefined) {
+function openAIChunk(meta, delta, finishReason = null, usage = undefined) {
   const chunk: Record<string, unknown> = {
-    id: `chatcmpl-bedrock-${model}`,
+    id: meta.id,
     object: "chat.completion.chunk",
     created: Math.floor(Date.now() / 1000),
-    model,
+    model: meta.model,
     choices: [{ index: 0, delta, finish_reason: finishReason }],
   };
   if (usage) chunk.usage = usage;
@@ -797,11 +805,11 @@ function bedrockToolArgumentFragment(current, incoming) {
   return { next, fragment };
 }
 
-function emitBedrockToolHeader(model, tool, enqueue) {
+function emitBedrockToolHeader(meta, tool, enqueue) {
   if (tool.emitted) return;
   tool.emitted = true;
   enqueue(
-    openAIChunk(model, {
+    openAIChunk(meta, {
       tool_calls: [
         {
           index: tool.index,
@@ -814,23 +822,25 @@ function emitBedrockToolHeader(model, tool, enqueue) {
   );
 }
 
-function enqueueBedrockToolArgument(model, tool, incoming, enqueue) {
+function enqueueBedrockToolArgument(meta, tool, incoming, enqueue) {
   if (incoming == null) return;
   const { next, fragment } = bedrockToolArgumentFragment(tool.args, incoming);
   tool.args = next;
   if (!fragment) return;
 
   // A delta can arrive without contentBlockStart. Still surface the call.
-  emitBedrockToolHeader(model, tool, enqueue);
+  emitBedrockToolHeader(meta, tool, enqueue);
 
   enqueue(
-    openAIChunk(model, {
+    openAIChunk(meta, {
       tool_calls: [{ index: tool.index, function: { arguments: fragment } }],
     })
   );
 }
 
 function createOpenAIStreamFromBedrock(stream, model) {
+  // One id per response, shared by all of its chunks, as the non-streaming path does.
+  const meta = { id: `chatcmpl-bedrock-${randomUUID()}`, model };
   const toolState = createBedrockToolStreamState();
   let finishReason = "stop";
   let finalUsage = null;
@@ -839,7 +849,7 @@ function createOpenAIStreamFromBedrock(stream, model) {
     async start(controller) {
       const enqueue = (chunk) => controller.enqueue(sse(chunk));
       try {
-        enqueue(openAIChunk(model, { role: "assistant" }));
+        enqueue(openAIChunk(meta, { role: "assistant" }));
         for await (const event of stream || []) {
           const exception = streamExceptionPayload(event);
           if (exception) {
@@ -863,9 +873,9 @@ function createOpenAIStreamFromBedrock(stream, model) {
             // Zero-parameter tools send "" or no input delta. Emit the header
             // on contentBlockStart, as the release tip does, so a blank call
             // is kept instead of dropped or failed as an empty-arguments 502.
-            emitBedrockToolHeader(model, tool, enqueue);
+            emitBedrockToolHeader(meta, tool, enqueue);
             if (blockStart.start.toolUse.input != null) {
-              enqueueBedrockToolArgument(model, tool, blockStart.start.toolUse.input, enqueue);
+              enqueueBedrockToolArgument(meta, tool, blockStart.start.toolUse.input, enqueue);
             }
             continue;
           }
@@ -873,17 +883,17 @@ function createOpenAIStreamFromBedrock(stream, model) {
           if (event.contentBlockDelta?.delta) {
             const delta = event.contentBlockDelta.delta;
             if (typeof delta.text === "string" && delta.text.length > 0) {
-              enqueue(openAIChunk(model, { content: delta.text }));
+              enqueue(openAIChunk(meta, { content: delta.text }));
             }
             if (typeof delta.reasoningContent?.text === "string" && delta.reasoningContent.text) {
-              enqueue(openAIChunk(model, { reasoning_content: delta.reasoningContent.text }));
+              enqueue(openAIChunk(meta, { reasoning_content: delta.reasoningContent.text }));
             }
             if (delta.toolUse && "input" in delta.toolUse) {
               const tool = bedrockToolForBlock(
                 toolState,
                 event.contentBlockDelta.contentBlockIndex
               );
-              enqueueBedrockToolArgument(model, tool, delta.toolUse.input, enqueue);
+              enqueueBedrockToolArgument(meta, tool, delta.toolUse.input, enqueue);
             }
             continue;
           }
@@ -898,7 +908,7 @@ function createOpenAIStreamFromBedrock(stream, model) {
           }
         }
 
-        enqueue(openAIChunk(model, {}, finishReason, finalUsage || undefined));
+        enqueue(openAIChunk(meta, {}, finishReason, finalUsage || undefined));
         controller.enqueue(done());
         controller.close();
       } catch (error) {

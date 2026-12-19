@@ -107,28 +107,6 @@ OmniRoute 的精髓在於**疊加免費方案**。您不必依賴單一提供者
 
 ---
 
-## 來自 dsh“我們的免費模型”
-
-dsh 代理主機的[dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model)插件到達兩個上游。 OmniRoute已經為每個提供者都有一個提供者，但其中只有一個是OmniRoute中的免費路徑：
-
-| 插件通道 | 上游                                    | OmniRoute提供者             | OmniRoute免費嗎？ | 如何連接                                                                 |
-| -------- | --------------------------------------- | --------------------------- | ----------------- | ------------------------------------------------------------------------ |
-| 千通道   | Kilo AI網關 (`api.kilo.ai/api/gateway`) | `kilo-gateway` （別名`kg`） | 是的              | API key 可選：將其留空以使用網關的空閒池                                 |
-| 自由車道 | OpenCode禪 (`opencode.ai`)              | `opencode-zen`              | 不                | 來自[opencode.ai/zen](https://opencode.ai/zen)的您自己的OpenCode API密鑰 |
-
-**公斤。**將空閒池稱為`kilo-gateway/<model>`或`kg/<model>`，例如`kg/kilo-auto/free` （Kilo 的免費自動路由器）或網關的`:free`模型之一。自由組旋轉； `kilo-gateway`傳遞不在OmniRoute內建清單中的模型 ID，因此可以在目錄包含它之前呼叫網關今天列出的模型。 Kilo 的免費模型卡表示，上游提供者可能會記錄提示並用於改善其服務，因此不要發送敏感資料。
-
-**OpenCode.**該插件的免費通道是OpenCode的免密鑰優惠。 OmniRoute不提供此優惠作為免費存取：
-
-- 應OpenCode運營商的請求，刪除了OmniRoute的無密鑰OpenCode提供者（請參閱[刪除的提供者](../reference/REMOVED_PROVIDERS.md)）。
-- OpenCode的[端點文件](https://opencode.ai/v2/docs/console/models/#endpoints)將其免費聊天優惠與OpenCode自己的客戶端連結起來，因此OmniRoute不會將其視為免費或將其標記為免費。
-
-插件顯示的模型 ID，例如`deepseek-v4.1-flash-free`、 `mimo-v2.6-flash-free`和`nemotron-3.5-lightning-free`，位於`opencode-zen`目錄中。將`opencode-zen`與您自己的OpenCode金鑰連接，以便根據您的OpenCode帳戶條款使用它們。
-
-**插件的本地端口。**該插件可以在本地 OpenAI 相容連接埠（預設`18899`）上公開其模型。任何此類端點都可以添加為[自訂 OpenAI 相容提供程序](../guides/USER_GUIDE.md#custom-openai-compatible-providers)，但OmniRoute不會安裝、啟動或更新插件，並且插件決定哪個上游服務每個請求。無論哪個客戶端發送請求，上述OpenCode限制都適用於OpenCode的報價。
-
----
-
 ## 正確閱讀目錄
 
 - `NOAUTH` 表示 OmniRoute 不會要求您提供提供者憑證；這並不

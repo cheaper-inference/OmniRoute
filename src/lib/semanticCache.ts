@@ -296,6 +296,14 @@ function pickGenerationParams(constraints?: SignatureConstraints | null): Record
  *   plus the Responses-API `text.format` spelling (#12307): these change model behavior
  *   and must not collide with a signature computed without them. Also carries the
  *   generation params (reasoning/max_tokens/top_k/seed/stop/penalties/logit_bias, #15149).
+ * @param {{ provider?: string | null; cacheByProvider?: boolean }} [scoping] - #22632:
+ *   the dual-layer SemanticCacheManager keys its direct hash by provider, so a
+ *   temperature-0 response cached for one provider must never be served to another
+ *   provider serving the same model id. The legacy store now mirrors that scoping:
+ *   with `cacheByProvider` on, the provider participates in the digest; off (or no
+ *   scoping) keeps the previous behaviour byte-for-byte. Entries written without a
+ *   scoped key simply no longer match a scoped read (payload shape change), which is
+ *   the point — a pre-fix provider-agnostic entry would have leaked across providers.
  * @returns {string} hex signature
  */
 export function generateSignature(
@@ -304,7 +312,8 @@ export function generateSignature(
   temperature = 0,
   topP = 1,
   apiKeyId?: string,
-  constraints?: SignatureConstraints | null
+  constraints?: SignatureConstraints | null,
+  scoping?: { provider?: string | null; cacheByProvider?: boolean }
 ) {
   // JSON round-trip retains JSON.stringify omission/default semantics before sorting
   // nested object keys. Versioning prevents reads of older incomplete signatures.
@@ -316,6 +325,10 @@ export function generateSignature(
         messages: normalizeConversation(conversation),
         temperature,
         top_p: topP,
+        // Absent when the caller passes no scoping, so unscoped signatures stay
+        // byte-identical to pre-#22632 ones. When scoped, the manager's rule applies:
+        // the actual provider with `cacheByProvider`, "*" without it.
+        provider: scoping ? (scoping.cacheByProvider ? scoping.provider || "*" : "*") : undefined,
         tool_choice: constraints?.toolChoice ?? constraints?.tool_choice,
         // Preserve native tool fields and strict schemas; dropping them changes policy.
         tools: constraints?.tools,

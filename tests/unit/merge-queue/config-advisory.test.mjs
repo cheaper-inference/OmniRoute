@@ -9,7 +9,16 @@ import { validateConfig } from "../../../scripts/merge-queue/config.mjs";
 const raw = JSON.parse(
   readFileSync(new URL("../../../config/merge-queue/config.json", import.meta.url), "utf8")
 );
-const clone = () => structuredClone(raw);
+/**
+ * The shipped config without its `preflight` block. The tests below rewrite
+ * `deterministicChecks`, and every check of `preflight.checks` must be one of those
+ * (config-preflight.test.mjs): with the block left in, each would get that refusal too.
+ */
+const clone = () => {
+  const config = structuredClone(raw);
+  delete config.preflight;
+  return config;
+};
 
 test("the shipped config lists no check as both advisory and deterministic", () => {
   assert.deepEqual(validateConfig(raw).errors, []);

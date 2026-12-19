@@ -1,0 +1,1 @@
+- **docs(digitalocean):** The Marketplace operations guide now covers the generated storage key in `server.env` for database backups, the old address a snapshot restore keeps, recovery from a restore that stops partway, and how rerunning the setup wizard updates the existing DigitalOcean connection

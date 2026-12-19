@@ -17,7 +17,7 @@ const FIELD_RANGES: [FieldRange, FieldRange, FieldRange, FieldRange, FieldRange]
   { min: 0, max: 23 }, // hour
   { min: 1, max: 31 }, // day of month
   { min: 1, max: 12 }, // month
-  { min: 0, max: 6 }, // day of week (0 = Sunday)
+  { min: 0, max: 7 }, // day of week (0 and 7 = Sunday, as in Vixie cron)
 ];
 
 function parseField(field: string, range: FieldRange): Set<number> | null {
@@ -63,7 +63,9 @@ export function matchesCron(expr: string, date: Date): boolean {
 
   const parsed = fields.map((f, i) => parseField(f, FIELD_RANGES[i]));
   if (parsed.some((p) => p === null)) return false;
-  const [minutes, hours, daysOfMonth, months, daysOfWeek] = parsed as Set<number>[];
+  const [minutes, hours, daysOfMonth, months, rawDaysOfWeek] = parsed as Set<number>[];
+  // 7 is Sunday too: fold it into 0 so `5-7` and `0-7` count the days they name.
+  const daysOfWeek = new Set([...rawDaysOfWeek].map((d) => d % 7));
 
   if (!minutes.has(date.getMinutes())) return false;
   if (!hours.has(date.getHours())) return false;
@@ -73,7 +75,7 @@ export function matchesCron(expr: string, date: Date): boolean {
   // restricted (not "*"), a date matching either one is sufficient (OR).
   // When only one is restricted, that one alone must match.
   const domRestricted = daysOfMonth.size < FIELD_RANGES[2].max - FIELD_RANGES[2].min + 1;
-  const dowRestricted = daysOfWeek.size < FIELD_RANGES[4].max - FIELD_RANGES[4].min + 1;
+  const dowRestricted = daysOfWeek.size < 7;
   const domMatch = daysOfMonth.has(date.getDate());
   const dowMatch = daysOfWeek.has(date.getDay());
 

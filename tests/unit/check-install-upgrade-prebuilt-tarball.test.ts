@@ -55,7 +55,7 @@ test("a matching prebuilt tarball is installed as-is: no npm pack, and it surviv
     assert.equal(run.npmCalls.length, 1, run.npmCalls.join("\n"));
     assert.match(
       run.npmCalls[0],
-      /^install -g --prefix \S+ --include=optional --no-audit --no-fund --ignore-scripts /
+      /^install -g --prefix \S+ --include=optional --no-audit --no-fund --before=\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z --ignore-scripts /
     );
     assert.ok(run.npmCalls[0].endsWith(` ${tarball}`), run.npmCalls[0]);
     assert.ok(!run.npmCalls.some((c) => c.startsWith("pack")), "must not run npm pack");

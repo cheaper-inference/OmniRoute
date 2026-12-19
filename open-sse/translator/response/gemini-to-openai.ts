@@ -17,6 +17,7 @@ import {
 import { stripAnsiCodes } from "../../utils/streamHelpers.ts";
 import { stripObfuscationZeroWidth } from "../../utils/zeroWidth.ts";
 import { GeminiPlanningLeakFilter } from "../../utils/geminiPlanningLeak.ts";
+import { buildUsageOnlyChunk } from "../../utils/usageOnlyChunk.ts";
 
 type GeminiToOpenAIState = {
   functionIndex: number;
@@ -806,10 +807,17 @@ export function geminiToOpenAIResponse(chunk, state) {
 
   // Usage metadata - extract before finish reason so we can include it
   const usageMeta = response.usageMetadata || chunk.usageMetadata;
-  if (usageMeta && typeof usageMeta === "object") recordGeminiUsage(usageMeta, state);
+  const hasUsageMeta = usageMeta && typeof usageMeta === "object";
+  if (hasUsageMeta) recordGeminiUsage(usageMeta, state);
+
+  // A replayed final frame can report usage after the choice has already finished.
+  const finishAlreadySent = Boolean(candidate.finishReason && state.finishReason);
+  if (finishAlreadySent && hasUsageMeta) {
+    results.push(buildUsageOnlyChunk(`chatcmpl-${state.messageId}`, state.model, state.usage));
+  }
 
   // Finish reason - include usage in final chunk
-  if (candidate.finishReason) {
+  if (candidate.finishReason && !finishAlreadySent) {
     if (state.planningLeak) {
       const flushed = state.planningLeak.flush();
       if (flushed) {

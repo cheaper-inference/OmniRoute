@@ -614,9 +614,13 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
   // nor block the request-scoped context.
   const apiKeyId = entry.apiKeyId || apiKeyContext?.apiKeyId || null;
   const apiKeyName = entry.apiKeyName || apiKeyContext?.apiKeyName || null;
+  const contextConnectionId =
+    metadataOnly && entry.requestType === UPSTREAM_HTTP_ATTEMPT
+      ? null
+      : apiKeyContext?.connectionId;
   const connectionId = metadataOnly
-    ? (entry.connectionId ?? null)
-    : entry.connectionId || apiKeyContext?.connectionId || null;
+    ? (entry.connectionId ?? contextConnectionId ?? null)
+    : entry.connectionId || contextConnectionId || null;
   const noLogEnabled = Boolean(entry.noLog) || (apiKeyId ? isNoLog(apiKeyId) : false);
 
   const protectedRequestBody = noLogEnabled ? null : protectRequestBodyForLog(entry.requestBody);
@@ -764,6 +768,7 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
       // Diagnostic pricing is optional; a lookup failure must not discard usage.
     }
   }
+  const searchCostUsd = entry.requestType === "search" ? entry.costUsd : null;
   const logEntry = {
     id: typeof entry.id === "string" && entry.id.length > 0 ? entry.id : generateLogId(),
     timestamp: typeof entry.timestamp === "string" ? entry.timestamp : new Date().toISOString(),
@@ -799,6 +804,10 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
     tokensCompressed: entry.tokensCompressed != null ? toNumber(entry.tokensCompressed) : null,
     cacheSource: entry.cacheSource === "semantic" ? "semantic" : "upstream",
     requestType: entry.requestType || null,
+    costUsd:
+      typeof searchCostUsd === "number" && Number.isFinite(searchCostUsd) && searchCostUsd >= 0
+        ? searchCostUsd
+        : null,
     sourceFormat: entry.sourceFormat || null,
     targetFormat: entry.targetFormat || null,
     apiKeyId,
@@ -872,7 +881,11 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
       !metadataOnly && isSuccess && entry.contextTokenCounts
         ? JSON.stringify(entry.contextTokenCounts)
         : null,
-    errorSummary: toStoredErrorSummary(protectedError),
+    // #23272: a caller may store a narrower summary than the detail error (see
+    // appendUpstreamProviderName); it goes through the same sanitizer.
+    errorSummary: toStoredErrorSummary(
+      entry.errorSummary === undefined ? protectedError : entry.errorSummary
+    ),
     detailState,
     detailPendingUntil,
     artifactRelPath: null,
@@ -936,7 +949,7 @@ function insertCallLogRow(prepared: PreparedCallLogRow): void {
         reasoning_source, reasoning_chars,
         reasoning_duration_ms, reasoning_effort_requested, reasoning_effort_upstream,
         reasoning_encrypted,
-        cache_source, request_type, source_format, target_format, api_key_id, api_key_name,
+        cache_source, request_type, cost_usd, source_format, target_format, api_key_id, api_key_name,
         combo_name, combo_step_id, combo_execution_key, error_summary, detail_state,
         detail_pending_until, artifact_relpath, artifact_size_bytes, artifact_sha256,
         has_request_body, has_response_body, has_pipeline_details, request_summary,
@@ -954,7 +967,7 @@ function insertCallLogRow(prepared: PreparedCallLogRow): void {
         @reasoningSource, @reasoningChars,
         @reasoningDurationMs, @reasoningEffortRequested, @reasoningEffortUpstream,
         @reasoningEncrypted,
-        @cacheSource, @requestType, @sourceFormat, @targetFormat, @apiKeyId, @apiKeyName,
+        @cacheSource, @requestType, @costUsd, @sourceFormat, @targetFormat, @apiKeyId, @apiKeyName,
         @comboName, @comboStepId, @comboExecutionKey, @errorSummary, @detailState,
         @detailPendingUntil, @artifactRelPath, @artifactSizeBytes, @artifactSha256,
         @hasRequestBody, @hasResponseBody, @hasPipelineDetails, @requestSummary,
@@ -1004,11 +1017,12 @@ async function publishCallLogDetail(prepared: PreparedCallLogRow): Promise<void>
   scheduleCallLogRotation();
 }
 
-function observeMediaCallLog(entry: { path?: string; status: number }, metadataOnly: boolean) {
+function observeMediaCallLog(entry: { path?: string; status: number; requestType?: string }) {
   const mediaWrites = getCallLogApiKeyContext()?.mediaWrites;
+  // A primary media row can be metadata-only. Upstream HTTP traces are separate.
   if (
     mediaWrites &&
-    !metadataOnly &&
+    entry.requestType !== UPSTREAM_HTTP_ATTEMPT &&
     entry.path === mediaWrites.endpoint &&
     entry.status >= 200 &&
     entry.status < 300
@@ -1032,7 +1046,7 @@ export function saveCallLog(entry: any, metadataOnly = false): Promise<void> {
   }
   if (!shouldPersistToDisk || callLogSavesClosing) return Promise.resolve();
 
-  observeMediaCallLog(entry, metadataOnly);
+  observeMediaCallLog(entry);
   const operation = saveCallLogOperation(entry, metadataOnly);
   pendingCallLogSaves.add(operation);
   void operation.then(

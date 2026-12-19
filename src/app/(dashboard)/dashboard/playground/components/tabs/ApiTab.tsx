@@ -492,7 +492,7 @@ export default function ApiTab(_props: ApiTabProps) {
   const emailsVisible = useEmailPrivacyStore((s) => s.emailsVisible);
 
   return (
-    <div className="space-y-5 p-4 overflow-y-auto">
+    <div className="space-y-5 p-4 overflow-y-auto md:h-full">
       {/* Info Banner */}
       <Alert
         variant="info"

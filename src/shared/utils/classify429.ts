@@ -21,6 +21,14 @@
 export type FailureKind = "rate_limit" | "quota_exhausted" | "transient";
 
 /**
+ * SenseNova's entitlement-exhaustion phrase, hoisted so `classify429` can check
+ * it before the sub-hour retry-hint branch (#22816): upstream answers the spent
+ * plan with "please retry in Ns", and taking that hint first mislabeled the 429
+ * as `rate_limit`, leaving the exhausted key in the short cooldown bucket.
+ */
+const ENTITLEMENT_EXHAUSTION_PATTERN = /token plan entitlement exhausted/i;
+
+/**
  * Heuristic regexes for "explicit quota exhausted" vs "rate-limited"
  * detection in 429 error bodies. A 429 alone never implies quota
  * exhausted — only an explicit keyword does.
@@ -40,6 +48,10 @@ const QUOTA_PATTERNS: ReadonlyArray<RegExp> = [
   /limited\s+to\s+[\d,]+.*(?:calls?|requests?).*per\s+month/i,
   /quota.*exceed/i,
   /exceed.*quota/i,
+  // Z.ai / Zhipu plan problems that arrive as 429: an expired package and a plan that lacks
+  // the model. Neither clears on a timer; both need the owner to act.
+  /package has expired/i,
+  /plan does not yet include/i,
   /insufficient.*quota/i,
   /billing.*cap/i,
   /credit.*exhaust/i,
@@ -166,6 +178,15 @@ const QUOTA_PATTERNS: ReadonlyArray<RegExp> = [
   // Korean: "할당량을 초과했습니다" / "사용 한도를 초과했습니다"
   /할당량을 초과/,
   /사용 한도를 초과/,
+
+  // SenseNova Token Plan: "token plan entitlement exhausted" — the key's prepaid
+  // token plan is spent, so a short rate-limit backoff would walk a combo through
+  // every dead key before failing over (#22816). Kept specific to that phrase so
+  // ordinary per-minute 429s stay `rate_limit`, and kept out of
+  // TERMINAL_QUOTA_PATTERNS: the account itself stays valid, only the plan's
+  // entitlement is spent, so the long quota cooldown (not a terminal state) is the
+  // right reaction.
+  ENTITLEMENT_EXHAUSTION_PATTERN,
 ];
 
 /**
@@ -196,6 +217,18 @@ function bodyToText(body: unknown): string {
   }
 }
 
+// Cerebras names its per-minute token throttle `token_quota_exceeded`. The code reads like a
+// quota but is a rate limit; a longer window or a spent balance in the same body still wins.
+const TOKEN_QUOTA_THROTTLE_CODE = /token_quota_exceeded/i;
+
+function isTokenQuotaThrottle(text: string): boolean {
+  return (
+    TOKEN_QUOTA_THROTTLE_CODE.test(text) &&
+    !LONGER_WINDOW_WORDS.test(text) &&
+    !SPENT_BALANCE_WORDS.test(text)
+  );
+}
+
 /**
  * Returns true if the body looks like an explicit quota-exhausted
  * error — i.e. the upstream is telling us a long-period cap was hit.
@@ -203,6 +236,7 @@ function bodyToText(body: unknown): string {
 export function looksLikeQuotaExhausted(body: unknown): boolean {
   const text = bodyToText(body);
   if (!text) return false;
+  if (isTokenQuotaThrottle(text)) return false;
   return QUOTA_PATTERNS.some((pat) => pat.test(text));
 }
 
@@ -421,6 +455,12 @@ export function classify429(response: {
   // Non-429 4xx/5xx responses that didn't match terminal patterns are
   // still transient (the caller has already widened the scope from 429-only).
   if (response.status !== 429) return "transient";
+  // Entitlement exhaustion beats the sub-hour retry hint: SenseNova answers the
+  // spent token plan with "please retry in Ns" (#22816), and taking that hint
+  // first parked the dead key in the short rate-limit cooldown so combos kept
+  // retrying it. Scoped to the entitlement phrase — per-minute quota messages
+  // with a sub-hour hint (#9504) still take the retry-hint branch below.
+  if (text && ENTITLEMENT_EXHAUSTION_PATTERN.test(text)) return "quota_exhausted";
   const declaredDelay = upstreamRetryDelaySeconds(response.body);
   if (declaredDelay !== null && declaredDelay < QUOTA_SCALE_RETRY_DELAY_SECONDS) {
     return "rate_limit";

@@ -19,6 +19,7 @@ import {
   classifyErrorText,
   hasPerModelQuota,
   hasPerModelFailureScope,
+  isModelPermanentlyUnavailable,
   isProviderExhaustedReason,
   retryHintBypassesMaxCooldownMs,
 } from "../accountFallback.ts";
@@ -190,12 +191,14 @@ function deriveTargetFailure(
     opts.fallbackResult.usedUpstreamRetryHint === true
       ? fallbackCooldownMs
       : (opts.fallbackResult.quotaResetHintMs ?? 0);
-  // Only a transport header or google.rpc.RetryInfo is authoritative enough
-  // to bypass maxCooldownMs. Prose and generic JSON remain useful exact hints,
-  // but the operator cap still bounds them.
-  const fallbackLockoutHintVerified = retryHintBypassesMaxCooldownMs(
-    opts.fallbackResult.retryHintSource
-  );
+  // Only a transport header, google.rpc.RetryInfo, or a permanently retired model
+  // (HTTP 410 / MODEL_PERMANENTLY_UNAVAILABLE_PATTERNS 404, #21882) is authoritative
+  // enough to bypass maxCooldownMs.
+  const isRetiredModel =
+    opts.result.status === 410 ||
+    (opts.result.status === 404 && isModelPermanentlyUnavailable(opts.errorText));
+  const fallbackLockoutHintVerified =
+    isRetiredModel || retryHintBypassesMaxCooldownMs(opts.fallbackResult.retryHintSource);
   const selectedConnectionId =
     opts.result.headers?.get("X-OmniRoute-Selected-Connection-Id") ||
     opts.result.headers?.get("x-omniroute-selected-connection-id") ||

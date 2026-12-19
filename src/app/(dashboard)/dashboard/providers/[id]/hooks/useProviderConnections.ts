@@ -1,26 +1,5 @@
 "use client";
 
-/**
- * useProviderConnections — Phase 1f extraction for Issue #3501.
- *
- * Owns ALL connection-management state and handlers that were previously
- * inline in ProviderDetailPageClient:
- *  - connections / providerNode / loading state
- *  - fetchConnections (with compatible-node retry logic)
- *  - batch activate / deactivate / retest / delete (with MAX_BULK_IDS chunking)
- *  - single-connection handlers: delete, update status, proxy toggles,
- *    rate-limit, claude extra-usage, codex limit, cpa mode,
- *    retest, clear-cooldown, token refresh, swap priority
- *  - selection state: selectedIds, handleToggleSelectOne/All, batchDeleteConfirmOpen
- *  - batch-test runner (runBatchTest / handleBatchTestAll / handleBatchRetest)
- *  - health/pagination filters (healthFilter, page)
- *  - proxy/distribution helpers (loadConnProxies, handleDistributeProxies,
- *    toggleProxyEnabled, togglePerKeyProxyEnabled)
- *
- * The hook is cycle-safe: it imports only from leaf modules (@/store, @/shared,
- * providers constants) — never from ProviderDetailPageClient.
- */
-
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { z } from "zod";
@@ -38,6 +17,7 @@ import {
   getProviderConnectionsRequestUrl,
 } from "../../providerPageUtils";
 import { normalizeCodexLimitPolicy, providerText } from "../providerPageHelpers";
+import { useConnectionRows, type BeginConnectionSave } from "./savedConnections";
 import { useProviderQuotaVisibility } from "./useProviderQuotaVisibility";
 import { useReorderByAvailability } from "./useReorderByAvailability";
 import { resolveBatchTestOpener, restoreBatchTestFocus } from "./batchTestFocus";
@@ -52,10 +32,8 @@ const MAX_BULK_IDS = 100;
 const PAGE_SIZE = 50;
 
 // ──── module-level fetch helpers ────────────────────────────────────────────
-// The network/parse/retry concerns live outside the hook so the callbacks
-// below only set state after the await — the mount effect can then call them
-// without a synchronous setState (errors come back as values, not as state
-// writes inside catch/finally blocks).
+// Mount and ordinary refreshes must not set state until the read completes.
+// Only a confirmed write can publish rows before that read.
 
 interface ProviderConnectionsFetchResult {
   connections: ConnectionRowConnection[] | null;
@@ -229,14 +207,13 @@ export interface UseProviderConnectionsReturn {
   setSelectedIds: (updater: Set<string> | ((prev: Set<string>) => Set<string>)) => void;
   setBatchDeleteConfirmOpen: (open: boolean) => void;
   setBatchTestResults: (r: BatchTestResults) => void;
-  setConnections: (
-    updater:
-      ConnectionRowConnection[] | ((prev: ConnectionRowConnection[]) => ConnectionRowConnection[])
-  ) => void;
+  setConnections: ReturnType<typeof useConnectionRows>["setConnections"];
   setProviderNode: (node: any) => void;
 
   // Connection fetch
   fetchConnections: () => Promise<boolean>;
+  refreshConnectionsWithoutResult: (created?: readonly unknown[]) => Promise<void>;
+  beginConnectionSave: BeginConnectionSave;
   fetchProxyConfig: () => Promise<void>;
   refreshProxyState: () => Promise<void>;
 
@@ -305,7 +282,8 @@ export function useProviderConnections(
   const isCcCompatible = isClaudeCodeCompatibleProvider(providerId);
 
   // ── core state ──────────────────────────────────────────────────────────
-  const [connections, setConnections] = useState<ConnectionRowConnection[]>([]);
+  const { connections, setConnections, beginSave, startRead, resetPending, forgetDeleted } =
+    useConnectionRows(providerId);
   const handleToggleQuotaVisibility = useProviderQuotaVisibility(setConnections, notify, t);
   const [providerNode, setProviderNode] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -402,31 +380,32 @@ export function useProviderConnections(
   }, []);
 
   const connectionsGeneration = useRef(0);
-  const fetchConnections = useCallback(async () => {
-    const generation = ++connectionsGeneration.current;
-    const result = await loadProviderConnectionsData(providerId, isCompatible);
-    if (generation !== connectionsGeneration.current) return false;
-    if (result) {
-      if (result.connections) setConnections(result.connections);
-      if (result.nodeResolved) setProviderNode(result.node);
-    }
-    setLoading(false);
-    return result?.connections !== null && result?.connections !== undefined;
-  }, [providerId, isCompatible]);
-  const refreshConnectionsWithoutResult = useCallback(async () => {
-    await fetchConnections();
-  }, [fetchConnections]);
-
-  // ── effects ──────────────────────────────────────────────────────────────
-  // The async work is defined INSIDE each effect (a component-scope loader
-  // called synchronously from an effect is rejected by the compiler rules);
-  // every setState below runs after an await.
+  const activeProvider = useRef<string | null>(providerId);
+  const fetchConnections = useCallback(
+    async (created?: readonly unknown[], request?: symbol) => {
+      if (activeProvider.current !== providerId) return false;
+      const generation = ++connectionsGeneration.current;
+      const read = startRead(created, request);
+      const result = await loadProviderConnectionsData(providerId, isCompatible);
+      if (generation !== connectionsGeneration.current) return false;
+      read.finish(result?.connections ?? null);
+      if (result?.nodeResolved && (result.node || !read.hasPending)) setProviderNode(result.node);
+      setLoading(false);
+      return result?.connections != null;
+    },
+    [providerId, isCompatible, startRead]
+  );
+  const refreshConnectionsWithoutResult = useCallback(
+    async (created?: readonly unknown[]) => {
+      await fetchConnections(created);
+    },
+    [fetchConnections]
+  );
 
   useEffect(() => {
     let active = true;
+    activeProvider.current = providerId;
     const run = async () => {
-      // fetchConnections' generation counter drops an obsolete connection load (#17253):
-      // the cleanup below bumps it, so a response for a previous provider is ignored.
       await fetchConnections();
     };
     void run();
@@ -438,9 +417,11 @@ export function useProviderConnections(
     void runProxyConfig();
     return () => {
       active = false;
+      activeProvider.current = null;
+      resetPending();
       connectionsGeneration.current += 1;
     };
-  }, [fetchConnections]);
+  }, [fetchConnections, providerId, resetPending]);
 
   // Per-connection proxy (handles registry assignments)
   useEffect(() => {
@@ -495,11 +476,10 @@ export function useProviderConnections(
     return fallback;
   };
 
-  // ────────────────────────────────────────────────────────────────────────
-  // Single-connection handlers
-  // ────────────────────────────────────────────────────────────────────────
-
-  const deleteConfirm = useConnectionDeleteConfirm(refreshConnectionsWithoutResult, notify);
+  const deleteConfirm = useConnectionDeleteConfirm(async (id) => {
+    forgetDeleted([id]);
+    await fetchConnections();
+  }, notify);
 
   const handleUpdateConnectionStatus = async (id: string, isActive: boolean) => {
     try {
@@ -934,6 +914,7 @@ export function useProviderConnections(
 
       if (res.ok) {
         const count = selectedIds.size;
+        forgetDeleted(selectedIds);
         setSelectedIds(new Set());
         await fetchConnections();
         notify.success(t("batchDeleteSuccess", { count }));
@@ -1202,6 +1183,8 @@ export function useProviderConnections(
 
     // Fetch
     fetchConnections,
+    refreshConnectionsWithoutResult,
+    beginConnectionSave: () => beginSave(fetchConnections),
     fetchProxyConfig,
     refreshProxyState,
 

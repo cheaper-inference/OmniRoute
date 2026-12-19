@@ -26,9 +26,9 @@ function translate(reasoningEffort?: string) {
   return translateRequest(
     "openai",
     "antigravity",
-    "gemini-4-argon",
+    "gemini-4-carbon",
     {
-      model: "gemini-4-argon",
+      model: "gemini-4-carbon",
       messages: [{ role: "user", content: "hi" }],
       ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}),
     },
@@ -39,7 +39,7 @@ function translate(reasoningEffort?: string) {
 }
 
 async function wireModel(envelope: Record<string, unknown>) {
-  const out = (await new AntigravityExecutor().transformRequest("gemini-4-argon", envelope, true, {
+  const out = (await new AntigravityExecutor().transformRequest("gemini-4-carbon", envelope, true, {
     accessToken: "synthetic-token",
     projectId: "synthetic-project",
   })) as Record<string, unknown>;
@@ -51,14 +51,14 @@ test("flag on: an OpenAI client's reasoning_effort reaches the tier selector", a
   process.env[ENV] = "true";
   const envelope = translate("high");
   assert.equal(envelope.reasoning_effort, "high");
-  assert.equal(await wireModel(envelope), "gemini-4-argon-high");
+  assert.equal(await wireModel(envelope), "gemini-4-carbon-high");
 });
 
 test("flag off: the same request keeps the default tier and the envelope keeps its shape", async () => {
   delete process.env[ENV];
   const envelope = translate("high");
   assert.equal("reasoning_effort" in envelope, false);
-  assert.equal(await wireModel(envelope), "gemini-4-argon-medium");
+  assert.equal(await wireModel(envelope), "gemini-4-carbon-medium");
 });
 
 test("flag on, no client effort: the envelope carries no reasoning_effort key", () => {

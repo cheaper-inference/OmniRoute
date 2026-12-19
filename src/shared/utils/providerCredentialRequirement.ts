@@ -81,7 +81,6 @@ export function listNoCredentialProviders(): string[] {
  * new mistake still trips the gate.
  */
 export const NOT_TOKEN_QUANTIFIABLE_BUT_CREDENTIALED: readonly string[] = [
-  "agy", // OAuth sign-in; nothing to paste, but still an account
   "muse-spark-web", // probed -> 403; authHeader is a session cookie, not a key
 ];
 

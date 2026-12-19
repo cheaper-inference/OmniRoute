@@ -1,3 +1,4 @@
+import { isAntigravityClientOnlyModelId } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
 import { isRetiredGitHubCopilotModelId } from "@omniroute/open-sse/config/providers/registry/github/retiredModels.ts";
 import { readDotHooshFormats } from "@omniroute/open-sse/config/providers/registry/dothoosh/index.ts";
 import { isUnverifiedCheaperInferenceBatchVariant } from "@omniroute/open-sse/config/providers/registry/cheaperinference/modelPolicy.ts";
@@ -28,6 +29,8 @@ export interface SyncedAvailableModel {
   endpointCapabilitySource?: "declared" | "inferred" | "defaulted" | "operator";
   supportedThinkingEfforts?: string[];
   defaultThinkingEffort?: string;
+  /** Cursor AvailableModels parameter id for the effort control. */
+  effortParameterId?: "effort" | "reasoning" | "reasoning_effort";
   inputTokenLimit?: number;
   contextWindow?: number;
   outputTokenLimit?: number;
@@ -121,6 +124,11 @@ function normalizeSyncedAvailableModel(model: unknown): SyncedAvailableModel | n
     ...(toNonEmptyString(record.defaultThinkingEffort)
       ? { defaultThinkingEffort: toNonEmptyString(record.defaultThinkingEffort)! }
       : {}),
+    ...(record.effortParameterId === "effort" ||
+    record.effortParameterId === "reasoning" ||
+    record.effortParameterId === "reasoning_effort"
+      ? { effortParameterId: record.effortParameterId }
+      : {}),
     ...(typeof record.inputTokenLimit === "number"
       ? { inputTokenLimit: record.inputTokenLimit }
       : {}),
@@ -171,6 +179,7 @@ export function normalizeSyncedAvailableModels(
     if (
       normalized &&
       !isRetiredGitHubCopilotModelId(providerId, normalized.id) &&
+      !isAntigravityClientOnlyModelId(providerId, normalized.id) &&
       !isUnverifiedCheaperInferenceBatchVariant(providerId, normalized)
     ) {
       deduped.set(normalized.id, normalized);
