@@ -801,6 +801,78 @@ function preferConfirmedVisionTargets(
   return partitionConfirmedVisionTargets(targets, requirements).targets;
 }
 
+/**
+ * Keep a target with no output headroom behind viable targets in the context-
+ * preferred tier. A ceiling equal to the request is already exhausted: it may
+ * pass the hard output-cap filter, but cannot return any answer tokens after
+ * spending the full budget on reasoning. Unknown ceilings remain in strategy
+ * order because they are not evidence that a target is exhausted.
+ */
+function demoteZeroHeadroomTargets(
+  targets: ResolvedComboTarget[],
+  requirements: RequestCompatibilityRequirements,
+  targetRequirements: Map<ResolvedComboTarget, RequestCompatibilityRequirements>,
+  log: ComboLogger,
+  label: string,
+  preferredTargets?: ReadonlySet<ResolvedComboTarget>,
+  outputLimitAdvisory = false
+): ResolvedComboTarget[] {
+  // Advisory mode explicitly preserves the operator's saved target order even
+  // when the request's generous max_tokens exceeds a target's dispatch cap.
+  if (outputLimitAdvisory || requirements.requestedOutputTokens <= 0 || targets.length < 2) {
+    return targets;
+  }
+
+  const contextPreferred = preferredTargets
+    ? targets.filter((target) => preferredTargets.has(target))
+    : requirements.requiredContextTokens > 0
+      ? targets.filter(
+          (target) =>
+            evaluateContextLimit(
+              getResolvedModelCapabilities({
+                provider: target.providerId || target.provider || null,
+                model: target.modelStr,
+              }),
+              targetRequirements.get(target) ?? requirements,
+              target.modelStr
+            ) !== false
+        )
+      : targets;
+  const preferredSet = new Set(contextPreferred);
+  const slots = targets
+    .map((target, index) => (preferredSet.has(target) ? index : -1))
+    .filter((index) => index >= 0);
+  if (slots.length < 2) return targets;
+
+  const hasZeroHeadroom = (target: ResolvedComboTarget) => {
+    const { maxOutputTokens } = getResolvedModelCapabilities({
+      provider: target.providerId || target.provider || null,
+      model: target.modelStr,
+    });
+    return (
+      typeof maxOutputTokens === "number" &&
+      maxOutputTokens > 0 &&
+      maxOutputTokens <= requirements.requestedOutputTokens
+    );
+  };
+  const withHeadroom = contextPreferred.filter((target) => !hasZeroHeadroom(target));
+  const withoutHeadroom = contextPreferred.filter(hasZeroHeadroom);
+  if (withoutHeadroom.length === 0 || withHeadroom.length === 0) return targets;
+
+  const preferredOrder = [...withHeadroom, ...withoutHeadroom];
+  const reordered = [...targets];
+  slots.forEach((slot, index) => {
+    reordered[slot] = preferredOrder[index];
+  });
+  log.info(
+    "COMBO",
+    `${label}: zero-output-headroom targets demoted behind viable context-preferred targets to ${reordered
+      .map((target) => target.modelStr)
+      .join(", ")}`
+  );
+  return reordered;
+}
+
 type RequestCompatibilityDetails = {
   contextRequirementsByTarget: Map<ResolvedComboTarget, RequestCompatibilityRequirements>;
   usedAutomaticOutputCapFallback: boolean;
@@ -933,13 +1005,35 @@ function filterTargetsWithCompatibilityDetails(
             .map((target) => target.modelStr)
             .join(", ")}`
         );
-        return preferConfirmedVisionTargets(reordered, requirements);
+        return preferConfirmedVisionTargets(
+          demoteZeroHeadroomTargets(
+            reordered,
+            requirements,
+            targetRequirements,
+            log,
+            label,
+            preferredSet,
+            outputLimitAdvisory
+          ),
+          requirements
+        );
       }
     }
   }
 
   if (compatible.length === targets.length) {
-    return preferConfirmedVisionTargets(compatible, requirements);
+    return preferConfirmedVisionTargets(
+      demoteZeroHeadroomTargets(
+        compatible,
+        requirements,
+        targetRequirements,
+        log,
+        label,
+        undefined,
+        outputLimitAdvisory
+      ),
+      requirements
+    );
   }
   if (compatible.length === 0) {
     const capFallback = getAutomaticOutputCapFallback(body, rejected, requirements, options);
@@ -1049,7 +1143,18 @@ function filterTargetsWithCompatibilityDetails(
         .join(", ")}`
     );
   }
-  return preferConfirmedVisionTargets(compatible, requirements);
+  return preferConfirmedVisionTargets(
+    demoteZeroHeadroomTargets(
+      compatible,
+      requirements,
+      targetRequirements,
+      log,
+      label,
+      undefined,
+      outputLimitAdvisory
+    ),
+    requirements
+  );
 }
 
 export function sortTargetsByContextSize(targets: ResolvedComboTarget[]) {

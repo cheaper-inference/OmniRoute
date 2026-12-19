@@ -719,3 +719,84 @@ test("#19257: Auto keeps score order of fitting targets when an undersized targe
     removeModelContextOverride("unit-19257-c", "luna");
   }
 });
+
+test("zero output headroom is demoted within the context-preferred tier", () => {
+  saveModelsDevCapabilities({
+    "unit-zero-headroom": {
+      manual: capabilityEntryWithLimits(1_000_000, 1_000_000, 1024),
+      catalog: capabilityEntryWithLimits(1_000_000, 1_000_000, 4096),
+      small: capabilityEntryWithLimits(1_000_000, 8_000, 4096),
+    },
+  });
+  setModelContextOverride("unit-zero-headroom", "manual", 1_000_000, "manual");
+
+  try {
+    const manual = target("unit-zero-headroom/manual");
+    const catalog = target("unit-zero-headroom/catalog");
+    const small = target("unit-zero-headroom/small");
+    const ordered = filterTargetsByRequestCompatibility(
+      [manual, catalog, small],
+      { messages: [{ role: "user", content: "x".repeat(40_000) }], max_tokens: 1024 },
+      noopLog
+    );
+
+    assert.deepEqual(
+      ordered.map((entry) => entry.modelStr),
+      [catalog.modelStr, manual.modelStr, small.modelStr],
+      "a context-fitting target with positive output headroom precedes a manually trusted target with none"
+    );
+  } finally {
+    removeModelContextOverride("unit-zero-headroom", "manual");
+  }
+});
+
+test("zero-headroom demotion applies when the capped target has unknown context", () => {
+  saveModelsDevCapabilities({
+    "unit-equal-headroom": {
+      capped: capabilityEntryWithLimits(null, null, 1024),
+      available: capabilityEntryWithLimits(1_000_000, 1_000_000, 4096),
+    },
+  });
+  const capped = target("unit-equal-headroom/capped");
+  const available = target("unit-equal-headroom/available");
+
+  const ordered = filterTargetsByRequestCompatibility(
+    [capped, available],
+    { messages: [{ role: "user", content: "hello" }], max_tokens: 1024 },
+    noopLog
+  );
+
+  assert.deepEqual(
+    ordered.map((entry) => entry.modelStr),
+    [available.modelStr, capped.modelStr]
+  );
+});
+
+test("priority combo dispatches to a target with output headroom first", async () => {
+  saveModelsDevCapabilities({
+    "unit-request-headroom": {
+      capped: capabilityEntryWithLimits(1_000_000, 1_000_000, 1024),
+      available: capabilityEntryWithLimits(1_000_000, 1_000_000, 4096),
+    },
+  });
+  const calls: string[] = [];
+  const response = await handleComboChat({
+    body: { messages: [{ role: "user", content: "hello" }], max_tokens: 1024 },
+    combo: {
+      name: "zero-headroom-request",
+      strategy: "priority",
+      models: ["unit-request-headroom/capped", "unit-request-headroom/available"],
+    },
+    handleSingleModel: async (_body: Record<string, unknown>, modelStr: string) => {
+      calls.push(modelStr);
+      return new Response(JSON.stringify({ choices: [{ message: { content: "answer" } }] }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    },
+    log: noopLog,
+  });
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls, ["unit-request-headroom/available"]);
+});
