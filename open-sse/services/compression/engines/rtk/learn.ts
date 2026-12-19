@@ -143,6 +143,67 @@ function matchesAny(line: string, patterns: string[]): boolean {
 // Public API
 // ---------------------------------------------------------------------------
 
+function learnPreservePatterns(samples: CommandSample[]): SuggestedFilter["preserve"] {
+  // We scan every line in every sample and collect normalised forms that look
+  // like errors or summaries.  Each unique normalised form becomes one pattern.
+  const errorNorms = new Set<string>();
+  const summaryNorms = new Set<string>();
+
+  for (const sample of samples) {
+    for (const raw of sample.output.split(/\r?\n/)) {
+      const trimmed = raw.trim();
+      if (!trimmed) continue;
+      const norm = discoverNormalizeLine(trimmed);
+      if (!norm) continue;
+
+      // Classify using the RAW line (before normalisation) so that textual
+      // signals like "ERR!" and "added N packages" are not obscured by
+      // placeholder substitutions like <CODE>.
+      if (ERROR_PATTERN.test(trimmed)) {
+        errorNorms.add(norm);
+      } else if (SUMMARY_PATTERN.test(trimmed)) {
+        summaryNorms.add(norm);
+      }
+    }
+  }
+
+  /**
+   * Convert a set of normalised lines into regex patterns (same escaping as
+   * normalizedToPattern in discover.ts, but re-implemented here to avoid
+   * coupling to the internal helper).
+   */
+  function normsToPatterns(norms: Set<string>): string[] {
+    return Array.from(norms).map((norm) => {
+      // Escape regex special chars (< and > are not special, so placeholders survive)
+      const escaped = norm.replace(/[$()*+.?[\\\]^{|}]/g, "\\$&");
+      const withWildcards = escaped
+        .replace(/<N>/g, "[\\S]+")
+        .replace(/<PKG>/g, "[\\S]+")
+        .replace(/<CODE>/g, "[A-Z][A-Z0-9]+");
+      return withWildcards; // no ^ anchor: preserve patterns are substring-matched
+    });
+  }
+
+  const errorPatterns = normsToPatterns(errorNorms);
+  const summaryPatterns = normsToPatterns(summaryNorms);
+  return { errorPatterns, summaryPatterns };
+}
+
+function collectPreservedLines(samples: CommandSample[], allPreservePatterns: string[]): string[] {
+  const preservedRawLines: string[] = [];
+  for (const sample of samples) {
+    for (const raw of sample.output.split(/\r?\n/)) {
+      const trimmed = raw.trim();
+      if (!trimmed) continue;
+      if (matchesAny(trimmed, allPreservePatterns)) {
+        preservedRawLines.push(trimmed);
+      }
+    }
+  }
+
+  return preservedRawLines;
+}
+
 /**
  * Suggest an RTK filter for `command` based on `samples`.
  *
@@ -186,48 +247,7 @@ export function suggestFilter(command: string, samples: CommandSample[]): Sugges
   const dropThresholdHits = Math.max(2, Math.ceil(totalSamples * DROP_THRESHOLD_RATIO));
 
   // ── Step 2: build error/summary preserve patterns from ALL lines ─────────
-  // We scan every line in every sample and collect normalised forms that look
-  // like errors or summaries.  Each unique normalised form becomes one pattern.
-  const errorNorms = new Set<string>();
-  const summaryNorms = new Set<string>();
-
-  for (const sample of samples) {
-    for (const raw of sample.output.split(/\r?\n/)) {
-      const trimmed = raw.trim();
-      if (!trimmed) continue;
-      const norm = discoverNormalizeLine(trimmed);
-      if (!norm) continue;
-
-      // Classify using the RAW line (before normalisation) so that textual
-      // signals like "ERR!" and "added N packages" are not obscured by
-      // placeholder substitutions like <CODE>.
-      if (ERROR_PATTERN.test(trimmed)) {
-        errorNorms.add(norm);
-      } else if (SUMMARY_PATTERN.test(trimmed)) {
-        summaryNorms.add(norm);
-      }
-    }
-  }
-
-  /**
-   * Convert a set of normalised lines into regex patterns (same escaping as
-   * normalizedToPattern in discover.ts, but re-implemented here to avoid
-   * coupling to the internal helper).
-   */
-  function normsToPatterns(norms: Set<string>): string[] {
-    return Array.from(norms).map((norm) => {
-      // Escape regex special chars (< and > are not special, so placeholders survive)
-      const escaped = norm.replace(/[$()*+.?[\\\]^{|}]/g, "\\$&");
-      const withWildcards = escaped
-        .replace(/<N>/g, "[\\S]+")
-        .replace(/<PKG>/g, "[\\S]+")
-        .replace(/<CODE>/g, "[A-Z][A-Z0-9]+");
-      return withWildcards; // no ^ anchor: preserve patterns are substring-matched
-    });
-  }
-
-  const errorPatterns = normsToPatterns(errorNorms);
-  const summaryPatterns = normsToPatterns(summaryNorms);
+  const { errorPatterns, summaryPatterns } = learnPreservePatterns(samples);
   const allPreservePatterns = [...errorPatterns, ...summaryPatterns];
 
   // ── Step 3: filter noise candidates into safe drop patterns ─────────────
@@ -240,16 +260,7 @@ export function suggestFilter(command: string, samples: CommandSample[]): Sugges
   // preserve patterns, then check each drop candidate against them.
 
   // Collect every raw line that any preserve pattern would protect.
-  const preservedRawLines: string[] = [];
-  for (const sample of samples) {
-    for (const raw of sample.output.split(/\r?\n/)) {
-      const trimmed = raw.trim();
-      if (!trimmed) continue;
-      if (matchesAny(trimmed, allPreservePatterns)) {
-        preservedRawLines.push(trimmed);
-      }
-    }
-  }
+  const preservedRawLines = collectPreservedLines(samples, allPreservePatterns);
 
   const dropPatterns: string[] = [];
   for (const candidate of noiseCandidates) {
