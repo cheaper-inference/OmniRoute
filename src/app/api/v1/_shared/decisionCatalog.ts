@@ -1,10 +1,11 @@
 /**
  * GET /v1/systemone/models — the decision-model catalog (#18838).
  *
- * One list for both decision wire formats, each row naming its own `api_format`:
+ * One list for the decision wire formats, each row naming its own `api_format`:
  *   - `systemone`: the rows /v1/systemone serves (TypeSafe, OpenRouter, Cloudflare, Ollama);
  *   - `decisions`: native OpenAI Decisions models (`openai/gpt-6-luna`) present in the
  *     caller's catalog, served by POST /v1/decisions.
+ *   - `gemini-decisions`: native Gemini Decisions, served by the same POST route.
  *
  * Both come from the caller's authorized unified catalog (API-key model allowlist and
  * connection scope already applied there), so this route reads no credential and calls no
@@ -12,25 +13,57 @@
  * is reported as `partial`, or 503 `unavailable` when nothing survives.
  */
 import { buildErrorBody } from "@omniroute/open-sse/utils/error.ts";
-import { projectOpenAiDecisionRows } from "@omniroute/open-sse/services/decision/native/openaiDecisions.ts";
+import { resolveOpenAiDecisionModel, projectOpenAiDecisionRows } from "@omniroute/open-sse/services/decision/native/openaiDecisions.ts";
 import { getUnifiedModelsResponse } from "@/app/api/v1/models/catalog";
 import { applyCatalogPage, parseCatalogPage } from "@/app/api/v1/models/catalogPagination";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import { isSystemOneCatalogModel } from "@/app/api/v1/_shared/systemOneRoute";
+import {
+  GEMINI_DECISION_MODEL,
+  GEMINI_DECISION_PUBLIC_MODEL,
+} from "@/shared/validation/schemas/geminiDecisions";
 
 type CatalogRow = Record<string, unknown>;
 
 export type DecisionCatalogStatus = "complete" | "partial" | "unavailable";
 
-/** System One rows annotated with their wire format, then the native rows; sorted by id. */
-export function buildDecisionCatalogRows(rows: readonly CatalogRow[]): CatalogRow[] {
+function isGeminiDecisionRow(row: CatalogRow): boolean {
+  const id = row.root ?? row.id;
+  return row.owned_by === "gemini" &&
+    (id === GEMINI_DECISION_MODEL || id === GEMINI_DECISION_PUBLIC_MODEL);
+}
+
+function isNativeDecisionRow(row: CatalogRow): boolean {
+  return isGeminiDecisionRow(row) ||
+    (row.owned_by === "openai" && resolveOpenAiDecisionModel(row.root ?? row.id) !== null);
+}
+
+/** Native formats stay distinct even though both use /v1/decisions. */
+export function buildDecisionCatalogRows(
+  rows: readonly CatalogRow[],
+  nativeOnly = false
+): CatalogRow[] {
   const merged = new Map<string, CatalogRow>();
-  for (const row of rows) {
-    if (typeof row.id !== "string" || !isSystemOneCatalogModel(row)) continue;
-    merged.set(row.id, { ...row, api_format: "systemone" });
+  if (!nativeOnly) {
+    for (const row of rows) {
+      if (typeof row.id !== "string" || isNativeDecisionRow(row) || !isSystemOneCatalogModel(row)) continue;
+      merged.set(row.id, { ...row, api_format: "systemone" });
+    }
   }
   for (const row of projectOpenAiDecisionRows(rows)) {
-    if (!merged.has(row.id as string)) merged.set(row.id as string, row);
+    merged.set(row.id as string, row);
+  }
+  if (rows.some(isGeminiDecisionRow)) {
+    merged.set(GEMINI_DECISION_PUBLIC_MODEL, {
+      id: GEMINI_DECISION_PUBLIC_MODEL,
+      object: "model",
+      owned_by: "gemini",
+      type: "decisions",
+      api_format: "gemini-decisions",
+      supported_endpoints: ["decisions"],
+      capabilities: { decision: true },
+      pricing: null,
+    });
   }
   return [...merged.values()].sort((a, b) => String(a.id).localeCompare(String(b.id)));
 }
@@ -74,7 +107,7 @@ export function decisionCatalogResponse(
   });
 }
 
-export async function getDecisionCatalog(request: Request): Promise<Response> {
+export async function getDecisionCatalog(request: Request, nativeOnly = false): Promise<Response> {
   const policy = await enforceApiKeyPolicy(request, null);
   if (policy.rejection) return policy.rejection;
 
@@ -87,7 +120,7 @@ export async function getDecisionCatalog(request: Request): Promise<Response> {
   const rows = Array.isArray(payload.data) ? (payload.data as CatalogRow[]) : [];
   return decisionCatalogResponse(
     request,
-    buildDecisionCatalogRows(rows),
+    buildDecisionCatalogRows(rows, nativeOnly),
     catalogWasDegraded(catalog)
   );
 }

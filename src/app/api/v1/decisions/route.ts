@@ -1,15 +1,10 @@
-/**
- * POST /v1/decisions — native OpenAI Decisions (#18838).
- *
- * Body: `{ model: "openai/gpt-6-luna" | "gpt-6-luna", input, questions[] }` in the
- * Decisions wire format; the response is the upstream `{ model, answers[], usage }`.
- * Not a chat endpoint and never translated to or from chat or System One.
- */
+/** Native OpenAI and Gemini Decisions. Each model retains its own wire schema. */
 import { createDecisionsRouteHandlers } from "@/app/api/v1/_shared/decisionsRoute";
+import { getDecisionCatalog } from "@/app/api/v1/_shared/decisionCatalog";
 
 const handlers = createDecisionsRouteHandlers();
 
 export const dynamic = "force-dynamic";
-
 export const OPTIONS = handlers.OPTIONS;
 export const POST = handlers.POST;
+export const GET = (request: Request) => getDecisionCatalog(request, true);
