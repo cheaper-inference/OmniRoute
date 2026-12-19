@@ -1,0 +1,529 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import { XaiExecutor } from "../../open-sse/executors/xai.ts";
+import { KimiExecutor } from "../../open-sse/executors/kimi.ts";
+import { DefaultExecutor } from "../../open-sse/executors/default.ts";
+import { normalizeMoonshotRequest } from "../../open-sse/executors/moonshot.ts";
+import { normalizeCodexTools } from "../../open-sse/executors/codex/tools.ts";
+import { sanitizeOpenAITool } from "../../open-sse/services/toolSchemaSanitizer.ts";
+import { openaiToClaudeRequest } from "../../open-sse/translator/request/openai-to-claude.ts";
+
+type Rec = Record<string, unknown>;
+
+const isRec = (v: unknown): v is Rec => !!v && typeof v === "object" && !Array.isArray(v);
+
+/** Visit every object inside a JSON value (schema nodes and plain data alike). */
+function everyNode(value: unknown, visit: (node: Rec) => void): void {
+  if (Array.isArray(value)) return value.forEach((v) => everyNode(v, visit));
+  if (!isRec(value)) return;
+  visit(value);
+  for (const v of Object.values(value)) everyNode(v, visit);
+}
+
+const chatTool = (name: string, parameters: Rec) => ({
+  type: "function",
+  function: { name, description: `tool ${name}`, parameters },
+});
+const paramsOf = (tool: unknown): Rec =>
+  ((tool as { function?: { parameters?: Rec }; parameters?: Rec }).function?.parameters ??
+    (tool as { parameters?: Rec }).parameters) as Rec;
+
+const ROOT_ONEOF: Rec = {
+  oneOf: [
+    { type: "object", properties: { path: { type: "string" } }, required: ["path"] },
+    { type: "object", properties: { url: { type: "string" } }, required: ["url"] },
+  ],
+};
+const ROOT_ANYOF: Rec = { anyOf: (ROOT_ONEOF.oneOf as unknown[]).slice() };
+
+// ── xAI ─────────────────────────────────────────────────────────────────────────────
+const xaiChat = (tools: unknown[]) =>
+  new XaiExecutor("xai").transformRequest(
+    "grok-4.3",
+    { model: "grok-4.3", messages: [{ role: "user", content: "hi" }], tools },
+    false,
+    { apiKey: "synthetic" }
+  ) as Rec;
+const xaiResponses = (tools: unknown[]) =>
+  new XaiExecutor("xai").transformRequest(
+    "grok-4.3",
+    { model: "grok-4.3", input: [{ role: "user", content: "hi" }], tools },
+    false,
+    { apiKey: "synthetic", requestEndpointPath: "/v1/responses" }
+  ) as Rec;
+
+const xaiChatToResponses = (tools: unknown[]) =>
+  new XaiExecutor("xai").transformRequest(
+    "grok-4.6",
+    { model: "grok-4.6", messages: [{ role: "user", content: "hi" }], tools },
+    false,
+    { apiKey: "synthetic" }
+  ) as Rec;
+
+const KEYWORD_SCHEMA = {
+  type: "object",
+  properties: {
+    email: { type: "string", format: "email", pattern: "^.+@.+$" },
+    model: { type: "string", enum: ["org/model-a", "org/model-b"] },
+    mode: { type: "string", enum: ["fast", "slow"] },
+    nested: {
+      type: "array",
+      items: { type: "object", properties: { id: { type: "string", pattern: "^a" } } },
+    },
+  },
+  required: ["email"],
+};
+
+for (const [label, run] of [
+  ["chat", xaiChat],
+  ["responses", xaiResponses],
+  ["chat converted to responses", xaiChatToResponses],
+] as const) {
+  test(`xAI ${label}: a root oneOf or anyOf tool schema is merged into one object`, () => {
+    for (const root of [ROOT_ONEOF, ROOT_ANYOF]) {
+      const out = run([chatTool("open", root)]);
+      const params = paramsOf((out.tools as unknown[])[0]);
+      assert.equal(params.type, "object");
+      assert.equal("oneOf" in params, false);
+      assert.equal("anyOf" in params, false);
+      assert.deepEqual(Object.keys(params.properties as Rec).sort(), ["path", "url"]);
+    }
+  });
+}
+
+for (const [label, run] of [
+  ["responses", xaiResponses],
+  ["chat converted to responses", xaiChatToResponses],
+] as const) {
+  test(`xAI ${label}: pattern, format and slash enums are dropped, other enums stay`, () => {
+    const out = run([chatTool("t", KEYWORD_SCHEMA)]);
+    const params = paramsOf((out.tools as unknown[])[0]);
+    everyNode(params, (node) => {
+      assert.equal("pattern" in node, false, "pattern left in the schema");
+      assert.equal("format" in node, false, "format left in the schema");
+    });
+    const props = params.properties as Record<string, Rec>;
+    assert.equal("enum" in props.model, false);
+    assert.equal(props.model.type, "string");
+    assert.deepEqual(props.mode.enum, ["fast", "slow"]);
+    assert.deepEqual(params.required, ["email"]);
+  });
+}
+
+test("xAI chat completions keep pattern, format and slash enums (only the Responses validator is known to reject them)", () => {
+  const out = xaiChat([chatTool("t", KEYWORD_SCHEMA)]);
+  const props = paramsOf((out.tools as unknown[])[0]).properties as Record<string, Rec>;
+  assert.equal(props.email.pattern, "^.+@.+$");
+  assert.equal(props.email.format, "email");
+  assert.deepEqual(props.model.enum, ["org/model-a", "org/model-b"]);
+});
+
+test("a property that is literally named pattern or format is not removed", () => {
+  const out = xaiChat([
+    chatTool("t", {
+      type: "object",
+      properties: { pattern: { type: "string" }, format: { type: "string" } },
+    }),
+  ]);
+  const props = paramsOf((out.tools as unknown[])[0]).properties as Rec;
+  assert.deepEqual(Object.keys(props).sort(), ["format", "pattern"]);
+});
+
+test("other OpenAI-compatible targets keep pattern, format, slash enums and root unions", () => {
+  const schema = {
+    type: "object",
+    properties: {
+      email: { type: "string", format: "email", pattern: "^.+@.+$" },
+      model: { type: "string", enum: ["org/model-a"] },
+    },
+  };
+  for (const provider of ["groq", "openai", "mistral"]) {
+    const out = new DefaultExecutor(provider).transformRequest(
+      "m",
+      { model: "m", messages: [{ role: "user", content: "hi" }], tools: [chatTool("t", schema)] },
+      false,
+      { apiKey: "synthetic" }
+    ) as Rec;
+    const props = paramsOf((out.tools as unknown[])[0]).properties as Record<string, Rec>;
+    assert.equal(props.email.pattern, "^.+@.+$", provider);
+    assert.equal(props.email.format, "email", provider);
+    assert.deepEqual(props.model.enum, ["org/model-a"], provider);
+  }
+});
+
+// ── Kimi / Moonshot ─────────────────────────────────────────────────────────────────
+const kimiSchema: Rec = {
+  type: "object",
+  properties: {
+    mixed: { enum: ["auto", 1, true] },
+    nullable: { type: ["string", "null"], description: "optional text" },
+    multi: { type: ["string", "number"] },
+    tuple: { type: "array", items: [{ type: "string" }, { type: "number" }] },
+    tree: { $ref: "#/$defs/node" },
+  },
+  required: ["tree"],
+  $defs: {
+    node: {
+      type: "object",
+      properties: { name: { type: "string" }, child: { $ref: "#/$defs/node" } },
+    },
+  },
+};
+
+function assertKimiSafe(schema: unknown): void {
+  everyNode(schema, (node) => {
+    assert.equal(Array.isArray(node.type), false, "type array left");
+    assert.equal("$ref" in node, false, "$ref left");
+    assert.equal("$defs" in node, false, "$defs left");
+    assert.equal(Array.isArray(node.items), false, "tuple items left");
+    assert.equal("prefixItems" in node, false, "prefixItems left");
+    if (Array.isArray(node.enum)) {
+      const kinds = new Set(node.enum.map((v) => (v === null ? "null" : typeof v)));
+      assert.equal(kinds.size <= 1, true, `mixed enum left: ${JSON.stringify(node.enum)}`);
+    }
+  });
+}
+
+const kimiChat = (tools: unknown[]) =>
+  new KimiExecutor("kimi-coding").transformRequest(
+    "kimi-k2.6",
+    { model: "kimi-k2.6", messages: [{ role: "user", content: "hi" }], tools },
+    false,
+    { apiKey: "synthetic", providerSpecificData: { _omnirouteKimiTargetFormat: "openai" } }
+  ) as Rec;
+const moonshot = (tools: unknown[]) =>
+  normalizeMoonshotRequest("kimi-k2.6", {
+    model: "kimi-k2.6",
+    messages: [{ role: "user", content: "hi" }],
+    tools,
+  }) as Rec;
+
+for (const [label, run] of [
+  ["Kimi Coding", kimiChat],
+  ["Moonshot", moonshot],
+] as const) {
+  test(`${label}: mixed enums, nullable type arrays, tuples and recursion are normalized`, () => {
+    const out = run([chatTool("t", kimiSchema)]);
+    const params = paramsOf((out.tools as unknown[])[0]);
+    assertKimiSafe(params);
+    const props = params.properties as Record<string, Rec>;
+    assert.equal(props.nullable.type, "string");
+    assert.equal(props.nullable.description, "optional text");
+    assert.equal(props.tuple.type, "array");
+    assert.deepEqual(props.tuple.items, { type: "string" });
+    assert.equal(props.tree.type, "object");
+    assert.equal(
+      (props.tree.properties as Record<string, Rec>).name.type,
+      "string",
+      "the first level of the recursive schema is kept"
+    );
+    assert.deepEqual(params.required, ["tree"]);
+  });
+}
+
+test("a union beside a parent type is left as it is (pinned by executor-kimi.test.ts)", () => {
+  const schema = {
+    type: "object",
+    properties: { path: { type: "string", anyOf: [{ minLength: 1 }, { maxLength: 20 }] } },
+  };
+  const out = kimiChat([chatTool("t", schema)]);
+  assert.deepEqual(paramsOf((out.tools as unknown[])[0]), schema);
+});
+
+test("a Kimi schema that is already valid is left as it was", () => {
+  const valid = {
+    type: "object",
+    properties: { n: { type: "integer", minimum: 1 }, s: { type: "string", enum: ["a", "b"] } },
+    required: ["n"],
+  };
+  const out = kimiChat([chatTool("t", valid)]);
+  assert.deepEqual(paramsOf((out.tools as unknown[])[0]), valid);
+});
+
+// A schema where every definition points five times at the next one: the depth cap alone still allows
+// 5^8 inlined copies. The total number of expansions is capped as well.
+function fanOutSchema(width: number, levels: number): Rec {
+  const defs: Record<string, Rec> = {};
+  for (let i = 0; i < levels; i++) {
+    const props: Record<string, Rec> = {};
+    for (let w = 0; w < width; w++) props[`p${w}`] = { $ref: `#/$defs/d${i + 1}` };
+    defs[`d${i}`] = { type: "object", properties: props };
+  }
+  defs[`d${levels}`] = { type: "string" };
+  return { type: "object", properties: { root: { $ref: "#/$defs/d0" } }, $defs: defs };
+}
+
+for (const [label, run] of [
+  ["Kimi Coding", kimiChat],
+  ["Moonshot", moonshot],
+] as const) {
+  test(`${label}: reference expansion is capped in total, not only in depth`, () => {
+    const out = run([chatTool("t", fanOutSchema(5, 10))]);
+    const params = paramsOf((out.tools as unknown[])[0]);
+    const size = JSON.stringify(params).length;
+    assert.ok(size < 150_000, `the expanded schema is ${size} bytes`);
+    assertKimiSafe(params);
+    const root = (params.properties as Record<string, Rec>).root;
+    assert.equal(root.type, "object", "the first level is still expanded");
+  });
+}
+
+test("a schema with a few shared references is expanded in full under the cap", () => {
+  const schema: Rec = {
+    type: "object",
+    properties: {
+      a: { $ref: "#/$defs/leaf" },
+      b: { $ref: "#/$defs/leaf" },
+      c: { type: "array", items: { $ref: "#/$defs/leaf" } },
+    },
+    $defs: { leaf: { type: "object", properties: { id: { type: "string" } } } },
+  };
+  const params = paramsOf((kimiChat([chatTool("t", schema)]).tools as unknown[])[0]);
+  const props = params.properties as Record<string, Rec>;
+  assert.equal((props.a.properties as Rec).id !== undefined, true);
+  assert.equal((props.b.properties as Rec).id !== undefined, true);
+  assert.equal(((props.c.items as Rec).properties as Rec).id !== undefined, true);
+});
+
+// Every local `$ref` of the output must still point at something that is in the output.
+function danglingRefs(schema: Rec): string[] {
+  const missing: string[] = [];
+  const resolves = (ref: string): boolean => {
+    let node: unknown = schema;
+    for (const raw of ref.slice(2).split("/")) {
+      const key = raw.replace(/~1/g, "/").replace(/~0/g, "~");
+      if (!isRec(node) && !Array.isArray(node)) return false;
+      node = (node as Rec)[key];
+      if (node === undefined) return false;
+    }
+    return true;
+  };
+  everyNode(schema, (node) => {
+    if (typeof node.$ref === "string" && node.$ref.startsWith("#/") && !resolves(node.$ref)) {
+      missing.push(node.$ref);
+    }
+  });
+  return missing;
+}
+
+for (const [label, run] of [
+  ["Kimi Coding", kimiChat],
+  ["Moonshot", moonshot],
+] as const) {
+  test(`${label}: a reference that points inside a definition is inlined, not left dangling`, () => {
+    const schema: Rec = {
+      type: "object",
+      properties: { id: { $ref: "#/$defs/shape/properties/id" } },
+      $defs: {
+        shape: { type: "object", properties: { id: { type: "string", description: "the id" } } },
+      },
+    };
+    const params = paramsOf((run([chatTool("t", schema)]).tools as unknown[])[0]);
+    assert.deepEqual(danglingRefs(params), []);
+    const id = (params.properties as Record<string, Rec>).id;
+    assert.equal(id.type, "string");
+    assert.equal(id.description, "the id");
+  });
+
+  test(`${label}: a definition that a remaining reference still needs is kept`, () => {
+    const schema: Rec = {
+      type: "object",
+      properties: { v: { $ref: "#/$defs/anything" }, w: { $ref: "#/definitions/also" } },
+      $defs: { anything: true, unused: { type: "string" } },
+      definitions: { also: true },
+    };
+    const params = paramsOf((run([chatTool("t", schema)]).tools as unknown[])[0]);
+    assert.deepEqual(danglingRefs(params), []);
+    assert.equal((params.$defs as Rec).anything, true);
+    assert.equal((params.definitions as Rec).also, true);
+    assert.equal("unused" in (params.$defs as Rec), false, "a definition nothing needs is dropped");
+  });
+}
+
+for (const [label, run] of [
+  ["Kimi Coding", kimiChat],
+  ["Moonshot", moonshot],
+] as const) {
+  test(`${label}: an array enum value counts as an array, not an object`, () => {
+    const schema: Rec = {
+      type: "object",
+      properties: { v: { enum: ["a", ["x", "y"], { k: 1 }] } },
+    };
+    const params = paramsOf((run([chatTool("t", schema)]).tools as unknown[])[0]);
+    const v = (params.properties as Record<string, Rec>).v;
+    assert.equal("enum" in v, false);
+    assert.deepEqual(v.anyOf, [
+      { type: "string", enum: ["a"] },
+      { type: "array", enum: [["x", "y"]] },
+      { type: "object", enum: [{ k: 1 }] },
+    ]);
+  });
+
+  test(`${label}: a mixed enum beside a type array is split after the type split`, () => {
+    const schema: Rec = {
+      type: "object",
+      properties: {
+        v: { type: ["string", "number"], enum: ["a", 1, 2], description: "d" },
+        w: { type: ["string", "number"], enum: ["a", true] },
+      },
+    };
+    const params = paramsOf((run([chatTool("t", schema)]).tools as unknown[])[0]);
+    assertKimiSafe(params);
+    const props = params.properties as Record<string, Rec>;
+    assert.equal("enum" in props.v, false);
+    assert.deepEqual(props.v.anyOf, [
+      { type: "string", enum: ["a"] },
+      { type: "number", enum: [1, 2] },
+    ]);
+    assert.equal(props.v.description, "d");
+    // `true` is not a string or a number, so it could never validate and is dropped.
+    assert.equal(props.w.type, "string");
+    assert.deepEqual(props.w.enum, ["a"]);
+    assert.equal("anyOf" in props.w, false);
+  });
+}
+
+test("Kimi Coding over the Anthropic protocol normalizes input_schema the same way", () => {
+  const out = new KimiExecutor("kimi-coding").transformRequest(
+    "kimi-k2.6",
+    {
+      model: "kimi-k2.6",
+      system: "synthetic",
+      messages: [{ role: "user", content: "hi" }],
+      tools: [{ name: "t", description: "d", input_schema: kimiSchema }],
+    },
+    false,
+    { apiKey: "synthetic", providerSpecificData: { _omnirouteKimiTargetFormat: "claude" } }
+  ) as Rec;
+  const schema = (out.tools as Array<{ input_schema: Rec }>)[0].input_schema;
+  assertKimiSafe(schema);
+  assert.equal((schema.properties as Record<string, Rec>).nullable.type, "string");
+});
+
+test("the shared sanitizer for every other target does not touch these shapes", () => {
+  const out = sanitizeOpenAITool(chatTool("t", kimiSchema)) as Rec;
+  const props = paramsOf(out).properties as Record<string, Rec>;
+  assert.deepEqual(props.nullable.type, ["string", "null"]);
+  assert.deepEqual(props.mixed.enum, ["auto", 1, true]);
+});
+
+// ── OpenAI / Codex ──────────────────────────────────────────────────────────────────
+const openaiSchema: Rec = {
+  type: "object",
+  properties: {
+    labels: { type: "object", propertyNames: { type: "string", pattern: "^[a-z]+$" } },
+    node: { allOf: [{ $ref: "#/$defs/node" }], description: "a node" },
+  },
+  $defs: {
+    node: { type: "object", properties: { next: { allOf: [{ $ref: "#/$defs/node" }] } } },
+  },
+};
+
+function assertOpenAiSafe(params: Rec): void {
+  everyNode(params, (node) => {
+    assert.equal("propertyNames" in node, false, "propertyNames left");
+    if (Array.isArray(node.allOf)) assert.notEqual(node.allOf.length, 1, "singleton allOf left");
+  });
+  const props = params.properties as Record<string, Rec>;
+  assert.equal(props.node.$ref, "#/$defs/node");
+  assert.equal(props.node.description, "a node");
+}
+
+test("OpenAI chat target: propertyNames is dropped and a singleton allOf $ref becomes a $ref", () => {
+  const out = new DefaultExecutor("openai").transformRequest(
+    "gpt-4.1",
+    {
+      model: "gpt-4.1",
+      messages: [{ role: "user", content: "hi" }],
+      tools: [chatTool("t", openaiSchema)],
+    },
+    false,
+    { apiKey: "synthetic" }
+  ) as Rec;
+  assertOpenAiSafe(paramsOf((out.tools as unknown[])[0]));
+});
+
+test("Codex Responses tools: propertyNames is dropped and a singleton allOf $ref becomes a $ref", () => {
+  const body: Rec = {
+    input: [],
+    tools: [
+      { type: "function", name: "t", description: "d", parameters: structuredClone(openaiSchema) },
+    ],
+  };
+  normalizeCodexTools(body);
+  assertOpenAiSafe(paramsOf((body.tools as unknown[])[0]));
+});
+
+test("a singleton allOf $ref is not promoted over a $ref the node already has", () => {
+  const schema: Rec = {
+    type: "object",
+    properties: { n: { $ref: "#/$defs/a", allOf: [{ $ref: "#/$defs/b" }] } },
+    $defs: { a: { type: "object" }, b: { type: "object" } },
+  };
+  const out = new DefaultExecutor("openai").transformRequest(
+    "gpt-4.1",
+    {
+      model: "gpt-4.1",
+      messages: [{ role: "user", content: "hi" }],
+      tools: [chatTool("t", schema)],
+    },
+    false,
+    { apiKey: "synthetic" }
+  ) as Rec;
+  const n = (paramsOf((out.tools as unknown[])[0]).properties as Record<string, Rec>).n;
+  assert.equal(n.$ref, "#/$defs/a");
+  assert.deepEqual(n.allOf, [{ $ref: "#/$defs/b" }]);
+
+  const body: Rec = {
+    input: [],
+    tools: [{ type: "function", name: "t", description: "d", parameters: structuredClone(schema) }],
+  };
+  normalizeCodexTools(body);
+  const codexN = (paramsOf((body.tools as unknown[])[0]).properties as Record<string, Rec>).n;
+  assert.equal(codexN.$ref, "#/$defs/a");
+  assert.deepEqual(codexN.allOf, [{ $ref: "#/$defs/b" }]);
+});
+
+test("an allOf with several entries is a real intersection and stays", () => {
+  const out = new DefaultExecutor("openai").transformRequest(
+    "gpt-4.1",
+    {
+      model: "gpt-4.1",
+      messages: [{ role: "user", content: "hi" }],
+      tools: [
+        chatTool("t", {
+          type: "object",
+          properties: { v: { allOf: [{ type: "string" }, { minLength: 1 }] } },
+        }),
+      ],
+    },
+    false,
+    { apiKey: "synthetic" }
+  ) as Rec;
+  const props = paramsOf((out.tools as unknown[])[0]).properties as Record<string, Rec>;
+  assert.equal((props.v.allOf as unknown[]).length, 2);
+});
+
+// ── Anthropic: duplicate tool names ─────────────────────────────────────────────────
+for (const disableToolPrefix of [false, true]) {
+  test(`Claude target: a duplicate tool name is sent once, the first wins (prefix ${disableToolPrefix ? "off" : "on"})`, () => {
+    const out = openaiToClaudeRequest(
+      "claude-sonnet-4-5",
+      {
+        model: "claude-sonnet-4-5",
+        messages: [{ role: "user", content: "hi" }],
+        ...(disableToolPrefix ? { _disableToolPrefix: true } : {}),
+        tools: [
+          chatTool("read_file", { type: "object", properties: { a: { type: "string" } } }),
+          chatTool("write_file", { type: "object", properties: {} }),
+          chatTool("read_file", { type: "object", properties: { b: { type: "string" } } }),
+        ],
+      },
+      false
+    ) as { tools: Array<{ name: string; input_schema: { properties: Rec } }> };
+    const names = out.tools.map((t) => t.name.replace(/^proxy_/, ""));
+    assert.deepEqual(names, ["read_file", "write_file"]);
+    assert.deepEqual(Object.keys(out.tools[0].input_schema.properties), ["a"]);
+  });
+}

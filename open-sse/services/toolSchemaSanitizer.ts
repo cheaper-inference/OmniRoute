@@ -256,3 +256,282 @@ export function flattenOpenAIToolRootAnyOf(tools: unknown): unknown {
     return next;
   });
 }
+
+// ─── Per-target schema fixes ────────────────────────────────────────────────
+// sanitizeOpenAITool above runs for every target. The functions below are called only by the
+// executor of a target that rejects the shape; every other target keeps its schema as it is.
+
+type JsonRecord = Record<string, unknown>;
+
+const SCHEMA_MAP_SLOTS = ["properties", "patternProperties", "$defs", "definitions"];
+const SCHEMA_SLOTS = [
+  "anyOf",
+  "oneOf",
+  "allOf",
+  "prefixItems",
+  "items",
+  "additionalProperties",
+  "propertyNames",
+  "contains",
+  "not",
+];
+
+/** Rewrite the parameter schema of every tool (Chat, Responses or Anthropic shape). */
+function mapToolSchemas(tools: unknown, fn: (schema: JsonRecord) => JsonRecord): unknown {
+  if (!Array.isArray(tools)) return tools;
+  return tools.map((tool) => {
+    if (!isPlainObject(tool)) return tool;
+    if (isPlainObject(tool.function) && isPlainObject(tool.function.parameters)) {
+      return { ...tool, function: { ...tool.function, parameters: fn(tool.function.parameters) } };
+    }
+    for (const key of ["parameters", "input_schema"]) {
+      if (isPlainObject(tool[key])) return { ...tool, [key]: fn(tool[key] as JsonRecord) };
+    }
+    return tool;
+  });
+}
+
+/** Rebuild a schema bottom-up: `visit` gets every sub-schema after its children. */
+function walkSchema(node: unknown, visit: (n: JsonRecord) => JsonRecord, depth = 0): unknown {
+  if (!isPlainObject(node) || depth > MAX_RECURSION_DEPTH) return node;
+  const out: JsonRecord = { ...node };
+  const next = (child: unknown) => walkSchema(child, visit, depth + 1);
+  for (const key of SCHEMA_MAP_SLOTS) {
+    const map = out[key];
+    if (isPlainObject(map)) {
+      out[key] = Object.fromEntries(Object.entries(map).map(([name, s]) => [name, next(s)]));
+    }
+  }
+  for (const key of SCHEMA_SLOTS) {
+    if (Array.isArray(out[key])) out[key] = (out[key] as unknown[]).map(next);
+    else if (isPlainObject(out[key])) out[key] = next(out[key]);
+  }
+  return visit(out);
+}
+
+const walkTools = (tools: unknown, visit: (n: JsonRecord) => JsonRecord) =>
+  mapToolSchemas(tools, (schema) => walkSchema(schema, visit) as JsonRecord);
+
+/** xAI answers 400 to a root `anyOf`/`oneOf` tool schema: merge it into one object. */
+export function flattenXaiRootUnions(tools: unknown): unknown {
+  const rootOneOfAsAnyOf = mapToolSchemas(tools, (schema) => {
+    if (!Array.isArray(schema.oneOf) || hasOwn(schema, "anyOf")) return schema;
+    const { oneOf, ...rest } = schema;
+    return { ...rest, anyOf: oneOf };
+  });
+  return flattenOpenAIToolRootAnyOf(rootOneOfAsAnyOf);
+}
+
+/**
+ * xAI's Responses validator also answers 400 to `pattern` and `format` keywords and to enum
+ * values with a slash (a model id such as `org/model`). They are dropped, so the schema is
+ * only less strict. Used on the Responses path only.
+ */
+export function sanitizeXaiToolSchemas(tools: unknown): unknown {
+  return walkTools(flattenXaiRootUnions(tools), (node) => {
+    const { pattern: _pattern, format: _format, ...rest } = node;
+    const slash = (v: unknown) => typeof v === "string" && v.includes("/");
+    if (Array.isArray(rest.enum) && rest.enum.some(slash)) delete rest.enum;
+    return rest;
+  });
+}
+
+const MAX_REF_DEPTH = 8;
+// Total size of the definitions one schema may expand. Depth alone is not a bound: a definition
+// that refers five times to the next one still expands to 5^8 copies.
+const MAX_REF_EXPANSION_BYTES = 100_000;
+const DEFINITION_POINTER = /^#\/(\$defs|definitions)\/([^/]+)/;
+
+const decodePointerToken = (token: string) => token.replace(/~1/g, "/").replace(/~0/g, "~");
+
+/** The value a local JSON Pointer (`#`, `#/$defs/a`, `#/$defs/a/properties/b`) points at. */
+function resolveLocalPointer(root: JsonRecord, ref: string): unknown {
+  if (ref !== "#" && !ref.startsWith("#/")) return undefined;
+  let node: unknown = root;
+  for (const token of ref.split("/").slice(1).map(decodePointerToken)) {
+    if (Array.isArray(node)) node = node[Number(token)];
+    else if (isPlainObject(node) && hasOwn(node, token)) node = node[token];
+    else return undefined;
+  }
+  return node;
+}
+
+function collectLocalRefs(node: unknown, into: string[] = []): string[] {
+  if (Array.isArray(node)) node.forEach((n) => collectLocalRefs(n, into));
+  else if (isPlainObject(node)) {
+    if (typeof node.$ref === "string") into.push(node.$ref);
+    Object.values(node).forEach((v) => collectLocalRefs(v, into));
+  }
+  return into;
+}
+
+/** The `$defs` / `definitions` entry a local reference names, or null when it names none. */
+function definitionEntry(
+  ref: string,
+  buckets: JsonRecord
+): { bucket: string; name: string; value: unknown } | null {
+  const match = DEFINITION_POINTER.exec(ref);
+  const defs = match ? buckets[match[1]] : undefined;
+  if (!match || !isPlainObject(defs)) return null;
+  const name = decodePointerToken(match[2]);
+  return hasOwn(defs, name) ? { bucket: match[1], name, value: defs[name] } : null;
+}
+
+/**
+ * Drop `$defs` / `definitions`, except the entries a `$ref` that is still in the schema points at
+ * (and, in turn, the entries those entries need).
+ */
+function keepReferencedDefinitions(resolved: JsonRecord): JsonRecord {
+  const { $defs, definitions, ...out } = resolved;
+  const buckets: JsonRecord = { $defs, definitions };
+  const kept: Record<string, JsonRecord> = {};
+  const pending: unknown[] = [out];
+  while (pending.length > 0) {
+    for (const ref of collectLocalRefs(pending.pop())) {
+      const entry = definitionEntry(ref, buckets);
+      if (!entry || hasOwn(kept[entry.bucket] ?? {}, entry.name)) continue;
+      (kept[entry.bucket] ??= {})[entry.name] = entry.value;
+      pending.push(entry.value);
+    }
+  }
+  return { ...out, ...kept };
+}
+
+/**
+ * Inline local `$ref`s. A cycle, a chain longer than MAX_REF_DEPTH, or a reference past the total
+ * expansion budget is cut to a bare type. A reference that cannot be inlined (its target is not an
+ * object schema) stays, together with the definition it points at.
+ */
+function inlineLocalRefs(root: JsonRecord): JsonRecord {
+  if (!JSON.stringify(root).includes('"$ref"')) return root;
+  const DATA_KEYS = new Set(["enum", "const", "default", "examples", "required"]);
+  let expandedBytes = 0;
+  const resolve = (node: unknown, active: string[]): unknown => {
+    if (Array.isArray(node)) return node.map((n) => resolve(n, active));
+    if (!isPlainObject(node)) return node;
+    if (typeof node.$ref === "string") {
+      const { $ref: ref, ...siblings } = node as JsonRecord & { $ref: string };
+      const target = resolveLocalPointer(root, ref);
+      if (!isPlainObject(target)) return node;
+      const cost = JSON.stringify(target).length;
+      if (
+        active.includes(ref) ||
+        active.length >= MAX_REF_DEPTH ||
+        expandedBytes + cost > MAX_REF_EXPANSION_BYTES
+      ) {
+        return { type: typeof target.type === "string" ? target.type : "object", ...siblings };
+      }
+      expandedBytes += cost;
+      return { ...(resolve(target, [...active, ref]) as JsonRecord), ...siblings };
+    }
+    return Object.fromEntries(
+      Object.entries(node).map(([k, v]) => [k, DATA_KEYS.has(k) ? v : resolve(v, active)])
+    );
+  };
+  return keepReferencedDefinitions(resolve(root, []) as JsonRecord);
+}
+
+const jsonTypeOf = (v: unknown): string =>
+  v === null
+    ? "null"
+    : Array.isArray(v)
+      ? "array"
+      : typeof v === "number" && Number.isInteger(v)
+        ? "integer"
+        : typeof v;
+
+/** Nullable type arrays: drop "null"; several types left become a union of single types. */
+function splitTypeArray(out: JsonRecord): void {
+  if (!Array.isArray(out.type)) return;
+  const types = out.type.filter((t) => typeof t === "string" && t !== "null");
+  delete out.type;
+  if (types.length === 1) out.type = types[0];
+  else if (types.length > 1 && !hasOwn(out, "anyOf")) out.anyOf = types.map((type) => ({ type }));
+}
+
+/**
+ * Mixed-type enums: one enum branch per value type. Beside a type array, a branch takes the type the
+ * array lists for its values (an integer fits "number") and a value no listed type admits is dropped,
+ * since it could never validate.
+ */
+function splitMixedEnum(out: JsonRecord, listedTypes: string[] | null): void {
+  const values = Array.isArray(out.enum) ? out.enum : [];
+  if (hasOwn(out, "anyOf") || new Set(values.map(jsonTypeOf)).size < 2) return;
+  const branches = new Map<string, unknown[]>();
+  for (const value of values) {
+    const kind = jsonTypeOf(value);
+    const type =
+      !listedTypes || listedTypes.includes(kind)
+        ? kind
+        : kind === "integer" && listedTypes.includes("number")
+          ? "number"
+          : null;
+    if (type) branches.set(type, [...(branches.get(type) ?? []), value]);
+  }
+  if (branches.size === 0) return;
+  if (branches.size === 1) {
+    const [[type, only]] = [...branches];
+    Object.assign(out, { type, enum: only });
+    return;
+  }
+  out.anyOf = [...branches].map(([type, enumValues]) => ({ type, enum: enumValues }));
+  delete out.enum;
+  delete out.type;
+}
+
+function normalizeKimiNode(node: JsonRecord): JsonRecord {
+  const out: JsonRecord = { ...node };
+  // Tuples: `items: [a, b]` / `prefixItems` become one item schema.
+  if (Array.isArray(out.items)) out.items = out.items.find(isPlainObject) ?? {};
+  delete out.prefixItems;
+  delete out.additionalItems;
+  const listedTypes = Array.isArray(out.type)
+    ? out.type.filter((t): t is string => typeof t === "string" && t !== "null")
+    : null;
+  splitMixedEnum(out, listedTypes);
+  splitTypeArray(out);
+  return out;
+}
+
+/**
+ * Kimi / Moonshot reject mixed-type enums, nullable type arrays, tuples and recursive `$ref`s
+ * (Kimi Code 2.9.0 rewrites the same shapes). A union beside a parent `type` is left as it is:
+ * executor-kimi.test.ts pins that shape. Only the Kimi and Moonshot executors call this.
+ */
+export function normalizeKimiToolSchemas(tools: unknown): unknown {
+  return mapToolSchemas(
+    tools,
+    (schema) => walkSchema(inlineLocalRefs(schema), normalizeKimiNode) as JsonRecord
+  );
+}
+
+function normalizeOpenAINode(node: JsonRecord): JsonRecord {
+  const { propertyNames: _propertyNames, ...rest } = node;
+  const only = Array.isArray(rest.allOf) && rest.allOf.length === 1 ? rest.allOf[0] : null;
+  if (!isPlainObject(only) || Object.keys(only).length !== 1 || typeof only.$ref !== "string") {
+    return rest;
+  }
+  // A node that already has its own $ref keeps it: promoting the allOf entry would replace it.
+  if (hasOwn(rest, "$ref")) return rest;
+  const { allOf: _allOf, ...withoutAllOf } = rest;
+  return { ...withoutAllOf, $ref: only.$ref };
+}
+
+/**
+ * OpenAI rejects `propertyNames`, and the one-entry `allOf: [{ $ref }]` that Zod 4 emits for a
+ * recursive schema. `propertyNames` is dropped; the wrapper becomes a direct `$ref`, which
+ * validates the same. The OpenAI and Codex targets only.
+ */
+export function normalizeOpenAIToolSchema(schema: unknown): unknown {
+  return walkSchema(schema, normalizeOpenAINode);
+}
+
+export function normalizeOpenAIToolSchemas(tools: unknown): unknown {
+  return walkTools(tools, normalizeOpenAINode);
+}
+
+/** The same fix on a whole request body; a body without `tools` is returned as is. */
+export function normalizeOpenAIBodyToolSchemas<T>(body: T): T {
+  const tools = (body as JsonRecord | null)?.tools;
+  return Array.isArray(tools) ? { ...body, tools: normalizeOpenAIToolSchemas(tools) } : body;
+}
