@@ -184,7 +184,9 @@
     "quota": {
       "description": "Quotagebruik van provider weergeven",
       "provider": "Filteren op provider-ID",
-      "check": "Weergeven of quota beschikbaar is voor een nieuwe aanvraag"
+      "check": "Weergeven of quota beschikbaar is voor een nieuwe aanvraag",
+      "subscriptionWindows": "In cache opgeslagen abonnement Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (reset {resetAt})"
     },
     "agy": {
       "description": "Quota weergeven voor het lokaal aangemelde Antigravity CLI account",

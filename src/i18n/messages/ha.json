@@ -2435,6 +2435,8 @@
     "inputTokens": "Tokens na Shigarwa",
     "outputTokens": "Tokens na Fitarwa",
     "estCost": "Kiyasin Kuɗi",
+    "costSplit": "An ruwaito {reported} · kimanta {estimated}",
+    "costSplitUnverified": "An ruwaito {reported} · kimanta {estimated} · {unknown} ba a tantance ba",
     "infraTitle": "Ababen More Rayuwa",
     "usedInPeriodTitle": "Ana amfani dashi a cikin wannan lokacin",
     "usedInPeriodHint": "Asusu, masu samarwa, maɓallan API da ƙira waɗanda suka sarrafa aƙalla buƙatu ɗaya a cikin lokacin da aka zaɓa. Haɗi da maɓallai ba tare da zirga-zirga ba ba a kirga su.",
@@ -3686,6 +3688,7 @@
       "hermes": "Yi amfani da shi lokacin da kake buƙatar mataimakin AI mai sauƙi da ke aiki kai tsaye a tasha don ayyuka masu sauri.",
       "hermes-agent": "Yi amfani da wannan idan kana buƙatar Hermes Agent (na Nousresearch), tare da tura buƙatu zuwa samfuran tsoho, na wakilci, na gani da na taimako ta hanyar OmniRoute.",
       "whycodes": "Yi amfani da wannan idan kana son WhyCodes a matsayin wakilin CLI mai cin gashin kansa na gaba ɗaya (TUI, wakilai masu suna, ƙwaƙwalwa, swarm) wanda aka nufa zuwa OmniRoute.",
+      "mistral-vibe": "Yi amfani da lokacin da kake son Mistral Vibe CLI (`vibe` / `vibe-acp`) ta hanyar wurin ƙarshen gida na OmniRoute.",
       "custom": "Yi amfani da wannan don aiwatar da kayan aiki na musamman ko saitunan gama-gari masu dacewa da OpenAI."
     },
     "toolDescriptions": {
@@ -3728,9 +3731,18 @@
       "agent-deck": "Mai tsara ayyukan wakilai da yawa na Agent Deck",
       "5dive": "5dive — rundunar wakilan shirye-shirye da ake ɗaukar nauyinsu da kai; bayanin martabar tantancewa guda ɗaya yana karkatar da su duka zuwa OmniRoute",
       "whycodes": "Wakilin CLI mai cin gashin kansa na WhyCodes tare da base URL mai dacewa da OpenAI",
+      "mistral-vibe": "Mistral Vibe CLI & wakilin vibe-acp coding — mai bada al'ada ta hanyar ~/.vibe/config.toml",
       "zed": "Editan lamba na Zed — wakili na ciki ta hanyar mai bayarwa mai dacewa da OpenAI"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: saita mai bayarwa da nasa umarnin",
+            "desc": "Cline CLI 3.x yana kiyaye mai bada sa a cikin data/settings/providers.json (a ƙarƙashin ~/.cline ta tsohuwa). A lokacin farawa yana shigo da tsofaffin globalState.json da secrets.json don masu samar da providers.json bai samu ba tukuna, don haka saitunan da ke sama bazai canza mai bada da yake amfani da su ba. Don saita mai badawa a cikin fayil ɗin Cline, gudanar da wannan umarni sau ɗaya. Saita OMNIROUTE_API_KEY zuwa maɓallin OmniRoute API ɗin ku kuma maye gurbin MODEL_ID tare da ƙirar ƙira daga OmniRoute."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Ana buƙatar asusun Cursor Pro don amfani da wannan fasalin.",
@@ -3856,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro yana buƙatar asusun Amazon."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Shigar Crush",
+            "desc": "shigar charmbracelet/tap/crush, ko npm shigar -g @charmland/crush"
+          },
+          "2": {
+            "title": "API Key",
+            "desc": "Fitar da maɓallin kamar OMNIROUTE_API_KEY. Katanga mai bada yana nufin shi a matsayin $OMNIROUTE_API_KEY, don haka maɓalli ya tsaya daga crush.json."
+          },
+          "3": {
+            "title": "Base URL",
+            "desc": "Mai bada openai-compat yana amfani da wannan URL tare da /v1."
+          },
+          "4": {
+            "title": "Rubuta mai bayarwa",
+            "desc": "Gudu saitin-murkushe omniroute. Yana ƙara mai ba da sabis na openai-compat mai suna omniroute zuwa ~/.config/crush/crush.json kuma yana adana sauran fayil ɗin. Sannan fara murkushe kuma zaɓi samfurin OmniRoute."
+          }
+        },
+        "notes": {
+          "0": "Mai ba da Crush na nau'in ɗan adam (ko saƙonni) yana haɗa /v1/saƙonni zuwa tushe_url, don haka ba shi tushen OmniRoute URL ba tare da /v1. Base_url wanda ke ƙarewa a /v1 yana yin buƙatun Crush /v1/v1/messages, wanda OmniRoute shima ke hidima. Mai ba da openai-compat wanda saitin-crush ya rubuta yana kiyaye /v1."
         }
       },
       "windsurf": {
@@ -4036,6 +4071,9 @@
     "useDefaultKey": "Yin amfani da kanar da ke da wata kyakkuwar OmniRoute",
     "mainModelAria": "Mafi kyautar model",
     "manualConfigTitle": "Shaidin saitin gine-ginen Grok",
+    "mistralVibeInstallHint": "Direct Apply yana buƙatar Mistral Vibe CLI (`vibe` / `vibe-acp`) akan wannan kwamfutar. Manual Config yana nan.",
+    "mistralVibeManualConfigTitle": "Mistral Vibe manual config",
+    "mistralVibeApiKeyMissing": "config.toml yana nuni a OmniRoute, amma {envPath} bashi da OMNIROUTE_API_KEY, don haka CLI ba zai iya tantancewa ba. Ajiyayyen yana riƙe da config.toml kawai, ba maɓalli ba. Danna Aiwatar don sake rubuta maɓallin.",
     "removeMapping": "Cire taswira"
   },
   "modelCatalog": {
@@ -6849,6 +6887,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "Samfura na Musamman",
     "customModelsHint": "Ƙara ID na samfuran da ba sa cikin jerin tsoho. Za a samar da su don turawa.",
+    "discoveredModel": "An gano",
+    "discoveredModelHint": "An shigo da shi daga lissafin samfurin mai bayarwa, ba ku buga ba",
     "normalizeToolCallIdLabel": "Daidaita ID na kiran kayan aiki zuwa haruffa 9 (misali Mistral)",
     "preserveDeveloperRoleLabel": "Riƙe rawar developer ta OpenAI Responses (kar a mayar da ita zuwa system)",
     "compatAdjustmentsTitle": "Dacewa",
@@ -6998,6 +7038,7 @@
     "check": "Duba",
     "valid": "Ingantacce",
     "invalid": "Mara inganci",
+    "localOnly": "Na gida kawai",
     "creating": "Ana ƙirƙira...",
     "validationChecksAnthropicCompatible": "Tabbatarwa tana duba {provider} ta hanyar tantance maɓallin API.",
     "validationChecksOpenAiCompatible": "Tabbatarwa tana duba {provider} ta /models a kan URL ɗin tushe naka.",
@@ -7033,6 +7074,43 @@
     "exportClaudeAuthFile": "Fitar da auth",
     "importClaudeAuth": "Shigo da auth",
     "importAgyAuth": "Shigo da auth",
+    "importMistralVibeAuth": "Shigo da takarda",
+    "mistralVibeSectionTitle": "Mistral Vibe Transport & Runtime",
+    "mistralVibePlanBadge": "Tsari: {planType}",
+    "mistralVibeTransportLabel": "Yanayin sufuri",
+    "mistralVibeTransportAcp": "ACP harness (vibe-acp — shawarar)",
+    "mistralVibeTransportHttp": "Direct HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Yana gudanar da kayan aikin Mistral na vibe-acp stdio don haka buƙatun ƙidaya akan kasafin kuɗin ku na Vibe.",
+    "mistralVibeTransportHintHttp": "Yana aika buƙatun buƙatun kai tsaye /v1/chat/kammalawa zuwa api.mistral.ai (kudi akan api_budget sai dai idan an kunna sifa ta Vibe).",
+    "mistralVibeAcpTextOnlyNotice": "Shigar da hoto da kiran kayan aiki suna aiki akan Direct HTTP kawai. Harness ɗin ACP yana karɓar saƙon rubutu guda ɗaya, don haka OmniRoute ya bar hotuna da kayan aikin daga buƙatun, rajistan ayyukan da ya yi, kuma baya lissafin ko dai damar wannan mai bada yayin da haɗin ke amfani da ACP.",
+    "mistralVibeRuntimeReady": "vibe-acp shirye ({command})",
+    "mistralVibeRuntimeMissing": "vibe-acp binary ba a gano akan PATH ko tsoffin hanyoyin shigar ba. Shigar da mistral-vibe, ko saita VIBE_ACP_BIN akan uwar garken don wani wuri.",
+    "mistralVibeAcpBinaryLabel": "ACP override",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (an gano ta atomatik)",
+    "mistralVibeHomeLabel": "VIBE_HOME Override",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Tambarin metadata.call_source = vibe_code (ficewa)",
+    "mistralVibeCallSourceHint": "Yana aiki ne kawai a yanayin HTTP lokacin da duka MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED ke kunne kuma whoami yayi rahoton plan_type = chat.",
+    "mistralVibeCallSourceFlagOffNotice": "Tutar fasalin duniya a halin yanzu an kashe MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED akan wannan misalin OmniRoute, don haka alamar kiran HTTP call_source zai kasance a kashe.",
+    "mistralVibeImportTitle": "Shigo Mistral Vibe Auth",
+    "mistralVibeImportDescription": "Shigo da maɓallin Mistral Vibe CLI ɗin ku daga <envPath>$VIBE_HOME/.env</envPath> ko liƙa maɓallin Vibe API daga console.mistral.ai.",
+    "mistralVibeTabAutoDetect": "1- Danna Local CLI",
+    "mistralVibeTabUpload": "Loda .env",
+    "mistralVibeTabPaste": "Manna Maɓalli / .env",
+    "mistralVibeLocalEnvFound": "An samo MISTRAL_API_KEY a cikin {envPath}.",
+    "mistralVibeLocalEnvMissing": "Ba a sami MISTRAL_API_KEY a {envPath}.",
+    "mistralVibeAutoImportButton": "Shigo daga CLI na gida",
+    "mistralVibeAutoImportFailed": "An kasa shigo da bayanan shaidar Mistral Vibe ta atomatik",
+    "mistralVibeAutoImportSuccess": "takardun shaidar Mistral Vibe da aka shigo da su daga CLI na gida",
+    "mistralVibeUploadLabel": "Loda fayil .env",
+    "mistralVibePasteLabel": "Manna MISTRAL_API_KEY ko .env abinda ke ciki",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... ko danyen maɓalli",
+    "mistralVibeInvalidInput": "An kasa samun ingantaccen ƙimar MISTRAL_API_KEY.",
+    "mistralVibeValidKeyDetected": "An gano maɓalli mai inganci Mistral Vibe.",
+    "mistralVibeImportFailed": "An kasa shigo da maɓallin Mistral Vibe",
+    "mistralVibeImportSuccess": "An shigo da haɗin Mistral Vibe cikin nasara",
+    "mistralVibeSaving": "Ana ajiyewa…",
+    "mistralVibeSaveConnection": "Ajiye Haɗi",
     "agyImportTitle": "Haɗa Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1- Danna Local CLI",
     "agyImportTabSingle": "Fayil / Manna Token",
@@ -7881,6 +7959,7 @@
       "codex": "Haɗa OpenAI Codex ta amfani da tsarin OAuth na yanzu.",
       "qwen": "Haɗa Qwen Code ta amfani da tsarin OAuth na yanzu.",
       "github-models": "Ƙirƙiri GitHub PAT mai scope na 'models: read' a github.com/settings/tokens",
+      "mistral-vibe": "Haɗa Mistral Vibe CLI ta hanyar shiga PKCE mai lilo, shigo da ~/ na gida. maɓallin vibe/.env, ko manna maɓallin Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} yana karɓar ID na samfuri na asali daga provider. Shigo da su daga /models ko ƙara ID na musamman don routing.",
@@ -12982,6 +13061,7 @@
     "errorClearSavedProxy": "An kasa share wakilin sadarwa da aka ajiye",
     "errorSaveProxy": "An kasa ajiye tsarin wakilin sadarwa",
     "errorClearProxy": "An kasa share tsarin wakilin sadarwa",
+    "errorRedactedCredentials": "Sunan mai amfani da kalmar sirri da aka adana suna ɓoye. Sake shigar da su don gwada ko adana wannan wakili anan.",
     "errorSocks5Hidden": "An saita SOCKS5 amma an ɓoye shi saboda NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -13092,7 +13172,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Refresh Token",
     "antigravityRefreshTokenDescription": "Manna alamar refresh na Google OAuth don Antigravity. OmniRoute ya inganta kuma ya musanya shi kafin ajiyewa.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Manna maɓallin Mistral Vibe API ɗin ku (daga console.mistral.ai → Code → Vibe CLI, ko MISTRAL_API_KEY a ~/.vibe/.env). OmniRoute yana tabbatar da shi akan ƙarshen Mistral's whoami kafin ajiyewa.",
+    "mistralVibeTokenPlaceholder": "Manna MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Haɗa Cursor",
@@ -16112,6 +16194,10 @@
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Sai Mai Dubawa a Ciki",
         "description": "Donin da manyan kwalliyen codebuddy-cn (jinsin DeepSeek-V4 / Kimi-K2 waɗanda suke buƙatar sake gina hankali), sa kowane maimaituwar hankalin mai aiki a cikin ma'anar ƙayyadaddun '<thought>' block a gefen farfaron bayanin, don ya ci gaba da gateway mai sakin fagefaren hankalin mai aiki (#13632). A kashe yake ta tsohuwa: buƙatun codebuddy-cn ana ajiye su ba tare da canji ba; ana kiyaye fagefaren hankalin mai aiki da wuya."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Sufuri na Anthropic: Alamar Cache mai sauri",
+        "description": "Ƙara alamomin cache da sauri (cache_control ephemeral, 5m, babu filin ttl) zuwa buƙatun da aka aika zuwa ga ƙarshen ƙarshen Z.ai Anthropic mai bada sabis: toshe tsarin ƙarshe, kayan aiki na ƙarshe, juyawa mai amfani na biyu zuwa na ƙarshe da mataimaki na ƙarshe, aƙalla huɗu. ZCode tana aika nau'ikan alamomi iri ɗaya zuwa ƙarshen ƙarshen. Kashe ta tsohuwa: ana cire kowane alamar daga buƙatun glm Anthropic, kamar da. Har yanzu ba a tabbatar da ƙimar cache a Z.ai ba."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Tsayawar Tsaro ta Mai Ba da Sabis: Na Ƙarshe",

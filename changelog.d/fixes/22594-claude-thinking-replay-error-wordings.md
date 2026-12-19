@@ -1,0 +1,1 @@
+- **fix(claude):** a replayed thinking block that Anthropic refuses with "Invalid `data` in `redacted_thinking` block" or "thinking.signature: Field required" is now answered like an invalid signature: one resend without the conversation's historical thinking blocks, instead of a failed turn ([#22594](https://github.com/cheaper-inference/OmniRoute/pull/22594))

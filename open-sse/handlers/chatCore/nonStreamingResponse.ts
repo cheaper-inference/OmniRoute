@@ -63,6 +63,7 @@ import { getSourcedTokenLimit } from "../../services/contextManager.ts";
 import { buildPostCallGuardrailContext } from "../chatCore/postCallGuardrailContext.ts";
 import { buildNonStreamingResponseHeaders } from "../chatCore/nonStreamingResponseHeaders.ts";
 import { maybeWrapForcedNonStreamingResponsesJson } from "../chatCore/responsesJsonToSse.ts";
+import { extractToolSchemaMap } from "../../translator/response/openai-responses/toolSchemas.ts";
 import { runProviderExecutionPipeline } from "../chatCore/providerExecutionPipeline.ts";
 import { PIPELINE_ACCOUNT_BLOCK_MS } from "../../services/accountSemaphore.ts";
 import { admitQuotaShareRotation } from "../chatCore/quotaSharePreHook.ts";
@@ -223,6 +224,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     clientRequestedResponsesStream,
     clientResponseFormat,
     compressionResponseMeta,
+    effectiveEffortMeta,
     contextEditingEnabled,
     customToolNames,
     fallbackAttempts,
@@ -1302,6 +1304,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       estimatedCost,
       requestId: skillRequestId,
       compressionResponseMeta,
+      effectiveEffortMeta,
       droppedFields: formatDroppedRequestFields(getDroppedRequestFields(providerResponse)),
       comboStrategy,
       fallbackAttempts,
@@ -1382,6 +1385,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
               clientRequestedResponsesStream,
               body: translatedResponse,
               headers: responseHeaders,
+              toolSchemas: extractToolSchemaMap(body),
             })
           )
         ),
