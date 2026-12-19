@@ -105,7 +105,9 @@ function schemaFromTypeName(value: string, options: ShapeOptions): JsonRecord {
   return { type: options.keepUnknownTypeNames && hint ? hint : "string" };
 }
 
-// Same scoring as the Gemini anyOf/oneOf flattener: prefer object > array > typed.
+// Same scoring as the Gemini anyOf/oneOf flattener: prefer object > array > typed. On a tie the
+// variant that declares `properties` wins over a bare one, so a tuple of `{type: "object"}` and
+// `{type: "object", properties}` keeps the declared properties instead of an empty object.
 function selectMostInformative(variants: JsonRecord[]): JsonRecord {
   let best = variants[0];
   let bestScore = -1;
@@ -114,6 +116,7 @@ function selectMostInformative(variants: JsonRecord[]): JsonRecord {
     if (variant.type === "object" || variant.properties) score = 3;
     else if (variant.type === "array" || variant.items) score = 2;
     else if (variant.type && variant.type !== "null") score = 1;
+    if (variant.properties) score += 0.5;
     if (score > bestScore) {
       bestScore = score;
       best = variant;

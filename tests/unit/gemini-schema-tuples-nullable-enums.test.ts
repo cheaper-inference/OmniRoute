@@ -6,6 +6,8 @@ const { cleanJSONSchemaForAntigravity: clean } =
 const { coerceSchemaValueShapes } =
   await import("../../open-sse/translator/helpers/schemaValueShapes.ts");
 const { normalizeCodexTools } = await import("../../open-sse/executors/codex/tools.ts");
+const { stripGeminiPlaceholderArgs } =
+  await import("../../open-sse/translator/helpers/geminiPlaceholderArgs.ts");
 
 type Schema = {
   type?: string;
@@ -122,6 +124,31 @@ test("a nested tuple whose element has its own items keeps one parent per object
   for (let i = 0; i < 20; i += 1) node = node.items as Record<string, unknown>;
   assert.equal(node.type, "integer");
 });
+
+// Two object variants with the same score: the derived items must be the one that declares
+// properties. Otherwise the cleaner adds its `reason` placeholder to an empty items object and
+// the response stripper removes `reason` from every element, also from the one that declared it.
+for (const keyword of ["items", "prefixItems"] as const) {
+  test(`a tuple in ${keyword} keeps a declared reason argument in the element that has it`, () => {
+    const tuple = [
+      { type: "object" },
+      { type: "object", properties: { reason: { type: "string" } } },
+    ];
+    const tool = {
+      name: "Pairs",
+      input_schema: {
+        type: "object",
+        properties: { pairs: { type: "array", [keyword]: tuple } },
+      },
+    };
+    const cleaned = clean(tool.input_schema) as {
+      properties: { pairs: { items: { properties: Record<string, unknown> } } };
+    };
+    assert.deepEqual(Object.keys(cleaned.properties.pairs.items.properties), ["reason"]);
+    const args = { pairs: [{}, { reason: "kept" }] };
+    assert.deepEqual(stripGeminiPlaceholderArgs("Pairs", args, [tool]), args);
+  });
+}
 
 test("a response schema keeps a null enum member as nullable", () => {
   const out = clean({ enum: ["a", null] }, { preserveNullable: true }) as Schema & {
