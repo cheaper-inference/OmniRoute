@@ -535,7 +535,8 @@
     "vite": "^8.4.4",
     "vitest": "^5.1.2",
     "wait-on": "^9.1.0",
-    "wtfnode": "^0.10.1"
+    "wtfnode": "^0.10.1",
+    "@vitest/coverage-v8": "^5.1.2"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx,mjs}": [
