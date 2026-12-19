@@ -160,6 +160,21 @@ test("#21283: a reasoning-only cut inside a partial answer frame is still refuse
   assert.ok(r.errored);
 });
 
+for (const [label, frame] of [
+  ["half a reasoning frame", 'data: {"choices":[{"delta":{"reasoning_content":"Ste'],
+  ["a data line without its blank line", reasoning("Step 3.").slice(0, -1)],
+]) {
+  test(`#21283: a graceful end after reasoning and ${label} is still refused`, async () => {
+    // No read error: the tail is folded and cleared at the end, but it already reached the
+    // client, so a re-sent answer would join it into a malformed event.
+    const r = await run([...THINKING, frame]);
+    assert.deepEqual(r.continueArgs, [], "no re-send after a partial frame");
+    assert.equal(r.errored, null);
+    assert.equal(scanOpenAiSseText(r.text).text, "", "nothing is stitched");
+    assert.ok(r.outcomes.some((event) => event.outcome === "refused"));
+  });
+}
+
 // The re-send is stitched as answer text plus a synthetic "stop". After rendered reasoning,
 // anything but one whole, plain answer keeps the original cut instead of reaching the
 // client changed.

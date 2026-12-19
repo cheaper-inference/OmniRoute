@@ -771,6 +771,9 @@ export function createRecoverableStream(
   const trackDecoder = new TextDecoder();
   let continuations = 0;
   let emittedTail = ""; // raw SSE not yet scanned (awaiting an event boundary)
+  // Set at a graceful end when that tail was not blank: those bytes already reached the
+  // client, and the tail itself is cleared there before the continuation decision.
+  let endedMidFrame = false;
   let emittedText = ""; // assistant text already delivered to the client
   let emittedReasoningText = ""; // reasoning trace already delivered (never shown to the client,
   // tracked only to distinguish "a real empty turn" from "the whole
@@ -919,7 +922,9 @@ export function createRecoverableStream(
   // reasoning as content (#16377).
   const reasoningBlocksResend = (): boolean =>
     emittedReasoningText.length > 0 &&
-    (!(emittedParsedOpenAi && !emittedParsedResponses) || emittedTail.trim().length > 0);
+    (!(emittedParsedOpenAi && !emittedParsedResponses) ||
+      emittedTail.trim().length > 0 ||
+      endedMidFrame);
 
   // A cut after engagement that rendered nothing usable is safe to re-send: no side
   // effect was shown (no text, no tool call, and no reasoning outside the chat format)
@@ -1194,6 +1199,7 @@ export function createRecoverableStream(
             // never scanned, so fold it through the shared parser before judging —
             // the end of the stream is the last implicit emit.
             const tail = emittedTail + trackDecoder.decode();
+            endedMidFrame = tail.trim().length > 0;
             emittedTail = "";
             const tailScan = scanOpenAiSseText(tail);
             emittedText += tailScan.text;
