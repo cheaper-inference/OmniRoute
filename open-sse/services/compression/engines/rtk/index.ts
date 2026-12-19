@@ -102,6 +102,12 @@ export interface RtkProcessResult {
   rawOutputPointers?: RtkRawOutputPointer[];
 }
 
+function normalizeLimit(value: unknown, minimum: number, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.max(minimum, Math.floor(value))
+    : fallback;
+}
+
 function mergeRtkConfig(base?: Partial<RtkConfig>, override?: Record<string, unknown>): RtkConfig {
   const merged = { ...DEFAULT_RTK_CONFIG, ...(base ?? {}), ...(override ?? {}) };
   return {
@@ -122,19 +128,21 @@ function mergeRtkConfig(base?: Partial<RtkConfig>, override?: Record<string, unk
     renderers: Array.isArray(merged.renderers)
       ? merged.renderers.filter((id): id is string => typeof id === "string")
       : [],
-    maxLinesPerResult:
-      typeof merged.maxLinesPerResult === "number" && Number.isFinite(merged.maxLinesPerResult)
-        ? Math.max(0, Math.floor(merged.maxLinesPerResult))
-        : DEFAULT_RTK_CONFIG.maxLinesPerResult,
-    maxCharsPerResult:
-      typeof merged.maxCharsPerResult === "number" && Number.isFinite(merged.maxCharsPerResult)
-        ? Math.max(0, Math.floor(merged.maxCharsPerResult))
-        : DEFAULT_RTK_CONFIG.maxCharsPerResult,
-    deduplicateThreshold:
-      typeof merged.deduplicateThreshold === "number" &&
-      Number.isFinite(merged.deduplicateThreshold)
-        ? Math.max(2, Math.floor(merged.deduplicateThreshold))
-        : DEFAULT_RTK_CONFIG.deduplicateThreshold,
+    maxLinesPerResult: normalizeLimit(
+      merged.maxLinesPerResult,
+      0,
+      DEFAULT_RTK_CONFIG.maxLinesPerResult
+    ),
+    maxCharsPerResult: normalizeLimit(
+      merged.maxCharsPerResult,
+      0,
+      DEFAULT_RTK_CONFIG.maxCharsPerResult
+    ),
+    deduplicateThreshold: normalizeLimit(
+      merged.deduplicateThreshold,
+      2,
+      DEFAULT_RTK_CONFIG.deduplicateThreshold
+    ),
     customFiltersEnabled:
       typeof merged.customFiltersEnabled === "boolean"
         ? merged.customFiltersEnabled
@@ -149,18 +157,21 @@ function mergeRtkConfig(base?: Partial<RtkConfig>, override?: Record<string, unk
       merged.rawOutputRetention === "always"
         ? merged.rawOutputRetention
         : DEFAULT_RTK_CONFIG.rawOutputRetention,
-    rawOutputMaxBytes:
-      typeof merged.rawOutputMaxBytes === "number" && Number.isFinite(merged.rawOutputMaxBytes)
-        ? Math.max(1024, Math.floor(merged.rawOutputMaxBytes))
-        : DEFAULT_RTK_CONFIG.rawOutputMaxBytes,
-    rawOutputMaxFiles:
-      typeof merged.rawOutputMaxFiles === "number" && Number.isFinite(merged.rawOutputMaxFiles)
-        ? Math.max(1, Math.floor(merged.rawOutputMaxFiles))
-        : DEFAULT_RTK_CONFIG.rawOutputMaxFiles,
-    rawOutputMaxAgeDays:
-      typeof merged.rawOutputMaxAgeDays === "number" && Number.isFinite(merged.rawOutputMaxAgeDays)
-        ? Math.max(1, Math.floor(merged.rawOutputMaxAgeDays))
-        : DEFAULT_RTK_CONFIG.rawOutputMaxAgeDays,
+    rawOutputMaxBytes: normalizeLimit(
+      merged.rawOutputMaxBytes,
+      1024,
+      DEFAULT_RTK_CONFIG.rawOutputMaxBytes
+    ),
+    rawOutputMaxFiles: normalizeLimit(
+      merged.rawOutputMaxFiles,
+      1,
+      DEFAULT_RTK_CONFIG.rawOutputMaxFiles
+    ),
+    rawOutputMaxAgeDays: normalizeLimit(
+      merged.rawOutputMaxAgeDays,
+      1,
+      DEFAULT_RTK_CONFIG.rawOutputMaxAgeDays
+    ),
   };
 }
 
