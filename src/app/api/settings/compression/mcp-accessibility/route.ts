@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getMcpAccessibilityConfig, setMcpAccessibilityConfig } from "@/lib/db/compression";
 import { isAuthenticated } from "@/shared/utils/apiAuth";
+import { readConfigBody } from "@/app/api/settings/readConfigBody";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { mcpAccessibilityConfigSchema } from "@/shared/validation/compressionConfigSchemas";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
@@ -29,14 +30,10 @@ export async function PUT(request: NextRequest) {
   }
 
   try {
-    let rawBody: unknown;
-    try {
-      rawBody = await request.json();
-    } catch {
-      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
-    }
+    const parsed = await readConfigBody(request);
+    if ("error" in parsed) return parsed.error;
 
-    const validation = validateBody(mcpAccessibilityConfigSchema, rawBody);
+    const validation = validateBody(mcpAccessibilityConfigSchema, parsed.body);
     if (isValidationFailure(validation)) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
