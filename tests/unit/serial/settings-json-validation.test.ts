@@ -3,12 +3,12 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { makeManagementSessionRequest } from "../helpers/managementSession.ts";
+import { makeManagementSessionRequest } from "../../helpers/managementSession.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "settings-json-"));
 process.env.DATA_DIR = dir;
 process.env.JWT_SECRET ||= "settings-json-test-secret";
-const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+const { resetDbInstance } = await import("../../../src/lib/db/core.ts");
 test.after(() => {
   resetDbInstance();
   rmSync(dir, { recursive: true, force: true });
@@ -26,7 +26,7 @@ const methods = {
 for (const [name, verbs] of Object.entries(methods)) {
   for (const method of verbs) {
     test(`${method} settings/${name} distinguishes malformed JSON from invalid data`, async () => {
-      const route = await import(`../../src/app/api/settings/${name}/route.ts`);
+      const route = await import(`../../../src/app/api/settings/${name}/route.ts`);
       const send = async (body: string) =>
         route[method](
           await makeManagementSessionRequest(`http://localhost/api/settings/${name}`, {
