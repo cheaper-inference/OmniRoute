@@ -92,6 +92,12 @@ import { MEMORY_BUILTIN_TOOL_NAMES } from "@/lib/skills/memoryBuiltins";
 
 import { storeSemanticCacheResponse } from "../chatCore/semanticCacheStore.ts";
 import {
+  attemptPiiCacheWrite,
+  getPiiCacheContext,
+  piiExactCacheAllowsCurrentOutputPolicy,
+} from "./piiExactCache.ts";
+import { getActiveRequestTokenVault } from "../../utils/piiTokenVault.ts";
+import {
   isAntigravityProvider,
   toAntigravityDiagnosticPayload,
 } from "../../executors/antigravityUpstreamError.ts";
@@ -1232,6 +1238,18 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     });
 
     // ── Phase 9.1: Cache store (non-streaming, temp=0) ──
+    // Dedicated PII exact cache write runs first for eligible masked turns (stores the masked
+    // copy; never enters the semantic/vector path, which is already disabled for masked turns).
+    if (
+      getPiiCacheContext(getActiveRequestTokenVault()) &&
+      (await piiExactCacheAllowsCurrentOutputPolicy())
+    ) {
+      attemptPiiCacheWrite({
+        stream: !!stream,
+        translatedResponse,
+        results: postCallGuardrails.results,
+      });
+    }
     storeSemanticCacheResponse({
       enabled: semanticCacheEnabled,
       body: bodyForCacheWrite,

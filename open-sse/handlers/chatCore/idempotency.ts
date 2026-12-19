@@ -153,6 +153,7 @@ export async function checkIdempotencyCache({
   startTime,
   log,
   videoTranscriptSensitive,
+  skipReplay,
 }: IdempotencyReplayContext & {
   clientRawRequest: IdempotencyRequest;
   body?: unknown;
@@ -160,6 +161,12 @@ export async function checkIdempotencyCache({
   /** The calling API key, so replays are never shared across callers. */
   apiKeyId?: string | null;
   videoTranscriptSensitive?: boolean;
+  /**
+   * PII-masked turns: compose the key (the turn execution lock needs it) but do NOT read the
+   * replay — a cached masked response from another request's vault is unresolvable. The key is
+   * still returned so the execution lock and duplicate-turn guard keep working unchanged.
+   */
+  skipReplay?: boolean;
 }): Promise<{ hit: IdempotencyReplay | null; idempotencyKey: string | null }> {
   // A response may quote the video transcript. No key means neither a replay
   // from a previous entry nor a write at chatCore's later save site.
@@ -175,16 +182,17 @@ export async function checkIdempotencyCache({
     apiKeyId,
     modelServiceTier,
   });
-  const hit = idempotencyKey
-    ? await readIdempotencyResponse(idempotencyKey, {
-        provider,
-        model,
-        comboStrategy,
-        effectiveServiceTier,
-        startTime,
-        log,
-      })
-    : null;
+  const hit =
+    idempotencyKey && !skipReplay
+      ? await readIdempotencyResponse(idempotencyKey, {
+          provider,
+          model,
+          comboStrategy,
+          effectiveServiceTier,
+          startTime,
+          log,
+        })
+      : null;
   return { hit, idempotencyKey };
 }
 

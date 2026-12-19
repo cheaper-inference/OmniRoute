@@ -12,12 +12,16 @@
  * - One vault per client request, created in `handleChat` and handed to the masker
  *   explicitly through the guardrail context. There is no global singleton, so a request can
  *   never resolve another request's token.
- * - A random per-request nonce of 8 uppercase letters. Letters only, so no built-in digit
- *   pattern (cards, phones, IDs) can match inside a token.
+ * - Legacy mode: a random per-request nonce of 8 uppercase letters (no built-in digit pattern).
+ *   With PII_TOKEN_MODE=deterministic + PII_TOKEN_SECRET the body is instead derived from
+ *   HMAC(secret, scope ‖ type ‖ retry ‖ value), which keeps the prompt prefix byte-stable;
+ *   that trades cross-request linkability inside the scope for prompt-cache hits.
  * - Hard limits instead of eviction: once a limit is hit `tokenize()` returns null and the
  *   caller falls back to the irreversible placeholder. A mapping is never dropped mid-request.
  * - No timers. The vault lives until the response is drained, cancelled or errors, then
- *   `dispose()` clears it.
+ *   `dispose()` clears it. In deterministic mode a later request may mint the *same* token for
+ *   the same value and will then restore it; the old "later requests can never resolve a token"
+ *   property only holds for the random mode.
  * - Values never leave through logging: the maps are `#private`, and `toJSON()` / `inspect`
  *   only report the size.
  *
@@ -25,8 +29,85 @@
  */
 
 import { AsyncLocalStorage } from "node:async_hooks";
-import { randomInt } from "node:crypto";
+import { createHmac, randomInt } from "node:crypto";
 import { inspect } from "node:util";
+
+/**
+ * Deterministic surrogate mode (owner design, 2026-12-15).
+ *
+ * A random per-request nonce makes every request's body differ, which destroys byte-level
+ * prompt caching (measured: a single email in the system prompt dropped cache hits to ~4%).
+ * With `PII_TOKEN_MODE=deterministic` and `PII_TOKEN_SECRET` set, the token body is derived
+ * from HMAC(secret, scope ‖ type ‖ value), so the same value maps to the same surrogate on
+ * every request and the prefix stays byte-stable. Without a secret the vault keeps the old
+ * random behaviour, so existing deployments are unchanged.
+ *
+ * `PII_TOKEN_SCOPE` narrows who shares a surrogate: any stable string (session id, principal
+ * id, ...). Default "global" means instance-wide stability, which is what prompt caching
+ * needs; a session or principal scope trades hit rate for stronger unlinkability.
+ */
+export function getPiiTokenMode(): "deterministic" | "random" {
+  try {
+    const raw = (process.env.PII_TOKEN_MODE ?? "random").trim().toLowerCase();
+    // Deterministic surrogates are opt-in: a deployment that merely sets a secret must not
+    // silently change behaviour. "off"/"false"/"0" always mean the legacy random mode.
+    return raw === "deterministic" || raw === "det" || raw === "1" || raw === "true"
+      ? "deterministic"
+      : "random";
+  } catch {
+    return "random";
+  }
+}
+
+function getPiiTokenSecret(): string | null {
+  const secret = process.env.PII_TOKEN_SECRET?.trim();
+  if (!secret) return null;
+  // Length alone would accept "                " or "0000000000000000": those are not keys.
+  // Require 16+ characters, at least one non-space and two distinct characters, and warn when
+  // a configured-but-weak secret silently degrades the vault back to random mode.
+  const usable = secret.length >= 16 && /\S/.test(secret) && new Set(secret).size >= 2;
+  if (!usable) {
+    process.emitWarning(
+      "PII_TOKEN_SECRET is set but too weak (need 16+ characters and two distinct characters); " +
+        "falling back to random per-request surrogates, which breaks prompt caching."
+    );
+    return null;
+  }
+  return secret;
+}
+
+function getPiiTokenScope(): string {
+  return (process.env.PII_TOKEN_SCOPE || "global").trim() || "global";
+}
+
+/**
+ * True only when deterministic surrogates are actually in effect for this deployment:
+ * the mode is opted in AND a usable secret is configured. A weak/missing secret degrades
+ * the vault to random mode, so masked turns must not be treated as replayable.
+ */
+export function isDeterministicPiiModeActive(): boolean {
+  return getPiiTokenMode() === "deterministic" && getPiiTokenSecret() !== null;
+}
+
+/**
+ * 12 uppercase letters from HMAC(secret, scope ‖ typeLabel ‖ retry ‖ value); never the raw value.
+ * `retry` makes a collision resolution depend only on the value, not on which other values
+ * happen to be present in the same request, so the surrogate stays stable across requests.
+ */
+function deterministicCode(
+  secret: string,
+  scope: string,
+  label: string,
+  value: string,
+  retry = 0
+): string {
+  const digest = createHmac("sha256", secret)
+    .update(`${scope}\u0000${label}\u0000${retry}\u0000${value}`)
+    .digest();
+  let code = "";
+  for (let i = 0; i < 12; i++) code += NONCE_ALPHABET[digest[i] % 26];
+  return code;
+}
 
 export const TOKEN_VAULT_LIMITS = Object.freeze({
   maxEntries: 1000,
@@ -88,10 +169,15 @@ export function getLiveTokenVaultCount(): number {
 
 export class RequestTokenVault {
   readonly #nonce: string;
+  readonly #explicitNonce: boolean;
+  readonly #secret: string | null;
+  readonly #scope: string;
+  readonly #mode: "deterministic" | "random";
   readonly #limits: TokenVaultLimits;
   readonly #byToken = new Map<string, string>();
   readonly #byValue = new Map<string, string>();
   #seq = 0;
+  #mintedTotal = 0;
   #bytes = 0;
   #disposed = false;
   #restored = 0;
@@ -99,16 +185,28 @@ export class RequestTokenVault {
   #rejected = 0;
 
   constructor(options: { nonce?: string; limits?: Partial<TokenVaultLimits> } = {}) {
-    this.#nonce =
-      typeof options.nonce === "string" && /^[A-Z]{8}$/.test(options.nonce)
-        ? options.nonce
-        : generateNonce();
+    this.#explicitNonce = typeof options.nonce === "string" && /^[A-Z]{8}$/.test(options.nonce);
+    this.#nonce = this.#explicitNonce ? (options.nonce as string) : generateNonce();
     this.#limits = { ...TOKEN_VAULT_LIMITS, ...(options.limits ?? {}) };
+    this.#secret = getPiiTokenSecret();
+    this.#scope = getPiiTokenScope();
+    this.#mode = getPiiTokenMode();
     liveVaults++;
   }
 
   get size(): number {
     return this.#byToken.size;
+  }
+
+  /** Cache eligibility follows the vault that actually minted the tokens. */
+  get matchesDeterministicPolicy(): boolean {
+    return (
+      !this.#explicitNonce &&
+      this.#mode === "deterministic" &&
+      this.#secret !== null &&
+      this.#secret === getPiiTokenSecret() &&
+      this.#scope === getPiiTokenScope()
+    );
   }
 
   get disposed(): boolean {
@@ -133,11 +231,41 @@ export class RequestTokenVault {
       return null;
     }
     this.#seq++;
-    const token = `<<PII_${typeLabel(type)}_${this.#nonce}_${this.#seq}>>`;
+    const token = this.#mintToken(type, value);
+    if (token === null) {
+      this.#rejected++;
+      return null;
+    }
     this.#byToken.set(token, value);
     this.#byValue.set(value, token);
+    this.#mintedTotal++;
     this.#bytes += value.length;
     return token;
+  }
+
+  /**
+   * Mint a token for a new value. Deterministic mode derives the body from the value, so the
+   * surrogate is stable across requests *unless two different values collide on the same code*.
+   * Retries vary only the value's own digest, never the other values in the request, which
+   * keeps the common (no-collision) case stable. Collisions are still possible: with 12 letters
+   * (~56 bits) the expected number of ambiguous pairs is about 5e-6 at one million values, and
+   * in that case a token can be order-dependent or restore to the wrong value. Callers that
+   * cannot tolerate that must keep the random mode.
+   */
+  #mintToken(type: string, value: string): string | null {
+    const label = typeLabel(type);
+    // An explicitly supplied nonce always wins, whatever the configured mode is: the
+    // constructor's contract must not depend on environment variables.
+    if (this.#mode === "deterministic" && this.#secret && !this.#explicitNonce) {
+      for (let retry = 0; retry < 100; retry++) {
+        const code = deterministicCode(this.#secret, this.#scope, label, value, retry);
+        const token = `<<PII_${label}_${code}_1>>`;
+        const owner = this.#byToken.get(token);
+        if (owner === undefined || owner === value) return token;
+      }
+      return null;
+    }
+    return `<<PII_${label}_${this.#nonce}_${this.#seq}>>`;
   }
 
   /** Original value of a token minted by this vault, or undefined. */
@@ -162,6 +290,21 @@ export class RequestTokenVault {
       this.#restored++;
       return mode === "json" ? JSON.stringify(value).slice(1, -1) : value;
     });
+  }
+
+  /** Tokens minted over this vault's life, including after dispose(). */
+  get mintedTotal(): number {
+    return this.#mintedTotal;
+  }
+
+  /**
+   * The tokens this vault has minted (token strings, not values). Read-only snapshot used
+   * by the PII exact response cache to freeze the inbound-minted set at inbound completion;
+   * the cache then requires every reversible token in a cached payload to belong to it.
+   * Values are never exposed here.
+   */
+  mintedTokens(): string[] {
+    return Array.from(this.#byToken.keys());
   }
 
   stats(): TokenVaultStats {
@@ -224,5 +367,7 @@ export function getActiveRequestTokenVault(): RequestTokenVault | undefined {
  * store tokens that no later request can resolve.
  */
 export function hasMintedPiiTokens(): boolean {
-  return (getActiveRequestTokenVault()?.size ?? 0) > 0;
+  // Use the lifetime count, not the live map size: dispose() clears the maps at response end,
+  // and the flag must still mean "this request minted tokens" afterwards.
+  return (requestVaultStorage.getStore()?.mintedTotal ?? 0) > 0;
 }

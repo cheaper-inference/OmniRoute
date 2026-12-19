@@ -1,0 +1,1 @@
+- Add opt-in deterministic PII surrogates for stable upstream prompt prefixes and a disabled-by-default exact cache for eligible masked text responses. The cache is single-process and does not share masked responses with other cache layers.
