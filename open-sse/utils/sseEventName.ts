@@ -6,25 +6,36 @@
  * not: its frames are `event: token` / `event: result` followed by a bare payload.
  * The tracker remembers the last `event:` line and tags the next parsed payload with
  * `_eventType`, the field the CLOVA translator already reads.
+ *
+ * As in the SSE spec, the name belongs to one event only: a blank line (the event
+ * boundary) or the event's `data:` line clears it, even when that data does not
+ * parse, so it never leaks onto a later event. `id:`, `retry:` and comment lines
+ * leave it in place.
  */
 export type SseEventNameTracker = {
-  /** True when the line is an `event:` line; the name is kept for the next payload. */
+  /** True when the line is an `event:` line or a blank line; both are fully handled here. */
   consume(line: string): boolean;
-  /** Tags the payload with the pending event name (once) and clears it. */
-  tag(payload: unknown): void;
+  /** Tags a parsed payload with the pending name; any `data:` line clears the name. */
+  tag(line: string, payload: unknown): void;
 };
+
+const isDataLine = (line: string) => /^data:/i.test(line);
 
 export function createSseEventNameTracker(): SseEventNameTracker {
   let pending = "";
   return {
     consume(line) {
+      if (!line) {
+        pending = "";
+        return true;
+      }
       if (!/^event:/i.test(line)) return false;
       pending = line.slice("event:".length).trim();
       return true;
     },
-    tag(payload) {
+    tag(line, payload) {
       const name = pending;
-      pending = "";
+      if (isDataLine(line)) pending = "";
       if (!name || !payload || typeof payload !== "object" || Array.isArray(payload)) return;
       const record = payload as Record<string, unknown>;
       if (record._eventType === undefined) record._eventType = name;

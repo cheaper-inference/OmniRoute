@@ -33,7 +33,10 @@ const result = (content: string) =>
     usage: { promptTokens: 9, completionTokens: 2, totalTokens: 11 },
   });
 
-async function clientSees(frames: string[]): Promise<string> {
+async function clientSees(
+  frames: string[],
+  onComplete?: (summary: { responseBody?: unknown }) => void
+): Promise<string> {
   const upstream = new Response(
     new ReadableStream({
       start(controller) {
@@ -53,6 +56,7 @@ async function clientSees(frames: string[]): Promise<string> {
     model: "HCX-005",
     connectionId: "conn-clova-stream",
     body,
+    onComplete,
   });
   const controller = createStreamController({
     provider: "clova-studio",
@@ -62,6 +66,13 @@ async function clientSees(frames: string[]): Promise<string> {
   return new Response(pipeWithDisconnect(upstream, transform, controller)).text();
 }
 
+type CompletedBody = {
+  choices?: Array<{
+    message?: { content?: string | null; reasoning_content?: string };
+    finish_reason?: string;
+  }>;
+};
+
 function deltasIn(text: string): string {
   let out = "";
   for (const line of text.split("\n")) {
@@ -70,6 +81,13 @@ function deltasIn(text: string): string {
     out += chunk.choices?.[0]?.delta?.content ?? "";
   }
   return out;
+}
+
+function finishesCleanly(text: string) {
+  assert.match(text, /"finish_reason":"stop"/, `client stream:\n${text}`);
+  assert.match(text, /"total_tokens":11/, `client stream:\n${text}`);
+  assert.match(text, /\[DONE\]/);
+  assert.doesNotMatch(text, /"error"/, `client stream:\n${text}`);
 }
 
 test("clova stream: token frames reach an OpenAI client as text", async () => {
@@ -83,4 +101,77 @@ test("clova stream: the result frame ends the stream with stop, usage and [DONE]
   assert.match(text, /"total_tokens":11/, `client stream:\n${text}`);
   assert.match(text, /\[DONE\]/);
   assert.doesNotMatch(text, /"error"/, `client stream:\n${text}`);
+});
+
+test("clova stream: a last frame without the closing blank line still ends with stop and usage", async () => {
+  // The upstream closes right after the result frame's data line: the frame is still
+  // held by the line normalizer when the stream ends and is replayed by the flush.
+  const last = result("Hello").replace(/\n\n$/, "\n");
+  const text = await clientSees([token("Hel"), token("lo"), last]);
+  assert.equal(deltasIn(text), "Hello", `client stream:\n${text}`);
+  finishesCleanly(text);
+});
+
+test("clova stream: a last data line with no newline at all still ends with stop and usage", async () => {
+  const last = result("Hello").replace(/\n\n$/, "");
+  const text = await clientSees([token("Hel"), token("lo"), last]);
+  assert.equal(deltasIn(text), "Hello", `client stream:\n${text}`);
+  finishesCleanly(text);
+});
+
+test("clova stream: a frame split between chunks keeps its event name", async () => {
+  // Split after the event line, inside the event name, and inside the JSON.
+  const first = token("Hel");
+  const atDataLine = first.indexOf("data:");
+  const second = token("lo");
+  const insideName = second.indexOf("token") + 2;
+  const third = result("Hello");
+  const insideJson = third.indexOf('"finishReason"') + 5;
+  const text = await clientSees([
+    first.slice(0, atDataLine),
+    first.slice(atDataLine),
+    second.slice(0, insideName),
+    second.slice(insideName),
+    third.slice(0, insideJson),
+    third.slice(insideJson),
+  ]);
+  assert.equal(deltasIn(text), "Hello", `client stream:\n${text}`);
+  finishesCleanly(text);
+});
+
+test("clova stream: CRLF line endings keep the event names", async () => {
+  const crlf = (frame: string) => frame.replace(/\n/g, "\r\n");
+  const text = await clientSees([crlf(token("Hel")), crlf(token("lo")), crlf(result("Hello"))]);
+  assert.equal(deltasIn(text), "Hello", `client stream:\n${text}`);
+  finishesCleanly(text);
+});
+
+test("clova stream: of two event lines in one frame, the last one names it", async () => {
+  const twice = token("Hel").replace("event: token\n", "event: result\nevent: token\n");
+  const text = await clientSees([twice, token("lo"), result("Hello")]);
+  assert.equal(deltasIn(text), "Hello", `client stream:\n${text}`);
+  finishesCleanly(text);
+});
+
+test("clova stream: the completed body (call log, memory, semantic cache) carries the answer", async () => {
+  // onComplete feeds the call log, memory extraction and the semantic cache write; with an
+  // empty accumulator a successful CLOVA stream was summarised as content null.
+  let summary: { responseBody?: CompletedBody } | undefined;
+  await clientSees(
+    [token("Hel"), token("lo"), result("Hello")],
+    (s) => (summary = s as { responseBody?: CompletedBody })
+  );
+  assert.equal(summary?.responseBody?.choices?.[0]?.message?.content, "Hello");
+  assert.equal(summary?.responseBody?.choices?.[0]?.finish_reason, "stop");
+});
+
+test("clova stream: thinking tokens go to reasoning, not to the answer, in the completed body", async () => {
+  const thinking = clovaFrame("token", { message: { role: "assistant", thinkingContent: "hmm" } });
+  let summary: { responseBody?: CompletedBody } | undefined;
+  await clientSees(
+    [thinking, token("Hello"), result("Hello")],
+    (s) => (summary = s as { responseBody?: CompletedBody })
+  );
+  assert.equal(summary?.responseBody?.choices?.[0]?.message?.content, "Hello");
+  assert.equal(summary?.responseBody?.choices?.[0]?.message?.reasoning_content, "hmm");
 });

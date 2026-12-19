@@ -928,6 +928,28 @@ function accumulateResponsesText(
     : parsed.delta.length;
 }
 
+/**
+ * CLOVA v3 upstream: the text sits under `message`, which the generic fallback does not
+ * read. Only `token` frames add text; the `result` frame repeats the whole answer.
+ * The event name comes from the `event:` line (./sseEventName.ts).
+ */
+function accumulateClovaText(
+  parsed: ProviderChunk,
+  targetFormat: string | undefined,
+  state: CallLogAccumulationState
+): number {
+  if (targetFormat !== FORMATS.CLOVA || parsed._eventType !== "token") return 0;
+  const message = parsed.message as { content?: unknown; thinkingContent?: unknown } | undefined;
+  let added = 0;
+  if (typeof message?.content === "string") {
+    added += appendAccumulatedContent(state, message.content);
+  }
+  if (typeof message?.thinkingContent === "string") {
+    added += appendAccumulatedContent(state, message.thinkingContent, "accumulatedReasoning");
+  }
+  return added;
+}
+
 /** Generic fallback: delta string, top-level content/text (e.g. some SSE payloads). */
 function accumulateGenericText(
   parsed: ProviderChunk,
@@ -1164,6 +1186,7 @@ export function createSSEStream(options: StreamOptions = {}) {
       accumulateOpenAIText(parsed, state) +
       accumulateOpenAIReasoning(parsed, state, options.mirrorReasoningAliases !== false) +
       accumulateGeminiText(parsed, targetFormat, state) +
+      accumulateClovaText(parsed, targetFormat, state) +
       accumulateResponsesText(parsed, responsesEventType, state) +
       accumulateGenericText(parsed, responsesEventType, state);
     return claudeDelta.hasText;
@@ -2911,16 +2934,16 @@ export function createSSEStream(options: StreamOptions = {}) {
           }
 
           // Translate mode
+          if (clovaEventNames?.consume(trimmed)) continue;
           if (!trimmed) continue;
 
           if (state?.upstreamError) {
             continue;
           }
 
-          if (clovaEventNames?.consume(trimmed)) continue;
           const parsed = parseSSELine(trimmed);
+          clovaEventNames?.tag(trimmed, parsed);
           if (!parsed) continue;
-          clovaEventNames?.tag(parsed);
 
           if (upstreamErrorForwarded) continue;
 
@@ -3680,6 +3703,8 @@ export function createSSEStream(options: StreamOptions = {}) {
           if (
             drainTranslateFlushTail(normalizedTailLines, controller, {
               targetFormat,
+              consumeLine: (line) => clovaEventNames?.consume(line) ?? false,
+              tagPayload: (line, parsed) => clovaEventNames?.tag(line, parsed),
               openaiFormat: FORMATS.OPENAI,
               openaiResponsesFormat: FORMATS.OPENAI_RESPONSES,
               body,
@@ -3754,7 +3779,7 @@ export function createSSEStream(options: StreamOptions = {}) {
             return;
           if (buffer.trim()) {
             const parsed = parseSSELine(buffer.trim());
-            clovaEventNames?.tag(parsed);
+            clovaEventNames?.tag(buffer.trim(), parsed);
             if (parsed && emitTranslatedFailureAndAbort(controller, parsed)) return;
             if (
               parsed &&
