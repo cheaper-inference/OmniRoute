@@ -684,7 +684,7 @@ test("provider asset provenance gate binds auditedCommit to the physical provide
   }
 });
 
-test("repository provider asset manifest covers the audited 147-file snapshot", (t) => {
+test("repository provider asset manifest covers the audited 153-file snapshot", (t) => {
   const manifestPath = join(REPO_ROOT, "config/quality/provider-assets-provenance.jsonl");
   const { auditedCommit } = JSON.parse(readFileSync(manifestPath, "utf8").split("\n")[0]);
   if (!gitHasCommit(auditedCommit) && isShallowRepository()) {
@@ -712,7 +712,8 @@ test("repository provider asset manifest covers the audited 147-file snapshot", 
     // contributor-supplied mark with no pinned upstream source: proven 74 → 73,
     // unresolved 6 → 7.
     // BharatCode (#24225) adds one unresolved contributor-supplied logomark: 152 → 153.
-    /153\/153 registered; proven=73 probable=72 unresolved=8; duplicate-groups=1/
+    // NodeHelix adds one unresolved logomark supplied by its team: 153 → 154.
+    /154\/154 registered; proven=73 probable=72 unresolved=9; duplicate-groups=1/
   );
 });
 
