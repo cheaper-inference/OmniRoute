@@ -14,7 +14,7 @@ vi.mock("next-intl", () => ({
   useTranslations: () => translate,
 }));
 
-const { ModelTable } = await import("@/shared/components/analytics/ModelTable");
+const { ModelTable } = await import("@/shared/components/analytics");
 
 let container: HTMLElement;
 let root: Root;
@@ -33,6 +33,11 @@ afterEach(() => {
 });
 
 describe("ModelTable per-provider rows (#20453)", () => {
+  it("renders no model rows before analytics data arrives", () => {
+    act(() => root.render(<ModelTable byModel={null} />));
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(0);
+  });
+
   it("renders one distinct, provider-labelled row per provider for a shared model", () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     const shared = { model: "gpt-oss-120b", promptTokens: 100, completionTokens: 50, cost: 1 };
