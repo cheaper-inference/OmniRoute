@@ -24,20 +24,22 @@ export function isPollingTimeout(signal: AbortSignal): boolean {
  * Poll on an interval, skipping ticks while the tab is hidden, and catch up as soon as the tab
  * returns so a badge is never stale for up to a full interval. Ticks never overlap, and each one
  * is bounded: its signal is aborted when polling stops or after three intervals (the same ratio
- * as the cached-read bound). A slow read still makes the poller skip ticks, but a read that
- * never settles no longer blocks every later one. A deadline abort carries a `TimeoutError`
+ * as the cached-read bound), unless the caller passes its own `timeoutMs`. A slow read still
+ * makes the poller skip ticks, but a read that never settles no longer blocks every later one. A deadline abort carries a `TimeoutError`
  * reason (see `isPollingTimeout`). Pass the signal to `fetch` and skip state updates once it is
  * aborted.
  *
  * @param poll - The refresh to run; receives an AbortSignal for this tick.
  * @param intervalMs - Interval between ticks while the tab is visible.
+ * @param options - `timeoutMs` overrides the per-tick deadline for reads that can legitimately
+ *   take longer than three intervals.
  * @returns The stop function, which also aborts the tick in flight.
  */
 export function startVisiblePolling(
   poll: (signal: AbortSignal) => void | Promise<void>,
-  intervalMs: number
+  intervalMs: number,
+  { timeoutMs = intervalMs * POLL_TIMEOUT_INTERVALS }: { timeoutMs?: number } = {}
 ): () => void {
-  const timeoutMs = intervalMs * POLL_TIMEOUT_INTERVALS;
   let stopped = false;
   let pending: AbortController | null = null;
   let deadline: ReturnType<typeof setTimeout> | undefined;

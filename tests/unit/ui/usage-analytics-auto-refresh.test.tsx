@@ -194,7 +194,24 @@ it("preserves the independent provider-date selection while a new report loads",
   ).toHaveLength(1);
 });
 
-it("shows a first read that runs out of time and recovers on the next poll", async () => {
+it("waits for a slow first report instead of cutting it after a few intervals", async () => {
+  const slow = Promise.withResolvers<Response>();
+  const fetchAnalytics = vi.fn<typeof fetch>().mockReturnValueOnce(slow.promise);
+  vi.stubGlobal("fetch", fetchAnalytics);
+
+  render(<UsageAnalytics />);
+  await advanceClock(0);
+  await advanceClock(5 * 60_000);
+  expect(fetchAnalytics).toHaveBeenCalledTimes(1);
+  expect(fetchAnalytics.mock.calls[0][1]?.signal?.aborted).toBe(false);
+
+  await act(async () => {
+    slow.resolve(analyticsResponse(100));
+  });
+  expect(totalTokensCard().getByLabelText("110")).toBeTruthy();
+});
+
+it("shows a translated timeout for a first read that never settles and recovers on the next poll", async () => {
   const stalled = (_url: RequestInfo | URL, init?: RequestInit) =>
     new Promise<Response>((_resolve, reject) => {
       init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
@@ -208,13 +225,14 @@ it("shows a first read that runs out of time and recovers on the next poll", asy
 
   render(<UsageAnalytics />);
   await advanceClock(0);
-  await advanceClock(60_000);
+  await advanceClock(10 * 60_000 - 1);
   expect(fetchAnalytics).toHaveBeenCalledTimes(1);
-  expect(screen.queryByText(/Error Short/)).toBeNull();
+  expect(screen.queryByText(/took too long to load/)).toBeNull();
 
-  await advanceClock(30_000);
+  await advanceClock(1);
   expect(fetchAnalytics.mock.calls[0][1]?.signal?.aborted).toBe(true);
-  expect(screen.getByText(/Error Short/)).toBeTruthy();
+  expect(screen.getByText(/The usage report took too long to load/)).toBeTruthy();
+  expect(screen.queryByText(/background read timed out/)).toBeNull();
 
   await advanceClock(30_000);
   expect(fetchAnalytics).toHaveBeenCalledTimes(2);
@@ -222,5 +240,5 @@ it("shows a first read that runs out of time and recovers on the next poll", asy
     retry.resolve(analyticsResponse(100));
   });
   expect(totalTokensCard().getByLabelText("110")).toBeTruthy();
-  expect(screen.queryByText(/Error Short/)).toBeNull();
+  expect(screen.queryByText(/took too long to load/)).toBeNull();
 });
