@@ -32,6 +32,7 @@ const WARNING = {
 const INVALID = { ...WARNING, status: "invalid", failures: 2, totalRequests: 2, totalFailures: 2 };
 
 type Psd = {
+  accountId?: string;
   tier?: string;
   apiKeyHealth?: { primary?: { status: string; failures: number } };
   verificationUrl?: string;
@@ -107,6 +108,40 @@ test("PUT cannot inject server-owned keys the server never stored", async () => 
   assert.equal(psd.verificationCooldownUntil, undefined);
   assert.equal(psd.alibabaFreeDrainedModels, undefined);
   assert.equal(psd.apiKeyHealth?.primary.status, "warning");
+});
+
+test("PUT cannot replace or clear the issuer subject used for Stencil reauthorization", async () => {
+  const row = await providers.createProviderConnection({
+    provider: "stencil",
+    authType: "oauth",
+    name: "Stencil account",
+    accessToken: "synthetic-access",
+    providerSpecificData: { accountId: "issuer-subject" },
+  });
+  const id = String(row.id);
+  for (const accountId of ["another-subject", null]) {
+    await put(id, { providerSpecificData: { accountId, tier: "updated" } });
+    const stored = await storedPsd(id);
+    assert.equal(stored.accountId, "issuer-subject");
+    assert.equal(stored.tier, "updated");
+  }
+});
+
+test("PUT cannot supply a missing Stencil subject but other providers can edit account IDs", async () => {
+  for (const [provider, authType] of [
+    ["stencil", "oauth"],
+    ["cloudflare-ai", "apikey"],
+  ]) {
+    const row = await providers.createProviderConnection({
+      provider,
+      authType,
+      name: provider,
+      providerSpecificData: { tier: "old" },
+    });
+    const id = String(row.id);
+    await put(id, { providerSpecificData: { accountId: "operator-id" } });
+    assert.equal((await storedPsd(id)).accountId, provider === "stencil" ? undefined : "operator-id");
+  }
 });
 
 test("PUT with a replaced primary key still clears the stored primary health", async () => {

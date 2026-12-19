@@ -5,7 +5,7 @@ import {
   isStencilRedirectUri,
 } from "@omniroute/open-sse/config/stencilOAuth.ts";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error.ts";
-import { runWithProxyContextOrDirect } from "@omniroute/open-sse/utils/proxyFetch.ts";
+import { runCommittedWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
 import { generateAuthData, exchangeTokens } from "@/lib/oauth/providers";
 import { generateCodeChallenge } from "@/lib/oauth/utils/pkce";
 import { isStencilAuthorizationCode } from "@/lib/oauth/utils/stencilCallback";
@@ -85,7 +85,8 @@ export async function exchangeStencil(raw: unknown) {
   attempts.delete(state);
   try {
     const proxy = await resolveProxyForProvider(provider);
-    const tokens = await runWithProxyContextOrDirect(proxy, () =>
+    // A negative probe must not discard the response after Stencil consumes the code.
+    const tokens = await runCommittedWithProxyContext(proxy, () =>
       exchangeTokens(provider, code, redirectUri, codeVerifier, state)
     );
     const connection = await persistOAuthConnection(provider, tokens, connectionId);

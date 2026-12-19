@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { OAUTH_ENDPOINTS } from "../config/constants.ts";
 import { STENCIL_AUTH } from "../config/stencilOAuth.ts";
+import {
+  PROXY_FETCH_NO_REPLAY,
+  type FetchWithDispatcherOptions,
+} from "../utils/proxyFetchTransportSupport.ts";
 import { readResponseTextWithinCap } from "../utils/responseBodyCap.ts";
 import { extractOAuthErrorCode } from "./tokenRefresh/shared.ts";
 
@@ -56,21 +60,22 @@ export async function requestStencilGrant(
 ): Promise<StencilTokens | { error: "unrecoverable_refresh_error"; code: string } | null> {
   const signal = AbortSignal.timeout(15_000);
   try {
-    const response = await fetch(OAUTH_ENDPOINTS.stencil.token, {
+    const options: FetchWithDispatcherOptions = {
       method: "POST",
+      // A lost response can mean the issuer already consumed the code or rotated the token.
+      [PROXY_FETCH_NO_REPLAY]: true,
       headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
       body: new URLSearchParams({ client_id: OAUTH_ENDPOINTS.stencil.clientId, ...grant }),
       redirect: "error",
       signal,
-    });
+    };
+    const response = await fetch(OAUTH_ENDPOINTS.stencil.token, options);
     const raw = await readResponseTextWithinCap(response, 64 * 1024, signal);
     if (!response.ok) {
-      const code =
-        response.status === 401
-          ? "unauthorized"
-          : response.status === 400
-            ? extractOAuthErrorCode(JSON.parse(raw))
-            : null;
+      if (response.status !== 400 && response.status !== 401) return null;
+      const code = extractOAuthErrorCode(JSON.parse(raw));
+      // A 401 can reject the public client, not the rotating refresh token.
+      if (response.status === 401 && code !== "invalid_grant") return null;
       return code ? { error: "unrecoverable_refresh_error" as const, code } : null;
     }
     const parsed = tokenResponse.safeParse(JSON.parse(raw));

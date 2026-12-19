@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
 import Icon from "./Icon";
 import {
   acceptsRelayedCallback,
@@ -300,6 +300,7 @@ function LegacyOAuthModal({
     (!isTrueLocalhost || loopbackLocation.protocol !== "http:" || !loopbackLocation.port);
   const callbackProcessedRef = useRef(false);
   const flowStartedRef = useRef(false);
+  const browserFlowRunRef = useRef(0);
 
   const invalidateDeviceFlow = useCallback(() => {
     deviceFlowRunRef.current += 1;
@@ -313,6 +314,7 @@ function LegacyOAuthModal({
   const exchangeTokens = useCallback(
     async (code, state) => {
       if (!authData) return;
+      const runId = browserFlowRunRef.current;
       try {
         if (!authData.redirectUri || !authData.codeVerifier) {
           throw new Error(t("errorSessionIncomplete"));
@@ -333,6 +335,7 @@ function LegacyOAuthModal({
         });
 
         const data = (await parseResponseBody(res)) as Record<string, unknown>;
+        if (runId !== browserFlowRunRef.current) return;
         if (!res.ok) {
           const errorObject =
             typeof data.error === "object" && data.error !== null
@@ -356,6 +359,7 @@ function LegacyOAuthModal({
         setStep("success");
         onSuccess?.();
       } catch (err) {
+        if (runId !== browserFlowRunRef.current) return;
         // Provide actionable guidance for redirect_uri_mismatch on Google OAuth providers
         if (
           err.message?.toLowerCase().includes("redirect_uri_mismatch") &&
@@ -492,6 +496,12 @@ function LegacyOAuthModal({
       enterpriseDomain?: string;
     }) => {
       if (!provider) return;
+      const runId = ++browserFlowRunRef.current;
+      if (isStencil) {
+        setAuthData(null);
+        setCallbackUrl("");
+        popupRef.current = null;
+      }
       try {
         setError(null);
 
@@ -547,6 +557,7 @@ function LegacyOAuthModal({
           }
           const res = await fetch(deviceCodeUrl.toString());
           const data = (await parseResponseBody(res)) as Record<string, unknown>;
+          if (runId !== browserFlowRunRef.current) return;
           if (!res.ok) {
             const errMsg = getErrorMessage(data, res.status, t("errorRequestFailed"));
             throw new Error(errMsg);
@@ -615,6 +626,7 @@ function LegacyOAuthModal({
             try {
               const serverRes = await fetch(`/api/oauth/${provider}/start-callback-server`);
               const serverData = (await parseResponseBody(serverRes)) as Record<string, unknown>;
+              if (runId !== browserFlowRunRef.current) return;
               if (!serverRes.ok)
                 throw new Error(
                   getErrorMessage(serverData, serverRes.status, t("errorCallbackServerFailed"))
@@ -636,6 +648,7 @@ function LegacyOAuthModal({
               const maxAttempts = 150;
               for (let i = 0; i < maxAttempts; i++) {
                 await new Promise((r) => setTimeout(r, 2000));
+                if (runId !== browserFlowRunRef.current) return;
 
                 const pollRes = await fetch(`/api/oauth/${provider}/poll-callback`, {
                   method: "POST",
@@ -643,6 +656,7 @@ function LegacyOAuthModal({
                   body: JSON.stringify({ connectionId: reauthConnection?.id }),
                 });
                 const pollData = (await parseResponseBody(pollRes)) as Record<string, unknown>;
+                if (runId !== browserFlowRunRef.current) return;
 
                 if (pollData.success) {
                   setStep("success");
@@ -664,6 +678,7 @@ function LegacyOAuthModal({
               setPolling(false);
               throw new Error(t("errorAuthorizationTimeout"));
             } catch (pkceErr) {
+              if (runId !== browserFlowRunRef.current) return;
               console.warn(
                 `${provider} callback server failed, falling back to manual flow`,
                 pkceErr
@@ -738,6 +753,7 @@ function LegacyOAuthModal({
         if (isStencil && reauthConnection?.id) query.set("connectionId", reauthConnection.id);
         const res = await fetch(`/api/oauth/${provider}/authorize?${query}`);
         const data = (await parseResponseBody(res)) as Record<string, unknown>;
+        if (runId !== browserFlowRunRef.current) return;
         if (!res.ok) {
           const errMsg = getErrorMessage(data, res.status, t("errorAuthorizationFailed"));
           throw new Error(errMsg);
@@ -775,6 +791,7 @@ function LegacyOAuthModal({
           }
         }
       } catch (err) {
+        if (runId !== browserFlowRunRef.current) return;
         setError(err.message);
         setStep(provider === "qwenwork-enterprise" ? "qwenwork-domain" : "error");
       }
@@ -855,7 +872,8 @@ function LegacyOAuthModal({
   // moved from the old effect into this render-time adjustment (react.dev
   // "You Might Not Need an Effect"); the flow itself starts in the effect below.
   const [prevStartKey, setPrevStartKey] = useState<string | null>(null);
-  const startKey = isOpen && provider ? String(provider) : null;
+  const target = isStencil ? `stencil:${reauthConnection?.id ?? ""}` : provider;
+  const startKey = isOpen && target ? String(target) : null;
   if (startKey !== prevStartKey) {
     setPrevStartKey(startKey);
     if (startKey) {
@@ -874,6 +892,17 @@ function LegacyOAuthModal({
       setStep(provider === "gitlab-duo" ? "gitlab-duo-setup" : "waiting");
     }
   }
+
+  // The modal can stay mounted across accounts. Retire the old browser flow
+  // at commit, before a late authorization or exchange can update the next one.
+  useLayoutEffect(() => {
+    if (!startKey) return;
+    return () => {
+      browserFlowRunRef.current += 1;
+      flowStartedRef.current = false;
+      popupRef.current = null;
+    };
+  }, [startKey]);
 
   useEffect(() => {
     if (!isOpen || !provider || flowStartedRef.current) return;
@@ -1018,7 +1047,7 @@ function LegacyOAuthModal({
   // Some providers (like Qoder) redirect to their own chat UI instead of sending a callback,
   // leaving the modal stuck at "Waiting for Authorization" forever.
   useEffect(() => {
-    if (step !== "waiting" || isDeviceCode || !popupRef.current) return;
+    if (!isOpen || step !== "waiting" || isDeviceCode || !popupRef.current) return;
 
     let closed = false;
     const popupClosedInterval = setInterval(() => {
@@ -1056,7 +1085,7 @@ function LegacyOAuthModal({
       clearInterval(popupClosedInterval);
       clearTimeout(safetyTimeout);
     };
-  }, [step, isDeviceCode]);
+  }, [step, isDeviceCode, isOpen, authData]);
 
   // Handle manual URL input
   const handleManualSubmit = async () => {
@@ -1169,11 +1198,13 @@ function LegacyOAuthModal({
   };
 
   const handleClose = useCallback(() => {
+    browserFlowRunRef.current += 1;
     invalidateDeviceFlow();
     onClose();
   }, [invalidateDeviceFlow, onClose]);
 
   const handlePasteMode = useCallback(() => {
+    browserFlowRunRef.current += 1;
     invalidateDeviceFlow();
     setError(null);
     setShowPasteToken(true);

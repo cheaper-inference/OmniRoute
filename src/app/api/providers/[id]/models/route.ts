@@ -2604,17 +2604,27 @@ export async function GET(
 
     // Refresh only for a live request. The inference refresh path serializes and
     // persists rotated credentials under the same connection lock.
-    const token =
-      isStencilProvider(provider) && connection.authType === "oauth"
-        ? (
-            await checkAndRefreshToken(provider, {
-              connectionId,
-              accessToken,
-              refreshToken: connection.refreshToken,
-              expiresAt: connection.expiresAt ?? connection.tokenExpiresAt,
-            })
-          ).accessToken
-        : accessToken || apiKey;
+    let token = accessToken || apiKey;
+    if (isStencilProvider(provider) && connection.authType === "oauth") {
+      try {
+        const refreshed = await checkAndRefreshToken(provider, {
+          connectionId,
+          accessToken,
+          refreshToken: connection.refreshToken,
+          expiresAt: connection.expiresAt ?? connection.tokenExpiresAt,
+        });
+        token = refreshed.accessToken;
+      } catch (error) {
+        // Never proceed with the old token after a connection proxy refusal.
+        const fallback = buildDiscoveryFallbackResponse({
+          cacheWarning: "OAuth token refresh failed — using cached catalog",
+          localWarning: "OAuth token refresh failed — using local catalog",
+          failure: toDiscoveryFailure(error),
+        });
+        if (fallback) return fallback;
+        throw error;
+      }
+    }
     if (!token) {
       const fallback = buildDiscoveryFallbackResponse({
         cacheWarning: "No token configured — using cached catalog",

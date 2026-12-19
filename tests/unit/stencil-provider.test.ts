@@ -19,6 +19,8 @@ const { waitForCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
 const { POST: translate } = await import("../../src/app/api/translator/translate/route.ts");
 const { GET: discoverModels } = await import("../../src/app/api/providers/[id]/models/route.ts");
 const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
+const { assignProxyToScope, createProxy } = await import("../../src/lib/db/proxies.ts");
+const { replaceSyncedAvailableModelsForConnection } = await import("../../src/lib/db/models.ts");
 
 test.after(async () => {
   await waitForCallLogSaves(10_000);
@@ -222,6 +224,52 @@ test("only streaming Chat Completions request usage chunks", async () => {
       wantUsage ? { include_usage: true } : undefined
     );
   }
+});
+
+test("a refused refresh degrades to local or cached Stencil models without direct egress", async (t) => {
+  const connection = await createProviderConnection({
+    provider: "stencil",
+    authType: "oauth",
+    name: "Stencil discovery",
+    accessToken: "fixture-expired",
+    refreshToken: "fixture-refresh",
+    expiresAt: "2020-01-01T00:00:00.000Z",
+    proxyEnabled: true,
+  });
+  const proxy = await createProxy({
+    name: "Inactive discovery proxy",
+    type: "http",
+    host: "127.0.0.1",
+    port: 9470,
+    status: "inactive",
+  });
+  assert.ok(proxy);
+  await assignProxyToScope("account", connection.id, proxy.id);
+  t.mock.method(dns.promises, "lookup", async () => [{ address: "93.184.216.34", family: 4 }]);
+  const outbound = t.mock.method(globalThis, "fetch", async () => Response.json({ data: [] }));
+  const refresh = async () => {
+    const response = await discoverModels(
+      new Request(`http://localhost/api/providers/${connection.id}/models?refresh=true`),
+      { params: { id: connection.id } }
+    );
+    assert.equal(response.status, 200);
+    const data = await response.json();
+    assert.equal(data.degraded, true);
+    assert.equal(data.error, "UPSTREAM_ERROR");
+    assert.match(data.warning, /token refresh failed/i);
+    return data;
+  };
+
+  const local = await refresh();
+  assert.equal(local.source, "local_catalog");
+  assert.ok(local.models.some(({ id }) => id === "anthropic/claude-opus-5-5"));
+  await replaceSyncedAvailableModelsForConnection("stencil", connection.id, [
+    { id: "openai/cached-test-model", name: "Cached test model" },
+  ]);
+  const cached = await refresh();
+  assert.equal(cached.source, "cache");
+  assert.deepEqual(cached.models.map(({ id }) => id), ["openai/cached-test-model"]);
+  assert.equal(outbound.mock.callCount(), 0);
 });
 
 test("sync uses the key-scoped chat roster and keeps it when only a ranker is returned", async (t) => {

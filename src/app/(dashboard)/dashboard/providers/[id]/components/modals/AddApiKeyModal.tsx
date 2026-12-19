@@ -21,7 +21,6 @@ import {
 } from "@/shared/components";
 import { CHATGPT_WEB_CODEX_CONNECTOR_NAME } from "@/shared/constants/chatgptWebCodex";
 import { isStencilProvider } from "@omniroute/open-sse/config/providers/registry/stencil/index.ts";
-import { OAUTH_PROVIDERS } from "@/shared/constants/providers/oauth";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { useNotificationStore } from "@/store/notificationStore";
 import {
@@ -837,7 +836,7 @@ export default function AddApiKeyModal({
                       }}
                       className="flex-1"
                       placeholder={apiCredentialPlaceholder}
-                      hint={isStencil ? OAUTH_PROVIDERS.stencil.authHint : apiCredentialHint}
+                      hint={isStencil ? t("stencilApiKeyHint") : apiCredentialHint}
                       autoComplete="off"
                       spellCheck={false}
                       autoCapitalize="off"

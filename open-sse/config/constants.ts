@@ -200,7 +200,7 @@ export const OAUTH_ENDPOINTS = {
   stencil: {
     token: STENCIL_AUTH.tokenUrl,
     auth: STENCIL_AUTH.authorizeUrl,
-    clientId: resolvePublicCred("stencil_id", "STENCIL_OAUTH_CLIENT_ID"),
+    clientId: resolvePublicCred("stencil_id", "STENCIL_OAUTH_CLIENT_ID", "raw"),
   },
 };
 

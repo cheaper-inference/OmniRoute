@@ -86,12 +86,12 @@ describe("OMP Pass browser OAuth modal", () => {
     expect(unexpectedRequests).toEqual([]);
   });
 
-  async function renderAt(url: string, id?: string) {
+  async function renderAt(url: string, id?: string, isOpen = true) {
     jsdom.reconfigure({ url });
     await act(async () => {
       root.render(
         <OAuthModal
-          isOpen
+          isOpen={isOpen}
           provider="stencil"
           providerInfo={{ name: "Stencil Cloud (OMP Pass)" }}
           reauthConnection={id ? { id } : null}
@@ -154,6 +154,88 @@ describe("OMP Pass browser OAuth modal", () => {
       document.querySelector<HTMLInputElement>('input[placeholder*="/callback?"]')?.placeholder
     ).toContain(manualRedirect);
   });
+
+  const dashboard = "http://localhost:20128/dashboard/providers/stencil";
+  const origin = "http://127.0.0.1:20128";
+  const redirectUri = `${origin}/callback`;
+
+  it("does not open a popup when authorization finishes after close", async () => {
+    const response = Promise.withResolvers<Response>();
+    vi.spyOn(globalThis, "fetch").mockReturnValueOnce(response.promise);
+    await renderAt(dashboard);
+    await renderAt(dashboard, undefined, false);
+    await act(async () => {
+      response.resolve(Response.json(successfulAuthorization(redirectUri)));
+    });
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("keeps the newer account's popup and verifier when the previous response arrives last", async () => {
+    const body = Promise.withResolvers<string>();
+    const older = new Response();
+    vi.spyOn(older, "text").mockReturnValue(body.promise);
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(older);
+    await renderAt(dashboard, "older-account");
+    await renderAt(dashboard, undefined, false);
+    await renderAt(dashboard, "newer-account");
+    const olderState = "a".repeat(43);
+    await act(async () => {
+      body.resolve(
+        JSON.stringify({
+          ...successfulAuthorization(redirectUri),
+          state: olderState,
+          codeVerifier: "b".repeat(43),
+        })
+      );
+    });
+    expect(open).toHaveBeenCalledTimes(1);
+    await relay(origin, { code: "older-code", state: olderState });
+    await relay(origin, { code: "newer-code", state });
+    expect(exchangeBodies).toEqual([
+      { code: "newer-code", redirectUri, connectionId: "newer-account", state, codeVerifier: verifier },
+    ]);
+    expect(onSuccess).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores a superseded retry's rejection after a newer retry opens the popup", async () => {
+    const earlierRetry = Promise.withResolvers<Response>();
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(Response.json({ error: "Failed" }, { status: 500 }))
+      .mockReturnValueOnce(earlierRetry.promise);
+    await renderAt(dashboard);
+    const retry = [...document.querySelectorAll("button")].find(
+      (button) => button.textContent?.trim() === "Try again"
+    )!;
+    await act(async () => retry.click());
+    await act(async () => retry.click());
+    await act(async () => {
+      earlierRetry.reject(new Error("Superseded authorization failed"));
+    });
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(document.body.textContent).not.toContain("Superseded authorization failed");
+    await relay(origin, { code: "newest-code", state });
+    expect(onSuccess).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["succeeds", "rejects"])(
+    "ignores an older exchange that %s after reopening",
+    async (outcome) => {
+      const previousExchange = Promise.withResolvers<Response>();
+      await renderAt(dashboard, "older-account");
+      vi.spyOn(globalThis, "fetch").mockReturnValueOnce(previousExchange.promise);
+      await relay(origin, { code: "older-code", state });
+      await renderAt(dashboard, undefined, false);
+      await renderAt(dashboard, "newer-account");
+      await act(async () => {
+        if (outcome === "succeeds") previousExchange.resolve(Response.json({ success: true }));
+        else previousExchange.reject(new Error("Superseded exchange failed"));
+      });
+      expect(onSuccess).not.toHaveBeenCalled();
+      expect(document.body.textContent).not.toContain("Superseded exchange failed");
+      await relay(origin, { code: "newer-code", state });
+      expect(onSuccess).toHaveBeenCalledTimes(1);
+    }
+  );
 
   it("only exchanges a relayed code from the callback origin with matching state", async () => {
     await renderAt("http://localhost:20128/dashboard/providers/stencil");

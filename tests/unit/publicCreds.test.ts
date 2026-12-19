@@ -64,6 +64,24 @@ test("Stencil's embedded public client ID matches the OMP authorization registra
   assert.equal(resolvePublicCred("stencil_id"), "omp");
 });
 
+test("Stencil sends a base64-shaped literal client ID unchanged for authorization and refresh", async () => {
+  const original = process.env.STENCIL_OAUTH_CLIENT_ID;
+  try {
+    process.env.STENCIL_OAUTH_CLIENT_ID = "AAAA";
+    // Both configs capture the override at module initialization.
+    const { STENCIL_CONFIG } = await import("../../src/lib/oauth/constants/oauth.ts");
+    const { OAUTH_ENDPOINTS } = await import("../../open-sse/config/constants.ts");
+    assert.equal(STENCIL_CONFIG.clientId, "AAAA");
+    assert.equal(OAUTH_ENDPOINTS.stencil.clientId, "AAAA");
+
+    process.env.STENCIL_OAUTH_CLIENT_ID = `masked:${encodePublicCred("other-client")}`;
+    assert.equal(resolvePublicCred("stencil_id", "STENCIL_OAUTH_CLIENT_ID", "raw"), "other-client");
+  } finally {
+    if (original === undefined) delete process.env.STENCIL_OAUTH_CLIENT_ID;
+    else process.env.STENCIL_OAUTH_CLIENT_ID = original;
+  }
+});
+
 test("resolvePublicCred('renderhour_id') returns the RenderHour public PKCE client id shape", () => {
   const v = resolvePublicCred("renderhour_id");
   assert.match(v, /^rhc_[a-z]+$/);

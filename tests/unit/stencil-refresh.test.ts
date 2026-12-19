@@ -9,6 +9,9 @@ test.after(cleanup);
 
 // Static imports would let the gateway capture the caller's DATA_DIR before test isolation.
 const { getExecutor } = await import("../../open-sse/executors/index.ts");
+const { requestStencilGrant } = await import("../../open-sse/services/stencilOAuth.ts");
+const { proxyFetch, runCommittedWithProxyContext } =
+  await import("../../open-sse/utils/proxyFetch.ts");
 const { getAccessToken, supportsTokenRefresh } =
   await import("../../open-sse/services/tokenRefresh.ts");
 const { STENCIL_CONFIG } = await import("../../src/lib/oauth/constants/oauth.ts");
@@ -90,6 +93,40 @@ test("Stencil refresh uses a form-encoded public-client grant and retains an omi
   assertNoTokens();
 });
 
+for (const grant of [
+  {
+    grant_type: "authorization_code",
+    code: "fixture-code",
+    code_verifier: "v".repeat(43),
+    redirect_uri: "http://127.0.0.1:54547/callback",
+  },
+  { grant_type: "refresh_token", refresh_token: OLD_REFRESH },
+] as const) {
+  test(`Stencil does not replay ${grant.grant_type} after a lost relay response`, async (t) => {
+    const flag = "PROXY_STRICT_POST_REPLAY_ENABLED";
+    const previous = process.env[flag];
+    process.env[flag] = "false";
+    t.after(() => {
+      if (previous === undefined) delete process.env[flag];
+      else process.env[flag] = previous;
+    });
+    let sends = 0;
+    const send = async () => {
+      sends++;
+      throw Object.assign(new Error("fetch failed"), { code: "UND_ERR_SOCKET" });
+    };
+    t.mock.method(globalThis, "fetch", (url: string, init: RequestInit) =>
+      proxyFetch(url, init, { undiciFetch: send, nativeFetch: send })
+    );
+    const result = await runCommittedWithProxyContext(
+      { type: "vercel", host: "relay.example.invalid", relayAuth: "synthetic-relay" },
+      () => requestStencilGrant(grant)
+    );
+    assert.equal(result, null);
+    assert.equal(sends, 1, "the issuer may already have consumed the grant");
+  });
+}
+
 test("the OMP Pass executor returns the rotated Stencil credentials", async (t) => {
   const executor = await getExecutor("omp-pass");
   const requests = mockFetch(t, () =>
@@ -143,6 +180,15 @@ test("Stencil treats invalid_grant as terminal without logging reflected credent
   assertNoTokens();
 });
 
+test("Stencil treats an explicit 401 token revocation as terminal", async (t) => {
+  mockFetch(t, () => Response.json({ error: "token_revoked" }, { status: 401 }));
+  const result = await getAccessToken("omp-pass", { refreshToken: `${OLD_REFRESH}-revoked` }, null);
+  assert.deepEqual(result, {
+    error: "unrecoverable_refresh_error",
+    code: "invalid_grant",
+  });
+});
+
 const unusableResponses: [string, (refreshToken: string) => Response][] = [
   [
     "a transport error",
@@ -150,6 +196,9 @@ const unusableResponses: [string, (refreshToken: string) => Response][] = [
       throw new Error(`Upstream failed for ${refreshToken}`);
     },
   ],
+  ["a rejected client ID", () => Response.json({ error: "invalid_client" }, { status: 401 })],
+  ["an unclassified HTTP 401", () => new Response(null, { status: 401 })],
+  ["a malformed client request", () => Response.json({ error: "invalid_request" }, { status: 401 })],
   ["HTTP 503 even with a token-shaped body", () => Response.json(TOKEN_RESPONSE, { status: 503 })],
   [
     "an OAuth temporarily_unavailable error",

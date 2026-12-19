@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import dns from "node:dns";
 import test, { type TestContext } from "node:test";
+import { setImmediate as nextTurn } from "node:timers/promises";
 import { createTempDataDir } from "../_setup/tempDataDir.ts";
 import { makeManagementSessionRequest } from "../helpers/managementSession.ts";
 import { generateCodeChallenge } from "../../src/lib/oauth/utils/pkce.ts";
@@ -11,7 +12,10 @@ process.env.STORAGE_ENCRYPTION_KEY = "synthetic-stencil-storage";
 process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
 // OAuth, DB and management auth capture the test profile at module load.
 const route = await import("../../src/app/api/oauth/[provider]/[action]/route.ts");
-const { updateSettings } = await import("../../src/lib/db/settings.ts");
+const { setProxyForLevel, updateSettings } = await import("../../src/lib/db/settings.ts");
+const { __setProxyHealthTcpCheckForTesting, invalidateProxyHealth } =
+  await import("../../src/lib/proxyHealth.ts");
+const { hasAmbientProxyContext } = await import("../../open-sse/utils/proxyFetch.ts");
 const { getProviderConnectionById, createProviderConnection } =
   await import("../../src/lib/db/providers.ts");
 const { GET: discover } = await import("../../src/app/api/providers/[id]/models/route.ts");
@@ -55,12 +59,13 @@ const grant = {
   expires_in: 3600,
   id_token: "unused-private-token",
 };
-function mockIssuer(t: TestContext, sub: string) {
+function mockIssuer(t: TestContext, sub: string, beforeGrant?: () => Promise<void>) {
   const calls: Request[] = [];
   t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
     calls.push(new Request(url, init));
     switch (String(url)) {
       case "https://auth.stencil.so/oauth/token":
+        if (beforeGrant) await beforeGrant();
         return Response.json(grant);
       case "https://auth.stencil.so/oauth/userinfo":
         return Response.json({
@@ -183,6 +188,40 @@ test("one authorized code creates one credential usable for discovery and all in
   );
   assert.equal((await models.json()).source, "api");
   assert.equal(calls.at(-1)?.headers.get("authorization"), "Bearer fixture-access");
+});
+
+test("a delayed Stencil code exchange keeps its grant despite a negative proxy health probe", async (t) => {
+  const proxy = { type: "http", host: "127.0.0.1", port: 18081 };
+  const fallbackFlag = "OMNIROUTE_CONTROL_PLANE_PROXY_DIRECT_FALLBACK";
+  const previousFallback = process.env[fallbackFlag];
+  process.env[fallbackFlag] = "false";
+  __setProxyHealthTcpCheckForTesting(async () => false);
+  t.after(async () => {
+    __setProxyHealthTcpCheckForTesting(null);
+    invalidateProxyHealth(`http://${proxy.host}:${proxy.port}`);
+    if (previousFallback === undefined) delete process.env[fallbackFlag];
+    else process.env[fallbackFlag] = previousFallback;
+    await setProxyForLevel("provider", "stencil", null);
+  });
+  await setProxyForLevel("provider", "stencil", proxy);
+
+  let proxied = false;
+  const calls = mockIssuer(t, "slow-proxy", async () => {
+    proxied = hasAmbientProxyContext();
+    // Let a raced probe finish before the already-dispatched grant returns.
+    await nextTurn();
+  });
+  const response = await exchange(await attempt());
+  await nextTurn();
+  assert.equal(response.status, 200);
+  assert.equal(proxied, true);
+  const { connection } = await response.json();
+  const stored = await getProviderConnectionById(connection.id);
+  assert.equal(stored?.refreshToken, grant.refresh_token);
+  assert.deepEqual(
+    calls.map((call) => call.url),
+    ["https://auth.stencil.so/oauth/token", "https://auth.stencil.so/oauth/userinfo"]
+  );
 });
 
 test("an expired sign-in rotates before importing models and stores the new pair", async (t) => {

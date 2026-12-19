@@ -214,7 +214,7 @@ export const XAI_OAUTH_CONFIG = {
 
 export const STENCIL_CONFIG = {
   ...STENCIL_AUTH,
-  clientId: resolvePublicCred("stencil_id", "STENCIL_OAUTH_CLIENT_ID"),
+  clientId: resolvePublicCred("stencil_id", "STENCIL_OAUTH_CLIENT_ID", "raw"),
 };
 
 // Openference OAuth Configuration (Authorization Code Flow with PKCE)

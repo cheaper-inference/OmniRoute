@@ -499,9 +499,11 @@ EOF
 
 **Using OMP Pass as an upstream:** In OmniRoute's Providers dashboard, choose
 **OMP Pass (Stencil Cloud)** and select **Connect** to sign in with Stencil.
-On a local HTTP dashboard the browser returns to OmniRoute automatically. For
-a remote dashboard, copy the entire final `http://127.0.0.1:54547/callback?...`
-URL into the sign-in dialog, even if the browser reports a connection error.
+The browser returns automatically on HTTP dashboards at `localhost` or
+`127.0.0.1` with an explicit non-default port, such as `http://localhost:20128`.
+For port 80 (including `http://localhost`), HTTPS, or a remote dashboard, paste
+the entire final `http://127.0.0.1:54547/callback?...` URL into the sign-in
+dialog, even if the browser reports a connection error.
 Keep that URL private. Alternatively, choose **Manual API key** and enter your
 personal `sk-omp-…` key. Sync models after connecting.
 Use `omp-pass/<vendor>/<model>` in any OmniRoute client, for example
