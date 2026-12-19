@@ -317,6 +317,28 @@ runBuildTool(
   { cwd: ROOT, stdio: "inherit" }
 );
 
+const conversationCountWorkerDest = join(DIST_DIR, "src/lib/db/conversationCountWorker.js");
+mkdirSync(dirname(conversationCountWorkerDest), { recursive: true });
+runBuildTool(
+  "esbuild",
+  "esbuild",
+  [
+    "src/lib/db/conversationCountWorker.ts",
+    "--bundle",
+    "--platform=node",
+    "--packages=external",
+    "--format=esm",
+    `--outfile=${conversationCountWorkerDest}`,
+  ],
+  { cwd: ROOT, stdio: "inherit" }
+);
+// Both db workers are --format=esm bundles beneath a CommonJS root; give the
+// directory its own ESM scope (as for logExport below) so Node loads them as ESM.
+const dbWorkerScope = join(dirname(conversationCountWorkerDest), "package.json");
+if (!existsSync(dbWorkerScope)) {
+  writeFileSync(dbWorkerScope, JSON.stringify({ type: "module" }) + "\n");
+}
+
 const vacuumWorkerSrc = join(ROOT, "src", "lib", "db", "cleanup", "vacuumSnapshotWorker.ts");
 const vacuumWorkerDest = join(DIST_DIR, "src", "lib", "db", "cleanup", "vacuumSnapshotWorker.js");
 const vacuumWorkerScope = join(dirname(vacuumWorkerDest), "package.json");

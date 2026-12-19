@@ -48,12 +48,13 @@ const route = await import("../../src/app/api/search/providers/route.ts");
 // Constants
 // ---------------------------------------------------------------------------
 
-// 26 search-kind providers: serper, brave, perplexity, exa, tavily, nimble-search, firecrawl,
-// google-pse, linkup, searchapi, youcom, searxng, ollama, zai, jina-search, anysearch-search,
-// context7 (#11140), duckduckgo-free, x-search, xquik-search, parallel-search, kimi-search,
-// keenable-search, codex-search, aimlapi-search, desearch-search (#22502).
-const EXPECTED_SEARCH_COUNT = 26;
-const EXPECTED_FETCH_COUNT = 9;
+// 27 search-kind providers: deepseek, serper, brave, perplexity, exa, tavily, nimble-search,
+// firecrawl, google-pse, linkup, searchapi, youcom, searxng, ollama, zai, jina-search,
+// anysearch-search, context7 (#11140), duckduckgo-free, x-search, xquik-search,
+// parallel-search, kimi-search, keenable-search, codex-search, aimlapi-search,
+// desearch-search (#22502).
+const EXPECTED_SEARCH_COUNT = 27;
+const EXPECTED_FETCH_COUNT = 10;
 const EXPECTED_TOTAL = EXPECTED_SEARCH_COUNT + EXPECTED_FETCH_COUNT;
 
 // ---------------------------------------------------------------------------
@@ -419,6 +420,19 @@ test("search-providers-catalog: perplexity-search uses credential fallback", asy
     "configured",
     "perplexity-search should be 'configured' via fallback to perplexity credentials"
   );
+});
+
+test("search-providers-catalog: DeepSeek Search and Fetch reuse the active LLM connection", async () => {
+  await seedActiveConnection("deepseek");
+  const response = await route.GET(await buildAuthRequest());
+  const body = await response.json();
+  const entries = body.providers.filter((p: { id: string }) => p.id === "deepseek-search");
+  assert.equal(entries.length, 2);
+  for (const entry of entries) {
+    assert.equal(entry.status, "configured");
+    assert.equal(entry.costPerQuery, 0.00075);
+    assert.equal(entry.freeMonthlyQuota, 0);
+  }
 });
 
 test("search-providers-catalog: codex-search is configured via a connected Codex account", async () => {

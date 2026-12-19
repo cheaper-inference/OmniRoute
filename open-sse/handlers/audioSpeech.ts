@@ -45,6 +45,7 @@ import {
 } from "../utils/audioResponse.ts";
 import { handleSyntxSpeech } from "./syntxAudio.ts";
 import { handleRenderhourSpeech } from "./renderhourSpeech.ts";
+import { clampPollBody } from "../utils/pollOptions.ts";
 import {
   UPSTREAM_MEDIA_LIMITS,
   downloadUpstreamMedia,
@@ -1031,6 +1032,7 @@ async function handleAudioSpeech({
   resolvedProvider = null,
   resolvedModel = null,
 }) {
+  body = clampPollBody(body);
   if (!body.model) {
     return errorResponse(400, "model is required");
   }

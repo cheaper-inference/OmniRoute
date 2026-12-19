@@ -2435,6 +2435,8 @@
     "inputTokens": "Tokens Εισόδου",
     "outputTokens": "Tokens Εξόδου",
     "estCost": "Εκτιμώμενο Κόστος",
+    "costSplit": "Αναφέρθηκε {reported} · εκτιμώμενο {estimated}",
+    "costSplitUnverified": "Αναφέρθηκε {reported} · εκτιμώμενο {estimated} · μη επαληθευμένο {unknown}",
     "infraTitle": "Υποδομή",
     "usedInPeriodTitle": "Χρησιμοποιήθηκε σε αυτή την περίοδο",
     "usedInPeriodHint": "Λογαριασμοί, πάροχοι, κλειδιά API και μοντέλα που χειρίστηκαν τουλάχιστον ένα αίτημα κατά την επιλεγμένη περίοδο. Οι συνδέσεις και τα κλειδιά χωρίς κίνηση δεν υπολογίζονται.",
@@ -3686,6 +3688,7 @@
       "hermes": "Χρησιμοποιήστε το όταν χρειάζεστε έναν ελαφρύ βοηθό ΤΝ, εγγενή στο τερματικό, για γρήγορες εργασίες.",
       "hermes-agent": "Χρησιμοποιήστε το όταν χρειάζεστε το Hermes Agent (από τη Nousresearch), με το προεπιλεγμένο μοντέλο και μοντέλα ανάθεσης, όρασης και βοηθητικά μοντέλα που δρομολογούνται μέσω του OmniRoute.",
       "whycodes": "Χρησιμοποιήστε το όταν θέλετε το WhyCodes ως αυτόνομο πράκτορα CLI γενικής χρήσης (TUI, επώνυμοι πράκτορες, μνήμη, swarm) με κατεύθυνση στο OmniRoute.",
+      "mistral-vibe": "Χρησιμοποιήστε το όταν θέλετε Mistral Vibe CLI (`vibe` / `vibe-acp`) να δρομολογηθεί μέσω του τοπικού τελικού σημείου του OmniRoute.",
       "custom": "Χρησιμοποιήστε για προσαρμοσμένες υλοποιήσεις εργαλείων ή γενικές διαμορφώσεις συμβατές με OpenAI."
     },
     "toolDescriptions": {
@@ -3728,9 +3731,18 @@
       "agent-deck": "Agent Deck ενορχηστρωτής πολλαπλών πρακτόρων",
       "5dive": "5dive — αυτοφιλοξενούμενος στόλος πρακτόρων προγραμματισμού· ένα προφίλ ελέγχου ταυτότητας τους κατευθύνει όλους στο OmniRoute",
       "whycodes": "Αυτόνομος πράκτορας CLI WhyCodes με βασικό URL συμβατό με OpenAI",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp coding agent — προσαρμοσμένος πάροχος μέσω ~/.vibe/config.toml",
       "zed": "Επεξεργαστής κώδικα Zed — ενσωματωμένος πράκτορας μέσω παρόχου συμβατού με OpenAI"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: ορίστε τον πάροχο με τη δική του εντολή",
+            "desc": "Cline CLI 3.x διατηρεί τον πάροχο του στο data/settings/providers.json (από προεπιλογή κάτω από ~/.cline). Κατά την εκκίνηση εισάγει τα παλαιότερα globalState.json και secrets.json μόνο για παρόχους που δεν έχει ακόμη providers.json, επομένως οι παραπάνω ρυθμίσεις ενδέχεται να μην αλλάξουν τον πάροχο που χρησιμοποιεί. Για να ορίσετε τον πάροχο στο αρχείο του Cline, εκτελέστε αυτήν την εντολή μία φορά. Ρυθμίστε OMNIROUTE_API_KEY στο κλειδί OmniRoute API και αντικαταστήστε MODEL_ID με ένα αναγνωριστικό μοντέλου από OmniRoute."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Απαιτείται λογαριασμός Cursor Pro για τη χρήση αυτής της λειτουργίας.",
@@ -3856,6 +3868,29 @@
         },
         "notes": {
           "0": "Το Kiro απαιτεί λογαριασμό Amazon."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Εγκαταστήστε το Crush",
+            "desc": "brew install charmbracelet/tap/crush, ή npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "κλειδί API",
+            "desc": "Εξαγωγή του κλειδιού ως OMNIROUTE_API_KEY. Το μπλοκ παρόχου αναφέρεται σε αυτό ως $OMNIROUTE_API_KEY, επομένως το κλειδί παραμένει εκτός crush.json."
+          },
+          "3": {
+            "title": "Βάση URL",
+            "desc": "Ο πάροχος openai-compat χρησιμοποιεί αυτό το URL με το /v1."
+          },
+          "4": {
+            "title": "Γράψε τον πάροχο",
+            "desc": "Εκτελέστε omniroute setup-crush. Προσθέτει έναν πάροχο openai-compat που ονομάζεται omniroute στο ~/.config/crush/crush.json και διατηρεί το υπόλοιπο αρχείο. Στη συνέχεια, ξεκινήστε το crush και επιλέξτε ένα μοντέλο OmniRoute."
+          }
+        },
+        "notes": {
+          "0": "Ένας πάροχος Crush τύπου anthropic (ή μηνύματα) προσθέτει το /v1/messages στο base_url του, οπότε δώστε του τη ρίζα OmniRoute URL χωρίς /v1. Ένα base_url που τελειώνει σε /v1 κάνει Crush αίτημα /v1/v1/messages, το οποίο εξυπηρετεί και OmniRoute. Ο πάροχος openai-compat που γράφει το setup-crush διατηρεί το /v1."
         }
       },
       "windsurf": {
@@ -4036,6 +4071,9 @@
     "useDefaultKey": "Χρήση του προεπιλεγμένου κλειδιού OmniRoute",
     "mainModelAria": "Κυρίως μοντέλο",
     "manualConfigTitle": "Χειροκίνητη ρύθμιση Grok Build",
+    "mistralVibeInstallHint": "Το Direct Apply χρειάζεται το Mistral Vibe CLI (`vibe` / `vibe-acp`) σε αυτόν τον υπολογιστή. Η Manual Config παραμένει διαθέσιμη.",
+    "mistralVibeManualConfigTitle": "Μη αυτόματη διαμόρφωση Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml δείχνει στο OmniRoute, αλλά {envPath} δεν έχει OMNIROUTE_API_KEY, επομένως το CLI δεν μπορεί να ελέγξει την ταυτότητα. Ένα αντίγραφο ασφαλείας κρατά μόνο config.toml, ποτέ το κλειδί. Κάντε κλικ στο Apply για να γράψετε ξανά το κλειδί.",
     "removeMapping": "Κατάργηση αντιστοίχισης"
   },
   "modelCatalog": {
@@ -6849,6 +6887,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "Προσαρμοσμένα μοντέλα",
     "customModelsHint": "Προσθέστε αναγνωριστικά μοντέλων που δεν περιλαμβάνονται στην προεπιλεγμένη λίστα. Αυτά θα είναι διαθέσιμα για δρομολόγηση.",
+    "discoveredModel": "Ανακαλυφθείς",
+    "discoveredModelHint": "Εισήχθη από τη λίστα μοντέλων του παρόχου, δεν πληκτρολογήθηκε από εσάς",
     "normalizeToolCallIdLabel": "Ομαλοποίηση αναγνωριστικών κλήσης εργαλείου σε 9 χαρακτήρες (π.χ. Mistral)",
     "preserveDeveloperRoleLabel": "Διατήρηση ρόλου developer του OpenAI Responses (χωρίς αντιστοίχιση σε system)",
     "compatAdjustmentsTitle": "Συμβατότητα",
@@ -6998,6 +7038,7 @@
     "check": "Έλεγχος",
     "valid": "Έγκυρο",
     "invalid": "Μη έγκυρο",
+    "localOnly": "Μόνο τοπικά",
     "creating": "Δημιουργία...",
     "validationChecksAnthropicCompatible": "Η επικύρωση ελέγχει το {provider} επαληθεύοντας το κλειδί API.",
     "validationChecksOpenAiCompatible": "Η επικύρωση ελέγχει το {provider} μέσω του /models στη βασική διεύθυνση URL σας.",
@@ -7033,6 +7074,43 @@
     "exportClaudeAuthFile": "Εξαγωγή στοιχείων ταυτοποίησης",
     "importClaudeAuth": "Εισαγωγή στοιχείων ταυτοποίησης",
     "importAgyAuth": "Εισαγωγή στοιχείων ταυτοποίησης",
+    "importMistralVibeAuth": "Εισαγωγή auth",
+    "mistralVibeSectionTitle": "Mistral Vibe Transport & Runtime",
+    "mistralVibePlanBadge": "Σχέδιο: {planType}",
+    "mistralVibeTransportLabel": "Λειτουργία μεταφοράς",
+    "mistralVibeTransportAcp": "ζώνη ACP (συνιστάται vibe-acp — )",
+    "mistralVibeTransportHttp": "Απευθείας HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Εκτελεί την επίσημη πλεξούδα vibe-acp stdio της Mistral, επομένως τα αιτήματα υπολογίζονται στον προϋπολογισμό συνδρομής Vibe.",
+    "mistralVibeTransportHintHttp": "Στέλνει απευθείας αιτήματα /v1/chat/completions στο api.mistral.ai (λογαριασμοί έναντι του api_budget εκτός εάν είναι ενεργοποιημένη η απόδοση Vibe).",
+    "mistralVibeAcpTextOnlyNotice": "Η εισαγωγή εικόνας και η κλήση εργαλείου λειτουργούν μόνο μέσω Direct HTTP. Η πλεξούδα ACP λαμβάνει ένα μήνυμα κειμένου, επομένως OmniRoute αφήνει εικόνες και εργαλεία εκτός αιτήματος, καταγράφει ότι έκανε και δεν αναφέρει καμία από τις δύο δυνατότητες για αυτόν τον πάροχο ενώ μια σύνδεση χρησιμοποιεί ACP.",
+    "mistralVibeRuntimeReady": "έτοιμο vibe-acp ({command})",
+    "mistralVibeRuntimeMissing": "Το δυαδικό vibe-acp δεν ανιχνεύτηκε σε PATH ή προεπιλεγμένες διαδρομές εγκατάστασης. Εγκαταστήστε το mistral-vibe ή ρυθμίστε VIBE_ACP_BIN στον διακομιστή για άλλη τοποθεσία.",
+    "mistralVibeAcpBinaryLabel": "ACP Binary Override",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (αυτόματη ανίχνευση)",
+    "mistralVibeHomeLabel": "VIBE_HOME Παράκαμψη",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Stamp metadata.call_source = vibe_code (opt-in)",
+    "mistralVibeCallSourceHint": "Ισχύει μόνο σε λειτουργία HTTP όταν και MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED είναι ενεργοποιημένο και ο whoami αναφέρει τη συνομιλία plan_type =.",
+    "mistralVibeCallSourceFlagOffNotice": "Η καθολική σημαία δυνατότητας MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED είναι προς το παρόν απενεργοποιημένη σε αυτήν την παρουσία OmniRoute, επομένως η επισήμανση call_source HTTP θα παραμείνει απενεργοποιημένη.",
+    "mistralVibeImportTitle": "Εισαγωγή Mistral Vibe Auth",
+    "mistralVibeImportDescription": "Εισαγάγετε το κλειδί Mistral Vibe CLI από <envPath>$VIBE_HOME/.env</envPath> ή επικολλήστε ένα κλειδί API Vibe από το console.mistral.ai.",
+    "mistralVibeTabAutoDetect": "1-Κάντε κλικ στο Τοπικό CLI",
+    "mistralVibeTabUpload": "Μεταφόρτωση .env",
+    "mistralVibeTabPaste": "Επικόλληση κλειδιού / .env",
+    "mistralVibeLocalEnvFound": "Βρέθηκε MISTRAL_API_KEY στο {envPath}.",
+    "mistralVibeLocalEnvMissing": "Δεν βρέθηκε MISTRAL_API_KEY στο {envPath}.",
+    "mistralVibeAutoImportButton": "Εισαγωγή από την τοπική CLI",
+    "mistralVibeAutoImportFailed": "Απέτυχε η αυτόματη εισαγωγή διαπιστευτηρίων Mistral Vibe",
+    "mistralVibeAutoImportSuccess": "Τα διαπιστευτήρια Mistral Vibe εισήχθησαν από το τοπικό CLI",
+    "mistralVibeUploadLabel": "Μεταφόρτωση αρχείου .env",
+    "mistralVibePasteLabel": "Επικολλήστε τα περιεχόμενα MISTRAL_API_KEY ή .env",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... ή ακατέργαστο κλειδί",
+    "mistralVibeInvalidInput": "Δεν ήταν δυνατή η εύρεση μιας έγκυρης τιμής MISTRAL_API_KEY.",
+    "mistralVibeValidKeyDetected": "Εντοπίστηκε έγκυρο κλειδί Mistral Vibe.",
+    "mistralVibeImportFailed": "Απέτυχε η εισαγωγή του κλειδιού Mistral Vibe",
+    "mistralVibeImportSuccess": "Η σύνδεση Mistral Vibe εισήχθη με επιτυχία",
+    "mistralVibeSaving": "Οικονομία…",
+    "mistralVibeSaveConnection": "Αποθήκευση σύνδεσης",
     "agyImportTitle": "Σύνδεση Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1-Κάντε κλικ στο Τοπικό CLI",
     "agyImportTabSingle": "Αρχείο / Επικόλληση Token",
@@ -7881,6 +7959,7 @@
       "codex": "Συνδέστε το OpenAI Codex με την υπάρχουσα ροή OAuth.",
       "qwen": "Συνδέστε το Qwen Code με την υπάρχουσα ροή OAuth.",
       "github-models": "Δημιουργήστε ένα GitHub PAT με εμβέλεια 'models: read' στο github.com/settings/tokens",
+      "mistral-vibe": "Συνδέστε Mistral Vibe CLI μέσω της σύνδεσης PKCE του προγράμματος περιήγησης, εισαγάγετε το τοπικό σας ~/. πλήκτρο vibe/.env ή επικολλήστε ένα κλειδί API Vibe.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "Το {provider} δέχεται εγγενή αναγνωριστικά μοντέλων του παρόχου. Εισαγάγετε τα από το /models ή προσθέστε προσαρμοσμένα αναγνωριστικά για δρομολόγηση.",
@@ -12982,6 +13061,7 @@
     "errorClearSavedProxy": "Αποτυχία εκκαθάρισης αποθηκευμένου διαμεσολαβητή",
     "errorSaveProxy": "Αποτυχία αποθήκευσης διαμόρφωσης διαμεσολαβητή",
     "errorClearProxy": "Αποτυχία εκκαθάρισης διαμόρφωσης διαμεσολαβητή",
+    "errorRedactedCredentials": "Το αποθηκευμένο όνομα χρήστη και ο κωδικός πρόσβασης είναι κρυμμένα. Εισαγάγετε τους ξανά για να δοκιμάσετε ή να αποθηκεύσετε αυτόν τον διακομιστή μεσολάβησης εδώ.",
     "errorSocks5Hidden": "Το SOCKS5 είναι διαμορφωμένο αλλά αποκρύπτεται επειδή NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -13092,7 +13172,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Ανανέωση διακριτικού",
     "antigravityRefreshTokenDescription": "Επικολλήστε το διακριτικό ανανέωσης Google OAuth Antigravity. OmniRoute το επικυρώνει και το ανταλλάσσει πριν από την αποθήκευση.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Επικολλήστε το κλειδί Mistral Vibe API (από console.mistral.ai → Code → Vibe CLI, ή MISTRAL_API_KEY σε ~/.vibe/.env). OmniRoute το επαληθεύει με το τελικό σημείο whoami του Mistral πριν από την αποθήκευση.",
+    "mistralVibeTokenPlaceholder": "Επικόλληση MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Σύνδεση στο Cursor",
@@ -16112,6 +16194,10 @@
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Επαναπαράσταση σκέψης inline",
         "description": "Για τα μοντέλα σκέψης codebuddy-cn (οι οικογένειες DeepSeek-V4 / Kimi-K2 που απαιτούν επαναπαράσταση σκέψης), ενσωματίστε κάθε επαναπαρμέννο reasoning_content βοηθητικού ως ορατό μπλοκ '<thought>' στο μπροστινό μέρος του περιεχομένου του μηνύματος, ώστε να επιβιώνει από το περιφράγματο που καταργεί το πεδίο reasoning_content (#13632). Απενεργοποιημένο από προεπιλογή: τα αιτήματα codebuddy-cn αποστέλλονται χωρίς αλλαγές; το ίδιο το πεδίο reasoning_content διατηρείται πάντα."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Anthropic Transport: Prompt-Cache Markers",
+        "description": "Προσθέστε δείκτες προσωρινής μνήμης προτροπής (cache_control εφήμερο, 5 μέτρα, χωρίς πεδίο ttl) σε αιτήματα που αποστέλλονται στο τελικό σημείο Z.ai Anthropic του παρόχου glm: το τελευταίο μπλοκ συστήματος, το τελευταίο εργαλείο, η στροφή από τον δεύτερο προς τον τελευταίο χρήστη και η τελευταία στροφή του βοηθού, το πολύ τέσσερις. ZCode στέλνει το ίδιο είδος δεικτών σε αυτό το τελικό σημείο. Απενεργοποίηση από προεπιλογή: κάθε δείκτης αφαιρείται από τα αιτήματα glm Anthropic, όπως πριν. Το ποσοστό επιτυχίας της κρυφής μνήμης στο Z.ai δεν έχει επιβεβαιωθεί ακόμη."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Διακοπές ασφαλείας παρόχου: Τερματικές",

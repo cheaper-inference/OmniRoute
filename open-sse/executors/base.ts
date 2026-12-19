@@ -1560,7 +1560,7 @@ export class BaseExecutor {
             // Some providers (Mistral #3396, official Claude OAuth) reject a
             // trailing text-only assistant turn with 400. Strip here so combo
             // failover does not burn the next account on the same body.
-            tb.messages = stripTrailingAssistantForProvider(stripped, this.provider);
+            tb.messages = stripTrailingAssistantForProvider(stripped, this.provider, model);
             // Anthropic reads an assistant-last turn as a prefill and 400s on trailing whitespace.
             // Select by the outbound format: generic anthropic-compatible-* relays send it too.
             if (
@@ -1980,6 +1980,8 @@ export class BaseExecutor {
               "WAF_RETRY",
               `400 content-blocked intra-retry ${wafAttempt}/${BaseExecutor.WAF_RETRY_CONFIG.maxAttempts} on ${logUrl} — waiting ${wafBackoff}ms`
             );
+            // Release the discarded body in parallel with the backoff, as the 429 retry does.
+            void response.body?.cancel().catch(() => undefined);
             await waitForRetry(wafBackoff, signal);
             urlIndex--; // re-run this urlIndex on the next loop iteration
             continue;

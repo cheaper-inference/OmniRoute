@@ -1756,25 +1756,6 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiHint:
       "Create a helix- key and use https://helixmind.online/v1. OpenAI requests use Bearer authentication; the Anthropic-compatible messages endpoint accepts x-api-key.",
   },
-  // Logfare models are discovered at /v1/models and access depends on the account tier.
-  logfare: {
-    id: "logfare",
-    serviceKinds: ["llm"],
-    alias: "logfare",
-    name: "Logfare",
-    icon: "auto_awesome",
-    color: "#22C55E",
-    textIcon: "LF",
-    website: "https://logfare.ai",
-    hasFree: true,
-    freeNote:
-      "Discord verification and server membership required, no card. Standard accounts share 2,500 requests/day, 500/hour and 20/minute across models. New accounts start with lower limits. Requests are logged. Premium requires training opt-in, and Pro also requires data sale or licensing opt-in. Manage or withdraw these choices at https://logfare.ai/consent; read https://logfare.ai/tos and https://logfare.ai/privacy before use.",
-    authHint:
-      "Join Logfare's Discord server and verify your Discord account at https://logfare.ai/register, then paste the issued API key here as a Bearer token.",
-    apiHint:
-      "Verify your Discord account at https://logfare.ai/register to get an API key. Use https://logfare.ai/v1 as the OpenAI-compatible base URL and stay in the Discord server to keep API access.",
-    passthroughModels: true,
-  },
   // TabiToken (https://tabitoken.com) — NewAPI-based Claude gateway. Its public pricing
   // endpoint lists a Claude-only catalog (Opus 5 / 4.8, each with a -thinking variant),
   // every model accepting the Anthropic and OpenAI protocols.
