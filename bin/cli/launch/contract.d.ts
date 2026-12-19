@@ -168,6 +168,8 @@ export interface LaunchSettings {
   tag?: string;
   summary: boolean;
   privateMode: boolean;
+  /** Bundled, opt-in Claude Code plugin resolved by launch core. */
+  delegationPlugin?: string;
   /** Reserved, parsed only to reject with "not yet supported" in v1. */
   budget?: JsonValue;
   mode?: JsonValue;
