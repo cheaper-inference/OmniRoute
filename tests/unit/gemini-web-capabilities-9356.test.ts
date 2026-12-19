@@ -170,15 +170,16 @@ test("#9356 forcing is rejected on its own terms, even with no tools[] array", (
 // confirmed/unconfirmed contract. The two tests below are updated to match:
 // they still prove the SAME `checkGeminiWebUnsupportedControls` pure-function
 // classification above is honored end-to-end, adapted to the fact that
-// reaching it now requires a (mocked) browser session.
+// reaching it now requires a (mocked) browser session (#22415: per-level menu
+// selection + read-back, replacing the coarse #13381 Extended Thinking toggle).
 //
 // `tool_choice` forcing is UNCHANGED: no UI control for it exists on any
 // account, ever, so it still fails fast before Playwright launches and
 // before the credential check.
 
 test(
-  "#9356/#13381 executor returns 400 for reasoning_effort=high once the Extended Thinking " +
-    "control cannot be confirmed (genuinely attempted via a mocked browser, not a blanket reject)",
+  "#9356/#13381 executor returns 400 for reasoning_effort=high once the thinking level " +
+    "level cannot be confirmed (genuinely attempted via a mocked browser, not a blanket reject)",
   async () => {
     const playwright = await import("playwright");
     const originalLaunch = playwright.chromium.launch;
@@ -205,7 +206,7 @@ test(
       assert.equal(result.response.status, 400);
       const body = (await result.response.json()) as ErrorBodyLike;
       assert.equal(body.error.code, GEMINI_WEB_UNSUPPORTED_CONTROL_CODE);
-      assert.match(body.error.message, /Extended Thinking/);
+      assert.match(body.error.message, /thinking level "high"/);
       assert.equal(
         body.error.message.includes("at /"),
         false,

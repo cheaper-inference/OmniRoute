@@ -14,6 +14,22 @@ export interface GeminiMenuStubOptions {
   missing?: readonly string[];
   /** Sublabels the fake menu lists as locked (upsell). */
   locked?: readonly string[];
+  /**
+   * Thinking-level labels the fake menu offers already-checked (#22415).
+   * Absent by default: a level lookup then finds nothing (mode_not_offered),
+   * which is the fail-closed path legacy fakes exercised via Extended Thinking.
+   */
+  thinkingLevels?: readonly string[];
+  /** Offered thinking-level labels listed as locked (upsell). */
+  thinkingLevelsLocked?: readonly string[];
+  /**
+   * Start offered thinking levels UNCHECKED (#22415 nitpick): the executor must
+   * click the requested level and read it back. When false, a click on the
+   * level option flips it to checked; when `thinkingClickFlips` is false the
+   * click lands but `aria-checked` never changes (indicator_mismatch path).
+   */
+  thinkingLevelsUnchecked?: boolean;
+  thinkingClickFlips?: boolean;
 }
 
 type FakeElement = { click: () => Promise<void> };
@@ -32,11 +48,20 @@ export function withGeminiMenu<T extends FakePage>(
   const waitForSelector = page.waitForSelector?.bind(page);
   const press = page.keyboard?.press?.bind(page.keyboard);
   const menuElement: FakeElement = { click: async () => {} };
+  let thinkingChecked = !options.thinkingLevelsUnchecked;
   return {
     ...page,
     waitForSelector: async (selector: string, ...rest: unknown[]) =>
       selector === MENU_BUTTON ? menuElement : waitForSelector?.(selector, ...rest),
-    click: async () => {},
+    click: async (selector?: string) => {
+      if (
+        typeof selector === "string" &&
+        selector.includes("thinking-level-") &&
+        options.thinkingClickFlips !== false
+      ) {
+        thinkingChecked = true;
+      }
+    },
     evaluate: async (expression: string) => {
       if (/"sublabel":/.test(expression)) {
         const sublabel = JSON.parse(/"sublabel":("(?:[^"\\]|\\.)*")/.exec(expression)![1]);
@@ -45,6 +70,19 @@ export function withGeminiMenu<T extends FakePage>(
         return {
           testId: `bard-mode-option-${locked ? "upsell-" : ""}stub`,
           checked: !locked,
+          locked,
+        };
+      }
+      if (/"labels":/.test(expression)) {
+        const labels = JSON.parse(/"labels":(\[[^\]]*\])/.exec(expression)![1]) as string[];
+        const hit = labels.find((label) => options.thinkingLevels?.includes(label));
+        const lockedHit = labels.find((label) => options.thinkingLevelsLocked?.includes(label));
+        const label = hit ?? lockedHit;
+        if (!label) return null;
+        const locked = !hit;
+        return {
+          testId: `thinking-level-${locked ? "upsell-" : ""}stub`,
+          checked: !locked && thinkingChecked,
           locked,
         };
       }
