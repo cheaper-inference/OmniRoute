@@ -121,3 +121,35 @@ describe("traffic inspector RequestRow", () => {
     expect(row.querySelectorAll("button")).toHaveLength(1);
   });
 });
+
+it("keeps the active context filter clearable when the request list becomes empty", async () => {
+  const { RequestStreamingList } =
+    await import("@/app/(dashboard)/dashboard/tools/traffic-inspector/components/RequestStreamingList");
+  const { NextIntlClientProvider } = await import("next-intl");
+  const { default: messages } = await import("@/i18n/messages/en.json");
+  const clear = vi.fn();
+  const request = makeRequest();
+  for (const requests of [[request], []]) {
+    act(() =>
+      root.render(
+        <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+          <RequestStreamingList
+            requests={requests}
+            selectedId={null}
+            onSelect={vi.fn()}
+            containerHeight={300}
+            sameContextKey={request.contextKey}
+            onClearContextFilter={clear}
+          />
+        </NextIntlClientProvider>
+      )
+    );
+    expect(container.textContent).toContain("Filtering: context abc123");
+    const button = Array.from(container.querySelectorAll("button")).find(
+      (el) => el.textContent?.trim() === "clear"
+    );
+    expect(button).toBeDefined();
+    act(() => button?.click());
+  }
+  expect(clear).toHaveBeenCalledTimes(2);
+});

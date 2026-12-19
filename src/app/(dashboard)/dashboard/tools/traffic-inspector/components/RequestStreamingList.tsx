@@ -32,17 +32,19 @@ export function RequestStreamingList({
     containerHeight
   );
 
+  const contextBanner = sameContextKey && (
+    <div className="shrink-0 flex items-center gap-2 border-b border-border bg-info-bg px-2 py-1 font-mono text-xs text-info">
+      <span>{t("filteringContext", { context: sameContextKey.slice(0, 6) })}</span>
+      <Button variant="ghost" size="2xs" icon="close" onClick={onClearContextFilter}>
+        {t("clearContextFilter")}
+      </Button>
+    </div>
+  );
+
   if (requests.length === 0) {
     return (
       <div className="h-full flex flex-col">
-        {sameContextKey && (
-          <div className="shrink-0 flex items-center gap-2 border-b border-border bg-info-bg px-2 py-1 font-mono text-xs text-info">
-            <span>{t("filteringContext", { context: sameContextKey.slice(0, 6) })}</span>
-            <Button variant="ghost" size="2xs" icon="close" onClick={onClearContextFilter}>
-              {t("clearContextFilter")}
-            </Button>
-          </div>
-        )}
+        {contextBanner}
         <div
           ref={containerRef}
           data-testid="request-list"
@@ -60,14 +62,7 @@ export function RequestStreamingList({
 
   return (
     <div className="h-full flex flex-col">
-      {sameContextKey && (
-        <div className="shrink-0 flex items-center gap-2 border-b border-border bg-info-bg px-2 py-1 font-mono text-xs text-info">
-          <span>{t("filteringContext", { context: sameContextKey.slice(0, 6) })}</span>
-          <Button variant="ghost" size="2xs" icon="close" onClick={onClearContextFilter}>
-            {t("clearContextFilter")}
-          </Button>
-        </div>
-      )}
+      {contextBanner}
       <div
         ref={containerRef as React.RefObject<HTMLDivElement>}
         data-testid="request-list"
