@@ -23,6 +23,7 @@ import {
   type ProviderCredentials,
 } from "./base.ts";
 import { hoistGrokBuildAdditionalTools } from "./grokCliAdditionalTools.ts";
+import { forwardGrokDoomLoopHeaders } from "./grokDoomLoopHeaders.ts";
 import {
   convertGrokBuildCustomTools,
   restoreGrokBuildCustomToolCalls,
@@ -352,7 +353,7 @@ export class GrokCliExecutor extends BaseExecutor {
       delete sessionHeaders["User-Agent"];
     }
 
-    return { ...headers, ...sessionHeaders };
+    return forwardGrokDoomLoopHeaders({ ...headers, ...sessionHeaders }, clientHeaders);
   }
 
   transformRequest(

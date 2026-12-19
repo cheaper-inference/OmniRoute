@@ -4,6 +4,7 @@ import { getModelTargetFormat } from "../config/providerModels.ts";
 import { isResponsesEndpointPath } from "../utils/responsesEndpoint.ts";
 import { chatRequestToXaiResponses } from "@/lib/providers/xai/translators/openai-chat.ts";
 import { capXaiRequestHistory } from "../services/xaiMessageCap.ts";
+import { forwardGrokDoomLoopHeaders } from "./grokDoomLoopHeaders.ts";
 import { applyStreamUsageOptions } from "./streamUsageOptions.ts";
 import { replaceUnsupportedImages } from "../utils/imageMimeFilter.ts";
 import { flattenNamespaceToolName } from "../translator/request/openai-responses/namespaceFlatten.ts";
@@ -277,6 +278,18 @@ export class XaiExecutor extends BaseExecutor {
       return this.config.responsesBaseUrl || this.config.baseUrl;
     }
     return this.config.baseUrl;
+  }
+
+  buildHeaders(
+    credentials: ProviderCredentials,
+    stream = true,
+    clientHeaders?: Record<string, string> | null,
+    model?: string,
+    health?: Parameters<BaseExecutor["buildHeaders"]>[4],
+    body?: unknown
+  ) {
+    const headers = super.buildHeaders(credentials, stream, clientHeaders, model, health, body);
+    return forwardGrokDoomLoopHeaders(headers, clientHeaders);
   }
 
   async refreshCredentials(
