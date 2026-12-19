@@ -18,6 +18,7 @@ import {
 } from "../../providerPageUtils";
 import { normalizeCodexLimitPolicy, providerText } from "../providerPageHelpers";
 import { useConnectionRows, type BeginConnectionSave } from "./savedConnections";
+import { MAX_BULK_IDS, useConnectionActivation } from "./useConnectionActivation";
 import { useProviderQuotaVisibility } from "./useProviderQuotaVisibility";
 import { useReorderByAvailability } from "./useReorderByAvailability";
 import { resolveBatchTestOpener, restoreBatchTestFocus } from "./batchTestFocus";
@@ -27,8 +28,6 @@ import {
   type ConnectionDeleteConfirmState,
 } from "./useConnectionDeleteConfirm";
 
-// Max connection ids accepted per bulk request — mirrors API-side cap.
-const MAX_BULK_IDS = 100;
 const PAGE_SIZE = 50;
 
 // ──── module-level fetch helpers ────────────────────────────────────────────
@@ -306,7 +305,6 @@ export function useProviderConnections(
   // ── selection + batch state ─────────────────────────────────────────────
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [batchDeleting, setBatchDeleting] = useState(false);
-  const [batchUpdating, setBatchUpdating] = useState<"activate" | "deactivate" | null>(null);
   const [batchRetesting, setBatchRetesting] = useState(false);
   const [batchDeleteConfirmOpen, setBatchDeleteConfirmOpen] = useState(false);
 
@@ -380,21 +378,47 @@ export function useProviderConnections(
   }, []);
 
   const connectionsGeneration = useRef(0);
+  // Only retain PUT receipts that raced the current read. A later read starts
+  // from server truth, and the overrides do not replace other rows in this read.
+  const activationReadOverrides = useRef<Map<string, boolean> | null>(null);
   const activeProvider = useRef<string | null>(providerId);
   const fetchConnections = useCallback(
     async (created?: readonly unknown[], request?: symbol) => {
       if (activeProvider.current !== providerId) return false;
       const generation = ++connectionsGeneration.current;
+      const overrides = new Map<string, boolean>();
+      activationReadOverrides.current = overrides;
       const read = startRead(created, request);
       const result = await loadProviderConnectionsData(providerId, isCompatible);
       if (generation !== connectionsGeneration.current) return false;
-      read.finish(result?.connections ?? null);
+      activationReadOverrides.current = null;
+      const rows = result?.connections ?? null;
+      read.finish(
+        overrides.size && rows
+          ? rows.map((row) => {
+              const isActive = overrides.get(row.id);
+              return isActive === undefined ? row : { ...row, isActive };
+            })
+          : rows
+      );
       if (result?.nodeResolved && (result.node || !read.hasPending)) setProviderNode(result.node);
       setLoading(false);
       return result?.connections != null;
     },
     [providerId, isCompatible, startRead]
   );
+  const { batchUpdating, handleBatchSetActive, handleUpdateConnectionStatus } =
+    useConnectionActivation({
+      providerId,
+      selectedIds,
+      fetchConnections,
+      applyActivation(id, isActive) {
+        activationReadOverrides.current?.set(id, isActive);
+        setConnections((prev) => prev.map((row) => (row.id === id ? { ...row, isActive } : row)));
+      },
+      notify,
+      t,
+    });
   const refreshConnectionsWithoutResult = useCallback(
     async (created?: readonly unknown[]) => {
       await fetchConnections(created);
@@ -420,6 +444,7 @@ export function useProviderConnections(
       activeProvider.current = null;
       resetPending();
       connectionsGeneration.current += 1;
+      activationReadOverrides.current = null;
     };
   }, [fetchConnections, providerId, resetPending]);
 
@@ -480,21 +505,6 @@ export function useProviderConnections(
     forgetDeleted([id]);
     await fetchConnections();
   }, notify);
-
-  const handleUpdateConnectionStatus = async (id: string, isActive: boolean) => {
-    try {
-      const res = await fetch(`/api/providers/${id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isActive }),
-      });
-      if (res.ok) {
-        setConnections((prev: any[]) => prev.map((c) => (c.id === id ? { ...c, isActive } : c)));
-      }
-    } catch (error) {
-      console.log("Error updating connection status:", error);
-    }
-  };
 
   const handleToggleRateLimit = async (connectionId: string, enabled: boolean) => {
     try {
@@ -928,56 +938,6 @@ export function useProviderConnections(
       notify.error(providerText(t, "batchDeleteNetworkError", "Network error during batch delete"));
     } finally {
       setBatchDeleting(false);
-    }
-  };
-
-  const handleBatchSetActive = async (isActive: boolean) => {
-    if (selectedIds.size === 0 || batchUpdating) return;
-    setBatchUpdating(isActive ? "activate" : "deactivate");
-    try {
-      const ids = Array.from(selectedIds);
-      let updated = 0;
-      let notFound = 0;
-      for (let i = 0; i < ids.length; i += MAX_BULK_IDS) {
-        const chunk = ids.slice(i, i + MAX_BULK_IDS);
-        const res = await fetch("/api/providers", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ids: chunk, isActive }),
-        });
-        if (!res.ok) {
-          const data = await res.json().catch(() => ({}));
-          throw new Error(
-            data.error?.message ||
-              data.error ||
-              providerText(t, "batchUpdateFailed", "Batch update failed")
-          );
-        }
-        const data = await res.json();
-        updated += data.updated ?? 0;
-        notFound += Array.isArray(data.notFound) ? data.notFound.length : 0;
-      }
-
-      await fetchConnections();
-
-      if (updated === 0) {
-        notify.warning(t("batchUpdateNone"));
-      } else if (notFound > 0) {
-        notify.warning(t("batchUpdatePartial", { count: updated, skipped: notFound }));
-      } else {
-        notify.success(
-          isActive
-            ? t("batchActivateSuccess", { count: updated })
-            : t("batchDeactivateSuccess", { count: updated })
-        );
-      }
-    } catch (error: any) {
-      notify.error(
-        error?.message ||
-          providerText(t, "batchUpdateNetworkError", "Network error during batch update")
-      );
-    } finally {
-      setBatchUpdating(null);
     }
   };
 
