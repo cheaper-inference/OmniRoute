@@ -1,4 +1,10 @@
 import { adaptBodyForCompression } from "../../services/compression/bodyAdapter.ts";
+import {
+  estimateSafeFallbackTokens,
+  runWorkerTask,
+  shouldOffloadToEventLoopWorker,
+} from "../../services/compression/compressionWorkerPool.ts";
+import { shouldRetryCompressionInProcess } from "../../services/compression/workerFailureRecovery.ts";
 import { estimateTokens } from "../../services/contextManager.ts";
 import {
   applyEstimatorCalibration,
@@ -54,6 +60,68 @@ export function estimateFinalInputTokenBreakdown(
 
 export function estimateFinalInputTokens(requestBody: JsonRecord | null | undefined): number {
   return estimateFinalInputTokenBreakdown(requestBody).total;
+}
+
+function resolveFallbackMessagesPayload(
+  requestBody: JsonRecord,
+  nestedRequest: JsonRecord | null
+): unknown {
+  if (requestBody.messages) return requestBody.messages;
+  if (requestBody.contents) return requestBody.contents;
+  if (nestedRequest?.contents) return nestedRequest.contents;
+  if (requestBody.conversationState && typeof requestBody.conversationState === "object") {
+    return requestBody.conversationState;
+  }
+  if (typeof requestBody.input === "string" && requestBody.input.length > 0) {
+    return requestBody.input;
+  }
+  if (requestBody.input && typeof requestBody.input === "object") return requestBody.input;
+  return [];
+}
+
+function estimateSafeFallbackInputBreakdown(requestBody: JsonRecord): FinalInputTokenBreakdown {
+  const nestedRequest = asJsonRecord(requestBody.request);
+  const messages = resolveFallbackMessagesPayload(requestBody, nestedRequest);
+  const tools = requestBody.tools ?? nestedRequest?.tools;
+  const systemInstruction =
+    requestBody.systemInstruction ??
+    requestBody.system_instruction ??
+    nestedRequest?.systemInstruction ??
+    nestedRequest?.system_instruction;
+  const breakdown = {
+    messages: estimateSafeFallbackTokens(messages),
+    tools: Array.isArray(tools) ? estimateSafeFallbackTokens(tools) : 0,
+    system:
+      estimateSafeFallbackTokens(requestBody.system) +
+      estimateSafeFallbackTokens(systemInstruction),
+    instructions: estimateSafeFallbackTokens(requestBody.instructions),
+  };
+  return {
+    ...breakdown,
+    total: breakdown.messages + breakdown.tools + breakdown.system + breakdown.instructions,
+  };
+}
+
+export async function estimateFinalInputTokenBreakdownAsync(
+  requestBody: JsonRecord | null | undefined
+): Promise<FinalInputTokenBreakdown> {
+  if (!requestBody || typeof requestBody !== "object" || Array.isArray(requestBody)) {
+    return estimateFinalInputTokenBreakdown(requestBody);
+  }
+  if (!shouldOffloadToEventLoopWorker(requestBody)) {
+    return estimateFinalInputTokenBreakdown(requestBody);
+  }
+  try {
+    const res = await runWorkerTask<FinalInputTokenBreakdown>(requestBody, "estimateInputTokens");
+    if (res && typeof res.total === "number" && Number.isFinite(res.total)) {
+      return res;
+    }
+  } catch (error) {
+    if (!shouldRetryCompressionInProcess(error)) {
+      return estimateSafeFallbackInputBreakdown(requestBody);
+    }
+  }
+  return estimateFinalInputTokenBreakdown(requestBody);
 }
 
 function toolsPresentIn(requestBody: JsonRecord | null | undefined): boolean {
