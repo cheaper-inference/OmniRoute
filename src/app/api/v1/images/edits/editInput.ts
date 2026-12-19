@@ -1,6 +1,12 @@
 import { z } from "zod";
-import { getCachedSettings } from "@/lib/db/readCache";
 import {
+  parseImageEditControls,
+  type ImageEditControls,
+} from "@omniroute/open-sse/handlers/imageGeneration/editControls.ts";
+import { getCachedSettings } from "@/lib/db/readCache";
+import { getImageModelEntry } from "@omniroute/open-sse/config/imageRegistry.ts";
+import {
+  MAX_CODEX_IMAGE_EDIT_REFERENCES,
   extractImageEditInputFromJson,
   resolveRemoteImageEditReferences,
 } from "@/lib/images/imageRouteModel";
@@ -8,6 +14,7 @@ import { getBodySizeLimit, readRequestBodyWithLimit } from "@/shared/middleware/
 import * as log from "@/sse/utils/logger";
 
 export interface EditInput {
+  controls: ImageEditControls;
   options?: Record<string, unknown>;
   prompt: string;
   model: string | null;
@@ -31,6 +38,15 @@ const ImageEditJsonSchema = z
   })
   .passthrough();
 
+/** Keep larger prefetch only for a registered hosted Codex model, never GPT Image. */
+function hostedCodexReferenceLimit(model: string | undefined): number | undefined {
+  if (!model) return undefined;
+  const entry = getImageModelEntry(model);
+  return entry?.provider === "codex" && !/^gpt-image-/i.test(entry.model)
+    ? MAX_CODEX_IMAGE_EDIT_REFERENCES
+    : undefined;
+}
+
 async function readMultipartOptions(formData: FormData): Promise<Record<string, unknown>> {
   const options: Record<string, unknown> = {};
   for (const [key, value] of formData.entries()) {
@@ -48,6 +64,7 @@ async function readMultipartOptions(formData: FormData): Promise<Record<string, 
           "frame_count",
           "frame_duration_ms",
           "fal_input",
+          "provider",
           "image_size",
         ].includes(key)
       ) {
@@ -62,6 +79,13 @@ async function readMultipartOptions(formData: FormData): Promise<Record<string, 
     }
   }
   return options;
+}
+
+function readMultipartControls(formData: FormData): ImageEditControls {
+  return parseImageEditControls({
+    quality: formData.get("quality") ?? undefined,
+    background: formData.get("background") ?? undefined,
+  });
 }
 
 async function readMultipartImage(formData: FormData): Promise<EditInput> {
@@ -89,6 +113,7 @@ async function readMultipartImage(formData: FormData): Promise<EditInput> {
   const firstImage = images[0] ?? null;
   return {
     options,
+    controls: readMultipartControls(formData),
     prompt,
     model,
     size,
@@ -132,14 +157,20 @@ export async function readEditInput(request: Request): Promise<EditInput | null>
         log.warn("IMAGE", "Invalid JSON edit body shape");
         return null;
       }
+      // Before model routing, only registered hosted Codex models opt in to
+      // 128 remote references. GPT Image and unresolved combos keep the
+      // conservative 16-reference prefetch guard.
+      const hostedMaxReferences = hostedCodexReferenceLimit(parsed.data.model);
       const resolved = await resolveRemoteImageEditReferences(parsed.data, {
         signal: request.signal,
+        maxReferences: hostedMaxReferences,
       });
       const extracted = extractImageEditInputFromJson(resolved);
       return extracted
         ? {
             ...extracted,
             options: parsed.data,
+            controls: parseImageEditControls(parsed.data),
             hasMask: Object.hasOwn(parsed.data, "mask") || Object.hasOwn(parsed.data, "mask_url"),
           }
         : null;

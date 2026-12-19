@@ -1,28 +1,16 @@
 /**
- * Regression test for issue #14332 — "anonymous writes still create a
- * null-owner row the writer can never read/delete".
+ * Historical regression test for #14332, updated for #21012 (Option A).
  *
- * Owner decision (binding, plan-file frontmatter): option (b) — record an
- * anonymous write under a synthetic anonymous owner (`ANONYMOUS_OWNER_ID`,
- * `src/shared/constants/anonymousOwner.ts`) instead of `NULL`, so the SAME
- * anonymous caller can later read/delete what it wrote, and use it as a
- * batch input file.
+ * #14332 originally stamped anonymous writes to `/v1/files` and `/v1/batches`
+ * with `ANONYMOUS_OWNER_ID` instead of `NULL`. #21012 supersedes that policy on
+ * state-mutating `/v1/*` resource routes: unauthenticated callers MUST fail
+ * closed with 401 ("Authentication required") even when `REQUIRE_API_KEY=false`,
+ * creating zero rows and never reusing legacy `ANONYMOUS_OWNER_ID` rows.
  *
- * This file is the permanent, INVERTED version of the triage probe
- * (`issue-14332-anon-write-null-owner-repro.test.ts` in the plan-file, never
- * committed) — that draft encoded the pre-fix 404/400 behavior on purpose;
- * these assertions encode the FIXED contract:
- *
- *   - anonymous POST /v1/files persists `api_key_id = ANONYMOUS_OWNER_ID`,
- *     never `NULL`;
- *   - the SAME anonymous caller can GET and DELETE the file it just
- *     uploaded (200, not 404);
- *   - POST /v1/batches over that anonymously-uploaded file succeeds (200);
- *   - tenant isolation holds in BOTH directions: an authenticated tenant's
- *     key can never read/delete the anonymous owner's file, and the
- *     anonymous owner can never read/delete an authenticated tenant's file
- *     (`canAccessOwnedRecord()` is exercised directly for this — no route
- *     currently issues a real API key end-to-end in this suite).
+ * Tenant-isolation invariants for `ANONYMOUS_OWNER_ID` (now scoped solely to
+ * ephemeral keyless video-generation media caching under `REQUIRE_API_KEY=false`)
+ * and `resolveEffectiveApiKeyId()`'s session-only -> `null` contract remain
+ * locked below.
  *
  * Self-isolating: DATA_DIR points at a fresh temp dir BEFORE any @/lib/db/*
  * module loads.
@@ -37,9 +25,11 @@ const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "issue-14332-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
 process.env.API_KEY_SECRET = process.env.API_KEY_SECRET || "issue-14332-api-secret";
 process.env.JWT_SECRET = "issue-14332-jwt-secret";
+process.env.REQUIRE_API_KEY = "false";
 
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
-const { getFile, createFile } = await import("../../src/lib/db/files.ts");
+const { getFile, createFile, countFiles } = await import("../../src/lib/db/files.ts");
+const { countBatches } = await import("../../src/lib/db/batches.ts");
 const { ANONYMOUS_OWNER_ID } = await import("../../src/shared/constants/anonymousOwner.ts");
 const { canAccessOwnedRecord, resolveEffectiveApiKeyId } =
   await import("../../src/app/api/v1/_helpers/apiKeyScope.ts");
@@ -65,64 +55,69 @@ async function anonUpload() {
   return { res, body };
 }
 
-describe("issue #14332 — anonymous write is stamped with the synthetic anonymous owner", () => {
+describe("issue #14332 / #21012 — anonymous writes fail closed with 401 and ANONYMOUS_OWNER_ID stays isolated", () => {
   after(() => {
     resetDbInstance();
     fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true });
   });
 
-  it("POST /v1/files with NO credential (anonymous) succeeds and persists api_key_id = ANONYMOUS_OWNER_ID", async () => {
+  it("POST /v1/files with NO credential (anonymous, REQUIRE_API_KEY=false) fails closed with 401 and creates no row", async () => {
+    const before = countFiles({});
     const { res, body } = await anonUpload();
 
-    assert.strictEqual(res.status, 200, `anonymous upload should succeed: ${JSON.stringify(body)}`);
-    assert.ok(body.id, "response must carry the created file id");
-
-    const row = getFile(body.id);
-    assert.ok(row, "file row must exist in the DB");
     assert.strictEqual(
-      row?.apiKeyId,
-      ANONYMOUS_OWNER_ID,
-      "#14332 fix: an anonymous write must be stamped with the synthetic anonymous owner, never NULL"
+      res.status,
+      401,
+      `#21012: anonymous file upload must fail closed with 401: ${JSON.stringify(body)}`
     );
+    assert.strictEqual(body.error?.message, "Authentication required");
+    assert.strictEqual(body.error?.type, "authentication_error");
+    assert.strictEqual(countFiles({}), before, "no file row may be persisted anonymously");
   });
 
-  it("the SAME anonymous caller can GET and DELETE the file it just uploaded", async () => {
-    const { body: uploaded } = await anonUpload();
-    const id = uploaded.id;
+  it("an anonymous caller cannot read or delete a legacy ANONYMOUS_OWNER_ID file", async () => {
+    const legacy = createFile({
+      filename: "legacy-anon.jsonl",
+      purpose: "batch",
+      bytes: 12,
+      content: Buffer.from("legacy-bytes"),
+      apiKeyId: ANONYMOUS_OWNER_ID,
+    });
 
     const getRes = await fileByIdRoute.GET(
-      new Request(`http://localhost/api/v1/files/${id}`),
-      params(id)
+      new Request(`http://localhost/api/v1/files/${legacy.id}`),
+      params(legacy.id)
     );
     assert.strictEqual(
       getRes.status,
-      200,
-      "#14332 fix: the anonymous writer must be able to read its own file back"
+      404,
+      "#21012: anonymous GET must not match legacy ANONYMOUS_OWNER_ID files"
     );
 
     const delRes = await fileByIdRoute.DELETE(
-      new Request(`http://localhost/api/v1/files/${id}`, { method: "DELETE" }),
-      params(id)
+      new Request(`http://localhost/api/v1/files/${legacy.id}`, { method: "DELETE" }),
+      params(legacy.id)
     );
-    assert.strictEqual(
-      delRes.status,
-      200,
-      "#14332 fix: the anonymous writer must be able to delete its own file"
-    );
-    const delBody = await delRes.json();
-    assert.strictEqual(delBody.deleted, true);
+    assert.strictEqual(delRes.status, 401, "#21012: anonymous DELETE must fail closed with 401");
+    assert.ok(getFile(legacy.id), "legacy file must not be deleted anonymously");
   });
 
-  it("POST /v1/batches over the anonymously-uploaded file succeeds", async () => {
-    const { body: uploaded } = await anonUpload();
-    const id = uploaded.id;
+  it("POST /v1/batches with NO credential (anonymous, REQUIRE_API_KEY=false) fails closed with 401", async () => {
+    const legacy = createFile({
+      filename: "legacy-batch-input.jsonl",
+      purpose: "batch",
+      bytes: 12,
+      content: Buffer.from("{}"),
+      apiKeyId: ANONYMOUS_OWNER_ID,
+    });
+    const before = countBatches();
 
     const res = await batchesRoute.POST(
       new Request("http://localhost/api/v1/batches", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          input_file_id: id,
+          input_file_id: legacy.id,
           endpoint: "/v1/chat/completions",
           completion_window: "24h",
         }),
@@ -131,10 +126,11 @@ describe("issue #14332 — anonymous write is stamped with the synthetic anonymo
     const body = await res.json();
     assert.strictEqual(
       res.status,
-      200,
-      `#14332 fix: the anonymous file->batch flow must succeed end to end: ${JSON.stringify(body)}`
+      401,
+      `#21012: anonymous batch creation must fail closed with 401: ${JSON.stringify(body)}`
     );
-    assert.strictEqual(body.input_file_id, id);
+    assert.strictEqual(body.error?.message, "Authentication required");
+    assert.strictEqual(countBatches(), before, "no batch row may be created anonymously");
   });
 
   it("resolveEffectiveApiKeyId() resolves a session-only caller (no key) to null, NOT the anonymous sentinel", () => {

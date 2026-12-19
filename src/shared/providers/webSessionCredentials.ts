@@ -106,10 +106,17 @@ export const WEB_SESSION_CREDENTIAL_REQUIREMENTS = {
   },
   "perplexity-web": {
     kind: "cookie",
-    credentialName: "__Secure-next-auth.session-token",
-    placeholder: "__Secure-next-auth.session-token=...",
+    credentialName:
+      "__Secure-pplx.session.<UUID> and pplx.session-id (legacy: __Secure-next-auth.session-token)",
+    placeholder: "__Secure-pplx.session.<UUID>=...; pplx.session-id=...",
     acceptsFullCookieHeader: true,
-    storageKeys: ["cookie", "sessionToken", "session-token", "__Secure-next-auth.session-token"],
+    storageKeys: [
+      "cookie",
+      "sessionToken",
+      "session-token",
+      "pplx.session-id",
+      "__Secure-next-auth.session-token",
+    ],
   },
   hyperagent: {
     kind: "cookie",
@@ -154,9 +161,18 @@ export const WEB_SESSION_CREDENTIAL_REQUIREMENTS = {
   "deepseek-web": {
     kind: "token",
     credentialName: "userToken",
-    placeholder: "userToken=... or paste raw userToken",
+    placeholder: 'Paste userToken from Local Storage (raw value or {"value":"…"} JSON)',
     acceptsFullCookieHeader: false,
     storageKeys: ["token", "userToken"],
+    hintKey: "deepseekWebCredentialHint",
+    hintFallback:
+      'Copy the "userToken" value from chat.deepseek.com Local Storage (raw value or the {"value":"…"} JSON). Do not copy a Cookie header.',
+    guideSteps: [
+      "Open chat.deepseek.com and sign in.",
+      "Open DevTools → Application → Local Storage → https://chat.deepseek.com.",
+      'Find the row named "userToken" and copy its value (either the whole {"value":"…"} JSON or only the inner value). Do not copy a Cookie header.',
+      "Paste it below and check the connection. If it stops working, sign in again and paste a fresh userToken.",
+    ],
   },
   "copilot-web": {
     kind: "token",

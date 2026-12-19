@@ -49,10 +49,11 @@ export function withCustomUserAgent(init: RequestInit, providerSpecificData: any
  * (local-first default = "block-metadata": allow LAN/localhost providers but
  * reject 169.254.169.254 / link-local IMDS; power users can opt fully out via
  * `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`). `applyUrlGuard` only checks the
- * INITIAL url, so `allowRedirect: false` is required too — otherwise a provider
- * could 3xx-redirect the probe to metadata past the guard. Validation targets
- * are concrete API endpoints (/models, /chat/completions, /v1/messages) that
- * return direct JSON, so blocking redirects loses no legitimate provider.
+ * INITIAL url, so `allowRedirect: false` and `pinDns: true` are required too —
+ * otherwise a provider could 3xx-redirect or DNS-rebind the probe to metadata
+ * past the guard. Validation targets are concrete API endpoints (/models,
+ * /chat/completions, /v1/messages) that return direct JSON, so blocking
+ * redirects and pinning DNS loses no legitimate provider.
  */
 export function directHttpsRequest(
   url: string,
@@ -67,6 +68,7 @@ export function directHttpsRequest(
     bypassProxyPatch: true,
     allowRedirect: false,
     guard: getProviderValidationGuard(),
+    pinDns: true,
     retry: false,
   }).then(async (response) => ({
     status: response.status,

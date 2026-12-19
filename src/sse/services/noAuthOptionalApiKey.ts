@@ -8,6 +8,7 @@
  * (`anonymousApiKey` and/or FREE_APIKEY), prefer an active connection that
  * actually has a key, then fall back to the synthetic anonymous path.
  */
+import { PARKED_WITH_QUOTA_EXCEPT_DEACTIVATED as TERMINAL_TEST_STATUSES } from "@/shared/utils/parkedStatus";
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { isAccountUnavailable } from "@omniroute/open-sse/services/accountFallback.ts";
 import { findWordPressLoggedInEntry } from "@omniroute/open-sse/utils/wordpressSessionKey.ts";
@@ -16,6 +17,7 @@ import type { ProviderConnectionView } from "@/lib/db/providers/lazyConnectionVi
 import { buildConnectionConcurrencyFields } from "./connectionConcurrencyFields.ts";
 import { getCachedRawProviderConnections } from "@/lib/db/readCache";
 import { supportsApiKeyOnFreeProvider } from "@/shared/constants/providers";
+import { isMediaServiceEnabled, type ConnectionMediaKind } from "@/shared/constants/serviceKinds";
 
 export function noAuthProviderAcceptsOptionalApiKey(providerId: string): boolean {
   if (supportsApiKeyOnFreeProvider(providerId)) return true;
@@ -41,7 +43,6 @@ function hasUsableConnectionCredential(connection: ProviderConnectionView): bool
 // Terminal statuses stay unavailable until credentials/settings change — an
 // operator reset, not a cooldown expiry, clears them (see auth.ts's
 // isTerminalConnectionStatus, which this mirrors for the optional-key path).
-const TERMINAL_TEST_STATUSES = new Set(["credits_exhausted", "banned", "expired"]);
 
 /**
  * A stored optional key is only usable when it passes the same connection
@@ -62,7 +63,8 @@ function isConnectionHealthy(connection: ProviderConnectionView): boolean {
 
 export async function loadOptionalNoAuthApiKeyCredentials(
   providerId: string,
-  excludedConnectionIds: Set<string>
+  excludedConnectionIds: Set<string>,
+  serviceKind?: ConnectionMediaKind
 ): Promise<{
   apiKey: string;
   accessToken: null;
@@ -105,6 +107,7 @@ export async function loadOptionalNoAuthApiKeyCredentials(
         conn.id.length > 0 &&
         !excludedConnectionIds.has(conn.id) &&
         conn.isActive !== false &&
+        (!serviceKind || isMediaServiceEnabled(conn.providerSpecificData, serviceKind)) &&
         hasUsableConnectionCredential(conn)
     )
     .sort((a, b) => (a.priority || 999) - (b.priority || 999));

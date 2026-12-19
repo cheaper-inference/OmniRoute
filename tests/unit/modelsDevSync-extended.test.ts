@@ -124,8 +124,13 @@ function mockFetchWith(body, status = 200, statusText = "OK") {
     });
 }
 
+// #22427: the periodic scheduler is process-wide (globalThis). Drop it between cases so a
+// lastSync value or interval from an earlier case cannot leak into the next one.
+const MODELS_DEV_PERIODIC_STATE = Symbol.for("omniroute.modelsDev.periodicState");
+
 test.beforeEach(async () => {
   resetStorage();
+  delete (globalThis as Record<symbol, unknown>)[MODELS_DEV_PERIODIC_STATE];
 });
 
 test.afterEach(async () => {
@@ -828,4 +833,33 @@ test("MODELS_DEV_SYNC_ENABLED=0 is a hard kill switch that wins over the setting
       modelsDevSyncInterval: 15,
     });
   }
+});
+
+// #22427: Next evaluates the instrumentation bundle and the management-route bundle as
+// separate module instances in one process. The periodic sync timer is a process-wide
+// resource, so a second bundle's start must not create a second timer and stop/status must
+// address the same scheduler. importFresh() reproduces the separate-instance condition.
+test("periodic sync is one process-wide scheduler across module instances (#22427)", async () => {
+  const firstBundle = await importFresh("scheduler-bundle-a");
+  const secondBundle = await importFresh("scheduler-bundle-b");
+  mockFetchWith(MOCK_MODELS_DEV_DATA);
+
+  firstBundle.startPeriodicSync(25);
+  assert.equal(firstBundle.getSyncStatus().enabled, true);
+  assert.equal(firstBundle.getSyncStatus().intervalMs, 25);
+
+  secondBundle.startPeriodicSync(99);
+  assert.equal(secondBundle.getSyncStatus().enabled, true);
+  assert.equal(
+    secondBundle.getSyncStatus().intervalMs,
+    25,
+    "the second bundle must observe the running scheduler instead of starting its own timer"
+  );
+
+  secondBundle.stopPeriodicSync();
+  assert.equal(
+    firstBundle.getSyncStatus().enabled,
+    false,
+    "stopping through either bundle must clear the shared scheduler"
+  );
 });
