@@ -3,13 +3,48 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b518",
+    "batchId": "b519",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b518-b63591678057",
-    "candidateSha": "b63591678057415d8885b50d7e5fa5a89b717474",
-    "baseSha": "41ed20f229a7149e5456c67f0c8296ce6bc4acbb",
-    "treeSha": "7bf6f48c844853b3eeed8a1828e660f59a639178",
+    "candidateRef": "omni-queue/release-v3.8.56/b519-0fae6c64e8be",
+    "candidateSha": "0fae6c64e8be4c35abcb2a75458759bad960e84f",
+    "baseSha": "b63591678057415d8885b50d7e5fa5a89b717474",
+    "treeSha": "03079d9312b3d724090292dfcd4e82563c08f67f",
     "prs": [
+      {
+        "n": 23286,
+        "head": "80e5b9d07bd2068a3f6df277b345395867055b4d",
+        "title": "fix(db): publish a backup only when its copy is complete",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-19T13:05:00Z"
+      },
+      {
+        "n": 23350,
+        "head": "2bde64867e44cd1f05d29081a82a87fefcb74dce",
+        "title": "fix(sse): measure the reply text in every client format for usage estimates",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-19T13:05:03Z"
+      },
+      {
+        "n": 23380,
+        "head": "a683a2279e084affc23c48f08e7f972b80f5ee2a",
+        "title": "fix(dashboard): show the Vision capable checkbox on built-in provider model rows",
+        "author": "gaurav0107",
+        "labeledAt": "2026-12-19T13:05:08Z"
+      },
+      {
+        "n": 23370,
+        "head": "0c828d367f607ef000503232c0bf5697a102b69e",
+        "title": "perf(dashboard): prevent overlapping background polls when API reads are slow",
+        "author": "Bl0ck154",
+        "labeledAt": "2026-12-19T13:05:12Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-19T13:06:25.770Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "41ed20f229a7149e5456c67f0c8296ce6bc4acbb",
+    "chainPrs": [
       {
         "n": 23311,
         "head": "574834ff46142a54aba370ef8cdc705e7bc35e40",
@@ -52,14 +87,16 @@
         "author": "serenity-X",
         "labeledAt": "2026-12-19T12:54:03Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-19T13:00:38.632Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "b63591678057415d8885b50d7e5fa5a89b717474",
+      "ref": "omni-queue/release-v3.8.56/b518-b63591678057",
+      "status": "green",
+      "startedAt": "2026-12-19T13:00:38.632Z",
+      "signatures": []
+    },
     {
       "baseSha": "41ed20f229a7149e5456c67f0c8296ce6bc4acbb",
       "ref": "omni-queue/release-v3.8.56/b517-41ed20f229a7",
@@ -122,13 +159,6 @@
       "status": "green",
       "startedAt": "2026-12-18T06:56:58.552Z",
       "signatures": []
-    },
-    {
-      "baseSha": "d50638f7366fceb030924000d4184bcea5bef10d",
-      "ref": "omni-queue/release-v3.8.56/b508-d50638f7366f",
-      "status": "green",
-      "startedAt": "2026-12-18T06:23:14.533Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -137,53 +167,13 @@
   "counters": {
     "batchSeq": 519,
     "ciRuns": 399,
-    "landedPrs": 932,
-    "landedBatches": 356,
+    "landedPrs": 938,
+    "landedBatches": 357,
     "redBatches": 45,
     "bisections": 10,
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T20:47:49.771Z",
-      "type": "batch-started",
-      "batchId": "b468",
-      "prs": [
-        22909
-      ],
-      "sha": "db8bfd558e6b82f682b4d55a893692c88c267b03",
-      "detail": "1 PR(s) on 3a2c9f152c4e; window 7; stacked on b467, compared with d0944d7f5914",
-      "labeledAt": {
-        "22909": "2026-12-17T20:46:24Z"
-      },
-      "kind": "root",
-      "window": 7,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50153815392"
-    },
-    {
-      "at": "2026-12-17T20:58:21.253Z",
-      "type": "checks-red",
-      "batchId": "b467",
-      "prs": [
-        23194,
-        23200,
-        22929,
-        23202,
-        23195,
-        20172,
-        22358
-      ],
-      "sha": "3a2c9f152c4e9956f99ead48bfb85a8c4ba8b19c",
-      "detail": "Vitest (MCP / autoCombo / UI components)",
-      "failedChecks": [
-        {
-          "name": "Vitest (MCP / autoCombo / UI components)",
-          "conclusion": "cancelled"
-        }
-      ],
-      "rerun": "none",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50155949793"
-    },
     {
       "at": "2026-12-17T20:58:37.602Z",
       "type": "infra-retry",
@@ -3306,9 +3296,40 @@
       ],
       "sha": "b63591678057415d8885b50d7e5fa5a89b717474",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50492979373"
+    },
+    {
+      "at": "2026-12-19T13:27:43.958Z",
+      "type": "land-blessed",
+      "batchId": "b518",
+      "prs": [
+        23311,
+        23321,
+        23345,
+        23346,
+        23347,
+        23349
+      ],
+      "sha": "b63591678057415d8885b50d7e5fa5a89b717474",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50492979373"
+    },
+    {
+      "at": "2026-12-19T13:27:45.927Z",
+      "type": "landed",
+      "batchId": "b518",
+      "prs": [
+        23311,
+        23321,
+        23345,
+        23346,
+        23347,
+        23349
+      ],
+      "sha": "b63591678057415d8885b50d7e5fa5a89b717474",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50492979373"
     }
   ],
-  "updatedAt": "2026-12-19T13:27:41.963Z",
+  "updatedAt": "2026-12-19T13:28:07.401Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3319,95 +3340,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-19T13:05:48.442Z",
-  "stack": [
-    {
-      "batchId": "b519",
-      "candidateRef": "omni-queue/release-v3.8.56/b519-0fae6c64e8be",
-      "candidateSha": "0fae6c64e8be4c35abcb2a75458759bad960e84f",
-      "baseSha": "b63591678057415d8885b50d7e5fa5a89b717474",
-      "compareSha": "41ed20f229a7149e5456c67f0c8296ce6bc4acbb",
-      "treeSha": "03079d9312b3d724090292dfcd4e82563c08f67f",
-      "prs": [
-        {
-          "n": 23286,
-          "head": "80e5b9d07bd2068a3f6df277b345395867055b4d",
-          "title": "fix(db): publish a backup only when its copy is complete",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-19T13:05:00Z"
-        },
-        {
-          "n": 23350,
-          "head": "2bde64867e44cd1f05d29081a82a87fefcb74dce",
-          "title": "fix(sse): measure the reply text in every client format for usage estimates",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-19T13:05:03Z"
-        },
-        {
-          "n": 23380,
-          "head": "a683a2279e084affc23c48f08e7f972b80f5ee2a",
-          "title": "fix(dashboard): show the Vision capable checkbox on built-in provider model rows",
-          "author": "gaurav0107",
-          "labeledAt": "2026-12-19T13:05:08Z"
-        },
-        {
-          "n": 23370,
-          "head": "0c828d367f607ef000503232c0bf5697a102b69e",
-          "title": "perf(dashboard): prevent overlapping background polls when API reads are slow",
-          "author": "Bl0ck154",
-          "labeledAt": "2026-12-19T13:05:12Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 23311,
-          "head": "574834ff46142a54aba370ef8cdc705e7bc35e40",
-          "title": "fix(command-code): send per-conversation CommandCode-Session-Id on the Provider API",
-          "author": "fabioluissilva",
-          "labeledAt": "2026-12-19T12:53:32Z"
-        },
-        {
-          "n": 23321,
-          "head": "a6c1d7237712f78af95de6cbcd3a82fb1768549b",
-          "title": "fix(kiro): map the Kiro stopReason to the finish reason and fail a MALFORMED stop",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-19T12:53:38Z"
-        },
-        {
-          "n": 23345,
-          "head": "cfd3db933311076033b96fe5f5fdc91fe83d26c6",
-          "title": "fix(sse): do not charge Dario failures to the native API key and save key health in one transaction",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-19T12:53:44Z"
-        },
-        {
-          "n": 23346,
-          "head": "5f7819f44b0b1273bffe7c197c469f23f174bc6d",
-          "title": "fix(sse): cover native fields and generation controls in request keys",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-19T12:53:51Z"
-        },
-        {
-          "n": 23347,
-          "head": "131194643f2673e9ec8b6272ed13af34f2a804ec",
-          "title": "fix(sse): do not refresh and re-send a second time on the streaming leg",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-19T12:53:56Z"
-        },
-        {
-          "n": 23349,
-          "head": "6302305db5b35b69e47b85b191f33e27907eb7fe",
-          "title": "fix(sse): cap the upstream response-start timeout at the timer limit",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-19T12:54:03Z"
-        }
-      ],
-      "startedAt": "2026-12-19T13:06:25.770Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-19T13:27:41.963Z"
-  }
+  "lastFullReadAt": "2026-12-19T13:28:03.224Z"
 }
