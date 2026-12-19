@@ -1,0 +1,1 @@
+- **fix(ci):** high-risk auth and key routes now answer undeclared methods (including `QUERY`) with the RFC 9110 405 and `Allow` before auth or Next handles them, and `GET /api/auth/csrf` documents its 401; the i18n mirror refresh PR body lists at most 40 failed units and summarises the rest, staying under GitHub's 65536-character limit.

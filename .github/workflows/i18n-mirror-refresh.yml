@@ -326,15 +326,35 @@ jobs:
           fi
           COUNT=$(git diff --cached --name-only -- docs/i18n | wc -l | tr -d ' ')
           FAILED_UNITS=""
+          FAILED_COUNT=0
           if [ "${PARTIAL:-}" = "true" ]; then
-            FAILED_UNITS=$(FAILURES_JSON="$RUNNER_TEMP/translate-failures.json" node -e '
-              const r = JSON.parse(require("fs").readFileSync(process.env.FAILURES_JSON, "utf8"));
-              const one = (e) => String(e ?? "").replace(/\s+/g, " ").replace(/`/g, "\x27").slice(0, 200);
-              for (const f of r.failures) console.log("- `" + f.rel + "` [" + f.locale + "]: " + one(f.error));
-            ')
+            # Built-ins only: this step holds the publication token, so it must not load code
+            # from the checked-out target branch. GitHub rejects a PR body over 65536
+            # characters and a partial run can fail hundreds of units (416 in run
+            # 50523569688), so the body lists the first 40 and the full list goes to the log.
+            FAILURES_JSON="$RUNNER_TEMP/translate-failures.json" \
+            FAILED_COUNT_FILE="$RUNNER_TEMP/failed-count.txt" \
+            FAILED_UNITS_FILE="$RUNNER_TEMP/failed-units.txt" \
+            node --input-type=module -e '
+              import { existsSync, readFileSync, writeFileSync } from "node:fs";
+              const p = process.env.FAILURES_JSON;
+              const r = existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : {};
+              const failures = Array.isArray(r.failures) ? r.failures : [];
+              const one = (f) =>
+                "- `" + f.rel + "` [" + f.locale + "]: " +
+                (String(f?.error ?? "").replace(/\s+/g, " ").replace(/`/g, "\u0027").slice(0, 200) || "translation failed");
+              const lines = failures.map(one);
+              for (const line of lines) console.log(line);
+              const capped = lines.slice(0, 40);
+              if (lines.length > 40) capped.push("- ... and " + (lines.length - 40) + " more failed unit(s); see the workflow run log.");
+              writeFileSync(process.env.FAILED_COUNT_FILE, String(lines.length));
+              writeFileSync(process.env.FAILED_UNITS_FILE, capped.join("\n"));
+            '
+            FAILED_COUNT=$(cat "$RUNNER_TEMP/failed-count.txt")
+            FAILED_UNITS=$(cat "$RUNNER_TEMP/failed-units.txt")
           fi
           NOTE=""
-          [ -z "$FAILED_UNITS" ] || NOTE=" $(printf '%s\n' "$FAILED_UNITS" | wc -l | tr -d ' ') unit(s) failed and were left as they were."
+          [ "$FAILED_COUNT" -eq 0 ] || NOTE=" ${FAILED_COUNT} unit(s) failed and were left as they were."
           # CI bot commit: the bot identity is the author, no Co-Authored-By trailer.
           git -c user.name="github-actions[bot]" \
             -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
