@@ -142,6 +142,12 @@ const DEFAULT_SLEEP = (ms: number, signal?: AbortSignal): Promise<void> =>
     signal?.addEventListener("abort", onAbort, { once: true });
   });
 
+function shouldRetryResponse(result: ResponseLike): boolean {
+  if (result.ok || !isResponseStatusRetryable(result.status)) return false;
+  // Retrying a response shed by this process would hit the same pressure guard.
+  return !isMarkedLocalProcessPressureResponse(result as Response);
+}
+
 /**
  * Run an action that returns a ResponseLike or throws. Retries while the response
  * is non-OK with a transient status (502/503/504). Honours AbortSignal between
@@ -180,24 +186,15 @@ export async function runWithTransientBackendRetry<T extends ResponseLike>(
     try {
       const result = await action();
       lastResult = result;
-      if (result.ok) return result;
-      if (!isResponseStatusRetryable(result.status)) return result;
-      // A shed made by this process's own resource-pressure guard would only be shed again.
-      if (isMarkedLocalProcessPressureResponse(result as unknown as Response)) return result;
-      // Exhausted: return the last result rather than throwing
-      if (attempt >= maxAttempts) return result;
+      if (!shouldRetryResponse(result) || attempt >= maxAttempts) return result;
       const delayMs = decorrelatedDelay();
       onRetry?.({ attempt, delayMs, status: result.status, source });
       await sleep(delayMs, signal);
       prev = delayMs;
     } catch (error) {
-      if (signal?.aborted) {
+      if (signal?.aborted || !isRetryableThrownError(error) || attempt >= maxAttempts) {
         throw error;
       }
-      if (!isRetryableThrownError(error)) {
-        throw error;
-      }
-      if (attempt >= maxAttempts) throw error;
       const delayMs = decorrelatedDelay();
       onRetry?.({ attempt, delayMs, error, source });
       await sleep(delayMs, signal);
