@@ -4,7 +4,6 @@
  */
 
 import { getQuotaCache } from "@/domain/quotaCache";
-import type { QuotaInfo } from "@/domain/quotaCacheState";
 import { formatQuotaWindowLabel } from "../quotaWindowLabel.ts";
 
 export type QuotaSkipTarget = {
@@ -20,6 +19,8 @@ export type QuotaSkipExclusion = {
   model?: string;
   reason: string;
 };
+
+type QuotaInfo = NonNullable<ReturnType<typeof getQuotaCache>>["quotas"][string];
 
 const EXHAUSTED_USED_PERCENT = 99;
 
