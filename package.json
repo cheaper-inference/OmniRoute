@@ -599,7 +599,14 @@
       "undici": "^7.30.2"
     },
     "node-gyp": {
-      "undici": "^6.28.0"
+      "undici": "^6.28.0",
+      "tar": "^8.1.9"
+    },
+    "@npmcli/run-script": {
+      "node-gyp": {
+        ".": "^13.2.0",
+        "tar": "^8.1.9"
+      }
     },
     "concurrently": {
       "shell-quote": "^1.9.0"

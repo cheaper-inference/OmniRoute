@@ -437,9 +437,10 @@ test("catalog counts after the re-audit", () => {
   // W23 adds ten rows: seven new Merkium model IDs and three Gonka Broker IDs already counted.
   // #22966 adds 18 uncapped access rows (12 kilocode, 6 nvidia), seven distinct model IDs.
   // Logfare removes four access rows on 2026-12-17 (provider shut down): 370 → 366.
-  assert.equal(c.accessRows, 366);
+  // #19940 adds three documented Gemini Flash access rows.
+  assert.equal(c.accessRows, 369);
   // Logfare's four rows carried three distinct model IDs not offered elsewhere.
-  assert.equal(c.freeModels, 308);
+  assert.equal(c.freeModels, 311);
 });
 
 test("Z.AI lists three uncapped Flash models in one pool without a token allowance", () => {
