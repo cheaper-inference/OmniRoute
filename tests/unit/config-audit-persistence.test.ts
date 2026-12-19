@@ -100,6 +100,22 @@ test("pagination + filters read from SQLite", () => {
   assert.equal(entries.length, 1);
 });
 
+test("source filters and rollback snapshots survive reopening the database", () => {
+  const before = { limits: { daily: 10 } };
+  const entry = audit.recordChange("update", "policy", "p1", "Policy", before, {}, "api");
+  audit.recordChange("create", "combo", "c1", "Combo", null, {}, "dashboard");
+  before.limits.daily = 20;
+  core.resetDbInstance();
+
+  const { entries, total } = audit.getAuditLog({ source: "api" });
+  assert.equal(total, 1);
+  assert.deepEqual(
+    entries.map((row) => row.id),
+    [entry.id]
+  );
+  assert.deepEqual(audit.getRollbackState(entry.id), { limits: { daily: 10 } });
+});
+
 test("getRollbackState returns the before snapshot", () => {
   const e = audit.recordChange("update", "policy", "pol1", "Pol", { x: 1 }, { x: 2 }, "api");
   assert.deepEqual(audit.getRollbackState(e.id), { x: 1 });
