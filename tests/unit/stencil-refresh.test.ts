@@ -15,7 +15,7 @@ const { proxyFetch, runCommittedWithProxyContext } =
 const { getAccessToken, supportsTokenRefresh } =
   await import("../../open-sse/services/tokenRefresh.ts");
 const { STENCIL_CONFIG } = await import("../../src/lib/oauth/constants/oauth.ts");
-const { createProviderConnection, getProviderConnectionById } =
+const { createProviderConnection, getProviderConnectionById, updateProviderConnection } =
   await import("../../src/lib/db/providers.ts");
 const { updateProviderCredentials } = await import("../../src/sse/services/tokenRefresh.ts");
 const { testOAuthConnection } = await import("../../src/app/api/providers/[id]/test/route.ts");
@@ -263,6 +263,30 @@ for (const status of [200, 401]) {
     assert.equal(request.body, null);
   });
 }
+
+test("a non-discovery refresh leader cannot write through a newer Stencil sign-in", async (t) => {
+  const credentials = { accessToken: OLD_ACCESS, refreshToken: `${OLD_REFRESH}-old-leader` };
+  const row = await createProviderConnection({
+    provider: "stencil",
+    authType: "oauth",
+    name: "Shared refresh",
+    providerSpecificData: { accountId: "shared-leader" },
+    ...credentials,
+  });
+  const id = String(row.id);
+  const reconnected = { accessToken: "login-access", refreshToken: "login-refresh" };
+  mockFetch(t, async () => {
+    await updateProviderConnection(id, reconnected, { relogin: true });
+    return Response.json({ ...TOKEN_RESPONSE, refresh_token: ROTATED_REFRESH });
+  });
+
+  await assert.rejects(
+    getAccessToken("stencil", { ...credentials, connectionId: id }, null, null, async (tokens) => {
+      await updateProviderConnection(id, tokens);
+    })
+  );
+  assert.partialDeepStrictEqual(await getProviderConnectionById(id), reconnected);
+});
 
 test("concurrent Stencil refreshes of one connection use one grant and persist one rotation", async (t) => {
   const credentials = {

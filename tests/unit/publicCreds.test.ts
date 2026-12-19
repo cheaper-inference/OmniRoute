@@ -9,6 +9,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 
 import {
   decodePublicCred,
@@ -64,22 +65,23 @@ test("Stencil's embedded public client ID matches the OMP authorization registra
   assert.equal(resolvePublicCred("stencil_id"), "omp");
 });
 
-test("Stencil sends a base64-shaped literal client ID unchanged for authorization and refresh", async () => {
-  const original = process.env.STENCIL_OAUTH_CLIENT_ID;
-  try {
-    process.env.STENCIL_OAUTH_CLIENT_ID = "AAAA";
-    // Both configs capture the override at module initialization.
-    const { STENCIL_CONFIG } = await import("../../src/lib/oauth/constants/oauth.ts");
-    const { OAUTH_ENDPOINTS } = await import("../../open-sse/config/constants.ts");
+test("Stencil sends a base64-shaped literal client ID unchanged for authorization and refresh", () => {
+  // Both configs are module constants and may already be loaded under --test-isolation=none.
+  const check = `
+    import assert from "node:assert/strict";
+    import { STENCIL_CONFIG } from "./src/lib/oauth/constants/oauth.ts";
+    import { OAUTH_ENDPOINTS } from "./open-sse/config/constants.ts";
+    import { encodePublicCred, resolvePublicCred } from "./open-sse/utils/publicCreds.ts";
     assert.equal(STENCIL_CONFIG.clientId, "AAAA");
     assert.equal(OAUTH_ENDPOINTS.stencil.clientId, "AAAA");
-
-    process.env.STENCIL_OAUTH_CLIENT_ID = `masked:${encodePublicCred("other-client")}`;
+    process.env.STENCIL_OAUTH_CLIENT_ID = "masked:" + encodePublicCred("other-client");
     assert.equal(resolvePublicCred("stencil_id", "STENCIL_OAUTH_CLIENT_ID", "raw"), "other-client");
-  } finally {
-    if (original === undefined) delete process.env.STENCIL_OAUTH_CLIENT_ID;
-    else process.env.STENCIL_OAUTH_CLIENT_ID = original;
-  }
+  `;
+  execFileSync(process.execPath, ["--import", "tsx/esm", "--input-type=module", "-e", check], {
+    cwd: new URL("../../", import.meta.url),
+    env: { ...process.env, STENCIL_OAUTH_CLIENT_ID: "AAAA" },
+    timeout: 30_000,
+  });
 });
 
 test("resolvePublicCred('renderhour_id') returns the RenderHour public PKCE client id shape", () => {

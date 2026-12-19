@@ -33,7 +33,7 @@ import { mergeModelsWithCustomPrecedence } from "@/lib/providers/modelMetadataPr
 import { addModelsSuffix } from "@/lib/providers/validation/urlHelpers";
 import { getCachedProviderConnectionById } from "@/lib/db/readCache";
 import { resolveProxyForProvider } from "@/lib/db/proxies";
-import { resolveProxyForConnection } from "@/lib/db/settings";
+import { resolveAssignedConnectionProxy, resolveProxyForConnection } from "@/lib/db/settings";
 import {
   SAFE_OUTBOUND_FETCH_PRESETS,
   SafeOutboundFetchError,
@@ -306,8 +306,9 @@ export async function GET(
     const isDotHoosh = provider === "dothoosh";
     if (provider === "chatgpt") return buildChatGptModelsResponse(connection, excludeHidden);
 
-    // Resolve proxy for this provider (provider-level → global → direct)
-    const proxy = await resolveProxyForProvider(provider);
+    // Stencil resolves account egress only for live discovery, after the cache checks.
+    const isStencil = isStencilProvider(provider);
+    const proxy = isStencil ? null : await resolveProxyForProvider(provider);
 
     // #6247 — user-added custom models live in key_value namespace
     // `customModels`. Merge them with explicit custom metadata taking precedence
@@ -2605,7 +2606,7 @@ export async function GET(
     // Refresh only for a live request. The inference refresh path serializes and
     // persists rotated credentials under the same connection lock.
     let token = accessToken || apiKey;
-    if (isStencilProvider(provider) && connection.authType === "oauth") {
+    if (isStencil && connection.authType === "oauth") {
       try {
         const refreshed = await checkAndRefreshToken(provider, {
           connectionId,
@@ -2757,7 +2758,7 @@ export async function GET(
         response = await safeOutboundFetch(pageUrl, {
           ...SAFE_OUTBOUND_FETCH_PRESETS.modelsPagination,
           guard: getProviderOutboundGuard(),
-          proxyConfig: proxy,
+          proxyConfig: isStencil ? await resolveAssignedConnectionProxy(connectionId) : proxy,
           // Ollama Cloud /v1/models returns 301 redirects (#1381)
           ...(provider === "ollama-cloud" ? { allowRedirect: true } : {}),
           ...fetchOptions,

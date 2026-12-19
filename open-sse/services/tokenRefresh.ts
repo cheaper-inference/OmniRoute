@@ -69,6 +69,7 @@ import { refreshCursorToken } from "./tokenRefresh/providers/cursor.ts";
 import { refreshOpenferenceToken } from "./tokenRefresh/providers/openference.ts";
 import { refreshRenderhourToken } from "./tokenRefresh/providers/renderhour.ts";
 import { requestStencilGrant } from "./stencilOAuth.ts";
+import { persistStencilRotation } from "./tokenRefresh/stencilRotation.ts";
 import { isStencilProvider } from "../config/providers/registry/stencil/index.ts";
 import { refreshKiroToken } from "./tokenRefresh/providers/kiro.ts";
 import { qwenworkOrigin, refreshQwenworkToken } from "./qwenwork.ts";
@@ -677,7 +678,11 @@ export async function getAccessToken(
           return result;
         }
         try {
-          await effectiveOnPersist(result);
+          if (isStencilProvider(provider)) {
+            await persistStencilRotation(credentials, result, effectiveOnPersist);
+          } else {
+            await effectiveOnPersist(result);
+          }
         } catch (persistErr) {
           const { sanitizeErrorMessage } = await import("../utils/error.ts");
           log?.error?.(
@@ -828,6 +833,7 @@ function refreshIdentity(
   provider: string,
   credentials: { providerSpecificData?: Record<string, unknown> }
 ) {
+  if (isStencilProvider(provider)) return "stencil";
   return provider === "qwenwork-enterprise"
     ? `${provider}:${String(credentials.providerSpecificData?.enterpriseHost ?? "")}`
     : provider;

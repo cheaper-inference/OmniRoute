@@ -269,6 +269,21 @@ test("a refused refresh degrades to local or cached Stencil models without direc
   const cached = await refresh();
   assert.equal(cached.source, "cache");
   assert.deepEqual(cached.models.map(({ id }) => id), ["openai/cached-test-model"]);
+
+  // A personal key never goes through token refresh, but its egress policy still applies.
+  const key = await createProviderConnection({
+    provider: "stencil",
+    authType: "apikey",
+    name: "Blocked personal key",
+    apiKey: "fixture-blocked-key",
+    proxyEnabled: true,
+  });
+  await assignProxyToScope("account", key.id, proxy.id);
+  const blocked = await discoverModels(
+    new Request(`http://localhost/api/providers/${key.id}/models?refresh=true`),
+    { params: { id: key.id } }
+  );
+  assert.equal((await blocked.json()).degraded, true);
   assert.equal(outbound.mock.callCount(), 0);
 });
 

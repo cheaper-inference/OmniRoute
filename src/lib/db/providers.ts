@@ -33,6 +33,8 @@ import {
 } from "./providers/providerSpecificData";
 import { mergeConnectionProviderSpecificData } from "./providers/providerSpecificDataMerge";
 import { registerConnectionStore } from "@omniroute/open-sse/utils/registeredConnectionStore.ts";
+import { stencilRotation } from "@omniroute/open-sse/services/tokenRefresh/stencilRotation.ts";
+import { isStencilProvider } from "@omniroute/open-sse/config/providers/registry/stencil/index.ts";
 import {
   notifyCoolingOptOutEnabled,
   registerCoolingOptOutResolver,
@@ -1246,6 +1248,20 @@ export async function updateProviderConnection(
 
     const existingCamel = toRecord(rowToCamel(existing));
     opts?.validateProbeState?.(existingCamel);
+    // Reconnect can commit while the issuer processes a refresh. Compare the
+    // presented pair here, under the write lock, rather than before the await.
+    const expected = stencilRotation.getStore();
+    if (expected?.connectionId === id && (data.accessToken || data.refreshToken)) {
+      const current = decryptConnectionFields({ ...existingCamel });
+      if (
+        !isStencilProvider(current.provider) ||
+        current.authType !== "oauth" ||
+        current.refreshToken !== expected.refreshToken ||
+        (current.accessToken ?? "") !== (expected.accessToken ?? "")
+      ) {
+        return null;
+      }
+    }
     const updateData = applyApiKeyMerge(data, existingCamel, opts?.mergeApiKey);
     const merged = buildMergedConnectionUpdate(updateData, existingCamel, opts);
     const existingRecord = toRecord(existing);

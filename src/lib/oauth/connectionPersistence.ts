@@ -304,6 +304,8 @@ export async function persistOAuthConnection(
     }
   }
   if (!connection) {
+    // A targeted reconnect is update-only, even if deletion won after the account lookup.
+    if (provider === "stencil" && connectionId) throw new Error("OMP Pass connection not found");
     connection = await createProviderConnection(
       buildOAuthConnectionCreatePayload(provider, tokenData, expiresAt, degradedProject)
     );

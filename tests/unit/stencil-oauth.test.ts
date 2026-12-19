@@ -15,9 +15,17 @@ const route = await import("../../src/app/api/oauth/[provider]/[action]/route.ts
 const { setProxyForLevel, updateSettings } = await import("../../src/lib/db/settings.ts");
 const { __setProxyHealthTcpCheckForTesting, invalidateProxyHealth } =
   await import("../../src/lib/proxyHealth.ts");
-const { hasAmbientProxyContext } = await import("../../open-sse/utils/proxyFetch.ts");
-const { getProviderConnectionById, createProviderConnection } =
-  await import("../../src/lib/db/providers.ts");
+const { hasAmbientProxyContext, resolveProxyForRequest } =
+  await import("../../open-sse/utils/proxyFetch.ts");
+const {
+  getProviderConnectionById,
+  getProviderConnections,
+  createProviderConnection,
+  deleteProviderConnection,
+  updateProviderConnection,
+} = await import("../../src/lib/db/providers.ts");
+const { getDbInstance } = await import("../../src/lib/db/core.ts");
+const { persistOAuthConnection } = await import("../../src/lib/oauth/connectionPersistence.ts");
 const { GET: discover } = await import("../../src/app/api/providers/[id]/models/route.ts");
 const { getExecutor } = await import("../../open-sse/executors/index.ts");
 const { STENCIL_CONFIG } = await import("../../src/lib/oauth/constants/oauth.ts");
@@ -282,6 +290,164 @@ test("sign-in distinguishes subjects sharing an email and cannot replace an API 
   assert.equal((await getProviderConnectionById(String(mismatch.id))).accessToken, "untouched");
   assert.equal((await getProviderConnectionById(String(key.id))).apiKey, "fixture-key");
 });
+
+test("targeted Stencil reconnect cannot recreate a connection deleted after lookup", async () => {
+  const subject = { accountId: "deleted-on-reconnect" };
+  const row = await createProviderConnection({
+    provider: "stencil",
+    authType: "oauth",
+    providerSpecificData: subject,
+    accessToken: "before-delete",
+  });
+  const id = String(row.id);
+  // Warm the list cache so reconnect takes a snapshot before deletion commits.
+  await getProviderConnections({ provider: "stencil" });
+  const reconnect = persistOAuthConnection(
+    "stencil",
+    { providerSpecificData: subject, accessToken: "after-delete", refreshToken: "new-grant" },
+    id
+  );
+  await Promise.all([assert.rejects(reconnect), deleteProviderConnection(id)]);
+  const remaining = await getProviderConnections({ provider: "stencil" });
+  assert.ok(!remaining.some((r) => r.providerSpecificData?.accountId === subject.accountId));
+});
+
+async function expiredStencilConnection(accountId: string) {
+  const row = await createProviderConnection({
+    provider: "stencil",
+    authType: "oauth",
+    providerSpecificData: { accountId },
+    accessToken: `expired-${accountId}`,
+    refreshToken: `refresh-${accountId}`,
+    expiresAt: "2020-01-01T00:00:00.000Z",
+  });
+  return String(row.id);
+}
+
+async function syncModels(id: string) {
+  const response = await discover(
+    new Request(`http://localhost/api/providers/${id}/models?refresh=true`),
+    { params: { id } }
+  );
+  assert.equal(response.status, 200);
+  return response.json();
+}
+
+for (const authType of ["oauth", "apikey"]) {
+  test(`Stencil ${authType} discovery uses the account proxy instead of the provider proxy`, async (t) => {
+    const row = await createProviderConnection({
+      provider: "stencil",
+      authType,
+      name: `Account proxy ${authType}`,
+      proxyEnabled: true,
+      ...(authType === "oauth"
+        ? { accessToken: "current-access", providerSpecificData: { accountId: "account-proxy" } }
+        : { apiKey: "account-key" }),
+    });
+    const id = String(row.id);
+    const proxy = { type: "http", host: "127.0.0.1", port: 18082 };
+    __setProxyHealthTcpCheckForTesting(async () => true);
+    t.after(async () => {
+      __setProxyHealthTcpCheckForTesting(null);
+      await setProxyForLevel("key", id, null);
+      await setProxyForLevel("provider", "stencil", null);
+    });
+    await setProxyForLevel("provider", "stencil", { ...proxy, port: 18083 });
+    await setProxyForLevel("key", id, proxy);
+    t.mock.method(dns.promises, "lookup", async () => [{ address: "93.184.216.34", family: 4 }]);
+    const routes: string[] = [];
+    t.mock.method(globalThis, "fetch", async (url: string) => {
+      const route = resolveProxyForRequest(String(url));
+      routes.push(route.proxyUrl ? new URL(route.proxyUrl).port : route.source);
+      if (String(url) === "https://auth.stencil.so/oauth/token") return Response.json(grant);
+      return Response.json({ data: [{ id: "openai/test", capabilities: ["streaming"] }] });
+    });
+    assert.equal((await syncModels(id)).source, "api");
+    assert.deepEqual(routes, ["18082"]);
+    await updateProviderConnection(id, {
+      proxyEnabled: false,
+      ...(authType === "oauth"
+        ? { expiresAt: "2020-01-01T00:00:00.000Z", refreshToken: "proxy-off-refresh" }
+        : {}),
+    });
+    assert.equal((await syncModels(id)).source, "api");
+    assert.deepEqual(
+      routes,
+      authType === "oauth" ? ["18082", "direct", "direct"] : ["18082", "direct"]
+    );
+  });
+}
+
+test("an older discovery refresh cannot overwrite a same-account Stencil reconnect", async (t) => {
+  const accountId = "reconnected";
+  const id = await expiredStencilConnection(accountId);
+  t.mock.method(dns.promises, "lookup", async () => [{ address: "93.184.216.34", family: 4 }]);
+  const calls = mockIssuer(t, accountId, async () => {
+    // Reconnect commits while the previous grant is still in flight.
+    await persistOAuthConnection(
+      "stencil",
+      {
+        providerSpecificData: { accountId },
+        accessToken: "reconnected-access",
+        refreshToken: "reconnected-refresh",
+        expiresIn: 3600,
+      },
+      id
+    );
+  });
+
+  const result = await syncModels(id);
+  const stored = await getProviderConnectionById(id);
+  assert.equal(stored.accessToken, "reconnected-access");
+  assert.equal(stored.refreshToken, "reconnected-refresh");
+  assert.equal(result.degraded, true);
+  assert.deepEqual(
+    calls.map((call) => call.url),
+    ["https://auth.stencil.so/oauth/token"]
+  );
+});
+
+for (const transient of [true, false]) {
+  test(`Stencil discovery ${transient ? "recovers from a transient" : "degrades on persistent"} rotation write failure`, async (t) => {
+    const id = await expiredStencilConnection(transient ? "transient" : "persistent");
+    const calls = mockIssuer(t, "unused");
+    t.mock.method(dns.promises, "lookup", async () => [{ address: "93.184.216.34", family: 4 }]);
+    const db = getDbInstance();
+    const prepare = db.prepare.bind(db);
+    let failures = 0;
+    const fault = t.mock.method(db, "prepare", (sql: string) => {
+      if (
+        /UPDATE\s+provider_connections\s+SET/i.test(sql) &&
+        sql.includes("access_token") &&
+        (!transient || !failures)
+      ) {
+        failures++;
+        throw new Error("fixture private write failure");
+      }
+      return prepare(sql);
+    });
+    const results = await Promise.all([syncModels(id), syncModels(id)]);
+    fault.mock.restore();
+    assert.ok(failures > 0);
+    if (transient) {
+      for (const result of results) assert.equal(result.source, "api");
+    } else {
+      for (const result of results) assert.equal(result.degraded, true);
+      assert.doesNotMatch(JSON.stringify(results), /fixture private|fixture-access|fixture-refresh/);
+      assert.equal(calls.length, 1, "do not send uncommitted credentials to the models endpoint");
+      assert.equal((await syncModels(id)).source, "api", "recover from the cached rotation");
+    }
+    const stored = await getProviderConnectionById(id);
+    assert.equal(stored.accessToken, grant.access_token);
+    assert.equal(stored.refreshToken, grant.refresh_token);
+    const grants = calls.filter((call) => call.url === "https://auth.stencil.so/oauth/token");
+    assert.equal(grants.length, 1);
+    for (const request of calls.slice(1)) {
+      assert.equal(request.url, "https://cloud.stencil.so/v1/models");
+      assert.equal(request.headers.get("authorization"), `Bearer ${grant.access_token}`);
+    }
+  });
+}
 
 test("invalid grants and missing account identities fail without reflecting token or upstream detail", async (t) => {
   const replies = [
