@@ -25,9 +25,9 @@ test.after(() => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true });
 });
 
-const PROVIDERS = ["openrouter", "together", "groq"];
+const PROVIDERS = ["openrouter", "together", "groq", "bazaarlink"];
 
-async function connect(provider: string) {
+async function connect(provider: string, syncedModels = ["claude-opus-5.5"]) {
   const connection = (await providersDb.createProviderConnection({
     provider,
     authType: "apikey",
@@ -36,9 +36,13 @@ async function connect(provider: string) {
     isActive: true,
     testStatus: "active",
   })) as { id: string };
-  await modelsDb.replaceSyncedAvailableModelsForConnection(provider, connection.id, [
-    { id: "claude-opus-5.5", name: "claude-opus-5.5", source: "imported" },
-  ]);
+  if (syncedModels.length > 0) {
+    await modelsDb.replaceSyncedAvailableModelsForConnection(
+      provider,
+      connection.id,
+      syncedModels.map((id) => ({ id, name: id, source: "imported" }))
+    );
+  }
   // Keep creation timestamps apart so the connection order is unambiguous.
   await new Promise((resolve) => setTimeout(resolve, 5));
 }
@@ -78,4 +82,48 @@ test("connecting another server later does not take the bare id away", async () 
   assert.equal(info.errorType, undefined);
   assert.equal(info.provider, "openrouter");
   assert.deepEqual(info.failoverTargets, ["groq/claude-opus-5.5", "together/claude-opus-5.5"]);
+});
+
+// bazaarlink lists claude-sonnet-4.6 in the built-in catalog with no dispatch format, so it is a
+// static server of the dotted id whose live model list, once synced, decides whether it serves it.
+async function resolveSonnetAfterConnecting(connections: Array<[string, string[]]>) {
+  for (const provider of PROVIDERS) await deletion.deleteProviderConnectionsByProvider(provider);
+  for (const [provider, syncedModels] of connections) await connect(provider, syncedModels);
+  const info = (await getModelInfoCore("claude-sonnet-4-6", null)) as Record<string, unknown>;
+  return {
+    provider: info.provider,
+    model: info.model,
+    errorType: info.errorType,
+    failoverTargets: info.failoverTargets,
+  };
+}
+
+test("a provider connected first whose live model list leaves the dotted id out is skipped", async () => {
+  assert.deepEqual(
+    await resolveSonnetAfterConnecting([
+      ["bazaarlink", ["gpt-5.5"]],
+      ["openrouter", ["claude-sonnet-4.6"]],
+    ]),
+    {
+      provider: "openrouter",
+      model: "claude-sonnet-4.6",
+      errorType: undefined,
+      failoverTargets: undefined,
+    }
+  );
+});
+
+test("without a live model list, a catalog provider connected first keeps the bare id", async () => {
+  assert.deepEqual(
+    await resolveSonnetAfterConnecting([
+      ["bazaarlink", []],
+      ["openrouter", ["claude-sonnet-4.6"]],
+    ]),
+    {
+      provider: "bazaarlink",
+      model: "claude-sonnet-4.6",
+      errorType: undefined,
+      failoverTargets: ["openrouter/claude-sonnet-4.6"],
+    }
+  );
 });
