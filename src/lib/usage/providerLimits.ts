@@ -1,3 +1,4 @@
+import { TERMINAL_TEST_STATUSES as TERMINAL_STATUSES_FOR_QUOTA_RECOVERY } from "@/shared/utils/parkedStatus";
 import {
   releaseRecoveredAccountGate,
   syncCodexQuotaObservation,
@@ -398,13 +399,6 @@ export function quotaPathShouldMarkExpired(
 
   return true;
 }
-
-const TERMINAL_STATUSES_FOR_QUOTA_RECOVERY = new Set([
-  "credits_exhausted",
-  "banned",
-  "expired",
-  "deactivated",
-]);
 
 function isTerminalStatusForQuotaRecovery(testStatus: string | null | undefined): boolean {
   if (!testStatus) return false;
