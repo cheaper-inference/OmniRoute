@@ -24,22 +24,24 @@ function toLocalDatetime(iso: string, timeZone: string): string {
   return Number.isFinite(date.getTime()) ? toDisplayDateTime(date, timeZone).slice(0, 16) : "";
 }
 
-function getPresetRange(preset: string, timeZone: string): { start: string; end: string } {
+function getPresetRange(preset: string, timeZone: string): { start: string; end: Date } {
   // Treat the selected zone's wall clock as UTC for calendar arithmetic.
-  const wallNow = toDisplayDateTime(new Date(), timeZone);
+  const end = new Date();
+  const wallNow = toDisplayDateTime(end, timeZone);
   const start = new Date(`${wallNow}Z`);
-  const end = wallNow.slice(0, 16);
 
   switch (preset) {
     case "today":
       start.setUTCHours(0, 0, 0, 0);
       break;
-    case "yesterday":
+    case "yesterday": {
+      const midnight = fromDisplayDateTime(`${wallNow.slice(0, 10)}T00:00`, timeZone);
       start.setUTCDate(start.getUTCDate() - 1);
       return {
         start: `${start.toISOString().slice(0, 10)}T00:00`,
-        end: `${start.toISOString().slice(0, 10)}T23:59`,
+        end: new Date(midnight.getTime() - 1),
       };
+    }
     case "thisWeek":
       start.setUTCDate(start.getUTCDate() - start.getUTCDay());
       start.setUTCHours(0, 0, 0, 0);
@@ -101,13 +103,18 @@ function RangeForm({
   const originalLocalStart = toLocalDatetime(start, timeZone);
   const originalLocalEnd = toLocalDatetime(end, timeZone);
   const [localStart, setLocalStart] = useState(originalLocalStart);
-  const [localEnd, setLocalEnd] = useState(originalLocalEnd);
+  // Presets have an exact inclusive end even though the input displays minutes.
+  const [localEnd, setLocalEnd] = useState<string | Date>(originalLocalEnd);
 
   // The displayed minute can represent two instants during a fall-back overlap.
   const startInstant =
     localStart === originalLocalStart ? new Date(start) : fromDisplayDateTime(localStart, timeZone);
   const endInstant =
-    localEnd === originalLocalEnd ? new Date(end) : fromDisplayDateTime(localEnd, timeZone);
+    typeof localEnd !== "string"
+      ? localEnd
+      : localEnd === originalLocalEnd
+        ? new Date(end)
+        : fromDisplayDateTime(localEnd, timeZone);
   const isValid = startInstant <= endInstant;
   const handleApply = () => {
     if (isValid) onApply(startInstant.toISOString(), endInstant.toISOString());
@@ -166,7 +173,11 @@ function RangeForm({
         <Input
           type="datetime-local"
           label={t("rangeEnd")}
-          value={localEnd}
+          value={
+            typeof localEnd === "string"
+              ? localEnd
+              : toDisplayDateTime(localEnd, timeZone).slice(0, 16)
+          }
           onChange={(e) => setLocalEnd(e.target.value)}
         />
       </div>

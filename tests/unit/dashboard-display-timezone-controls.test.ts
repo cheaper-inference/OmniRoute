@@ -125,11 +125,17 @@ test("appearance and custom ranges share the display zone, including cross-tab c
     assert.equal(start().value, startValue, name);
     assert.equal(end().value, endValue, name);
   }
+  fireEvent.click(screen.getByRole("button", { name: messages.analytics.rangeYesterday }));
+  fireEvent.click(apply);
+  t.mock.timers.tick(45_123);
   fireEvent.click(screen.getByRole("button", { name: messages.analytics.rangeToday }));
   fireEvent.click(apply);
   assert.deepEqual(
     onApply.mock.calls.map(({ arguments: args }) => args),
-    [["2025-03-09T05:00:00.000Z", "2025-03-10T02:30:00.000Z"]]
+    [
+      ["2025-03-08T05:00:00.000Z", "2025-03-09T04:59:59.999Z"],
+      ["2025-03-09T05:00:00.000Z", "2025-03-10T02:30:45.123Z"],
+    ]
   );
 
   await t.test("applying an overlapping wall time preserves untouched endpoint instants", () => {
