@@ -55,6 +55,8 @@ import {
 import { getStaticQoderModels } from "@omniroute/open-sse/services/qoderCli.ts";
 import { getCodexDiscoveryMode } from "@/shared/services/codexDiscoveryPolicy";
 import { deriveConfigFromRegistryModelsUrl } from "./discoveryConfig";
+import { isStencilProvider } from "@omniroute/open-sse/config/providers/registry/stencil/index.ts";
+import { checkAndRefreshToken } from "@/sse/services/tokenRefresh";
 import {
   buildDotHooshConnectionModelsResponse,
   buildDotHooshPublicModelsResponse,
@@ -2600,8 +2602,19 @@ export async function GET(
     const cachedOrDisabledResponse = maybeReturnCachedDiscovery() || maybeReturnAutoFetchDisabled();
     if (cachedOrDisabledResponse) return cachedOrDisabledResponse;
 
-    // Get auth token
-    const token = accessToken || apiKey;
+    // Refresh only for a live request. The inference refresh path serializes and
+    // persists rotated credentials under the same connection lock.
+    const token =
+      isStencilProvider(provider) && connection.authType === "oauth"
+        ? (
+            await checkAndRefreshToken(provider, {
+              connectionId,
+              accessToken,
+              refreshToken: connection.refreshToken,
+              expiresAt: connection.expiresAt ?? connection.tokenExpiresAt,
+            })
+          ).accessToken
+        : accessToken || apiKey;
     if (!token) {
       const fallback = buildDiscoveryFallbackResponse({
         cacheWarning: "No token configured — using cached catalog",

@@ -1894,6 +1894,19 @@
       }
     },
     {
+      "providerId": "stencil",
+      "addedOn": "2026-12-19",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+      "checkedAt": "2026-12-19",
+      "checkedExcerpt": "Stencil Cloud, the omp pass: one subscription serving vendor models over their native wires.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://stencil.so/legal/terms",
+        "checkedAt": "2026-12-19"
+      }
+    },
+    {
       "providerId": "flexai",
       "addedOn": "2026-12-09",
       "discoveredVia": "contributor-pr",
@@ -11387,6 +11400,607 @@
           "source": "listing-api",
           "sourceUrl": "https://api.iteracompute.com/v1/models",
           "checkedAt": "2026-12-08"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "stencil": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/auth/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://stencil.so/legal/terms",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-neon",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-neon",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-neon",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-neon",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-carbon",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-carbon",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-carbon",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-carbon",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-hydrogen",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-hydrogen",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-hydrogen",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-hydrogen",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5-5",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5-5",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5-5",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5-5",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-fable-5-2",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-fable-5-2",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-fable-5-2",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-fable-5-2",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5-5",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5-5",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5-5",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5-5",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-haiku-5-5",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-haiku-5-5",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-haiku-5-5",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-haiku-5-5",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.3-astra",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.3-astra",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.3-astra",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.3-astra",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.2-astra",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.2-astra",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.2-astra",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.2-astra",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6-astra",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6-astra",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6-astra",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6-astra",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.2-sol",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.2-sol",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.2-sol",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.2-sol",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.1-terra",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.1-terra",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.1-terra",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.1-terra",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6-luna",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6-luna",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6-luna",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6-luna",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/can1357/oh-my-pi/blob/a3e556145bbb85976bb95614df20246837f68926/packages/catalog/src/compat/rules/providers/stencil.kdl",
+          "checkedAt": "2026-12-19"
         }
       ],
       "historicalGaps": []

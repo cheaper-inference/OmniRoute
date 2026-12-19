@@ -1,0 +1,261 @@
+import assert from "node:assert/strict";
+import dns from "node:dns";
+import test, { type TestContext } from "node:test";
+import { createTempDataDir } from "../_setup/tempDataDir.ts";
+import { makeManagementSessionRequest } from "../helpers/managementSession.ts";
+import { generateCodeChallenge } from "../../src/lib/oauth/utils/pkce.ts";
+
+const { cleanup } = createTempDataDir("omniroute-stencil-oauth-");
+process.env.JWT_SECRET = "synthetic-stencil-session";
+process.env.STORAGE_ENCRYPTION_KEY = "synthetic-stencil-storage";
+process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
+// OAuth, DB and management auth capture the test profile at module load.
+const route = await import("../../src/app/api/oauth/[provider]/[action]/route.ts");
+const { updateSettings } = await import("../../src/lib/db/settings.ts");
+const { getProviderConnectionById, createProviderConnection } =
+  await import("../../src/lib/db/providers.ts");
+const { GET: discover } = await import("../../src/app/api/providers/[id]/models/route.ts");
+const { getExecutor } = await import("../../open-sse/executors/index.ts");
+const { STENCIL_CONFIG } = await import("../../src/lib/oauth/constants/oauth.ts");
+const { connectionMatchesProviderCard } =
+  await import("../../src/app/(dashboard)/dashboard/providers/providerPageUtils.ts");
+const { isManagedProviderConnectionId } = await import("../../src/lib/providers/catalog.ts");
+await updateSettings({ requireLogin: true, password: "synthetic-configured-password-hash" });
+test.after(cleanup);
+
+const base = "http://localhost/api/oauth/stencil";
+const redirectUri = "http://127.0.0.1:24561/callback";
+const params = (action: string) => ({ params: Promise.resolve({ action, provider: "stencil" }) });
+async function authorize(query: Record<string, string> = {}) {
+  return route.GET(
+    await makeManagementSessionRequest(`${base}/authorize?${new URLSearchParams(query)}`),
+    params("authorize")
+  );
+}
+async function attempt(connectionId?: string) {
+  const response = await authorize({
+    redirect_uri: redirectUri,
+    ...(connectionId && { connectionId }),
+  });
+  assert.equal(response.status, 200);
+  const { codeVerifier, state } = await response.json();
+  return { code: "fixture-code", codeVerifier, state, redirectUri, connectionId };
+}
+async function exchange(body: Record<string, unknown>) {
+  return route.POST(
+    await makeManagementSessionRequest(`${base}/exchange`, { method: "POST", body }),
+    params("exchange")
+  );
+}
+
+const grant = {
+  access_token: "fixture-access",
+  refresh_token: "fixture-refresh",
+  token_type: "Bearer",
+  expires_in: 3600,
+  id_token: "unused-private-token",
+};
+function mockIssuer(t: TestContext, sub: string) {
+  const calls: Request[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    calls.push(new Request(url, init));
+    switch (String(url)) {
+      case "https://auth.stencil.so/oauth/token":
+        return Response.json(grant);
+      case "https://auth.stencil.so/oauth/userinfo":
+        return Response.json({
+          sub,
+          email: "same@example.invalid",
+          name: "Test account",
+          privateClaim: "private-profile",
+        });
+      case "https://cloud.stencil.so/v1/models":
+        return Response.json({
+          data: [{ id: "openai/new-pass-model", capabilities: ["streaming"] }],
+        });
+      default:
+        throw new Error("Unexpected provider request");
+    }
+  });
+  return calls;
+}
+
+test("the OAuth provider card keeps existing key rows visible and admits new ones", () => {
+  assert.ok(isManagedProviderConnectionId("stencil"));
+  for (const authType of ["apikey", "api_key", "oauth"]) {
+    assert.ok(connectionMatchesProviderCard({ provider: "stencil", authType }, "stencil", "oauth"));
+  }
+});
+
+test("only management sessions can start Stencil sign-in and only IPv4 loopback callbacks are issued", async () => {
+  assert.equal(
+    (await route.GET(new Request(`${base}/authorize`), params("authorize"))).status,
+    401
+  );
+  for (const url of [
+    "https://example.invalid/callback",
+    "http://127.0.0.1:123/callback?x=1",
+    "http://127.0.0.1:8080/other",
+    "http://127.0.0.1:65536/callback",
+  ]) {
+    assert.equal((await authorize({ redirect_uri: url })).status, 400);
+  }
+  const response = await authorize();
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  const data = await response.json();
+  const url = new URL(data.authUrl);
+  assert.equal(url.origin + url.pathname, "https://auth.stencil.so/oauth/authorize");
+  assert.equal(url.searchParams.get("client_id"), STENCIL_CONFIG.clientId);
+  assert.equal(url.searchParams.get("response_type"), "code");
+  assert.equal(url.searchParams.get("scope"), "openid profile email offline_access");
+  assert.equal(url.searchParams.get("redirect_uri"), "http://127.0.0.1:54547/callback");
+  assert.equal(url.searchParams.get("code_challenge_method"), "S256");
+  assert.equal(url.searchParams.get("code_challenge"), generateCodeChallenge(data.codeVerifier));
+  assert.ok(data.state && data.state === url.searchParams.get("state"));
+  assert.ok(!data.authUrl.includes(data.codeVerifier));
+});
+
+test("rejects swapped verifier, state, callback, reauth target and expired attempts before any request", async (t) => {
+  const calls = mockIssuer(t, "not-used");
+  const first = await attempt();
+  const second = await attempt();
+  for (const change of [
+    { state: undefined },
+    { state: second.state },
+    { codeVerifier: second.codeVerifier },
+    { redirectUri: "http://127.0.0.1:9999/callback" },
+    { connectionId: "another-row" },
+  ]) {
+    assert.equal((await exchange({ ...first, ...change })).status, 400);
+  }
+  const now = Date.now();
+  t.mock.method(Date, "now", () => now + 11 * 60_000);
+  assert.equal((await exchange(first)).status, 400);
+  assert.equal(calls.length, 0);
+});
+
+test("one authorized code creates one credential usable for discovery and all inference wires", async (t) => {
+  const calls = mockIssuer(t, "primary");
+  const body = await attempt();
+  const responses = await Promise.all([exchange(body), exchange(body)]);
+  assert.deepEqual(responses.map((r) => r.status).sort(), [200, 400]);
+  const result = await responses.find((r) => r.ok)!.json();
+  assert.equal(result.success, true);
+  assert.doesNotMatch(JSON.stringify(result), /fixture-|private-|accessToken|refreshToken|idToken/);
+  const stored = await getProviderConnectionById(result.connection.id);
+  assert.equal(stored.authType, "oauth");
+  assert.equal(stored.accessToken, grant.access_token);
+  assert.equal(stored.refreshToken, grant.refresh_token);
+  assert.equal(stored.tokenExpiresAt, stored.expiresAt);
+  assert.ok(Date.parse(stored.expiresAt) > Date.now() + 3500_000);
+  assert.equal(stored.providerSpecificData.accountId, "primary");
+  assert.equal(stored.email, "same@example.invalid");
+  assert.doesNotMatch(JSON.stringify(stored), /private-profile|unused-private-token/);
+  assert.equal(calls.length, 2);
+  const [token, userinfo] = calls;
+  assert.equal(token.method, "POST");
+  assert.equal(token.redirect, "error");
+  assert.match(token.headers.get("content-type")!, /^application\/x-www-form-urlencoded/);
+  assert.deepEqual(Object.fromEntries(new URLSearchParams(await token.text())), {
+    client_id: STENCIL_CONFIG.clientId,
+    grant_type: "authorization_code",
+    code: body.code,
+    redirect_uri: redirectUri,
+    code_verifier: body.codeVerifier,
+  });
+  assert.equal(userinfo.headers.get("authorization"), "Bearer fixture-access");
+  assert.equal(userinfo.redirect, "error");
+  const executor = await getExecutor("stencil");
+  for (const model of [
+    "anthropic/claude-sonnet-5-5",
+    "openai/gpt-6.3-astra",
+    "google/gemini-4-neon",
+  ]) {
+    assert.equal(
+      executor.buildHeaders(stored, true, null, model).Authorization,
+      "Bearer fixture-access"
+    );
+  }
+  t.mock.method(dns.promises, "lookup", async () => [{ address: "93.184.216.34", family: 4 }]);
+  const models = await discover(
+    new Request(`http://localhost/api/providers/${stored.id}/models?refresh=true`),
+    { params: { id: stored.id } }
+  );
+  assert.equal((await models.json()).source, "api");
+  assert.equal(calls.at(-1)?.headers.get("authorization"), "Bearer fixture-access");
+});
+
+test("an expired sign-in rotates before importing models and stores the new pair", async (t) => {
+  const expired = new Date(Date.now() - 60_000).toISOString();
+  const row = await createProviderConnection({
+    provider: "stencil",
+    authType: "oauth",
+    providerSpecificData: { accountId: "expired" },
+    accessToken: "expired-access",
+    refreshToken: "old-to-rotate",
+    expiresAt: expired,
+    tokenExpiresAt: expired,
+  });
+  const calls = mockIssuer(t, "expired");
+  t.mock.method(dns.promises, "lookup", async () => [{ address: "93.184.216.34", family: 4 }]);
+  const response = await discover(
+    new Request(`http://localhost/api/providers/${row.id}/models?refresh=true`),
+    { params: { id: row.id } }
+  );
+  assert.equal((await response.json()).source, "api");
+  assert.deepEqual(
+    calls.map((c) => c.url),
+    ["https://auth.stencil.so/oauth/token", "https://cloud.stencil.so/v1/models"]
+  );
+  assert.equal(calls[1].headers.get("authorization"), "Bearer fixture-access");
+  const saved = await getProviderConnectionById(String(row.id));
+  assert.equal(saved.accessToken, grant.access_token);
+  assert.equal(saved.refreshToken, grant.refresh_token);
+  assert.ok(Date.parse(saved.expiresAt) > Date.now());
+});
+
+test("sign-in distinguishes subjects sharing an email and cannot replace an API key or another account", async (t) => {
+  const key = await createProviderConnection({
+    provider: "stencil",
+    name: "Personal",
+    authType: "apikey",
+    apiKey: "fixture-key",
+  });
+  assert.equal((await authorize({ connectionId: String(key.id) })).status, 400);
+  mockIssuer(t, "other");
+  const first = await (await exchange(await attempt())).json();
+  const second = await (await exchange(await attempt())).json();
+  assert.equal(first.connection.id, second.connection.id);
+  const stored = await getProviderConnectionById(first.connection.id);
+  assert.equal(stored.providerSpecificData.accountId, "other");
+  const relogin = await exchange(await attempt(first.connection.id));
+  assert.equal(relogin.status, 200);
+  assert.equal((await relogin.json()).connection.id, first.connection.id);
+  const mismatch = await createProviderConnection({
+    provider: "stencil",
+    authType: "oauth",
+    email: "same@example.invalid",
+    providerSpecificData: { accountId: "unrelated" },
+    accessToken: "untouched",
+  });
+  assert.notEqual(first.connection.id, mismatch.id);
+  assert.equal((await exchange(await attempt(String(mismatch.id)))).status, 400);
+  assert.equal((await getProviderConnectionById(String(mismatch.id))).accessToken, "untouched");
+  assert.equal((await getProviderConnectionById(String(key.id))).apiKey, "fixture-key");
+});
+
+test("invalid grants and missing account identities fail without reflecting token or upstream detail", async (t) => {
+  const replies = [
+    new Response("private-upstream-detail", { status: 400 }),
+    Response.json({ ...grant, refresh_token: undefined }),
+    Response.json(grant),
+    Response.json({ email: "private-profile" }),
+  ];
+  t.mock.method(globalThis, "fetch", async () => replies.shift());
+  for (let i = 0; i < 3; i++) {
+    const response = await exchange(await attempt());
+    assert.equal(response.status, 400);
+    assert.doesNotMatch(await response.text(), /fixture-|private-/);
+  }
+  assert.equal(replies.length, 0);
+});

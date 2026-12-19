@@ -68,6 +68,8 @@ import { refreshChatGptToken } from "./tokenRefresh/providers/chatgpt.ts";
 import { refreshCursorToken } from "./tokenRefresh/providers/cursor.ts";
 import { refreshOpenferenceToken } from "./tokenRefresh/providers/openference.ts";
 import { refreshRenderhourToken } from "./tokenRefresh/providers/renderhour.ts";
+import { requestStencilGrant } from "./stencilOAuth.ts";
+import { isStencilProvider } from "../config/providers/registry/stencil/index.ts";
 import { refreshKiroToken } from "./tokenRefresh/providers/kiro.ts";
 import { qwenworkOrigin, refreshQwenworkToken } from "./qwenwork.ts";
 import { refreshQoderToken } from "./tokenRefresh/providers/qoder.ts";
@@ -268,6 +270,12 @@ export function getActiveOnPersist(): RefreshPersistFn | undefined {
 export function refreshAccessToken(provider, token, creds, log, proxy: unknown = null) {
   if (isPassiveCodex(provider)) return resolvePassiveCodex(creds);
   if (provider === "copilot-m365-web") return refreshM365Token(token, creds, log, proxy);
+  if (isStencilProvider(provider)) {
+    if (!token) return null;
+    return runCommittedWithProxyContext(proxy, () =>
+      requestStencilGrant({ grant_type: "refresh_token", refresh_token: token })
+    );
+  }
   return refreshActiveAccessToken(provider, token, creds, log, proxy);
 }
 
@@ -581,7 +589,7 @@ export function supportsTokenRefresh(provider) {
     "cursor",
     "inf-code",
   ]);
-  if (explicitlySupported.has(provider)) return true;
+  if (explicitlySupported.has(provider) || isStencilProvider(provider)) return true;
   const config = PROVIDERS[provider];
   return !!(config?.refreshUrl || config?.tokenUrl);
 }

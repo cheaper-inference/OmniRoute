@@ -1,3 +1,4 @@
+import { STENCIL_AUTH } from "@omniroute/open-sse/config/stencilOAuth.ts";
 import {
   ANTIGRAVITY_BOOTSTRAP_BASE_URLS,
   ANTIGRAVITY_RUNTIME_BASE_URLS,
@@ -209,6 +210,11 @@ export const XAI_OAUTH_CONFIG = {
   loopbackPort: 56121,
   callbackPath: "/callback",
   callbackHost: "127.0.0.1",
+};
+
+export const STENCIL_CONFIG = {
+  ...STENCIL_AUTH,
+  clientId: resolvePublicCred("stencil_id", "STENCIL_OAUTH_CLIENT_ID"),
 };
 
 // Openference OAuth Configuration (Authorization Code Flow with PKCE)
@@ -683,6 +689,7 @@ export const PROVIDERS = {
   OPENFERENCE: "openference",
   INF_CODE: "inf-code",
   RENDERHOUR: "renderhour",
+  STENCIL: "stencil",
   ZED: "zed",
   ZED_HOSTED: "zed-hosted",
   MUSE_CODE: "muse-code",

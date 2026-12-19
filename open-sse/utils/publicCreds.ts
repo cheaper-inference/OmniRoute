@@ -222,6 +222,8 @@ const EMBEDDED_DEFAULTS = {
   // InfCode (Token Infinity) — public OAuth client id (PKCE browser flow, no
   // secret). Verified from the official Tokfinity.infcode VSIX extension.
   infcode_id: [6, 3, 8, 10, 29, 11, 16],
+  // Stencil Cloud's native public PKCE client; no client secret.
+  stencil_id: [0, 0, 30],
 } as const;
 
 export type EmbeddedDefaultKey = keyof typeof EMBEDDED_DEFAULTS;

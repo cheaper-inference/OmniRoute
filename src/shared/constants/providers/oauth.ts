@@ -73,6 +73,21 @@ export const OAUTH_PROVIDERS = {
     authHint:
       "Sign in with your InfCode (Token Infinity) account to route requests through the Tokfinity gateway. Supports DeepSeek, Qwen, GLM, Kimi and MiniMax coding models.",
   },
+  stencil: {
+    id: "stencil",
+    alias: "omp-pass",
+    name: "OMP Pass (Stencil Cloud)",
+    serviceKinds: ["llm"],
+    icon: "layers",
+    color: "#334155",
+    textIcon: "OP",
+    website: "https://omp.sh",
+    passthroughModels: true,
+    authHint:
+      "Sign in with your Stencil account or paste a personal API key (sk-omp-…). Use OMP Pass internally only; do not share or resell your quota.",
+    apiHint:
+      "Use omp-pass/vendor/model, for example omp-pass/deepseek/deepseek-v4.1-flash. Sync models to see what your plan includes.",
+  },
   renderhour: {
     id: "renderhour",
     serviceKinds: ["image", "video", "tts"],

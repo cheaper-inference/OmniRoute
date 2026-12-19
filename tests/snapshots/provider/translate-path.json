@@ -8732,6 +8732,32 @@
       "stream": "https://api.stdcmpt.com/v1/chat/completions"
     }
   },
+  "stencil": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json",
+        "X-Stencil-Client": "OmniRoute/<APP>"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json",
+        "X-Stencil-Client": "OmniRoute/<APP>"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json",
+        "X-Stencil-Client": "OmniRoute/<APP>"
+      }
+    },
+    "url": {
+      "nonStream": "https://cloud.stencil.so/v1/chat/completions",
+      "stream": "https://cloud.stencil.so/v1/chat/completions"
+    }
+  },
   "stepfun": {
     "format": "openai",
     "headers": {

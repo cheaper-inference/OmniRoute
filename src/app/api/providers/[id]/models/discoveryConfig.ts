@@ -8,6 +8,7 @@ import {
   parseRegistryModelsResponse,
   type ProviderModelsConfigEntry,
 } from "./discovery/providerModelsConfig";
+import { parseStencilModels } from "./discovery/stencil";
 
 const inferbaseAutoModel = z.object({ id: z.literal(INFERBASE_AUTO_MODEL) });
 
@@ -38,6 +39,7 @@ export function deriveConfigFromRegistryModelsUrl(
     }
     let parseResponse = parseRegistryModelsResponse;
     if (entry.id === "cheaperinference") parseResponse = parseCheaperInferenceModels;
+    if (entry.id === "stencil") parseResponse = parseStencilModels;
     // Inferbase lists paid and pinned models upstream, while the executor exposes Auto.
     if (entry.id === "inferbase") {
       parseResponse = (data) =>

@@ -55,6 +55,7 @@ const {
   OPENFERENCE_CONFIG,
   INF_CODE_CONFIG,
   RENDERHOUR_CONFIG,
+  STENCIL_CONFIG,
   ZED_HOSTED_CONFIG,
   MUSE_CODE_CONFIG,
   MINIMAX_CODE_CONFIG,
@@ -97,6 +98,7 @@ const EXPECTED_PROVIDER_KEYS = [
   "openference",
   "inf-code",
   "renderhour",
+  "stencil",
   "codebuddy-cn",
   "freebuff",
   "codebuddy-intl",
@@ -143,6 +145,7 @@ const EXPECTED_CONFIG_BY_PROVIDER = {
   openference: OPENFERENCE_CONFIG,
   "inf-code": INF_CODE_CONFIG,
   renderhour: RENDERHOUR_CONFIG,
+  stencil: STENCIL_CONFIG,
   "codebuddy-cn": CODEBUDDY_CN_CONFIG,
   freebuff: FREEBUFF_CONFIG,
   "codebuddy-intl": CODEBUDDY_INTL_CONFIG,
@@ -200,6 +203,7 @@ const REQUIRED_FIELDS_BY_PROVIDER = {
   // prettier-ignore
   openference: ["authorizeUrl", "tokenUrl", "userinfoUrl", "scope", "codeChallengeMethod", "clientId", "loopbackPort", "callbackPath", "callbackHost"],
   renderhour: ["authorizeUrl", "tokenUrl", "userinfoUrl", "codeChallengeMethod", "clientId"],
+  stencil: ["authorizeUrl", "tokenUrl", "userinfoUrl", "scope", "codeChallengeMethod", "clientId"],
   // prettier-ignore
   "grok-cli": ["authorizeUrl", "tokenUrl", "scope", "codeChallengeMethod", "clientId", "loopbackPort", "callbackPath", "callbackHost"],
   // prettier-ignore
@@ -302,7 +306,12 @@ test("OAuth constants include all provider ids and use a sane timeout", () => {
 });
 
 /** Providers whose token mapper validates the token response and fails closed on bad input. */
-const FAIL_CLOSED_TOKEN_MAPPERS = new Set(["copilot-m365-web", "qwenwork", "qwenwork-enterprise"]);
+const FAIL_CLOSED_TOKEN_MAPPERS = new Set([
+  "copilot-m365-web",
+  "qwenwork",
+  "qwenwork-enterprise",
+  "stencil",
+]);
 
 test("every registered OAuth provider has a valid config object, flow type and token mapper", () => {
   const allowedFlowTypes = new Set([

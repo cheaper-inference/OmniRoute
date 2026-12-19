@@ -1,6 +1,7 @@
 import { generateModels, generateAliasMap, type RegistryModel } from "./providerRegistry.ts";
 import { getVertexModelTargetFormat } from "./vertexModels.ts";
 import { isCheaperInferenceBatchVariant } from "./providers/registry/cheaperinference/modelPolicy.ts";
+import { stencilRoute } from "./providers/registry/stencil/index.ts";
 import {
   getPublishedModelNpm,
   surfaceTargetFormatForNpm,
@@ -398,6 +399,7 @@ export function getModelTargetFormat(aliasOrId: string, modelId: string): string
   // Accept either the public alias ("cmd") or the raw provider id ("command-code"),
   // mirroring getProviderModels (same pattern as #2798/#3870).
   const alias = PROVIDER_ID_TO_ALIAS[aliasOrId] || aliasOrId;
+  if (alias === "omp-pass") return stencilRoute(modelId).format;
   // Strip provider prefix if present: "openai/gpt-5.6-luna" → "gpt-5.6-luna"
   const prefixes = [`${aliasOrId}/`, `${alias}/`];
   const prefix = prefixes.find((value) => modelId.startsWith(value));

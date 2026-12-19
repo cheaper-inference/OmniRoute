@@ -46,6 +46,11 @@ test("isBaseUrlOverrideEligibleProvider — providers with an always-on field ar
   }
 });
 
+test("OMP Pass does not offer a base URL override ignored by its fixed Cloud routes", () => {
+  assert.equal(isBaseUrlOverrideEligibleProvider("stencil"), false);
+  assert.equal(isBaseUrlOverrideEligibleProvider("omp-pass"), false);
+});
+
 test("isBaseUrlOverrideEligibleProvider — empty/nullish ids are not eligible", () => {
   assert.equal(isBaseUrlOverrideEligibleProvider(""), false);
   assert.equal(isBaseUrlOverrideEligibleProvider(null), false);

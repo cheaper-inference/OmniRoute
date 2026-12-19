@@ -239,6 +239,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // Microsoft 365 sign-in: behind the OAuth route's management guard, the authorize step reads
     // the rows only to confirm a reconnect target exists; no selection or dispatch (class C).
     "src/app/api/oauth/[provider]/[action]/m365Auth.ts": 1,
+    // Management-only Stencil reauthorization verifies the selected row is an
+    // OAuth account, without using its credentials for dispatch (class C).
+    "src/app/api/oauth/[provider]/[action]/stencilAuth.ts": 1,
     // #15201: the ChatGPT sign-in session route reads the target connection row twice
     // (existing-registration check on start, and again on completion) behind management
     // auth — state reads, never connection selection or dispatch (class C).

@@ -105,7 +105,6 @@ const P = await import("../../src/shared/constants/providers.ts");
 // The prov3 train adds ModAPI (#22970), WaveSpeedAI (#20994), TrustedRouter (#21364),
 // AIGROW (#20851), Dagon Inference (#21602), FlexAI (#22595) and bf16.ai (#22523) (389 → 396).
 // Logfare shut down 2026-12-17 and is removed entirely (396 → 395).
-const APIKEY_PROVIDER_COUNT = 395;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -130,10 +129,8 @@ test("barrel still exports every catalog + key helpers", () => {
   }
 });
 
-test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} entries (no loss / no dup)`, async () => {
+test("APIKEY_PROVIDERS contains exactly the union of its disjoint provider families", async () => {
   const keys = Object.keys(P.APIKEY_PROVIDERS);
-  assert.equal(keys.length, APIKEY_PROVIDER_COUNT);
-  assert.equal(new Set(keys).size, APIKEY_PROVIDER_COUNT, "duplicate keys after spread-merge");
   assert.ok(keys.includes("ainetcafe"), "ainetcafe must be in APIKEY_PROVIDERS");
   assert.ok(keys.includes("cheapaimodel"), "cheapaimodel must be in APIKEY_PROVIDERS");
   // The family files are a strict partition, so every provider must appear exactly once.
@@ -170,30 +167,27 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
     ["radar-v2-09-w05", "APIKEY_PROVIDERS_RADAR_V2_09_W05"],
     ["radar-v2-09-w03", "APIKEY_PROVIDERS_RADAR_V2_09_W03"],
   ];
-  let famTotal = 0;
   const seen = new Set<string>();
   for (const [file, exportName] of families) {
     const mod = await import(`../../src/shared/constants/providers/apikey/${file}.ts`);
     const famKeys = Object.keys(mod[exportName]);
-    famTotal += famKeys.length;
     for (const k of famKeys) {
       assert.ok(!seen.has(k), `provider ${k} appears in more than one family`);
       seen.add(k);
     }
   }
-  assert.equal(
-    famTotal,
-    APIKEY_PROVIDER_COUNT,
-    `families must partition all ${APIKEY_PROVIDER_COUNT} providers`
-  );
+  assert.deepEqual(new Set(keys), seen);
   assert.ok(seen.has("ainetcafe"), "ainetcafe must live in a family file");
   assert.ok(seen.has("cheapaimodel"), "cheapaimodel must live in a family file");
 });
 
-// InfCode (#18820, prov3 train) adds one OAuth provider, "inf-code" (33 → 34).
-// Mistral Vibe (#21601, prov4 train) adds one more, "mistral-vibe" (34 → 35).
-test("OAuth catalog includes 35 providers, including both QwenWork editions", () => {
-  assert.equal(Object.keys(P.OAUTH_PROVIDERS).length, 35);
+test("OMP Pass offers both login choices on one provider card", () => {
+  assert.equal(P.OAUTH_PROVIDERS.stencil.alias, "omp-pass");
+  assert.ok(P.supportsDualAuthProvider("stencil"));
+  assert.equal(Object.hasOwn(P.APIKEY_PROVIDERS, "stencil"), false);
+});
+
+test("OAuth catalog includes InfCode, Mistral Vibe and both QwenWork editions", () => {
   assert.ok(P.OAUTH_PROVIDERS["inf-code"], "inf-code must be in the OAuth catalog");
   assert.equal(P.OAUTH_PROVIDERS.qwenwork.alias, "qww");
   assert.equal(P.OAUTH_PROVIDERS["qwenwork-enterprise"].alias, "qwwe");

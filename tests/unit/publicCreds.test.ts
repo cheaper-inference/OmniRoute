@@ -60,6 +60,10 @@ test("resolvePublicCred('openference_id') returns the public PKCE client id shap
   assert.equal(v.length, 9);
 });
 
+test("Stencil's embedded public client ID matches the OMP authorization registration", () => {
+  assert.equal(resolvePublicCred("stencil_id"), "omp");
+});
+
 test("resolvePublicCred('renderhour_id') returns the RenderHour public PKCE client id shape", () => {
   const v = resolvePublicCred("renderhour_id");
   assert.match(v, /^rhc_[a-z]+$/);

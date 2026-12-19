@@ -213,6 +213,7 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   cpl: () =>
     import("./chatplayground.ts").then((m) => new m.ChatPlaygroundExecutor("chatplayground")), // Alias
   "inf-code": () => import("./inf-code.ts").then((m) => new m.InfCodeExecutor("inf-code")),
+  stencil: () => import("./stencil.ts").then((m) => new m.StencilExecutor()),
 };
 
 // Bootstrap: declare every built-in alias in the ExecutorRegistry. Duplicate

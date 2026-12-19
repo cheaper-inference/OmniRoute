@@ -5,6 +5,7 @@ import {
   qwenworkOrigin,
 } from "@omniroute/open-sse/services/qwenwork.ts";
 import { INF_CODE_CONFIG } from "@/lib/oauth/constants/oauth";
+import { stencilProvider } from "@omniroute/open-sse/config/providers/registry/stencil/index.ts";
 import { buildGitLabOAuthEndpoints, resolveGitLabOAuthBaseUrl } from "@/lib/oauth/gitlab";
 import { mistralVibeUserAgent } from "@omniroute/open-sse/config/mistralVibe.ts";
 import { ANTIGRAVITY_RUNTIME_BASE_URLS } from "@omniroute/open-sse/config/antigravityUpstream.ts";
@@ -177,6 +178,16 @@ export function buildCodexProbe(
   if (connectionCustomUserAgent) headers["User-Agent"] = connectionCustomUserAgent;
   return { url: CODEX_PROBE_URL, method: "POST", headers, body: CODEX_PROBE_BODY };
 }
+
+const STENCIL_OAUTH_TEST_CONFIG: OAuthTestConfigEntry = {
+  url: stencilProvider.modelsUrl,
+  method: "GET",
+  authHeader: "Authorization",
+  authPrefix: "Bearer ",
+  extraHeaders: stencilProvider.extraHeaders,
+  fetchProbe: (url, init) => fetch(url, { ...init, redirect: "error" }),
+  refreshable: true,
+};
 
 const CLINE_OAUTH_TEST_CONFIG = {
   // Cline does not expose a stable lightweight auth probe. Validate token
@@ -464,6 +475,8 @@ export const OAUTH_TEST_CONFIG: Record<string, OAuthTestConfigEntry> = {
     extraHeaders: { "User-Agent": "OmniRoute", Accept: "application/vnd.github+json" },
     refreshable: true,
   },
+  stencil: STENCIL_OAUTH_TEST_CONFIG,
+  "omp-pass": STENCIL_OAUTH_TEST_CONFIG,
   // Openference: first-party OAuth gateway — list models to verify the JWT without
   // consuming inference quota. 402 (no active plan) still means auth succeeded.
   openference: {

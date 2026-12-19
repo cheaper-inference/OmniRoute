@@ -1561,7 +1561,11 @@ export class BaseExecutor {
             // Select by the outbound format: generic anthropic-compatible-* relays send it too.
             if (
               isClaude ||
-              getTargetFormat(this.provider, requestCredentials?.providerSpecificData) === "claude"
+              getTargetFormat(
+                this.provider,
+                requestCredentials?.providerSpecificData,
+                tb.model ?? model
+              ) === "claude"
             ) {
               tb.messages = normalizeClaudeFinalAssistantWhitespace(tb.messages as JsonRecord[]);
             }

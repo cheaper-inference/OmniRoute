@@ -537,6 +537,17 @@ export async function createProviderConnection(data: JsonRecord) {
 
   if (data.authType === "oauth" && data.provider === "chatgpt") {
     existing = findChatGptConnectionByRegistration(providerSpecificData);
+  } else if (data.authType === "oauth" && data.provider === "stencil") {
+    // Keep the same subject boundary on insert as on re-login, even for shared emails.
+    const subject = toStringOrNull(providerSpecificData.accountId);
+    if (subject) {
+      existing =
+        (db
+          .prepare(
+            "SELECT * FROM provider_connections WHERE provider = ? AND auth_type = 'oauth' AND json_extract(provider_specific_data, '$.accountId') = ? LIMIT 1"
+          )
+          .get(data.provider, subject) as JsonRecord | undefined) ?? null;
+    }
   } else if (data.authType === "oauth" && data.provider === "copilot-m365-web") {
     const candidates = db
       .prepare("SELECT * FROM provider_connections WHERE provider = ? AND auth_type = 'oauth'")

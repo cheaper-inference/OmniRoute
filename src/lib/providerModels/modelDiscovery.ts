@@ -1,4 +1,5 @@
 import { readDotHooshFormats } from "@omniroute/open-sse/config/providers/registry/dothoosh/index.ts";
+import { isStencilProvider } from "@omniroute/open-sse/config/providers/registry/stencil/index.ts";
 import { z } from "zod";
 import { declaredInputModalities } from "./inputModalities";
 import {
@@ -790,10 +791,10 @@ export function normalizeDiscoveredModels(
     // some providers expose a top-level `input_modalities`. Without this, synced
     // models reached the catalog with no vision flag and vision-capable models
     // (which work at request time) showed up as non-vision after import.
-    // DotHoosh states vision explicitly per model; keep its false, which the generic
-    // detector (true or undefined outside the OpenAI-compatible family) would drop.
+    // These catalogs declare vision per model. Preserve a negative verdict so
+    // text-only live models do not inherit a static seed's image support.
     const supportsVision =
-      isDotHoosh && record.supportsVision === false
+      (isDotHoosh || isStencilProvider(providerId)) && record.supportsVision === false
         ? false
         : getDiscoveredModelVision(record, providerId);
     const supportedFormats = isDotHoosh ? readDotHooshFormats(record.supportedFormats) : [];

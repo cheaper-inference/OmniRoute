@@ -22,6 +22,7 @@ import {
 import { type CodexGlobalServiceMode } from "@/lib/providers/codexFastTier";
 import { CC_COMPATIBLE_DEFAULT_CHAT_PATH } from "./providerDetailConstants";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry";
+import { isStencilProvider } from "@omniroute/open-sse/config/providers/registry/stencil/index.ts";
 import type { AlternateFormat } from "@omniroute/open-sse/config/providers/alternateFormats";
 import {
   type ProviderMessageTranslator,
@@ -408,15 +409,15 @@ export function isBaseUrlConfigurableProvider(providerId?: string | null) {
  *
  * This does NOT widen the always-on base-URL field: providers already covered by
  * `isBaseUrlConfigurableProvider` (the configurable set + self-hosted) keep their
- * existing dedicated field and return `false` here. Every *other* provider id is
- * eligible to opt in per-connection so an operator can hot-fix a broken built-in
+ * existing dedicated field and return `false` here. Stencil uses fixed Cloud
+ * routes. Other providers can opt in so an operator can hot-fix a broken built-in
  * preset by pointing it at a custom endpoint. The field stays hidden until the
  * user explicitly reveals it (or an override was already saved), so nothing is
  * exposed by default. OAuth connections are excluded at the call site, since
  * their save path does not persist `providerSpecificData.baseUrl`.
  */
 export function isBaseUrlOverrideEligibleProvider(providerId?: string | null): boolean {
-  if (!providerId) return false;
+  if (!providerId || isStencilProvider(providerId)) return false;
   if (isBaseUrlConfigurableProvider(providerId)) return false;
   return true;
 }

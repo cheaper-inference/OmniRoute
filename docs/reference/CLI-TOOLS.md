@@ -497,6 +497,22 @@ EOF
 
 #### Oh My Pi (omp)
 
+**Using OMP Pass as an upstream:** In OmniRoute's Providers dashboard, choose
+**OMP Pass (Stencil Cloud)** and select **Connect** to sign in with Stencil.
+On a local HTTP dashboard the browser returns to OmniRoute automatically. For
+a remote dashboard, copy the entire final `http://127.0.0.1:54547/callback?...`
+URL into the sign-in dialog, even if the browser reports a connection error.
+Keep that URL private. Alternatively, choose **Manual API key** and enter your
+personal `sk-omp-…` key. Sync models after connecting.
+Use `omp-pass/<vendor>/<model>` in any OmniRoute client, for example
+`omp-pass/deepseek/deepseek-v4.1-flash`. Keep the vendor in the ID: OpenAI models
+use Responses, Anthropic models use Messages, and other chat models use Chat
+Completions. OmniRoute does not read credentials from `omp login`. Keep this
+connection for internal use; [Stencil's terms](https://stencil.so/legal/terms)
+prohibit providing the service to third parties or reselling quota.
+
+**Using OMP as a client:**
+
 [Oh My Pi](https://github.com/can1357/oh-my-pi) is a terminal coding agent that
 reads custom OpenAI-compatible providers from `~/.omp/agent/models.yml`. The
 automated recipe is `omniroute setup-omp` (also reachable as

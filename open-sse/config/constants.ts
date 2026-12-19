@@ -3,6 +3,7 @@ import {
   readStreamActiveTimeoutOverrideMs,
 } from "@/shared/utils/runtimeTimeouts";
 import { resolvePublicCred } from "../utils/publicCreds.ts";
+import { STENCIL_AUTH } from "./stencilOAuth.ts";
 import { resolveInfCodeAuthBase, secureInfCodeUrl } from "./infCodeUrls.ts";
 import type { LegacyProvider } from "./providerRegistry.ts";
 import { loadProviderCredentials } from "./credentialLoader.ts";
@@ -195,6 +196,11 @@ export const OAUTH_ENDPOINTS = {
     token: "https://renderhour.com/api/oauth/token",
     auth: "https://renderhour.com/oauth/authorize",
     clientId: resolvePublicCred("renderhour_id"),
+  },
+  stencil: {
+    token: STENCIL_AUTH.tokenUrl,
+    auth: STENCIL_AUTH.authorizeUrl,
+    clientId: resolvePublicCred("stencil_id", "STENCIL_OAUTH_CLIENT_ID"),
   },
 };
 

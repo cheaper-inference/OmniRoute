@@ -90,9 +90,10 @@ export async function POST(request) {
     if (step === "direct") {
       const src = reqSourceFormat || detectFormat(body);
       const providerSpecificData = await getActiveProviderSpecificData(provider);
-      const tgt =
-        reqTargetFormat || (provider ? getTargetFormat(provider, providerSpecificData) : "openai");
       const model = getModelId(asJsonRecord(body));
+      const tgt =
+        reqTargetFormat ||
+        (provider ? getTargetFormat(provider, providerSpecificData, model) : "openai");
       const translated = translateRequest(src, tgt, model, body, true, null, provider);
       return NextResponse.json({
         success: true,
@@ -150,8 +151,8 @@ export async function POST(request) {
         const actualBody = getActualBody(asJsonRecord(body));
         const sourceFormat = FORMATS.OPENAI;
         const providerSpecificData = await getActiveProviderSpecificData(provider);
-        const targetFormat = getTargetFormat(provider, providerSpecificData);
         const model = getModelId(actualBody);
+        const targetFormat = getTargetFormat(provider, providerSpecificData, model);
         const translated = translateRequest(
           sourceFormat,
           targetFormat,
