@@ -15,6 +15,7 @@ import type { ToolBatchStatus } from "@/shared/types/cliBatchStatus";
 import { cn } from "@/shared/utils/cn";
 import CliStatusBadge from "./CliStatusBadge";
 import { CARD_TOGGLE_CLASS, cardToggleProps } from "./cardToggle";
+import { ensureV1, getTunnelUrl, readPresets } from "./cliEndpoints";
 
 const SETTINGS_ENDPOINT = "/api/cli-tools/vibe-settings";
 const PRESETS_KEY = "omniroute.mistralVibeEndpointPresets";
@@ -24,7 +25,6 @@ type Message = { type: "success" | "error"; text: string } | null;
 type ModelOption = { value: string; label?: string };
 type ApiKeyOption = { id: string; name?: string; key?: string };
 type EndpointOption = { id: string; label: string; url: string };
-type SavedEndpoint = { name: string; baseUrl: string };
 type Backup = { id: string; createdAt: string };
 
 type VibeStatus = {
@@ -80,38 +80,6 @@ const errorText = (body: unknown, fallback: string): string => {
   return fallback;
 };
 
-const ensureV1 = (value: string): string => {
-  const trimmed = value.trim().replace(/\/+$/, "");
-  if (!trimmed) return "";
-  return `${trimmed.replace(/(?:\/v1)+$/, "")}/v1`;
-};
-
-const readPresets = (): SavedEndpoint[] => {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(PRESETS_KEY) ?? "[]");
-    if (!Array.isArray(value)) return [];
-    return value.filter((item): item is SavedEndpoint =>
-      Boolean(
-        item &&
-        typeof item === "object" &&
-        typeof item.name === "string" &&
-        typeof item.baseUrl === "string"
-      )
-    );
-  } catch {
-    return [];
-  }
-};
-
-const getTunnelUrl = (body: unknown): string => {
-  if (!body || typeof body !== "object") return "";
-  const record = body as Record<string, unknown>;
-  for (const key of ["apiUrl", "publicUrl", "tunnelUrl"]) {
-    if (typeof record[key] === "string" && record[key]) return ensureV1(record[key]);
-  }
-  return "";
-};
-
 const buildManualToml = (baseUrl: string, model: string): string => {
   const selectedModel = model || "provider/model-id";
   const resolvedBaseUrl = baseUrl || "http://127.0.0.1:<API_PORT>/v1";
@@ -165,7 +133,7 @@ function parseEndpointOptions(bodies: unknown[]): EndpointOption[] {
     const url = getTunnelUrl(bodies[index + 1]);
     if (url) next.push({ id: name, label: name, url });
   });
-  readPresets().forEach((preset, index) => {
+  readPresets(PRESETS_KEY).forEach((preset, index) => {
     next.push({ id: `saved-${index}`, label: preset.name, url: ensureV1(preset.baseUrl) });
   });
   next.push({ id: CUSTOM_ENDPOINT, label: "Custom", url: "" });
