@@ -8,6 +8,7 @@ import {
   enforceApiKeyPolicyWithScope,
   unusableCredentialsResponse,
 } from "@/app/api/v1/_shared/keyScopedRoute";
+import { proxyResponseHeaders } from "./audioProxyHeaders";
 
 const FISH_AUDIO_API_BASE = "https://api.fish.audio";
 const ALLOWED_RESPONSE_HEADERS = [
@@ -38,15 +39,6 @@ export function isSafeFishAudioVoiceId(value: string): boolean {
 
 export function isFishAudioVoiceProvider(value: string): boolean {
   return value === "fishaudio";
-}
-
-function proxyResponseHeaders(upstream: Response): Headers {
-  const headers = new Headers(CORS_HEADERS);
-  for (const name of ALLOWED_RESPONSE_HEADERS) {
-    const value = upstream.headers.get(name);
-    if (value) headers.set(name, value);
-  }
-  return headers;
 }
 
 export async function proxyFishAudioRequest(
@@ -97,7 +89,7 @@ export async function proxyFishAudioRequest(
     return new Response(upstream.body, {
       status: upstream.status,
       statusText: upstream.statusText,
-      headers: proxyResponseHeaders(upstream),
+      headers: proxyResponseHeaders(upstream, ALLOWED_RESPONSE_HEADERS),
     });
   } catch (error) {
     return new Response(
