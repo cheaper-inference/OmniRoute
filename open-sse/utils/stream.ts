@@ -47,6 +47,7 @@ import {
   hasActiveDeltaValue,
   injectThinkingSignature,
 } from "./streamHelpers.ts";
+import { createSseEventNameTracker } from "./sseEventName.ts";
 import { rejectEmptyChoicesStream, buildEmptyChoicesStreamError } from "./streamEmptyChoices.ts";
 import { shouldAbortEmptyClaudeStream } from "./streamClaudeEmptyBody.ts";
 import { calculateCost } from "@/lib/usage/costCalculator";
@@ -1267,6 +1268,8 @@ export function createSSEStream(options: StreamOptions = {}) {
   // Guard against duplicate [DONE] events — ensures exactly one per stream
   let doneSent = false;
   let upstreamErrorForwarded = false;
+  // CLOVA v3 names each frame only on its `event:` line (see ./sseEventName.ts).
+  const clovaEventNames = targetFormat === FORMATS.CLOVA ? createSseEventNameTracker() : null;
   // Wire format of the chunks pushed into providerPayloadCollector. TRANSLATE mode receives the raw
   // provider response (targetFormat). PASSTHROUGH forwards the provider's chunks unchanged, so their
   // format is the client's -- but passthrough callers (createPassthroughStreamWithLogger) pass only
@@ -2914,8 +2917,10 @@ export function createSSEStream(options: StreamOptions = {}) {
             continue;
           }
 
+          if (clovaEventNames?.consume(trimmed)) continue;
           const parsed = parseSSELine(trimmed);
           if (!parsed) continue;
+          clovaEventNames?.tag(parsed);
 
           if (upstreamErrorForwarded) continue;
 
@@ -3749,6 +3754,7 @@ export function createSSEStream(options: StreamOptions = {}) {
             return;
           if (buffer.trim()) {
             const parsed = parseSSELine(buffer.trim());
+            clovaEventNames?.tag(parsed);
             if (parsed && emitTranslatedFailureAndAbort(controller, parsed)) return;
             if (
               parsed &&
