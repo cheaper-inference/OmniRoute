@@ -1,34 +1,23 @@
-/**
- * Unit tests for batch dashboard display logic.
- *
- * Tests the effectiveStatus() and progress calculation functions that
- * determine how batch status badges and progress bars are rendered in
- * BatchListTab.tsx and BatchDetailModal.tsx.
- *
- * These functions are pure and depend on no external modules, so they
- * are duplicated here to allow isolated testing without React/jsdom.
- */
-
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-// ── Pure functions mirroring BatchListTab.tsx / BatchDetailModal.tsx ──────
+import {
+  effectiveStatus,
+  STATUS_LABEL_KEYS,
+} from "../../src/app/(dashboard)/dashboard/batch/components/batchStatus.ts";
 
-/**
- * Returns a composite status key that reflects whether partial failures
- * occurred within a batch. Mirrors effectiveStatus() in the UI components.
- */
-function effectiveStatus(batch) {
-  const hasFailed = (batch.requestCountsFailed ?? 0) > 0;
-  if (!hasFailed) return batch.status;
-  const map = {
-    completed: "completed_with_failures",
-    in_progress: "in_progress_with_failures",
-    finalizing: "finalizing_with_failures",
-    cancelled: "cancelled_with_failures",
-  };
-  return map[batch.status] ?? batch.status;
-}
+it("maps every partial failure status to its common translation key", () => {
+  for (const [status, label] of Object.entries({
+    completed: "Completed",
+    in_progress: "InProgress",
+    finalizing: "Finalizing",
+    cancelled: "Cancelled",
+    expired: "Expired",
+  })) {
+    const key = effectiveStatus({ status, requestCountsFailed: 1 });
+    assert.equal(STATUS_LABEL_KEYS[key], `batchStatus${label}WithFailures`);
+  }
+});
 
 /**
  * Computes progress bar segment percentages (green = done, red = failed).
@@ -113,8 +102,11 @@ describe("effectiveStatus — with failures", () => {
     assert.equal(effectiveStatus({ status: "failed", requestCountsFailed: 10 }), "failed");
   });
 
-  it("expired + failures → expired (no mapping defined)", () => {
-    assert.equal(effectiveStatus({ status: "expired", requestCountsFailed: 1 }), "expired");
+  it("expired + failures → expired_with_failures", () => {
+    assert.equal(
+      effectiveStatus({ status: "expired", requestCountsFailed: 1 }),
+      "expired_with_failures"
+    );
   });
 
   it("validating + failures → validating (no mapping defined)", () => {

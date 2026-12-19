@@ -8,6 +8,7 @@ import Button from "@/shared/components/Button";
 import Modal from "@/shared/components/Modal";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
 import { useBatchActions } from "./components/useBatchActions";
+import { effectiveStatus, STATUS_LABEL_KEYS } from "./components/batchStatus";
 import { batchStatusTone } from "./components/batchStatusTone";
 import ProgressBarBicolor from "./components/ProgressBarBicolor";
 
@@ -87,39 +88,10 @@ const STATUS_LABELS: Record<string, string> = {
   expired_with_failures: "expired (partial)",
 };
 
-const STATUS_TRANSLATION_KEYS: Record<string, string> = {
-  completed: "batchStatusCompleted",
-  completed_with_failures: "batchStatusCompletedWithFailures",
-  failed: "batchStatusFailed",
-  in_progress: "batchStatusInProgress",
-  in_progress_with_failures: "batchStatusInProgressWithFailures",
-  finalizing: "batchStatusFinalizing",
-  finalizing_with_failures: "batchStatusFinalizingWithFailures",
-  validating: "batchStatusValidating",
-  cancelling: "batchStatusCancelling",
-  cancelled: "batchStatusCancelled",
-  cancelled_with_failures: "batchStatusCancelledWithFailures",
-  expired: "batchStatusExpired",
-  expired_with_failures: "batchStatusExpiredWithFailures",
-};
-
-function effectiveStatus(batch: BatchRecord): string {
-  const hasFailed = (batch.requestCountsFailed ?? 0) > 0;
-  if (!hasFailed) return batch.status;
-  const map: Record<string, string> = {
-    completed: "completed_with_failures",
-    in_progress: "in_progress_with_failures",
-    finalizing: "finalizing_with_failures",
-    cancelled: "cancelled_with_failures",
-    expired: "expired_with_failures",
-  };
-  return map[batch.status] ?? batch.status;
-}
-
 function StatusBadge({ batch, t }: { batch: BatchRecord; t: BatchTranslator }) {
   const key = effectiveStatus(batch);
-  const label = STATUS_TRANSLATION_KEYS[key]
-    ? t(STATUS_TRANSLATION_KEYS[key])
+  const label = STATUS_LABEL_KEYS[key]
+    ? t(STATUS_LABEL_KEYS[key])
     : (STATUS_LABELS[key] ?? key.replace(/_/g, " "));
   return (
     <Badge variant={batchStatusTone(key)} size="sm" className="self-start whitespace-nowrap">
