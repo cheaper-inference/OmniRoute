@@ -64,6 +64,27 @@ test("unwalled account with expiring credit is skipped when busiest window reset
   assert.equal(decision.reason, "resets-before-expiry");
 });
 
+test("unwalled expiring credit still redeems when the weekly window resets after the guard (#22706)", () => {
+  const now = Date.UTC(2026, 11, 12, 2, 36, 42);
+  const decision = decideBankedReset({
+    settings: { ...baseSettings, mode: "eager" },
+    now,
+    history: [],
+    pool: [],
+    account: {
+      id: "acc-3",
+      provider: "codex",
+      creditType: "full",
+      walled: null,
+      session: { usedPercentage: 10, resetAt: new Date(now + 3 * 3600_000).toISOString() },
+      weekly: { usedPercentage: 90, resetAt: new Date(now + 13 * 3600_000).toISOString() },
+      creditExpiresAt: new Date(now + 20 * 3600_000).toISOString(),
+    },
+  });
+  assert.equal(decision.action, "redeem");
+  assert.equal(decision.trigger, "expiring-credit");
+});
+
 test("readBankedResetWindows treats windowExpired=true as unknown (null) (#22706)", () => {
   const windows = readBankedResetWindows(
     (_id, w) =>

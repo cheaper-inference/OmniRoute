@@ -93,6 +93,8 @@ interface QuotaWindowStatus {
   usedPercentage: number;
   resetAt: string | null;
   reachedThreshold: boolean;
+  /** The cached reset time has passed: the usage numbers are from the previous window. */
+  windowExpired?: boolean;
   displayName?: string;
   windowSeconds?: number | null;
 }
@@ -1153,6 +1155,7 @@ export function getQuotaWindowStatus(
         : remainingPercentage <= 0
           ? true
           : usedPercentage >= thresholdPercent,
+    ...(windowExpired ? { windowExpired: true } : {}),
     ...(window.displayName ? { displayName: window.displayName } : {}),
     ...(window.windowSeconds != null ? { windowSeconds: window.windowSeconds } : {}),
   };

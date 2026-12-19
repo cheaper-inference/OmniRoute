@@ -204,19 +204,23 @@ function checkNaturalReset(
 }
 
 function checkExpiringNaturalReset(
+  settings: BankedResetAutoApplySettings,
   account: BankedResetAccountInput,
-  trigger: BankedResetTrigger
+  trigger: BankedResetTrigger,
+  now: number
 ): string | null {
   if (trigger !== "expiring-credit" || account.walled !== null) return null;
   const expiresMs = parseMs(account.creditExpiresAt);
   if (expiresMs === null) return null;
   const sessionUsed = knownPercent(account.session?.usedPercentage) ?? -1;
   const weeklyUsed = knownPercent(account.weekly?.usedPercentage) ?? -1;
-  const busiest = weeklyUsed >= sessionUsed ? account.weekly : account.session;
-  const resetMs = parseMs(busiest?.resetAt);
-  if (resetMs !== null && resetMs < expiresMs) return "resets-before-expiry";
-  return null;
+  // Only the weekly window: a 5-hour window always resets inside the expiry horizon.
+  if (weeklyUsed < sessionUsed) return null;
+  const resetMs = parseMs(account.weekly?.resetAt);
+  if (resetMs === null || resetMs >= expiresMs) return null;
+  return resetMs - now <= settings.weeklyResetGuardHours * HOUR_MS ? "resets-before-expiry" : null;
 }
+
 function checkWeeklyFloor(
   settings: BankedResetAutoApplySettings,
   account: BankedResetAccountInput
@@ -256,7 +260,7 @@ export function decideBankedReset(input: BankedResetPolicyInput): BankedResetDec
 
   const guard =
     checkNaturalReset(settings, account, now) ??
-    checkExpiringNaturalReset(account, trigger) ??
+    checkExpiringNaturalReset(settings, account, trigger, now) ??
     checkWeeklyFloor(settings, account);
   if (guard) return skip(guard);
 
