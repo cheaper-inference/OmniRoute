@@ -16,6 +16,7 @@ process.env.DATA_DIR = dataDir;
 process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
 const core = await import("../../src/lib/db/core.ts");
 const models = await import("../../src/lib/db/models.ts");
+const compat = await import("../../src/lib/db/models/compat.ts");
 const route = await import("../../src/app/api/provider-models/route.ts");
 const { mergeCustomModelMetadata } =
   await import("../../src/lib/providers/modelMetadataPrecedence.ts");
@@ -93,6 +94,16 @@ test("clearing the override keeps the row bare", async () => {
   const row = await storedRow();
   assert.equal(row?.supportsVision, undefined);
   assert.equal(row && "apiFormat" in row, false);
+});
+
+test("clearing a compat-only override does not create a custom row", async () => {
+  // A vision override stored only in modelCompatOverrides (no customModels row).
+  compat.mergeModelCompatOverride(provider, modelId, { supportsVision: true });
+  assert.equal(compat.getModelCompatVisionOverride(provider, [modelId]), true);
+  assert.deepEqual(await models.getCustomModels(provider), []);
+  assert.equal((await put({ supportsVision: null })).status, 200);
+  assert.deepEqual(await models.getCustomModels(provider), []);
+  assert.equal(compat.getModelCompatVisionOverride(provider, [modelId]), null);
 });
 
 test("an edit with more than vision still creates the full default row", async () => {

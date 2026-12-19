@@ -898,6 +898,10 @@ export async function updateCustomModel(
       // #23363: a "Vision capable" toggle is the same kind of overlay. A guessed
       // apiFormat or ["chat"] endpoint list would replace the discovered protocol
       // and endpoint tags of the model it only marks as vision-capable.
+      // Clearing (`null`) with no row has nothing to clear here: return null so
+      // the route's compat-only path clears the legacy override instead of
+      // leaving an empty manual row behind.
+      if (updates.supportsVision === null) return null;
       models.push({ id: modelId, name: modelId, source: "manual" });
     } else {
       models.push({
