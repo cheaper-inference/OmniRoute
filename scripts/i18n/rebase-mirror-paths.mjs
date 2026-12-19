@@ -15,7 +15,7 @@
  * rewritten mirrors instead of reporting them as edited.
  */
 import { execFileSync } from "node:child_process";
-import { promises as fs } from "node:fs";
+import { promises as fs, realpathSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -61,8 +61,7 @@ export async function rebaseMirrors(mirrorRels, { root = ROOT, dryRun = false, e
   return changed;
 }
 
-const isDirectRun =
-  !!process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const isDirectRun = process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename;
 if (isDirectRun) {
   const args = process.argv.slice(2);
   const dryRun = args.includes("--dry-run");

@@ -38,7 +38,14 @@ const SOURCE = [
 
 const FAKE_FETCH = `
 globalThis.fetch = async (url, init) => {
-  const q = new URLSearchParams(init.body).getAll("q");
+  // An echo of the source is refused as untranslated output (#20784): translate the prose the
+  // way the other Google fakes do, upper-cased, with tags and token ids kept as sent.
+  const q = new URLSearchParams(init.body).getAll("q").map((html) =>
+    html
+      .split(/(<[^>]+>)/)
+      .map((p) => (p.startsWith("<") || /^zq[a-z]+$/.test(p) ? p : p.toUpperCase()))
+      .join("")
+  );
   return { ok: true, status: 200, json: async () => q };
 };
 `;
