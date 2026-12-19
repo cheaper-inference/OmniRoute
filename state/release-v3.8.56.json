@@ -3,23 +3,30 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b536",
+    "batchId": "b537",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b536-f286c47f468c",
-    "candidateSha": "f286c47f468cd60cab31b23408288b0b0a3fa9c6",
-    "baseSha": "e054d6946a620e8ecf21fd37c17c20e94a4c0e61",
-    "treeSha": "94cc805bbe61a4ad69c2c5c7a0ae423fd169a246",
+    "candidateRef": "omni-queue/release-v3.8.56/b537-deb776625545",
+    "candidateSha": "deb776625545467521ed5ecb708fd220a91d2d69",
+    "baseSha": "f286c47f468cd60cab31b23408288b0b0a3fa9c6",
+    "treeSha": "dfa31376ba32d1d9c7c4efda86ed72a3413da03b",
     "prs": [
       {
-        "n": 23608,
-        "head": "f37e4f7ffde4dd17867139a55f9edbb800ec307b",
-        "title": "fix(ci): log each thread and a zombie's stat before killing a stuck test file",
+        "n": 23358,
+        "head": "2e053b97200fe037b4de0dd1118648fb0c554dd5",
+        "title": "fix(usage): bill 1-hour Claude cache writes at their own price behind an opt-in setting",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-19T20:57:41Z"
+      },
+      {
+        "n": 23599,
+        "head": "70b461bcd8a15bae55ac277ca35e0ada9d07b595",
+        "title": "fix(providers): retire tencent-aistudio-web, its chat endpoint answers 405 (#21021)",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-19T20:43:33Z"
+        "labeledAt": "2026-12-19T20:57:54Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-19T20:44:45.004Z",
+    "stage": "testing",
+    "startedAt": "2026-12-19T20:59:05.967Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "bc44ce827dbfbd669e5e3509f76814792d976706",
@@ -149,11 +156,24 @@
         "title": "fix(deps): move node-gyp to 13.2.0 so it uses tar 8",
         "author": "htmldaemon",
         "labeledAt": "2026-12-19T20:15:02Z"
+      },
+      {
+        "n": 23608,
+        "head": "f37e4f7ffde4dd17867139a55f9edbb800ec307b",
+        "title": "fix(ci): log each thread and a zombie's stat before killing a stuck test file",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-19T20:43:33Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "f286c47f468cd60cab31b23408288b0b0a3fa9c6",
+      "ref": "omni-queue/release-v3.8.56/b536-f286c47f468c",
+      "status": "green",
+      "startedAt": "2026-12-19T20:44:45.004Z",
+      "signatures": []
+    },
     {
       "baseSha": "e054d6946a620e8ecf21fd37c17c20e94a4c0e61",
       "ref": "omni-queue/release-v3.8.56/b535-e054d6946a62",
@@ -216,78 +236,21 @@
       "status": "green",
       "startedAt": "2026-12-19T16:20:45.372Z",
       "signatures": []
-    },
-    {
-      "baseSha": "d8c1304104e23ba1b1c100adcae8820d9fd15f8c",
-      "ref": "omni-queue/release-v3.8.56/b526-d8c1304104e2",
-      "status": "green",
-      "startedAt": "2026-12-19T15:54:28.681Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 537,
-    "ciRuns": 417,
-    "landedPrs": 979,
-    "landedBatches": 370,
+    "batchSeq": 538,
+    "ciRuns": 418,
+    "landedPrs": 980,
+    "landedBatches": 371,
     "redBatches": 46,
     "bisections": 11,
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-18T01:08:01.141Z",
-      "type": "landed",
-      "batchId": "b483",
-      "prs": [
-        23226,
-        23228,
-        23198,
-        23229,
-        23236
-      ],
-      "sha": "f8e40a8ea39d4139b7ea98c7f399ee9cd29034d0",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50198396053"
-    },
-    {
-      "at": "2026-12-18T01:08:56.918Z",
-      "type": "batch-started",
-      "batchId": "b485",
-      "prs": [
-        22758,
-        23038,
-        23224,
-        23232,
-        23234
-      ],
-      "sha": "fff0e3af791fe4e5b1009b2258177dbdf04b5128",
-      "detail": "5 PR(s) on fe52632db1ed; window 8; stacked on b484, compared with bb8a9244b14b",
-      "labeledAt": {
-        "22758": "2026-12-18T01:01:37Z",
-        "23038": "2026-12-18T01:01:37Z",
-        "23224": "2026-12-18T01:01:37Z",
-        "23232": "2026-12-18T01:01:37Z",
-        "23234": "2026-12-18T01:01:37Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50198396053"
-    },
-    {
-      "at": "2026-12-18T01:26:16.288Z",
-      "type": "checks-green",
-      "batchId": "b484",
-      "prs": [
-        23230,
-        22926,
-        22927
-      ],
-      "sha": "fe52632db1ed7b7e7b38a87649b19053df9fe51b",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50201072917"
-    },
     {
       "at": "2026-12-18T01:26:38.679Z",
       "type": "land-blessed",
@@ -3297,9 +3260,46 @@
       ],
       "sha": "f286c47f468cd60cab31b23408288b0b0a3fa9c6",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50540038031"
+    },
+    {
+      "at": "2026-12-19T21:10:22.005Z",
+      "type": "land-blessed",
+      "batchId": "b536",
+      "prs": [
+        23608
+      ],
+      "sha": "f286c47f468cd60cab31b23408288b0b0a3fa9c6",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50540038031"
+    },
+    {
+      "at": "2026-12-19T21:10:24.151Z",
+      "type": "landed",
+      "batchId": "b536",
+      "prs": [
+        23608
+      ],
+      "sha": "f286c47f468cd60cab31b23408288b0b0a3fa9c6",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50540038031"
+    },
+    {
+      "at": "2026-12-19T21:11:12.472Z",
+      "type": "batch-started",
+      "batchId": "b538",
+      "prs": [
+        20329
+      ],
+      "sha": "e2f5b7bae1b1624e940cc42b7247e6eedd19e8ee",
+      "detail": "1 PR(s) on deb776625545; window 9; stacked on b537, compared with bc44ce827dbf",
+      "labeledAt": {
+        "20329": "2026-12-19T21:01:56Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50540038031"
     }
   ],
-  "updatedAt": "2026-12-19T21:10:19.776Z",
+  "updatedAt": "2026-12-19T21:11:13.862Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3310,29 +3310,22 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-19T20:58:31.368Z",
+  "lastFullReadAt": "2026-12-19T21:10:30.843Z",
   "stack": [
     {
-      "batchId": "b537",
-      "candidateRef": "omni-queue/release-v3.8.56/b537-deb776625545",
-      "candidateSha": "deb776625545467521ed5ecb708fd220a91d2d69",
-      "baseSha": "f286c47f468cd60cab31b23408288b0b0a3fa9c6",
+      "batchId": "b538",
+      "candidateRef": "omni-queue/release-v3.8.56/b538-e2f5b7bae1b1",
+      "candidateSha": "e2f5b7bae1b1624e940cc42b7247e6eedd19e8ee",
+      "baseSha": "deb776625545467521ed5ecb708fd220a91d2d69",
       "compareSha": "bc44ce827dbfbd669e5e3509f76814792d976706",
-      "treeSha": "dfa31376ba32d1d9c7c4efda86ed72a3413da03b",
+      "treeSha": "2302ff3c97676b95d6d0885cb57724b5f002aac6",
       "prs": [
         {
-          "n": 23358,
-          "head": "2e053b97200fe037b4de0dd1118648fb0c554dd5",
-          "title": "fix(usage): bill 1-hour Claude cache writes at their own price behind an opt-in setting",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-19T20:57:41Z"
-        },
-        {
-          "n": 23599,
-          "head": "70b461bcd8a15bae55ac277ca35e0ada9d07b595",
-          "title": "fix(providers): retire tencent-aistudio-web, its chat endpoint answers 405 (#21021)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-19T20:57:54Z"
+          "n": 20329,
+          "head": "aae663b3973fc2516aee129555b2a9d0da4b9683",
+          "title": "fix(docs): resolve README mirror images and links from docs/i18n/<locale>/",
+          "author": "eltociear",
+          "labeledAt": "2026-12-19T21:01:56Z"
         }
       ],
       "chainPrs": [
@@ -3468,14 +3461,24 @@
           "title": "fix(ci): log each thread and a zombie's stat before killing a stuck test file",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-19T20:43:33Z"
+        },
+        {
+          "n": 23358,
+          "head": "2e053b97200fe037b4de0dd1118648fb0c554dd5",
+          "title": "fix(usage): bill 1-hour Claude cache writes at their own price behind an opt-in setting",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-19T20:57:41Z"
+        },
+        {
+          "n": 23599,
+          "head": "70b461bcd8a15bae55ac277ca35e0ada9d07b595",
+          "title": "fix(providers): retire tencent-aistudio-web, its chat endpoint answers 405 (#21021)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-19T20:57:54Z"
         }
       ],
-      "startedAt": "2026-12-19T20:59:05.967Z",
+      "startedAt": "2026-12-19T21:11:08.947Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-19T21:10:19.776Z"
-  }
+  ]
 }
