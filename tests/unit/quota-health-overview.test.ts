@@ -16,6 +16,8 @@ import {
   type AvailabilityEvidence,
 } from "../../src/app/(dashboard)/dashboard/usage/components/ProviderLimits/healthOverview.ts";
 
+import { parseQuotaData } from "../../src/app/(dashboard)/dashboard/usage/components/ProviderLimits/quotaParsing.ts";
+
 const fetchedAt = "2099-01-01T00:00:00Z";
 const now = Date.parse(fetchedAt);
 const connection = { id: "a", provider: "claude", email: "account@example.test", isActive: true };
@@ -41,6 +43,33 @@ const project = (
   clock = now
 ) => buildHealthAccount(c, d, {}, clock, e);
 const future = (ms: number) => new Date(now + ms).toISOString();
+
+test("Cheaper Inference balance rows retain credit identity in the overview", () => {
+  const raw = {
+    fetchedAt,
+    quotas: {
+      credits_usd: { remaining: 0, total: 0, remainingPercentage: 0, unlimited: true },
+      credits_reserved: { remaining: 12.5, total: 0, remainingPercentage: 100, unlimited: true },
+    },
+  };
+  const quotas = parseQuotaData("cheaperinference", raw);
+  assert.deepEqual(
+    quotas.map(({ name, displayName, isCredits, creditCount }) => ({
+      name,
+      displayName,
+      isCredits,
+      creditCount,
+    })),
+    [
+      { name: "credits_usd", displayName: "Available", isCredits: true, creditCount: 0 },
+      { name: "credits_reserved", displayName: "Reserved", isCredits: true, creditCount: 12.5 },
+    ]
+  );
+  assert.deepEqual(
+    project({ raw, quotas }, { ...connection, provider: "cheaperinference" }).cells,
+    []
+  );
+});
 
 test("10% is available; either exhausted account-wide constraint blocks", () => {
   assert.equal(project(data(10, 10)).status, "ok");

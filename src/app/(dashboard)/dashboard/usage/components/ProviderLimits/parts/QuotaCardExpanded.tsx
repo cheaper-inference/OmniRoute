@@ -180,6 +180,7 @@ function QuotaCreditRow({
 }: {
   quota: {
     name: string;
+    displayName?: string | null;
     remainingPercentage?: number | null;
     currency?: string | null;
     creditCount?: number | null;
@@ -198,7 +199,7 @@ function QuotaCreditRow({
   const label =
     typeof quota.monthlySpendReported === "boolean"
       ? translateUsageOrFallback(t, "claudeMonthlySpendRemaining", "Monthly spend remaining")
-      : formatQuotaLabel(quota.name) || t("creditsLabel");
+      : quota.displayName || formatQuotaLabel(quota.name) || t("creditsLabel");
   const value =
     quota.monthlySpendReported === false
       ? {

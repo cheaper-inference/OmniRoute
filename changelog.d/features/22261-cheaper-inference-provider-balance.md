@@ -1,0 +1,1 @@
+- **feat(providers):** Show Cheaper Inference PAYG balances in Provider Limits and document the required Read account data permission ([#22261](https://github.com/cheaper-inference/OmniRoute/pull/22261)).
