@@ -473,6 +473,7 @@ export async function applyRequestQueueSettings(nextSettings: RequestQueueSettin
   preservedReplacementSettings.clear();
   reconcileEnabledConnections(connections as unknown[], currentRequestQueueSettings);
   updateAllLimiterSettings();
+  reconcileLimitersWithOverrides();
 }
 
 /**
