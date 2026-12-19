@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build ਮੈਨੁਅਲ ਕਨਫਿਗ",
     "mistralVibeInstallHint": "ਡਾਇਰੈਕਟ ਅਪਲਾਈ ਕਰਨ ਲਈ ਇਸ ਕੰਪਿਊਟਰ 'ਤੇ Mistral Vibe CLI (`vibe` / `vibe-acp`) ਦੀ ਲੋੜ ਹੈ। ਮੈਨੁਅਲ ਕੌਂਫਿਗ ਉਪਲਬਧ ਰਹਿੰਦਾ ਹੈ।",
     "mistralVibeManualConfigTitle": "Mistral Vibe ਮੈਨੂਅਲ ਸੰਰਚਨਾ",
+    "mistralVibeApiKeyMissing": "config.toml OmniRoute'ਤੇ ਪੁਆਇੰਟ ਕਰਦਾ ਹੈ, ਪਰ {envPath} ਦਾ ਕੋਈ OMNIROUTE_API_KEY ਨਹੀਂ ਹੈ, ਇਸਲਈ CLI ਪ੍ਰਮਾਣਿਤ ਨਹੀਂ ਕਰ ਸਕਦਾ। ਇੱਕ ਬੈਕਅੱਪ ਸਿਰਫ config.toml ਰੱਖਦਾ ਹੈ, ਕਦੇ ਵੀ ਕੁੰਜੀ ਨਹੀਂ। ਕੁੰਜੀ ਨੂੰ ਦੁਬਾਰਾ ਲਿਖਣ ਲਈ ਲਾਗੂ ਕਰੋ 'ਤੇ ਕਲਿੱਕ ਕਰੋ।",
     "removeMapping": "ਮੈਪਿੰਗ ਹਟਾਓ"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "ਜਾਂਚੋ",
     "valid": "ਵੈਧ",
     "invalid": "ਅਵੈਧ",
+    "localOnly": "ਸਿਰਫ਼ ਸਥਾਨਕ",
     "creating": "ਬਣਾਇਆ ਜਾ ਰਿਹਾ ਹੈ...",
     "validationChecksAnthropicCompatible": "API ਕੁੰਜੀ ਦੀ ਪੁਸ਼ਟੀ ਕਰਕੇ {provider} ਦੀ ਪ੍ਰਮਾਣਿਕਤਾ ਜਾਂਚੀ ਜਾਂਦੀ ਹੈ।",
     "validationChecksOpenAiCompatible": "ਤੁਹਾਡੇ ਬੇਸ URL ਉੱਤੇ /models ਰਾਹੀਂ {provider} ਦੀ ਪ੍ਰਮਾਣਿਕਤਾ ਜਾਂਚੀ ਜਾਂਦੀ ਹੈ।",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "ਡਾਇਰੈਕਟ HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistral ਦਾ ਅਧਿਕਾਰਤ Vibe-acp stdio ਹਾਰਨੈਸ ਚਲਾਉਂਦਾ ਹੈ ਤਾਂ ਜੋ ਬੇਨਤੀਆਂ ਨੂੰ ਤੁਹਾਡੇ Vibe ਗਾਹਕੀ ਦੇ ਬਜਟ ਵਿੱਚ ਗਿਣਿਆ ਜਾ ਸਕੇ।",
     "mistralVibeTransportHintHttp": "api.mistral.ai ਨੂੰ ਸਿੱਧੇ /v1/chat/completions ਬੇਨਤੀਆਂ ਭੇਜਦਾ ਹੈ (api_budget ਦੇ ਵਿਰੁੱਧ ਬਿੱਲ ਜਦੋਂ ਤੱਕ Vibe ਵਿਸ਼ੇਸ਼ਤਾ ਯੋਗ ਨਹੀਂ ਹੁੰਦੀ ਹੈ)।",
+    "mistralVibeAcpTextOnlyNotice": "ਚਿੱਤਰ ਇੰਪੁੱਟ ਅਤੇ ਟੂਲ ਕਾਲਿੰਗ ਸਿਰਫ ਡਾਇਰੈਕਟ HTTP'ਤੇ ਕੰਮ ਕਰਦੀ ਹੈ। ACP ਹਾਰਨੇਸ ਇੱਕ ਟੈਕਸਟ ਪ੍ਰੋਂਪਟ ਪ੍ਰਾਪਤ ਕਰਦਾ ਹੈ, ਇਸਲਈ OmniRoute ਚਿੱਤਰਾਂ ਅਤੇ ਟੂਲਾਂ ਨੂੰ ਬੇਨਤੀ ਤੋਂ ਬਾਹਰ ਛੱਡ ਦਿੰਦਾ ਹੈ, ਲੌਗ ਕਰਦਾ ਹੈ ਜੋ ਇਸ ਨੇ ਕੀਤਾ ਸੀ, ਅਤੇ ਇਸ ਪ੍ਰਦਾਤਾ ਲਈ ਕਿਸੇ ਵੀ ਸਮਰੱਥਾ ਨੂੰ ਸੂਚੀਬੱਧ ਨਹੀਂ ਕਰਦਾ ਹੈ ਜਦੋਂ ਕਿ ਇੱਕ ਕੁਨੈਕਸ਼ਨ ACP ਵਰਤੋਂ ਕਰਦਾ ਹੈ।",
     "mistralVibeRuntimeReady": "Vibe-acp ਤਿਆਰ ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp ਬਾਈਨਰੀ PATH ਜਾਂ ਡਿਫੌਲਟ ਇੰਸਟਾਲ ਮਾਰਗਾਂ 'ਤੇ ਖੋਜੀ ਨਹੀਂ ਗਈ ਹੈ। ਮਿਸਟਰਲ-ਵਾਈਬ ਨੂੰ ਸਥਾਪਿਤ ਕਰੋ, ਜਾਂ ਕਿਸੇ ਹੋਰ ਸਥਾਨ ਲਈ ਸਰਵਰ 'ਤੇ VIBE_ACP_BIN ਸੈਟ ਕਰੋ।",
     "mistralVibeAcpBinaryLabel": "ACP ਬਾਈਨਰੀ ਓਵਰਰਾਈਡ",

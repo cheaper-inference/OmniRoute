@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build manuel yapılandırma",
     "mistralVibeInstallHint": "Direct Apply'ın bu bilgisayarda Mistral Vibe CLI (`vibe` / `vibe-acp`) ihtiyacı var. Manuel Yapılandırma kullanılabilir durumda kalır.",
     "mistralVibeManualConfigTitle": "Mistral Vibe manuel yapılandırması",
+    "mistralVibeApiKeyMissing": "config.toml OmniRoute işaret eder, ancak {envPath} OMNIROUTE_API_KEY yoktur, dolayısıyla CLI kimlik doğrulaması yapamaz. Bir yedekleme yalnızca config.toml tutar, anahtarı asla içermez. Anahtarı tekrar yazmak için Uygula'yı tıklayın.",
     "removeMapping": "Eşlemeyi kaldır"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Kontrol et",
     "valid": "Geçerli",
     "invalid": "Geçersiz",
+    "localOnly": "Yalnızca yerel",
     "creating": "Oluşturuluyor...",
     "validationChecksAnthropicCompatible": "Doğrulama, API anahtarını test ederek {provider} bağlantısını kontrol eder.",
     "validationChecksOpenAiCompatible": "Doğrulama, temel URL'nizdeki /models uç noktası üzerinden {provider} bağlantısını kontrol eder.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Doğrudan HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistral resmi Vibe-acp stdio donanımını çalıştırır, böylece istekler Vibe abonelik bütçenize dahil edilir.",
     "mistralVibeTransportHintHttp": "api.mistral.ai'ye doğrudan /v1/chat/completion istekleri gönderir (Vibe ilişkilendirmesi etkinleştirilmediği sürece faturalar api_budget'a karşıdır).",
+    "mistralVibeAcpTextOnlyNotice": "Görüntü girişi ve araç çağırma yalnızca Direct HTTP üzerinden çalışır. ACP donanımı bir metin istemi alır, bu nedenle OmniRoute görüntüleri ve araçları isteğin dışında bırakır, yaptığını günlüğe kaydeder ve bir bağlantı ACP kullandığında bu sağlayıcının yeteneklerini listelemez.",
     "mistralVibeRuntimeReady": "Vibe-acp hazır ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp ikili dosyası PATH veya varsayılan yükleme yollarında algılanmadı. Mistral-vibe'ı yükleyin veya sunucuda VIBE_ACP_BIN başka bir konum için ayarlayın.",
     "mistralVibeAcpBinaryLabel": "ACP İkili Geçersiz Kılma",

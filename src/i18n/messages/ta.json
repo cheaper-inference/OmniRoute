@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok உருவாக்க நிரல் கைவினை அமைப்பு",
     "mistralVibeInstallHint": "நேரடியாகப் பயன்படுத்துவதற்கு இந்தக் கணினியில் Mistral Vibe CLI (`vibe` / `vibe-acp`) தேவை. கைமுறை கட்டமைப்பு தொடர்ந்து கிடைக்கும்.",
     "mistralVibeManualConfigTitle": "Mistral Vibe கையேடு கட்டமைப்பு",
+    "mistralVibeApiKeyMissing": "config.toml OmniRoute இல் புள்ளிகள், ஆனால் {envPath} OMNIROUTE_API_KEY இல்லை, எனவே CLI அங்கீகரிக்க முடியாது. ஒரு காப்புப்பிரதியானது config.toml மட்டுமே வைத்திருக்கும், அது முக்கியமல்ல. விசையை மீண்டும் எழுத விண்ணப்பிக்கவும் என்பதைக் கிளிக் செய்யவும்.",
     "removeMapping": "மேப்பிங்கை அகற்று"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "சரிபார்",
     "valid": "செல்லுபடியாகும்",
     "invalid": "செல்லுபடியாகாது",
+    "localOnly": "உள்ளூர் மட்டும்",
     "creating": "உருவாக்கப்படுகிறது...",
     "validationChecksAnthropicCompatible": "API விசையைச் சரிபார்ப்பதன் மூலம் {provider} சரிபார்க்கப்படுகிறது.",
     "validationChecksOpenAiCompatible": "உங்கள் அடிப்படை URL-இல் உள்ள /models வழியாக {provider} சரிபார்க்கப்படுகிறது.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "நேரடி HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistral இன் அதிகாரப்பூர்வ vibe-acp stdio சேனலை இயக்குகிறது, எனவே உங்கள் Vibe சந்தா பட்ஜெட்டில் கோரிக்கைகள் கணக்கிடப்படும்.",
     "mistralVibeTransportHintHttp": "நேரடி /v1/chat/முடிவு கோரிக்கைகளை api.mistral.ai க்கு அனுப்புகிறது (வைப் பண்புக்கூறு இயக்கப்பட்டிருந்தால் தவிர, api_budgetக்கு எதிரான பில்கள்).",
+    "mistralVibeAcpTextOnlyNotice": "பட உள்ளீடு மற்றும் கருவி அழைப்பு நேரடி HTTP இல் மட்டுமே வேலை செய்கிறது. ACP சேணம் ஒரு உரைத் தூண்டலைப் பெறுகிறது, எனவே OmniRoute கோரிக்கையிலிருந்து படங்களையும் கருவிகளையும் விட்டுவிடுகிறது, அது செய்ததைப் பதிவு செய்கிறது, மேலும் ஒரு இணைப்பு ACP பயன்படுத்தும் போது இந்த வழங்குனருக்கான திறனைப் பட்டியலிடாது.",
     "mistralVibeRuntimeReady": "vibe-acp தயார் ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp பைனரி PATH அல்லது இயல்புநிலை நிறுவல் பாதைகளில் கண்டறியப்படவில்லை. mistral-vibe ஐ நிறுவவும் அல்லது மற்றொரு இடத்திற்கு சேவையகத்தில் VIBE_ACP_BIN அமைக்கவும்.",
     "mistralVibeAcpBinaryLabel": "ACP பைனரி ஓவர்ரைடு",
