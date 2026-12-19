@@ -38,15 +38,17 @@ export default function CloudSyncStatus({ collapsed = false }) {
 
   const poll = useCallback(async (signal?: AbortSignal) => {
     if (!isTabVisible()) return;
+    // A reply that lands after unmount, or after the poller gave up on it, is dropped.
+    const stale = () => !mountedRef.current || Boolean(signal?.aborted);
     try {
       const res = await fetch("/api/sync/cloud", { signal });
-      if (!mountedRef.current || signal?.aborted) return;
+      if (stale()) return;
       if (!res.ok) {
         setStatus("disconnected");
         return;
       }
       const data = await res.json();
-      if (!mountedRef.current || signal?.aborted) return;
+      if (stale()) return;
 
       if (!data.enabled) setStatus("disabled");
       else if (data.syncing) setStatus("syncing");
@@ -55,7 +57,7 @@ export default function CloudSyncStatus({ collapsed = false }) {
         if (data.lastSync) setLastSync(new Date(data.lastSync));
       } else setStatus("disconnected");
     } catch {
-      if (mountedRef.current && !signal?.aborted) setStatus("disconnected");
+      if (!stale()) setStatus("disconnected");
     }
   }, []);
 
