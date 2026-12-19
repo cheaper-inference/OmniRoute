@@ -27,6 +27,7 @@ export { readConnectionForCooldownGate };
 import { evaluateCliproxyPreflightGate } from "../../../src/lib/services/cliproxyManagementPreflight.ts";
 import { getAccountSemaphoreFullReason } from "../accountSemaphore.ts";
 import { hasAccountQueue } from "../accountQueuePolicy.ts";
+import { resolveOrderedComboQueueDepth } from "../comboConfig.ts";
 import { lookupPositiveCap } from "./concurrencyCaps.ts";
 import { recordComboDecision } from "./decisionTrace.ts";
 import { recordPersistedSkipBypass } from "../comboMetrics.ts";
@@ -497,13 +498,29 @@ export async function evaluateExecuteTargetGates(opts: {
     const maxConcurrentCap = await lookupPositiveCap(connectionId);
     const fullReason =
       maxConcurrentCap && getAccountSemaphoreFullReason(provider, connectionId, maxConcurrentCap);
+    // #22421: when the operator explicitly configured a positive queueDepth on an
+    // ordered combo (for a non-account-queue provider), do not pre-skip an occupied
+    // target here — let comboAttemptLoop's concurrency spillover acquire wait in the
+    // bounded queue up to queueTimeoutMs before cascading to the next target.
+    const allowBoundedQueue =
+      fullReason === "occupied" &&
+      !hasAccountQueue(provider) &&
+      !strategyTraits.quotaShareConcurrencySlot &&
+      state.saturatedPinnedModel !== target.modelStr &&
+      resolveOrderedComboQueueDepth(deps.config) > 0;
     if (
       fullReason &&
+      !allowBoundedQueue &&
       !(fullReason === "occupied" && state.accountQueueTarget === target.executionKey)
     ) {
-      const queueableBusy = fullReason === "occupied" && hasAccountQueue(provider);
+      const queueableBusy =
+        fullReason === "occupied" &&
+        hasAccountQueue(provider) &&
+        state.saturatedPinnedModel !== target.modelStr;
       if (queueableBusy)
         (state.accountQueueSkips ??= new Map()).set(target.executionKey, maxConcurrentCap);
+      else if (fullReason === "occupied")
+        state.concurrencySpilloverSkips = (state.concurrencySpilloverSkips ?? 0) + 1;
       deps.log.info(
         "COMBO",
         `Skipping ${modelStr} — connection ${connectionId} is at max concurrency cap (${maxConcurrentCap})`

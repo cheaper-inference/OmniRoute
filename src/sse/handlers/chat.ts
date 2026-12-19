@@ -80,6 +80,10 @@ import {
 import { applyNoThinkingAlias } from "@omniroute/open-sse/utils/noThinkingAlias.ts";
 import { resolveCcDiscoveryAliasStrip } from "@/lib/ccDiscoveryAliasResolve";
 import { handleComboChat, shouldSkipConnDisable } from "@omniroute/open-sse/services/combo.ts";
+import {
+  accountQueueTurnMatchesConnection,
+  getActiveAccountQueueTurn,
+} from "@omniroute/open-sse/services/combo/accountQueueTurn.ts";
 import "./chat/syncedModelsReader";
 import type { ComboLike, SingleModelTarget } from "@omniroute/open-sse/services/combo/types.ts";
 import { mergeAbortSignals } from "@omniroute/open-sse/executors/base.ts";
@@ -2366,10 +2370,20 @@ async function handleSingleModelChat(
               : {}),
           },
         });
+      const activeConcurrencyTurn = getActiveAccountQueueTurn();
+      const preselectedMatchesTurn =
+        !activeConcurrencyTurn?.isHeld() ||
+        accountQueueTurnMatchesConnection(
+          activeConcurrencyTurn,
+          provider,
+          preselectedCredentials?.connectionId,
+          preselectedCredentials?.provider
+        );
       let credentials =
         emptyTurnExcluded.size === 0 &&
         !agy.on &&
         !museOwner &&
+        preselectedMatchesTurn &&
         (await canReusePreselectedChatCredentials(
           preselectedCredentials,
           model,
