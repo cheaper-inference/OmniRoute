@@ -54,6 +54,18 @@ describe("lastCommandSegment", () => {
     assert.equal(lastCommandSegment("a && b && git diff"), "git diff");
   });
 
+  it("preserves whitespace when no significant segment can be selected", () => {
+    assert.equal(lastCommandSegment("  a & b | c  "), "  a & b | c  ");
+    assert.equal(lastCommandSegment(" ; && || "), " ; && || ");
+    assert.equal(lastCommandSegment(" a ; b && ; || "), "b");
+  });
+
+  it("keeps separators in nested parentheses and unclosed quotes", () => {
+    assert.equal(lastCommandSegment("a ; (b && (c || d); e)"), "(b && (c || d); e)");
+    assert.equal(lastCommandSegment('a && "b ; c'), '"b ; c');
+    assert.equal(lastCommandSegment("a && `b ; c`"), "`b ; c`");
+  });
+
   it("returns fast on a pathological ReDoS-style string (< 50ms)", () => {
     const pathological = "a".repeat(10000) + " && " + "b".repeat(10000);
     const start = Date.now();
