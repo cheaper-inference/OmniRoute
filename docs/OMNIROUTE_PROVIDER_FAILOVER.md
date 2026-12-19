@@ -24,6 +24,7 @@ A model id without a `provider/` prefix goes to the model's own vendor where Omn
 - Claude Code gets bare `claude-*` ids only when you turn on the **Claude Code default** toggle on the Claude Code provider page. It is off by default.
 - Claude Code's hyphenated ids, such as `claude-sonnet-4-6`, also match the dotted form other catalogs use (`claude-sonnet-4.6`). If one active provider serves the dotted form, it gets the request. If several do and Anthropic is one of them, Anthropic gets it. Otherwise the id is ambiguous and needs a prefix.
 - When no rule applies, the first active provider in catalog order serves the id: the order of OmniRoute's built-in model catalog, then providers whose synced model list has the id. The other active providers that serve it become failover targets (see above). With several candidates and none active, the request fails as ambiguous.
+- Providers that list the id only in their synced or custom model list are ordered by when you connected them, so the provider you connected first leads.
 - A `provider/model` prefix always wins.
 
 Circuit states are `closed`, `open`, and `half_open`. A cooldown schedules a bounded probe; a successful probe closes the circuit and a failed probe reopens it.

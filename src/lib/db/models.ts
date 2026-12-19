@@ -650,6 +650,10 @@ export async function getAllSyncedAvailableModels(): Promise<
  * This keeps request-time inference aligned with the same connection-scoped
  * syncedAvailableModels data used by /v1/models without loading every model list
  * into application memory for each request.
+ *
+ * Providers come back in the order of their oldest active connection, so the provider the
+ * user connected first leads (KEA-6305). Providers whose first connections were created at the
+ * same instant are ordered by provider id, which keeps the order stable.
  */
 export async function getActiveProvidersWithSyncedModel(modelId: string): Promise<string[]> {
   if (!modelId) return [];
@@ -657,7 +661,8 @@ export async function getActiveProvidersWithSyncedModel(modelId: string): Promis
   const db = getDbInstance();
   const rows = db
     .prepare(
-      `SELECT DISTINCT pc.provider AS provider
+      `SELECT provider FROM (
+       SELECT pc.provider AS provider, pc.created_at AS created_at
        FROM provider_connections pc
        JOIN key_value kv
          ON kv.namespace = 'syncedAvailableModels'
@@ -670,8 +675,8 @@ export async function getActiveProvidersWithSyncedModel(modelId: string): Promis
            json_extract(synced_model.value, '$.name'),
            json_extract(synced_model.value, '$.model')
          ) = ?
-       UNION
-       SELECT DISTINCT pc.provider AS provider
+       UNION ALL
+       SELECT pc.provider AS provider, pc.created_at AS created_at
        FROM provider_connections pc
        JOIN key_value kv
          ON kv.namespace = 'customModels'
@@ -682,7 +687,10 @@ export async function getActiveProvidersWithSyncedModel(modelId: string): Promis
            json_extract(custom_model.value, '$.id'),
            json_extract(custom_model.value, '$.name'),
            json_extract(custom_model.value, '$.model')
-         ) = ?`
+         ) = ?
+       )
+       GROUP BY provider
+       ORDER BY MIN(created_at), provider`
     )
     .all(modelId, modelId) as Array<{ provider?: unknown }>;
 
