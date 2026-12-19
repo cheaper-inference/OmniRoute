@@ -25,7 +25,7 @@ import type { FreeModelBudget } from "./freeModelCatalog.ts";
  * rewrites file timestamps on every deploy, which would report a months-old
  * catalog as "updated today". Bump this whenever the entries below change.
  */
-export const FREE_CATALOG_CURATED_AT = "2026-12-16";
+export const FREE_CATALOG_CURATED_AT = "2026-12-18";
 
 export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // evidence: api-public https://agentrouter.org/api/status (2026-11-28), the JSON the signup page reads — FAQ
@@ -1171,4 +1171,10 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "gonka-broker", modelId: "MiniMaxAI/MiniMax-M2.7", displayName: "MiniMax-M2.7", monthlyTokens: 1_000_000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "gonka-broker-free", tos: "ok", gates: ["phone"] },
   { provider: "gonka-broker", modelId: "deepseek-ai/DeepSeek-V4-Flash-0731", displayName: "DeepSeek-V4-Flash-0731", monthlyTokens: 1_000_000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "gonka-broker-free", tos: "ok", gates: ["phone"] },
   { provider: "gonka-broker", modelId: "zai-org/GLM-5.3-Flash", displayName: "GLM-5.3-Flash", monthlyTokens: 1_000_000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "gonka-broker-free", tos: "ok", gates: ["phone"] },
+
+  // evidence: public-page https://www.freeai.com/ (2026-12-18). Free API with an account rate limit.
+  // https://github.com/cheaper-inference/freeai-docs/blob/main/docs/api.md lists the three Auto routes.
+  { provider: "freeai", modelId: "auto/coding:free", displayName: "FreeAI Auto Coding", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "freeai", tos: "unknown" },
+  { provider: "freeai", modelId: "auto/chat:free", displayName: "FreeAI Auto Chat", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "freeai", tos: "unknown" },
+  { provider: "freeai", modelId: "auto/reasoning:free", displayName: "FreeAI Auto Reasoning", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "freeai", tos: "unknown" },
 ];

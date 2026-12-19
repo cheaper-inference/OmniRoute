@@ -105,7 +105,8 @@ const P = await import("../../src/shared/constants/providers.ts");
 // The prov3 train adds ModAPI (#22970), WaveSpeedAI (#20994), TrustedRouter (#21364),
 // AIGROW (#20851), Dagon Inference (#21602), FlexAI (#22595) and bf16.ai (#22523) (389 → 396).
 // Logfare shut down 2026-12-17 and is removed entirely (396 → 395).
-const APIKEY_PROVIDER_COUNT = 395;
+// FreeAI adds an independent gateway for freeai.com.
+const APIKEY_PROVIDER_COUNT = 396;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -135,6 +136,7 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
   assert.equal(keys.length, APIKEY_PROVIDER_COUNT);
   assert.equal(new Set(keys).size, APIKEY_PROVIDER_COUNT, "duplicate keys after spread-merge");
   assert.ok(keys.includes("ainetcafe"), "ainetcafe must be in APIKEY_PROVIDERS");
+  assert.ok(keys.includes("freeai"), "FreeAI must be in APIKEY_PROVIDERS");
   assert.ok(keys.includes("cheapaimodel"), "cheapaimodel must be in APIKEY_PROVIDERS");
   // The family files are a strict partition, so every provider must appear exactly once.
   const families: [string, string][] = [

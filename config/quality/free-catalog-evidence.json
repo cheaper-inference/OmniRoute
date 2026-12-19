@@ -4985,6 +4985,42 @@
       "verifiedBy": "OmniRoute maintainers",
       "summary": "The public NVIDIA NIM feed lists the exact hosted id on the free Developer Program prototyping tier; a zero-priced row in src/shared/constants/pricing/inference-hosts.ts prices it at zero (#18464).",
       "limitations": "Requires Developer Program membership and an API key. The hosted trial is for prototyping, NVIDIA may impose usage or duration limits, and Section 3.3 allows it to use submitted and generated content to improve AI models."
+    },
+    {
+      "provider": "freeai",
+      "modelId": "auto/coding:free",
+      "catalogHash": "88e0d05048d79754b7004ec385be10ac55b46123b3cefeec2c8ba8c41ce63997",
+      "sourceType": "public-page",
+      "sourceUrl": "https://github.com/cheaper-inference/freeai-docs/blob/main/docs/api.md",
+      "checkedAt": "2026-12-18",
+      "claim": "recurring-free-access",
+      "verifiedBy": "Cheaper Inference",
+      "summary": "FreeAI Auto Coding routes requests to available free models. FreeAI publishes no daily token allowance to count toward a monthly budget.",
+      "limitations": "Requires a FreeAI API token. The three Auto routes share an account rate limit and model availability varies. See https://www.freeai.com/."
+    },
+    {
+      "provider": "freeai",
+      "modelId": "auto/chat:free",
+      "catalogHash": "88e0d05048d79754b7004ec385be10ac55b46123b3cefeec2c8ba8c41ce63997",
+      "sourceType": "public-page",
+      "sourceUrl": "https://github.com/cheaper-inference/freeai-docs/blob/main/docs/api.md",
+      "checkedAt": "2026-12-18",
+      "claim": "recurring-free-access",
+      "verifiedBy": "Cheaper Inference",
+      "summary": "FreeAI Auto Chat routes requests to available free models. FreeAI publishes no daily token allowance to count toward a monthly budget.",
+      "limitations": "Requires a FreeAI API token. The three Auto routes share an account rate limit and model availability varies. See https://www.freeai.com/."
+    },
+    {
+      "provider": "freeai",
+      "modelId": "auto/reasoning:free",
+      "catalogHash": "88e0d05048d79754b7004ec385be10ac55b46123b3cefeec2c8ba8c41ce63997",
+      "sourceType": "public-page",
+      "sourceUrl": "https://github.com/cheaper-inference/freeai-docs/blob/main/docs/api.md",
+      "checkedAt": "2026-12-18",
+      "claim": "recurring-free-access",
+      "verifiedBy": "Cheaper Inference",
+      "summary": "FreeAI Auto Reasoning routes requests to available free models. FreeAI publishes no daily token allowance to count toward a monthly budget.",
+      "limitations": "Requires a FreeAI API token. The three Auto routes share an account rate limit and model availability varies. See https://www.freeai.com/."
     }
   ]
 }

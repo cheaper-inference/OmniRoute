@@ -1,0 +1,1 @@
+- **FreeAI** is available as an API-key provider with Auto Coding, Chat and Reasoning, plus discovery of individual free models ([#23344](https://github.com/cheaper-inference/OmniRoute/pull/23344), thanks @fab-keak).
