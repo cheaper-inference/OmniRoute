@@ -8,6 +8,7 @@ import { registerLazyExecutor, loadRegisteredExecutor, hasRegisteredExecutor } f
 // Type-only: pulls no runtime code, keeps DefaultExecutor the only eager class.
 import type { BaseExecutor } from "./base.ts";
 import { getDefaultExecutor } from "./defaultResolver.ts";
+import { resolveProviderAlias } from "../services/providerAlias.ts";
 
 // R0.3 — declarative built-in table, made LAZY by #11220.
 //
@@ -101,8 +102,8 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   "perplexity-web": () => import("./perplexity-web.ts").then((m) => new m.PerplexityWebExecutor()),
   "pplx-web": () => import("./perplexity-web.ts").then((m) => new m.PerplexityWebExecutor()), // Alias
   "grok-web": () => import("./grok-web.ts").then((m) => new m.GrokWebExecutor()),
-  "claude-web": () => import("./claude-web.ts").then((m) => new m.ClaudeWebExecutor()),
-  "cw-web": () => import("./claude-web.ts").then((m) => new m.ClaudeWebExecutor()), // Alias
+  "claude-web": () => import("./claude-web.ts").then((m) => m.createClaudeWebExecutor()),
+  "cw-web": () => import("./claude-web.ts").then((m) => m.createClaudeWebExecutor()), // Alias
   "gemini-web": () => import("./gemini-web.ts").then((m) => new m.GeminiWebExecutor()),
   gweb: () => import("./gemini-web.ts").then((m) => new m.GeminiWebExecutor()), // Alias
   "blackbox-web": () => import("./blackbox-web.ts").then((m) => new m.BlackboxWebExecutor()),
@@ -115,6 +116,8 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   zcode: () => import("./zcode.ts").then((m) => new m.ZcodeExecutor()),
   "minimax-code": () => import("./minimax-code.ts").then((m) => new m.MinimaxCodeExecutor()),
   mmcode: () => import("./minimax-code.ts").then((m) => new m.MinimaxCodeExecutor()), // Alias
+  "mistral-vibe": () => import("./mistral-vibe.ts").then((m) => new m.MistralVibeExecutor()),
+  mvibe: () => import("./mistral-vibe.ts").then((m) => new m.MistralVibeExecutor()), // Alias
   zc: () => import("./zcode.ts").then((m) => new m.ZcodeExecutor()), // Alias
   "devin-cli-agentic": () =>
     import("./devin-cli-agentic.ts").then((m) => new m.DevinCliAgenticExecutor()),
@@ -168,8 +171,8 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   "kimi-coding-apikey": () =>
     import("./kimi.ts").then((m) => new m.KimiExecutor("kimi-coding-apikey")), // Legacy alias
   "kimi-coding": () => import("./kimi.ts").then((m) => new m.KimiExecutor()), // Alias
-  moonshot: () => import("./moonshot.ts").then((m) => new m.MoonshotExecutor()),
-  kimi: () => import("./moonshot.ts").then((m) => new m.MoonshotExecutor("kimi")), // Hidden legacy Moonshot provider id
+  moonshot: () => import("./moonshot.ts").then((m) => new m.MoonshotExecutor("kimi")),
+  kimi: () => import("./moonshot.ts").then((m) => new m.MoonshotExecutor("kimi")),
   cheaperinference: () =>
     import("./cheaperinference.ts").then((m) => new m.CheaperInferenceExecutor()),
   cinf: () =>
@@ -209,6 +212,7 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   chatplayground: () => import("./chatplayground.ts").then((m) => new m.ChatPlaygroundExecutor()),
   cpl: () =>
     import("./chatplayground.ts").then((m) => new m.ChatPlaygroundExecutor("chatplayground")), // Alias
+  "inf-code": () => import("./inf-code.ts").then((m) => new m.InfCodeExecutor("inf-code")),
 };
 
 // Bootstrap: declare every built-in alias in the ExecutorRegistry. Duplicate
@@ -265,6 +269,10 @@ export async function getExecutor(provider: string): Promise<BaseExecutor> {
     (err as Error & { status?: number }).status = 400;
     throw err;
   }
+  // A provider alias (for example "opencode" for opencode-zen) uses the executor of
+  // the provider it names before falling back to the generic executor.
+  const canonical = resolveProviderAlias(provider);
+  if (canonical && canonical !== provider) return getExecutor(canonical);
   return getDefaultExecutor(provider);
 }
 
