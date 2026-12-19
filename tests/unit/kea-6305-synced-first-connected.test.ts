@@ -28,7 +28,7 @@ const MODEL = "kea-6305-fixture-model";
 const PROVIDERS = ["openrouter", "together", "groq"];
 
 // A connection with the same name or key as an existing one updates it, so each gets its own.
-async function connect(provider: string, { synced = true, label = "main" } = {}) {
+async function connect(provider: string, { synced = true, label = "main", models = [MODEL] } = {}) {
   const connection = (await providersDb.createProviderConnection({
     provider,
     authType: "apikey",
@@ -38,9 +38,11 @@ async function connect(provider: string, { synced = true, label = "main" } = {})
     testStatus: "active",
   })) as { id: string };
   if (synced) {
-    await modelsDb.replaceSyncedAvailableModelsForConnection(provider, connection.id, [
-      { id: MODEL, name: MODEL, source: "imported" },
-    ]);
+    await modelsDb.replaceSyncedAvailableModelsForConnection(
+      provider,
+      connection.id,
+      models.map((id) => ({ id, name: id, source: "imported" }))
+    );
   }
   // Keep creation timestamps apart so the connection order is unambiguous.
   await new Promise((resolve) => setTimeout(resolve, 5));
@@ -112,4 +114,12 @@ test("a custom model entry follows the same order as a synced one", async () => 
     "together",
     "openrouter",
   ]);
+});
+
+test("a provider's age comes from all its active connections, not only those that list the model", async () => {
+  await reset();
+  await connect("together", { label: "first", models: ["kea-6305-other-model"] });
+  await connect("groq");
+  await connect("together", { label: "second" });
+  assert.deepEqual(await modelsDb.getActiveProvidersWithSyncedModel(MODEL), ["together", "groq"]);
 });
