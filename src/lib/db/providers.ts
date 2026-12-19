@@ -34,6 +34,7 @@ import {
 import { mergeConnectionProviderSpecificData } from "./providers/providerSpecificDataMerge";
 import { registerConnectionStore } from "@omniroute/open-sse/utils/registeredConnectionStore.ts";
 import { stencilRotation } from "@omniroute/open-sse/services/tokenRefresh/stencilRotation.ts";
+import { stencilRecovery } from "./providers/stencilRecovery";
 import { isStencilProvider } from "@omniroute/open-sse/config/providers/registry/stencil/index.ts";
 import {
   notifyCoolingOptOutEnabled,
@@ -1293,6 +1294,7 @@ export async function updateProviderConnection(
   })();
   if (!applied) return null;
   const { existing, existingCamel, merged, committedFence } = applied;
+  if (opts?.relogin && isStencilProvider(existingCamel.provider)) stencilRecovery.clear(id);
   syncCoolingOptOutTransition(id, applied.wasOptedOut, applied.isOptedOut);
   if (committedFence) opts?.onCodexFenceCommitted?.(committedFence);
   notifyOnExpiredTransition(existingCamel, merged, data, opts?.authFailure);
@@ -1356,6 +1358,7 @@ registerConnectionStore({
   getProviderConnectionById,
   mergeConnectionProviderSpecificData,
   codexFences,
+  stencilRecovery,
 });
 
 export {

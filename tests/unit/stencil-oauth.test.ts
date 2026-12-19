@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
 import dns from "node:dns";
+import { execFileSync } from "node:child_process";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import test, { type TestContext } from "node:test";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import { createTempDataDir } from "../_setup/tempDataDir.ts";
 import { makeManagementSessionRequest } from "../helpers/managementSession.ts";
 import { generateCodeChallenge } from "../../src/lib/oauth/utils/pkce.ts";
 
-const { cleanup } = createTempDataDir("omniroute-stencil-oauth-");
+const { dir, cleanup } = createTempDataDir("omniroute-stencil-oauth-");
 process.env.JWT_SECRET = "synthetic-stencil-session";
 process.env.STORAGE_ENCRYPTION_KEY = "synthetic-stencil-storage";
 process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
@@ -407,28 +411,32 @@ test("an older discovery refresh cannot overwrite a same-account Stencil reconne
   );
 });
 
+function blockRotationWrites(t: TestContext, transient = false) {
+  const db = getDbInstance();
+  const prepare = db.prepare.bind(db);
+  let blocked = false;
+  return t.mock.method(db, "prepare", (sql: string) => {
+    if (
+      /UPDATE\s+provider_connections\s+SET/i.test(sql) &&
+      sql.includes("access_token") &&
+      (!transient || !blocked)
+    ) {
+      blocked = true;
+      throw new Error("fixture private write failure");
+    }
+    return prepare(sql);
+  });
+}
+
 for (const transient of [true, false]) {
   test(`Stencil discovery ${transient ? "recovers from a transient" : "degrades on persistent"} rotation write failure`, async (t) => {
     const id = await expiredStencilConnection(transient ? "transient" : "persistent");
     const calls = mockIssuer(t, "unused");
     t.mock.method(dns.promises, "lookup", async () => [{ address: "93.184.216.34", family: 4 }]);
-    const db = getDbInstance();
-    const prepare = db.prepare.bind(db);
-    let failures = 0;
-    const fault = t.mock.method(db, "prepare", (sql: string) => {
-      if (
-        /UPDATE\s+provider_connections\s+SET/i.test(sql) &&
-        sql.includes("access_token") &&
-        (!transient || !failures)
-      ) {
-        failures++;
-        throw new Error("fixture private write failure");
-      }
-      return prepare(sql);
-    });
+    const fault = blockRotationWrites(t, transient);
     const results = await Promise.all([syncModels(id), syncModels(id)]);
+    assert.ok(fault.mock.calls.some((call) => call.error));
     fault.mock.restore();
-    assert.ok(failures > 0);
     if (transient) {
       for (const result of results) assert.equal(result.source, "api");
     } else {
@@ -446,6 +454,125 @@ for (const transient of [true, false]) {
       assert.equal(request.url, "https://cloud.stencil.so/v1/models");
       assert.equal(request.headers.get("authorization"), `Bearer ${grant.access_token}`);
     }
+  });
+}
+
+test("a prolonged write outage preserves the rotation and the original access-token expiry", async (t) => {
+  const id = await expiredStencilConnection("long-outage");
+  const start = Date.now();
+  let now = start;
+  t.mock.method(Date, "now", () => now);
+  const calls = mockIssuer(t, "unused");
+  t.mock.method(dns.promises, "lookup", async () => [{ address: "93.184.216.34", family: 4 }]);
+  const fault = blockRotationWrites(t);
+  assert.equal((await syncModels(id)).degraded, true);
+  now += 90_000;
+  assert.equal((await syncModels(id)).degraded, true);
+  assert.equal(calls.length, 1, "never resubmit the consumed grant after cache expiry");
+  fault.mock.restore();
+  now += 90_000;
+  assert.equal((await syncModels(id)).source, "api");
+  const saved = await getProviderConnectionById(id);
+  assert.equal(saved.refreshToken, grant.refresh_token);
+  assert.equal(Date.parse(saved.expiresAt), start + grant.expires_in * 1000);
+  assert.deepEqual(
+    calls.map((call) => call.url),
+    ["https://auth.stencil.so/oauth/token", "https://cloud.stencil.so/v1/models"]
+  );
+});
+
+test("a fresh process recovers the encrypted replacement without contacting the issuer", async (t) => {
+  const id = await expiredStencilConnection("restart");
+  mockIssuer(t, "unused");
+  const fault = blockRotationWrites(t);
+  assert.equal((await syncModels(id)).degraded, true);
+  fault.mock.restore();
+
+  const directory = join(dir, "stencil-rotations");
+  const files = readdirSync(directory);
+  assert.equal(files.length, 1);
+  const file = join(directory, files[0]);
+  const contents = readFileSync(file, "utf8");
+  assert.ok(contents.startsWith("enc:v1:"));
+  assert.ok(!contents.includes(grant.refresh_token) && !contents.includes(grant.access_token));
+  if (process.platform !== "win32") assert.equal(statSync(file).mode & 0o077, 0);
+
+  const check = `
+    import assert from "node:assert/strict";
+    import { getProviderConnectionById } from "./src/lib/db/providers.ts";
+    import { checkAndRefreshToken } from "./src/sse/services/tokenRefresh.ts";
+    const connectionId = process.argv[2];
+    const row = await getProviderConnectionById(connectionId);
+    let sends = 0;
+    globalThis.fetch = async () => { sends++; throw new Error("unexpected request"); };
+    const result = await checkAndRefreshToken("stencil", { ...row, connectionId });
+    assert.equal(sends, 0);
+    assert.equal(result.accessToken, "fixture-access");
+    assert.equal((await getProviderConnectionById(connectionId)).refreshToken, "fixture-refresh");
+  `;
+  execFileSync(
+    process.execPath,
+    ["--import", "tsx/esm", "--input-type=module", "-e", check, fileURLToPath(import.meta.url), id],
+    { cwd: new URL("../../", import.meta.url), env: { ...process.env, DATA_DIR: dir }, timeout: 30_000 }
+  );
+  assert.deepEqual(readdirSync(directory), []);
+});
+
+test("recovery never extends an expired access token or replays its consumed predecessor", async (t) => {
+  const id = await expiredStencilConnection("expired-replacement");
+  const start = Date.now();
+  let now = start;
+  t.mock.method(Date, "now", () => now);
+  const submitted: string[] = [];
+  t.mock.method(dns.promises, "lookup", async () => [{ address: "93.184.216.34", family: 4 }]);
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    if (String(url) === "https://auth.stencil.so/oauth/token") {
+      submitted.push(new URLSearchParams(String(init.body)).get("refresh_token")!);
+      return Response.json(
+        submitted.length === 1
+          ? grant
+          : { ...grant, access_token: "next-access", refresh_token: "next-refresh" }
+      );
+    }
+    return Response.json({ data: [{ id: "openai/test", capabilities: ["streaming"] }] });
+  });
+  const fault = blockRotationWrites(t);
+  assert.equal((await syncModels(id)).degraded, true);
+  fault.mock.restore();
+  now += (grant.expires_in + 1) * 1000;
+  assert.equal((await syncModels(id)).source, "api");
+  assert.deepEqual(submitted, ["refresh-expired-replacement", grant.refresh_token]);
+  assert.equal((await getProviderConnectionById(id)).refreshToken, "next-refresh");
+});
+
+for (const action of ["reconnect", "delete"]) {
+  test(`a later ${action} retires the pending Stencil rotation`, async (t) => {
+    const accountId = `pending-${action}`;
+    const id = await expiredStencilConnection(accountId);
+    const calls = mockIssuer(t, accountId);
+    const fault = blockRotationWrites(t);
+    assert.equal((await syncModels(id)).degraded, true);
+    fault.mock.restore();
+    const directory = join(dir, "stencil-rotations");
+    assert.equal(readdirSync(directory).length, 1);
+    if (action === "delete") {
+      await deleteProviderConnection(id);
+      assert.equal(await getProviderConnectionById(id), null);
+    } else {
+      await persistOAuthConnection(
+        "stencil",
+        {
+          providerSpecificData: { accountId },
+          accessToken: "fresh-signin",
+          refreshToken: "fresh-refresh",
+          expiresIn: 3600,
+        },
+        id
+      );
+      assert.equal((await getProviderConnectionById(id)).accessToken, "fresh-signin");
+    }
+    assert.deepEqual(readdirSync(directory), []);
+    assert.equal(calls.length, 1);
   });
 }
 

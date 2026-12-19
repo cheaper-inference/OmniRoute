@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 import { setImmediate } from "node:timers/promises";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { inspect } from "node:util";
 import { createTempDataDir } from "../_setup/tempDataDir.ts";
 
-const { cleanup } = createTempDataDir("omniroute-stencil-refresh-");
+const { dir, cleanup } = createTempDataDir("omniroute-stencil-refresh-");
 test.after(cleanup);
 
 // Static imports would let the gateway capture the caller's DATA_DIR before test isolation.
@@ -263,6 +265,38 @@ for (const status of [200, 401]) {
     assert.equal(request.body, null);
   });
 }
+
+test("without storage encryption a pending rotation survives cache expiry only in memory", async (t) => {
+  const original = process.env.STORAGE_ENCRYPTION_KEY;
+  delete process.env.STORAGE_ENCRYPTION_KEY;
+  t.after(() => {
+    if (original !== undefined) process.env.STORAGE_ENCRYPTION_KEY = original;
+  });
+  const credentials = { accessToken: OLD_ACCESS, refreshToken: `${OLD_REFRESH}-memory` };
+  const row = await createProviderConnection({
+    provider: "stencil",
+    authType: "oauth",
+    providerSpecificData: { accountId: "memory-recovery" },
+    ...credentials,
+  });
+  const connectionId = String(row.id);
+  const calls = mockFetch(t, () => Response.json({ ...TOKEN_RESPONSE, refresh_token: ROTATED_REFRESH }));
+  const { log, assertNoTokens } = captureLogs();
+  await assert.rejects(
+    getAccessToken("stencil", { ...credentials, connectionId }, log, null, async () => {
+      throw new Error("credential store unavailable");
+    })
+  );
+  assert.equal(existsSync(join(dir, "stencil-rotations")), false);
+  const later = Date.now() + 120_000;
+  t.mock.method(Date, "now", () => later);
+  await getAccessToken("omp-pass", { ...credentials, connectionId }, log, null, async (tokens) => {
+    await updateProviderCredentials(connectionId, tokens);
+  });
+  assert.equal(calls.length, 1);
+  assert.equal((await getProviderConnectionById(connectionId)).refreshToken, ROTATED_REFRESH);
+  assertNoTokens();
+});
 
 test("a non-discovery refresh leader cannot write through a newer Stencil sign-in", async (t) => {
   const credentials = { accessToken: OLD_ACCESS, refreshToken: `${OLD_REFRESH}-old-leader` };

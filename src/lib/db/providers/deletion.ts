@@ -27,6 +27,8 @@ import {
   deleteDiscoveryStatesForProvider,
 } from "../discoveryState";
 import { toRecord } from "./columns";
+import { stencilRecovery } from "./stencilRecovery";
+import { isStencilProvider } from "@omniroute/open-sse/config/providers/registry/stencil/index.ts";
 
 interface StatementLike<TRow = unknown> {
   all: (...params: unknown[]) => TRow[];
@@ -119,6 +121,8 @@ export async function deleteProviderConnection(id: string) {
     db.prepare("DELETE FROM provider_connections WHERE id = ?").run(id);
   })();
 
+  if (isStencilProvider(toRecord(existing).provider)) stencilRecovery.clear(id);
+
   // These two helpers touch disjoint tables (combos vs lkgp) and are safe to run concurrently.
   await Promise.all([
     _cleanupDeletedComboConnectionRefs(id),
@@ -173,6 +177,9 @@ export async function deleteProviderConnections(ids: string[]): Promise<number> 
     return result.changes ?? 0;
   })();
 
+  for (const { id, provider } of existingConnections) {
+    if (isStencilProvider(provider)) stencilRecovery.clear(id);
+  }
   await Promise.all([
     _cleanupDeletedComboConnectionRefs(existingConnections.map((entry) => entry.id)),
     _cleanupDeletedLKGPConnectionRefs(existingConnections.map((entry) => entry.id)),
@@ -225,6 +232,9 @@ export async function deleteProviderConnectionsByProvider(providerId: string) {
     return db.prepare("DELETE FROM provider_connections WHERE provider = ?").run(providerId);
   })();
 
+  if (isStencilProvider(providerId)) {
+    for (const id of connectionIds) stencilRecovery.clear(id);
+  }
   await Promise.all([
     _cleanupDeletedComboConnectionRefs(connectionIds),
     _cleanupDeletedLKGPConnectionRefs(connectionIds),

@@ -513,6 +513,13 @@ Completions. OmniRoute does not read credentials from `omp login`. Keep this
 connection for internal use; [Stencil's terms](https://stencil.so/legal/terms)
 prohibit providing the service to third parties or reselling quota.
 
+If OmniRoute cannot save a rotated OMP Pass token, model discovery falls back
+to the cached or local catalog. Restore database access and retry model sync.
+With `STORAGE_ENCRYPTION_KEY` configured and a writable data directory, OmniRoute
+keeps the pending grant encrypted in `DATA_DIR/stencil-rotations` so recovery
+can survive a restart. Otherwise recovery is in memory only: retry before
+restarting or sign in again.
+
 **Using OMP as a client:**
 
 [Oh My Pi](https://github.com/can1357/oh-my-pi) is a terminal coding agent that

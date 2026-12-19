@@ -69,7 +69,7 @@ import { refreshCursorToken } from "./tokenRefresh/providers/cursor.ts";
 import { refreshOpenferenceToken } from "./tokenRefresh/providers/openference.ts";
 import { refreshRenderhourToken } from "./tokenRefresh/providers/renderhour.ts";
 import { requestStencilGrant } from "./stencilOAuth.ts";
-import { persistStencilRotation } from "./tokenRefresh/stencilRotation.ts";
+import { persistStencilRotation, recoverStencilRotation } from "./tokenRefresh/stencilRotation.ts";
 import { isStencilProvider } from "../config/providers/registry/stencil/index.ts";
 import { refreshKiroToken } from "./tokenRefresh/providers/kiro.ts";
 import { qwenworkOrigin, refreshQwenworkToken } from "./qwenwork.ts";
@@ -661,6 +661,15 @@ export async function getAccessToken(
     // null (refresh failure), the entry is evicted, and the next caller starts
     // a fresh refresh instead of rejoining the wedge.
     const work = (async () => {
+      // An uncommitted rotation outlives the short dedup cache. Repair it before
+      // any issuer request, including when the replacement access token expired.
+      if (isStencilProvider(provider)) {
+        const recovered = await recoverStencilRotation(connectionId, effectiveOnPersist);
+        if (recovered) {
+          if (Date.parse(recovered.expiresAt) > Date.now()) return recovered;
+          credentials = { ...credentials, ...recovered };
+        }
+      }
       const result = await _getAccessTokenWithStalenessCheck(
         provider,
         credentials,
@@ -674,7 +683,9 @@ export async function getAccessToken(
       if (token?.accessToken && effectiveOnPersist) {
         // #4038: skip the persist if a concurrent writer already rotated this row past the
         // refresh_token we presented (compare-and-swap) — overwriting would revert it.
-        if (await casGuardShouldSkipPersist(log)) {
+        // Stencil checks the actual presented pair under the database lock. A
+        // pre-recovery snapshot would incorrectly suppress the next rotation.
+        if (!isStencilProvider(provider) && (await casGuardShouldSkipPersist(log))) {
           return result;
         }
         try {
