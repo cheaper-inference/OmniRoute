@@ -1,0 +1,1 @@
+- **feat(cli):** Claude Code users can preview a project fork, select changes to bring along and launch in a separate Git worktree. ([#22739](https://github.com/cheaper-inference/OmniRoute/pull/22739) — thanks @KiaroSama)
