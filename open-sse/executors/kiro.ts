@@ -415,30 +415,6 @@ async function warnOnKiroVersionGate(
   }
 }
 
-const KIRO_INVALID_MODEL_MESSAGE = "Invalid model ID";
-
-/**
- * A Kiro account answers `400 Invalid model ID` to a model its plan no longer has (a Pro account
- * that went back to Free keeps the paid models in its synced catalog). Read the catalog of that
- * account again so routing stops sending it the model. Fire-and-forget, deduplicated and cooled
- * down per connection by the reactive sync; reads a clone so the caller keeps the body.
- */
-export async function resyncCatalogOnInvalidModel(
-  response: Response,
-  connectionId: unknown
-): Promise<boolean> {
-  if (response.status !== 400 || typeof connectionId !== "string" || !connectionId) return false;
-  try {
-    const text = await readResponseTextWithinCap(response.clone());
-    if (!text.includes(KIRO_INVALID_MODEL_MESSAGE)) return false;
-    const { maybeTriggerReactiveModelSync } =
-      await import("@/lib/providerModels/reactiveModelSync.ts");
-    return maybeTriggerReactiveModelSync("kiro", connectionId);
-  } catch {
-    return false;
-  }
-}
-
 /**
  * KiroExecutor - Executor for Kiro AI (AWS CodeWhisperer)
  * Uses AWS CodeWhisperer streaming API with AWS EventStream binary format
@@ -590,7 +566,6 @@ export class KiroExecutor extends BaseExecutor {
 
     if (!response.ok) {
       await warnOnKiroVersionGate(response, headers["User-Agent"], log);
-      void resyncCatalogOnInvalidModel(response, credentials?.connectionId);
       return { response, url, headers, transformedBody };
     }
 
