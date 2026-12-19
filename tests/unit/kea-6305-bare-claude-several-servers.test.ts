@@ -84,8 +84,8 @@ test("connecting another server later does not take the bare id away", async () 
   assert.deepEqual(info.failoverTargets, ["groq/claude-opus-5.5", "together/claude-opus-5.5"]);
 });
 
-// bazaarlink lists claude-sonnet-4.6 in the built-in catalog with no dispatch format, so it is a
-// static server of the dotted id whose live model list, once synced, decides whether it serves it.
+// bazaarlink lists claude-sonnet-4.6 in the built-in catalog, so it is a static server of the dotted
+// id. Once its live model list is synced and not empty, that list decides whether it serves it.
 async function resolveSonnetAfterConnecting(connections: Array<[string, string[]]>) {
   for (const provider of PROVIDERS) await deletion.deleteProviderConnectionsByProvider(provider);
   for (const [provider, syncedModels] of connections) await connect(provider, syncedModels);
