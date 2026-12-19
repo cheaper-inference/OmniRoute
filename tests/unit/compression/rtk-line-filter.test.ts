@@ -53,3 +53,24 @@ describe("RTK line filters", () => {
     assert.ok(!result.appliedRules.includes("toml-head-tail:rtk-head-tail"));
   });
 });
+
+it("matches normalized output before stripping lines and respects unless rules", () => {
+  const filter = {
+    ...loadRtkFilters().find((item) => item.id === "generic-output")!,
+    id: "ordered",
+    stripAnsi: true,
+    replace: [{ pattern: "pending", replacement: "ready" }],
+    matchOutput: [
+      { pattern: "ready", unless: "blocked", message: "done" },
+      { pattern: "ready", message: "wait" },
+    ],
+    stripPatterns: ["ready"],
+    keepPatterns: ["blocked"],
+  };
+  assert.deepEqual(applyLineFilter("\x1b[32mpending\x1b[0m\nblocked", filter), {
+    text: "wait",
+    strippedLines: 1,
+    keptByRule: false,
+    appliedRules: ["ordered:strip-ansi", "ordered:replace", "ordered:match-output"],
+  });
+});
