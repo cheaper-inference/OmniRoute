@@ -41,62 +41,64 @@ test.after(async () => {
   await h.cleanup();
 });
 
-for (const source of ["chat", "responses"] as const) {
-  for (const effortMode of ["force", "default"] as const) {
-    for (const explicit of [false, true]) {
-      test(`#23467 ${source} to Chat, ${effortMode}, explicit effort ${explicit}`, async () => {
-        await h.reasoningRulesDb.createReasoningRoutingRule({
-          name: "Chat effort",
-          description: "",
-          apiKeyId: null,
-          comboId: null,
-          modelPattern: null,
-          requestTags: [],
-          tagMatchMode: "any",
-          targetModel: null,
-          targetComboId: null,
-          budgetTokens: null,
-          priority: 0,
-          scope: "connection",
-          connectionId,
-          sourceEffort: "any",
-          effortMode,
-          targetEffort: "high",
-          targetKind: "keep",
-          budgetAction: "preserve",
-          enabled: true,
+for (const targetEffort of ["high", "max", "none"] as const) {
+  for (const source of ["chat", "responses"] as const) {
+    for (const effortMode of ["force", "default"] as const) {
+      for (const explicit of [false, true]) {
+        test(`#23467 ${source} to Chat, ${effortMode} ${targetEffort}, explicit effort ${explicit}`, async () => {
+          await h.reasoningRulesDb.createReasoningRoutingRule({
+            name: "Chat effort",
+            description: "",
+            apiKeyId: null,
+            comboId: null,
+            modelPattern: null,
+            requestTags: [],
+            tagMatchMode: "any",
+            targetModel: null,
+            targetComboId: null,
+            budgetTokens: null,
+            priority: 0,
+            scope: "connection",
+            connectionId,
+            sourceEffort: "any",
+            effortMode,
+            targetEffort,
+            targetKind: "keep",
+            budgetAction: "preserve",
+            enabled: true,
+          });
+          const body =
+            source === "chat"
+              ? {
+                  model: "strict-chat/gemini-helium",
+                  stream: false,
+                  messages: [{ role: "user", content: "Reply ok" }],
+                  ...(explicit ? { reasoning_effort: "low" } : {}),
+                }
+              : {
+                  model: "strict-chat/gemini-helium",
+                  stream: false,
+                  input: "Reply ok",
+                  ...(explicit ? { reasoning: { effort: "low" } } : {}),
+                };
+          const response = await h.handleChat(
+            h.buildRequest({
+              url:
+                source === "chat"
+                  ? "http://localhost/v1/chat/completions"
+                  : "http://localhost/v1/responses",
+              body,
+            })
+          );
+          const responseText = await response.text();
+          assert.equal(response.status, 200, responseText);
+          assert.equal(calls.length, 1);
+          assert.equal(
+            calls[0].reasoning_effort,
+            effortMode === "default" && explicit ? "low" : targetEffort
+          );
         });
-        const body =
-          source === "chat"
-            ? {
-                model: "strict-chat/gemini-helium",
-                stream: false,
-                messages: [{ role: "user", content: "Reply ok" }],
-                ...(explicit ? { reasoning_effort: "low" } : {}),
-              }
-            : {
-                model: "strict-chat/gemini-helium",
-                stream: false,
-                input: "Reply ok",
-                ...(explicit ? { reasoning: { effort: "low" } } : {}),
-              };
-        const response = await h.handleChat(
-          h.buildRequest({
-            url:
-              source === "chat"
-                ? "http://localhost/v1/chat/completions"
-                : "http://localhost/v1/responses",
-            body,
-          })
-        );
-        const responseText = await response.text();
-        assert.equal(response.status, 200, responseText);
-        assert.equal(calls.length, 1);
-        assert.equal(
-          calls[0].reasoning_effort,
-          effortMode === "default" && explicit ? "low" : "high"
-        );
-      });
+      }
     }
   }
 }

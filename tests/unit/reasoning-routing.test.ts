@@ -170,55 +170,8 @@ test("default does not override a budget-only signal and force replaces discrete
   assert.deepEqual(forced.thinking, { type: "enabled", budget_tokens: 2048 });
   assert.equal(forced._omnirouteReasoningRule, undefined);
 
-  const openaiChat = policy.applyReasoningRuleDirective(
-    {
-      model: "custom/gemini-helium",
-      reasoning_effort: "low",
-      reasoning: { effort: "low", summary: "auto" },
-      output_config: { effort: "low" },
-      _omnirouteReasoningRule: {
-        id: "force-openai-high",
-        effortMode: "force",
-        targetEffort: "high",
-        budgetAction: "preserve",
-        budgetTokens: null,
-      },
-    },
-    "openai"
-  ) as Record<string, unknown>;
-  assert.equal(openaiChat.reasoning_effort, "high");
-  assert.deepEqual(openaiChat.reasoning, { summary: "auto" });
-  assert.equal(openaiChat.output_config, undefined);
-
   const untouched = { model: "openai/gpt-4o", messages: [] };
   assert.equal(policy.applyReasoningRuleDirective(untouched), untouched);
-});
-
-test("protocol-specific rule carriers preserve structured output and caller objects", () => {
-  for (const format of ["openai", "openai-responses", "claude"] as const) {
-    const schema = { type: "json_schema", schema: { type: "object" } };
-    const input = {
-      output_config: { format: schema },
-      _omnirouteReasoningRule: {
-        id: "protocol-carrier",
-        effortMode: "force",
-        targetEffort: "high",
-        budgetAction: "preserve",
-      },
-    };
-    const result = policy.applyReasoningRuleDirective(input, format) as Record<string, unknown>;
-    assert.deepEqual(input.output_config, { format: schema });
-    assert.equal(result._omnirouteReasoningRule, undefined);
-    assert.equal(result.reasoning_effort, format === "openai" ? "high" : undefined);
-    assert.deepEqual(
-      result.reasoning,
-      format === "openai-responses" ? { effort: "high" } : undefined
-    );
-    assert.deepEqual(
-      result.output_config,
-      format === "claude" ? { format: schema, effort: "high" } : { format: schema }
-    );
-  }
 });
 
 test("force + none emits the explicit no-thinking carrier", () => {

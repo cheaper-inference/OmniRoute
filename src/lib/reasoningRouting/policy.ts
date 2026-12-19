@@ -615,25 +615,9 @@ export function attachReasoningRuleDirective(
   return body;
 }
 
-function writeEffortCarrier(
-  body: JsonRecord,
-  targetEffort: ReasoningEffort,
-  targetFormat?: "openai" | "openai-responses" | "claude"
-): void {
-  if (targetFormat === "openai") {
-    body.reasoning_effort = targetEffort;
-    return;
-  }
-  if (!targetFormat) body.reasoning_effort = targetEffort;
-  if (targetFormat !== "claude")
-    body.reasoning = { ...asRecord(body.reasoning), effort: targetEffort };
-  if (targetFormat !== "openai-responses")
-    body.output_config = { ...asRecord(body.output_config), effort: targetEffort };
-}
-
 export function applyReasoningRuleDirective(
   bodyInput: unknown,
-  targetFormat?: "openai" | "openai-responses" | "claude"
+  targetFormat?: "openai-responses" | "claude"
 ): unknown {
   const source = asRecord(bodyInput);
   const directive = asRecord(source._omnirouteReasoningRule);
@@ -656,7 +640,11 @@ export function applyReasoningRuleDirective(
     body.reasoning_effort = "none";
   } else if ((effortMode === "force" || effortMode === "default") && targetEffort) {
     if (effortMode === "force") clearDiscreteReasoning(body);
-    writeEffortCarrier(body, targetEffort, targetFormat);
+    if (!targetFormat) body.reasoning_effort = targetEffort;
+    if (targetFormat !== "claude")
+      body.reasoning = { ...asRecord(body.reasoning), effort: targetEffort };
+    if (targetFormat !== "openai-responses")
+      body.output_config = { ...asRecord(body.output_config), effort: targetEffort };
   }
   applyBudget(
     body,
