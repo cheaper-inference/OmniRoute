@@ -529,18 +529,6 @@ export async function runHooks(
 }
 
 /**
- * Get execution logs.
- */
-export function getHookLogs(hookName?: string, limit = 50): HookLogEntry[] {
-  const state = getRegistryState();
-  let logs = state.logs;
-  if (hookName) {
-    logs = logs.filter((l) => l.hookName === hookName);
-  }
-  return logs.slice(-limit);
-}
-
-/**
  * Initialize registry and hydrate persisted hooks from DB (idempotent).
  */
 export function initPreRequestRegistry(
