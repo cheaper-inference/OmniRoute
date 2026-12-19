@@ -21,6 +21,7 @@ import {
 import {
   getCodeBuddyBadRequestMatch,
   getOpencodeModelUnavailableMatch,
+  getOperatorErrorRuleMatch,
   getProviderErrorRuleMatch,
   resolveRuleMatchBody,
   honorsRuleLockScope,
@@ -159,6 +160,7 @@ export function isAuthoritativeRetryHintSource(
 }
 import {
   isSubscriptionQuotaText,
+  isTypedAccountCap,
   buildSubscriptionQuotaFallback,
   buildWeeklyQuotaFallback,
   buildSessionQuotaFallback,
@@ -181,6 +183,7 @@ import {
   isTypedKimiConcurrency,
 } from "./kimiConcurrency.ts";
 import { buildConcurrencyLimitFallback } from "./accountFallback/concurrencyLimit429.ts";
+import { codeBuddyFrequencyLimitCooldownMs } from "./accountFallback/codebuddyFrequencyLimit.ts";
 import { CONCURRENCY_LIMITED_REASON } from "./accountFallback/concurrencyLimit429.ts";
 import {
   resolveRateLimitSubcode,
@@ -205,6 +208,7 @@ import {
 export { CREDITS_EXHAUSTED_SIGNALS } from "./accountFallback/creditExhaustionSignals.ts";
 import { isMistralAmbiguous401 } from "./accountFallback/mistralAmbiguousAuth.ts";
 import { parseClineTryAgainInMs } from "./accountFallback/clineTryAgainIn.ts";
+import { parseTryAgainInMs } from "../utils/proseRetryDelay.ts";
 import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 import { boundedMap } from "@/lib/quota/boundedMap";
 // #16797: providerErrorRules.ts stays free of src/ imports; its opt-in flags
@@ -333,6 +337,8 @@ if (typeof _connectionFailureSweep === "object" && "unref" in _connectionFailure
 // and should NOT be retried after token refresh.
 export const ACCOUNT_DEACTIVATED_SIGNALS = [
   "account_deactivated",
+  "user account is not active",
+  "user_inactive",
   "account has been deactivated",
   "account has been disabled",
   "your account has been suspended",
@@ -456,6 +462,11 @@ export const CONTEXT_OVERFLOW_PATTERNS = [
   /\bprompt is too long\b/i,
   /\bcontext window/i,
   /\bmaximum context/i,
+  // "The prompt is longer than the model's context length" (Kimi/Moonshot and gateways in front of
+  // it) and "exceeds the context length". Not a bare `context length`: a validation echo such as
+  // "context length must be an integer" is not an overflow.
+  /\blonger than\b[^.]*\bcontext[ _-]?length\b/i,
+  /\bexceed(?:s|ed|ing)?\b[^.]*\bcontext[ _-]?length\b/i,
   // Safe: every consumer routes through isContextOverflowText(), which excludes TPM/RPM wording first.
   /\bmax.*token/i,
   /\btoken limit/i,
@@ -592,9 +603,10 @@ export const MALFORMED_REQUEST_PATTERNS = [
   /\binvalid.*message.*format/i,
   /\bmessages must alternate\b/i,
   /\bempty (message|content)\b/i,
-  // Assistant prefill rejected: the body must end with a user turn (request shape).
+  // Assistant prefill / trailing model turn rejected: body must end with a user turn (request shape).
   /\bdoes\s+not\s+support\s+assistant\s+message\s+prefill\b/i,
   /\bconversation\s+must\s+end\s+with\s+a\s+user\s+message\b/i,
+  /\brequests\s+ending\s+with\s+a\s+model\s+turn\s+are\s+not\s+supported\b/i,
   // Tool call function name errors
   /\bfunction'?s? name (?:can't|can not|is|has) (?:blank|empty|missing)/i,
   /function.*name.*(?:blank|empty|missing)/i,
@@ -1993,6 +2005,11 @@ export function parseDetailedRetryFromErrorText(
   const clineMs = parseClineTryAgainInMs(msg, provider, MAX_PROVIDER_COOLDOWN_MS);
   if (clineMs !== null) return bodyHint(clineMs);
 
+  // #20533: any provider's "Try again in 42 seconds" (SAP, OpenAI-style 429s). A number is
+  // required, so a vague "try again in a moment" never matches; capped like "Please retry in Ns".
+  const tryAgainMs = parseTryAgainInMs(msg);
+  if (tryAgainMs !== null) return bodyHint(Math.min(tryAgainMs, MAX_SHORT_RETRY_HINT_MS));
+
   const countdownMs = parseRelativeCountdownProseMs(msg);
   if (countdownMs !== undefined) return bodyHint(countdownMs);
 
@@ -2501,6 +2518,31 @@ export function checkFallbackError(
     };
   }
 
+  // CodeBuddy CN code 6004 is a frequency limit on any status but 429; its stamp is the unlock time.
+  const cbFrequencyMs = codeBuddyFrequencyLimitCooldownMs(
+    provider,
+    status,
+    errorStr,
+    structuredError?.code,
+    MAX_PROVIDER_COOLDOWN_MS
+  );
+  if (cbFrequencyMs !== null) {
+    const stamped = cbFrequencyMs > 0;
+    return {
+      ...(stamped
+        ? {
+            shouldFallback: true,
+            cooldownMs: cbFrequencyMs,
+            baseCooldownMs: cbFrequencyMs,
+            newBackoffLevel: 0,
+            usedUpstreamRetryHint: true,
+            retryHintSource: "body_iso_reset" as const,
+            reason: RateLimitReason.RATE_LIMIT_EXCEEDED,
+          }
+        : buildRetryableFallback(RateLimitReason.RATE_LIMIT_EXCEEDED)),
+    };
+  }
+
   if (provider === "digitalocean") {
     if (status === 424) return buildRetryableFallback(RateLimitReason.SERVER_ERROR);
     const paused = isDigitalOceanPausedKey(provider, status, errorStr);
@@ -2535,6 +2577,33 @@ export function checkFallbackError(
       ruleScope: m365Scope,
       skipProviderBreaker: true,
     };
+  }
+  // A typed account-cap 429 (OpenCode Zen / Go, Z.ai codes 1308/1310) is a spent cap, not a throttle. Order: an
+  // operator rule for the error, the upstream's own retry hint, the weekly reset the body announces, then the
+  // subscription-quota window.
+  function typedAccountCapResult() {
+    const operatorMatch = getOperatorErrorRuleMatch(
+      provider,
+      status,
+      resolveRuleMatchBody(provider, structuredError ?? null, errorStr)
+    );
+    if (operatorMatch) return ruleScopedResult(operatorMatch);
+    const hint = getUpstreamRetryHint();
+    const weekly = hint ? null : buildWeeklyQuotaFallback(errorStr, undefined, provider);
+    if (weekly) return weekly;
+    const cooldownMs = hint?.retryAfterMs ?? SUBSCRIPTION_QUOTA_COOLDOWN_MS;
+    return {
+      shouldFallback: true,
+      cooldownMs,
+      baseCooldownMs: cooldownMs,
+      newBackoffLevel: 0,
+      usedUpstreamRetryHint: Boolean(hint),
+      retryHintSource: hint?.provenance,
+      reason: RateLimitReason.QUOTA_EXHAUSTED,
+    };
+  }
+  if (status === HTTP_STATUS.RATE_LIMITED && isTypedAccountCap(structuredError, provider)) {
+    return typedAccountCapResult();
   }
   const isRateLimitStatus = status === HTTP_STATUS.RATE_LIMITED;
   const preserveQuota429 = shouldPreserveQuotaSignals(provider, errorText);

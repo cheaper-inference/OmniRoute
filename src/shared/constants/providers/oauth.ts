@@ -393,7 +393,7 @@ export const OAUTH_PROVIDERS = {
     textIcon: "CB",
     website: "https://copilot.tencent.com",
     subscriptionRisk: true,
-    riskNoticeVariant: "oauth",
+    riskNoticeVariant: "unofficial-service",
     authHint:
       "Tencent CodeBuddy CN (copilot.tencent.com). Sign in via the official CLI device-code flow, or paste a direct API key (sent as Authorization: Bearer). Catalog: GLM / Kimi / MiniMax / DeepSeek / Hunyuan.",
   },
@@ -410,7 +410,7 @@ export const OAUTH_PROVIDERS = {
     freeNote:
       "The Free plan includes 100 credits per month in the CodeBuddy client, plus a limited-time daily promotional bonus (codebuddy.ai pricing docs, checked 2026-12-07). Credits are CodeBuddy's own unit, not tokens.",
     subscriptionRisk: true,
-    riskNoticeVariant: "oauth",
+    riskNoticeVariant: "unofficial-service",
     authHint:
       "CodeBuddy International (codebuddy.ai). Sign in via the device-code flow, or paste a direct API key (sent as Authorization: Bearer). Catalog: GLM / Kimi / MiniMax / DeepSeek / Hunyuan.",
   },
@@ -427,7 +427,7 @@ export const OAUTH_PROVIDERS = {
     freeNote:
       "The Free plan includes 100 credits per month in the WorkBuddy client, plus a limited-time daily promotional bonus (workbuddy.ai pricing docs, checked 2026-12-07). Credits are WorkBuddy's own unit, not tokens.",
     subscriptionRisk: true,
-    riskNoticeVariant: "oauth",
+    riskNoticeVariant: "unofficial-service",
     // Not to be confused with CodeBuddy CN above: WorkBuddy is a separate
     // Tencent agent platform on its own host and account system, and a
     // CodeBuddy account does not work here.
@@ -466,5 +466,24 @@ export const OAUTH_PROVIDERS = {
     passthroughModels: true,
     authHint:
       "Sign in with the Freebuff browser login (same as `freebuff login`), or paste an existing Freebuff / Codebuff auth token. The token has no refresh grant — when it expires, sign in again.",
+  },
+  "mistral-vibe": {
+    id: "mistral-vibe",
+    serviceKinds: ["llm"],
+    alias: "mvibe",
+    name: "Mistral Vibe CLI",
+    icon: "air",
+    color: "#FF7000",
+    textIcon: "MV",
+    website: "https://docs.mistral.ai/studio/vibe",
+    hasFree: false,
+    freeNote:
+      "Needs a Vibe plan (Pro / Student / Team). A Vibe key is created at console.mistral.ai → Code → Vibe CLI.",
+    // A Vibe plan key is meant for Mistral's own harness; how it is billed from a
+    // third party is the operator's call, so the card carries the disclosure.
+    subscriptionRisk: true,
+    riskNoticeVariant: "oauth",
+    authHint:
+      "Sign in at console.mistral.ai to create a Vibe API key (the same browser sign-in `vibe` runs), import the key the local CLI already wrote to ~/.vibe/.env, or paste one. Each connection picks how it runs: the official ACP harness (`vibe-acp`, bills the plan's vibe_budget) or direct HTTP calls to api.mistral.ai (bills api_budget unless the opt-in call_source attribution is enabled).",
   },
 };

@@ -21,7 +21,7 @@ import { pipeline } from "node:stream/promises";
 import type { ReadableStream as NodeWebStream } from "node:stream/web";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { sanitizeHeaders } from "../sanitizeHeaders.ts";
-import { maskSecret } from "../maskSecrets.ts";
+import { maskSecret, maskUrlQuery } from "../maskSecrets.ts";
 import { applyIdleTimeout, MITM_IDLE_TIMEOUT_MS } from "../socketTimeouts.ts";
 import { TRUNCATION_MARKER, getMaxBodyBytes, globalTrafficBuffer } from "./buffer.ts";
 import type { InterceptedRequest } from "./types.ts";
@@ -90,6 +90,16 @@ async function readBody(req: http.IncomingMessage): Promise<Buffer<ArrayBuffer>>
     chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
   }
   return Buffer.concat(chunks);
+}
+
+function isLoopbackHost(hostname: string): boolean {
+  // The listener binds only to 127.0.0.1, so a self-loop can only name a loopback address.
+  return (
+    hostname === "127.0.0.1" ||
+    hostname === "localhost" ||
+    hostname === "[::1]" ||
+    hostname === "::1"
+  );
 }
 
 /**
@@ -186,8 +196,18 @@ function handleHttp(req: http.IncomingMessage, res: http.ServerResponse): void {
       if (!target) {
         throw new Error("Invalid request URL");
       }
+      // Refuse a target that is this listener itself. Mirrors isSelfLoopDestination in
+      // src/mitm/_internal/bypass.cjs (kept local: that file is CommonJS).
+      const selfPort = Number(target.port || 80);
+      if (isLoopbackHost(target.hostname) && selfPort === req.socket.localPort) {
+        intercepted.status = 508;
+        globalTrafficBuffer.update(intercepted.id, intercepted);
+        res.writeHead(508);
+        res.end("Loop Detected");
+        return;
+      }
       intercepted.host = target.host;
-      intercepted.path = target.pathname + target.search;
+      intercepted.path = maskUrlQuery(target.pathname + target.search);
 
       const body = await readBody(req);
       intercepted.requestSize = body.length;

@@ -17,6 +17,7 @@ import {
 import { v1ImageGenerationSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
+import { readRouteJsonBody } from "@/shared/middleware/bodySizeGuard";
 import { runImageRequestWithAccounting } from "@/lib/usage/imageRequestAccounting";
 import { executeImageWithCredentialFallback } from "@/sse/services/imageCredentialRetry";
 import { imageQuotaPreflightOptions } from "@/sse/services/imageQuotaSelectionPolicy";
@@ -73,12 +74,12 @@ export async function POST(request, { params }) {
     return errorResponse(HTTP_STATUS.BAD_REQUEST, `Unknown image provider: ${rawProvider}`);
   }
 
-  let rawBody;
-  try {
-    rawBody = await request.json();
-  } catch {
-    return errorResponse(HTTP_STATUS.BAD_REQUEST, "Invalid JSON body");
-  }
+  const rawBody = await readRouteJsonBody(request, (tooLarge) =>
+    tooLarge
+      ? errorResponse(HTTP_STATUS.PAYLOAD_TOO_LARGE, "Request body too large")
+      : errorResponse(HTTP_STATUS.BAD_REQUEST, "Invalid JSON body")
+  );
+  if (rawBody instanceof Response) return rawBody;
   const validation = validateBody(v1ImageGenerationSchema, rawBody);
   if (isValidationFailure(validation)) {
     return errorResponse(HTTP_STATUS.BAD_REQUEST, validation.error.message);
