@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build ম্যানুয়াল কনফিগ",
     "mistralVibeInstallHint": "সরাসরি প্রয়োগের জন্য এই কম্পিউটারে Mistral Vibe CLI (`vibe` / `vibe-acp`) প্রয়োজন। ম্যানুয়াল কনফিগ উপলব্ধ থাকে।",
     "mistralVibeManualConfigTitle": "Mistral Vibe ম্যানুয়াল কনফিগারেশন",
+    "mistralVibeApiKeyMissing": "config.toml পয়েন্ট OmniRoute এ, কিন্তু {envPath} কোন OMNIROUTE_API_KEY নেই, তাই CLI প্রমাণীকরণ করতে পারে না। একটি ব্যাকআপ শুধুমাত্র config.toml ধারণ করে, কখনই কী নয়। আবার কী লিখতে প্রয়োগ করুন ক্লিক করুন।",
     "removeMapping": "ম্যাপিং সরান"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "পরীক্ষা করুন",
     "valid": "বৈধ",
     "invalid": "অবৈধ",
+    "localOnly": "শুধুমাত্র স্থানীয়",
     "creating": "তৈরি করা হচ্ছে...",
     "validationChecksAnthropicCompatible": "API কী যাচাইয়ের মাধ্যমে {provider}-কে যাচাই করা হয়।",
     "validationChecksOpenAiCompatible": "আপনার বেস URL-এর /models-এর মাধ্যমে {provider}-কে যাচাই করা হয়।",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "সরাসরি HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistral এর অফিসিয়াল Vibe-acp stdio harness চালায় যাতে অনুরোধগুলি আপনার Vibe সাবস্ক্রিপশন বাজেটের বিপরীতে গণনা করা হয়।",
     "mistralVibeTransportHintHttp": "api.mistral.ai-তে সরাসরি /v1/chat/completions অনুরোধ পাঠায় (Vibe অ্যাট্রিবিউশন সক্রিয় না থাকলে api_budget এর বিপরীতে বিল)।",
+    "mistralVibeAcpTextOnlyNotice": "ইমেজ ইনপুট এবং টুল কলিং কাজ শুধুমাত্র সরাসরি HTTP মাধ্যমে। ACP জোতা একটি টেক্সট প্রম্পট গ্রহণ করে, তাই OmniRoute অনুরোধের বাইরে ছবি এবং সরঞ্জামগুলিকে ছেড়ে দেয়, লগগুলি যা করেছে, এবং একটি সংযোগ ACP ব্যবহার করার সময় এই প্রদানকারীর জন্য উভয় ক্ষমতা তালিকাভুক্ত করে না।",
     "mistralVibeRuntimeReady": "Vibe-acp প্রস্তুত ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp বাইনারি PATH বা ডিফল্ট ইনস্টল পাথগুলিতে সনাক্ত করা যায়নি। Mistral-vibe ইনস্টল করুন, অথবা অন্য অবস্থানের জন্য সার্ভারে VIBE_ACP_BIN সেট করুন।",
     "mistralVibeAcpBinaryLabel": "ACP বাইনারি ওভাররাইড",

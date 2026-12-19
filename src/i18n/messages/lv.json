@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build rokas konfigurācija",
     "mistralVibeInstallHint": "Lai izmantotu tiešo lietojumprogrammu, šajā datorā ir nepieciešams Mistral Vibe CLI (`vibe` / `vibe-acp`). Manuālā konfigurācija paliek pieejama.",
     "mistralVibeManualConfigTitle": "Mistral Vibe manuālā konfigurācija",
+    "mistralVibeApiKeyMissing": "config.toml norāda uz OmniRoute, bet {envPath} nav OMNIROUTE_API_KEY, tāpēc CLI nevar autentificēties. Dublējumkopijā ir tikai config.toml, nevis atslēga. Noklikšķiniet uz Lietot, lai vēlreiz rakstītu atslēgu.",
     "removeMapping": "Noņemt kartējumu"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Pārbaudīt",
     "valid": "Derīga",
     "invalid": "Nederīga",
+    "localOnly": "Tikai vietējā",
     "creating": "Notiek izveide...",
     "validationChecksAnthropicCompatible": "Validācijas laikā {provider} tiek pārbaudīts, verificējot API atslēgu.",
     "validationChecksOpenAiCompatible": "Validācijas laikā {provider} tiek pārbaudīts, izmantojot /models jūsu pamata URL adresē.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Tiešā HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Darbojas Mistral oficiālā vibe-acp stdio instalācija, tāpēc pieprasījumi tiek ieskaitīti jūsu Vibe abonēšanas budžetā.",
     "mistralVibeTransportHintHttp": "Nosūta tiešus /v1/chat/completions pieprasījumus uz api.mistral.ai (rēķini api_budget, ja vien nav iespējots Vibe attiecinājums).",
+    "mistralVibeAcpTextOnlyNotice": "Attēla ievade un rīku izsaukšana darbojas tikai izmantojot Direct HTTP. ACP instalācija saņem vienu teksta uzvedni, tāpēc OmniRoute nepieprasa attēlus un rīkus, reģistrē to, ko tas izdarīja, un neuzskaita nevienu šī nodrošinātāja iespēju, kamēr savienojums izmanto ACP.",
     "mistralVibeRuntimeReady": "gatavs vibe-acp ({command})",
     "mistralVibeRuntimeMissing": "PATH vai noklusējuma instalēšanas ceļos nav atrasts vibe-acp binārs. Instalējiet mistral-vibe vai iestatiet VIBE_ACP_BIN serverī citai vietai.",
     "mistralVibeAcpBinaryLabel": "ACP binārā ignorēšana",

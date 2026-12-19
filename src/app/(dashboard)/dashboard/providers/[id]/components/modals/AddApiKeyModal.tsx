@@ -46,6 +46,7 @@ import {
   combineModalCredential,
   providerText,
   validationBadgeProps,
+  validationResultState,
   validationErrorMessage,
   type CommandCodeAuthFlowState,
 } from "../../providerPageHelpers";
@@ -317,7 +318,7 @@ export default function AddApiKeyModal({
       if (!isCurrent()) return;
       const ok = !!data.valid;
       const unsupported = !!data.unsupported;
-      setValidationResult(ok ? "success" : unsupported ? "unsupported" : "failed");
+      setValidationResult(validationResultState(data));
       if (provider === "byteplus") setValidationWarning(validationErrorMessage(data.warning));
       setValidationCapabilities(
         ok && data.capabilities && typeof data.capabilities === "object" ? data.capabilities : null
@@ -398,7 +399,7 @@ export default function AddApiKeyModal({
           ) {
             validatedProviderSpecificData = data.providerSpecificData;
           }
-          setValidationResult(isValid ? "success" : isUnsupported ? "unsupported" : "failed");
+          setValidationResult(validationResultState(data));
         } catch {
           if (!isCurrent()) return;
           setValidationResult("failed");

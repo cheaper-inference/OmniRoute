@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build 수동 구성",
     "mistralVibeInstallHint": "직접 적용에는 이 컴퓨터에 Mistral Vibe CLI (`vibe` / `vibe-acp`)가 필요합니다. 수동 구성은 계속 사용할 수 있습니다.",
     "mistralVibeManualConfigTitle": "Mistral Vibe 수동 구성",
+    "mistralVibeApiKeyMissing": "config.toml OmniRoute 가리키지만 {envPath} 에는 OMNIROUTE_API_KEY 가 없으므로 CLI 는 인증할 수 없습니다. 백업에는 config.toml 만 보관되며 키는 보관되지 않습니다. 키를 다시 쓰려면 적용을 클릭하세요.",
     "removeMapping": "매핑 제거"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "확인",
     "valid": "유효",
     "invalid": "유효하지 않음",
+    "localOnly": "로컬 전용",
     "creating": "만드는 중...",
     "validationChecksAnthropicCompatible": "검증은 API 키를 확인하여 {provider}을 확인합니다.",
     "validationChecksOpenAiCompatible": "유효성 검사는 기본 URL의 /models를 통해 {provider}을 확인합니다.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "직접 HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistral 의 공식 vibe-acp stdio 하네스를 실행하므로 요청이 Vibe 구독 예산에 포함됩니다.",
     "mistralVibeTransportHintHttp": "api.mistral.ai에 직접 /v1/chat/completions 요청을 보냅니다(Vibe 어트리뷰션이 활성화되지 않은 경우 api_budget에 대한 청구서).",
+    "mistralVibeAcpTextOnlyNotice": "이미지 입력 및 도구 호출은 Direct HTTP 에서만 작동합니다. ACP 하네스는 하나의 텍스트 프롬프트를 수신하므로 OmniRoute 요청에서 이미지와 도구를 제외하고 이를 기록하며 연결이 ACP 사용하는 동안 이 공급자에 대한 기능을 나열하지 않습니다.",
     "mistralVibeRuntimeReady": "vibe-acp 준비({command})",
     "mistralVibeRuntimeMissing": "PATH 또는 기본 설치 경로에서 vibe-acp 바이너리가 감지되지 않습니다. mistral-vibe를 설치하거나 다른 위치의 서버에 VIBE_ACP_BIN 설정하세요.",
     "mistralVibeAcpBinaryLabel": "ACP 바이너리 재정의",
