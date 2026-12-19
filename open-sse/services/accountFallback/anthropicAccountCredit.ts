@@ -5,7 +5,10 @@
 // anthropic-compatible-* node (#20968). The match is deliberately narrow (fixed
 // phrase + Anthropic envelope) because a 400 can echo caller input.
 
-const ANTHROPIC_CREDIT_PHRASE = "your credit balance is too low";
+const ANTHROPIC_CREDIT_PHRASES = [
+  "your credit balance is too low",
+  "you have reached your specified api usage limits",
+];
 const ANTHROPIC_CREDIT_ERROR_TYPES = new Set(["invalid_request_error", "billing_error"]);
 const ANTHROPIC_CREDIT_PROVIDER_PREFIX = "anthropic-compatible-";
 
@@ -25,13 +28,19 @@ function parseEnvelope(text: string): Record<string, unknown> | null {
   }
 }
 
-/** True for Anthropic's "credit balance is too low" body (JSON envelope, or the bare message). */
+function matchesAnthropicCreditPhrase(message: string): boolean {
+  const lower = message.trim().toLowerCase();
+  return ANTHROPIC_CREDIT_PHRASES.some((phrase) => lower.startsWith(phrase));
+}
+
+/** True for Anthropic's "credit balance is too low" or "specified API usage limits" body (JSON envelope, or the bare message). */
 export function isAnthropicAccountCreditExhausted(text: string): boolean {
   const trimmed = String(text || "").trim();
-  if (!trimmed.startsWith("{")) {
-    return trimmed.toLowerCase().startsWith(ANTHROPIC_CREDIT_PHRASE);
+  const unbracketed = trimmed.replace(/^\[\d+\]:\s*/, "");
+  if (!unbracketed.startsWith("{")) {
+    return matchesAnthropicCreditPhrase(unbracketed);
   }
-  const root = parseEnvelope(trimmed);
+  const root = parseEnvelope(unbracketed);
   const inner = root?.error;
   if (!root || root.type !== "error" || !inner || typeof inner !== "object") return false;
   const { type, message } = inner as Record<string, unknown>;
@@ -39,6 +48,6 @@ export function isAnthropicAccountCreditExhausted(text: string): boolean {
     typeof type === "string" &&
     ANTHROPIC_CREDIT_ERROR_TYPES.has(type) &&
     typeof message === "string" &&
-    message.toLowerCase().startsWith(ANTHROPIC_CREDIT_PHRASE)
+    matchesAnthropicCreditPhrase(message)
   );
 }
