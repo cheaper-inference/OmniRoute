@@ -2,46 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b530",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b530-bc44ce827dbf",
-    "candidateSha": "bc44ce827dbfbd669e5e3509f76814792d976706",
-    "baseSha": "ece17ddfefcd9eb8a676e0ccd7d6d2414be3b161",
-    "treeSha": "159da25882fe7658a589a26ea4e2b6b8ddbe5c16",
-    "prs": [
-      {
-        "n": 20537,
-        "head": "1a5915754cd2f6a0225864b3a2bfd658ed9fc96e",
-        "title": "fix(sse): keep the requested provider id first for OAuth alias pools",
-        "author": "kambleakash0",
-        "labeledAt": "2026-12-19T17:50:36Z"
-      },
-      {
-        "n": 21413,
-        "head": "ff34924b969b52e57c65a8570867c14b91bdcc6e",
-        "title": "fix(docs): refresh relative .md links on existing wiki pages",
-        "author": "MannXo",
-        "labeledAt": "2026-12-19T17:50:47Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-19T17:52:00.953Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "d38ce269ef7c27256d5fc6d6c4ab789b37da1ca6",
-    "chainPrs": [
-      {
-        "n": 20840,
-        "head": "5a3d3c44d54e2d2c7e059f78ed24f9b048fd56d5",
-        "title": "fix(sse): accept browser-sized response headers in the shared dispatcher",
-        "author": "PGSCOM",
-        "labeledAt": "2026-12-19T17:41:29Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "bc44ce827dbfbd669e5e3509f76814792d976706",
+      "ref": "omni-queue/release-v3.8.56/b530-bc44ce827dbf",
+      "status": "green",
+      "startedAt": "2026-12-19T17:52:00.953Z",
+      "signatures": []
+    },
     {
       "baseSha": "ece17ddfefcd9eb8a676e0ccd7d6d2414be3b161",
       "ref": "omni-queue/release-v3.8.56/b529-ece17ddfefcd",
@@ -104,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-19T01:54:17.383Z",
       "signatures": []
-    },
-    {
-      "baseSha": "f7d8dd159a39a271c39e3160f8d46ec65c9a75e7",
-      "ref": "omni-queue/release-v3.8.56/b516-f7d8dd159a39",
-      "status": "green",
-      "startedAt": "2026-12-18T18:45:42.288Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -119,66 +81,13 @@
   "counters": {
     "batchSeq": 530,
     "ciRuns": 410,
-    "landedPrs": 959,
-    "landedBatches": 364,
+    "landedPrs": 961,
+    "landedBatches": 365,
     "redBatches": 46,
     "bisections": 11,
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-17T23:30:06.370Z",
-      "type": "checks-red",
-      "batchId": "b477",
-      "prs": [
-        22518,
-        21340,
-        20530,
-        23197,
-        23221,
-        22857,
-        22866,
-        22953
-      ],
-      "sha": "9286e6615951f39f7a26598d197c479a5ee2b7e5",
-      "detail": "Unit Tests (3/16); re-run skipped: deterministic failure in Unit Tests",
-      "failedChecks": [
-        {
-          "name": "Unit Tests",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "skipped-deterministic",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50183382453",
-      "suspects": [
-        {
-          "job": "Unit Tests (3/16)",
-          "rule": "R2",
-          "prs": [
-            23197
-          ],
-          "evidence": "changes the test: tests/unit/release-facts-free-tier-provider-table.test.ts"
-        }
-      ]
-    },
-    {
-      "at": "2026-12-17T23:30:25.815Z",
-      "type": "bisect-split",
-      "batchId": "b477",
-      "prs": [
-        22518,
-        21340,
-        20530,
-        23197,
-        23221,
-        22857,
-        22866,
-        22953
-      ],
-      "sha": "9286e6615951f39f7a26598d197c479a5ee2b7e5",
-      "detail": "batch of 8 red: #23197 withdrawn, testing #22518, #21340, #20530, #23221, #22857, #22866, #22953 first",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50183382453"
-    },
     {
       "at": "2026-12-17T23:30:25.816Z",
       "type": "pr-dequeued",
@@ -3256,9 +3165,32 @@
       ],
       "sha": "bc44ce827dbfbd669e5e3509f76814792d976706",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50522400655"
+    },
+    {
+      "at": "2026-12-19T18:17:01.522Z",
+      "type": "land-blessed",
+      "batchId": "b530",
+      "prs": [
+        20537,
+        21413
+      ],
+      "sha": "bc44ce827dbfbd669e5e3509f76814792d976706",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50522400655"
+    },
+    {
+      "at": "2026-12-19T18:17:05.141Z",
+      "type": "landed",
+      "batchId": "b530",
+      "prs": [
+        20537,
+        21413
+      ],
+      "sha": "bc44ce827dbfbd669e5e3509f76814792d976706",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50522400655"
     }
   ],
-  "updatedAt": "2026-12-19T18:16:59.553Z",
+  "updatedAt": "2026-12-19T18:17:15.100Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3268,10 +3200,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-19T18:15:12.156Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-19T18:16:59.553Z"
   }
 }
