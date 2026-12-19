@@ -2,6 +2,8 @@ import { z } from "zod";
 import { hasAccountQueue } from "@omniroute/open-sse/services/accountQueuePolicy.ts";
 import { getComboPreflightModelInfo } from "./chat/comboPreflightModelInfo.ts";
 import { requiresQoderHttpTransport } from "@omniroute/open-sse/services/qoderCapabilities";
+import { resolveCodexAdvertisedVersion } from "@omniroute/open-sse/config/codexClient.ts";
+import { isAstraSlug } from "@omniroute/open-sse/config/gpt62Models.ts";
 import { randomUUID } from "crypto";
 import { resolveChatRequestBody } from "./requestBody";
 import { getComboCredentialAvailability } from "./comboCredentialAvailability.ts";
@@ -1830,6 +1832,16 @@ function settleLockoutsAfterSuccess(
   markQuotaHealthy(connectionId);
 }
 
+function astraCallerOptions(
+  provider: string,
+  model: string,
+  request: { headers?: Record<string, string> | null } | null
+) {
+  return provider === "codex" && isAstraSlug(model)
+    ? { codexClientVersion: resolveCodexAdvertisedVersion(request?.headers) }
+    : {};
+}
+
 /** Handle one resolved model through gates, credentials, and retry/fallback. */
 async function handleSingleModelChat(
   body: any,
@@ -2345,6 +2357,7 @@ async function handleSingleModelChat(
           ownerConnectionId: museOwner?.connectionId,
           options: {
             ...availabilityOptions,
+            ...astraCallerOptions(provider, model, clientRawRequest),
             connectionRestrictionSources: restrictions.sources,
             requireToolCalling: requiresQoderHttpTransport(body),
             sessionKey: museOwner ? null : occupancySessionKey,

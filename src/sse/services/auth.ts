@@ -1,3 +1,4 @@
+import { selectedAstraCatalog, refreshAstraCatalog } from "./astraInventory.ts";
 import {
   MODEL_UNAVAILABLE_SELECTION,
   type CredentialSelectionOptions,
@@ -1059,6 +1060,11 @@ async function materializeConnection(
   } = {}
 ) {
   const providerSpecificData = await hydrateConnectionProviderSpecificData(connection);
+  const astra = await selectedAstraCatalog(
+    connection,
+    extra.requestedModel,
+    options.codexClientVersion
+  );
   const apiKeyHealth = providerSpecificData.apiKeyHealth as Record<string, KeyHealth> | undefined;
   if (apiKeyHealth) syncHealthFromDB(connection.id, apiKeyHealth);
   const releaseOAuthSession =
@@ -1093,6 +1099,7 @@ async function materializeConnection(
     quotaWindowThresholds: connection.quotaWindowThresholds ?? null,
     ...(releaseOAuthSession ? { releaseOAuthSession } : {}),
     ...buildAntigravityRoutingFields(extra.routingLease, connection.id, extra.requestedModel),
+    ...astra,
     ...extra,
   };
 }
@@ -1692,7 +1699,8 @@ export async function getProviderCredentials(
     const advertisedModelsByConnection = await loadAdvertisedModelsForConnections(
       connections,
       requestedModel,
-      inventoryPoolConnections
+      inventoryPoolConnections,
+      options.codexClientVersion
     );
     // An account the operator pinned for this request (dashboard test) is their call: the inferred
     // per-account inventory must not veto it, or an entitlement Google under-reports is untestable.
@@ -2641,6 +2649,7 @@ export async function getProviderCredentials(
         });
       if (options.deferLeaseClaim) {
         return materializeConnection(connection, options, {
+          requestedModel,
           commitSelectionSideEffects,
           selectNextLeaseCandidate,
           selectedByApiKeyPreference,
@@ -2873,6 +2882,7 @@ export async function getProviderCredentialsWithQuotaPreflight(
             isConfiguredCutoff(provider, credentials, resilience.quotaPreflight, windowName),
         }
       );
+      if (preflight.proceed) await refreshAstraCatalog(credentials, connectionId);
     } catch (error) {
       selectedCredentials.releaseOAuthSession?.();
       releaseRoutingLeaseFromCredentials(credentials);
