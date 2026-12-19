@@ -80,7 +80,8 @@ export interface ProviderModelsSectionProps {
 
   // Connections
   connections: any[];
-  selectedConnection: any;
+  selectedConnection?: { id?: string; provider?: string } | null;
+  modelTestAccountError?: string;
 
   // Phase 1k: import handlers
   canImportModels: boolean;
@@ -158,6 +159,7 @@ export default function ProviderModelsSection({
   fetchProviderModelMeta,
   connections,
   selectedConnection,
+  modelTestAccountError,
   canImportModels,
   importingModels,
   handleImportModels,
@@ -421,7 +423,9 @@ export default function ProviderModelsSection({
           onModelTestStatusChange={onModelTestStatusChange}
           testingModelId={testingModelId}
           providerId={providerId}
+          modelTestProviderId={selectedConnection?.provider}
           connectionId={selectedConnection?.id ?? ""}
+          modelTestAccountError={modelTestAccountError}
           autoHideFailed={autoHideFailed}
           onAutoHideFailedChange={setAutoHideFailed}
         />

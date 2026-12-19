@@ -19,11 +19,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mockFetch = vi.fn();
 vi.stubGlobal("fetch", mockFetch);
 
-const {
-  useModelVisibilityHandlers,
-} = await import(
-  "../../../src/app/(dashboard)/dashboard/providers/[id]/hooks/useModelVisibilityHandlers"
-);
+const { useModelVisibilityHandlers } =
+  await import("../../../src/app/(dashboard)/dashboard/providers/[id]/hooks/useModelVisibilityHandlers");
 
 type Hook = ReturnType<typeof useModelVisibilityHandlers>;
 
@@ -47,8 +44,16 @@ let container: HTMLDivElement | null = null;
 let root: ReturnType<typeof createRoot> | null = null;
 let captured: Hook | null = null;
 
-function TestComponent({ onHook }: { onHook: (h: Hook) => void }) {
-  const hook = useModelVisibilityHandlers(baseParams);
+type HookParams = Parameters<typeof useModelVisibilityHandlers>[0];
+
+function TestComponent({
+  onHook,
+  overrides,
+}: {
+  onHook: (h: Hook) => void;
+  overrides: Partial<HookParams>;
+}) {
+  const hook = useModelVisibilityHandlers({ ...baseParams, ...overrides });
   const { useEffect } = React;
   useEffect(() => {
     onHook(hook);
@@ -56,14 +61,14 @@ function TestComponent({ onHook }: { onHook: (h: Hook) => void }) {
   return null;
 }
 
-async function renderHook() {
+async function renderHook(overrides: Partial<HookParams> = {}) {
   (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement("div");
   document.body.appendChild(container);
   captured = null;
   await act(async () => {
     root = createRoot(container!);
-    root.render(<TestComponent onHook={(h) => (captured = h)} />);
+    root.render(<TestComponent onHook={(h) => (captured = h)} overrides={overrides} />);
   });
 }
 
@@ -138,5 +143,42 @@ describe("useModelVisibilityHandlers.handleTestAll — #4887 visible-filter pari
     });
 
     expect(captured!.visibilityFilter).toBe("all");
+  });
+
+  it("uses the selected backend's provider for models with slashes in their ID", async () => {
+    const modelId = "vendor/model";
+    setFetch({ "xai-oauth/vendor/model": "ok" });
+    await renderHook({
+      providerId: "xai",
+      providerNode: { id: "xai" },
+      selectedConnection: { id: "connection-oauth", provider: "xai-oauth" },
+    });
+
+    await act(async () => {
+      const qualifiedModel = `xai/${modelId}`;
+      await captured!.onTestModel(modelId, qualifiedModel);
+      await captured!.handleTestAll([{ modelId, fullModel: qualifiedModel }]);
+    });
+
+    const tests = mockFetch.mock.calls.map(([url, opts]) => [url, JSON.parse(opts.body)]);
+    expect(tests).toEqual([
+      [
+        "/api/models/test",
+        {
+          providerId: "xai-oauth",
+          connectionId: "connection-oauth",
+          modelId: "xai-oauth/vendor/model",
+        },
+      ],
+      [
+        "/api/models/test-all",
+        {
+          providerId: "xai-oauth",
+          connectionId: "connection-oauth",
+          modelIds: ["xai-oauth/vendor/model"],
+        },
+      ],
+    ]);
+    expect(captured!.modelTestStatus[modelId]).toBe("ok");
   });
 });

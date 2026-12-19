@@ -15,6 +15,10 @@ import {
 import { getCustomModels } from "@/lib/db/models";
 import { getProviderNodeById } from "@/lib/db/providers";
 import {
+  getCachedProviderConnectionById,
+  getProviderSearchPool,
+} from "@omniroute/open-sse/services/providerConnectionPool.ts";
+import {
   CHAT_PROBE_NOT_ISOLATED_MESSAGE,
   chatProbeLeavesNoConversation,
   isChatProbeRefusal,
@@ -452,6 +456,10 @@ export interface RunSingleModelTestOptions {
   providerId: string;
   modelId: string;
   connectionId?: string;
+  /** Keep dashboard model tests on this active account, including on failure. */
+  selectedAccountOnly?: boolean;
+  /** Whether to schedule the probe through its account's rate limiter. Defaults to true. */
+  respectRateLimit?: boolean;
   timeoutMs?: number;
   streamChat?: boolean;
   /** A manual connection message; only supported for chat models. */
@@ -571,12 +579,8 @@ export function classifyTestErrorQuota(errorText: string): {
 }
 
 /**
- * Run a single model test. When `connectionId` is provided, wraps the
- * upstream call with `withRateLimit` (Bottleneck). Returns a plain
- * `SingleModelTestResult` (not an HTTP Response) so the single-test and
- * batch-test endpoints can format it differently.
+ * A probe the conversation-isolation policy kept off a signed-in account: never dispatched.
  */
-/** A probe the conversation-isolation policy kept off a signed-in account: never dispatched. */
 function skippedProbe(modelId: string): SingleModelTestResult {
   return {
     modelId,
@@ -588,6 +592,7 @@ function skippedProbe(modelId: string): SingleModelTestResult {
   };
 }
 
+/** Runs one model probe, scheduling it through the account limiter by default. */
 export async function runSingleModelTest(
   options: RunSingleModelTestOptions
 ): Promise<SingleModelTestResult> {
@@ -598,7 +603,11 @@ export async function runSingleModelTest(
     timeoutMs = DEFAULT_MODEL_TEST_TIMEOUT_MS,
     streamChat = true,
   } = options;
-  const probeOptions = { isolateFailures: options.isolateFailures === true };
+  const selectedConnectionId = options.selectedAccountOnly ? connectionId : undefined;
+  const probeOptions = {
+    isolateFailures: options.isolateFailures === true,
+    selectedConnectionId,
+  };
   const maxOutputTokens =
     typeof options.maxOutputTokens === "number" && options.maxOutputTokens > 0
       ? Math.floor(options.maxOutputTokens)
@@ -618,6 +627,22 @@ export async function runSingleModelTest(
   let fullModelStr = modelId;
   if (!fullModelStr.includes("/")) {
     fullModelStr = `${providerId}/${modelId}`;
+  }
+  if (selectedConnectionId) {
+    const [account, providerPool] = await Promise.all([
+      getCachedProviderConnectionById(selectedConnectionId),
+      getProviderSearchPool(providerId),
+    ]);
+    if (account?.isActive !== true || !providerPool.includes(String(account.provider))) {
+      return {
+        modelId: fullModelStr,
+        status: "error",
+        latencyMs: 0,
+        httpStatus: 409,
+        skipped: true,
+        error: "The selected account is unavailable for this provider",
+      };
+    }
   }
   // Every probe kind asks the same policy the chat pipeline enforces (#14780).
   if (!(await chatProbeLeavesNoConversation(providerId))) return skippedProbe(fullModelStr);
@@ -760,7 +785,7 @@ export async function runSingleModelTest(
 
   let res: Response;
   try {
-    if (connectionId) {
+    if (connectionId && options.respectRateLimit !== false) {
       res = await withRateLimit(
         providerId,
         connectionId,

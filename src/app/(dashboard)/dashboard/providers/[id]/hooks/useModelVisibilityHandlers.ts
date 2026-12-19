@@ -28,6 +28,7 @@ import {
   type TestAllTally,
   testAllSummaryMessages,
   evaluateTestAllEntry,
+  getProviderModelTestId,
   shouldSwitchToVisibleFilter,
   type ProviderMessageTranslator,
   type CompatByProtocolMap,
@@ -48,6 +49,10 @@ export interface ModelCompatSavePatch {
   isHidden?: boolean;
 }
 
+type ModelTestStatus = "ok" | "error" | "quota";
+type ModelTestStatuses = Record<string, ModelTestStatus>;
+const EMPTY_TEST_STATUSES: ModelTestStatuses = {};
+
 export interface UseModelVisibilityHandlersParams {
   providerId: string;
   modelAliases: Record<string, string>;
@@ -61,8 +66,9 @@ export interface UseModelVisibilityHandlersParams {
   requestConfirm: (message: string) => Promise<boolean>;
   t: ProviderMessageTranslator;
   formatProviderModelsErrorResponse?: typeof formatProviderModelsErrorResponse;
-  /** The current selected connection (may be null). */
-  selectedConnection: any;
+  /** The account selected in the model tests control. */
+  selectedConnection: { id?: string; provider?: string } | null;
+  modelTestAccountError?: string;
   /** The provider node (may be null). */
   providerNode: any;
 }
@@ -74,7 +80,7 @@ export interface UseModelVisibilityHandlersReturn {
   clearingModels: boolean;
   modelFilter: string;
   testingModelId: string | null;
-  modelTestStatus: Record<string, "ok" | "error" | "quota">;
+  modelTestStatus: ModelTestStatuses;
   testingAll: boolean;
   testProgress: { done: number; total: number } | null;
   autoHideFailed: boolean;
@@ -111,6 +117,7 @@ export function useModelVisibilityHandlers({
   requestConfirm,
   t,
   selectedConnection,
+  modelTestAccountError,
   providerNode,
 }: UseModelVisibilityHandlersParams): UseModelVisibilityHandlersReturn {
   const [compatSavingModelId, setCompatSavingModelId] = useState<string | null>(null);
@@ -121,9 +128,29 @@ export function useModelVisibilityHandlers({
   const [clearingModels, setClearingModels] = useState(false);
   const [modelFilter, setModelFilter] = useState("");
   const [testingModelId, setTestingModelId] = useState<string | null>(null);
-  const [modelTestStatus, setModelTestStatus] = useState<Record<string, "ok" | "error" | "quota">>(
-    {}
-  );
+  const [testStatusesByAccount, setTestStatusesByAccount] = useState<
+    Record<string, ModelTestStatuses>
+  >({});
+  const modelTestConnectionId = selectedConnection?.id;
+  const modelTestProviderId = selectedConnection?.provider || providerId;
+  // A dashboard can group accounts that dispatch through different provider IDs.
+  const getTestModelId = (modelId: string, fullModel: string) =>
+    getProviderModelTestId(modelId, fullModel, providerId, modelTestProviderId);
+  const testAccountKey = JSON.stringify([providerId, modelTestConnectionId]);
+  const modelTestStatus = modelTestAccountError
+    ? EMPTY_TEST_STATUSES
+    : (testStatusesByAccount[testAccountKey] ?? EMPTY_TEST_STATUSES);
+  const updateModelTestStatus = (modelId: string, status?: ModelTestStatus) => {
+    setTestStatusesByAccount((previous) => {
+      const accountStatuses = previous[testAccountKey];
+      if (status) {
+        return { ...previous, [testAccountKey]: { ...accountStatuses, [modelId]: status } };
+      }
+      const remaining = { ...accountStatuses };
+      delete remaining[modelId];
+      return { ...previous, [testAccountKey]: remaining };
+    });
+  };
   const [testingAll, setTestingAll] = useState(false);
   const [testProgress, setTestProgress] = useState<{ done: number; total: number } | null>(null);
   const [autoHideFailed, setAutoHideFailed] = useState(false);
@@ -308,16 +335,20 @@ export function useModelVisibilityHandlers({
   };
 
   const onTestModel = async (modelId: string, fullModel: string) => {
+    if (modelTestAccountError) {
+      notify.error(modelTestAccountError);
+      return;
+    }
     setTestingModelId(modelId);
-    setModelTestStatus((prev) => ({ ...prev, [modelId]: undefined as any }));
+    updateModelTestStatus(modelId);
     try {
       const res = await fetch("/api/models/test", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           providerId: selectedConnection?.provider || providerNode?.id || providerId,
-          modelId: fullModel,
-          connectionId: selectedConnection?.id,
+          modelId: getTestModelId(modelId, fullModel),
+          connectionId: modelTestConnectionId,
         }),
       });
       const data = await res.json();
@@ -333,7 +364,7 @@ export function useModelVisibilityHandlers({
             }
           )
         );
-        setModelTestStatus((prev) => ({ ...prev, [modelId]: "ok" }));
+        updateModelTestStatus(modelId, "ok");
       } else if (data.skipped) {
         // A skipped probe never ran — neither healthy nor broken, so no status icon.
         notify.info(
@@ -346,11 +377,11 @@ export function useModelVisibilityHandlers({
         notify.error(
           extractApiErrorMessage(data, providerText(t, "modelTestFailed", "Model test failed"))
         );
-        setModelTestStatus((prev) => ({ ...prev, [modelId]: "error" }));
+        updateModelTestStatus(modelId, "error");
       }
     } catch (err) {
       notify.error(providerText(t, "modelTestNetworkError", "Network error testing model"));
-      setModelTestStatus((prev) => ({ ...prev, [modelId]: "error" }));
+      updateModelTestStatus(modelId, "error");
     } finally {
       setTestingModelId(null);
     }
@@ -360,6 +391,10 @@ export function useModelVisibilityHandlers({
     targets: Array<{ modelId: string; fullModel: string }>
   ): Promise<void> => {
     if (testingAll) return;
+    if (modelTestAccountError) {
+      notify.error(modelTestAccountError);
+      return;
+    }
     if (targets.length === 0) {
       notify.error(providerText(t, "noModelsToTest", "No models to test"));
       return;
@@ -375,6 +410,7 @@ export function useModelVisibilityHandlers({
       const chunk = targets.slice(i, i + CHUNK_SIZE);
       await Promise.all(
         chunk.map(async ({ modelId, fullModel }) => {
+          const testModelId = getTestModelId(modelId, fullModel);
           try {
             const result: {
               results?: Record<
@@ -391,23 +427,20 @@ export function useModelVisibilityHandlers({
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
-                providerId: providerId,
-                connectionId: selectedConnection?.id,
-                modelIds: [fullModel],
+                providerId: modelTestProviderId,
+                connectionId: modelTestConnectionId,
+                modelIds: [testModelId],
               }),
             }).then((r) => r.json());
 
-            const entry = result.results?.[fullModel];
+            const entry = result.results?.[testModelId];
             const outcome = evaluateTestAllEntry(entry, autoHideFailed);
             recordTestAllOutcome(tally, outcome, entry?.error);
             // A skipped probe never ran — neither healthy nor broken, so no status icon.
             if (!outcome.skipped) {
               // #9511: paint "quota" status for quota-exhausted models (amber badge),
               // "ok" for healthy, "error" for genuine failures.
-              setModelTestStatus((prev) => ({
-                ...prev,
-                [modelId]: outcome.isQuota ? "quota" : outcome.status,
-              }));
+              updateModelTestStatus(modelId, outcome.isQuota ? "quota" : outcome.status);
             }
             if (outcome.shouldHide) {
               // Hidden flag keyed by providerId — same as the manual eye toggle and the read
@@ -418,7 +451,7 @@ export function useModelVisibilityHandlers({
             }
           } catch (e) {
             tally.error++;
-            setModelTestStatus((prev) => ({ ...prev, [modelId]: "error" }));
+            updateModelTestStatus(modelId, "error");
           }
           setTestProgress((prev) => (prev ? { done: prev.done + 1, total: prev.total } : null));
         })
@@ -465,7 +498,6 @@ export function useModelVisibilityHandlers({
     handleClearAllModels,
     onTestModel,
     handleTestAll,
-    onModelTestStatusChange: (modelId: string, status: "ok" | "error" | "quota") =>
-      setModelTestStatus((prev) => ({ ...prev, [modelId]: status })),
+    onModelTestStatusChange: updateModelTestStatus,
   };
 }
