@@ -154,6 +154,12 @@ export const PROVIDER_CLAUDE = "claude";
 export const PROVIDER_CC_BRIDGE = "anthropic-compatible-cc";
 
 /**
+ * Provider key prefix for standard Anthropic-compatible custom nodes
+ * (`anthropic-compatible-<uuid>`), excluding the CC bridge (`anthropic-compatible-cc-*`).
+ */
+export const PROVIDER_ANTHROPIC_COMPATIBLE = "anthropic-compatible";
+
+/**
  * Default pipeline for the native `claude` provider path.
  *
  * Cosmetic ops only — native executor already injects billing+sentinel
@@ -510,6 +516,15 @@ function resolveProviderConfig(
   // CC bridge providers (anthropic-compatible-cc-*) all share one config.
   if (providerId.startsWith(`${PROVIDER_CC_BRIDGE}-`) || providerId === PROVIDER_CC_BRIDGE) {
     return config.providers[PROVIDER_CC_BRIDGE];
+  }
+
+  // Standard Anthropic-compatible nodes (anthropic-compatible-*, excluding cc-*)
+  // share one fallback config when no exact node-ID entry is configured.
+  if (
+    providerId.startsWith(`${PROVIDER_ANTHROPIC_COMPATIBLE}-`) ||
+    providerId === PROVIDER_ANTHROPIC_COMPATIBLE
+  ) {
+    return config.providers[PROVIDER_ANTHROPIC_COMPATIBLE];
   }
   return undefined;
 }
