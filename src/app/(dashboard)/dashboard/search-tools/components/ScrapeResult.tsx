@@ -7,6 +7,7 @@ import Modal from "@/shared/components/Modal";
 import Notice from "@/shared/components/Notice";
 import Textarea from "@/shared/components/Textarea";
 import type { ScrapeResult as ScrapeResultType } from "@/shared/schemas/searchTools";
+import { formatFileBytes } from "../../formatBytes";
 
 /** D21 — cap at 256 KB to avoid freezing the renderer */
 const CONTENT_CAP_BYTES = 256 * 1024;
@@ -19,12 +20,6 @@ const MarkdownMessage = lazy(
 interface ScrapeResultProps {
   result: ScrapeResultType;
   latencyMs?: number | null;
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
 export default function ScrapeResult({ result, latencyMs }: ScrapeResultProps) {
@@ -56,7 +51,7 @@ export default function ScrapeResult({ result, latencyMs }: ScrapeResultProps) {
           )}
           <span>
             {`${t("size")}: `}
-            <span className="font-medium text-text-main">{formatBytes(contentSize)}</span>
+            <span className="font-medium text-text-main">{formatFileBytes(contentSize)}</span>
           </span>
           {result.links.length > 0 && (
             <span>
@@ -126,7 +121,7 @@ export default function ScrapeResult({ result, latencyMs }: ScrapeResultProps) {
             </Button>
           }
         >
-          {t("contentTruncated", { size: formatBytes(contentSize) })}
+          {t("contentTruncated", { size: formatFileBytes(contentSize) })}
         </Notice>
       )}
 
@@ -159,7 +154,7 @@ export default function ScrapeResult({ result, latencyMs }: ScrapeResultProps) {
       <Modal
         isOpen={rawModalOpen}
         onClose={() => setRawModalOpen(false)}
-        title={t("rawContent", { size: formatBytes(contentSize) })}
+        title={t("rawContent", { size: formatFileBytes(contentSize) })}
         size="full"
         showCloseButton={false}
       >
