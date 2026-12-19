@@ -212,8 +212,19 @@ export async function startReader($: Host, task: Task, index: number, objective:
     return true;
   });
   if (!intent) return;
-  const checked = await $.tool.check({ tool: "Agent", input }).catch(() => undefined);
-  if (!checked) return result($, intent, index, "failed");
+  let checked;
+  try {
+    checked = await $.tool.check({ tool: "Agent", input });
+  } catch {
+    // No launch was attempted. A fresh confirmation must repeat the check.
+    return update($, intent, (next) => {
+      const reader = next.readers[index];
+      if (next.handedOff || reader?.state !== "checking" || !sameAttempt(reader, intent.readers[index]))
+        return false;
+      next.readers[index] = task.readers[index];
+      return true;
+    });
+  }
   if (checked.decision !== "allow")
     return result($, intent, index, checked.decision === "deny" ? "denied" : "paused");
   return dispatch($, intent, index, objective);

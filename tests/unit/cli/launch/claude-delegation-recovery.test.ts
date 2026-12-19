@@ -212,6 +212,39 @@ test("status and a duplicate request leave the one authorized reader free to sta
   );
 });
 
+test("a permission check error leaves only the affected reader eligible for confirmed resume", async () => {
+  const f = fixture();
+  f.disableFailure();
+  await f.reload();
+  let checks = 0;
+  f.host.tool.check = async () => {
+    if (++checks === 2) throw new Error("permission service unavailable");
+    return { decision: "allow" };
+  };
+
+  await f.command("delegate", objectives);
+  assert.equal(f.calls.length, 1);
+  assert.equal(f.confirmations(), 1);
+  assert.deepEqual(
+    f.task().readers.map((r) => r.state),
+    ["running", "unstarted", "unstarted"]
+  );
+  assert.equal(f.task().readers[1].intent, undefined);
+  await f.report("reader1", "Initial analysis finished.");
+  const completed = structuredClone(f.task().readers[0]);
+  assert.equal(completed.state, "completed");
+
+  await f.command("delegate", objectives);
+  assert.equal(f.confirmations(), 2);
+  assert.equal(checks, 4);
+  assert.equal(f.calls.length, 3);
+  assert.deepEqual(f.task().readers[0], completed);
+  assert.deepEqual(
+    f.task().readers.map((r) => r.state),
+    ["completed", "running", "running"]
+  );
+});
+
 test("cancel while checking prevents dispatch and permits a new confirmed group", async () => {
   const f = fixture();
   const allow = await holdFirstCheck(f);
