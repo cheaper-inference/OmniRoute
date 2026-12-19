@@ -56,3 +56,14 @@ test("a throwing listener does not break emit for others", () => {
     offGood();
   }
 });
+
+test("consecutive usage records reach subscribers immediately and in order", (t) => {
+  const seen: string[] = [];
+  t.after(onUsageRecorded((_, connectionId) => seen.push(connectionId)));
+
+  emitUsageRecorded("agy", "conn-1");
+  emitUsageRecorded("agy", "conn-2");
+  emitUsageRecorded("agy", "conn-1");
+
+  assert.deepEqual(seen, ["conn-1", "conn-2", "conn-1"]);
+});
