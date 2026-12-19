@@ -145,6 +145,22 @@ describe("compression worker eligibility", () => {
     }
   });
 
+  // A saved step config is a loose record, so `fuzzy.enabled` can arrive as a non-boolean.
+  // The fuzzy pass treats any truthy value as on (runFuzzyPass), so the worker guard must too.
+  for (const enabled of [1, "false"]) {
+    it(`keeps session-dedup in-process when fuzzy.enabled is ${JSON.stringify(enabled)}`, () => {
+      assert.equal(
+        isCompressionWorkerEligible(body, "stacked", {
+          config: {
+            ...config,
+            stackedPipeline: [{ engine: "session-dedup", config: { fuzzy: { enabled } } }],
+          } as CompressionConfig,
+        }),
+        false
+      );
+    });
+  }
+
   it("rejects functions, symbols, cycles, and non-finite numbers", () => {
     for (const value of [() => undefined, Symbol("x"), NaN, Infinity]) {
       assert.equal(isStrictlySerializable(value), false);

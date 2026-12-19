@@ -103,7 +103,7 @@ function sessionDedupFuzzyEnabled(
   const merged = { ...(config?.sessionDedup ?? {}), ...(stepConfig ?? {}) };
   const raw = merged.fuzzy;
   if (typeof raw === "boolean") return raw;
-  if (raw && typeof raw === "object") return (raw as { enabled?: unknown }).enabled === true;
+  if (raw && typeof raw === "object") return Boolean((raw as { enabled?: unknown }).enabled);
   return false;
 }
 
