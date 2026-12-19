@@ -93,6 +93,23 @@ function recordOrEmpty(value: unknown): JsonRecord {
   return {};
 }
 
+// No input is a zero-argument call. An input that is not a JSON object is a broken call: fail it
+// instead of running the tool with {}.
+function toolCallInput(event: JsonRecord): JsonRecord {
+  const raw = event.input ?? event.args ?? event.arguments;
+  if (raw == null || (typeof raw === "string" && !raw.trim())) return {};
+  if (isRecord(raw)) return raw;
+  if (typeof raw === "string") {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (isRecord(parsed)) return parsed;
+    } catch {
+      // fall through to the error below
+    }
+  }
+  throw new Error("Command Code tool call input is not a JSON object");
+}
+
 function clampMaxTokens(value: unknown): number | undefined {
   const numeric = numberValue(value);
   if (numeric === undefined || numeric <= 0) return undefined;
@@ -515,7 +532,13 @@ function parseStreamLine(line: string): unknown | undefined {
 
 type FinishReason = "stop" | "length" | "tool_calls" | "content_filter";
 
+// Vercel AI SDK finish reasons that mean the turn failed. They must not read as a clean stop.
+const COMMAND_CODE_FAILED_FINISH_REASONS = new Set(["error", "other", "unknown"]);
+
 function mapFinishReason(reason: unknown): FinishReason {
+  if (typeof reason === "string" && COMMAND_CODE_FAILED_FINISH_REASONS.has(reason)) {
+    throw new Error(`Command Code finished with reason "${reason}"`);
+  }
   if (reason === "tool-calls" || reason === "tool_calls" || reason === "toolUse")
     return "tool_calls";
   if (reason === "content-filter" || reason === "content_filter") return "content_filter";
@@ -622,7 +645,7 @@ function applyEventToAggregate(
       state.reasoning += stringValue(event.text) || "";
       break;
     case "tool-call": {
-      const args = recordOrEmpty(event.input ?? event.args ?? event.arguments);
+      const args = toolCallInput(event);
       state.toolCalls.push({
         id: stringValue(event.toolCallId) || stringValue(event.id) || randomUUID(),
         type: "function",
@@ -815,7 +838,7 @@ function createStreamResponse(
           }
           case "tool-call": {
             const index = state.toolCalls.length;
-            const args = recordOrEmpty(event.input ?? event.args ?? event.arguments);
+            const args = toolCallInput(event);
             const toolCall = {
               id: stringValue(event.toolCallId) || stringValue(event.id) || randomUUID(),
               type: "function",
