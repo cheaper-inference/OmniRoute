@@ -9,6 +9,8 @@ import { geminiFunctionParameters } from "../helpers/geminiFunctionParameters.ts
 import { geminiTurnRole } from "./gemini-to-openai.ts";
 import { SCHEMA_SIZE_LIMIT_FIELDS } from "../helpers/schemaCoercion.ts";
 import { coerceContainsCount as coerceNonNegativeIntegerString } from "../helpers/schemaValueShapes.ts";
+import { applyGeminiToolChoice } from "../helpers/geminiRequestParams.ts";
+import { geminiMediaToOpenAI } from "../helpers/mediaContentParts.ts";
 import { fixToolPairs } from "../../services/contextManager.ts";
 import { normalizeEffort } from "@/shared/reasoning/effortStandardization";
 import { effortFromGeminiThinkingBudget } from "../helpers/geminiThinkingEffort.ts";
@@ -125,6 +127,8 @@ export function antigravityToOpenAIRequest(model, body, stream) {
       }
     }
   }
+
+  applyGeminiToolChoice(result, req.toolConfig);
 
   // Guard against orphan tool_result/tool_use pairs (#6026). Antigravity IDE can ship a
   // truncated history whose first turn is a `functionResponse` with no preceding
@@ -294,6 +298,11 @@ function preserveRequired(obj: unknown): void {
   }
 }
 
+function isHttpFileUri(fileData: JsonRecord): boolean {
+  const uri = fileData.fileUri ?? fileData.file_uri;
+  return typeof uri === "string" && /^https?:\/\//i.test(uri);
+}
+
 // Convert Antigravity content to OpenAI message
 // Handles: text, thought, thoughtSignature, functionCall, functionResponse, inlineData
 function convertContent(content, toolCallIds) {
@@ -337,6 +346,14 @@ function convertContent(content, toolCallIds) {
           url: `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`,
         },
       });
+    }
+
+    // File reference (fileData): same carriers as gemini-to-openai (image, video, audio, file).
+    // Only http(s) URIs map; a gs:// or Files API reference would reach `file.file_data`, which the
+    // downstream readers take as base64 or a data: URL, so it stays dropped.
+    if (part.fileData && isHttpFileUri(part.fileData)) {
+      const media = geminiMediaToOpenAI(part);
+      if (media) textParts.push(media);
     }
 
     // Function call
