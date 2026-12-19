@@ -228,8 +228,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 536,
-    "ciRuns": 416,
+    "batchSeq": 537,
+    "ciRuns": 417,
     "landedPrs": 979,
     "landedBatches": 370,
     "redBatches": 46,
@@ -237,20 +237,6 @@
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-12-18T01:07:30.163Z",
-      "type": "checks-green",
-      "batchId": "b483",
-      "prs": [
-        23226,
-        23228,
-        23198,
-        23229,
-        23236
-      ],
-      "sha": "f8e40a8ea39d4139b7ea98c7f399ee9cd29034d0",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50198396053"
-    },
     {
       "at": "2026-12-18T01:07:58.965Z",
       "type": "land-blessed",
@@ -3297,9 +3283,27 @@
       ],
       "sha": "e054d6946a620e8ecf21fd37c17c20e94a4c0e61",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50537832308"
+    },
+    {
+      "at": "2026-12-19T20:59:11.909Z",
+      "type": "batch-started",
+      "batchId": "b537",
+      "prs": [
+        23358,
+        23599
+      ],
+      "sha": "deb776625545467521ed5ecb708fd220a91d2d69",
+      "detail": "2 PR(s) on f286c47f468c; window 9; stacked on b536, compared with bc44ce827dbf",
+      "labeledAt": {
+        "23358": "2026-12-19T20:57:41Z",
+        "23599": "2026-12-19T20:57:54Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50538844312"
     }
   ],
-  "updatedAt": "2026-12-19T20:48:24.768Z",
+  "updatedAt": "2026-12-19T20:59:13.518Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3310,5 +3314,168 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-19T20:48:20.521Z"
+  "lastFullReadAt": "2026-12-19T20:58:31.368Z",
+  "stack": [
+    {
+      "batchId": "b537",
+      "candidateRef": "omni-queue/release-v3.8.56/b537-deb776625545",
+      "candidateSha": "deb776625545467521ed5ecb708fd220a91d2d69",
+      "baseSha": "f286c47f468cd60cab31b23408288b0b0a3fa9c6",
+      "compareSha": "bc44ce827dbfbd669e5e3509f76814792d976706",
+      "treeSha": "dfa31376ba32d1d9c7c4efda86ed72a3413da03b",
+      "prs": [
+        {
+          "n": 23358,
+          "head": "2e053b97200fe037b4de0dd1118648fb0c554dd5",
+          "title": "fix(usage): bill 1-hour Claude cache writes at their own price behind an opt-in setting",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-19T20:57:41Z"
+        },
+        {
+          "n": 23599,
+          "head": "70b461bcd8a15bae55ac277ca35e0ada9d07b595",
+          "title": "fix(providers): retire tencent-aistudio-web, its chat endpoint answers 405 (#21021)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-19T20:57:54Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23355,
+          "head": "bcff8cf80ba45835ebbe31bb2ba604a5aa5b6fe0",
+          "title": "fix(codex): force store=false for native OAuth connections",
+          "author": "HouMinXi",
+          "labeledAt": "2026-12-19T19:07:41Z"
+        },
+        {
+          "n": 23376,
+          "head": "cf4579804f8b554dc4e929e08dc9e93a3cb78dbf",
+          "title": "fix(opencode-plugin-v2): use supported console logging",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-19T19:07:47Z"
+        },
+        {
+          "n": 23585,
+          "head": "769dd14dde88afc5cf2b832d48260b60f84abeb6",
+          "title": "fix(db): encrypt the stored SkillsMP, CLIProxyAPI and ngrok keys at rest",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-19T19:29:11Z"
+        },
+        {
+          "n": 23584,
+          "head": "73bc86ab50c0ebab95dcca5c1da2678a73bd7821",
+          "title": "fix(api): keep the CLIProxyAPI import route on the loopback-only tier",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-19T19:29:19Z"
+        },
+        {
+          "n": 23590,
+          "head": "7603c596b32358b85245ec774cc919494a49f023",
+          "title": "docs(radar): re-anchor the hosted-service evidence to the current Radar server",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-19T19:29:25Z"
+        },
+        {
+          "n": 23591,
+          "head": "d848a88fe5b17fb604ff010bf618e9cde59ed498",
+          "title": "fix(cursor): forward an explicit reasoning effort for claude-haiku-5-5",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-19T19:29:30Z"
+        },
+        {
+          "n": 23595,
+          "head": "6d5ca5ff99a3dc44fc3e7e7b8f447f0902a25121",
+          "title": "fix(providers): show the unofficial-service risk notice for WorkBuddy and CodeBuddy",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-19T19:29:37Z"
+        },
+        {
+          "n": 23597,
+          "head": "d371368b4e086d6605a9138f7417873d26495728",
+          "title": "feat(providers): add GPT-6 Luna and MAI Code 2 Flash to the GitHub Copilot catalog and retire MAI-Code-1.1-Flash",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-19T19:29:42Z"
+        },
+        {
+          "n": 23596,
+          "head": "b2ac63314c22c5e1c6507978a092a828edc2837a",
+          "title": "docs(security): document the optional Antigravity Go TLS sidecar",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-19T19:29:48Z"
+        },
+        {
+          "n": 22952,
+          "head": "1ce4b8fe2546224b18eb61111f3a39678e73cb7f",
+          "title": "fix(oauth): add opt-in PKCE to the Antigravity browser sign-in",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-19T19:29:54Z"
+        },
+        {
+          "n": 23374,
+          "head": "adb682f5851669c6f454f3a383a1adbd23bd0859",
+          "title": "fix(api): strip built-in provider alias prefixes from custom model ids",
+          "author": "b84330808",
+          "labeledAt": "2026-12-19T19:30:01Z"
+        },
+        {
+          "n": 19940,
+          "head": "fc83a0c89540fb11c35796f604eea73c1f4c255a",
+          "title": "fix(gemini): retain stable Flash free-tier models in free-only imports",
+          "author": "Bl0ck154",
+          "labeledAt": "2026-12-19T19:30:08Z"
+        },
+        {
+          "n": 23372,
+          "head": "7e8a759ed4d82480ea3cae325e8033825fbe976e",
+          "title": "fix(sse): honor effective account caps during credential selection",
+          "author": "Bl0ck154",
+          "labeledAt": "2026-12-19T19:30:14Z"
+        },
+        {
+          "n": 23507,
+          "head": "fb22edbd7e754a19226ea6915756bbd30a9b8ff7",
+          "title": "fix(api): give unnamed transcription uploads an audio extension",
+          "author": "kremnyi",
+          "labeledAt": "2026-12-19T19:46:44Z"
+        },
+        {
+          "n": 23504,
+          "head": "43d401559c8876a9a4851d4c674db4b6f6afe8a0",
+          "title": "fix(sse): join multiline data before parsing Responses events",
+          "author": "kremnyi",
+          "labeledAt": "2026-12-19T19:57:57Z"
+        },
+        {
+          "n": 23373,
+          "head": "12bf21cc817e12d5afd4a1014528ce9fb25f1c29",
+          "title": "perf(analytics): reuse grouped daily data and accelerate calendar formatting",
+          "author": "Bl0ck154",
+          "labeledAt": "2026-12-19T19:58:09Z"
+        },
+        {
+          "n": 23592,
+          "head": "fa93fd10186cc660530b5843ac5fea1c689d671e",
+          "title": "fix(dashboard): include the last minute of yesterday in usage analytics",
+          "author": "kremnyi",
+          "labeledAt": "2026-12-19T20:14:48Z"
+        },
+        {
+          "n": 23379,
+          "head": "6218374a79820d6363bf3d436ccd6dd74ea13f39",
+          "title": "fix(deps): move node-gyp to 13.2.0 so it uses tar 8",
+          "author": "htmldaemon",
+          "labeledAt": "2026-12-19T20:15:02Z"
+        },
+        {
+          "n": 23608,
+          "head": "f37e4f7ffde4dd17867139a55f9edbb800ec307b",
+          "title": "fix(ci): log each thread and a zombie's stat before killing a stuck test file",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-19T20:43:33Z"
+        }
+      ],
+      "startedAt": "2026-12-19T20:59:05.967Z",
+      "status": "testing"
+    }
+  ]
 }
