@@ -74,6 +74,10 @@ import {
 import { isMicrosoftDesignerWebProviderRetiredError } from "@/shared/constants/designerWebRetirement";
 import { resolveProxyForConnection } from "@/lib/db/settings";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
+import {
+  attachCodexImageQuotaHeaders,
+  canExposeCodexImageQuota,
+} from "@omniroute/open-sse/services/codexImageQuotaTelemetry.ts";
 import { isCodexFreePlan } from "@omniroute/open-sse/executors/codex/tools.ts";
 import { imageQuotaPreflightOptions } from "@/sse/services/imageQuotaSelectionPolicy";
 import { RequestBodyTooLargeError } from "@/shared/middleware/bodySizeGuard";
@@ -1113,7 +1117,18 @@ async function postHandler(request: Request, _context?: unknown) {
 
     if (result.success === true) {
       await clearRecoveredProviderState(credentials);
-      return editSuccessResponse(accounting, parsed.provider, parsed.model, result.data);
+      const response = await editSuccessResponse(
+        accounting,
+        parsed.provider,
+        parsed.model,
+        result.data
+      );
+      attachCodexImageQuotaHeaders(
+        response.headers,
+        result.telemetry?.codexQuota,
+        canExposeCodexImageQuota(parsed.provider, request.headers, policy.apiKeyInfo?.scopes)
+      );
+      return response;
     }
     return jsonResponse(
       toJsonErrorPayload(result.error, "Image edit provider error"),
