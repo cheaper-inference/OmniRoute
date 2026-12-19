@@ -2,7 +2,6 @@
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Field } from "@omniroute/ui-kit/field";
-import Button from "@/shared/components/Button";
 import Checkbox from "@/shared/components/Checkbox";
 import Input from "@/shared/components/Input";
 import Modal from "@/shared/components/Modal";
@@ -10,6 +9,7 @@ import NumberInput from "@/shared/components/NumberInput";
 
 import Select from "@/shared/components/Select";
 import Textarea from "@/shared/components/Textarea";
+import CostFormFooter from "../CostFormFooter";
 import type { Team } from "./helpers";
 export interface TeamPayload {
   name: string;
@@ -120,35 +120,6 @@ function ProfileFields({
   );
 }
 
-function FormFooter({
-  problem,
-  pending,
-  onClose,
-}: {
-  problem: string;
-  pending: boolean;
-  onClose: () => void;
-}) {
-  const t = useTranslations("teamCosts");
-  return (
-    <>
-      {problem && (
-        <p role="alert" className="text-sm text-error">
-          {t(problem)}
-        </p>
-      )}
-      <div className="flex justify-end gap-2">
-        <Button variant="ghost" disabled={pending} onClick={onClose}>
-          {t("cancel")}
-        </Button>
-        <Button type="submit" loading={pending}>
-          {t("save")}
-        </Button>
-      </div>
-    </>
-  );
-}
-
 export default function TeamForm({
   team,
   pending,
@@ -213,7 +184,12 @@ export default function TeamForm({
             onDuration={setDuration}
           />
         </fieldset>
-        <FormFooter problem={validation || error} pending={pending} onClose={onClose} />
+        <CostFormFooter
+          namespace="teamCosts"
+          problem={validation || error}
+          pending={pending}
+          onClose={onClose}
+        />
       </form>
     </Modal>
   );
