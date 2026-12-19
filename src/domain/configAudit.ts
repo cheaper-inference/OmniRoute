@@ -62,18 +62,6 @@ export interface ConfigDiff {
   isEmpty: boolean;
 }
 
-/** Configuration snapshot for export/import */
-export interface ConfigSnapshot {
-  /** ISO timestamp when snapshot was taken */
-  timestamp: string;
-  /** Semantic version tag */
-  version: string;
-  /** Description of the snapshot */
-  description: string;
-  /** Full configuration data */
-  data: Record<string, unknown>;
-}
-
 // ── SQLite-backed store ───────────────────────────────────────────────────────
 
 let idCounter = 0;
@@ -111,8 +99,14 @@ function rowToEntry(row: ConfigAuditRow): ConfigAuditEntry {
     target: row.target as AuditTarget,
     targetId: row.target_id,
     targetName: row.target_name,
-    before: row.before_json === null ? null : (JSON.parse(row.before_json) as Record<string, unknown> | null),
-    after: row.after_json === null ? null : (JSON.parse(row.after_json) as Record<string, unknown> | null),
+    before:
+      row.before_json === null
+        ? null
+        : (JSON.parse(row.before_json) as Record<string, unknown> | null),
+    after:
+      row.after_json === null
+        ? null
+        : (JSON.parse(row.after_json) as Record<string, unknown> | null),
     source: row.source as AuditSource,
     diff: JSON.parse(row.diff_json) as ConfigDiff,
     note: row.note,
@@ -193,24 +187,26 @@ export function recordChange(
     note: note ?? null,
   };
 
-  db().prepare(
-    `INSERT INTO config_audit_log
+  db()
+    .prepare(
+      `INSERT INTO config_audit_log
        (id, timestamp, action, target, target_id, target_name, before_json, after_json, diff_json, source, note)
      VALUES
        (@id, @timestamp, @action, @target, @targetId, @targetName, @beforeJson, @afterJson, @diffJson, @source, @note)`
-  ).run({
-    id: entry.id,
-    timestamp: entry.timestamp,
-    action: entry.action,
-    target: entry.target,
-    targetId: entry.targetId,
-    targetName: entry.targetName,
-    beforeJson: before === null ? null : JSON.stringify(before),
-    afterJson: after === null ? null : JSON.stringify(after),
-    diffJson: JSON.stringify(entry.diff),
-    source: entry.source,
-    note: entry.note,
-  });
+    )
+    .run({
+      id: entry.id,
+      timestamp: entry.timestamp,
+      action: entry.action,
+      target: entry.target,
+      targetId: entry.targetId,
+      targetName: entry.targetName,
+      beforeJson: before === null ? null : JSON.stringify(before),
+      afterJson: after === null ? null : JSON.stringify(after),
+      diffJson: JSON.stringify(entry.diff),
+      source: entry.source,
+      note: entry.note,
+    });
 
   return entry;
 }
@@ -274,9 +270,8 @@ export function getAuditLog(options?: {
  * Get a specific audit entry by ID.
  */
 export function getAuditEntry(id: string): ConfigAuditEntry | null {
-  const row = db()
-    .prepare("SELECT * FROM config_audit_log WHERE id = @id")
-    .get({ id }) as ConfigAuditRow | undefined;
+  const row = db().prepare("SELECT * FROM config_audit_log WHERE id = @id").get({ id }) as
+    ConfigAuditRow | undefined;
   return row ? rowToEntry(row) : null;
 }
 
@@ -288,57 +283,6 @@ export function getRollbackState(entryId: string): Record<string, unknown> | nul
   const entry = getAuditEntry(entryId);
   if (!entry) return null;
   return entry.before;
-}
-
-/**
- * Create a full configuration snapshot for export.
- */
-export function createSnapshot(
-  version: string,
-  description: string,
-  configData: Record<string, unknown>
-): ConfigSnapshot {
-  return {
-    timestamp: new Date().toISOString(),
-    version,
-    description,
-    data: JSON.parse(JSON.stringify(configData)), // deep clone
-  };
-}
-
-/**
- * Get summary statistics of the audit log.
- */
-export function getAuditSummary(): {
-  totalEntries: number;
-  byTarget: Record<string, number>;
-  byAction: Record<string, number>;
-  bySource: Record<string, number>;
-  oldestEntry: string | null;
-  newestEntry: string | null;
-} {
-  const byTarget: Record<string, number> = {};
-  const byAction: Record<string, number> = {};
-  const bySource: Record<string, number> = {};
-
-  const rows = db()
-    .prepare("SELECT * FROM config_audit_log ORDER BY datetime(timestamp) DESC, id DESC")
-    .all() as ConfigAuditRow[];
-
-  for (const row of rows) {
-    byTarget[row.target] = (byTarget[row.target] || 0) + 1;
-    byAction[row.action] = (byAction[row.action] || 0) + 1;
-    bySource[row.source] = (bySource[row.source] || 0) + 1;
-  }
-
-  return {
-    totalEntries: rows.length,
-    byTarget,
-    byAction,
-    bySource,
-    oldestEntry: rows.length > 0 ? rows[rows.length - 1].timestamp : null,
-    newestEntry: rows.length > 0 ? rows[0].timestamp : null,
-  };
 }
 
 /**
