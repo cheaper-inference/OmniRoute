@@ -3,6 +3,7 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { getWebSessionCredentialRequirement } from "@/shared/providers/webSessionCredentials";
 import WebSessionCredentialGuide, {
   type WebSessionCredentialGuideProps,
 } from "@/app/(dashboard)/dashboard/providers/[id]/components/WebSessionCredentialGuide";
@@ -46,5 +47,34 @@ describe("WebSessionCredentialGuide cookie acquisition paths", () => {
     const providerLink = container?.querySelector('a[href="https://example.ai/login"]');
     expect(providerLink?.getAttribute("target")).toBe("_blank");
     expect(providerLink?.getAttribute("rel")).toBe("noopener noreferrer");
+  });
+
+  it("sends deepseek-web users to Local Storage instead of the cookie guide", () => {
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+
+    const requirement = getWebSessionCredentialRequirement("deepseek-web");
+    expect(requirement).not.toBeNull();
+
+    const t = ((key: string) => key) as WebSessionCredentialGuideProps["t"];
+    act(() => {
+      root?.render(
+        <WebSessionCredentialGuide
+          requirement={requirement!}
+          providerName="DeepSeek Web"
+          providerWebsite="https://chat.deepseek.com"
+          t={t}
+        />
+      );
+    });
+
+    const text = container?.textContent ?? "";
+    expect(text).toContain("Local Storage");
+    expect(text).toContain("userToken");
+    expect(text).not.toContain("Cookie Editor");
+    expect(text).not.toContain("Fast path");
+    expect(text).not.toContain("Manual path");
+    expect(requirement?.placeholder).not.toMatch(/^userToken=/);
   });
 });
