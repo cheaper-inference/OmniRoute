@@ -570,6 +570,25 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     fallbackOnly: true,
   },
 
+  // Only explicit job requests can send keywords and a location to this public endpoint.
+  "tensorust-jobs": {
+    id: "tensorust-jobs",
+    name: "Tensorust Jobs",
+    baseUrl: "https://tools.tensorust.com/api/linkedin-jobs?channel=omniroute",
+    method: "POST",
+    authType: "none",
+    authHeader: "none",
+    costPerQuery: 0,
+    freeMonthlyQuota: 0,
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 10,
+    timeoutMs: 15_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    explicitOnly: true,
+    fixedBaseUrl: true,
+  },
+
   [DESEARCH_SEARCH_PROVIDER_ID]: {
     id: DESEARCH_SEARCH_PROVIDER_ID,
     name: "Desearch",
