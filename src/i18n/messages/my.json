@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build manual ကွန်ဖစ်ဂျူးရင်",
     "mistralVibeInstallHint": "Direct Apply သည် ဤကွန်ပျူတာပေါ်တွင် Mistral Vibe CLI (`vibe` / `vibe-acp`) လိုအပ်သည်။ Manual Config သည် ဆက်လက်တည်ရှိနေပါသည်။",
     "mistralVibeManualConfigTitle": "Mistral Vibe manual config",
+    "mistralVibeApiKeyMissing": "OmniRoute တွင်config.toml အမှတ် ၊ သို့သော် {envPath} OMNIROUTE_API_KEY မရှိသောကြောင့် CLI စစ်မှန်ကြောင်း သက်သေမပြနိုင်ပါ။ မိတ္တူတစ်ခုသည် config.toml တစ်ခုတည်းသာ ကိုင်ဆောင်ထားပြီး သော့ဘယ်တော့မှ မရှိပါ။ သော့ကို ထပ်မံရေးသားရန် Apply ကိုနှိပ်ပါ။",
     "removeMapping": "ချိတ်ဆက်သတ်မှတ်မှုကို ဖယ်ရှားရန်"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "စစ်ဆေးရန်",
     "valid": "မှန်ကန်သည်",
     "invalid": "မမှန်ကန်ပါ",
+    "localOnly": "ဒေသန္တရသာ",
     "creating": "ဖန်တီးနေသည်...",
     "validationChecksAnthropicCompatible": "API ကီးကို အတည်ပြုခြင်းဖြင့် {provider} ကို စစ်ဆေးပါသည်။",
     "validationChecksOpenAiCompatible": "သင်၏ အခြေခံ URL ရှိ /models မှတစ်ဆင့် {provider} ကို စစ်ဆေးပါသည်။",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "တိုက်ရိုက် HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistral၏တရားဝင် vibe-acp stdio harness ကို run ထားသောကြောင့် တောင်းဆိုချက်များသည် သင်၏ Vibe စာရင်းသွင်းမှုဘတ်ဂျက်ကို တွက်ချက်ပါသည်။",
     "mistralVibeTransportHintHttp": "api.mistral.ai သို့ တိုက်ရိုက် /v1/chat/completions တောင်းဆိုမှုများကို ပေးပို့သည် (Vibe ရည်ညွှန်းချက်ကို မဖွင့်ထားပါက api_budget နှင့် ငွေတောင်းခံလွှာများ)။",
+    "mistralVibeAcpTextOnlyNotice": "Direct HTTP တွင်သာ ရုပ်ပုံထည့်သွင်းခြင်းနှင့် ကိရိယာခေါ်ဆိုခြင်း လုပ်ဆောင်သည်။ ACP ကြိုးကြိုးသည် စာသားအမှာစာတစ်ခုအား လက်ခံရရှိသောကြောင့် OmniRoute ပုံများနှင့် တူးလ်များကို တောင်းဆိုမှုမှ ထွက်သွားကာ၊ ၎င်းတွင် ပြုလုပ်ခဲ့သည့် မှတ်တမ်းများအပြင် ချိတ်ဆက်မှုတစ်ခု ACP အသုံးပြုနေချိန်တွင် ဤဝန်ဆောင်မှုပေးသူအတွက် စွမ်းဆောင်ရည်ကိုလည်း စာရင်းမပြုစုပါ။",
     "mistralVibeRuntimeReady": "vibe-acp အဆင်သင့် ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp binary ကို PATH သို့မဟုတ် မူရင်းထည့်သွင်းမှုလမ်းကြောင်းများတွင် ရှာမတွေ့ပါ။ Mistral-vibe ကို ထည့်သွင်းပါ သို့မဟုတ် VIBE_ACP_BIN အခြားတည်နေရာအတွက် ဆာဗာတွင် သတ်မှတ်ပါ။",
     "mistralVibeAcpBinaryLabel": "ACP Binary Override",
