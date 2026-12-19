@@ -31,6 +31,7 @@ test("explicit OpenAI reasoning_effort uses Cursor ModelParameter for the model 
   for (const [modelId, effort, parameterId] of [
     ["grok-4.7", "low", "reasoning_effort"],
     ["claude-sonnet-5-5", "high", "reasoning_effort"],
+    ["claude-haiku-5-5", "high", "reasoning_effort"],
     ["claude-opus-5", "xhigh", "effort"],
     ["gpt-5.6-sol", "high", "reasoning"],
   ]) {
