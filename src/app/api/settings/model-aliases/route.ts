@@ -13,7 +13,7 @@ import {
   removeModelAliasSchema,
   updateModelAliasesSchema,
 } from "@/shared/validation/schemas";
-import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
+import { validatedJsonBody } from "@/shared/validation/helpers";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 
 /**
@@ -61,26 +61,9 @@ export async function GET(request: Request) {
 export async function PUT(request: Request) {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
-  let rawBody;
   try {
-    rawBody = await request.json();
-  } catch {
-    return NextResponse.json(
-      {
-        error: {
-          message: "Invalid request",
-          details: [{ field: "body", message: "Invalid JSON body" }],
-        },
-      },
-      { status: 400 }
-    );
-  }
-
-  try {
-    const validation = validateBody(updateModelAliasesSchema, rawBody);
-    if (isValidationFailure(validation)) {
-      return NextResponse.json({ error: validation.error }, { status: 400 });
-    }
+    const validation = await validatedJsonBody(request, updateModelAliasesSchema);
+    if (validation.success === false) return validation.response;
     const { aliases } = validation.data;
     setCustomAliases(aliases);
     await updateSettings({ modelAliases: aliases });
@@ -99,26 +82,9 @@ export async function PUT(request: Request) {
 export async function POST(request: Request) {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
-  let rawBody;
   try {
-    rawBody = await request.json();
-  } catch {
-    return NextResponse.json(
-      {
-        error: {
-          message: "Invalid request",
-          details: [{ field: "body", message: "Invalid JSON body" }],
-        },
-      },
-      { status: 400 }
-    );
-  }
-
-  try {
-    const validation = validateBody(addModelAliasSchema, rawBody);
-    if (isValidationFailure(validation)) {
-      return NextResponse.json({ error: validation.error }, { status: 400 });
-    }
+    const validation = await validatedJsonBody(request, addModelAliasSchema);
+    if (validation.success === false) return validation.response;
     const { from, to } = validation.data;
     addCustomAlias(from, to);
     await updateSettings({ modelAliases: getCustomAliases() });
@@ -137,26 +103,9 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
-  let rawBody;
   try {
-    rawBody = await request.json();
-  } catch {
-    return NextResponse.json(
-      {
-        error: {
-          message: "Invalid request",
-          details: [{ field: "body", message: "Invalid JSON body" }],
-        },
-      },
-      { status: 400 }
-    );
-  }
-
-  try {
-    const validation = validateBody(removeModelAliasSchema, rawBody);
-    if (isValidationFailure(validation)) {
-      return NextResponse.json({ error: validation.error }, { status: 400 });
-    }
+    const validation = await validatedJsonBody(request, removeModelAliasSchema);
+    if (validation.success === false) return validation.response;
     const { from } = validation.data;
     const removed = removeCustomAlias(from);
     if (!removed) {
