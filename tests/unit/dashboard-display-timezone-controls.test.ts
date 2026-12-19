@@ -138,6 +138,25 @@ test("appearance and custom ranges share the display zone, including cross-tab c
     ]
   );
 
+  await t.test("a time zone change keeps both ends of a preset", async () => {
+    const switchZone = async (zone: string) => {
+      window.localStorage.setItem(STORAGE_KEY, zone);
+      await act(async () => {
+        window.dispatchEvent(new window.StorageEvent("storage", { key: STORAGE_KEY }));
+      });
+    };
+    await switchZone("UTC");
+    fireEvent.click(screen.getByRole("button", { name: messages.analytics.rangeToday }));
+    await switchZone("America/New_York");
+    assert.equal(start().value, "2025-03-09T20:00");
+    assert.equal(end().value, "2025-03-09T22:30");
+    fireEvent.click(apply);
+    assert.deepEqual(onApply.mock.calls.at(-1)?.arguments, [
+      "2025-03-10T00:00:00.000Z",
+      "2025-03-10T02:30:45.123Z",
+    ]);
+  });
+
   await t.test("applying an overlapping wall time preserves untouched endpoint instants", () => {
     const originalStart = "2025-11-02T05:30:12.123Z";
     const originalEnd = "2025-11-02T06:30:45.456Z";
