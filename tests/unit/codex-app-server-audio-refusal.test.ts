@@ -20,13 +20,15 @@ test.before(() => {
 });
 test.after(() => __setCodexWebSocketTransportForTesting(undefined));
 
+// A non-Astra model: GPT-6.3 Astra refuses the app-server transport on its own
+// (astraPolicy.ts), before the audio and service-mode checks this file covers.
 async function runAppServerTurn(
   content: unknown[],
   credentials: object = { providerSpecificData: { ...APP_SERVER_PSD } }
 ) {
   const result = await new CodexExecutor()
     .execute({
-      model: "gpt-6.3-astra",
+      model: "gpt-5.5",
       body: { input: [{ role: "user", content }] },
       stream: false,
       credentials,
