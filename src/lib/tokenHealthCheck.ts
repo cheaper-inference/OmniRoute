@@ -1023,6 +1023,10 @@ export async function checkConnection(conn: any) {
     expiresAt: getEffectiveTokenExpiryIso(conn),
     providerSpecificData: conn.providerSpecificData,
   };
+  // The refresh token the refresh actually presents: when a newer token was stored
+  // after the sweep read this row, the refresh swaps it in before the request. The
+  // write checks below expect this one, read when they run, not the sweep's.
+  const presentedRefreshToken = () => credentials.refreshToken ?? null;
 
   const hideLogs = await shouldHideLogs();
   const { proxyConfig, blocked } = await resolveGuardedProxyConfig(conn.id, conn.provider);
@@ -1061,7 +1065,9 @@ export async function checkConnection(conn: any) {
     await waitForGoogleRefreshSlot(conn.provider);
     result = await tokenRefresh.runWithCasGuard(
       {
-        expectedRefreshToken: attemptedRefreshToken ?? null,
+        get expectedRefreshToken() {
+          return presentedRefreshToken();
+        },
         reread: async () => {
           const current = await getProviderConnectionById(conn.id);
           return current?.refreshToken ?? null;
@@ -1110,7 +1116,7 @@ export async function checkConnection(conn: any) {
             }
             try {
               const persistedConnection = await updateProviderConnection(conn.id, updateData, {
-                expectedRefreshToken: attemptedRefreshToken ?? null,
+                expectedRefreshToken: presentedRefreshToken(),
               });
               if (!persistedConnection) return;
             } catch (dbErr) {
@@ -1296,7 +1302,7 @@ export async function checkConnection(conn: any) {
       }
 
       const persistedConnection = await updateProviderConnection(conn.id, updateData, {
-        expectedRefreshToken: attemptedRefreshToken ?? null,
+        expectedRefreshToken: presentedRefreshToken(),
       });
       if (!persistedConnection) return;
     }

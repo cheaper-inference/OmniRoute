@@ -139,8 +139,7 @@ test("a late refresh keeps every write of its own result after it saves the new 
     "refresh-c"
   );
 
-  // The same callback saves the rotated tokens, then one more field, as the
-  // manual refresh route does for the ChatGPT id token.
+  // The same callback saves the rotated tokens, then one more field.
   await runLateRefresh(
     connectionId,
     "refresh-c",
