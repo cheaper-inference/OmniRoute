@@ -4,6 +4,7 @@ import { isOpencodeFreeTierRefusalForProvider } from "../../executors/opencodeGe
 import { isMusePolicyRefusal } from "../../services/musePolicyRefusal.ts";
 import { getM365FailureScope } from "../../services/m365ErrorPolicy.ts";
 import { isProviderSafetyRefusalBody } from "../../utils/providerSafety.ts";
+import { isCodeBuddyRefreshUseless } from "../../config/providerErrorRules.ts";
 import {
   isAnthropicOAuthProvider,
   isAnthropicRequestNotAllowed,
@@ -31,6 +32,7 @@ export async function shouldSkipCredentialRefresh(
   if (!provider) return false;
   const bodyText = await readResponseTextWithinCap(response.clone()).catch(() => null); // an unreadable or over-cap body cannot carry a safety code; keep the refresh
   if (bodyText !== null && isProviderSafetyRefusalBody(response.status, bodyText)) return true;
+  if (isCodeBuddyRefreshUseless(provider, response.status, bodyText)) return true;
   if (provider.toLowerCase() === "muse-code" && isMusePolicyRefusal(response.status, bodyText))
     return true;
   // Claude OAuth 403 "Request not allowed" refuses this request, not the token (REQUEST_REJECTED).
