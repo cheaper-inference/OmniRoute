@@ -2,7 +2,41 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b570",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b570-0142b3e61734",
+    "candidateSha": "0142b3e6173411bf0ed62642c018145af95e7498",
+    "baseSha": "34af34dd29a26f2bc2a220fe5b436fb1266f63d8",
+    "treeSha": "c5712ffc6a80baafc10bb6150433f0d03c1aaba6",
+    "prs": [
+      {
+        "n": 23648,
+        "head": "80a4b7d1ff9014fc152dc08008019eb46d2b7a32",
+        "title": "fix(db): read the analytics rollups directly on the sql.js driver",
+        "author": "yourspraveen",
+        "labeledAt": "2026-12-20T15:59:23Z"
+      },
+      {
+        "n": 22848,
+        "head": "feb7f1e62127030f2f3724cc5b08175d99e0b266",
+        "title": "feat(sse): send OTLP collector headers with routing traces",
+        "author": "lanjak",
+        "labeledAt": "2026-12-20T15:59:37Z"
+      },
+      {
+        "n": 23660,
+        "head": "e17ec7ffad6529933ef7ec07191744f72f681c13",
+        "title": "fix(observability): preserve a safe outbound request shape for 422 logs",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-20T15:59:51Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-20T16:13:41.850Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "34af34dd29a26f2bc2a220fe5b436fb1266f63d8",
@@ -79,8 +113,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 569,
-    "ciRuns": 449,
+    "batchSeq": 570,
+    "ciRuns": 450,
     "landedPrs": 1055,
     "landedBatches": 402,
     "redBatches": 49,
@@ -88,19 +122,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-19T13:31:36.854Z",
-      "type": "checks-green",
-      "batchId": "b519",
-      "prs": [
-        23286,
-        23350,
-        23380,
-        23370
-      ],
-      "sha": "0fae6c64e8be4c35abcb2a75458759bad960e84f",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50493405103"
-    },
     {
       "at": "2026-12-19T13:32:02.229Z",
       "type": "land-blessed",
@@ -2930,9 +2951,29 @@
       ],
       "sha": "34af34dd29a26f2bc2a220fe5b436fb1266f63d8",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50632809678"
+    },
+    {
+      "at": "2026-12-20T16:13:45.849Z",
+      "type": "batch-started",
+      "batchId": "b570",
+      "prs": [
+        23648,
+        22848,
+        23660
+      ],
+      "sha": "0142b3e6173411bf0ed62642c018145af95e7498",
+      "detail": "3 PR(s) on 34af34dd29a2; window 9",
+      "labeledAt": {
+        "22848": "2026-12-20T15:59:37Z",
+        "23648": "2026-12-20T15:59:23Z",
+        "23660": "2026-12-20T15:59:51Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50648732208"
     }
   ],
-  "updatedAt": "2026-12-20T16:00:12.074Z",
+  "updatedAt": "2026-12-20T16:13:47.392Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
