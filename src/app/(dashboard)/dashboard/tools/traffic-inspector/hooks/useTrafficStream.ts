@@ -32,14 +32,29 @@ interface PollerDeps {
   applyFilter: (req: InterceptedRequest) => boolean;
   mountedRef: { current: boolean };
   pausedRef: { current: boolean };
+  /** Id of the newest row on screen when Clear was pressed; polled rows up to it stay hidden. */
+  clearedUpToRef: { current: string | null };
   setConnected: (connected: boolean) => void;
   setRequests: (requests: InterceptedRequest[]) => void;
+}
+
+// The polled list is oldest first. Rows at or before the clear boundary are the ones the user
+// cleared. A boundary that is no longer in the list (the server buffer was cleared or rotated it
+// out) hides nothing, so rows that arrive later are never lost.
+function rowsAfterClearBoundary(
+  rows: InterceptedRequest[],
+  clearedUpTo: string | null
+): InterceptedRequest[] {
+  if (clearedUpTo === null) return rows;
+  const at = rows.findIndex((row) => row.id === clearedUpTo);
+  return at === -1 ? rows : rows.slice(at + 1);
 }
 
 function createPoller({
   applyFilter,
   mountedRef,
   pausedRef,
+  clearedUpToRef,
   setConnected,
   setRequests,
 }: PollerDeps) {
@@ -63,7 +78,8 @@ function createPoller({
       setConnected(true);
       if (pausedRef.current) return;
       // The list is oldest first; the socket path shows newest first.
-      setRequests(body.requests.filter(applyFilter).reverse().slice(0, 1000));
+      const visible = rowsAfterClearBoundary(body.requests, clearedUpToRef.current);
+      setRequests(visible.filter(applyFilter).reverse().slice(0, 1000));
     } catch {
       // A failed poll is retried on the next tick.
     }
@@ -95,6 +111,8 @@ export function useTrafficStream(
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mountedRef = useRef(true);
   const pausedRef = useRef(false);
+  const clearedUpToRef = useRef<string | null>(null);
+  const requestsRef = useRef<InterceptedRequest[]>([]);
   const pendingRef = useRef<InterceptedRequest[]>([]);
   const filtersRef = useRef(filters);
   // connectRef breaks the circular dep between connect's closure and onclose
@@ -105,6 +123,11 @@ export function useTrafficStream(
     filtersRef.current = filters;
   });
 
+  // The rows on screen, for clear(): it must read the newest one without a dependency on `requests`.
+  useEffect(() => {
+    requestsRef.current = requests;
+  }, [requests]);
+
   const applyFilter = useCallback((req: InterceptedRequest): boolean => {
     return matchesTrafficFilter(req, filtersRef.current as FiltersState);
   }, []);
@@ -112,7 +135,14 @@ export function useTrafficStream(
   useEffect(() => {
     mountedRef.current = true;
 
-    const poller = createPoller({ applyFilter, mountedRef, pausedRef, setConnected, setRequests });
+    const poller = createPoller({
+      applyFilter,
+      mountedRef,
+      pausedRef,
+      clearedUpToRef,
+      setConnected,
+      setRequests,
+    });
 
     const connect = () => {
       if (!mountedRef.current) return;
@@ -212,6 +242,10 @@ export function useTrafficStream(
   }, [applyFilter]);
 
   const clear = useCallback(() => {
+    // Polling returns the whole server list again: remember the newest row that was on screen.
+    // `requests` is newest first, so that is its first entry.
+    const newest = requestsRef.current[0];
+    if (newest) clearedUpToRef.current = newest.id;
     setRequests([]);
     pendingRef.current = [];
     setPendingCount(0);

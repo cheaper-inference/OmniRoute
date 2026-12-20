@@ -10,11 +10,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   useTrafficStream,
+  type TrafficStreamActions,
   type TrafficStreamState,
 } from "../../../src/app/(dashboard)/dashboard/tools/traffic-inspector/hooks/useTrafficStream";
 
 const roots: Array<{ root: ReturnType<typeof createRoot>; el: HTMLDivElement }> = [];
 const sockets: FakeWebSocket[] = [];
+let latestActions: TrafficStreamActions | null = null;
 
 // A WebSocket whose upgrade is refused: it closes without ever opening.
 class FakeWebSocket {
@@ -70,9 +72,10 @@ const REQ = (id: string) => ({
 function mountHook() {
   let latest: TrafficStreamState | null = null;
   function Wrapper() {
-    const [state] = useTrafficStream({ profile: "all" });
+    const [state, actions] = useTrafficStream({ profile: "all" });
     React.useEffect(() => {
       latest = state;
+      latestActions = actions;
     });
     return null;
   }
@@ -253,5 +256,75 @@ describe("useTrafficStream polling fallback", () => {
     });
     expect(state().requests).toEqual([]);
     errors.mockRestore();
+  });
+  it("keeps a cleared list cleared while polling: rows at or before the newest cleared row stay out", async () => {
+    // The server list is oldest first: a, b. The user clears; the next poll returns the same two
+    // rows plus a newer one (c). Only c may come back.
+    let rows = [REQ("a"), REQ("b")];
+    const fetchMock = vi.fn(async () => Response.json({ requests: rows, total: rows.length }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const state = mountHook();
+    await advance(100);
+    expect(state().requests.map((r) => r.id)).toEqual(["b", "a"]);
+
+    await act(async () => latestActions?.clear());
+    expect(state().requests).toEqual([]);
+
+    await advance(5000); // two more polls, both still list a and b
+    expect(state().requests).toEqual([]);
+
+    rows = [REQ("a"), REQ("b"), REQ("c")];
+    await advance(2100);
+    expect(state().requests.map((r) => r.id)).toEqual(["c"]);
+  });
+
+  it("clear on an empty list does not hide the rows that arrive later", async () => {
+    let rows: ReturnType<typeof REQ>[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ requests: rows, total: rows.length }))
+    );
+
+    const state = mountHook();
+    await advance(100);
+    await act(async () => latestActions?.clear());
+
+    rows = [REQ("x"), REQ("y")];
+    await advance(2100);
+    expect(state().requests.map((r) => r.id)).toEqual(["y", "x"]);
+  });
+
+  it("a poll that was already in flight at Clear does not bring the cleared rows back", async () => {
+    // The reply is read after Clear was pressed: it still holds a and b.
+    const releases: Array<() => void> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        () =>
+          new Promise<Response>((resolve) => {
+            releases.push(() =>
+              resolve(Response.json({ requests: [REQ("a"), REQ("b")], total: 2 }))
+            );
+          })
+      )
+    );
+
+    const state = mountHook();
+    await advance(100);
+    expect(releases.length).toBe(1);
+    // Rows from an earlier poll are on screen, then Clear is pressed with a poll in flight.
+    await act(async () => {
+      releases[0]();
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(state().requests.map((r) => r.id)).toEqual(["b", "a"]);
+    await advance(2000); // the next poll starts and waits
+    await act(async () => latestActions?.clear());
+    await act(async () => {
+      releases[releases.length - 1]();
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(state().requests).toEqual([]);
   });
 });
