@@ -1,0 +1,1 @@
+- **feat(providers):** add OpenCode v2 server support to the existing `opencode-server` provider — Basic auth, v2 model catalog, deny-all sessions, blocking and streamed turns, data-URI attachments and normalized v2 errors, with the v1 adapter unchanged ([#23680](https://github.com/cheaper-inference/OmniRoute/pull/23680)).
