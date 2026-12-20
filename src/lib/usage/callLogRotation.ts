@@ -117,7 +117,13 @@ type OrphanScanBatch = {
 
 let orphanScanCursor: OrphanScanCursor | null = null;
 
-function closeOrphanScanCursor(): void {
+/**
+ * Close the resumable orphan scan. A bounded pass that stops inside the scan keeps the cursor,
+ * so up to two directory handles (the base directory and the current day directory) stay open
+ * until the next pass resumes or the scan is exhausted. Shutdown calls this so those handles do
+ * not outlive the process cleanup.
+ */
+export function closeOrphanScanCursor(): void {
   try {
     orphanScanCursor?.day?.closeSync();
   } catch {}
