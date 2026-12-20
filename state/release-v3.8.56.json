@@ -2,7 +2,69 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b548",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b548-bbc9b000d601",
+    "candidateSha": "bbc9b000d601d43d003d4f848bdd66d31bfca592",
+    "baseSha": "71d2f23b2cc9ba0ed3f81631b448283d1077e7a8",
+    "treeSha": "67a757e942be2a80a3209a0bb1aa7baac2baec0c",
+    "prs": [
+      {
+        "n": 23614,
+        "head": "a38153bfb82588c7a65df4b4c66de16a245d4fb4",
+        "title": "fix(sse): re-send a chat turn cut after reasoning-only output",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-20T00:58:47Z"
+      },
+      {
+        "n": 19826,
+        "head": "7fa2e44ba3522081f4ac6c40c90ec9a253891e1f",
+        "title": "fix(authz): match IPv6 in the IP allow/deny list",
+        "author": "AndreAlmeidaDC",
+        "labeledAt": "2026-12-20T00:58:56Z"
+      },
+      {
+        "n": 21037,
+        "head": "f4637bcd874b7a51ff5217d5a8e8ac1fee19b01b",
+        "title": "fix(security,config): warn on DB REQUIRE_API_KEY override and remove literal .env.example secrets (#21014)",
+        "author": "same7soliman",
+        "labeledAt": "2026-12-20T00:59:04Z"
+      },
+      {
+        "n": 23605,
+        "head": "84bd4d15c08cee143b975cd917b004ef24053a2b",
+        "title": "fix(providers): keep image and video output from implying vision input",
+        "author": "JennyMa11",
+        "labeledAt": "2026-12-20T00:59:13Z"
+      },
+      {
+        "n": 22772,
+        "head": "d3311d6fbcb408697417c6fdd9378823c74633ac",
+        "title": "fix(usage): handle expiring-credit bypass and natural-reset guard in banked reset (#22706)",
+        "author": "rafacpti23",
+        "labeledAt": "2026-12-20T00:59:21Z"
+      },
+      {
+        "n": 20343,
+        "head": "92344cfe4e50470018dbb31ecd15a58da2f13612",
+        "title": "fix(sse): lock only the model on Cloudflare Workers AI paid-plan 403 (5035)",
+        "author": "beliciobcardoso",
+        "labeledAt": "2026-12-20T00:59:29Z"
+      },
+      {
+        "n": 23633,
+        "head": "8278e8f53036dc0b9504e664b1399036bee58465",
+        "title": "docs(skills): document that skill injection and the tool loop are non-streaming only",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-20T01:00:30Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-20T01:05:51.791Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "71d2f23b2cc9ba0ed3f81631b448283d1077e7a8",
@@ -79,8 +141,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 547,
-    "ciRuns": 427,
+    "batchSeq": 548,
+    "ciRuns": 428,
     "landedPrs": 995,
     "landedBatches": 380,
     "redBatches": 49,
@@ -88,26 +150,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-18T03:37:50.977Z",
-      "type": "batch-started",
-      "batchId": "b499",
-      "prs": [
-        20755,
-        23257,
-        23261
-      ],
-      "sha": "b078f82f4973f4f122b46b37a8c5b6cb4d62fa1d",
-      "detail": "3 PR(s) on 9b0668c7eaaa; window 6; stacked on b498, compared with 580f1f7b0f93",
-      "labeledAt": {
-        "20755": "2026-12-18T03:13:57Z",
-        "23257": "2026-12-18T03:23:19Z",
-        "23261": "2026-12-18T03:31:54Z"
-      },
-      "kind": "root",
-      "window": 6,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50218338423"
-    },
     {
       "at": "2026-12-18T04:01:37.940Z",
       "type": "checks-green",
@@ -3020,9 +3062,37 @@
       ],
       "sha": "71d2f23b2cc9ba0ed3f81631b448283d1077e7a8",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50562146877"
+    },
+    {
+      "at": "2026-12-20T01:05:57.126Z",
+      "type": "batch-started",
+      "batchId": "b548",
+      "prs": [
+        23614,
+        19826,
+        21037,
+        23605,
+        22772,
+        20343,
+        23633
+      ],
+      "sha": "bbc9b000d601d43d003d4f848bdd66d31bfca592",
+      "detail": "7 PR(s) on 71d2f23b2cc9; window 8",
+      "labeledAt": {
+        "19826": "2026-12-20T00:58:56Z",
+        "20343": "2026-12-20T00:59:29Z",
+        "21037": "2026-12-20T00:59:04Z",
+        "22772": "2026-12-20T00:59:21Z",
+        "23605": "2026-12-20T00:59:13Z",
+        "23614": "2026-12-20T00:58:47Z",
+        "23633": "2026-12-20T01:00:30Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50562894163"
     }
   ],
-  "updatedAt": "2026-12-20T00:58:13.105Z",
+  "updatedAt": "2026-12-20T01:05:58.684Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
