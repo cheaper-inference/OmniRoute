@@ -137,6 +137,8 @@ test("System One node writes validate admin access, the alias and the stored URL
   assert.equal((await create(configured, writer)).status, 403);
   assert.equal((await create({ ...configured, prefix: "jev" }, admin)).status, 400);
   assert.equal((await create({ ...configured, prefix: "TYPESAFE" }, admin)).status, 400);
+  // "dashscope" is no provider id, so only the System One built-in list keeps a node off it.
+  assert.equal((await create({ ...configured, prefix: "dashscope" }, admin)).status, 400);
   assert.equal(
     (await create({ ...configured, baseUrl: "ftp://runtime.example.test" }, admin)).status,
     400

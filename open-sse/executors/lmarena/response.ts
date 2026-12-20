@@ -18,6 +18,7 @@ const SAFE_ARENA_STREAM_ERROR_NAMES = new Set([
 
 type ArenaPublicFailure =
   | { kind: "missing-cookie" }
+  | { kind: "unknown-model" }
   | {
       kind: "bot-block";
       status: number;
@@ -51,6 +52,8 @@ const ARENA_PUBLIC_MESSAGES = {
     "If this persists, supply a browser reCAPTCHA v3 token via credentials.providerSpecificData.recaptchaV3Token (in addition to the session cookie).",
   tlsUnavailable:
     "Arena TLS impersonation unavailable: Arena upstream error. Verify the wreq-js 3.2 native binding.",
+  unknownModel:
+    "Arena model not found in OmniRoute's Arena catalog. Pick a model from the Arena model list or use the model's Arena UUID.",
   upstream: "Arena upstream error",
   upstreamStream: "Arena upstream stream error",
 } as const;
@@ -59,15 +62,39 @@ function normalizeArenaErrorStatus(status: number, fallback: number): number {
   return Number.isInteger(status) && status >= 400 && status <= 599 ? status : fallback;
 }
 
+type ArenaFixedFailureKind = "missing-cookie" | "unknown-model";
+
+/** Failures whose public projection never depends on upstream data. */
+const ARENA_FIXED_FAILURES: Record<ArenaFixedFailureKind, ArenaProjectedPublicFailure> = {
+  "missing-cookie": {
+    status: 401,
+    message: ARENA_PUBLIC_MESSAGES.missingCookie,
+    type: "authentication_error",
+    code: "missing_cookie",
+  },
+  "unknown-model": {
+    status: 404,
+    message: ARENA_PUBLIC_MESSAGES.unknownModel,
+    type: "invalid_request_error",
+    code: "model_not_found",
+  },
+};
+
+/**
+ * Narrows a failure to one with a fixed public projection.
+ *
+ * @param failure - Arena failure to classify.
+ * @returns Whether the failure is listed in ARENA_FIXED_FAILURES.
+ */
+function isArenaFixedFailure(
+  failure: ArenaPublicFailure
+): failure is Extract<ArenaPublicFailure, { kind: ArenaFixedFailureKind }> {
+  return Object.hasOwn(ARENA_FIXED_FAILURES, failure.kind);
+}
+
 function projectArenaPublicFailure(failure: ArenaPublicFailure): ArenaProjectedPublicFailure {
+  if (isArenaFixedFailure(failure)) return { ...ARENA_FIXED_FAILURES[failure.kind] };
   switch (failure.kind) {
-    case "missing-cookie":
-      return {
-        status: 401,
-        message: ARENA_PUBLIC_MESSAGES.missingCookie,
-        type: "authentication_error",
-        code: "missing_cookie",
-      };
     case "bot-block": {
       const status = normalizeArenaErrorStatus(failure.status, 403);
       let message: string;
@@ -191,6 +218,29 @@ export function missingCookieResult(
 ) {
   return {
     response: errorResponse({ kind: "missing-cookie" }),
+    url,
+    headers,
+    transformedBody,
+  };
+}
+
+/**
+ * Local 404 for a model that has no Arena UUID. Arena's create-evaluation
+ * schema only accepts UUIDs, so sending the raw name upstream fails with an
+ * opaque error (#23269).
+ *
+ * @param url - Arena endpoint the request would have used.
+ * @param headers - Request headers that would have been sent.
+ * @param transformedBody - Request body that would have been sent.
+ * @returns Executor result with a `model_not_found` error response.
+ */
+export function unknownModelResult(
+  url: string,
+  headers: Record<string, string>,
+  transformedBody: unknown
+) {
+  return {
+    response: errorResponse({ kind: "unknown-model" }),
     url,
     headers,
     transformedBody,
