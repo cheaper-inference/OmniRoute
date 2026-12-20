@@ -296,6 +296,14 @@ function pickGenerationParams(constraints?: SignatureConstraints | null): Record
  *   plus the Responses-API `text.format` spelling (#12307): these change model behavior
  *   and must not collide with a signature computed without them. Also carries the
  *   generation params (reasoning/max_tokens/top_k/seed/stop/penalties/logit_bias, #15149).
+ * @param {{ provider?: string | null; cacheByProvider?: boolean }} [scoping] - #22632:
+ *   the dual-layer SemanticCacheManager keys its direct hash by provider, so a
+ *   temperature-0 response cached for one provider must never be served to another
+ *   provider serving the same model id. The legacy store now mirrors that scoping:
+ *   with `cacheByProvider` on, the provider participates in the digest; off (or no
+ *   scoping) keeps the previous behaviour byte-for-byte. Entries written without a
+ *   scoped key simply no longer match a scoped read (payload shape change), which is
+ *   the point — a pre-fix provider-agnostic entry would have leaked across providers.
  * @returns {string} hex signature
  */
 export function generateSignature(
@@ -304,7 +312,8 @@ export function generateSignature(
   temperature = 0,
   topP = 1,
   apiKeyId?: string,
-  constraints?: SignatureConstraints | null
+  constraints?: SignatureConstraints | null,
+  scoping?: { provider?: string | null; cacheByProvider?: boolean }
 ) {
   // JSON round-trip retains JSON.stringify omission/default semantics before sorting
   // nested object keys. Versioning prevents reads of older incomplete signatures.
@@ -316,6 +325,10 @@ export function generateSignature(
         messages: normalizeConversation(conversation),
         temperature,
         top_p: topP,
+        // Absent when the caller passes no scoping, so unscoped signatures stay
+        // byte-identical to pre-#22632 ones. When scoped, the manager's rule applies:
+        // the actual provider with `cacheByProvider`, "*" without it.
+        provider: scoping ? (scoping.cacheByProvider ? scoping.provider || "*" : "*") : undefined,
         tool_choice: constraints?.toolChoice ?? constraints?.tool_choice,
         // Preserve native tool fields and strict schemas; dropping them changes policy.
         tools: constraints?.tools,
@@ -379,6 +392,13 @@ export function getCachedResponseEntry(signature: string) {
   // 1. Check memory cache
   const memResult = getMemoryCache().get(signature);
   if (memResult) {
+    // The caller no longer records a legacy hit on top of this one, so the stored row's
+    // counter is kept here, as the SQLite branch below does.
+    try {
+      incrementSemanticCacheEntryHitCount(signature);
+    } catch {
+      // DB not available — the memory hit is still served
+    }
     incrementMetric("hits");
     incrementMetric("tokens_saved", memResult.tokensSaved || 0);
     return memResult;
@@ -463,10 +483,13 @@ export function setCachedResponse(
   }
 
   // 1. Memory cache. An oversized answer drops any older entry for the key so it cannot go stale.
+  // The tier keeps its own copy: the caller still edits the answer in place after storing it
+  // (model echo for one client), and that edit must not reach the next caller.
   if (payloadJson !== undefined && exceedsEntryCap(payloadJson)) {
     getMemoryCache().delete(signature);
   } else {
-    getMemoryCache().set(signature, { response, tokensSaved, originalCostUsd }, ttl);
+    const own = payloadJson !== undefined ? JSON.parse(payloadJson) : response;
+    getMemoryCache().set(signature, { response: own, tokensSaved, originalCostUsd }, ttl);
   }
 
   // 2. SQLite

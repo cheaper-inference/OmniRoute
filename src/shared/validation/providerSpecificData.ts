@@ -1,10 +1,16 @@
 import { z } from "zod";
+import { BYTEPLUS_ENDPOINT_MODES } from "@omniroute/open-sse/config/byteplus.ts";
 import { AZURE_DEPLOYMENT_NAME_PATTERN } from "@/domain/azureDeployments";
+import { CONNECTION_SCOPED_MEDIA_KINDS } from "@/shared/constants/serviceKinds";
 import {
   OPENROUTER_PRESET_MAX_LENGTH,
   isOpenRouterPresetValue,
 } from "@/shared/constants/openRouterPreset";
 import { isValidGitHubCreditLimit } from "@omniroute/open-sse/services/githubCreditLimit.ts";
+import {
+  isFixedVibeAcpLocation,
+  isMistralVibeTransportMode,
+} from "@omniroute/open-sse/config/mistralVibe.ts";
 
 function isHttpUrl(value: string): boolean {
   try {
@@ -29,7 +35,23 @@ const CACHE_PASSTHROUGH_VALUES = new Set(["strip", "openai-format", "claude-form
 const REASONING_CONTROL_VALUES = new Set(["chat-template", "openai"]);
 const PEAK_HOUR_PROTECTION_MODES = new Set(["block", "avoid"]);
 const PEAK_HOUR_PROTECTION_DAYS = new Set(["mon", "tue", "wed", "thu", "fri", "sat", "sun"]);
+const endpointModeSchema = z.enum(BYTEPLUS_ENDPOINT_MODES).optional();
 export const MAX_PROVIDER_SPECIFIC_TIMEOUT_MS = 86_400_000; // 24h — operator cap, anti-DoS
+
+export const connectionMediaKindSchema = z.enum(CONNECTION_SCOPED_MEDIA_KINDS);
+const disabledMediaKindsSchema = z
+  .array(connectionMediaKindSchema)
+  .max(CONNECTION_SCOPED_MEDIA_KINDS.length)
+  .optional();
+
+function validateDisabledMediaKinds(value: unknown, ctx: z.RefinementCtx): void {
+  if (disabledMediaKindsSchema.safeParse(value).success) return;
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    message: "disabledKinds must be an array of supported media service kinds",
+    path: ["disabledKinds"],
+  });
+}
 
 /** Shared guard for optional positive-number providerSpecificData knobs. */
 function validatePositiveNumberField(value: unknown, key: string, ctx: z.RefinementCtx): void {
@@ -248,6 +270,14 @@ export function validateProviderSpecificData(
 
   validateAzureDeployments(data.azureDeployments, ctx);
   validateQuotaEndpointField(data.quotaEndpoint, ctx);
+  validateDisabledMediaKinds(data.disabledKinds, ctx);
+  if (!endpointModeSchema.safeParse(data.endpointMode).success) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "providerSpecificData.endpointMode must be standard or coding",
+      path: ["endpointMode"],
+    });
+  }
 
   const gheUrl = data.gheUrl;
   if (gheUrl !== undefined) {
@@ -775,6 +805,19 @@ export function validateProviderSpecificData(
     }
   }
 
+  const hasArgonOverride = data.hasArgonOverride;
+  if (
+    hasArgonOverride !== undefined &&
+    hasArgonOverride !== null &&
+    typeof hasArgonOverride !== "boolean"
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "providerSpecificData.hasArgonOverride must be a boolean",
+      path: ["hasArgonOverride"],
+    });
+  }
+
   const newApiAggregatorBalance = data.newApiAggregatorBalance;
   if (
     newApiAggregatorBalance !== undefined &&
@@ -785,6 +828,67 @@ export function validateProviderSpecificData(
       code: z.ZodIssueCode.custom,
       message: "providerSpecificData.newApiAggregatorBalance must be a boolean",
       path: ["newApiAggregatorBalance"],
+    });
+  }
+
+  // Mistral Vibe CLI connection switches (registry/mistral-vibe).
+  // `transportMode` selects the official ACP harness (`vibe-acp`) or plain HTTP
+  // calls to api.mistral.ai; `httpCallSourceAttribution` opts one connection
+  // into stamping `metadata.call_source = "vibe_code"` (see the executor).
+  const transportMode = data.transportMode;
+  if (
+    transportMode !== undefined &&
+    transportMode !== null &&
+    (typeof transportMode !== "string" || !isMistralVibeTransportMode(transportMode))
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "providerSpecificData.transportMode must be acp or http",
+      path: ["transportMode"],
+    });
+  }
+
+  for (const key of ["acpBinary", "vibeHome"] as const) {
+    const value = data[key];
+    if (value !== undefined && value !== null && typeof value !== "string") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `providerSpecificData.${key} must be a string`,
+        path: [key],
+      });
+    }
+    if (typeof value === "string" && value.length > 4096) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `providerSpecificData.${key} must be at most 4096 characters`,
+        path: [key],
+      });
+    }
+    if (
+      key === "acpBinary" &&
+      typeof value === "string" &&
+      value.trim() &&
+      !isFixedVibeAcpLocation(value)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          "providerSpecificData.acpBinary must be vibe-acp or one of its standard install locations; write a location under the home directory with ~ (for example ~/.local/bin/vibe-acp), not as a full path; set VIBE_ACP_BIN on the server for another path",
+        path: [key],
+      });
+    }
+  }
+
+  const httpCallSourceAttribution = data.httpCallSourceAttribution;
+  if (
+    httpCallSourceAttribution !== undefined &&
+    httpCallSourceAttribution !== null &&
+    typeof httpCallSourceAttribution !== "boolean"
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "providerSpecificData.httpCallSourceAttribution must be a boolean",
+      path: ["httpCallSourceAttribution"],
     });
   }
 

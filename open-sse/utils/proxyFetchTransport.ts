@@ -1,4 +1,3 @@
-import { fetch as undiciFetch } from "undici";
 import type { AsyncLocalStorage } from "node:async_hooks";
 import { withPayloadTraffic, type TrafficRecorderOverride } from "./proxyTrafficTransport.ts";
 import {
@@ -12,6 +11,10 @@ import {
 import { directFetchWithBoundedResponseStart } from "./directResponseStartTimeout.ts";
 import { stampOwnListenerSelfHop } from "./selfHop.ts";
 import { recordFinalTransportOutcome, recordProxiedSuccess } from "./proxyTransportOutcome.ts";
+import {
+  recordProxyDispatcherFailure,
+  recordProxyDispatcherSuccess,
+} from "./proxyDispatcherReap.ts";
 import { sanitizeTransportError } from "./proxyTransportError.ts";
 import { redactProxyDetailsInMessage } from "./proxyFetchRedaction.ts";
 import { dispatchDirectFetch } from "./proxyFetchDirectTransport.ts";
@@ -19,14 +22,13 @@ import { tryTlsSend, isTlsSendEligible } from "./proxyFetchTlsTransport.ts";
 import { waitForRetry } from "./sleep.ts";
 import {
   getEffectiveSignal,
+  getUndiciFetch,
   isDedicatedCodexImageRequest,
   codexImageResponseStartTimeoutMs,
   canResendAfterTransportError,
   requestHasNonReplayableBody,
   tagProxyUnreachable,
-  RELAY_POOL_AGENT,
-  RELAY_RETRY_AGENT,
-  RELAY_FETCH_TIMEOUT_MS,
+  relayTransport,
   RETRY_BACKOFF_MS,
   type FetchWithDispatcher,
   type FetchWithDispatcherOptions,
@@ -51,8 +53,6 @@ export type ProxyTransportRuntime = {
   resolveProxyForRequest: (url: string) => { source: string; proxyUrl: string | null };
 };
 export const DIRECT_PROXY_CONTEXT = Symbol.for("omniroute.proxyFetch.direct-context");
-const rawUndici = (deps: ProxyFetchDeps) =>
-  deps.undiciFetch ?? (undiciFetch as unknown as FetchWithDispatcher);
 
 function isProxyTransportFailure(error: unknown): boolean {
   const msg = error instanceof Error ? error.message : String(error);
@@ -93,7 +93,11 @@ export async function dispatchProxyFetch(
     return withPayloadTraffic(runtime.originalFetch, null, deps.recordTraffic)(input, options);
   // Explicit dispatchers may not match the ambient context, so never guess their proxy identity.
   if (options.dispatcher)
-    return withPayloadTraffic(rawUndici(deps), undefined, deps.recordTraffic)(input, options);
+    return withPayloadTraffic(
+      getUndiciFetch(deps.undiciFetch),
+      undefined,
+      deps.recordTraffic
+    )(input, options);
   const target = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
   const { source, proxyUrl } = resolveRoute(runtime, target);
   if (!proxyUrl)
@@ -127,14 +131,37 @@ function relayRequest(config: RelayConfig, target: string, options: RequestInit)
   return { url: `https://${config.host}`, headers };
 }
 
-function relayTimeout(url: string): Error {
+function relayTimeout(url: string, timeoutMs: number): Error {
   const error = new Error(
-    `[ProxyFetch] Relay timed out after ${RELAY_FETCH_TIMEOUT_MS}ms (${proxyUrlForLogs(url)})`
+    `[ProxyFetch] Relay timed out after ${timeoutMs}ms (${proxyUrlForLogs(url)})`
   ) as Error & { code: string; errorCode: string; statusCode: number };
   error.code = "RELAY_TIMEOUT";
   error.errorCode = "relay_timeout";
   error.statusCode = 504;
   return error;
+}
+
+// Stop the response-start timer at headers. Only a model stream needs
+// the caller's signal to keep propagating while the response body is read.
+function relayAttempt(
+  caller: AbortSignal | null | undefined,
+  transport: ReturnType<typeof relayTransport>
+) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), transport.timeoutMs);
+  const onAbort = () => controller.abort(caller?.reason);
+  if (!transport.streamCancellation) caller?.addEventListener("abort", onAbort, { once: true });
+  return {
+    timeout: controller.signal,
+    signal:
+      transport.streamCancellation && caller
+        ? AbortSignal.any([caller, controller.signal])
+        : controller.signal,
+    clear() {
+      clearTimeout(timer);
+      if (!transport.streamCancellation) caller?.removeEventListener("abort", onAbort);
+    },
+  };
 }
 
 async function sendRelay(
@@ -146,35 +173,41 @@ async function sendRelay(
   target: string
 ): Promise<Response> {
   const request = relayRequest(config, target, options);
+  const transport = relayTransport(config.type, options.method, request.headers);
   const signal = getEffectiveSignal(input, options);
+  const send = withPayloadTraffic(
+    getUndiciFetch(deps.undiciFetch),
+    trafficProxy,
+    deps.recordTraffic
+  );
   const dedicatedCodexImageRequest = isDedicatedCodexImageRequest(input, target, options);
   const max = requestHasNonReplayableBody(input, options) || dedicatedCodexImageRequest ? 1 : 2;
   let lastError: unknown;
   for (let attempt = 0; attempt < max; attempt++) {
     signal?.throwIfAborted();
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), RELAY_FETCH_TIMEOUT_MS);
-    const onAbort = () => controller.abort(signal?.reason);
-    signal?.addEventListener("abort", onAbort, { once: true });
+    const deadline = relayAttempt(signal, transport);
     try {
-      return await withPayloadTraffic(
-        rawUndici(deps),
-        trafficProxy,
-        deps.recordTraffic
-      )(request.url, {
+      return await send(request.url, {
         ...options,
         headers: request.headers,
         duplex: "half",
-        dispatcher: attempt === 0 ? RELAY_POOL_AGENT : RELAY_RETRY_AGENT,
-        signal: controller.signal,
+        dispatcher: attempt === 0 ? transport.pooled : transport.retry,
+        signal: deadline.signal,
       });
     } catch (error) {
-      validateRelayRetry(error, controller.signal, signal, request.url, attempt, max);
+      validateRelayRetry(
+        error,
+        deadline.timeout,
+        signal,
+        request.url,
+        attempt,
+        max,
+        transport.timeoutMs
+      );
       if (!canResendAfterTransportError(input, options, error)) throw error;
       lastError = error;
     } finally {
-      clearTimeout(timer);
-      signal?.removeEventListener("abort", onAbort);
+      deadline.clear();
     }
     await waitForRetry(RETRY_BACKOFF_MS, signal);
   }
@@ -187,9 +220,10 @@ function validateRelayRetry(
   caller: AbortSignal | null | undefined,
   url: string,
   attempt: number,
-  max: number
+  max: number,
+  timeoutMs: number
 ): void {
-  if (signal.aborted && caller?.aborted !== true) throw relayTimeout(url);
+  if (signal.aborted && caller?.aborted !== true) throw relayTimeout(url, timeoutMs);
   if (caller?.aborted) throw error;
   if (attempt !== 0 || max <= 1 || !isProxyTransportFailure(error)) throw error;
 }
@@ -221,7 +255,11 @@ async function sendProxyAttempt(
   dedicatedCodexImageRequest: boolean,
   attempt: number
 ): Promise<Response> {
-  const meteredFetch = withPayloadTraffic(rawUndici(deps), trafficProxy, deps.recordTraffic);
+  const meteredFetch = withPayloadTraffic(
+    getUndiciFetch(deps.undiciFetch),
+    trafficProxy,
+    deps.recordTraffic
+  );
   const imageTimeout = dedicatedCodexImageRequest ? codexImageResponseStartTimeoutMs() : 0;
   return dedicatedCodexImageRequest
     ? await directFetchWithBoundedResponseStart(
@@ -266,16 +304,22 @@ async function sendProxy(
         attempt
       );
       recordProxiedSuccess(proxyUrl, target);
+      recordProxyDispatcherSuccess(proxyUrl);
       return response;
     } catch (error) {
       if (signal?.aborted) throw error;
+      const proxyTransportFailure = isProxyTransportFailure(error);
       if (
         attempt !== 0 ||
         max <= 1 ||
-        !isProxyTransportFailure(error) ||
+        !proxyTransportFailure ||
         !canResendAfterTransportError(input, options, error)
-      )
+      ) {
+        if (proxyTransportFailure) {
+          recordProxyDispatcherFailure(proxyUrl);
+        }
         throw finalProxyError(error, proxyUrl, target, source);
+      }
       lastError = error;
       await waitForRetry(RETRY_BACKOFF_MS, signal);
     }

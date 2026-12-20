@@ -12,6 +12,7 @@ import {
 import {
   orderTargetsByHeadroom,
   orderTargetsByQuotaWeighted,
+  getQuotaWeightedInflightRelease,
   orderTargetsByResetAwareQuota,
   orderTargetsByResetWindow,
   orderTargetsByExpiryFirst,
@@ -21,7 +22,6 @@ import {
   sortTargetsByCost,
   sortTargetsByUsage,
 } from "./targetSorters.ts";
-import { decrementInflight } from "./quotaShareInflight.ts";
 import { getStrategyTraits, type StrategyOrderingKind } from "./strategyRegistry.ts";
 import type { PreDispatchExclusion } from "./pinRecovery.ts";
 import type { ComboLike, ComboLogger, ResolvedComboTarget } from "./types.ts";
@@ -205,11 +205,11 @@ async function orderByCost(
 
 async function orderByCacheAffinity(
   orderedTargets: ResolvedComboTarget[],
-  { body, log, sessionKey }: ApplyStrategyOrderingDeps
+  { body, log, sessionKey, apiKeyAllowedConnections }: ApplyStrategyOrderingDeps
 ): Promise<ApplyStrategyOrderingResult> {
   let nextTargets = orderedTargets;
   if (resolvePromptCacheAffinityKey(body)) {
-    nextTargets = await expandPromptCacheAffinityTargets(nextTargets);
+    nextTargets = await expandPromptCacheAffinityTargets(nextTargets, apiKeyAllowedConnections);
   }
   const affinity = applyPromptCacheAffinity(nextTargets, body, true, "global", sessionKey);
   nextTargets = affinity.targets;
@@ -229,16 +229,7 @@ async function orderByQuotaWeighted(
     apiKeyAllowedConnections,
     exclusions
   );
-  let quotaShareRelease: (() => void) | null = null;
-  const winnerId = nextTargets[0]?.connectionId ?? "";
-  if (winnerId) {
-    let released = false;
-    quotaShareRelease = () => {
-      if (released) return;
-      released = true;
-      decrementInflight(winnerId);
-    };
-  }
+  const quotaShareRelease = getQuotaWeightedInflightRelease(nextTargets);
   log.info("COMBO", `Quota-weighted ordering: ${describeFirstTarget(nextTargets)} first`);
   return { orderedTargets: nextTargets, quotaShareRelease };
 }

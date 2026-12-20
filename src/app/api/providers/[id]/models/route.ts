@@ -1,4 +1,10 @@
+import { canonicalKimiProvider } from "@omniroute/open-sse/config/kimiProvider.ts";
+import { requireRosebudAccess, requireRosebudLocalPeer } from "@/lib/rosebud/authorization";
+import { discoverRosebud, projectRosebudCatalog } from "@/lib/rosebud/provider";
 import { NextResponse } from "next/server";
+import { isQwenworkProvider } from "@omniroute/open-sse/services/qwenwork.ts";
+import { getQwenworkCatalog } from "@omniroute/open-sse/services/qwenworkCatalog.ts";
+import { getByteplusBaseUrl } from "@omniroute/open-sse/config/byteplus.ts";
 import { FalClient } from "@omniroute/open-sse/handlers/fal/client";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch";
 import { isFalNativeEnabled } from "@/shared/utils/featureFlags";
@@ -10,6 +16,7 @@ import {
 } from "@/lib/db/codexConnectionFences";
 import {
   getProviderConnectionFamilyIds,
+  resolveProviderId,
   isClaudeCodeCompatibleProvider,
   isAnthropicCompatibleProvider,
   isOpenAICompatibleProvider,
@@ -38,6 +45,7 @@ import {
   getProviderValidationGuard,
 } from "@/shared/network/outboundUrlGuardPolicy";
 import { errorResponse, sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
+import { parseInnerAiCredential } from "@omniroute/open-sse/utils/innerAiCredential.ts";
 import {
   applyDiscoveryDegradation,
   fromCopilotDiscoveryFailure,
@@ -47,6 +55,10 @@ import {
 import { getStaticQoderModels } from "@omniroute/open-sse/services/qoderCli.ts";
 import { getCodexDiscoveryMode } from "@/shared/services/codexDiscoveryPolicy";
 import { deriveConfigFromRegistryModelsUrl } from "./discoveryConfig";
+import {
+  buildDotHooshConnectionModelsResponse,
+  buildDotHooshPublicModelsResponse,
+} from "./discovery/dothoosh";
 import { recordDiscoveryOutcome } from "./discovery/discoveryOutcome";
 import {
   buildTokenPlanCatalogRequest,
@@ -141,7 +153,7 @@ import {
   enrichLiveModelsWithDiscoveredCapabilities,
   buildOptionalBearerHeaders,
   buildNamedOpenAiStyleHeaders,
-  enrichOllamaLocalModels,
+  enrichOllamaModels,
 } from "./discovery/helpers";
 import {
   fetchAntigravityDiscoveryModelsCached,
@@ -151,6 +163,7 @@ import {
   normalizeAzureModelsResponse,
 } from "./discovery/normalizers";
 import { isNamedOpenAIStyleProvider } from "./discovery/providerSets";
+import { INFOMANIAK_HTTPS_REQUIRED_MESSAGE, isHttpsBaseUrl } from "@/shared/constants/infomaniak";
 import { buildStaleEncryptionKeyResponse } from "./staleEncryptionGuard";
 import {
   type ProviderModelsConfigEntry,
@@ -232,7 +245,7 @@ export async function GET(
     const connection = await getCachedProviderConnectionById(id);
     const connectionProvider =
       typeof connection?.provider === "string" && connection.provider.trim().length > 0
-        ? connection.provider
+        ? canonicalKimiProvider(connection.provider)
         : null;
     const noAuthProviderId = resolveNoAuthProviderId(id, connectionProvider);
     if (preview && !supportsModelDiscoveryPreview(connectionProvider ?? "")) {
@@ -252,6 +265,9 @@ export async function GET(
     }
 
     if (!connection) {
+      if (resolveProviderId(id) === "dothoosh") {
+        return await buildDotHooshPublicModelsResponse(refresh, excludeHidden);
+      }
       return NextResponse.json({ error: "Connection not found" }, { status: 404 });
     }
 
@@ -265,12 +281,27 @@ export async function GET(
     const staleEncryptionResponse = buildStaleEncryptionKeyResponse(connection);
     if (staleEncryptionResponse) return staleEncryptionResponse;
 
-    const provider = connectionProvider;
+    // A connection imported under the Infomaniak alias (imk) keeps that id; discovery is keyed by
+    // the canonical one. Stored rows stay unchanged.
+    const provider =
+      connectionProvider && resolveProviderId(connectionProvider) === "infomaniak"
+        ? "infomaniak"
+        : connectionProvider;
     const codexFence = provider === "codex" ? captureCodexConnectionFence(connection, id) : null;
     if (!provider) {
       return NextResponse.json({ error: "Invalid connection provider" }, { status: 400 });
     }
+    if (provider === "rosebud") {
+      const denied = await requireRosebudAccess(request, id);
+      if (denied) return denied;
+      const remote = requireRosebudLocalPeer(request);
+      if (remote) return remote;
+      return NextResponse.json(
+        projectRosebudCatalog(await discoverRosebud(id), { chatOnly, excludeHidden })
+      );
+    }
     const usesCuratedModelsOnly = providerUsesCuratedModelsOnly(provider);
+    const isDotHoosh = provider === "dothoosh";
     if (provider === "chatgpt") return buildChatGptModelsResponse(connection, excludeHidden);
 
     // Resolve proxy for this provider (provider-level → global → direct)
@@ -291,7 +322,10 @@ export async function GET(
             model &&
             typeof model === "object" &&
             typeof model.id === "string" &&
-            !(usesCuratedModelsOnly && isDiscoveryImportedCustomSource(model.source))
+            !(
+              (usesCuratedModelsOnly || isDotHoosh || provider === "qwenwork-enterprise") &&
+              isDiscoveryImportedCustomSource(model.source)
+            )
               ? [model]
               : []
           );
@@ -392,7 +426,8 @@ export async function GET(
     // use the synced list as the authoritative source instead of static models.
     let providerSyncedModels: ReturnType<typeof toDiscoveryCatalogModel>[] | null = null;
     try {
-      const allSynced = usesCuratedModelsOnly ? [] : await getSyncedAvailableModels(provider);
+      const allSynced =
+        usesCuratedModelsOnly || isDotHoosh ? [] : await getSyncedAvailableModels(provider);
       const selectableSynced = filterModelsForRoute(provider, allSynced, chatOnly);
       if (selectableSynced.length > 0) {
         providerSyncedModels = selectableSynced.map((model) => toDiscoveryCatalogModel(model));
@@ -487,7 +522,7 @@ export async function GET(
         return buildDiscoveryFallbackResponse({ ...warnings, failure });
       }
       const status = getSafeOutboundFetchErrorStatus(error);
-      if (status === 400 || status === 503 || status === 504) return null;
+      if (status === 503 || status === 504) return null;
       return buildDiscoveryFallbackResponse({ ...warnings, failure });
     };
 
@@ -582,6 +617,45 @@ export async function GET(
         })
       );
     };
+
+    if (isQwenworkProvider(provider)) {
+      const catalog = await getQwenworkCatalog(
+        provider,
+        {
+          accessToken,
+          connectionId,
+          email: typeof connection.email === "string" ? connection.email : undefined,
+          providerSpecificData: connection.providerSpecificData as Record<string, unknown>,
+        },
+        { signal: request.signal, force: refresh, proxy }
+      ).catch(() => null);
+      if (!catalog) return errorResponse(502, "QwenWork model discovery failed.");
+      const models = catalog.configs.map((model) => ({
+        id: model.key,
+        name: model.display_name || model.key,
+        context_length: model.max_input_tokens,
+        max_output_tokens: model.max_output_tokens,
+        supportsReasoning: model.is_reasoning,
+      }));
+      return catalog.source === "api" && models.length > 0
+        ? buildApiDiscoveryResponse(models)
+        : buildResponse({ provider, connectionId, models, source: catalog.source });
+    }
+
+    if (isDotHoosh) {
+      return (
+        maybeReturnCachedDiscovery() ??
+        maybeReturnAutoFetchDisabled() ??
+        (await buildDotHooshConnectionModelsResponse({
+          apiKey,
+          connectionId,
+          cached: cachedDiscoveryModels,
+          signal: request.signal,
+          respond: buildResponse,
+          persistAndRespond: buildApiDiscoveryResponse,
+        }))
+      );
+    }
 
     if (provider === "reka") {
       // reka has no remote model-discovery endpoint — the local catalog is the
@@ -919,10 +993,15 @@ export async function GET(
         isLocalOpenAIStyleProvider(provider) || isNamedOpenAIStyleProvider(provider)
           ? getRegistryEntry(provider)
           : null;
-      const rawBaseUrl =
-        getProviderBaseUrl(connection.providerSpecificData, provider) ||
+      const customBaseUrl = getProviderBaseUrl(connection.providerSpecificData, provider);
+      const byteplusBaseUrl =
+        provider === "byteplus" && !customBaseUrl
+          ? getByteplusBaseUrl(asRecord(connection.providerSpecificData).endpointMode)
+          : null;
+      const baseUrl =
+        customBaseUrl ||
+        byteplusBaseUrl ||
         (typeof registryEntry?.baseUrl === "string" ? registryEntry.baseUrl : null);
-      const baseUrl = rawBaseUrl;
       if (!baseUrl) {
         const fallback = buildDiscoveryFallbackResponse({
           cacheWarning: "Base URL unavailable — using cached catalog",
@@ -938,6 +1017,14 @@ export async function GET(
                 ? "No base URL configured for local provider"
                 : "No base URL configured for provider",
           },
+          { status: 400 }
+        );
+      }
+
+      // The discovery request carries the connection's Bearer key; refuse plain http.
+      if (provider === "infomaniak" && !isHttpsBaseUrl(baseUrl)) {
+        return NextResponse.json(
+          { error: sanitizeErrorMessage(INFOMANIAK_HTTPS_REQUIRED_MESSAGE) },
           { status: 400 }
         );
       }
@@ -959,11 +1046,9 @@ export async function GET(
       }
 
       // T39: Try multiple endpoint formats
-      const endpoints = [
-        `${base}/v1/models`,
-        `${base}/models`,
-        `${baseUrl.replace(/\/$/, "")}/models`, // Original fallback
-      ];
+      const endpoints = byteplusBaseUrl
+        ? [`${byteplusBaseUrl}/models`]
+        : [`${base}/v1/models`, `${base}/models`, `${baseUrl.replace(/\/$/, "")}/models`];
 
       // #8347: opt-in `client_version` query param on the model-LIST request only (never on
       // any inference URL, and never on this path by default) — see discoveryClientVersion.ts.
@@ -1006,7 +1091,7 @@ export async function GET(
               ? normalizeOpenAiLikeModelsResponse(data, provider)
               : data.data || data.models || [];
             if (provider === "ollama-local")
-              models = await enrichOllamaLocalModels(models, baseUrl, proxy, token);
+              models = await enrichOllamaModels(models, baseUrl, proxy, token);
             break; // Success!
           }
 
@@ -1668,20 +1753,7 @@ export async function GET(
       if (autoFetchDisabledResponse) return autoFetchDisabledResponse;
 
       try {
-        // Parse "TOKEN EMAIL" credential format
-        const raw = apiKey.trim();
-        const eqIdx = raw.indexOf("=");
-        const stripped = eqIdx > 0 && !raw.startsWith("eyJ") ? raw.slice(eqIdx + 1).trim() : raw;
-        const lastSpace = stripped.lastIndexOf(" ");
-        let innerAiToken = stripped;
-        let innerAiEmail = "";
-        if (lastSpace > 0) {
-          const possibleEmail = stripped.slice(lastSpace + 1).trim();
-          if (possibleEmail.includes("@")) {
-            innerAiToken = stripped.slice(0, lastSpace).trim();
-            innerAiEmail = possibleEmail;
-          }
-        }
+        const { token: innerAiToken, credEmail: innerAiEmail } = parseInnerAiCredential(apiKey);
 
         // Decode device_id from JWT payload
         let innerAiDeviceId = "";
@@ -1703,6 +1775,7 @@ export async function GET(
         }
 
         const innerAiHeaders: Record<string, string> = {
+          Cookie: `token=${innerAiToken}`,
           "USER-TOKEN": innerAiToken,
           "User-Agent":
             "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
@@ -1718,7 +1791,7 @@ export async function GET(
           // separately left this request running under the default "none".
           { headers: innerAiHeaders, guard: getProviderOutboundGuard() }
         );
-        if (!modelsResp.ok) {
+        if (modelsResp.ok === false) {
           throw new Error(`Inner.ai models API returned HTTP ${modelsResp.status}`);
         }
 
@@ -1755,7 +1828,7 @@ export async function GET(
 
         return buildApiDiscoveryResponse(models);
       } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
+        const message = sanitizeErrorMessage(err instanceof Error ? err.message : String(err));
         const fallback = buildDiscoveryFallbackResponse({
           cacheWarning: `Inner.ai models unavailable (${message}) — using cached catalog`,
           localWarning: `Inner.ai models unavailable (${message}) — using local catalog`,
@@ -2054,14 +2127,24 @@ export async function GET(
         });
       }
 
+      // Kiro filters the catalog by egress region, like inference. Resolve the proxy the
+      // same way inference does (connection → provider → global), so the list matches the
+      // models this connection can call. The provider-level `proxy` above skips a proxy set
+      // on the connection itself.
+      const kiroProxy = await resolveProxyForConnection(connectionId, undefined, provider);
       const discovery = await fetchKiroAvailableModels({
         accessToken,
+        connectionId,
+        // An explicit refresh (the model sync, the reactive resync) reads Kiro, not the cache.
+        forceRefresh: refresh,
+        // One cached catalog per egress: toggling the proxy must not serve the other list.
+        egressKey: JSON.stringify(kiroProxy.proxy ?? null),
         providerSpecificData: connection.providerSpecificData,
         fetchImpl: (url, init) =>
           safeOutboundFetch(url as string, {
             ...SAFE_OUTBOUND_FETCH_PRESETS.modelsDiscovery,
             guard: getProviderOutboundGuard(),
-            proxyConfig: proxy,
+            proxyConfig: kiroProxy.proxy,
             ...(init as Record<string, unknown>),
           }),
         fallbackModels: toLocalCatalogModels(),
@@ -2254,20 +2337,28 @@ export async function GET(
       const disabledResponse = maybeReturnAutoFetchDisabled();
       if (disabledResponse) return disabledResponse;
 
-      const catalogRequest = buildTokenPlanCatalogRequest(
-        provider,
-        connection.providerSpecificData
-      );
       let liveModels: Array<{ id: string; name: string }>;
+      let catalogScope: "connection" | "product";
       try {
+        const catalogRequest = buildTokenPlanCatalogRequest(
+          provider,
+          connection.providerSpecificData,
+          apiKey
+        );
+        catalogScope = catalogRequest.scope;
         const response = await safeOutboundFetch(catalogRequest.url, {
           ...SAFE_OUTBOUND_FETCH_PRESETS.modelsDiscovery,
           ...catalogRequest.init,
           guard: "public-only",
+          allowRedirect: false,
           proxyConfig: proxy,
         });
-        if (!response.ok) throw new Error("Token Plan catalog request failed");
-        liveModels = parseTokenPlanCatalog(await response.json());
+        if (!response.ok) {
+          throw Object.assign(new Error("Token Plan catalog request failed"), {
+            status: response.status,
+          });
+        }
+        liveModels = parseTokenPlanCatalog(await response.json(), catalogScope);
       } catch (error) {
         const fallback = buildDiscoveryFallbackResponse({
           cacheWarning: "Token Plan live catalog unavailable — using cached catalog",
@@ -2279,7 +2370,7 @@ export async function GET(
       }
       return buildApiDiscoveryResponse(liveModels, undefined, {
         catalogMode: "live_token_plan_catalog",
-        catalogScope: "product",
+        catalogScope,
       });
     }
 
@@ -2473,11 +2564,26 @@ export async function GET(
     }
 
     const localCatalog = mergeLocalCatalogModels(registryCatalogModels, specialtyCatalogModels);
-    if (!config && localCatalog.length > 0) {
+    // Providers with no discovery config (web-cookie providers such as gemini-web or
+    // claude-web) have no upstream model list: the registry is their only source of
+    // NEW models. Returning just the previously synced list made a sync re-import
+    // that same list forever, so models added to the registry later never reached
+    // the connection's catalog. Put the current registry first and keep any synced
+    // extras behind it.
+    const noDiscoveryCatalog =
+      !config && providerSyncedModels
+        ? mergeLocalCatalogModels(
+            (getModelsByProviderId(provider) || []).map((model) =>
+              toDiscoveryCatalogModel(model, provider)
+            ),
+            providerSyncedModels
+          )
+        : null;
+    if (!config && (noDiscoveryCatalog?.length || localCatalog.length > 0)) {
       return buildResponse({
         provider,
         connectionId,
-        models: toLocalCatalogModels(),
+        models: noDiscoveryCatalog?.length ? noDiscoveryCatalog : toLocalCatalogModels(),
         source: "local_catalog",
         // #5460/#5465 — providers with no discovery config (embedding/rerank/
         // web-cookie providers like voyage-ai, jina-ai, t3-web) are
@@ -2531,7 +2637,12 @@ export async function GET(
 
     // Build request URL
     let url = config.url;
-    if (provider === "alibaba" || provider === "alibaba-cn" || provider === "qwen-cloud") {
+    if (
+      provider === "alibaba" ||
+      provider === "alibaba-cn" ||
+      provider === "qwen-cloud" ||
+      provider === "qwen-cloud-token-plan"
+    ) {
       url = resolveAlibabaProviderModelsUrl(
         provider,
         connection.providerSpecificData,
@@ -2573,7 +2684,7 @@ export async function GET(
     // handling above (#5899). addModelsSuffix() reuses the shared normalization:
     // it drops a trailing chat/responses/messages path, appends /models, and
     // leaves an already-/models URL untouched.
-    if (provider === "openrouter") {
+    if (provider === "openrouter" || provider === "kimi" || provider === "moonshot") {
       const customBaseUrl = getProviderBaseUrl(connection.providerSpecificData);
       if (customBaseUrl) {
         url = addModelsSuffix(customBaseUrl) || url;
@@ -2696,6 +2807,11 @@ export async function GET(
       console.log(
         `[models] ${provider}: fetched ${allModels.length} models across ${pageCount} pages`
       );
+    }
+    if (provider === "ollama-cloud") {
+      // #22994: /api/tags carries no window; /api/show does (<arch>.context_length).
+      const showBase = paginationBaseUrl.replace(/\/api\/tags(?:\?.*)?$/, "");
+      allModels = await enrichOllamaModels(allModels, showBase, proxy, token, "cloud");
     }
 
     if (getProviderConnectionFamilyIds("alibaba").includes(provider)) {

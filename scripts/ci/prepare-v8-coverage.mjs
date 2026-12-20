@@ -8,7 +8,8 @@
 // prepareCoverageShards() called as a function stays serial unless "workers" is passed.
 //
 // Memory: every worker is a V8 isolate of this process and takes the job's
-// --max-old-space-size (8192 MB in NODE_OPTIONS) as its own heap limit; resourceLimits is
+// --max-old-space-size (NODE_OPTIONS: 8192 MB in the Coverage job, 2048 MB in a unit shard's
+// merge-shard step, so 5 isolates fit its 16 GB runner) as its own heap limit; resourceLimits is
 // ignored while that flag is set. A runaway worker would therefore exhaust the runner
 // instead of failing with a message. Measured use is far from that: 0.8 GB resident with 4
 // threads over 1,528 real raw inputs, 2.1 GB at the worst observed. What bounds it is the byte
@@ -24,6 +25,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { isDeepStrictEqual, promisify } from "node:util";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { gzip, gunzip } from "node:zlib";
+import { realpathSync } from "node:fs";
 import { verifyCoverageSelection } from "./select-v8-coverage.mjs";
 import { createSourceMapLayoutProjector } from "./v8-source-map-layouts.mjs";
 import {
@@ -72,6 +74,11 @@ const VERIFY_AHEAD_BYTES = 256 * 1024 * 1024;
 // How long the fold waits for the input at its head. A thread that neither answers nor exits
 // would otherwise hold the job until its own timeout, an hour later and with no message.
 const VERIFY_STALL_MS = 5 * 60 * 1000;
+// How long closing the pool waits for a thread to finish the input it is verifying and exit
+// after it was asked to stop. Only a thread still running past it is ended with terminate():
+// terminate() in the middle of a gunzip can abort the whole process (Node 24,
+// CompressionStream::Close "close before init" during the worker's cleanup).
+const VERIFY_STOP_MS = 30 * 1000;
 
 function identity({ candidateSha, runId, runAttempt }) {
   if (
@@ -691,11 +698,20 @@ function serveVerification({ total, sourceRoot, tree, verifiedSources, shards, f
     tree: new Set(tree),
     verifiedSources,
   });
-  parentPort.on("message", async ({ position, item }) => {
+  parentPort.on("message", async (message) => {
+    if (message?.stop) {
+      // Asked to stop: nothing new arrives, so let the event loop drain. The input in flight,
+      // its reads and its gunzip, finishes before the thread exits on its own.
+      parentPort.unref();
+      return;
+    }
+    const { position, item } = message;
     try {
-      // Test-only faults: a worker that stops, one that never answers, one that answers late.
+      // Test-only faults: a worker that stops, one that never answers, one that answers late,
+      // and one that keeps its thread busy even after it was asked to stop.
       if (faults?.exitAt === position || faults?.exitAt === "all") process.exit(70);
       if (faults?.hangAt === position) await new Promise(() => {});
+      if (faults?.holdAt === position) await new Promise(() => setInterval(() => {}, 60_000));
       if (faults?.delayMs?.[position])
         await new Promise((done) => setTimeout(done, faults.delayMs[position]));
       const sample = await verifyCoverageSample({ ...item, ...shards.get(item.index) }, context);
@@ -723,6 +739,7 @@ function startVerification(
     window = Infinity,
     windowBytes = VERIFY_AHEAD_BYTES,
     stallMs = VERIFY_STALL_MS,
+    stopMs = VERIFY_STOP_MS,
     faults,
     ...probe
   }
@@ -753,6 +770,7 @@ function startVerification(
   };
   const slots = Array.from({ length: workers }, () => ({ position: null, alive: true }));
   const dispatch = () => {
+    if (closing) return;
     for (const slot of slots) {
       if (next >= inputs.length || next - taken >= window) return;
       if (next > taken && aheadBytes >= windowBytes) return;
@@ -774,13 +792,30 @@ function startVerification(
     if (!slots.some((other) => other.alive)) while (next < inputs.length) failed(next++);
     dispatch();
   };
+  // Ask each thread to stop and wait for it to exit; terminate() only one that outlives stopMs.
+  const stop = async (slot) => {
+    if (!slot.worker) return;
+    const busy = slot.position !== null;
+    slot.worker.postMessage({ stop: true });
+    let timer;
+    const exited = await Promise.race([
+      slot.exited.then(() => true),
+      new Promise((done) => {
+        timer = setTimeout(() => done(false), stopMs);
+      }),
+    ]);
+    clearTimeout(timer);
+    if (!exited) await slot.worker.terminate();
+    probe.onStop?.({ busy, forced: !exited });
+  };
   const close = async () => {
     closing = true;
-    await Promise.all(slots.map((slot) => slot.worker?.terminate()));
+    await Promise.all(slots.map(stop));
   };
   for (const slot of slots) {
     try {
       slot.worker = spawnVerifier();
+      slot.exited = new Promise((done) => slot.worker.once("exit", done));
     } catch (error) {
       // The spawn error is the one to report: a thread that fails to stop must not replace it.
       close().catch(() => undefined);
@@ -1533,7 +1568,7 @@ async function main() {
 if (!isMainThread) {
   // A verification worker is this same module: it must never run the command line again.
   if (workerData?.[VERIFY_WORKER]) serveVerification(workerData[VERIFY_WORKER]);
-} else if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+} else if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   main().then(
     ({ inputs: _inputs, sourceFiles: _sources, ...summary }) =>
       console.log(JSON.stringify(summary)),

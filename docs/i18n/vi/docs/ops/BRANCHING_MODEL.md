@@ -48,12 +48,12 @@ Khi một bản phát hành đang được đối chiếu, một vấn đề đ�
 
 - `release/vX.Y.Z` đông lạnh thuộc về thuyền trưởng thả con tàu đó.
 - `release/vX+1` của chu kỳ tiếp theo được cắt khỏi phần đầu đông lạnh để những người đóng góp tiếp tục công việc hạ cánh.
-- Mở PRs mà vẫn nhắm mục tiêu vào nhánh đông lạnh** được nhắm mục tiêu lại** đến nhánh `release/v*` đang hoạt động (cao nhất).
+- Mở PRs vẫn nhắm mục tiêu vào nhánh đông lạnh** được nhắm mục tiêu lại** đến nhánh `release/v*` đang hoạt động (cao nhất).
 
 Kiểm tra tình trạng đóng băng mở trước khi cho rằng nhánh bạn muốn có thể hợp nhất được:
 
 ```bash
-gh issue list --repo diegosouzapw/OmniRoute --label release-freeze --state open
+gh issue list --repo cheaper-inference/OmniRoute --label release-freeze --state open
 ```
 
 Cơ chế hợp nhất (chủ sở hữu nhãn `queue` → Mergify) được ghi lại trong [MERGE_TRAIN.md](./MERGE_TRAIN.md).

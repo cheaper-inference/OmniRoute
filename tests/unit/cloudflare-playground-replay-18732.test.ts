@@ -16,6 +16,9 @@ const frame = (body: unknown, extra: Record<string, unknown> = {}) =>
   });
 const delta = (d: string, extra: Record<string, unknown> = {}) =>
   frame({ type: "text-delta", id: "t1", delta: d }, extra);
+// Two equal deltas at the start of a part are held until the part ends or the next pair shows whether the stream
+// doubles every delta (cloudflare-playground-doubled-deltas.test.ts), so these legit repeats end with text-end.
+const textEnd = () => frame({ type: "text-end", id: "t1" });
 
 function collect(frames: string[]) {
   const p = new CfStreamParser(CID);
@@ -43,18 +46,18 @@ test("same seq delivered twice (no replay flag) is emitted only once", () => {
 });
 
 test("legit repeated tokens with distinct seq are still both emitted (guard)", () => {
-  const { out } = collect([delta("ha", { seq: 0 }), delta("ha", { seq: 1 })]);
+  const { out } = collect([delta("ha", { seq: 0 }), delta("ha", { seq: 1 }), textEnd()]);
   assert.deepEqual(out, ["ha", "ha"]);
 });
 
 test("frames without seq/replay are untouched", () => {
-  const { out } = collect([delta("a"), delta("a")]);
+  const { out } = collect([delta("a"), delta("a"), textEnd()]);
   assert.deepEqual(out, ["a", "a"]);
 });
 
 test("seq carried inside the body is honoured", () => {
   const f = (seq: number) => frame({ type: "text-delta", id: "t1", delta: "x", seq });
-  const { out } = collect([f(0), f(0), f(1)]);
+  const { out } = collect([f(0), f(0), f(1), textEnd()]);
   assert.deepEqual(out, ["x", "x"]);
 });
 
