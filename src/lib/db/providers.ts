@@ -1212,21 +1212,39 @@ function applyApiKeyMerge(
 }
 
 /**
- * True when the stored refresh token is not one this write expects. Each
- * expected value is a refresh token the write was computed from (undefined
- * means no expectation), so a mismatch means a newer write already landed.
+ * True when the stored refresh token is not one this write was computed from:
+ * the caller's `expectedRefreshToken`, or the token a late refresh presented.
+ * A mismatch means a newer write already landed, so this one must not apply.
  */
 function storedRefreshTokenDiffers(
+  id: string,
   existingCamel: JsonRecord,
-  expected: Array<string | null | undefined>
+  opts?: ProviderConnectionUpdateOpts
 ): boolean {
-  const wanted = expected.filter((token) => token !== undefined);
+  const wanted = [opts?.expectedRefreshToken, lateRefreshTokenExpectedFor(id)].filter(
+    (token) => token !== undefined
+  );
   if (wanted.length === 0) return false;
   const current =
     decryptConnectionFields({
       refreshToken: existingCamel.refreshToken as string | null | undefined,
     }).refreshToken ?? null;
   return wanted.some((token) => token !== current);
+}
+
+/** True when providerSpecificData no longer holds the exact value the write expects. */
+function storedProviderSpecificDataDiffers(
+  existingCamel: JsonRecord,
+  opts?: ProviderConnectionUpdateOpts
+): boolean {
+  if (!opts?.expectedProviderSpecificData) return false;
+  const currentProviderSpecificData = toRecord(
+    decryptConnectionFields({ ...existingCamel }).providerSpecificData
+  );
+  return (
+    JSON.stringify(currentProviderSpecificData) !==
+    JSON.stringify(opts.expectedProviderSpecificData)
+  );
 }
 
 export async function updateProviderConnection(
@@ -1255,14 +1273,7 @@ export async function updateProviderConnection(
 
     const existingCamel = toRecord(rowToCamel(existing));
     opts?.validateProbeState?.(existingCamel);
-    if (
-      storedRefreshTokenDiffers(existingCamel, [
-        opts?.expectedRefreshToken,
-        lateRefreshTokenExpectedFor(id),
-      ])
-    ) {
-      return null;
-    }
+    if (storedRefreshTokenDiffers(id, existingCamel, opts)) return null;
     const updateData = applyApiKeyMerge(data, existingCamel, opts?.mergeApiKey);
     const merged = buildMergedConnectionUpdate(updateData, existingCamel, opts);
     const existingRecord = toRecord(existing);
@@ -1270,17 +1281,7 @@ export async function updateProviderConnection(
     if (!canApplyCodexConnectionUpdate(id, merged, existingCamel, opts?.expectedCodexFence)) {
       return null;
     }
-    if (opts?.expectedProviderSpecificData) {
-      const currentProviderSpecificData = toRecord(
-        decryptConnectionFields({ ...existingCamel }).providerSpecificData
-      );
-      if (
-        JSON.stringify(currentProviderSpecificData) !==
-        JSON.stringify(opts.expectedProviderSpecificData)
-      ) {
-        return null;
-      }
-    }
+    if (storedProviderSpecificDataDiffers(existingCamel, opts)) return null;
     reconcileCodexUsageHistory(db, {
       connectionId: id,
       existing: existingRecord,

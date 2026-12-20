@@ -492,18 +492,19 @@ test("conditional refresh write preserves a newer concurrent credential rotation
     refreshToken: "refresh-old",
     isActive: true,
   });
+  const connectionId = (connection as { id: string }).id;
 
-  await providersDb.updateProviderConnection((connection as any).id, {
+  await providersDb.updateProviderConnection(connectionId, {
     accessToken: "access-concurrent",
     refreshToken: "refresh-concurrent",
   });
   const staleWrite = await providersDb.updateProviderConnection(
-    (connection as any).id,
+    connectionId,
     { accessToken: "access-late", refreshToken: "refresh-late" },
     { expectedRefreshToken: "refresh-old" }
   );
 
-  const updated = await providersDb.getProviderConnectionById((connection as any).id);
+  const updated = await providersDb.getProviderConnectionById(connectionId);
   assert.equal(staleWrite, null, "the CAS write reports that its expected token was stale");
   assert.equal(updated?.accessToken, "access-concurrent");
   assert.equal(updated?.refreshToken, "refresh-concurrent");

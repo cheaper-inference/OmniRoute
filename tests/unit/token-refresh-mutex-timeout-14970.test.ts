@@ -201,15 +201,9 @@ test("late OAuth success skips persistence when the CAS guard sees a newer rotat
       const result = await runWithCasGuard(
         { expectedRefreshToken: refreshToken, reread: async () => "R2" },
         () =>
-          getAccessToken(
-            "claude",
-            { refreshToken },
-            silentLog,
-            null,
-            async (tokens) => {
-              persisted.push(tokens);
-            }
-          )
+          getAccessToken("claude", { refreshToken }, silentLog, null, async (tokens) => {
+            persisted.push(tokens);
+          })
       );
 
       assert.equal(result, null, "the timed-out caller still receives refresh failure");
@@ -218,11 +212,7 @@ test("late OAuth success skips persistence when the CAS guard sees a newer rotat
         await new Promise((resolve) => setTimeout(resolve, 5));
       }
 
-      assert.deepEqual(
-        persisted,
-        [],
-        "a stale late result must not overwrite newer credentials"
-      );
+      assert.deepEqual(persisted, [], "a stale late result must not overwrite newer credentials");
       assert.equal(
         getCasGuardStats().skipped,
         1,
