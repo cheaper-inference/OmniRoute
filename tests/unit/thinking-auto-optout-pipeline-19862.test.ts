@@ -145,6 +145,24 @@ test("a forced tool_choice still removes extended thinking", () => {
   assert.equal(result.thinking, undefined);
 });
 
+test("a forced tool_choice without a named tool keeps the opt-out and drops the choice", () => {
+  for (const fields of [{ reasoning_effort: "none" }, { thinking: { type: "disabled" } }]) {
+    for (const tools of [undefined, [], [{ type: "function", function: { name: " " } }]]) {
+      const body: Record<string, unknown> = {
+        model: CLAUDE_MODEL,
+        messages: [{ role: "user", content: "Hello" }],
+        tool_choice: "required",
+        ...fields,
+      };
+      if (tools) body.tools = tools;
+      const label = JSON.stringify({ fields, tools });
+      const result = openaiToClaudeRequest(CLAUDE_MODEL, body, false);
+      assert.deepEqual(result.thinking, { type: "disabled" }, label);
+      assert.equal(result.tool_choice, undefined, label);
+    }
+  }
+});
+
 test("Chat Completions to Claude reads a padded, upper-case opt-out", () => {
   for (const effort of [" Off ", "NONE"]) {
     const result = openaiToClaudeRequest(
