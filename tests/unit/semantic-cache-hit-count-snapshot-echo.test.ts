@@ -125,8 +125,22 @@ test("echoing the model into the answer does not change the cached copy", async 
   store(body, response);
   echoModelInObject(response, "alias-requested-by-caller-A");
   const hit = await lookup(body);
+  // The hit is served with this request's own rewrite (the resolved model, as a miss gets it),
+  // never with the alias another caller had echoed into its copy.
   const served = (await hit!.response.json()) as { model: string };
-  assert.equal(served.model, "upstream-model");
+  assert.equal(served.model, "gpt-4o");
+  // The stored entry keeps the upstream model.
+  const signature = sem.generateSignature(
+    "gpt-4o",
+    body.messages,
+    undefined,
+    undefined,
+    "k1",
+    sem.outputContractOf(body),
+    { provider: "openai", cacheByProvider: true }
+  );
+  const stored = sem.getCachedResponseEntry(signature)?.response as { model: string } | undefined;
+  assert.equal(stored?.model, "upstream-model");
 });
 
 test("echoing the model into the answer does not change the manager's cached copy", async () => {
