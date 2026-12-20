@@ -273,6 +273,12 @@ export type FetchKiroModelsOptions = {
   fetchImpl?: typeof fetch;
   /** Static catalog to fall back to when live discovery is unavailable. */
   fallbackModels?: Array<{ id: string; name?: string }>;
+  /**
+   * Read the catalog from Kiro even when a cached copy is still fresh (an explicit
+   * `?refresh=true` model sync). A plan change alters the catalog within the cache lifetime.
+   * The fresh result is cached as usual.
+   */
+  forceRefresh?: boolean;
 };
 
 function toFallbackResult(
@@ -380,6 +386,13 @@ async function tryFetchModels(
   return { models };
 }
 
+/** The cached catalog for this key, unless it expired or the caller asked for a fresh read. */
+function freshCachedModels(key: string, forceRefresh: boolean | undefined): KiroModel[] | null {
+  if (forceRefresh) return null;
+  const cached = catalogCache.get(key);
+  return cached && cached.expiresAt > Date.now() ? cached.models : null;
+}
+
 /**
  * Discover the Kiro model catalog live via `ListAvailableModels`, falling back
  * to the static catalog when no token is available or every attempt fails.
@@ -415,9 +428,9 @@ export async function fetchKiroAvailableModels(
   }
 
   const key = cacheKey(token, providerSpecificData, connectionId, egressKey);
-  const cached = catalogCache.get(key);
-  if (cached && cached.expiresAt > Date.now()) {
-    return { models: cached.models, source: "api" };
+  const cachedModels = freshCachedModels(key, options.forceRefresh);
+  if (cachedModels) {
+    return { models: cachedModels, source: "api" };
   }
 
   const psd = asRecord(providerSpecificData);
