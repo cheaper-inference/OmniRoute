@@ -14,7 +14,7 @@ const ROOT_DIR = path.resolve(".");
 const ORIGINAL_ENV = { DATA_DIR: process.env.DATA_DIR, PORT: process.env.PORT };
 const skip = betterSqlite3Available() ? false : BETTER_SQLITE3_SKIP_REASON;
 
-const { collectDoctorChecks } = await import("../../bin/cli/commands/doctor.mjs");
+const { collectDoctorChecks, runDoctorCommand } = await import("../../bin/cli/commands/doctor.mjs");
 const Database = skip ? null : (await import("better-sqlite3")).default;
 
 interface Check {
@@ -128,5 +128,36 @@ test("providers check is skipped, not failed, when there is no database", async 
     assert.equal(providers?.status, "skip");
     assert.match(String(providers?.message), /Database/);
     assert.equal(result.summary.fail, 0);
+  });
+});
+
+test("a skipped machine-token check does not make the exit code 1", async () => {
+  // The token check used to fail (exit code 1) when no machine token could be derived, also with a
+  // server that is down. It is skipped now, and a skipped check is not a failure: exit code 0.
+  await withDataDir(async () => {
+    const lines: string[] = [];
+    const originalLog = console.log;
+    console.log = (...args: unknown[]) => void lines.push(args.join(" "));
+    let exitCode: number;
+    try {
+      exitCode = await runDoctorCommand(
+        {
+          output: "json",
+          liveness: true,
+          livenessUrl: "http://127.0.0.1:9/api/health/degradation",
+        },
+        { rootDir: ROOT_DIR }
+      );
+    } finally {
+      console.log = originalLog;
+    }
+    const result = JSON.parse(lines.join("\n")) as {
+      checks: Check[];
+      summary: Record<string, number>;
+    };
+    assert.equal(byName(result.checks, "CLI machine token")?.status, "skip");
+    assert.equal(byName(result.checks, "Server liveness")?.status, "warn");
+    assert.equal(result.summary.fail, 0);
+    assert.equal(exitCode, 0);
   });
 });
