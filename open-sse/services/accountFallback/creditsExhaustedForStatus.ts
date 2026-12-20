@@ -149,8 +149,8 @@ function isAnchoredCreditSignal(
     allowsMessageOnlyCredit(provider, status) ||
     hasCreditErrorCode(text, structured) ||
     (isAnthropicCreditProvider(provider) && isAnthropicAccountCreditExhausted(text)) ||
-    // On 400 only the JSON envelope anchors Claude OAuth, never the bare sentence.
-    isClaudeOAuthCreditExhausted(provider, text, { envelopeOnly: status === 400 }) ||
+    // Not on 400: production hands this check error.message, never the envelope.
+    (status !== 400 && isClaudeOAuthCreditExhausted(provider, text)) ||
     (status === 429 && isNativeMoonshotEmptyWallet(provider, text)) ||
     isOmniRouteCreditsEnvelope(text)
   );

@@ -430,16 +430,28 @@ test("429 empty-wallet text on a provider that is not Moonshot does not park", (
 const ANTHROPIC_CREDIT_MESSAGE =
   "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.";
 
-test("400 claude: Anthropic's credit envelope (error.type) parks as credits_exhausted", () => {
-  const text = JSON.stringify({
+test("400 claude credit body, as production delivers it, does not park (same as base)", () => {
+  // parseUpstreamError hands checkFallbackError and the classifier error.message, with
+  // the type in structuredError; the raw JSON as text is covered too.
+  const structured = { type: "invalid_request_error" };
+  const raw = JSON.stringify({
     type: "error",
     error: { type: "invalid_request_error", message: ANTHROPIC_CREDIT_MESSAGE },
   });
-  assert.deepEqual(parkVerdicts(400, text, "claude"), {
-    credits: true,
-    park: true,
-    terminal: "credits_exhausted",
-  });
+  for (const [text, s] of [
+    [ANTHROPIC_CREDIT_MESSAGE, structured],
+    [raw, undefined],
+  ] as const) {
+    const result = checkFallbackError(400, text, 0, MODEL, "claude", null, null, s);
+    const classified = classifyProviderError(400, text, "claude", undefined, s);
+    assert.notEqual(result.creditsExhausted, true, text);
+    assert.equal(shouldParkCreditsExhausted(400, result, false, text, "claude"), false, text);
+    assert.equal(
+      resolveTerminalConnectionStatus(400, result, classified, "claude", false, text),
+      null,
+      text
+    );
+  }
 });
 
 test("400 claude: the bare credit sentence, with no envelope, does not park", () => {
@@ -459,5 +471,41 @@ test("fake-success 200: a short 'Payment Required' body is QUOTA_EXHAUSTED", () 
         `${provider}: ${text}`
       );
     }
+  }
+});
+
+// On 400 a plan-window quota text (5h subscription, weekly) counts only with a credit
+// code or type; checkFallbackError hands quotaTextSignalCountsForStatus the whole
+// structuredError, so error.type counts as well as error.code.
+const FIVE_HOUR_TEXT = "Usage Limit Reached. Please wait until 5h.";
+const WEEKLY_TEXT = "you (acme-corp) have reached your weekly usage limit";
+
+test("400 plan-window quota text with a credit code or type in structuredError gets the window cooldown", () => {
+  for (const structured of [{ code: "insufficient_quota" }, { type: "insufficient_quota" }]) {
+    const fiveHour = checkFallbackError(
+      400,
+      FIVE_HOUR_TEXT,
+      0,
+      MODEL,
+      "claude",
+      null,
+      null,
+      structured
+    );
+    assert.equal(fiveHour.reason, "quota_exhausted", JSON.stringify(structured));
+    assert.ok(fiveHour.cooldownMs >= 5 * 60 * 1000, `5h: ${fiveHour.cooldownMs}`);
+    const weekly = checkFallbackError(400, WEEKLY_TEXT, 0, MODEL, "claude", null, null, structured);
+    assert.equal(weekly.reason, "quota_exhausted", JSON.stringify(structured));
+    assert.equal(weekly.cooldownMs, 24 * 60 * 60 * 1000);
+  }
+});
+
+test("400 plan-window quota text without a credit code or type gets no window cooldown", () => {
+  for (const text of [FIVE_HOUR_TEXT, WEEKLY_TEXT]) {
+    const result = checkFallbackError(400, text, 0, MODEL, "claude", null, null, {
+      type: "invalid_request_error",
+    });
+    assert.notEqual(result.reason, "quota_exhausted", text);
+    assert.ok(result.cooldownMs < 5 * 60 * 1000, `${text}: ${result.cooldownMs}`);
   }
 });
