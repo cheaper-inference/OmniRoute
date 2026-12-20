@@ -317,3 +317,69 @@ test("anthropic-compatible-* rate_limit_error credit body keeps the base account
   // Claude OAuth: the same body is a credit verdict (claude-quota-chat-ordering).
   assert.equal(isCreditsExhaustedForStatus(429, "claude", text), true);
 });
+
+// Without an anchor a credit phrase is still a NON-terminal quota verdict, as before:
+// quota_exhausted with the credit cooldown, so combos that fall back only on quota
+// exhaustion still advance. Only the terminal credits_exhausted state needs the anchor
+// (classifyProviderError's QUOTA_EXHAUSTED is terminal in chatCore, so it stays anchored).
+const OPENAI_QUOTA_TEXT = JSON.stringify({
+  error: {
+    message: "You exceeded your current quota, please check your plan and billing details.",
+  },
+});
+
+test("429 openai quota text without a code: quota_exhausted with the credit cooldown", () => {
+  const result = checkFallbackError(429, OPENAI_QUOTA_TEXT, 0, MODEL, PROVIDER);
+  assert.equal(result.shouldFallback, true);
+  assert.equal(result.reason, "quota_exhausted");
+  assert.equal(result.cooldownMs, COOLDOWN_MS.paymentRequired);
+});
+
+test("429 openai quota text without a code: not credits_exhausted", () => {
+  const result = checkFallbackError(429, OPENAI_QUOTA_TEXT, 0, MODEL, PROVIDER);
+  assert.notEqual(result.creditsExhausted, true);
+  const classified = classifyProviderError(429, OPENAI_QUOTA_TEXT, PROVIDER);
+  assert.equal(shouldParkCreditsExhausted(429, result, false, OPENAI_QUOTA_TEXT, PROVIDER), false);
+  assert.equal(
+    resolveTerminalConnectionStatus(429, result, classified, PROVIDER, false, OPENAI_QUOTA_TEXT),
+    null
+  );
+});
+
+test("429 anthropic-compatible-* rate_limit_error credit body: same reason and cooldown as a plain 429", () => {
+  const text = JSON.stringify({
+    type: "error",
+    error: {
+      type: "rate_limit_error",
+      message:
+        "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.",
+    },
+  });
+  const provider = "anthropic-compatible-x";
+  const result = checkFallbackError(429, text, 0, MODEL, provider);
+  const plain = checkFallbackError(429, "Rate limit exceeded", 0, MODEL, provider);
+  assert.equal(result.reason, plain.reason);
+  assert.equal(result.reason, "rate_limit_exceeded");
+  assert.equal(result.cooldownMs, plain.cooldownMs);
+  assert.notEqual(result.creditsExhausted, true);
+});
+
+test("403 API-key provider with AUTHZ_INSUFFICIENT_BALANCE parks as credits_exhausted (#10966 body)", () => {
+  const text = JSON.stringify({
+    error: {
+      type: "AUTHZ_INSUFFICIENT_BALANCE",
+      message:
+        "Insufficient account balance. Top up your account at https://example.invalid/billing",
+    },
+  });
+  assert.equal(isCreditsExhaustedForStatus(403, PROVIDER, text), true);
+  const result = checkFallbackError(403, text, 0, MODEL, PROVIDER);
+  assert.equal(result.creditsExhausted, true);
+  const classified = classifyProviderError(403, text, PROVIDER);
+  assert.equal(classified, PROVIDER_ERROR_TYPES.QUOTA_EXHAUSTED);
+  assert.equal(shouldParkCreditsExhausted(403, result, false, text, PROVIDER), true);
+  assert.equal(
+    resolveTerminalConnectionStatus(403, result, classified, PROVIDER, false, text),
+    "credits_exhausted"
+  );
+});

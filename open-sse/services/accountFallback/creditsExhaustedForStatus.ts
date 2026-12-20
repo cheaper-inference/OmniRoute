@@ -25,6 +25,8 @@ import { isUnrecognized403Terminal } from "./forbidden403Scope.ts";
 //    same predicate classifyProviderError uses (forbidden403Scope.ts); an API-key or
 //    no-credential provider's 403 is recoverable, so there the anchor is required.
 // credits_exhausted is the milder terminal state: connectionRecovery re-checks it.
+// Without the anchor the text still counts as a NON-terminal quota verdict
+// (isCreditQuotaTextForStatus): quota_exhausted with a cooldown, never parking.
 
 // Providers whose out-of-credit answer has no structured credit code, on any status:
 //  - command-code: 400 "You have insufficient credits to make this request. ..."
@@ -56,6 +58,8 @@ const CREDIT_ERROR_CODES = new Set([
   "billing_hard_limit_reached",
   "credit_balance_too_low",
   "credit_balance_exhausted",
+  // #10966: wallet/balance exhaustion some upstreams report on a 403 (error.type).
+  "authz_insufficient_balance",
 ]);
 
 // OmniRoute's own "all connections spent" answer, relayed by a chained OmniRoute
@@ -161,6 +165,24 @@ export function quotaTextSignalCountsForStatus(
 }
 
 /**
+ * Non-terminal credit/quota verdict: a credit text signal (on 402 also "payment
+ * required"), and on 400 the anchors above. Drives checkFallbackError's
+ * quota_exhausted and its cooldown; parking, and classifyProviderError's
+ * QUOTA_EXHAUSTED (terminal in chatCore), need isCreditsExhaustedForStatus.
+ */
+export function isCreditQuotaTextForStatus(
+  status: number,
+  provider: string | null | undefined,
+  errorText: string,
+  structured?: unknown
+): boolean {
+  const text = String(errorText || "");
+  if (status === 402) return isCreditsExhaustedWithSharedWallet(text, CREDIT_SIGNALS_402);
+  if (!isCreditsExhaustedWithSharedWallet(text, CREDITS_EXHAUSTED_SIGNALS)) return false;
+  return quotaTextSignalCountsForStatus(status, provider, text, structured);
+}
+
+/**
  * Status-aware credit exhaustion check shared by the classifier, the fallback
  * engine and terminal-status resolution. `structured` is what the caller holds
  * apart from the text: the upstream's error code, its parsed error body, or
@@ -175,8 +197,7 @@ export function isCreditsExhaustedForStatus(
   structured?: unknown
 ): boolean {
   const text = String(errorText || "");
-  if (status === 402) return isCreditsExhaustedWithSharedWallet(text, CREDIT_SIGNALS_402);
-  if (!isCreditsExhaustedWithSharedWallet(text, CREDITS_EXHAUSTED_SIGNALS)) return false;
-  if (!creditTextNeedsAnchor(status, provider)) return true;
+  if (!isCreditQuotaTextForStatus(status, provider, text, structured)) return false;
+  if (status === 402 || !creditTextNeedsAnchor(status, provider)) return true;
   return isAnchoredCreditSignal(status, provider, text, structured);
 }
