@@ -971,6 +971,7 @@ export async function updateApiKeyPermissions(
     normalized.allowedConnections !== undefined ||
     normalized.preferredConnections !== undefined ||
     normalized.allowedQuotas !== undefined ||
+    normalized.allowedEndpoints !== undefined ||
     normalized.disableNonPublicModels !== undefined ||
     normalized.allowAutoCombos !== undefined ||
     normalized.allowCcDiscoveryAliases !== undefined ||

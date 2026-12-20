@@ -8,6 +8,10 @@
  * @module shared/utils/apiKeyPolicy
  */
 
+import {
+  CODEX_LIVE_MODEL_ID,
+  CODEX_LIVE_SIGNALING_ENDPOINT,
+} from "@omniroute/open-sse/config/codexLiveRegistry.ts";
 import type { CompressionEngineId } from "@omniroute/open-sse/services/compression/types.ts";
 import { extractApiKey } from "@/sse/services/auth";
 import { resolveClientApiKey } from "@/sse/services/clientApiKeyResolver";
@@ -511,6 +515,8 @@ export interface EnforceApiKeyPolicyOptions {
   comboRouting?: ApiKeyComboRouting;
   /** The caller can dispatch without running the native combo router. */
   directModelDispatch?: boolean;
+  /** Admission checks for a native Codex WebRTC call, which rejects keys with turn limits. */
+  codexWebRtcAdmission?: true;
   /** Existing fal jobs do not dispatch inference. Authorization still applies after spend limits. */
   existingFalJob?: boolean;
   /**
@@ -1044,10 +1050,20 @@ function buildRateLimitRules(apiKeyInfo: ApiKeyMetadata): RateLimitRule[] {
   return rules;
 }
 
-async function validateRateLimitAndThrottle(context: PolicyContext): Promise<Response | null> {
+async function validateRateLimitAndThrottle(
+  context: PolicyContext,
+  codexWebRtcAdmission: boolean
+): Promise<Response | null> {
   const { apiKeyInfo } = context;
   if (!apiKeyInfo.id) return null;
   const rules = buildRateLimitRules(apiKeyInfo);
+  const throttleMs = apiKeyInfo.throttleDelayMs ?? 0;
+  if (codexWebRtcAdmission && (rules.length || throttleMs > 0)) {
+    return errorResponse(
+      HTTP_STATUS.FORBIDDEN,
+      "This API key has limits that require a gateway-managed Realtime session"
+    );
+  }
   if (rules.length) {
     const result = await checkRateLimit(apiKeyInfo.id, rules);
     if (!result.allowed) {
@@ -1060,8 +1076,8 @@ async function validateRateLimitAndThrottle(context: PolicyContext): Promise<Res
       );
     }
   }
-  if (apiKeyInfo.throttleDelayMs && apiKeyInfo.throttleDelayMs > 0) {
-    await delay(Math.min(apiKeyInfo.throttleDelayMs, 300_000));
+  if (throttleMs > 0) {
+    await delay(Math.min(throttleMs, 300_000));
   }
   return null;
 }
@@ -1315,14 +1331,17 @@ async function runAccessValidators(
 
 async function runLimitValidators(
   context: PolicyContext,
-  options?: EnforceApiKeyPolicyOptions
+  options: EnforceApiKeyPolicyOptions | undefined,
+  codexWebRtcAdmission: boolean
 ): Promise<{ rejection: Response | null; reservation?: KeyQuotaReservation }> {
   const budgetRejection = validateBudgetUnlessDeferred(context, options);
   if (budgetRejection) return { rejection: budgetRejection };
   const keyQuota = validateKeyQuota(context, options?.reserveKeyQuota === true);
   if (keyQuota.rejection) return keyQuota;
   try {
-    const rejection = validateTokenLimit(context) ?? (await validateRateLimitAndThrottle(context));
+    const rejection =
+      validateTokenLimit(context) ??
+      (await validateRateLimitAndThrottle(context, codexWebRtcAdmission));
     if (!rejection) return keyQuota;
     keyQuota.reservation?.release();
     return { rejection };
@@ -1369,6 +1388,22 @@ async function validateFalReceiptPolicy(context: PolicyContext) {
   );
 }
 
+// Signaling is checked repeatedly without accounting for it as a model turn.
+// The Codex route must reject keys whose active limits require per-turn accounting.
+function isCodexWebRtcAdmission(
+  request: Request,
+  modelStr: string | null,
+  options?: EnforceApiKeyPolicyOptions
+): boolean {
+  return (
+    options?.codexWebRtcAdmission === true &&
+    request.method === CODEX_LIVE_SIGNALING_ENDPOINT.method &&
+    modelStr === CODEX_LIVE_MODEL_ID &&
+    resolveCanonicalEndpointPath(new URL(request.url).pathname) ===
+      CODEX_LIVE_SIGNALING_ENDPOINT.path
+  );
+}
+
 async function enforceResolvedApiKeyPolicy(
   request: Request,
   modelStr: string | null,
@@ -1378,9 +1413,12 @@ async function enforceResolvedApiKeyPolicy(
   const { apiKey, selfLoopScope, rejection } = identity;
   if (rejection || !apiKey) return { apiKey, apiKeyInfo: null, rejection };
 
+  const codexWebRtcAdmission = isCodexWebRtcAdmission(request, modelStr, options);
   let apiKeyInfo: ApiKeyMetadata | null;
   try {
-    apiKeyInfo = identity.apiKeyInfo ?? (await getApiKeyMetadata(apiKey));
+    apiKeyInfo =
+      identity.apiKeyInfo ??
+      (await getApiKeyMetadata(apiKey, codexWebRtcAdmission ? { bypassCache: true } : undefined));
   } catch (error) {
     // Fail-closed: if policy backend fails, reject the request
     log.error("API_POLICY", "Failed to fetch API key metadata. Request blocked.", { error });
@@ -1427,7 +1465,7 @@ async function enforceResolvedApiKeyPolicy(
     (await runAccessValidators(context, options)) ?? oidcGroupBindingRejection(request, apiKeyInfo);
   if (accessRejection) return { apiKey, apiKeyInfo, rejection: accessRejection };
 
-  const limits = await runLimitValidators(context, options);
+  const limits = await runLimitValidators(context, options, codexWebRtcAdmission);
   return {
     apiKey,
     apiKeyInfo,

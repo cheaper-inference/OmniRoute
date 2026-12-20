@@ -2,6 +2,7 @@ import http from "node:http";
 import net from "node:net";
 import { randomUUID } from "node:crypto";
 import { createResponsesWsProxy } from "./responses-ws-proxy.mjs";
+import { createCodexAgentControlWs } from "./codex-agent-control-ws.mjs";
 import { ensurePeerStampToken, wrapRequestListenerWithPeerStamp } from "./peer-stamp.mjs";
 import { maybeHandleWebdav, WEBDAV_PREFIX } from "./webdav-handler.mjs";
 import methodGuard from "./http-method-guard.cjs";
@@ -49,6 +50,7 @@ function reportEmbeddedBind(type, port, code) {
 
 const originalCreateServer = http.createServer.bind(http);
 const proxiesByPort = new Map();
+const codexAgentControlWs = createCodexAgentControlWs();
 /** Every server created through the patched factory (Next's main listener included). */
 const createdServers = new Set();
 
@@ -95,6 +97,7 @@ async function shutdown(signal) {
   systemdNotifier.stopping();
   try {
     // Stop accepting connections; in-flight requests keep running until the drain below.
+    codexAgentControlWs.close();
     for (const server of createdServers) {
       if (server.listening) server.close(() => {});
       server.closeIdleConnections?.();
@@ -104,6 +107,7 @@ async function shutdown(signal) {
   }
   try {
     // Undefined when instrumentation never got that far (signal during boot): just exit.
+    await globalThis.__omnirouteCloseCodexAgentCalls?.();
     await globalThis.__omnirouteRequestShutdown?.(signal);
   } catch (error) {
     console.error("[Shutdown] Cleanup failed during", signal, error?.message ?? error);
@@ -221,6 +225,15 @@ function wrapUpgradeListener(server, listener) {
       const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
       if (url.pathname === LIVE_WS_PATH || url.pathname.startsWith(LIVE_WS_PATH + "/")) {
         proxyLiveWs(req, socket, head);
+        return;
+      }
+      // Other servers created in this process have their own route allowlists.
+      // The public API bridge reaches this listener through its existing relay.
+      const dashboardPort = Number.parseInt(process.env.PORT || "", 10) || 3000;
+      if (
+        getPort(server) === dashboardPort &&
+        codexAgentControlWs.handleUpgrade(req, socket, head)
+      ) {
         return;
       }
       const handled = await getProxy(server).handleUpgrade(req, socket, head);

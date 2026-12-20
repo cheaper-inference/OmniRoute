@@ -8,6 +8,7 @@ import { bootstrapEnv } from "../build/bootstrap-env.mjs";
 import { resolveRuntimePorts, withRuntimePortEnv } from "../build/runtime-env.mjs";
 import { createOmnirouteWsBridge } from "./v1-ws-bridge.mjs";
 import { createResponsesWsProxy } from "./responses-ws-proxy.mjs";
+import { createCodexAgentControlWs } from "./codex-agent-control-ws.mjs";
 import { createNextUpgradeRelay } from "./next-upgrade-relay.mjs";
 import { ensurePeerStampToken, stampPeerIp } from "./peer-stamp.mjs";
 import methodGuard from "./http-method-guard.cjs";
@@ -197,6 +198,7 @@ async function start() {
     baseUrl: `http://127.0.0.1:${dashboardPort}`,
     bridgeSecret: process.env.OMNIROUTE_WS_BRIDGE_SECRET,
   });
+  const codexAgentControlWs = createCodexAgentControlWs();
   const wsBridge = createOmnirouteWsBridge({
     baseUrl: `http://127.0.0.1:${dashboardPort}`,
   });
@@ -233,6 +235,7 @@ async function start() {
     try {
       // Older Node 24 versions deliver h2c to the upgrade listener.
       if (handleH2cUpgrade(server, req, socket, head)) return;
+      if (codexAgentControlWs.handleUpgrade(req, socket, head)) return;
       const responsesWsHandled = await responsesWsProxy.handleUpgrade(req, socket, head);
       if (responsesWsHandled) return;
       const handled = await wsBridge.handleUpgrade(req, socket, head);
@@ -265,8 +268,10 @@ async function start() {
     systemdNotifier.stopping();
     try {
       server.closeIdleConnections?.();
+      codexAgentControlWs.close();
       server.closeAllConnections?.();
       await new Promise((resolve) => server.close(resolve));
+      await globalThis.__omnirouteCloseCodexAgentCalls?.();
       await globalThis.__omnirouteRequestShutdown?.(signal);
       await nextApp.close();
     } catch (error) {

@@ -49,6 +49,12 @@ export const ENDPOINT_CATEGORIES: readonly EndpointCategory[] = [
     prefixes: ["/v1/images"],
   },
   {
+    id: "realtime",
+    label: "Realtime",
+    description: "Native bidirectional voice sessions",
+    prefixes: ["/v1/realtime/calls"],
+  },
+  {
     id: "audio",
     label: "Audio / Speech",
     description: "Text-to-speech and speech-to-text",
