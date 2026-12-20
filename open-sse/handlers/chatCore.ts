@@ -349,6 +349,7 @@ import {
 } from "../services/rateLimitManager.ts";
 import { isKimiCapacityObservation, isKimiCoding } from "../services/kimiConcurrency.ts";
 import { markBlocked as markAccountSemaphoreBlocked } from "../services/accountSemaphore.ts";
+import { isFreeQuotaExhausted403 } from "../services/accountFallback/creditExhaustionSignals.ts";
 import {
   getCanonicalLockProvider,
   hasPerModelQuota,
@@ -3756,6 +3757,18 @@ async function handleChatCoreInner({
               });
               console.warn(
                 `[provider] Node ${errorConnectionId} model-scoped quota exhausted (${statusCode}) for ${targetModel} -- cooling opted out, connection stays active`
+              );
+            } else if (isFreeQuotaExhausted403(statusCode, provider, message)) {
+              // #21440: a free-quota 403 locks only the model on every listed provider, including
+              // one without per-model quota (siliconflow): nothing in it shows the quota is the
+              // account's, so it never parks the connection as credits_exhausted.
+              const lockMetadata = { lastError: persistentMessage, errorCode: statusCode };
+              lockModel(provider, errorConnectionId, model, "quota_exhausted", quotaCooldownMs, lockMetadata);
+              if (targetModel && targetModel !== model) {
+                lockModel(provider, errorConnectionId, targetModel, "quota_exhausted", quotaCooldownMs, lockMetadata);
+              }
+              console.warn(
+                `[provider] Node ${errorConnectionId} model-only free quota exhausted (${statusCode}) for ${targetModel} - ${Math.ceil(quotaCooldownMs / 1000)}s (connection stays active)`
               );
             } else if (shouldKeepConnectionActiveOnRateLimit(credentials, errorConnectionId)) {
               // A 429 on one key must not disable a connection whose extra keys
