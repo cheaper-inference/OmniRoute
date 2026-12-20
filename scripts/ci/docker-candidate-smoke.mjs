@@ -9,9 +9,8 @@
 //   GITHUB_STEP_SUMMARY  optional file for check results
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { appendFileSync } from "node:fs";
+import { appendFileSync, realpathSync } from "node:fs";
 import { setTimeout as sleepFor } from "node:timers/promises";
-import { fileURLToPath } from "node:url";
 
 const INITIAL_PASSWORD = "CHANGEME";
 const POLL_INTERVAL_MS = 1_000;
@@ -229,7 +228,7 @@ export async function smoke(
   return result;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   const env = process.env;
   const result = await smoke(env);
   if (env.GITHUB_STEP_SUMMARY) {

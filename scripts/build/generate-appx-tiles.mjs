@@ -1,6 +1,7 @@
+import { realpathSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
 const assets = new URL("../../electron/assets/", import.meta.url);
@@ -31,6 +32,6 @@ export async function generateAppxTiles({ source, outputDir } = {}) {
   );
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   await generateAppxTiles();
 }
