@@ -533,11 +533,10 @@ for (const disableToolPrefix of [false, true]) {
 }
 
 // ── `$ref` inlining does a bounded amount of work ───────────────────────────────────
-const msOf = (fn: () => void): number => {
-  const start = performance.now();
-  fn();
-  return performance.now() - start;
-};
+// The budget tests count the work, they do not time it: `normalizeKimiToolSchemas` fills a counter
+// with the nodes it visited and the bytes it measured while sizing targets. Time depends on the
+// runner; the counts do not.
+const newWork = () => ({ visited: 0, measured: 0 });
 const hasRef = (value: unknown): boolean => JSON.stringify(value).includes('"$ref"');
 
 /** `count` properties that each refer to `ref`, padded with text to about `bytes` of JSON. */
@@ -549,29 +548,29 @@ function refStorm(count: number, ref: string, bytes = 0): Rec {
   return schema;
 }
 
-test("Kimi Coding: a 1 MB schema with 20,000 references to the root is normalized in well under a second", () => {
+test("Kimi Coding: a 1 MB schema with 20,000 references to the root visits each node once and measures nothing", () => {
   const schema = refStorm(20_000, "#", 1_000_000);
   assert.ok(JSON.stringify(schema).length >= 1_000_000);
-  let out: Rec = {};
-  const ms = msOf(() => {
-    out = kimiChat([chatTool("t", schema)]);
-  });
-  assert.ok(ms < 1000, `normalizing took ${Math.round(ms)} ms`);
-  const params = paramsOf((out.tools as unknown[])[0]);
+  const work = newWork();
+  const out = normalizeKimiToolSchemas([chatTool("t", schema)], work) as unknown[];
+  assert.equal(work.measured, 0, "a reference to the root is cut before any target is measured");
+  assert.ok(work.visited <= 20_010, `${work.visited} nodes visited`);
+  const params = paramsOf(out[0]);
   assert.equal(hasRef(params), false, "every reference to the root is cut to a bare type");
   assert.deepEqual((params.properties as Rec).r0, { type: "object" });
 });
 
-test("Kimi Coding: many references to one huge definition serialize it once and are all cut", () => {
+test("Kimi Coding: many references to one huge definition measure it up to the cap once and are all cut", () => {
   const schema = refStorm(5_000, "#/$defs/big");
   const padding = "x".repeat(1_000_000);
   schema.$defs = { big: { type: "object", description: padding } };
-  let out: Rec = {};
-  const ms = msOf(() => {
-    out = kimiChat([chatTool("t", schema)]);
-  });
-  assert.ok(ms < 1000, `normalizing took ${Math.round(ms)} ms`);
-  const params = paramsOf((out.tools as unknown[])[0]);
+  const work = newWork();
+  const out = normalizeKimiToolSchemas([chatTool("t", schema)], work) as unknown[];
+  // The target is 1 MB; the count stops at the 100,000 bytes of room, and it is not repeated per reference.
+  assert.ok(work.measured > 0, "the counter saw the sizing");
+  assert.ok(work.measured <= 100_001, `${work.measured} bytes measured`);
+  assert.ok(work.visited <= 5_010, `${work.visited} nodes visited`);
+  const params = paramsOf(out[0]);
   assert.equal(hasRef(params), false);
   assert.equal(
     JSON.stringify(params).includes(padding),
@@ -604,12 +603,10 @@ test("Kimi Coding: a schema over the visited-node budget is returned unexpanded"
     properties,
     $defs: { leaf: { type: "object", properties: { id: { type: "string" } } } },
   };
-  let out: Rec = {};
-  const ms = msOf(() => {
-    out = kimiChat([chatTool("t", schema)]);
-  });
-  assert.ok(ms < 1000, `normalizing took ${Math.round(ms)} ms`);
-  const params = paramsOf((out.tools as unknown[])[0]);
+  const work = newWork();
+  const out = normalizeKimiToolSchemas([chatTool("t", schema)], work) as unknown[];
+  assert.equal(work.visited, 50_000, "the work stops at the per-schema node budget");
+  const params = paramsOf(out[0]);
   assert.deepEqual((params.properties as Rec).ref, { $ref: "#/$defs/leaf" });
   assert.ok((params.$defs as Rec).leaf, "the definition stays with the reference");
 });
@@ -620,22 +617,18 @@ test("Moonshot: the visited-node budget is shared by all the tools of a request"
     schema.$defs = { leaf: { type: "object", properties: { id: { type: "string" } } } };
     return chatTool(`t${i}`, schema);
   });
-  let out: Rec = {};
-  const ms = msOf(() => {
-    out = moonshot(tools);
-  });
-  assert.ok(ms < 1000, `normalizing took ${Math.round(ms)} ms`);
+  const work = newWork();
+  normalizeKimiToolSchemas(tools, work);
+  assert.equal(work.visited, 100_000, "the work of all 12 tools stops at the request node budget");
+  const out = moonshot(tools);
   const outTools = out.tools as unknown[];
   assert.equal(hasRef(paramsOf(outTools[0])), false, "the first tool is expanded");
   assert.equal(hasRef(paramsOf(outTools[11])), true, "a tool after the budget ran out is not");
 });
 
-// ── The work of `$ref` inlining is counted and bounded ─────────────────────────────
-// `normalizeKimiToolSchemas` fills a counter the test reads: `visited` nodes and `measured` bytes of
-// the targets it sized (the size count stops once it passes what is left of the 100,000-byte
-// expansion cap, and the bytes of every measured target, refused or not, count against 200,000 per schema).
-const newWork = () => ({ visited: 0, measured: 0 });
-
+// ── The size work of `$ref` inlining is keyed by the target and bounded ───────────
+// The size count stops once it passes what is left of the 100,000-byte expansion cap, and the bytes of
+// every target it measures, refused or not, count against 200,000 per schema.
 test("Kimi Coding: a large definition with a reference to each of many nested levels is measured a bounded number of times", () => {
   const levels = 40;
   const level = (i: number): Rec => ({
