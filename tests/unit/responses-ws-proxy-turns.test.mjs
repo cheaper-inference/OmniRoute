@@ -1,0 +1,202 @@
+import test, { after } from "node:test";
+import assert from "node:assert/strict";
+import http from "node:http";
+import { randomUUID } from "node:crypto";
+
+const { createResponsesWsProxy } = await import("../../scripts/dev/responses-ws-proxy.mjs");
+
+const LEASE = "00000000-0000-4000-8000-0000000000b1";
+const cleanups = [];
+after(async () => {
+  for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
+});
+
+function json(res, status, payload) {
+  res.writeHead(status, { "content-type": "application/json" });
+  res.end(JSON.stringify(payload));
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    req.on("data", (chunk) => chunks.push(chunk));
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    req.on("error", reject);
+  });
+}
+
+function waitFor(predicate, timeoutMs = 3000) {
+  const startedAt = Date.now();
+  return new Promise((resolve, reject) => {
+    const timer = setInterval(() => {
+      const value = predicate();
+      if (value) {
+        clearInterval(timer);
+        resolve(value);
+      } else if (Date.now() - startedAt >= timeoutMs) {
+        clearInterval(timer);
+        reject(new Error("Timed out waiting for condition"));
+      }
+    }, 10);
+  });
+}
+
+/** The prepare reply the internal route sends for a bound Codex turn. */
+function prepared(body, { reversible = false } = {}) {
+  const context = body.piiContext;
+  const binding = context.binding ?? {
+    ownerId: context.ownerId,
+    generation: context.generation,
+    operationId: context.turnId,
+    principal: "a".repeat(64),
+    leaseId: LEASE,
+    processEpoch: randomUUID(),
+    connectionId: "conn_turns",
+    provider: "codex",
+    upstreamUrl: "wss://chatgpt.com/backend-api/codex/responses",
+  };
+  return {
+    ok: true,
+    upstreamUrl: binding.upstreamUrl,
+    headers: { Authorization: "Bearer upstream-token" },
+    connectionId: binding.connectionId,
+    leaseId: binding.leaseId,
+    provider: "codex",
+    model: "gpt-5.5",
+    response: { ...body.response, model: "gpt-5.5" },
+    piiResult: {
+      version: context.version,
+      ownerId: context.ownerId,
+      generation: context.generation,
+      turnId: context.turnId,
+      epoch: context.epoch,
+      parentId: context.parentId,
+      nonce: context.nonce,
+      principal: binding.principal,
+      binding,
+      enabled: true,
+      reversible,
+      transfer: { version: 1, entries: [] },
+      entries: 0,
+      units: 0,
+      clientRequest: { ...body.response, model: "gpt-5.5" },
+      projections: body.projections ?? {},
+    },
+  };
+}
+
+/**
+ * One proxy wired to a fake internal route and a fake upstream socket.
+ * `reversible` picks the prepare result per turn; `lease` can override lease replies.
+ */
+async function startBridge({
+  reversible = () => false,
+  lease,
+  headers,
+  query = "api_key=local-token",
+} = {}) {
+  const internal = [];
+  const sent = [];
+  const events = [];
+  let prepares = 0;
+  const server = http.createServer(async (req, res) => {
+    const body = JSON.parse((await readBody(req)) || "{}");
+    internal.push(body);
+    if (body.action === "authenticate") return json(res, 200, { ok: true, authenticated: true });
+    if (body.action === "prepare") {
+      prepares += 1;
+      return json(res, 200, prepared(body, { reversible: reversible(prepares) }));
+    }
+    if (body.action === "log") return json(res, 200, { ok: true });
+    if (lease) {
+      const handled = lease(body, res);
+      if (handled) return;
+    }
+    if (body.action === "release") return json(res, 200, { ok: true, released: true });
+    return json(res, 200, {
+      ok: true,
+      binding: body.binding,
+      ...(body.action === "permit" ? { granted: true } : {}),
+    });
+  });
+  const sockets = new Set();
+  server.on("connection", (socket) => {
+    sockets.add(socket);
+    socket.on("close", () => sockets.delete(socket));
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address();
+  const upstream = {
+    onmessage: null,
+    onerror: null,
+    onclose: null,
+    send(raw) {
+      sent.push(JSON.parse(raw));
+    },
+    close() {
+      queueMicrotask(() => upstream.onclose?.({ code: 1000 }));
+    },
+    emit(frame) {
+      upstream.onmessage?.({ data: JSON.stringify(frame) });
+    },
+  };
+  const proxy = createResponsesWsProxy({
+    baseUrl: `http://127.0.0.1:${port}`,
+    bridgeSecret: "bridge-secret",
+    pingIntervalMs: 1000,
+    idleTimeoutMs: 10000,
+    wsFactory: async () => upstream,
+  });
+  server.on("upgrade", async (req, socket, head) => {
+    const handled = await proxy.handleUpgrade(req, socket, head);
+    if (!handled && !socket.destroyed) socket.destroy();
+  });
+  const ws = new WebSocket(
+    `ws://127.0.0.1:${port}/api/v1/responses?${query}`,
+    headers ? { headers } : undefined
+  );
+  ws.addEventListener("message", (event) => events.push(JSON.parse(String(event.data))));
+  cleanups.push(async () => {
+    try {
+      ws.close();
+    } catch {
+      /* already closed */
+    }
+    for (const socket of sockets) socket.destroy();
+    server.closeAllConnections?.();
+    await new Promise((resolve) => server.close(() => resolve()));
+  });
+  await new Promise((resolve, reject) => {
+    ws.addEventListener("open", resolve, { once: true });
+    ws.addEventListener("error", reject, { once: true });
+  });
+  const create = (content) =>
+    ws.send(
+      JSON.stringify({
+        type: "response.create",
+        model: "gpt-5.5",
+        input: [{ role: "user", content }],
+      })
+    );
+  return { internal, sent, events, upstream, ws, create };
+}
+
+test("a plain prepare keeps an earlier turn that is still streaming", async () => {
+  const bridge = await startBridge();
+  bridge.create("first");
+  await waitFor(() => bridge.sent.length === 1);
+  bridge.upstream.emit({
+    type: "response.created",
+    response: { id: "resp_1", status: "in_progress" },
+  });
+  bridge.create("second");
+  await waitFor(() => bridge.sent.length === 2);
+  bridge.upstream.emit({
+    type: "response.completed",
+    response: { id: "resp_1", status: "completed", usage: { input_tokens: 1, output_tokens: 1 } },
+  });
+  // The first turn still owns resp_1: its terminal is attributed and its call is logged.
+  const log = await waitFor(() => bridge.internal.find((entry) => entry.action === "log"));
+  assert.equal(log.clientRequest.input[0].content, "first");
+  assert.equal(log.success, true);
+});

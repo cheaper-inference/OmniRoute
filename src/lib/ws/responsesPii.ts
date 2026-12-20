@@ -331,11 +331,12 @@ export class ResponseOwner {
     return { frame, drain };
   }
 
-  /** Adopt the prepared lineage, or drain the session when it is not reversible. */
+  /** Adopt the prepared lineage, or retire the token state when it is not reversible. */
   private adoptView(result: ReplyResult, pending: Pending): { view: View | null; drain: Body[] } {
     if (!result.reversible) {
       check(!result.entries);
-      return { view: null, drain: this.retire() };
+      this.retireTokens();
+      return { view: null, drain: [] };
     }
     check(result.enabled);
     const view = this.store.adopt(
@@ -476,20 +477,22 @@ export class ResponseOwner {
     if (!(success && turn.response) && turn.added) this.store.discard(turn.added);
   }
 
-  private retire() {
-    const tails: Body[] = [];
+  /**
+   * A plain prepare ends the reversible lineage: finished responses stay anchored, so
+   * duplicates are still dropped, but continuing one resolves nothing. Turns still
+   * streaming keep their routing, call history and the entries their own view needs.
+   */
+  private retireTokens() {
+    const live = new Set<View>();
     for (const turn of this.turns) {
-      if (turn.lanes) tails.push(...drainTurn(turn));
-      turn.view = null;
-      turn.added = null;
-      turn.lanes = null;
+      for (let node = turn.view; node; node = node.parent) live.add(node);
     }
-    this.turns.clear();
-    this.anchors.clear();
-    this.store.clear();
-    this.pending = null;
-    this.epoch++;
-    return tails;
+    const stale = new Set<View>();
+    for (const [response, view] of this.anchors) {
+      for (let node = view; node; node = node.parent) if (!live.has(node)) stale.add(node);
+      if (view) this.anchors.set(response, null);
+    }
+    for (const node of stale) this.store.discard(node);
   }
   close() {
     this.closed = true;
