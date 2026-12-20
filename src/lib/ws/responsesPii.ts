@@ -379,7 +379,9 @@ export class ResponseOwner {
       this.trackUnlabelledOutput(frame, terminal, carriesOutput);
       return null;
     }
-    if (!this.accepts(event, frame, turn)) return null;
+    // The frame is this turn's but cannot be routed through its lanes: forwarding it
+    // would skip the detokenizer, so it is dropped like a late echo.
+    if (!this.accepts(event, frame, turn)) return DROP_FRAME;
     this.track(turn, frame, carriesOutput);
     const tails = terminal ? drainTurn(turn) : [];
     const downstream = this.transform(event, frame.response, turn, terminal, tails);

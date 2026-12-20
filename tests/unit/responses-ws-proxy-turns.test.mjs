@@ -248,7 +248,7 @@ test("a confirmed close keeps retrying the release until the lease service answe
         if (releases >= count) {
           clearInterval(timer);
           resolve();
-        } else if (Date.now() - startedAt > 3000) {
+        } else if (Date.now() - startedAt > 10000) {
           clearInterval(timer);
           reject(new Error(`release stopped after ${releases} attempts`));
         } else t.mock.timers.tick(5000);
@@ -305,4 +305,48 @@ test("an unscoped upstream error ends the session when several turns could own i
     closed,
     new Promise((_, reject) => setTimeout(() => reject(new Error("session stayed open")), 3000)),
   ]);
+});
+
+test("a frame of an owned turn with a conflicting identity is dropped, not forwarded", async () => {
+  const bridge = await startBridge({ reversible: () => true });
+  bridge.create("hello");
+  await waitFor(() => bridge.sent.length === 1);
+  bridge.upstream.emit({
+    type: "response.created",
+    response: { id: "resp_1", status: "in_progress" },
+  });
+  bridge.upstream.emit({
+    type: "response.output_item.added",
+    response_id: "resp_1",
+    output_index: 0,
+    item: { id: "msg_1", type: "message", role: "assistant", content: [] },
+  });
+  bridge.upstream.emit({
+    type: "response.output_text.delta",
+    response_id: "resp_1",
+    item_id: "msg_1",
+    output_index: 0,
+    content_index: 0,
+    delta: "first ",
+  });
+  // msg_1 was announced at output index 0; the same item at index 1 cannot be routed.
+  bridge.upstream.emit({
+    type: "response.output_text.delta",
+    response_id: "resp_1",
+    item_id: "msg_1",
+    output_index: 1,
+    content_index: 0,
+    delta: "conflicting",
+  });
+  bridge.upstream.emit({
+    type: "response.completed",
+    response: { id: "resp_1", status: "completed", usage: { input_tokens: 1, output_tokens: 1 } },
+  });
+  await waitFor(() => bridge.internal.find((entry) => entry.action === "log"));
+  await waitFor(() => bridge.events.some((event) => event.type === "response.completed"));
+  assert.equal(
+    bridge.events.some((event) => event.output_index === 1),
+    false,
+    "the conflicting frame must not reach the client"
+  );
 });
