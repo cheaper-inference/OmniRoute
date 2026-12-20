@@ -441,6 +441,24 @@ interface RefSpend {
   costs: WeakMap<object, number>;
 }
 
+/** The bytes a node adds to its JSON text; its children go on `pending`, only while `room` lasts. */
+function sizeOfNode(node: unknown, pending: unknown[], room: number): number {
+  if (typeof node !== "object" || node === null) {
+    return typeof node === "string" ? node.length + 2 : String(node).length;
+  }
+  let size = 2;
+  if (Array.isArray(node)) {
+    for (let i = 0; i < node.length && size <= room; i++, size++) pending.push(node[i]);
+    return size;
+  }
+  for (const key in node) {
+    if (size > room) break;
+    size += key.length + 4;
+    pending.push((node as JsonRecord)[key]);
+  }
+  return size;
+}
+
 /**
  * About the bytes of the JSON text of `value`. Counting stops once the size passes `limit`; the
  * result is then `limit + 1`, so the work is bounded by `limit`, not by the size of `value`.
@@ -449,20 +467,7 @@ function sizeUpTo(value: unknown, limit: number): number {
   let size = 0;
   const pending: unknown[] = [value];
   while (pending.length > 0 && size <= limit) {
-    const node = pending.pop();
-    if (Array.isArray(node)) {
-      size += 2;
-      for (let i = 0; i < node.length && size <= limit; i++, size++) pending.push(node[i]);
-    } else if (isPlainObject(node)) {
-      size += 2;
-      for (const key of Object.keys(node)) {
-        if (size > limit) break;
-        size += key.length + 4;
-        pending.push(node[key]);
-      }
-    } else {
-      size += typeof node === "string" ? node.length + 2 : String(node).length;
-    }
+    size += sizeOfNode(pending.pop(), pending, limit - size);
   }
   return Math.min(size, limit + 1);
 }
