@@ -299,8 +299,9 @@ async function checkPorts() {
 }
 
 // Active compat connections (openai-compatible-*, anthropic-compatible-*) that have neither a
-// synced model list ('<provider>:<connectionId>') nor custom models ('<provider>'). Null when the
-// provider table does not exist yet.
+// synced model list ('<provider>:<connectionId>') nor custom models ('<provider>'). Claude Code
+// compatible providers (anthropic-compatible-cc-*) use a static catalog and cannot import a model
+// list, so they are left out. Null when the provider table does not exist yet.
 function readHollowConnections(dbPath) {
   return withReadonlySqlite(dbPath, (db) => {
     const tableExists = (name) =>
@@ -310,7 +311,8 @@ function readHollowConnections(dbPath) {
       .prepare(
         `SELECT id, provider FROM provider_connections
          WHERE COALESCE(is_active, 1) = 1
-           AND (provider LIKE 'openai-compatible-%' OR provider LIKE 'anthropic-compatible-%')`
+           AND (provider LIKE 'openai-compatible-%' OR provider LIKE 'anthropic-compatible-%')
+           AND provider NOT LIKE 'anthropic-compatible-cc-%'`
       )
       .all();
     if (!tableExists("key_value")) return rows.map((row) => row.id);

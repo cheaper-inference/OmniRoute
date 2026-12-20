@@ -81,6 +81,7 @@ test(
       add.run("c-custom", "anthropic-compatible-c", 1);
       add.run("c-off", "openai-compatible-d", 0); // disabled: not part of routing
       add.run("c-static", "openai", 1); // static catalog: no synced rows needed
+      add.run("c-cc", "anthropic-compatible-cc-e", 1); // Claude Code compatible: static catalog too
       const put = db.prepare("INSERT INTO key_value (namespace, key, value) VALUES (?, ?, ?)");
       put.run(
         "syncedAvailableModels",
