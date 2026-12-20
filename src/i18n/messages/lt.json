@@ -16079,6 +16079,10 @@
         "label": "Paketų & Failų Automatinis Valymas",
         "description": "Leisti automatiniam valymo procesui ištrinti galutines (completed/failed/cancelled/expired) Batch API užduotis, senesnes nei OMNIROUTE_BATCH_RETENTION_DAYS, kartu su jų kiekvienos eilutės kontroliniais taškais, ir išvalyti įkeltų failų, kurių pačių expires_at jau praėjo, BLOB turinį. Pagal numatytuosius nustatymus išjungta: kiekvienas esamas diegimas saugo šiuos duomenis tiksliai taip, kaip ir anksčiau, kol operatorius to nepasirenka. Operatoriaus inicijuojamas DELETE /api/v1/batches/delete-completed maršrutas bet kuriuo atveju lieka nepaveiktas -- tai yra atskira, besąlyginė viešosios API sutartis."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitacija OAuth PKCE",
+        "description": "Išsiųskite PKCE (S256) kodo iššūkį „Antigravity“ ir „Agy“ naršyklės prisijungime ir atitinkamo kodo tikrintuvą prieigos rakto užklausoje. Išjungta pagal numatytuosius nustatymus: prisijungimas nesiunčia jokių iššūkių ir nesiunčia patvirtinimo, kaip ir anksčiau, nes ankstesnis prisijungimas, kuris sujungė PKCE su atvira apimtimi, sustabdė stalinio kompiuterio kliento Google sutikimo ekraną. Įjunkite jį, kad išbandytumėte PKCE su dabartinėmis apimtimis; jei sutikimo ekranas užstringa, vėl jį išjunkite."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity Paskyros Nuoma",
         "description": "Rezervuoti pasirinktą Antigravity paskyrą ją pasirinkusios užklausos srautinio perdavimo gyvavimo ciklui, kad lygiagretus pakartotinis bandymas arba kredencialų perdavimas negalėtų iš naujo pasirinkti paskyros, kuri jau priskirta vykdomam srautui. Rezervacijos taikymo sritis yra (connection, callable upstream model), todėl viena paskyra vis tiek gali vienu metu aptarnauti du skirtingus modelius. Kai visos tinkamos paskyros tam modeliui jau yra išnuomotos, užklausa grąžina struktūrizuotą 503 POOL_BUSY su apribotu Retry-After, užuot apkrovusi užimtą paskyrą. Pagal numatytuosius nustatymus išjungta: paskyros pasirinkimas lieka toks pat kaip anksčiau ir jokia rezervacija neatliekama."

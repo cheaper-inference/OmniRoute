@@ -16079,6 +16079,10 @@
         "label": "Batch- och filautomatisk rengöring",
         "description": "Låt den automatiska rengöringsrundan ta bort terminala (slutförda/misslyckade/avbrutna/utgångna) Batch API-jobb som är äldre än OMNIROUTE_BATCH_RETENTION_DAYS, tillsammans med deras checkpoint per rad, och rensa BLOB-innehållet för uppladdade filer efter deras egna expires_at. Avstängd som standard: varje befintlig installation behåller dessa data exakt som tidigare tills en operatör väljer att aktivera det. Operatörstartade DELETE /api/v1/batches/delete-completed-vägen påverkas inte heller – det är en separat, omissänningsbar offentlig API-kontrakt."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitation OAuth PKCE",
+        "description": "Skicka en PKCE (S256) kodutmaning i Antigravity and Agy-webbläsarens inloggning, och den matchande kodverifieraren i tokenbegäran. Av som standard: inloggningen skickar ingen utmaning och ingen verifierare, precis som tidigare, eftersom en tidigare inloggning som kombinerade PKCE med openid-omfattningen stoppade Google samtyckesskärmen för skrivbordsklienten. Turn it on to try PKCE with the current scopes; if the consent screen stalls, turn it off again."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity-kontolease",
         "description": "Reservera det valda Antigravity-kontot för streaminglivscykeln för den begäran som valde det, så att en samtidsgåta eller kreditöverlåtning inte kan återvälja ett konto som redan är åtaget till en pågående stream. Reservet är scopeat till (anslutning, anropbart upstream-modell), så ett konto kan fortfarande betjäna två olika modeller samtidigt. När alla kvalificerade konton redan är leasade för den modellen, returnerar begäran en strukturerad 503 POOL_BUSY med en begränsad Retry-After istället för att staplas på ett upptaget konto. Avstängd som standard: kontoutvalet förblir exakt som tidigare, och inget reservat tas."
