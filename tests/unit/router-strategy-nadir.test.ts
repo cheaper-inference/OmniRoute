@@ -474,3 +474,22 @@ test("nadir — a stalled error body is cancelled when the read times out", asyn
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(cancelled, true, "the stalled body must not stay pending after the fallback");
 });
+
+test("nadir — control characters in Nadir's error text cannot forge a log line", async (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+  const forged = async () =>
+    json(
+      {
+        detail: {
+          error: "balance_empty",
+          message: "Top up\n[NadirStrategy] forged line\r\u001b[31mred",
+        },
+      },
+      402
+    );
+  const decision = await nadir(forged).selectAsync(pool, ctx);
+  const logged = String(warn.mock.calls[0].arguments[0]);
+  assert.doesNotMatch(logged, /[\u0000-\u001f\u007f]/);
+  assert.match(logged, /balance_empty: Top up \[NadirStrategy\] forged line/);
+  assert.doesNotMatch(decision.reason, /[\u0000-\u001f\u007f]/);
+});

@@ -124,7 +124,10 @@ async function describeHttpError(response: Response): Promise<string> {
     const message =
       readString(fields.message) ??
       (typeof inner === "string" ? readString(record.message) : undefined);
-    detail = [code, message].filter(Boolean).join(": ");
+    detail = [code, message]
+      .filter(Boolean)
+      .join(": ")
+      .replace(/[\u0000-\u001f\u007f]/g, " ");
   } catch {
     // Non-JSON or stalled body: the status alone.
   }
