@@ -162,6 +162,13 @@ async function resolveSearchExecutionCredentials(
     : null;
 }
 
+// The adapter enforces news access and the anonymous web limit only on cache
+// misses. Partition both cached and in-flight requests without storing a token.
+function contextdevAuthMode(provider: string, credentials: SearchCredentials) {
+  if (provider !== "contextdev-search") return undefined;
+  return credentials.apiKey || credentials.accessToken ? "keyed" : "keyless";
+}
+
 // Helper: build domain filter array from filters object
 function buildDomainFilter(filters?: {
   include_domains?: string[];
@@ -435,6 +442,7 @@ async function executeSearchBody(
       time_range: body.time_range,
       content: body.content,
       provider_options: body.provider_options,
+      contextdev_auth_mode: contextdevAuthMode(providerConfig.id, credentials),
       // GHSA-3w2r: a connection-scoped key gets its own cache partition, so it
       // is never served a result fetched through a connection outside its
       // scope. Unscoped callers keep sharing today's entries (key omitted).

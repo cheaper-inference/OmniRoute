@@ -144,6 +144,16 @@ unsupported. To read a whole page, use the fetch route with depth 0. It caps tex
 at 100,000 characters and upstream responses at 4 MiB. The `links` format returns
 deduplicated URLs in `links`. A screenshot is a data URL in `screenshot_url`.
 
+**Before rolling back to a version without Context.dev**, review saved search and
+fetch combos that use `contextdev-search` or its `contextdev` alias. An older
+version can silently skip that target and send the request to another provider
+in the combo. If no compatible target remains, the request can fail with HTTP 400.
+Before downgrading, switch affected callers to a combo with approved providers
+or pause them. After the rollback, test each combo with a non-sensitive query
+or public URL and verify which provider handled it before resuming traffic.
+Recheck saved combos on upgrade because an unchanged Context.dev target can
+become active again.
+
 ### DeepSeek Search and Fetch
 
 The **DeepSeek Search** card belongs under **Search Providers** at `/dashboard/providers`,
