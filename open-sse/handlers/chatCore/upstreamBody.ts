@@ -61,6 +61,10 @@ import { applyModelReasoningEffort, applyModelServiceTier } from "./serviceTier.
 import type { ModelServiceTierSelection } from "../../utils/modelServiceTier.ts";
 import { applySessionPromptCacheKey } from "./sessionPromptCacheKey.ts";
 import { getCodexPromptCacheKeyScope } from "../../config/codexIdentity.ts";
+import {
+  hasGeminiWebEffortPolicy,
+  mapPreparedGeminiWebEffort,
+} from "./requestedModelValidation.ts";
 
 type LoggerLike =
   | { debug?: (...args: unknown[]) => void; warn?: (tag: string, message: string) => void }
@@ -405,6 +409,7 @@ type PrepareUpstreamBodyOptions = {
   resolvedThinkingEffort?: string | null;
   defaultThinkingEffort?: string | null;
   modelServiceTier?: ModelServiceTierSelection;
+  requestedUnavailableGeminiWebEffort?: "xhigh" | "max" | null;
   bypassDefaultToolLimit?: boolean;
   isOpencodeClient?: boolean;
   /** Raw (pre-translation) request body — turn-scoped signals for adaptive effort (#13448). */
@@ -667,6 +672,34 @@ function applyPreparedSessionCacheKey(
   return bodyToSend;
 }
 
+function restoreGeminiWebEffortBeforePayloadRules(
+  body: Body,
+  opts: PrepareUpstreamBodyOptions
+): Body {
+  // Generic preparation may strip the client's effort. Let explicit payload
+  // rules see it before mapping the effective Gemini Web attempt to high.
+  const effort = opts.requestedUnavailableGeminiWebEffort;
+  if (hasGeminiWebEffortPolicy(opts.provider) && effort && readBodyReasoningEffort(body) === null) {
+    return { ...body, reasoning_effort: effort };
+  }
+  return body;
+}
+
+function applyPreparedGeminiWebEffort(
+  body: Body,
+  opts: PrepareUpstreamBodyOptions,
+  payloadRuleResult: Awaited<ReturnType<typeof applyConfiguredPayloadRules>>
+): Body {
+  if (!hasGeminiWebEffortPolicy(opts.provider)) return body;
+  return mapPreparedGeminiWebEffort(
+    body,
+    payloadRuleResult.payload,
+    opts.translatedBody,
+    Boolean(opts.requestedUnavailableGeminiWebEffort),
+    payloadRuleResult.applied
+  );
+}
+
 export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Promise<Body> {
   const {
     modelToCall,
@@ -682,6 +715,7 @@ export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Pro
     normalizeAttemptBody(opts),
     credentials?.providerSpecificData
   );
+  bodyToSend = restoreGeminiWebEffortBeforePayloadRules(bodyToSend, opts);
   const payloadRuleModel =
     typeof bodyToSend.model === "string" && bodyToSend.model.length > 0
       ? bodyToSend.model
@@ -740,6 +774,7 @@ export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Pro
   }
   // After the sanitizers, which read `reasoning.effort`, and after payload rules can add it.
   bodyToSend = foldReasoningForOpenAIChat(bodyToSend, provider, targetFormat);
+  bodyToSend = applyPreparedGeminiWebEffort(bodyToSend, opts, payloadRuleResult);
   bodyToSend = defaultImageDetail(bodyToSend, isOpencodeClient);
   // Relevance selection runs before the provider cap so the cap keeps the useful tools.
   const disclosure = applyToolDisclosure(bodyToSend, opts.toolDisclosure, {

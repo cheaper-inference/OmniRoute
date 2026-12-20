@@ -164,6 +164,11 @@ reviewed dev tools, validates native dependencies, syncs `.env` from
 
 ## Gemini Web and Playwright Chromium
 
+For `gemini-web` and `gweb`, OmniRoute maps an effective reasoning effort of
+`xhigh` or `max` to `high` after applying the thinking budget and payload rules.
+If those settings lower or remove the effort, that choice still takes precedence.
+Other unsupported controls can still produce `400 unsupported_control_for_provider`.
+
 If a Gemini Web request returns `503` with a message that Playwright Chromium
 is not installed, the npm package is present but the browser binary is missing.
 Playwright deliberately keeps browser downloads separate from npm package

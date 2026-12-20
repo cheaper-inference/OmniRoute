@@ -1,0 +1,1 @@
+- **Gemini Web:** Map effective reasoning efforts `xhigh` and `max` to `high` instead of rejecting the request. Thinking budget and payload rules still take precedence.

@@ -121,6 +121,7 @@ export type ChatCoreExecutorResult = {
 
 export type TrustedEffortContext = {
   modelRequestDefaultsOutputLimit?: number;
+  requestedUnavailableGeminiWebEffort?: "xhigh" | "max" | null;
   modelRequestDefaultsById?: Parameters<typeof prepareUpstreamBody>[0]["modelRequestDefaultsById"];
   originModel?: string;
   resolvedThinkingEffort?: string | null;
@@ -196,11 +197,49 @@ export type ExecuteProviderRequestDeps = {
   traceId: string;
   translatedBody: Record<string, unknown>;
   trustedEffortContext: TrustedEffortContext;
+  preparedAttempt?: {
+    model: string;
+    translatedBody: Record<string, unknown>;
+    body: Record<string, unknown>;
+  };
   upstreamStream: boolean;
   userAgent: string | undefined;
   /** Combo per-target timer hook: called once when a non-streamed answer starts arriving. */
   onUpstreamFirstOutput?: (() => void) | null;
 };
+
+type PrepareAttemptDeps = Pick<
+  ExecuteProviderRequestDeps,
+  | "translatedBody"
+  | "trustedEffortContext"
+  | "provider"
+  | "targetFormat"
+  | "getExecutionCredentials"
+  | "log"
+  | "isOpencodeClient"
+  | "rawBody"
+  | "clientRawRequest"
+  | "cachePrincipalId"
+  | "toolDisclosure"
+>;
+
+export function prepareProviderAttemptBody(deps: PrepareAttemptDeps, modelToCall: string) {
+  return prepareUpstreamBody({
+    translatedBody: deps.translatedBody,
+    modelToCall,
+    ...deps.trustedEffortContext,
+    provider: deps.provider,
+    targetFormat: deps.targetFormat,
+    credentials: deps.getExecutionCredentials(),
+    log: deps.log,
+    bypassDefaultToolLimit: deps.isOpencodeClient,
+    isOpencodeClient: deps.isOpencodeClient,
+    rawBody: deps.rawBody,
+    clientRawRequest: deps.clientRawRequest,
+    cachePrincipalId: deps.cachePrincipalId,
+    toolDisclosure: deps.toolDisclosure,
+  });
+}
 
 // Resolve early (the loop's own signal checks then end the request) when the client leaves.
 function sleepUnlessAborted(ms: number, signal: AbortSignal): Promise<void> {
@@ -228,6 +267,18 @@ function getModelAvailabilityRequestId(ingress: object | null | undefined, trace
   return traceId;
 }
 
+function resolvePreparedAttemptBody(
+  deps: ExecuteProviderRequestDeps,
+  modelToCall: string,
+  preparedAttempt: ExecuteProviderRequestDeps["preparedAttempt"],
+  translatedBody: Record<string, unknown>
+) {
+  if (preparedAttempt?.model === modelToCall && preparedAttempt.translatedBody === translatedBody) {
+    return preparedAttempt.body;
+  }
+  return prepareProviderAttemptBody(deps, modelToCall);
+}
+
 export async function executeProviderRequest(
   deps: ExecuteProviderRequestDeps,
   modelToCall: string = deps.effectiveModel,
@@ -251,7 +302,6 @@ export async function executeProviderRequest(
     getExecutionCredentials,
     getExecutorClientHeaders,
     isModelScope,
-    isOpencodeClient,
     log,
     model,
     onCredentialsRefreshed,
@@ -273,8 +323,6 @@ export async function executeProviderRequest(
     trace,
     traceId,
     translatedBody,
-    trustedEffortContext,
-    toolDisclosure,
     upstreamStream,
     userAgent: _userAgent,
     onUpstreamFirstOutput,
@@ -308,27 +356,17 @@ export async function executeProviderRequest(
       response.ok
     );
   };
+  const preparedAttempt = deps.preparedAttempt;
+  deps.preparedAttempt = undefined;
   // `firstOutput` hears this execution's first output: the caller's own hook, or the fan-out of
   // a shared (deduplicated) execution.
   const execute = async (firstOutput: (() => void) | null = onUpstreamFirstOutput ?? null) => {
-    // Upstream body preparation extracted to chatCore/upstreamBody.ts (#3501 — first internal
-    // sub-slice of executeProviderRequest); produces the body sent upstream (payload rules +
-    // tool-limit truncation + prompt_cache_key injection).
-    let bodyToSend = await prepareUpstreamBody({
-      translatedBody,
+    let bodyToSend = await resolvePreparedAttemptBody(
+      deps,
       modelToCall,
-      ...trustedEffortContext,
-      provider,
-      targetFormat,
-      credentials: getExecutionCredentials(),
-      log,
-      bypassDefaultToolLimit: isOpencodeClient,
-      isOpencodeClient,
-      rawBody: body,
-      clientRawRequest,
-      cachePrincipalId: deps.cachePrincipalId,
-      toolDisclosure,
-    });
+      preparedAttempt,
+      translatedBody
+    );
 
     // Global System Prompt — SINGLE injection point (post-translation) for
     // carrier-ful targets. The old unconditional pre-translation pass
