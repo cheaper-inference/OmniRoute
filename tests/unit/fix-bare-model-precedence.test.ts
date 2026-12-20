@@ -66,7 +66,7 @@ test("CODEX_NATIVE_UNPREFIXED_MODELS includes gpt-5.6-sol tier set", () => {
   }
 });
 
-test("an active OpenAI discovery still owns bare Astra when Codex is inactive", async () => {
+test("an active OpenAI discovery owns bare Astra, with or without an active Codex connection", async () => {
   const connection = await providersDb.createProviderConnection({
     provider: "openai",
     authType: "apikey",
@@ -79,6 +79,11 @@ test("an active OpenAI discovery still owns bare Astra when Codex is inactive", 
   const id = "gpt-6.3-astra";
   await persistDiscoveredModels("openai", String(connection.id), [{ id }]);
   assert.equal((await getModelInfoCore(id, null)).provider, "openai");
+  // GPT-6.3 Astra is not a Codex-native bare ID: an active Codex connection does not take it.
+  await seedActiveCodexConnection();
+  for (const bare of [id, `${id}-max`]) {
+    assert.equal((await getModelInfoCore(bare, null)).provider, "openai", bare);
+  }
 });
 
 test("bare gpt-5.6-sol resolves to codex (provider native prefix wins)", async () => {

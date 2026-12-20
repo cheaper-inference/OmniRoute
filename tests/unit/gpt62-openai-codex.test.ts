@@ -216,6 +216,9 @@ test.describe("Codex GPT-6.3 Astra", () => {
         272_000
       );
     }
-    assert.equal((await getModelInfo(model)).provider, "codex");
+    // A bare ID still goes to the OpenAI API, as before this model was registered on Codex.
+    for (const bare of [model, `${model}-max`]) {
+      assert.equal((await getModelInfo(bare)).provider, "openai", bare);
+    }
   });
 });
