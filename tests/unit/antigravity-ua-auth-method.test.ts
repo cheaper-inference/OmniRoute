@@ -73,6 +73,18 @@ test("default and unknown stored values stay consumer", () => {
   );
 });
 
+test("a stored value that only exists on Object.prototype stays consumer", () => {
+  for (const value of ["constructor", "__proto__", "toString", "hasOwnProperty", "valueOf"]) {
+    assert.equal(resolveAntigravityUaAuthMethod(value), "consumer", value);
+    assert.equal(authMethodOf(getAntigravityOAuthUserAgent("cli", value)), "consumer", value);
+    assert.equal(
+      authMethodOf(getAntigravityContentHeaders("cli", "token", value)["User-Agent"]),
+      "consumer",
+      value
+    );
+  }
+});
+
 test("the IDE profiles ignore the stored auth method", () => {
   const withBusiness = getAntigravityContentHeaders("ide", "tok", "business");
   assert.equal(

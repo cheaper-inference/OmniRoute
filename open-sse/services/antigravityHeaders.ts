@@ -203,7 +203,11 @@ const ANTIGRAVITY_UA_AUTH_METHODS: Readonly<Record<string, string>> = {
 
 export function resolveAntigravityUaAuthMethod(stored?: unknown): string {
   if (typeof stored !== "string") return "consumer";
-  return ANTIGRAVITY_UA_AUTH_METHODS[stored.trim().toLowerCase()] ?? "consumer";
+  const key = stored.trim().toLowerCase();
+  // Own properties only: "constructor" or "__proto__" must not read an inherited value.
+  return Object.hasOwn(ANTIGRAVITY_UA_AUTH_METHODS, key)
+    ? ANTIGRAVITY_UA_AUTH_METHODS[key]
+    : "consumer";
 }
 
 export function antigravityCliUserAgent(
