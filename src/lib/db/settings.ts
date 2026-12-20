@@ -30,6 +30,7 @@ import {
 } from "@/shared/constants/bodySize";
 import { DEFAULT_RESPONSES_PREVIOUS_RESPONSE_ID_MODE } from "@/shared/constants/responsesPreviousResponseId";
 import { decodeUserinfo } from "@/shared/utils/decodeUserinfo";
+import { isInsecureDefaultPassword } from "@/shared/constants/insecureDefaultPasswords";
 import { type JsonRecord, toRecord } from "./settings/shared";
 import { SETTINGS_REVISION_KEY, readSettingsRevision } from "./settings/revision";
 import { resolveNoAuthSharedProviderProxy } from "./settings/noAuthProxyFallback";
@@ -407,13 +408,19 @@ export async function getSettings() {
   applySessionAffinityLegacyFallback(settings);
 
   // Auto-complete onboarding for pre-configured deployments (Docker/VM)
-  // If INITIAL_PASSWORD is set via env, this is a headless deploy — skip the wizard
-  if (!settings.setupComplete && process.env.INITIAL_PASSWORD) {
-    settings.setupComplete = true;
+  // If INITIAL_PASSWORD is set via env, this is a headless deploy — skip the wizard.
+  // The well-known default password (CHANGEME) is not an operator's choice, so it keeps login
+  // required but leaves the first-run wizard in place to replace it and connect a provider.
+  const initialPassword = process.env.INITIAL_PASSWORD;
+  if (!settings.setupComplete && initialPassword) {
+    const isPlaceholder = isInsecureDefaultPassword(initialPassword);
+    if (!isPlaceholder) {
+      settings.setupComplete = true;
+      db.prepare(
+        "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('settings', 'setupComplete', 'true')"
+      ).run();
+    }
     settings.requireLogin = true;
-    db.prepare(
-      "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('settings', 'setupComplete', 'true')"
-    ).run();
     db.prepare(
       "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('settings', 'requireLogin', 'true')"
     ).run();
