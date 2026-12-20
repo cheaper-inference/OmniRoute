@@ -51,6 +51,7 @@
  * Part of: Group B — Quota Sharing Engine (Fase 3, point #5).
  */
 
+import { PARKED_WITH_QUOTA_EXCEPT_DEACTIVATED as TERMINAL_STICKY_STATUSES } from "../../utils/parkedStatus.ts";
 import { createHash } from "node:crypto";
 import { computeHeadroom, type HeadroomSaturation } from "./headroomRanking.ts";
 import type { ResolvedComboTarget } from "./types.ts";
@@ -127,14 +128,6 @@ export function __setStickinessConnectionFetcherForTests(
 ): void {
   _connectionFetcherOverride = fetcher;
 }
-
-/**
- * Statuses that mean the account is DURABLY dead, not just transiently rate
- * limited — mirrors TERMINAL_PIN_STATUSES used by the LKGP/context-cache pin
- * (combo.ts:558). Duplicated here (rather than imported) so this leaf keeps no
- * static edge into combo.ts, which itself imports this module.
- */
-const TERMINAL_STICKY_STATUSES = new Set(["credits_exhausted", "banned", "expired"]);
 
 /**
  * Resolve the sticky-bound connection's health by fetching its provider_connections
@@ -512,6 +505,14 @@ export interface ApplyStickinessOptions {
 }
 
 /**
+ * #22553: the conversation continues on this account, so fresh-session admission must not
+ * treat it as new. Only per-request expanded targets are marked.
+ */
+function markStickyContinuation(target: ResolvedComboTarget): void {
+  if (target.expandedConnection === true) target.stickyConnection = true;
+}
+
+/**
  * Attempt to promote the sticky connection to the front of `orderedTargets`.
  *
  * Algorithm:
@@ -597,6 +598,8 @@ export async function applySessionStickiness(
       clearStickyBinding(messageHash);
       return { targets: orderedTargets, messageHash, stuck: false };
     }
+
+    markStickyContinuation(stickyTarget);
 
     // #15241: a caller preserving an operator-declared head keeps its order —
     // a mid-list sticky connection stays mid-list.

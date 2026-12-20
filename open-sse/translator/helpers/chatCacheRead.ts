@@ -22,5 +22,6 @@ export function readChatCacheReadCounter(value: unknown): number | undefined {
     legacyCacheRead(usage.cached_tokens),
     toRecord(usage.input_tokens_details).cached_tokens,
     usage.cache_read_input_tokens,
+    usage.prompt_cache_hit_tokens, // DeepSeek/MiniMax flat field (#8171)
   ].find(usableTokenCounter);
 }

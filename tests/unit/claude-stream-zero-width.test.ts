@@ -219,23 +219,147 @@ test("native Claude passthrough preserves signed thinking turns", async () => {
 });
 
 test("native Claude passthrough keeps clean text and tool argument fragments unchanged", async () => {
-  const tool: Event = {
+  const tool: Event = jsonDelta('{"path":"/tmp/opencode","note":"caf\\u00e9 \\n x"}');
+  const output = await run([start(), textDelta("hello"), stop(), ...toolUse([tool])]);
+  assert.equal(text(output), "hello");
+  assert.ok(output.some((actual) => JSON.stringify(actual) === JSON.stringify(tool)));
+});
+
+/**
+ * Build an `input_json_delta` event for a tool_use block.
+ *
+ * @param partialJson - The JSON fragment Claude streams.
+ * @param index - Content block index of the tool_use block.
+ * @returns The synthetic event.
+ */
+function jsonDelta(partialJson: string, index = 1): Event {
+  return {
     type: "content_block_delta",
-    index: 1,
-    delta: { type: "input_json_delta", partial_json: '{"path":"o\\u200Dpencode"}' },
+    index,
+    delta: { type: "input_json_delta", partial_json: partialJson },
   };
-  const output = await run([
-    start(),
-    textDelta("hello"),
-    stop(),
+}
+
+/**
+ * Wrap argument deltas in a tool_use block start and stop.
+ *
+ * @param deltas - The `input_json_delta` events of the block.
+ * @param index - Content block index of the tool_use block.
+ * @returns The events of the whole block.
+ */
+function toolUse(deltas: Event[], index = 1): Event[] {
+  return [
     {
       type: "content_block_start",
-      index: 1,
-      content_block: { type: "tool_use", id: "tool_synthetic", name: "read", input: {} },
+      index,
+      content_block: { type: "tool_use", id: "tool_synthetic", name: "bash", input: {} },
     },
-    tool,
-    stop(1),
+    ...deltas,
+    stop(index),
+  ];
+}
+
+/**
+ * Concatenate the tool-argument JSON a client receives for one block.
+ *
+ * @param events - Events emitted by the stream.
+ * @param index - Content block index of the tool_use block.
+ * @returns The concatenated `partial_json` text.
+ */
+function toolJson(events: Event[], index = 1): string {
+  return events
+    .filter((event) => event.index === index)
+    .map((event) => {
+      const delta = event.delta as { type?: string; partial_json?: string } | undefined;
+      return delta?.type === "input_json_delta" ? (delta.partial_json ?? "") : "";
+    })
+    .join("");
+}
+
+test("native Claude passthrough removes obfuscation joiners from tool arguments (#23031)", async () => {
+  const joiner = "\u200D";
+  const literal = JSON.stringify({
+    path: `/tmp/o${joiner}pencode`,
+    command: `o${joiner}pencode run`,
+  });
+  const layouts: Record<string, string[]> = {
+    literal: [literal],
+    escaped: ['{"path":"/tmp/o\\u200Dpencode","command":"o\\u200dpencode run"}'],
+    "joiner in its own delta": [
+      '{"path":"/tmp/o',
+      joiner,
+      'pencode","command":"o',
+      joiner,
+      'pencode run"}',
+    ],
+    "escape split across deltas": [
+      '{"path":"/tmp/o\\',
+      'u200Dpencode","command":"o\\u20',
+      '0Dpencode run"}',
+    ],
+    "escaped ASCII neighbours": [
+      '{"path":"/tmp/\\u006f\\u200D\\u0070encode","command":"o\\u200D\\u0070encode run"}',
+    ],
+    "escaped neighbours split across deltas": [
+      '{"path":"/tmp/\\u00',
+      "6F\\u200D\\u00",
+      '70encode","command":"\\u006f',
+      '\\u200Dpencode run"}',
+    ],
+    "escape at the end of a delta": [
+      '{"path":"/tmp/o\\u200D',
+      'pencode","command":"o\\u200D',
+      'pencode run"}',
+    ],
+  };
+  for (const [layout, parts] of Object.entries(layouts)) {
+    const output = await run([...toolUse(parts.map((part) => jsonDelta(part)))]);
+    assert.deepEqual(
+      JSON.parse(toolJson(output)),
+      { path: "/tmp/opencode", command: "opencode run" },
+      layout
+    );
+  }
+});
+
+test("native Claude passthrough keeps intentional joiners in tool arguments", async () => {
+  const args = {
+    emoji: "\u{1F468}\u200D\u{1F469}\u200D\u{1F467}",
+    persian: "\u0645\u06cc\u200C\u0631\u0648\u0645",
+    escapedBackslash: "o\\u200Dpencode",
+    edge: "\u200Dopencode o\u200D \u200D",
+    afterEscape: "\n\u200Dx",
+    accented: "caf\u00e9\u200Dx",
+    escapedBackslashNeighbour: "o\\\u200Dpencode",
+  };
+  const literal = JSON.stringify(args);
+  const ascii = literal.replace(/[^\x20-\x7E]/g, (char) => {
+    return `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`;
+  });
+  for (const [layout, parts] of Object.entries({
+    literal: [literal],
+    escaped: [ascii],
+    "one character per delta": [...ascii],
+  })) {
+    const output = await run([...toolUse(parts.map((part) => jsonDelta(part)))]);
+    assert.deepEqual(JSON.parse(toolJson(output)), args, layout);
+  }
+});
+
+test("native Claude passthrough flushes held tool-argument bytes before the block stops", async () => {
+  const output = await run([...toolUse([jsonDelta('{"path":"o\\u20')])], { terminal: false });
+  assert.equal(toolJson(output), '{"path":"o\\u20');
+  const stopAt = output.findIndex((event) => event.type === "content_block_stop");
+  const heldAt = output.findLastIndex((event) => event.type === "content_block_delta");
+  assert.ok(heldAt >= 0 && heldAt < stopAt);
+});
+
+test("native Claude passthrough leaves tool arguments in signed turns unchanged", async () => {
+  const tool = jsonDelta('{"path":"o\\u200Dpencode"}', 1);
+  const output = await run([
+    { type: "content_block_start", index: 0, content_block: { type: "thinking", thinking: "" } },
+    stop(),
+    ...toolUse([tool]),
   ]);
-  assert.equal(text(output), "hello");
   assert.ok(output.some((actual) => JSON.stringify(actual) === JSON.stringify(tool)));
 });

@@ -291,6 +291,38 @@ function buildMinimaxRules(): ProviderErrorRule[] {
   ];
 }
 
+/** Cloudflare error code for a model gated to the Workers Paid plan. */
+const CLOUDFLARE_PAID_PLAN_MODEL_CODE = 5035;
+const CLOUDFLARE_ENVELOPE_MAX_DEPTH = 4;
+
+function parseEnvelopeText(text: string): unknown {
+  const start = text.indexOf("{");
+  if (start < 0) return null;
+  try {
+    return JSON.parse(text.slice(start));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Error codes in a Cloudflare envelope: `errors[].code`, also when the envelope is nested
+ * under `error` or arrives as text (optionally after a prefix such as "[403]: ").
+ */
+function cloudflareErrorCodes(body: unknown, depth = 0): number[] {
+  if (body == null || depth > CLOUDFLARE_ENVELOPE_MAX_DEPTH) return [];
+  if (typeof body === "string") return cloudflareErrorCodes(parseEnvelopeText(body), depth + 1);
+  if (Array.isArray(body)) return body.flatMap((item) => cloudflareErrorCodes(item, depth + 1));
+  if (typeof body !== "object") return [];
+  const record = body as Record<string, unknown>;
+  const code = Number(record.code);
+  return [
+    ...(Number.isFinite(code) ? [code] : []),
+    ...cloudflareErrorCodes(record.errors, depth + 1),
+    ...cloudflareErrorCodes(record.error, depth + 1),
+  ];
+}
+
 // ─── Cloudflare Workers AI ─────────────────────────────────────────────────────
 // Free tier = 10,000 Neurons/day, shared across the WHOLE account
 // (docs/reference/FREE_TIERS.md; official: developers.cloudflare.com/
@@ -311,6 +343,23 @@ function buildCloudflareAiRules(): ProviderErrorRule[] {
         // No cooldownMs: recordModelLockoutFailure already sets
         // quota_exhausted without one to "next UTC midnight".
         return { reason: "quota_exhausted", scope: "connection" };
+      },
+    },
+    {
+      // HTTP 403 + code 5035: "Model X is not available on the Workers Free plan".
+      // The gate is per MODEL — the same token keeps serving every free model — so
+      // only the model is locked. cloudflare-ai is not in
+      // HONORS_RULE_LOCK_SCOPE_PROVIDERS; markAccountUnavailable consumes this
+      // match directly (Cloudflare branch) instead of the generic apikey-403
+      // connection cooldown. The gate lasts until the account upgrades, so the
+      // 6h cooldown is only clamped down by the model-lockout maxCooldownMs.
+      id: "cloudflare-ai-model-requires-paid-plan",
+      match: ({ status, body }) => {
+        if (status !== 403) return null;
+        // Matched by the code, not the English message, so a reworded or wrapped envelope
+        // still locks only the model.
+        if (!cloudflareErrorCodes(body).includes(CLOUDFLARE_PAID_PLAN_MODEL_CODE)) return null;
+        return { reason: "auth_error", scope: "model", cooldownMs: 6 * 60 * 60 * 1000 };
       },
     },
   ];
@@ -769,6 +818,30 @@ export function resolveRuleMatchBody(
 }
 
 /**
+ * First operator-declared rule that matches, ignoring the built-in catalog and the
+ * catch-all default. For a caller that has its own classification and lets only an
+ * explicit operator rule override it.
+ */
+export function getOperatorErrorRuleMatch(
+  provider: string | null | undefined,
+  status: number,
+  body?: unknown,
+  operatorRules?: Record<string, OperatorProviderErrorRule[]>
+): ProviderErrorRuleMatch | null {
+  if (!provider) return null;
+  const opRules = (operatorRules ?? operatorProviderErrorRules)?.[provider.toLowerCase()];
+  if (!opRules || opRules.length === 0) return null;
+  const text = typeof body === "string" ? body : JSON.stringify(body ?? "");
+  const lowered = text.toLowerCase();
+  for (const r of opRules) {
+    if (operatorRuleMatches(r, status, lowered)) {
+      return { reason: r.reason ?? "quota_exhausted", scope: r.scope, cooldownMs: r.cooldownMs };
+    }
+  }
+  return null;
+}
+
+/**
  * Returns the first matching rule for a provider, or null if none match.
  * Callers use this to (a) classify the reason and (b) decide whether to
  * lock just the model or the whole connection.
@@ -788,20 +861,8 @@ export function getProviderErrorRuleMatch(
   // rule for a provider without editing this file. `operatorRules` is the
   // injected source (tests / direct callers); when omitted we fall back to the
   // settings-backed cache populated by `setOperatorProviderErrorRules`.
-  const opRules = (operatorRules ?? operatorProviderErrorRules)?.[key];
-  if (opRules && opRules.length > 0) {
-    const text = typeof body === "string" ? body : JSON.stringify(body ?? "");
-    const lowered = text.toLowerCase();
-    for (const r of opRules) {
-      if (operatorRuleMatches(r, status, lowered)) {
-        return {
-          reason: r.reason ?? "quota_exhausted",
-          scope: r.scope,
-          cooldownMs: r.cooldownMs,
-        };
-      }
-    }
-  }
+  const operatorMatch = getOperatorErrorRuleMatch(provider, status, body, operatorRules);
+  if (operatorMatch) return operatorMatch;
 
   const defaults = operatorDefaults ?? operatorProviderErrorDefaults;
   const rules = providerRuleRegistry.get(key);

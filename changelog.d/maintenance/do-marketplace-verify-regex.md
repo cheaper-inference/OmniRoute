@@ -1,0 +1,1 @@
+- **ci(docker):** The DigitalOcean Marketplace `verify` step reads the listing version with a bounded pattern, so a long run of whitespace after the Version label can no longer make it backtrack, and the workflow header now says that automatic runs follow the default release branch

@@ -40,6 +40,139 @@
     "error": "Účty sa nepodarilo načítať. Ak to chcete skúsiť znova, znovu otvorte editor.",
     "missing": "Účet nie je dostupný ({id})"
   },
+  "budgetRules": {
+    "tabGroups": "Pravidlá skupiny",
+    "tabPeople": "Ľudia",
+    "loading": "Načítava sa…",
+    "retry": "Skúste to znova",
+    "cancel": "Zrušiť",
+    "save": "Uložiť",
+    "close": "Zavrieť",
+    "errorfailed": "Niečo sa pokazilo. Skúste to znova.",
+    "errorunauthorized": "Platnosť vašej relácie vypršala. Prihláste sa znova.",
+    "errorforbidden": "Nemáte na to povolenie.",
+    "errornotFound": "Táto položka už neexistuje. Obnovte stránku.",
+    "errorconflict": "Pravidlo pre túto skupinu a obdobie už existuje.",
+    "unit_daily": "deň",
+    "unit_weekly": "týždeň",
+    "unit_monthly": "mesiac",
+    "unit_total": "celkom",
+    "resets_daily": "Každý deň",
+    "resets_weekly": "Každý týždeň",
+    "resets_monthly": "Každý mesiac",
+    "resets_total": "Nikdy",
+    "periodOption_daily": "Každý deň",
+    "periodOption_weekly": "Každý týždeň",
+    "periodOption_monthly": "Každý mesiac",
+    "periodOption_total": "Jeden celkom, nikdy sa neresetuje",
+    "perUnit": "{amount} / {unit}",
+    "perTotal": "{amount} celkom",
+    "groupsIntro": "Skupinový rozpočet poskytuje každému členovi rovnaký príspevok alebo jeden spoločný fond pre celú skupinu.",
+    "addRule": "Pridať pravidlo",
+    "editRule": "Upraviť pravidlo",
+    "deleteRule": "Odstrániť",
+    "edit": "Upraviť",
+    "colGroup": "Platí pre",
+    "colType": "Typ",
+    "colAmount": "Suma",
+    "colResets": "Resetuje",
+    "colMembers": "členov",
+    "colActions": "Akcie",
+    "kindPerMember": "Každý človek",
+    "kindPooled": "Spoločný bazén",
+    "groupsEmpty": "Zatiaľ žiadne pravidlá skupiny. Pridajte jeden, aby ste celej skupine poskytli rozpočet.",
+    "groupsEmptyNoGroups": "Zatiaľ tu nie sú žiadne skupiny. Najprv vytvorte skupinu na stránke kľúčov API.",
+    "formGroup": "Skupina",
+    "formGroupPlaceholder": "Vyberte skupinu",
+    "formKind": "Typ rozpočtu",
+    "formKindPerMember": "Každý člen môže minúť…",
+    "formKindPooled": "Celková skupina (zdieľaná)…",
+    "formAmount": "Suma (USD)",
+    "formPeriod": "Resetuje",
+    "formMembers": "{count, plural, one {člen # v tejto skupine} other {členovia # v tejto skupine}}",
+    "formGroupNote": "Skupiny tiež kontrolujú, ktoré modely môžu ich členovia používať. Vypnutím skupiny sa vypne aj jej rozpočet.",
+    "invalidGroup": "Vyberte skupinu.",
+    "invalidAmount": "Zadajte sumu vyššiu ako nula.",
+    "deleteTitle": "Odstrániť toto pravidlo?",
+    "deleteBody": "Ľudia v {group} už tento rozpočet nedostanú.",
+    "deleteConfirm": "Odstrániť pravidlo",
+    "inactiveOption": "{name} (vypnuté)",
+    "inactiveGroup": "Skupina je vypnutá, takže tento rozpočet je vypnutý",
+    "peopleIntro": "Pozrite sa, čo môže každý minúť. Nastavte si osobný rozpočet, ktorý nahradí rozpočet ich skupiny.",
+    "search": "Vyhľadajte ľudí",
+    "filterLabel": "Zobraziť",
+    "filterAll": "Všetci",
+    "filterOverride": "Má osobný rozpočet",
+    "filterExpiring": "Čoskoro končí",
+    "filterNear": "Blízko k limitu",
+    "filterBlocked": "Zablokované",
+    "colPerson": "Osoba",
+    "colUsage": "Strávil",
+    "colBudget": "Rozpočet",
+    "colStatus": "Stav",
+    "statusOk": "OK",
+    "statusNear": "Blízko k limitu",
+    "statusBlocked": "Zablokované",
+    "statusExempt": "Bez obmedzenia",
+    "noBudget": "Žiadny rozpočet",
+    "personal": "Osobné",
+    "selectPerson": "Vyberte {name}",
+    "selectAll": "Vyberte všetkých na tejto stránke",
+    "setBudget": "Nastavte si osobný rozpočet",
+    "removeBudget": "Odstráňte osobný rozpočet",
+    "removeTitle": "Chcete odstrániť osobné rozpočty?",
+    "removeBody": "{count, plural, one {# osoba príde o svoj osobný rozpočet} other {# ľudia prídu o svoj osobný rozpočet}}. Opäť platí pravidlo ich skupiny.",
+    "bulkSelected": "{count, plural, one {# vybratá osoba} other {# vybratých ľudí}}",
+    "bulkSet": "Nastavte rozpočet",
+    "bulkClear": "Vymazať výber",
+    "peopleEmpty": "Žiadni ľudia sa nezhodujú.",
+    "peopleEmptyFilter": "Nikto nezodpovedá tomuto filtru. Vyskúšajte Všetci.",
+    "peopleEmptyNone": "Zatiaľ neexistujú žiadne kľúče API.",
+    "prev": "Predchádzajúce",
+    "next": "Ďalej",
+    "pageOf": "Strana {page} zo {pages}",
+    "unnamed": "Nepomenovaný kľúč",
+    "personTitle": "Osobný rozpočet",
+    "personTitleBulk": "Osobný rozpočet pre ľudí {count}",
+    "personFor": "Pre {name}",
+    "modeSet": "Stanovte si rozpočet",
+    "modeAdd": "Pridať k aktuálnemu rozpočtu",
+    "modeNone": "Bez obmedzenia",
+    "modeBlock": "Blokovať výdavky",
+    "modeNoneHint": "Táto osoba môže voľne míňať, nech už pravidlá jej skupiny hovoria čokoľvek.",
+    "modeBlockHint": "Táto osoba nemôže nič minúť, kým sa blok neodstráni.",
+    "modeAddHint": "Pripočíta túto sumu k tomu, čo môžu minúť teraz.",
+    "personMode": "Rozpočet",
+    "thisPerson": "Táto osoba",
+    "personAmount": "Suma (USD)",
+    "personAmountAdd": "Pridať (USD)",
+    "personPeriod": "Resetuje",
+    "personEndsAt": "Končí dňa (voliteľné)",
+    "personEndsAtHint": "Po tomto dátume opäť platí skupinový rozpočet.",
+    "invalidEndsAt": "Vyberte dátum v budúcnosti.",
+    "applied": "Uložené pre {count, plural, one {# osoba} other {# ľudia}}.",
+    "skipped": "{count} preskočené (kľúč sa nenašiel).",
+    "removed": "Osobný rozpočet bol odstránený.",
+    "cardTitle": "Čo môže tento človek minúť",
+    "cardEmpty": "Na túto osobu sa nevzťahuje žiadny rozpočet.",
+    "cardLoadError": "Rozpočet tejto osoby sa nepodarilo načítať.",
+    "cardExempt": "{name} nemá žiadny limit na výdavky.",
+    "cardCanSpend": "{name} môže minúť {amount}",
+    "cardReplaces": "nahrádza {label} {amount}",
+    "cardFrom": "od {label}",
+    "cardSpent": "Strávil {amount}",
+    "cardRemaining": "{amount} odišiel",
+    "cardResets": "Resetuje {date}",
+    "cardNeverResets": "Nikdy sa neresetuje",
+    "cardPool": "{label} zdieľaný bazén: {remaining} vľavo od {amount}",
+    "cardPoolEmpty": "Zdieľaný bazén {label} je vyčerpaný",
+    "cardOthers": "Platia aj ďalšie limity: {list}",
+    "other_team_budget": "tímový rozpočet",
+    "other_key_usage_limit": "limit použitia na kľúči",
+    "other_key_quota": "kľúčová kvóta",
+    "other_dollar_budget": "starý limit strany rozpočtu",
+    "personalLabel": "Osobný rozpočet"
+  },
   "teamCosts": {
     "title": "Náklady tímu",
     "subtitle": "Spravujte zdieľané mäkké rozpočty a odhady nákladov z katalógu.",
@@ -157,6 +290,7 @@
     "close": "Zavrieť",
     "localOnlyTitle": "Dostupné iba na lokálnom počítači",
     "localOnlyDescription": "Táto funkcia je obmedzená na počítač, na ktorom je nainštalovaný OmniRoute. Ak ho chcete použiť, otvorte tam dashboard (localhost alebo lokálnu sieť).",
+    "storeEditionUnavailable": "Nedostupné v edícii Microsoft Store.",
     "dialogTitleFallback": "Dialóg",
     "previousPage": "Predchádzajúca stránka",
     "nextPage": "Nasledujúca stránka",
@@ -1386,6 +1520,7 @@
     "analyticsComboHealth": "Stav kombinácií",
     "analyticsCompression": "Kompresia",
     "costsBudget": "Rozpočet",
+    "costsBudgetRules": "Rozpočtové pravidlá",
     "costsFreeTiers": "Rozpočet bezplatnej úrovne",
     "costsFreeTiersSubtitle": "Mesačné prídely bezplatných tokenov",
     "freeProviderRankings": "Rebríčky bezplatných poskytovateľov",
@@ -1473,6 +1608,7 @@
     "healthSubtitle": "Kontrola stavu systému",
     "costsPricingSubtitle": "Cenové pravidlá pre jednotlivé modely",
     "costsBudgetSubtitle": "Rozpočtové limity",
+    "costsBudgetRulesSubtitle": "Výdavky na osobu",
     "costsQuotaShareSubtitle": "Zdieľať kvóty poskytovateľov medzi kľúčmi",
     "auditLogSubtitle": "Audit autorizácie",
     "auditMcpSubtitle": "Audit servera MCP",
@@ -1881,6 +2017,7 @@
     "analyticsComboHealthDescription": "Stav a výkon konfigurácií kombinovaného smerovania v reálnom čase",
     "analyticsCompressionDescription": "Analytika kompresie kontextu a úspory tokenov",
     "costsBudgetDescription": "Rozpočtové limity a upozornenia na výdavky pre jednotlivé kľúče API a poskytovateľov",
+    "costsBudgetRulesDescription": "Nastavte, koľko môže každá osoba minúť, podľa pravidiel skupiny alebo osobného rozpočtu",
     "costsPricingDescription": "Vlastná konfigurácia cien na výpočet nákladov na tokeny",
     "logsProxyDescription": "Protokoly požiadaviek upstream proxy a kontrola prevádzky",
     "logsConsoleDescription": "Výstup konzoly aplikácie a ladiace protokoly",
@@ -2298,6 +2435,8 @@
     "inputTokens": "Vstupné tokeny",
     "outputTokens": "Výstupné tokeny",
     "estCost": "Odh. náklady",
+    "costSplit": "Hlásené {reported} · odhadované {estimated}",
+    "costSplitUnverified": "Nahlásené {reported} · odhadované {estimated} · neoverené {unknown}",
     "infraTitle": "Infraštruktúra",
     "usedInPeriodTitle": "Používané v tomto období",
     "usedInPeriodHint": "Účty, poskytovatelia, kľúče API a modely, ktoré spracovali aspoň jednu požiadavku vo vybranom období. Spojenia a kľúče bez prevádzky sa nepočítajú.",
@@ -2582,9 +2721,9 @@
     "searchAnalyticsQueries": "dotazy",
     "searchAnalyticsEmptyDescription": "Použite <code>POST /v1/search</code> na začatie smerovania webových vyhľadávaní.",
     "searchAnalyticsFreeTier": "<strong>Dostupná bezplatná úroveň:</strong> Serper (2 500/m), Brave (2 000/m), Exa (1 000/m), Tavily (1 000/m) — celkom 6 500+ bezplatných vyhľadávaní/mesiac s automatickým prechodom.",
+    "searchAnalyticsFreeTierSummary": "Títo poskytovatelia ponúkajú spolu až {total} bezplatné vyhľadávanie za mesiac. {list}.",
     "autoRoutingNoDataAvailable": "Žiadne analýzy automatického smerovania nie sú k dispozícii. Robte požiadavky pomocou predpony auto/ na zobrazenie metrík.",
-    "defaultVariantLabel": "Predvolené",
-    "freeTierAvailable": "Dostupný bezplatný plán"
+    "defaultVariantLabel": "Predvolené"
   },
   "apiManager": {
     "tabGeneral": "Všeobecné",
@@ -2761,6 +2900,8 @@
     "restrictedComboCount": "Obmedzené na {count, plural, one {# kombináciu} few {# kombinácie} other {# kombinácií}}.",
     "preservedComboRules": "{count, plural, one {# uložená položka nie je v tomto zozname kombinácií (napríklad pravidlo smerovania) a zostane uložená.} few {# uložené položky nie sú v tomto zozname kombinácií (napríklad pravidlá smerovania) a zostanú uložené.} other {# uložených položiek nie je v tomto zozname kombinácií (napríklad pravidlá smerovania) a zostane uložených.}}",
     "preservedComboRuleHint": "Ponechané v uloženom stave. Táto položka nie je kombináciou v zozname vyššie, takže ju možno zmeniť iba prostredníctvom API.",
+    "namedCombosSkipBlockedModels": "{count, plural, one {# s názvom combo je oslobodený od} other {# pomenované kombá sú oslobodené od}} blokované modely tohto kľúča. Ak chcete použiť zablokované modely, odstráňte kombináciu.",
+    "removeNamedCombo": "Odstrániť {name}",
     "apiManagerCustomRateLimits": "Vlastné limity sadzieb",
     "apiManagerCustomRateLimitsDesc": "Prepísať globálne predvolené limity. Ak chcete použiť predvolené hodnoty, nechajte prázdne.",
     "apiManagerRateLimitRequestsPlaceholder": "Žiadosti",
@@ -2779,6 +2920,10 @@
     "keyExpiryPresetDays": "{days} dni",
     "keyExpiryEndOfDay": "Až do konca dňa",
     "keyExpiryEndOfDayDesc": "Celodenná platnosť končí približne o 23:59 v posledný deň v časovom pásme tohto prehliadača. Vypnuté: presne N × 24 hodín po vytvorení.",
+    "mcpConnectEnabled": "Pripojte sa k MCP",
+    "mcpConnectEnabledDesc": "len spojenia MCP ; žiadny manažérsky prístup.",
+    "compressionReadEnabled": "Prečítajte si obsah CCR",
+    "compressionReadEnabledDesc": "Prečítajte si obsah CCR tohto kľúča; povoliť pripojenie MCP samostatne.",
     "managementAccess": "Manažérsky prístup",
     "allowedConnections": "Povolené pripojenia",
     "searchPlaceholder": "Hľadať podľa názvu alebo tokenu...",
@@ -3042,6 +3187,7 @@
     "videoDescription": "Vytvárajte videá pomocou AnimateDiff, Stable Video Diffusion cez ComfyUI alebo SD WebUI.",
     "musicDescription": "Komponujte hudbu pomocou Stable Audio Open alebo MusicGen cez ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Vektorová reprezentácia",
       "image": "Obrázok",
       "imageToText": "Obrázok na text",
@@ -3286,6 +3432,38 @@
     "compareEmptyDescription": "Výsledky sa zobrazia vedľa seba s latenciou, cenou a prekrytím URL"
   },
   "cliTools": {
+    "ompRoleDefault": "Predvolené",
+    "ompRoleDefaultDesc": "Hlavný model pre každý omp chat a agent turn",
+    "ompRoleSmol": "rýchly (smol)",
+    "ompRoleSmolDesc": "Rýchla práca: Sonic subagent, prewalk, popisy zručností; vykonať núdzový postup",
+    "ompRoleSlow": "Myslenie (pomalé)",
+    "ompRoleSlowDesc": "Model hlbokého uvažovania (omp --slow / --model pomalý)",
+    "ompRolePlan": "architekt (plán)",
+    "ompRolePlanDesc": "Plánovanie a architektúra (omp --plan / plánovací režim)",
+    "ompRoleVision": "Vízia",
+    "ompRoleVisionDesc": "Popisuje pripojené obrázky, keď je aktívny model iba textový",
+    "ompRoleTask": "čiastková úloha (úloha)",
+    "ompRoleTaskDesc": "Univerzálne podagenti vytvorené nástrojom úloh",
+    "ompRoleAdvisor": "poradca",
+    "ompRoleAdvisorDesc": "Runtime Advisor, ktorý kontroluje každé otočenie a vkladá poznámky",
+    "ompRoleCommit": "Zaviazať sa",
+    "ompRoleCommitDesc": "generovanie správy omp commit (spadá späť na smol)",
+    "ompRoleTiny": "Maličký",
+    "ompRoleTinyDesc": "Názvy relácií a klasifikácia na pozadí (späť na odovzdanie, potom smol)",
+    "ompRoleMemory": "pamäť",
+    "ompRoleMemoryDesc": "Úlohy s pamäťou na pozadí (úloha omp memory)",
+    "ompUnset": "Nenastavené (prípadne záložný)",
+    "ompOnDisk": "Na disku",
+    "ompPending": "Čaká na spracovanie",
+    "ompVerified": "Overené na disku",
+    "ompApply": "Použiť na Oh My Pi",
+    "ompConfirmApply": "Zapísať zmeny roly {count} na {path}? Uchováva sa záloha s časovou pečiatkou.",
+    "ompSavedVerified": "Uložené do {path} a overené na disku ( roly {count} zmenené). Nové relácie OMP využívajú nové modely.",
+    "ompSavedUnverified": "Uložené do {path}, ale spätné čítanie nezodpovedalo — skontrolujte súbor.",
+    "ompRolesWillUpdate": "roly {count} sa aktualizujú",
+    "ompNoModels": "Žiadne aktívne modely OmniRoute na výber. Najprv pripojte poskytovateľa.",
+    "ompNotInstalled": "Oh My Pi konfigurácia sa nenašla na {path}.",
+    "ompSaveDescription": "Zapíše poskytovateľa omniroute do ~/.omp/agent/models.yml a iba hodnoty modelRoles vlastnené OmniRoute v ~/.omp/agent/config.yml (zálohy s časovou pečiatkou sa uchovávajú; neanalyzovateľný súbor sa nikdy neprepíše). Roly, ktoré poukazujú na iných poskytovateľov, zostávajú nedotknuté. Vlastné .omp/config.yml projektu ich v rámci projektu stále prepisuje.",
     "title": "Nástroje CLI",
     "classifierCompatTitle": "Kompatibilita klasifikátora automatických povolení",
     "classifierCompatDescription": "Obísť bezpečnostný klasifikátor <code>--permission-mode auto</code> nástroja Claude Code syntetickou odpoveďou „povoliť“, aby záložné trasy nezlyhali v uzatvorenom stave. Predvolene vypnuté.",
@@ -3304,6 +3482,8 @@
     "ccOnboardingCopied": "Skopírované",
     "ccOnboardingKeyPlaceholder": "'<váš kľúč API OmniRoute>'",
     "ccOnboardingWindowNote": "Claude Code predpokladá kontextové okno 200K pre akékoľvek ID modelu, ktoré nerozpoznáva. Pre model s iným skutočným oknom pridajte CLAUDE_CODE_AUTO_COMPACT_WINDOW tesne pod ním, aby sa automatická kompresia nespustila príliš skoro.",
+    "ccOnboardingWindowLabel": "Okno automatického zhutnenia (tokeny, voliteľné)",
+    "ccOnboardingWindowInvalid": "Zadajte celé číslo nad 0 alebo nechajte pole prázdne.",
     "failedSave": "Nepodarilo sa uložiť",
     "profileSyncTitle": "Automatická synchronizácia profilov CLI",
     "profileSyncDescription": "Po synchronizácii modelov poskytovateľov automaticky pregenerovať profily nástrojov CLI zo živého katalógu. Predvolene vypnuté — zapisujú sa iba súbory profilov; aktívna/predvolená konfigurácia sa nikdy nemení.",
@@ -3508,6 +3688,7 @@
       "hermes": "Použite, keď potrebujete ľahkého terminálového natívneho asistenta AI na rýchle úlohy.",
       "hermes-agent": "Použite, keď potrebujete Hermes Agent (od Nousresearch) s predvolenými, delegačnými, vizuálnymi a pomocnými modelmi smerovanými cez OmniRoute.",
       "whycodes": "Použite, keď chcete WhyCodes ako univerzálneho autonómneho CLI agenta (TUI, pomenovaní agenti, pamäť, swarm) nasmerovaného na OmniRoute.",
+      "mistral-vibe": "Použite, keď chcete Mistral Vibe CLI (`vibe` / `vibe-acp`) smerovať cez lokálny koncový bod OmniRoute.",
       "custom": "Používa sa na implementácie vlastných nástrojov alebo všeobecné konfigurácie kompatibilné s OpenAI."
     },
     "toolDescriptions": {
@@ -3550,9 +3731,18 @@
       "agent-deck": "Multi-agentový orchestrátor Agent Deck",
       "5dive": "5dive — vlastná flotila kódovacích agentov; jeden auth profil nasmeruje všetkých na OmniRoute",
       "whycodes": "Autonómny CLI agent WhyCodes so základnou URL kompatibilnou s OpenAI",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp kódovací agent — vlastný poskytovateľ cez ~/.vibe/config.toml",
       "zed": "Editor kódu Zed — vstavaný agent cez poskytovateľa kompatibilného s OpenAI"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: nastavte poskytovateľa vlastným príkazom",
+            "desc": "Cline CLI 3.x ponecháva svojho poskytovateľa v data/settings/providers.json (štandardne pod ~/.cline). Pri spustení importuje staršie globalState.json a secrets.json len pre poskytovateľov, ktorých providers.json ešte nemá, takže vyššie uvedené nastavenia nemusia zmeniť poskytovateľa, ktorého používa. Ak chcete nastaviť poskytovateľa vo vlastnom súbore Cline, spustite tento príkaz raz. Nastavte OMNIROUTE_API_KEY na váš kľúč OmniRoute API a nahraďte MODEL_ID ID modelu z OmniRoute."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Na používanie tejto funkcie sa vyžaduje účet Cursor Pro.",
@@ -3629,6 +3819,36 @@
           "1": "Nastavte základnú URL na váš koncový bod OmniRoute."
         }
       },
+      "omp": {
+        "steps": {
+          "1": {
+            "title": "Nainštalujte Oh My Pi",
+            "desc": "Inštalácia cez curl: curl -fsSL https://omp.sh/install | sh (alebo cez bun: bun install -g @oh-my-pi/pi-coding-agent)"
+          },
+          "2": {
+            "title": "API kľúč"
+          },
+          "3": {
+            "title": "Nakonfigurujte OmniRoute",
+            "desc": "Spustiť: omniroute setup-omp — zapíše poskytovateľa omniroute do ~/.omp/agent/models.yml a modelové roly do ~/.omp/agent/config.yml."
+          },
+          "4": {
+            "title": "Vyberte Model"
+          },
+          "5": {
+            "title": "Overte nastavenie",
+            "desc": "Uveďte zoznam modelov Oh My Pi objavených zo OmniRoute: omp models omniroute"
+          },
+          "6": {
+            "title": "Bežať"
+          }
+        },
+        "notes": {
+          "0": "Oh My Pi číta vlastných poskytovateľov kompatibilných s OpenAI zo ~/.omp/agent/models.yml. OmniRoute sa pridá ako poskytovateľ s automatickým vyhľadávaním — modely sa automaticky objavia v ponuke /model omp.",
+          "1": "Konfiguračné cesty: ~/.omp/agent/models.yml (poskytovatelia) a ~/.omp/agent/config.yml (modelové roly).",
+          "2": "Omp's /model picker zrkadlí OmniRoute's /v1/modely one-to-one (vrátane kombá a katalógov image/free-tier ). Zúžte ho pomocou `omp models find PATTERN` alebo pripnite roly pomocou `omniroute setup-omp --role ROLE=MODEL_ID`."
+        }
+      },
       "kiro": {
         "steps": {
           "1": {
@@ -3648,6 +3868,29 @@
         },
         "notes": {
           "0": "Kiro vyžaduje účet Amazon."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Nainštalujte Crush",
+            "desc": "brew install charmbracelet/tap/crush alebo npm install -g @charmland/crush"
+          },
+          "2": {
+            "title": "API kľúč",
+            "desc": "Exportujte kľúč ako OMNIROUTE_API_KEY. Blok poskytovateľa ho označuje ako $OMNIROUTE_API_KEY, takže kľúč zostáva mimo crush.json."
+          },
+          "3": {
+            "title": "Základňa URL",
+            "desc": "Poskytovateľ openai-compat používa tento URL s /v1."
+          },
+          "4": {
+            "title": "Napíšte poskytovateľovi",
+            "desc": "Spustite omniroute setup-crush. Pridáva poskytovateľa openai-compat s názvom omniroute do ~/.config/crush/crush.json a uchová zvyšok súboru. Potom začnite drviť a vyberte si model OmniRoute."
+          }
+        },
+        "notes": {
+          "0": "Poskytovateľ Crush typu antropický (alebo správy) pripojí /v1/messages k svojej základnej_url, takže mu dajte koreňový OmniRoute URL bez /v1. Základná_url, ktorá končí na /v1, vytvára požiadavku Crush /v1/v1/messages, ktorej slúži aj OmniRoute. Poskytovateľ openai-compat, ktorý setup-crush zapisuje, uchováva /v1."
         }
       },
       "windsurf": {
@@ -3828,6 +4071,9 @@
     "useDefaultKey": "Použiť predvolený kľúč OmniRoute",
     "mainModelAria": "Hlavný model",
     "manualConfigTitle": "Manuálna konfigurácia Grok Build",
+    "mistralVibeInstallHint": "Direct Apply vyžaduje Mistral Vibe CLI (`vibe` / `vibe-acp`) na tomto počítači. Manuálna konfigurácia zostáva k dispozícii.",
+    "mistralVibeManualConfigTitle": "manuálna konfigurácia Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml ukazuje na OmniRoute, ale {envPath} nemá OMNIROUTE_API_KEY, takže CLI sa nemôže autentifikovať. Záloha obsahuje iba config.toml, nikdy nie kľúč. Kliknutím na tlačidlo Použiť napíšete kľúč znova.",
     "removeMapping": "Odstrániť mapovanie"
   },
   "modelCatalog": {
@@ -4623,6 +4869,8 @@
     "builderLegacyEntry": "Staršia položka",
     "builderStaleModel": "Nie je v aktuálnom katalógu",
     "builderHiddenModel": "Skryté",
+    "builderBatchOnlyModel": "Len dávka",
+    "builderBatchOnlyModelHint": "Len dávkový model: nie je možné smerovať pre žiadosti o rozhovor",
     "reviewName": "Názov",
     "reviewStrategy": "Stratégia",
     "reviewSteps": "Kroky",
@@ -5506,7 +5754,11 @@
       "cleanupSuccess": "{count} bod(ov) odstránených",
       "cleanupFailed": "Čistenie zlyhalo",
       "hostLabel": "Hostiteľ",
-      "collectionLabel": "Zbierka"
+      "collectionLabel": "Zbierka",
+      "searchTestRequired": "Pred povolením spustite úspešný test vyhľadávania. Overuje model vkladania a rozmer kolekcie.",
+      "collectionCompatible": "Kolekcia je kompatibilná s vektormi <strong>{vectorSize}</strong>-dimension. Nakonfigurovaný model musí mať rovnaký rozmer.",
+      "collectionVectorName": "Názov vektora: {vectorName}.",
+      "collectionMissing": "Zbierka zatiaľ neexistuje. Vytvorí sa pri prvom zápise pomocou overeného modelu."
     },
     "rerank": {
       "enableLabel": "Povoliť Rerank",
@@ -6432,6 +6684,8 @@
     "modelsNoLongerListed": "{count, plural, one {# model už poskytovateľ neuvádza} few {# modely už poskytovateľ neuvádza} other {# modelov už poskytovateľ neuvádza}}",
     "noNewModelsToImport": "Žiadne nové modely na import — všetky modely sú už v registri alebo v zozname vlastných modelov",
     "localCatalogFallbackStatus": "Couldn't reach the provider's model list — showing the built-in catalog",
+    "liveCatalogMissing": "Nie je v živom katalógu",
+    "liveCatalogMissingHint": "Živý zoznam modelov poskytovateľa už tento model neobsahuje, takže žiadosti oň sú zamietnuté.",
     "discoveryDegradedStatus": "Objavenie modelu zlyhalo {time}",
     "skippingExistingModels": "Preskakujem {count} existujúcich modelov",
     "autoSync": "Automatická synchronizácia",
@@ -6633,6 +6887,8 @@
     "openRouterModelPlaceholder": "antropický/claude-3-opus",
     "customModels": "Vlastné modely",
     "customModelsHint": "Pridajte ID modelov, ktoré nie sú v predvolenom zozname. Tieto budú k dispozícii na smerovanie.",
+    "discoveredModel": "Objavené",
+    "discoveredModelHint": "Importované zo zoznamu modelov poskytovateľa, ktoré ste nezadali vy",
     "normalizeToolCallIdLabel": "Normalizovať ID volaní nástrojov na 9 znakov (napr. Mistral)",
     "preserveDeveloperRoleLabel": "Zachovať rolu vývojára OpenAI Responses (nemapovať ju na system)",
     "compatAdjustmentsTitle": "Kompatibilita",
@@ -6782,6 +7038,7 @@
     "check": "Skontrolujte",
     "valid": "Platné",
     "invalid": "Neplatné",
+    "localOnly": "Iba miestne",
     "creating": "Vytvára sa...",
     "validationChecksAnthropicCompatible": "Overenie overí {provider} overením kľúča API.",
     "validationChecksOpenAiCompatible": "Overenie overí {provider} cez /models na vašej základnej adrese URL.",
@@ -6817,6 +7074,43 @@
     "exportClaudeAuthFile": "Exportovať autorizáciu",
     "importClaudeAuth": "Autorizácia importu",
     "importAgyAuth": "Autorizácia importu",
+    "importMistralVibeAuth": "Autorizácia importu",
+    "mistralVibeSectionTitle": "Mistral Vibe Transport & Runtime",
+    "mistralVibePlanBadge": "Plán: {planType}",
+    "mistralVibeTransportLabel": "Režim dopravy",
+    "mistralVibeTransportAcp": "postroj ACP (odporúča sa vibe-acp — )",
+    "mistralVibeTransportHttp": "Direct HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Spúšťa oficiálny zväzok Mistral vibe-acp stdio, takže požiadavky sa započítavajú do vášho rozpočtu na predplatné Vibe.",
+    "mistralVibeTransportHintHttp": "Odošle priame požiadavky /v1/chat/completions na api.mistral.ai (účtuje proti api_budget, pokiaľ nie je povolená atribúcia Vibe).",
+    "mistralVibeAcpTextOnlyNotice": "Zadávanie obrázkov a volanie nástrojov fungujú iba cez Direct HTTP. Zväzok ACP dostane jednu textovú výzvu, takže OmniRoute vynechá obrázky a nástroje z požiadavky, protokoly, ktoré urobil, a neuvádza žiadnu z možností pre tohto poskytovateľa, kým pripojenie používa ACP.",
+    "mistralVibeRuntimeReady": "pripravený na vibe-acp ({command})",
+    "mistralVibeRuntimeMissing": "Binárny súbor vibe-acp nebol zistený na PATH alebo predvolených inštalačných cestách. Nainštalujte mistral-vibe alebo nastavte VIBE_ACP_BIN na serveri na iné miesto.",
+    "mistralVibeAcpBinaryLabel": "ACP Binary Override",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (automaticky rozpoznané)",
+    "mistralVibeHomeLabel": "VIBE_HOME Prepísať",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Známka metadata.call_source = vibe_code (prihlásenie)",
+    "mistralVibeCallSourceHint": "Platí len v režime HTTP, keď je zapnuté MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED a kto hlási chat plan_type =.",
+    "mistralVibeCallSourceFlagOffNotice": "Príznak globálnej funkcie MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED je momentálne na tejto inštancii OmniRoute vypnutý, takže označovanie HTTP call_source zostane vypnuté.",
+    "mistralVibeImportTitle": "Importovať Mistral Vibe Auth",
+    "mistralVibeImportDescription": "Importujte svoj kľúč Mistral Vibe CLI zo <envPath>$VIBE_HOME/.env</envPath> alebo prilepte kľúč Vibe API z console.mistral.ai.",
+    "mistralVibeTabAutoDetect": "1-Kliknite na Local CLI",
+    "mistralVibeTabUpload": "Nahrať súbor .env",
+    "mistralVibeTabPaste": "Prilepiť kľúč / .env",
+    "mistralVibeLocalEnvFound": "Nájdené MISTRAL_API_KEY v {envPath}.",
+    "mistralVibeLocalEnvMissing": "Na {envPath} sa nenašlo žiadne MISTRAL_API_KEY.",
+    "mistralVibeAutoImportButton": "Dovoz z miestneho CLI",
+    "mistralVibeAutoImportFailed": "Nepodarilo sa automaticky importovať poverenia Mistral Vibe",
+    "mistralVibeAutoImportSuccess": "Poverenia Mistral Vibe importované z miestneho CLI",
+    "mistralVibeUploadLabel": "Nahrajte súbor .env",
+    "mistralVibePasteLabel": "Prilepte obsah MISTRAL_API_KEY alebo .env",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... alebo nespracovaný kľúč",
+    "mistralVibeInvalidInput": "Nepodarilo sa nájsť platnú hodnotu MISTRAL_API_KEY.",
+    "mistralVibeValidKeyDetected": "Zistil sa platný kľúč Mistral Vibe.",
+    "mistralVibeImportFailed": "Nepodarilo sa importovať kľúč Mistral Vibe",
+    "mistralVibeImportSuccess": "Mistral Vibe pripojenie úspešne importované",
+    "mistralVibeSaving": "Ukladá sa…",
+    "mistralVibeSaveConnection": "Uložiť pripojenie",
     "agyImportTitle": "Pripojiť Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1-Kliknite na Local CLI",
     "agyImportTabSingle": "Súbor / Vložiť token",
@@ -7061,6 +7355,10 @@
     "requireUserLastMessageLabel": "Vyžadovať ukončenie konverzácie používateľskou správou",
     "strictChatHistoryDescription": "Opravuje prerušené sekvencie volaní nástrojov a zlučuje po sebe idúce správy asistenta pred odoslaním poskytovateľom kompatibilným s OpenAI, ktorí uplatňujú prísne pravidlá.",
     "strictChatHistoryLabel": "Oprava histórie chatu pre prísnych poskytovateľov",
+    "cacheControlPassthroughLabel": "Kontrola vyrovnávacej pamäte",
+    "cacheControlPassthroughHint": "Uchovávajte klientske značky cache_control v požiadavkách vo formáte OpenAI pre upstreamy, ktoré ich akceptujú, ako sú napríklad LiteLLM alebo proxy kompatibilné s Anthropic.",
+    "cacheControlPassthroughDefault": "Predvolené (vypnuté)",
+    "cacheControlPassthroughOpenAIFormat": "vo formáte openai",
     "bulkPasteAdded": "{count, plural, one {Pridaný 1 kľúč} few {Pridané # kľúče} other {Pridaných # kľúčov}}",
     "bulkPasteDuplicatesIgnored": "{count, plural, one {Preskočený 1 duplikát} few {Preskočené # duplikáty} other {Preskočených # duplikátov}}",
     "bulkPasteHint": "Vložte jeden kľúč API na každý riadok. Prázdne riadky sa ignorujú a duplicitné kľúče sa preskočia.",
@@ -7471,6 +7769,9 @@
       "ant-ling": "Zaregistrujte sa a vytvorte API kľúč v konzole Ant Ling API (https://chat.ant-ling.com/open), potom ho sem vložte. OmniRoute smeruje chatový prenos na https://api.ant-ling.com/v1/chat/completions; poskytovateľ je kompatibilný s OpenAI a tiež ponúka povrch kompatibilný s Anthropic.",
       "api-airforce": "Získajte svoj API kľúč na https://panel.api.airforce — koncový bod kompatibilný s OpenAI na https://api.airforce/v1",
       "arcee-ai": "Získajte API kľúč na arcee.ai",
+      "ashna": "Vytvorte kľúč API na https://app.ashna.ai (Account → API), potom ho sem vložte. OmniRoute nasmeruje návštevnosť chatu na https://api.ashna.ai/v1/api/chat/completions; hostiteľ tiež hovorí antropickými správami a odpoveďami OpenAI a katalóg live /models (ids ~ 88) je objavený z upstreamu.",
+      "gapgpt": "Kúpte si kľúč API v https://gapgpt.app (perzský výklad; kľúče za pár minút) a potom ho vložte sem. OmniRoute nasmeruje návštevnosť chatu do https://api.gapgpt.app/v1/chat/completions; živý katalóg ~ 129-id je objavený z upstreamu. Relé — hostené v Iráne použiteľné z Iránu, kde je blokovaný priamy prístup OpenAI/Anthropic.",
+      "hooshyar": "Brána kompatibilná s OpenAI hosťovaná v Iráne. Kľúče vydáva prevádzkovateľ služby (v čase písania tohto článku nie je zdokumentovaná žiadna verejná samoobslužná registrácia) a platnosť vydaných tokenov vyprší, takže ich obnovte, keď hovory vrátia 402. OmniRoute nasmeruje prenos z chatu do https://wqai.morvism.ir/v1/chat/completions; z ktorého je objavený živý katalóg 10-id.",
       "azure-ai": "Foundry využíva rozhranie OpenAI v1 s názvami nasadení ako modelmi. OmniRoute normalizuje koreňové URL adresy zdrojov na koncové body v1 chat a /models.",
       "azure-openai": "Použite svoj API kľúč pre Azure OpenAI. Základná URL adresa by mala byť koncovým bodom vášho zdroja, napríklad https://my-resource.openai.azure.com.",
       "bai": "Bearer API kľúč pre bránu LLM b.ai kompatibilnú s OpenAI (odlišnú od TheB.AI). Vytvorte kľúč na https://docs.b.ai, potom použite https://api.b.ai/v1 as základnú URL kompatibilnú s OpenAI.",
@@ -7658,6 +7959,7 @@
       "codex": "Pripojte OpenAI Codex pomocou existujúceho toku OAuth.",
       "qwen": "Pripojte Qwen Code pomocou existujúceho toku OAuth.",
       "github-models": "Vytvorte si GitHub PAT s rozsahom 'models: read' na adrese github.com/settings/tokens",
+      "mistral-vibe": "Pripojte Mistral Vibe CLI cez prihlásenie PKCE prehliadača, importujte svoje miestne ~/.vibe/.env alebo prilepte Vibe API kľúč.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} akceptuje ID modelu natívneho poskytovateľa. Importujte z /models alebo pridajte vlastné ID pre smerovanie.",
@@ -7908,7 +8210,21 @@
     "customJsonFieldInvalidJson": "Pole {name} musí obsahovať platný JSON.",
     "customJsonTemplateInvalidJson": "Šablóna požiadavky musí byť platný JSON.",
     "customJsonConfigInvalid": "Neplatná konfigurácia vlastného JSON: {detail}",
-    "customJsonFieldsModeUnavailable": "Táto šablóna neodosiela predvolené polia model a messages; upravujte ju ďalej ako úplný JSON."
+    "customJsonFieldsModeUnavailable": "Táto šablóna neodosiela predvolené polia model a messages; upravujte ju ďalej ako úplný JSON.",
+    "rosebudPanel": {
+      "title": "Predplatné Rosebud",
+      "description": "Autorizovať každý účet raz. Vytváranie obrázkov, zvuku alebo videa míňa existujúce kredity Rosebud daného účtu.",
+      "connect": "Pripojte účet Rosebud",
+      "approve": "Schvaľujte na Rosebud",
+      "checkAccount": "Skontrolujte autorizáciu a kredity",
+      "reauthorize": "Znovu autorizovať",
+      "refreshModels": "Obnoviť modely",
+      "defaultAccountName": "Účet Rosebud",
+      "balanceUnavailable": "nedostupné",
+      "accountStatus": "{status}: {account} — {balance} kredity",
+      "modelsDiscovered": "objavené modely {count}. Ceny sú uvedené v kreditoch Rosebud.",
+      "requestFailed": "Túto žiadosť nie je možné dokončiť. Autorizácia Rosebud beží na serveri OmniRoute a vyžaduje miestny alebo LAN prístup."
+    }
   },
   "settings": {
     "proxyTraffic": {
@@ -8429,6 +8745,7 @@
     "vercelRelayTokenHint": "Token sa používa iba počas nasadenia — nikdy sa neukladá.",
     "denoRelayTokenRequired": "Token Deno Deploy je povinný",
     "denoRelayOrgDomainRequired": "Doména organizácie je povinná",
+    "denoRelaySuccess": "Relé Deno nasadené",
     "denoRelayDeployFailed": "Deno Deploy zlyhalo",
     "denoRelayTokenHint": "Token organizácie (predpona ddo_) z console.deno.com → Organization → Settings → Organization Tokens. Použije sa raz na nasadenie a nikdy sa neukladá.",
     "denoRelayOrgDomainHint": "Predvolená doména vašej organizácie Deno Deploy (napr. acme.deno.net). Relay bude dostupný na https://&lt;app-name&gt;.&lt;org-slug&gt;.deno.net.",
@@ -9704,6 +10021,13 @@
         "CLIENT_API": "Klientske API",
         "PUBLIC": "Verejné"
       },
+      "tierDescription": {
+        "LOCAL_ONLY": "Trasy len so spätnou väzbou. Procesy spawn child; ich vystavenie nemiestnej premávke je známa trieda CVE (GHSA-fhh6-4qxv-rpqj). Niektoré položky je možné obísť cez rozsah správy (kill-switch gated).",
+        "ALWAYS_PROTECTED": "Autorizácia sa vyžaduje bezpodmienečne, aj keď requireLogin= je nepravdivé. Zahŕňa deštruktívne / nevratné operácie (vypnutie, nastavenie databázy).",
+        "MANAGEMENT": "Predvolená úroveň pre koncové body správcu /api/*. Vyžaduje sa overenie, pokiaľ requireLogin= nepravda. PATCHes dotyk kľúčov ovplyvňujúcich bezpečnosť vyžaduje opätovné overenie currentPassword.",
+        "CLIENT_API": "Vyvodenie z pohľadu klienta APIs. Prijať kľúče API nosiča; nie sú hradené reláciami dashboardu.",
+        "PUBLIC": "Neoverené cesty: zdravotné sondy, verejné aktíva, bootstrap na palube."
+      },
       "bypass": {
         "section": "Obídenie pre rozsah manage",
         "kill_switch": {
@@ -10058,9 +10382,11 @@
     "qdrantCollection": "Zbierka",
     "catalogVisibilityHint": "Skryté identifikátory modelov je možné naďalej volať s rovnakými prístupovými oprávneniami.",
     "exposeCombosOnly": "V /v1/models zobrazovať iba kombinácie",
+    "exposeCombosOnlyDesc": "Klienti, ktorí modely zisťujú automaticky, uvidia vaše kombinácie (a auto/*, ak nie sú skryté) namiesto surových modelov poskytovateľov. Explicitné ID provider/model sa naďalej smerujú.",
     "leanCatalog": "Lean katalóg v /v1/models",
     "leanCatalogDesc": "Jeden prepínač pre čistý zoznam: skryje auto/* , no-think/* a ID prípony úsilia (-low/-medium/-high) a uvádza každý model raz pod jeho kanonickou predponou poskytovateľa. Vaše vlastné kombá zostávajú. Pri explicitnom odoslaní skryté identifikátory pokračujú v smerovaní.",
-    "exposeCombosOnlyDesc": "Klienti, ktorí modely zisťujú automaticky, uvidia vaše kombinácie (a auto/*, ak nie sú skryté) namiesto surových modelov poskytovateľov. Explicitné ID provider/model sa naďalej smerujú.",
+    "catalogProviderInName": "Zobraziť poskytovateľa v názvoch modelov",
+    "catalogProviderInNameDesc": "Každý názov modelu končí v /v1/models poskytovateľom, ktorý ho poskytuje, napríklad \"Claude Haiku 5.5 · OpenRouter\". Pomáha klientom, ktorí zobrazujú iba meno. ID a smerovanie sú nezmenené.",
     "catalogScopeTitle": "Zoznam rozhrania Models API",
     "catalogScopeDesc": "Čo GET /v1/models uvádza pre tento kľúč. Zúženie zoznamu nikdy nemení, čo môže kľúč volať.",
     "catalogScopeAll": "Oboje",
@@ -10114,6 +10440,11 @@
     "semanticCacheDefaultUrl": "Predvolená URL",
     "semanticCacheModelDimensions": "{name} ({count, number} dimenzií)",
     "semanticCacheDimensions": "Dimenzie: {count, number}",
+    "semanticCacheEmbeddingDimension": "Rozmer vloženia",
+    "semanticCacheEmbeddingDimensionHint": "Veľkosť vektora vrátená vaším vloženým modelom. Musí sa presne zhodovať; test pripojenia hlási skutočnú veľkosť.",
+    "semanticCacheDimensionEnvHint": "Prepísané OMNIROUTE_SEMANTIC_CACHE_EMBEDDING_DIMENSION: runtime používa dimenzie {count, number}. Zmeňte premennú prostredia a upravte ju.",
+    "semanticCacheDimensionDetected": "Pomocou rozmerov {count, number} zistených testom pripojenia.",
+    "semanticCacheDimensionMismatch": "Koncový bod vrátil rozmery {detected, number} ale {configured, number} je nakonfigurovaný. Nakonfigurovaná hodnota bola zachovaná; nastavte ho na {detected, number}, aby ste sa vyhli prázdnym vektorovým zhodám.",
     "semanticCacheMaxTokens": "Maximum tokenov: {count, number}",
     "semanticCacheInputTypes": "Vstup: {types}",
     "semanticCacheHideAdvanced": "Skryť pokročilé nastavenia koncových bodov",
@@ -10704,6 +11035,8 @@
     "installing": "Inštaluje sa…",
     "autoStart": "Automatické spustenie",
     "autoStartDescription": "Spustiť {name} automaticky pri štarte OmniRoute",
+    "autoRestartAdopted": "Prijatý proces automatického reštartu",
+    "autoRestartAdoptedDescription": "Ak sa zistí, že táto služba je už spustená (prijatá namiesto toho, aby bola spustená nanovo), automaticky ju ukončite a reštartujte, aby bolo možné zachytiť protokoly. Predvolene vypnuté.",
     "apiKey": "API kľúč",
     "apiKeyDescription": "Kľúč používaný službou OmniRoute na overenie voči {name}",
     "keyRotated": "Kľúč bol obmenený — {name} bol reštartovaný na uplatnenie nového kľúča",
@@ -11385,6 +11718,10 @@
     "purchaseOauthFree": "OAuth zdarma",
     "purchaseApiKey": "API kľúč",
     "creditsLabel": "Kredity",
+    "claudeMonthlySpendRemaining": "Zostávajúce mesačné výdavky",
+    "claudeMonthlySpendUnavailable": "Nenahlásené",
+    "claudeMonthlySpendUnavailableReason": "Vyžaduje sa vykázaný mesačný strop a použitá suma.",
+    "openClaudeUsageSettings": "Otvorte nastavenia používania Claude",
     "aiCreditsUsed": "Využité {count} AI Credits",
     "creditBalanceHint": "Zostávajúci zostatok",
     "unlimitedLabel": "Neobmedzené",
@@ -11394,6 +11731,7 @@
     "editCutoffs": "Upraviť limity",
     "forceRefresh": "Obnovte teraz",
     "resetCreditsLabel": "Resetovacie kredity",
+    "resetCreditsAwaitingRefresh": "Čaká sa na obnovenie",
     "redeemResetCredit": "Uplatniť resetovanie",
     "manageResetCredits": "Zobraziť kredity",
     "viewResetCredits": "Zobraziť resetovacie kredity",
@@ -12314,8 +12652,10 @@
     "privacyDataApiKeysDesc": "zašifrované a uložené lokálne na overenie u poskytovateľov AI",
     "privacyDataUsageLogsDesc": "počet žiadostí, použitie tokenov, názvy modelov, časové pečiatky a časy odozvy",
     "privacyDataApplicationSettingsDesc": "preferencie tém, stratégia smerovania a konfigurácie komb",
+    "privacyDataRadarStar": "<strong>Odomknutie radarovej hviezdy</strong>, iba ak ste odomkli: svoje používateľské meno GitHub, preukaz a autorizáciu GitHub, takže OmniRoute môže obnoviť preukaz približne 7 dní pred vypršaním jeho platnosti bez toho, aby sa vás znova pýtala. Preukaz a autorizácia sú zašifrované rovnakým spôsobom ako poverenia poskytovateľa.",
     "privacySection3Title": "3. Žiadna telemetria",
     "privacySection3Text": "OmniRoute nezhromažďuje telemetriu, analýzy ani správy o zlyhaní. Nám ani žiadnej tretej strane sa neposielajú žiadne údaje. Vaše vzory používania, volania API a konfigurácie zostanú úplne súkromné.",
+    "privacyRadarStarSent": "<strong>Odomknutie hviezdou radaru (iba ak sa rozhodnete odomknúť).</strong> Radar môže požiadať o hviezdu GitHub v úložisku OmniRoute pred odoslaním živých kanálov. Ak sa rozhodnete odomknúť, OmniRoute vás požiada o autorizáciu na github.com; nepožaduje žiadne ďalšie povolenia (žiadne rozsahy OAuth ), takže autorizácia poskytuje iba prístup na čítanie k verejným informáciám. OmniRoute raz pošle toto oprávnenie na radar.omniroute.online, aby skontroloval vašu hviezdu. Náš server ho používa na to, aby požiadal GitHub o váš účet ID, vaše používateľské meno a to, či ste úložisko označili hviezdičkou, a potom ho zahodí: náš softvér ho neukladá ani nezaznamenáva. Ak ste označili hviezdičkou, náš server vráti podpísaný preukaz, ktorý obsahuje váš účet GitHub ID a používateľské meno, úložisko a časy jeho vydania a vypršania platnosti. Platnosť preukazu je 30 dní. Náš server neuchováva žiadnu jeho kópiu. Váš OmniRoute posiela priepustku v hlavičke požiadavky s každou žiadosťou o radarový informačný kanál a náš softvér to nezaznamená. Náš poskytovateľ hostingu, Vercel, uchováva štandardné protokoly požiadaviek (metóda požiadavky, cesta, parametre dotazu, stavový kód, čas, používateľský agent a región) až 1 deň; ani autorizácia, ani povolenie nie sú súčasťou týchto protokolov. Vercel môže tiež spracovať vašu adresu IP na doručovanie a ochranu služby v rámci svojich vlastných zásad ochrany osobných údajov. GitHub spracováva autorizáciu na základe vlastného vyhlásenia o ochrane osobných údajov.",
     "privacySection4Title": "4. Poskytovatelia umelej inteligencie tretích strán",
     "privacySection4Text": "Keď uskutočňujete volania API cez OmniRoute, vaše požiadavky sa preposielajú poskytovateľom AI, ktorých ste nakonfigurovali (napríklad: OpenAI, Anthropic, Google). Títo poskytovatelia majú svoje vlastné zásady ochrany osobných údajov, ktoré upravujú, ako nakladajú s vašimi údajmi. Skontrolujte:",
     "privacyOpenAiPolicy": "Zásady ochrany osobných údajov OpenAI",
@@ -12328,6 +12668,7 @@
     "privacySection7Title": "7. Vaše práva",
     "privacySection7TextStart": "Keďže všetky údaje sú uložené lokálne, máte plnú kontrolu. Svoje údaje môžete kedykoľvek vymazať odstránením",
     "privacySection7TextEnd": "alebo pomocou funkcií zálohovania a obnovy databázy v dashboarde.",
+    "privacyRadarStarForget": "Vypnutím Radaru alebo spustením <code>omniroute radar star --forget</code> sa z vášho počítača odstráni používateľské meno, heslo a autorizácia GitHub. Ak chcete zrušiť autorizáciu aj na GitHub, odstráňte ju v nastaveniach GitHub v časti Aplikácie.",
     "termsSection1Title": "1. Prehľad",
     "termsSection1Text": "OmniRoute je prvý lokálny proxy router AI API, ktorý funguje výlučne na vašom počítači. Smeruje požiadavky k viacerým poskytovateľom AI pomocou vyrovnávania záťaže, prepnutia pri zlyhaní a sledovania používania.",
     "termsSection2Title": "2. Zodpovednosti užívateľa",
@@ -12720,6 +13061,7 @@
     "errorClearSavedProxy": "Uložený server proxy sa nepodarilo vymazať",
     "errorSaveProxy": "Konfiguráciu servera proxy sa nepodarilo uložiť",
     "errorClearProxy": "Konfiguráciu servera proxy sa nepodarilo vymazať",
+    "errorRedactedCredentials": "Uložené používateľské meno a heslo sú skryté. Zadajte ich znova, ak chcete otestovať alebo uložiť tento server proxy tu.",
     "errorSocks5Hidden": "SOCKS5 je nakonfigurovaný, ale skrytý, pretože NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -12830,7 +13172,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Obnoviť token",
     "antigravityRefreshTokenDescription": "Prilepte svoj obnovovací token Google OAuth pre Antigravity. OmniRoute ho pred uložením overí a vymení.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Prilepte svoj kľúč Mistral Vibe API (z console.mistral.ai → Code → Vibe CLI, alebo MISTRAL_API_KEY v ~/.vibe/.env). OmniRoute ho pred uložením overí oproti koncovému bodu whoami Mistral.",
+    "mistralVibeTokenPlaceholder": "Vložiť MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Pripojte kurzorové IDE",
@@ -13137,6 +13481,10 @@
     "thinking": "Premýšľanie",
     "effort": "Úsilie",
     "effortDefault": "Predvolené",
+    "persistentMode": "Trvalý režim (24h)",
+    "persistentModeHint": "Rozšírené autonómne uvažovanie až do 24 hodín; deaktivuje fixné úsilie a zvyšuje využitie.",
+    "persistentModeStatus": "Trvalé: {status}",
+    "persistentModeCancel": "Zrušiť úlohu",
     "seedPlaceholder": "Náhodné (nechajte prázdne)",
     "presetsLabel": "Predvoľby",
     "loadPreset": "Načítať predvoľbu",
@@ -15735,6 +16083,10 @@
         "label": "Leasing účtu Antigravity",
         "description": "Rezervuje vybraný Antigravity účet na cyklus streamovania požiadavky, ktorá ho vybrala, aby súbežná retries alebo výmena poľahovosti nemohli opäť vybrať účet už pripojený k prebiehajúcemu streamu. Rezervácia je obmedzená na (spojenie, volateľný horný model), takže jeden účet stále môže obsluhovať dva rôzne modely naraz. Ak je každý oprávnený účet pre daný model už leasingovaný, požiadavka vráti štruktúrované 503 POOL_BUSY s obmedzeným Retry-After namiesto hromadenia na zaneprázdnenom účte. Štandardne vypnuté: výber účtov zostáva presne tak, ako bol, a žiadna rezervácia sa nepodáva."
       },
+      "ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY": {
+        "label": "Poradenstvo týkajúce sa antigravitačných rodinných kvót",
+        "description": "Obmedzte automatické vylúčenie antigravitačného účtu na kvótu požadovaného modelu. Rodinné stretnutia a týždenné súčty sa stávajú odporúčanými a 429 odpovedí na začiatku stále spúšťa cooldowny. Predvolene vypnuté. Keď je zakázaná, vyčerpané rodinné okno môže vylúčiť účet."
+      },
       "COMBO_AUTO_PRUNE_STALE_STEPS": {
         "label": "Automatické prerezanie zastaraných combo krokov",
         "description": "Po úspešnej synchronizácii modelu s autoritatívnym živým katalógom odstráni combo kroky pripnuté k modelom, ktoré katalóg už neuvádza, s jedným auditným záznamom pre každý odstránený krok. Nikdy neprerezuje pri zlyhalej, zníženej alebo iba zadarmenej synchronizácii a nikdy neporazí combo na prázdny stav. Štandardne vypnuté: zastaralé kroky sa iba označia."
@@ -15771,6 +16123,10 @@
         "label": "Vylepšenia zrkadla katalógu",
         "description": "Vylepšenie zisťovania claude/ a zrkadiel funkčnej brány na /v1/models. Štandardne je vypnuté: obe prechody zrkadla sa správajú presne tak, ako doteraz. Zapnuté: zisťovanie claude/ zrkadlí aj uvedené varianty reasoning-effort (-low/-medium/-high/-xhigh), preskakuje vestavé automatické identifikátory (*), ktoré nie je možné materializovať v ceste požiadavky, a preskakuje alias už uvedený v zozname; zrkadlá funkčnej brány preskakujú kombinácie a identifikátory syntetizované OmniRoute (claude/, no-think/), berú vlastníka z owned_by, nikdy nepoužívajú vlastníka ako svoju vlastnú bránu, preskakujú brány zakázané v blockedProviders a modely mimo autoritatívny živý katalóg brány."
       },
+      "MINIMAX_M31_FORCE_ADAPTIVE_THINKING": {
+        "label": "MiniMax M3.1 Flash Forced Adaptive Thinking",
+        "description": "Pri požiadavkách MiniMax-M3.1-Flash vynútite iba adaptívne myslenie modelu: zrušte myslenie.typ „disabled“, aby sa použilo predvolené adaptívne nastavenie modelu, prepíšte „enabled“ na „adaptive“, vynechajte budget_tokens a max_tokens z myslenia a zvýšte žiadne, vypnuté alebo minimálne na nízku hodnotu. Požiadavka potom produkuje odôvodnenie, aj keď klient nepožiadal o žiadne, čo pridáva výstupné tokeny, latenciu a náklady. Predvolene vypnuté: požiadavka dosiahne MiniMax s myšlienkou a snahou o uvažovanie, ktoré klient poslal (ultra je stále upnutý na maximum v oboch smeroch)."
+      },
       "PROXY_HEALTH_BLOCKED_RESETS_STREAK": {
         "label": "Zdravie proxy: Zamietnutie resetuje sériu zlyhaní",
         "description": "Pri kontrolnom prehľade zdravia proxy nechajte sondu, ktorú cieľ zamietol (401/403/429: proxy ju prenášala, cieľ zamietol tento výstupný IP), resetuje sériu po sebe idúcich zlyhaní proxy, ako by to urobila obslúžená sonda. Štandardne je vypnuté: zamietnutie zostáva neutrálnym a udržiava sériu (#10654). Chyba 5xx zostáva v oboch prípadoch nerozhodnuta, a zamietnutie nikdy proxy nemaže, nezakáže alebo nepreaktivoval."
@@ -15803,9 +16159,45 @@
         "label": "Auto-Combo: Brána prenosu bez kľúča",
         "description": "Vynechať bezkľúčové (bez autentifikácie) poskytovateľov, ktorých prenos vyžaduje lokálny prehliadač (browserBacked) alebo lokálne nainštalovanú CLI (isLocalCli) z kandidátskeho poolu auto/*, aby zavešaný člen nemožal zastaviť automatickú požiadavku až do času vypršania pre cieľ (#17036). Vypnuté v predvolenom nastavení: každý bezautentifikovaný poskytovateľ s emulovaným volaním nástrojov zostáva v pooli presne ako predtým. Priame volania '<alias>'/'<model>' fungujú tak či tak."
       },
+      "UPSTREAM_RESET_LOCKOUT_GUARD_ENABLED": {
+        "label": "Po úspechu ponechajte blokovanie Upstream-Reset",
+        "description": "Pri úspešnej odpovedi chatu ponechajte blokovania modelov, ktorých cooldown bol overený upstream reset (Retry-After, X-RateLimit-Reset alebo RetryInfo) až do deklarovaného okamihu, a nechajte interné živé testovacie sondy, aby vymazali žiadne blokovanie ani označte kvótu v poriadku. Predvolene vypnuté: každý úspech vymaže uzamknutie modelu a označí kvótu za zdravú, ako predtým."
+      },
+      "RESPONSES_FAIL_ON_ABORT_FINISH": {
+        "label": "Odpovede: Neúspech sa zmení na koniec s dôvodom ukončenia prerušenia",
+        "description": "Ukončite tok odpovedí s response.failed (502 upstream_aborted), keď sa upstream turn skončí dôvodom prerušenia ukončenia, ako je Gemini FINISH_REASON_UNSPECIFIED alebo OTHER, namiesto response.completed s čiastočným textom (#22154). Klient môže tieto ťahy zopakovať. V predvolenom nastavení vypnuté: takéto odbočky stále končia ako dokončené, ako predtým."
+      },
+      "CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN": {
+        "label": "Reset Codex App Server uvoľňuje cooldown",
+        "description": "Nechajte potvrdené obnovenie Codex App Server-uplatnenie kreditu vymazať lokálne ochladenie kvóty Codex pripojenia a uzamknutie jeho modelu rodiny kvóty skôr, keď nové čítanie z rovnakého démona a účtu povie, že bežné používanie je opäť povolené. Vypnuté: zobrazenie používania a vyplatenie stále fungujú a cooldown vyprší sám."
+      },
+      "GEMINI_WEB_STRICT_TOOL_BINDING": {
+        "label": "Gemini Web prísne viazanie nástrojov",
+        "description": "Prijmite volanie nástroja Gemini Web iba ako obálku nástroja na svojom vlastnom riadku, mimo blokov kódu, nesúcu väzbu aktuálneho ťahu, pomenovanie požadovaného nástroja a s argumentmi, ktoré vyhovujú deklarovanej schéme JSON nástroja. Všetko ostatné sa vráti ako obyčajný text. Vypnuté: použije sa predchádzajúci analyzátor volania nástroja. Opravy ID hovoru a textu platia v oboch smeroch."
+      },
+      "SYNTX_STRICT_EOF": {
+        "label": "SYNTX: Fail Odpovede Vystrihnuté pred posledným rámom",
+        "description": "S odpoveďou SYNTX, ktorá skončí pred rámcom use_final alebo [DONE], zaobchádzajte ako so zlyhaným čítaním smerom nahor: nestreamová požiadavka odpovedá 502 a chybami požiadavky toku, takže prerušené pripojenie sa môže opakovať alebo môže prejsť na ďalší kombinovaný cieľ (#22162). Predvolene vypnuté: vystrihnutá odpoveď sa vráti ako hotová odpoveď, ako predtým."
+      },
+      "TERMINAL_REASONING_RECOVERY_ENABLED": {
+        "label": "Obnova súhrnného zdôvodnenia",
+        "description": "Streamujte súhrny zdôvodňovania, ktoré sa prvýkrát objavia v snímke terminálu response.completed streamu OpenAI Responses, a na klientoch vo formáte Claude uchovávajú zdôvodnenie, ktoré prichádza, kým sú otvorené volania nástrojov, kým sa bloky nástrojov nezatvoria. Predvolene vypnuté: uvažovanie videné iba v response.completed nie je streamované a klienti Claude dostanú delty myslenia, keď prídu."
+      },
+      "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
+        "label": "Hlavičky antropických účtov v správach, ktoré sa nestreamujú",
+        "description": "Tiež preposielajte upstream hlavičky antropického-ratelimit-* a antropickej-organizácie-id pri odpovediach bez streamovania /v1/messages, v rámci rovnakých zásad pre jednotlivé kľúče ako pri streamovaní (preposlať, automaticky alebo strip). Predvolene vypnuté: Nestreamované odpovede neobsahujú žiadne hlavičky antropických účtov ako predtým."
+      },
+      "APIKEY_QUOTA_REFRESH_ENABLED": {
+        "label": "Obnovenie kvóty API a prahová dedičnosť Kimi",
+        "description": "Obnovte kvótu na pozadí pre pripojenia s kľúčom API, ktorých poskytovateľ nahlási kvótu, ako napríklad kimi-coding-apikey, namiesto ich vypustenia z vyrovnávacej pamäte kvót, a nechajte kimi-coding-apikey zdediť prahové hodnoty kvóty kimi-coding na okná (vlastné prahové hodnoty vyhrávajú). Predvolene vypnuté: obnovujú sa iba pripojenia OAuth a kimi-coding-apikey používa iba svoje vlastné prahové hodnoty."
+      },
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Prehrávanie vstavaného úsudku",
         "description": "Pre mysliace modely codebuddy-cn (rodiny DeepSeek-V4 / Kimi-K2, ktoré vyžadujú prehrávanie úsudku), vložte prehraný reasoning_content asistenta ako viditeľný blok '<thought>' na začiatok obsahu správy, aby prežil bránu, ktorá zahoď pole reasoning_content (#13632). V prednastavenom stave je vypnuté: požiadavky codebuddy-cn sa odosielajú bez zmeny; samotné pole reasoning_content sa vždy zachováva."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Antropická doprava: Prompt-Cache Markers",
+        "description": "Pridajte značky rýchlej vyrovnávacej pamäte (dočasné ovládanie vyrovnávacej pamäte, 5 m, bez poľa ttl) k požiadavkám odoslaným na koncový bod Z.ai Anthropic poskytovateľa glm: posledný systémový blok, posledný nástroj, predposledné kolo používateľa a posledné otočenie asistenta, maximálne štyri. ZCode posiela rovnaký druh značiek do tohto koncového bodu. Predvolene vypnuté: z požiadaviek glm Antropic sa ako predtým odstráni každá značka. Miera zásahov do vyrovnávacej pamäte na Z.ai zatiaľ nie je potvrdená."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Bezpečnostné zastavenia poskytovateľa: Terminál",
@@ -15838,8 +16230,13 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Obnovenie pozadia katalógu obrázkov Hordy",
         "description": "Uveďte zoznam obrázkových modelov AI Horde z poslednej úspešnej snímky, kým sa katalóg obnoví na pozadí. Modely obrázkov AI Horde v zozname chýbajú, kým sa prvé obnovenie nepodarí. Predvolene vypnuté."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antigravity CLI: Go crypto/tls HTTP/1.1 Transport",
+        "description": "Smerujte odchádzajúce požiadavky Antigravity CLI prostredníctvom voliteľného postranného vozíka Go HTTP/1.1. Postranný vozík musí byť k dispozícii pri spustení. Štandardné aportovanie sa používa, keď je postranný vozík nedostupný alebo je bezpečný opakovaný pokus. Predvolene vypnuté."
       }
-    }
+    },
+    "envOnlyHint": "Prečítajte si z prostredia nasadenia. Prístrojová doska to nemôže zmeniť."
   },
   "combo": {
     "sort": {
@@ -17070,7 +17467,9 @@
     "headersAfter": "Hlavičky po",
     "firstChunkAfter": "Prvý úsek po",
     "servedBy": "Poskytované",
-    "correlationId": "ID korelácie"
+    "correlationId": "ID korelácie",
+    "attemptNumber": "Pokus",
+    "attemptIssue": "{issue, select, served {slúžil} abandoned {opustené} other {—}}"
   },
   "requestTimeline": {
     "title": "Časová os požiadaviek",

@@ -201,16 +201,31 @@ export function getLatestQuotaSnapshotsForConnection(connectionId: string): Quot
     const rows = db
       .prepare(
         `SELECT snapshot.*, 1 AS rn
-         FROM (SELECT DISTINCT window_key FROM quota_snapshots WHERE connection_id = ?) AS windows
+         FROM (
+           WITH RECURSIVE windows(window_key) AS (
+             SELECT (
+               SELECT s.window_key FROM quota_snapshots s INDEXED BY idx_quota_snapshots_conn_window_latest
+               WHERE s.connection_id = ? ORDER BY s.window_key LIMIT 1
+             )
+             UNION ALL
+             SELECT (
+               SELECT s.window_key FROM quota_snapshots s INDEXED BY idx_quota_snapshots_conn_window_latest
+               WHERE s.connection_id = ? AND s.window_key > windows.window_key
+               ORDER BY s.window_key LIMIT 1
+             )
+             FROM windows WHERE window_key IS NOT NULL
+           )
+           SELECT window_key FROM windows WHERE window_key IS NOT NULL
+         ) AS windows
          JOIN quota_snapshots AS snapshot ON snapshot.id = (
-           SELECT id FROM quota_snapshots
+           SELECT id FROM quota_snapshots INDEXED BY idx_quota_snapshots_conn_window_latest
            WHERE connection_id = ? AND window_key = windows.window_key
            ORDER BY created_at DESC, id DESC
            LIMIT 1
          )
          ORDER BY windows.window_key`
       )
-      .all(connectionId, connectionId);
+      .all(connectionId, connectionId, connectionId);
 
     // A window whose latest row retires it is no longer one of the connection's windows.
     return rows
@@ -322,7 +337,17 @@ export function getAggregatedSnapshots(opts: {
   }
 }
 
-export function cleanupOldSnapshots(retentionDays = 90): number {
+const SNAPSHOT_DELETE_BATCH_SIZE = 10_000;
+
+export async function cleanupOldSnapshots(
+  retentionDays = 90,
+  options: { batchSize?: number } = {}
+): Promise<number> {
+  const batchSize = options.batchSize ?? SNAPSHOT_DELETE_BATCH_SIZE;
+  if (!Number.isInteger(batchSize) || batchSize < 1) {
+    throw new RangeError(`batchSize must be a positive integer, got ${batchSize}`);
+  }
+
   const now = Date.now();
   const cleanupThresholdMs = 6 * 60 * 60 * 1000;
 
@@ -334,9 +359,23 @@ export function cleanupOldSnapshots(retentionDays = 90): number {
   const cutoffDate = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000).toISOString();
 
   try {
-    const result = db.prepare("DELETE FROM quota_snapshots WHERE created_at < ?").run(cutoffDate);
+    const stmt = db.prepare(
+      `DELETE FROM quota_snapshots
+       WHERE rowid IN (
+         SELECT rowid FROM quota_snapshots
+         WHERE created_at < ?
+         LIMIT ?
+       )`
+    );
+    let deleted = 0;
+    while (true) {
+      const batch = stmt.run(cutoffDate, batchSize).changes;
+      deleted += batch;
+      if (batch < batchSize) break;
+      await new Promise<void>((resolve) => setImmediate(resolve));
+    }
     lastCleanupAt = now;
-    return result.changes;
+    return deleted;
   } catch (err: any) {
     if (err?.message?.includes("no such table")) {
       return 0;
