@@ -2,36 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b578",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b578-3718984a0833",
-    "candidateSha": "3718984a0833988a53aa9b8e629c36569e3edc5b",
-    "baseSha": "e780c98b902450377fe0b0193c2398d563a7a5e7",
-    "treeSha": "84d6d807655a1490ce44b70028d5f810bc253955",
-    "prs": [
-      {
-        "n": 23219,
-        "head": "c6cfb2843d918a5d4bed0227bd8e167657ce9cbf",
-        "title": "fix(xai,grok-build): route each conversation to one xAI server with x-grok-conv-id",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-20T23:21:02Z"
-      },
-      {
-        "n": 22650,
-        "head": "224b9a9251e341fdba194e98cd20719f0b3f5ac7",
-        "title": "feat(oauth): add Google AI Ultra through the Hermes desktop client",
-        "author": "KiaroSama",
-        "labeledAt": "2026-12-20T23:21:16Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-20T23:32:26.537Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "3718984a0833988a53aa9b8e629c36569e3edc5b",
+      "ref": "omni-queue/release-v3.8.56/b578-3718984a0833",
+      "status": "green",
+      "startedAt": "2026-12-20T23:32:26.537Z",
+      "signatures": []
+    },
     {
       "baseSha": "e780c98b902450377fe0b0193c2398d563a7a5e7",
       "ref": "omni-queue/release-v3.8.56/b577-e780c98b9024",
@@ -94,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-20T13:16:27.714Z",
       "signatures": []
-    },
-    {
-      "baseSha": "f5d154fcbebb98d63c2399a40db25004cae64390",
-      "ref": "omni-queue/release-v3.8.56/b568-f5d154fcbebb",
-      "status": "green",
-      "startedAt": "2026-12-20T12:58:13.415Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -109,47 +81,13 @@
   "counters": {
     "batchSeq": 578,
     "ciRuns": 458,
-    "landedPrs": 1090,
-    "landedBatches": 410,
+    "landedPrs": 1092,
+    "landedBatches": 411,
     "redBatches": 49,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-19T17:42:41.658Z",
-      "type": "batch-started",
-      "batchId": "b529",
-      "prs": [
-        20840
-      ],
-      "sha": "ece17ddfefcd9eb8a676e0ccd7d6d2414be3b161",
-      "detail": "1 PR(s) on d38ce269ef7c; window 8",
-      "labeledAt": {
-        "20840": "2026-12-19T17:41:29Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50518770308"
-    },
-    {
-      "at": "2026-12-19T17:52:05.472Z",
-      "type": "batch-started",
-      "batchId": "b530",
-      "prs": [
-        20537,
-        21413
-      ],
-      "sha": "bc44ce827dbfbd669e5e3509f76814792d976706",
-      "detail": "2 PR(s) on ece17ddfefcd; window 8; stacked on b529, compared with d38ce269ef7c",
-      "labeledAt": {
-        "20537": "2026-12-19T17:50:36Z",
-        "21413": "2026-12-19T17:50:47Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50519702828"
-    },
     {
       "at": "2026-12-19T18:08:40.717Z",
       "type": "checks-green",
@@ -2963,9 +2901,32 @@
       ],
       "sha": "3718984a0833988a53aa9b8e629c36569e3edc5b",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50697811477"
+    },
+    {
+      "at": "2026-12-20T23:59:38.791Z",
+      "type": "land-blessed",
+      "batchId": "b578",
+      "prs": [
+        23219,
+        22650
+      ],
+      "sha": "3718984a0833988a53aa9b8e629c36569e3edc5b",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50697811477"
+    },
+    {
+      "at": "2026-12-20T23:59:42.141Z",
+      "type": "landed",
+      "batchId": "b578",
+      "prs": [
+        23219,
+        22650
+      ],
+      "sha": "3718984a0833988a53aa9b8e629c36569e3edc5b",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50697811477"
     }
   ],
-  "updatedAt": "2026-12-20T23:59:36.321Z",
+  "updatedAt": "2026-12-20T23:59:51.933Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2975,10 +2936,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-20T23:57:34.201Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-20T23:59:36.321Z"
   }
 }
