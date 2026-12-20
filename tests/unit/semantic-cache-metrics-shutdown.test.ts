@@ -52,7 +52,11 @@ test("graceful shutdown flushes buffered cache metrics before the database close
     const row = reader
       .prepare("SELECT hit_count FROM semantic_cache WHERE signature = 'sig-shutdown'")
       .get() as { hit_count: number } | undefined;
-    assert.equal(row?.hit_count ?? 0, 0, "a memory hit does not touch the entry's hit_count");
+    assert.equal(
+      row?.hit_count ?? 0,
+      1,
+      "a memory hit reaches the entry's hit_count through the batch at shutdown"
+    );
   } finally {
     reader.close();
   }
