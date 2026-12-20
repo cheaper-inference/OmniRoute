@@ -86,8 +86,10 @@ export function parseCfFrame(raw: string): CfChatFrame | null {
 }
 
 export interface CfStreamEvent {
-  type: "role" | "content" | "reasoning" | "finish";
+  type: "role" | "content" | "reasoning" | "held" | "finish";
   value?: string;
+  /** Only on `held`: the reasoning still held when the upstream ended (`value` is the content). */
+  reasoning?: string;
 }
 
 /**
@@ -97,12 +99,21 @@ export interface CfStreamEvent {
  * legitimate ("ha","ha"), so one pair proves nothing: deltas go out as they come unless the first two of a part are
  * equal; then they are held until the next pair, and only two identical pairs make the part doubled, after which the second of each pair is dropped. A pair that
  * does not match ends doubled mode and its delta is kept. Held deltas are released at the part's end.
+ * Only those three models run the detector (DOUBLED_DELTA_MODELS): on any other model a reply that starts
+ * "1","1","0","0" is real text and must come out as "1100", not "10".
  */
 export class DeltaDoubling {
   private seen: string[] = [];
   private held: string[] = [];
-  private mode: "probing" | "doubled" | "normal" = "probing";
+  private mode: "probing" | "doubled" | "normal";
   private firstOfPair: string | null = null;
+  private readonly enabled: boolean;
+
+  /** `enabled: false` passes every delta through untouched. */
+  constructor(enabled = true) {
+    this.enabled = enabled;
+    this.mode = enabled ? "probing" : "normal";
+  }
 
   /** The text to emit now for this delta ("" to emit nothing yet). */
   push(delta: string): string {
@@ -149,10 +160,25 @@ export class DeltaDoubling {
     const out = this.held.join("");
     this.held = [];
     this.seen = [];
-    this.mode = "probing";
+    this.mode = this.enabled ? "probing" : "normal";
     this.firstOfPair = null;
     return out;
   }
+}
+
+/** The playground models recorded sending every delta twice (2026-12-09), without the `@cf/` prefix. */
+const DOUBLED_DELTA_MODELS = new Set([
+  "mistralai/mistral-small-3.1-24b-instruct",
+  "meta/llama-4-scout-17b-16e-instruct",
+  "qwen/qwen2.5-coder-32b-instruct",
+]);
+
+/** Whether `model` (with or without `@cf/`) is one of the models that double their deltas. */
+export function sendsDoubledDeltas(model: string | undefined): boolean {
+  if (!model) return false;
+  return DOUBLED_DELTA_MODELS.has(
+    model.startsWith(MODEL_PREFIX) ? model.slice(MODEL_PREFIX.length) : model
+  );
 }
 
 /**
@@ -170,10 +196,26 @@ export class CfStreamParser {
   error: { status: number; message: string } | null = null;
   private seenStart = false;
   private maxSeq = -1;
-  private doubled = { content: new DeltaDoubling(), reasoning: new DeltaDoubling() };
+  private doubled: { content: DeltaDoubling; reasoning: DeltaDoubling };
 
-  constructor(chatId: string) {
+  constructor(chatId: string, model?: string) {
     this.chatId = chatId;
+    const enabled = sendsDoubledDeltas(model);
+    this.doubled = { content: new DeltaDoubling(enabled), reasoning: new DeltaDoubling(enabled) };
+  }
+
+  /**
+   * `done` can arrive without text-end / reasoning-end: what DeltaDoubling still holds goes to the
+   * stream as a `held` event too, not only to the non-stream text.
+   */
+  private releaseHeld(): CfStreamEvent | null {
+    this.done = true;
+    const reasoning = this.doubled.reasoning.flush();
+    const content = this.doubled.content.flush();
+    this.reasoningText += reasoning;
+    this.text += content;
+    if (!reasoning && !content) return null;
+    return { type: "held", value: content, reasoning };
   }
 
   /**
@@ -199,12 +241,7 @@ export class CfStreamParser {
       this.error = classifyError(msg.body);
       return null;
     }
-    if (msg.done) {
-      this.done = true;
-      this.text += this.doubled.content.flush();
-      this.reasoningText += this.doubled.reasoning.flush();
-      return null;
-    }
+    if (msg.done) return this.releaseHeld();
 
     let body: Record<string, unknown>;
     try {
@@ -268,6 +305,14 @@ export class CfStreamParser {
         return null;
     }
   }
+}
+
+/** SSE deltas for a `held` event: the reasoning first, then the content, as the parts came. */
+function heldDeltas(event: CfStreamEvent): Array<Record<string, unknown>> {
+  const deltas: Array<Record<string, unknown>> = [];
+  if (event.reasoning) deltas.push({ reasoning_content: event.reasoning });
+  if (event.value) deltas.push({ content: event.value });
+  return deltas;
 }
 
 /** Map an in-band upstream error frame to an HTTP-ish status + clean message. */
@@ -665,7 +710,7 @@ export class CloudflarePlaygroundExecutor extends BaseExecutor {
 
     try {
       if (!wantStream) {
-        const parser = new CfStreamParser(chatId);
+        const parser = new CfStreamParser(chatId, model);
         for await (const raw of transport.frames()) {
           parser.push(raw);
           if (parser.error || parser.done) break;
@@ -713,8 +758,10 @@ export class CloudflarePlaygroundExecutor extends BaseExecutor {
       const encoder = new TextEncoder();
       const responseStream = new ReadableStream<Uint8Array>({
         async start(controller) {
-          const parser = new CfStreamParser(chatId);
+          const parser = new CfStreamParser(chatId, model);
           let roleSent = false;
+          // The finish chunk waits for the loop to end: `done` (after `finish`) may still release held text.
+          let finishReason: string | null = null;
           const enqueue = (payload: {
             delta?: Record<string, unknown>;
             finish_reason?: string | null;
@@ -734,8 +781,10 @@ export class CloudflarePlaygroundExecutor extends BaseExecutor {
                   enqueue({ delta: { reasoning_content: event.value }, finish_reason: null });
                 } else if (event.type === "content") {
                   enqueue({ delta: { content: event.value }, finish_reason: null });
+                } else if (event.type === "held") {
+                  for (const delta of heldDeltas(event)) enqueue({ delta, finish_reason: null });
                 } else if (event.type === "finish") {
-                  enqueue({ delta: {}, finish_reason: event.value ?? "stop" });
+                  finishReason = event.value ?? "stop";
                 }
               }
               if (parser.error) {
@@ -750,6 +799,7 @@ export class CloudflarePlaygroundExecutor extends BaseExecutor {
               }
               if (parser.done || timedOut.current) break;
             }
+            if (finishReason !== null) enqueue({ delta: {}, finish_reason: finishReason });
           } catch (error) {
             if (!signal?.aborted) controller.error(error);
           } finally {
