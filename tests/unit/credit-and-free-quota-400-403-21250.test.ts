@@ -66,7 +66,7 @@ test.after(() => {
 });
 
 test("#21250 Anthropic [400]: prefixed credit balance message reaches terminal credit exhaustion", () => {
-  for (const provider of ["anthropic", "anthropic-compatible-node1", "claude"]) {
+  for (const provider of ["anthropic", "anthropic-compatible-node1"]) {
     assert.equal(
       isCreditsExhaustedForStatus(400, provider, ANTHROPIC_CREDIT_400_PREFIXED),
       true,
@@ -153,7 +153,7 @@ test("#21250 Anthropic 400 specified API usage limits pauses connection and reta
   const expectedWaitMs = targetMs - Date.now();
 
   for (const body of [prefixed, envelope]) {
-    for (const provider of ["anthropic", "anthropic-compatible-team", "claude"]) {
+    for (const provider of ["anthropic", "anthropic-compatible-team"]) {
       assert.equal(isCreditsExhaustedForStatus(400, provider, body), true, `${provider}: ${body}`);
       assert.equal(
         classifyProviderError(400, body, provider),

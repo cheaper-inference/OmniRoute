@@ -31,11 +31,7 @@ const CLAUDE_CREDIT_ANCHOR_ERROR_TYPES = new Set([
 export function isAnthropicCreditProvider(provider: string | null | undefined): boolean {
   if (typeof provider !== "string") return false;
   const normalized = provider.toLowerCase();
-  return (
-    normalized === "anthropic" ||
-    normalized === "claude" ||
-    normalized.startsWith(ANTHROPIC_CREDIT_PROVIDER_PREFIX)
-  );
+  return normalized === "anthropic" || normalized.startsWith(ANTHROPIC_CREDIT_PROVIDER_PREFIX);
 }
 
 function parseEnvelope(text: string): Record<string, unknown> | null {

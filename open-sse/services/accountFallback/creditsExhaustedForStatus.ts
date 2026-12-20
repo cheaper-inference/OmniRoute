@@ -180,12 +180,6 @@ export function quotaTextSignalCountsForStatus(
 }
 
 /**
- * Non-terminal credit/quota verdict: a credit text signal (on 402 also "payment
- * required"), and on 400 the anchors above. Drives checkFallbackError's
- * quota_exhausted and its cooldown; parking, and classifyProviderError's
- * QUOTA_EXHAUSTED (terminal in chatCore), need isCreditsExhaustedForStatus.
- */
-/**
  * #21250/#21440: two provider forms are a credit/quota verdict by themselves, with no text
  * signal and no further anchor: Anthropic's account credit or usage-limit 400 envelope, and a
  * listed provider's free-quota 403. Both are fixed provider answers, never the caller's text.
@@ -205,6 +199,12 @@ function isProviderCreditForm(
   );
 }
 
+/**
+ * Non-terminal credit/quota verdict: a credit text signal (on 402 also "payment
+ * required"), and on 400 the anchors above. Drives checkFallbackError's
+ * quota_exhausted and its cooldown; parking, and classifyProviderError's
+ * QUOTA_EXHAUSTED (terminal in chatCore), need isCreditsExhaustedForStatus.
+ */
 export function isCreditQuotaTextForStatus(
   status: number,
   provider: string | null | undefined,
