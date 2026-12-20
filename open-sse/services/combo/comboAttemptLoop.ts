@@ -12,7 +12,6 @@ import {
   getModelLockoutInfo,
   scanTransientModelLock,
 } from "../accountFallback.ts";
-import { calculateFullJitter } from "../../utils/jitterBackoff.ts";
 import {
   getCachedProviderConnectionById,
   getCachedProviderConnections,
@@ -285,13 +284,8 @@ export async function dispatchWithCooldownRetry(opts: {
           "COMBO",
           `All targets failed — retrying set (${setTry}/${extra.maxSetRetries})`
         );
-        // Full jitter: no deadline is known here, unlike the cooldown waits below.
-        const jitteredSetRetryDelay = calculateFullJitter(setTry, {
-          baseDelayMs: extra.setRetryDelayMs,
-          maxDelayMs: Math.max(30_000, extra.setRetryDelayMs),
-        });
         // Keep zero-delay retries on a timer turn so queued cancellation can run.
-        await waitForCooldownAwareRetry(Math.max(1, jitteredSetRetryDelay), deps.signal);
+        await waitForCooldownAwareRetry(Math.max(1, extra.setRetryDelayMs), deps.signal);
         if (deps.signal?.aborted) {
           deps.log.info("COMBO", "Client disconnected during set retry delay — aborting");
           return errorResponse(499, "Client disconnected");
