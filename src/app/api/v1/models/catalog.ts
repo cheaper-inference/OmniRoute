@@ -194,6 +194,7 @@ import {
 import { incrementCcDiscoveryHitCount } from "@/lib/db/ccDiscoveryMetrics";
 import { isUnifiedChatSourceModelSelectable } from "./catalogModelPolicy";
 import { decideHidePaid } from "./catalogPaidFilter";
+import { findCatalogRegistryModel } from "./catalogRegistryLookup";
 import { isModelExposureAllowed } from "@/shared/utils/modelExposureList";
 import { resolveProviderNodePrefix } from "@/shared/utils/modelIdPrefix";
 import { stripStoredModelPrefix } from "@/lib/providerModels/modelIdNormalization";
@@ -799,7 +800,7 @@ async function prepareCatalogBuild(
   const getRegistryModel = (providerId: string, modelId: string) => {
     const alias = providerIdToAlias[providerId] || PROVIDER_ID_TO_ALIAS[providerId] || providerId;
     const providerModels = PROVIDER_MODELS[alias] || PROVIDER_MODELS[providerId] || [];
-    return providerModels.find((model) => model?.id === modelId) || null;
+    return findCatalogRegistryModel(providerModels, alias, modelId);
   };
 
   // prefixRoutesToProvider is imported directly from catalogProviderMaps.ts (no

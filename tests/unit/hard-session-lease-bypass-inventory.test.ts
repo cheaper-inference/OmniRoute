@@ -225,6 +225,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // #16747: combo import reads the connection rows only for their provider names, to warn
     // about combos whose provider has no connection; no selection or dispatch (class C).
     "src/app/api/combos/import/route.ts": 1,
+    // #22103: the combo list reads the active rows and all rows only for their provider and
+    // testStatus, to leave seats with no route out of the minimum computed context length;
+    // no selection or dispatch (class C).
+    "src/app/api/combos/route.ts": 2,
     "src/app/api/models/route.ts": 1,
     // #13487 (61198da9e): Test-all reads the provider's rows once only to reject
     // with 409 when every connection is disabled — a state read behind the
