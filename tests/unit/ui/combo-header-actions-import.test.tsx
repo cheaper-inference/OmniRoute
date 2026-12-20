@@ -51,12 +51,15 @@ const importFile = {
   ],
 };
 
-function installFetch() {
+function installFetch(
+  combos: Array<{ name: string; isHidden?: unknown }> = [
+    { name: "existing" },
+    { name: "quota", isHidden: true },
+  ]
+) {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (url === "/api/combos") {
-      return new Response(
-        JSON.stringify({ combos: [{ name: "existing" }, { name: "quota", isHidden: true }] })
-      );
+      return Response.json({ combos });
     }
     if (url === "/api/combos/import") {
       const body = JSON.parse(String(init?.body));
@@ -139,6 +142,27 @@ describe("ComboHeaderActions import flow", () => {
 
     expect(fetchMock.mock.calls).toEqual([["/api/combos"], ["/api/combos"]]);
     expect(document.body.textContent).not.toContain("importCombosReplace");
+  });
+
+  it("counts restored visibility values the same way Replace all does", async () => {
+    installFetch([
+      { name: "existing", isHidden: 0 },
+      { name: "legacy-one", isHidden: 1 },
+      { name: "legacy-string", isHidden: "true" },
+      { name: "legacy-null", isHidden: null },
+      { name: "visible", isHidden: false },
+      { name: "omitted-flag" },
+      { name: "quota", isHidden: true },
+    ]);
+    mount(<ComboHeaderActions onCreate={() => {}} onImported={() => {}} />);
+
+    await selectImportFile();
+
+    expect(document.body.textContent).toContain("importCombosSummary 2 1 1");
+    expect(document.body.textContent).toContain("importCombosReplaceHint 6");
+    expect(buttonByText("importCombosMerge").disabled).toBe(false);
+    expect(buttonByText("importCombosReplace").disabled).toBe(false);
+    expect(notices.error).not.toHaveBeenCalled();
   });
 
   it("shows new/conflicting counts against visible combos and merges by default", async () => {

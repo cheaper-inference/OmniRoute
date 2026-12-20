@@ -15,7 +15,8 @@ const importPreviewFileSchema = z.object({
   combos: z.array(z.unknown()).min(1),
 });
 const comboListSchema = z.object({
-  combos: z.array(z.object({ name: z.string(), isHidden: z.boolean().nullish() })),
+  // Legacy restores preserve this value; Replace all treats only literal true as hidden.
+  combos: z.array(z.object({ name: z.string(), isHidden: z.unknown().optional() })),
 });
 type ImportPreviewFile = z.infer<typeof importPreviewFileSchema>;
 
