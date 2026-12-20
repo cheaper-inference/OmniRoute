@@ -23,8 +23,8 @@
  *
  * SAFETY CONTRACT: an event carries ONLY routing metadata — provider, model,
  * strategy, timing, token/cost numbers, an allowlisted outcome, finish reason,
- * HTTP status, connection id. Never prompts, request/response bodies, headers,
- * credentials, or account ids.
+ * HTTP status, connection id, and the trace and correlation ids of the request. Never
+ * prompts, request/response bodies, other headers, credentials, or account ids.
  */
 
 /**
@@ -45,8 +45,13 @@ export const ROUTING_OUTCOMES = [
 export type RoutingOutcome = (typeof ROUTING_OUTCOMES)[number];
 
 export interface RoutingEvent {
-  /** Correlation/request id — never a prompt or body. */
+  /** Id of this attempt, as in its live dashboard events — never a prompt or body. */
   requestId: string;
+  /** `X-Correlation-Id` of the client request, as in `call_logs`; all its attempts share it. */
+  correlationId?: string | null;
+  /** Trace and span id from the caller's W3C `traceparent` header. */
+  parentTraceId?: string | null;
+  parentSpanId?: string | null;
   provider: string;
   model: string;
   /** Combo strategy (e.g. "auto") or "direct" when not routed through a combo. */
@@ -171,6 +176,9 @@ export class MemoryRoutingEventStore implements RoutingEventSink {
 /** Create a well-formed event with defaults for unset observability fields. */
 export function createRoutingEvent(input: {
   requestId: string;
+  correlationId?: string | null;
+  parentTraceId?: string | null;
+  parentSpanId?: string | null;
   provider: string;
   model: string;
   strategy?: string | null;
@@ -191,6 +199,9 @@ export function createRoutingEvent(input: {
 }): RoutingEvent {
   return {
     requestId: input.requestId,
+    correlationId: input.correlationId ?? null,
+    parentTraceId: input.parentTraceId ?? null,
+    parentSpanId: input.parentSpanId ?? null,
     provider: input.provider || "unknown",
     model: input.model || "unknown",
     strategy: input.strategy ?? "direct",
