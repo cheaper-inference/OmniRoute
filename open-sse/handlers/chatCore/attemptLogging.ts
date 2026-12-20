@@ -592,7 +592,7 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
   // the lifecycle event and no-log rows keep the plain error. The local detail keeps the
   // excerpt of the upstream error; the summary column, which every log export carries even
   // without bodies, gets only the provider name (#23272).
-  const keepPlainError = videoContentRemoved || noLogEnabled || status < 400;
+  const keepPlainError = videoContentRemoved || Boolean(noLogEnabled) || status < 400;
   const callLogError = keepPlainError
     ? retainedError
     : appendUpstreamErrorMetadata(retainedError, providerResponse);
