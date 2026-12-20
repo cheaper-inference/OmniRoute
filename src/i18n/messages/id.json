@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Konfigurasi manual Grok Build",
     "mistralVibeInstallHint": "Penerapan Langsung memerlukan Mistral Vibe CLI (`vibe` / `vibe-acp`) di komputer ini. Konfigurasi Manual tetap tersedia.",
     "mistralVibeManualConfigTitle": "konfigurasi manual Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml menunjuk pada OmniRoute, tetapi {envPath} tidak memiliki OMNIROUTE_API_KEY, sehingga CLI tidak dapat mengautentikasi. Cadangan hanya menampung config.toml, tidak pernah menyimpan kuncinya. Klik Terapkan untuk menulis kunci lagi.",
     "removeMapping": "Hapus pemetaan"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Periksa",
     "valid": "Sah",
     "invalid": "Tidak valid",
+    "localOnly": "Hanya lokal",
     "creating": "Membuat...",
     "validationChecksAnthropicCompatible": "Validasi memeriksa {provider} dengan memverifikasi kunci API.",
     "validationChecksOpenAiCompatible": "Pemeriksaan validasi {provider} melalui /models pada URL dasar Anda.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "HTTP langsung (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Menjalankan harness stdio vibe-acp resmi Mistral sehingga permintaan dihitung berdasarkan anggaran berlangganan Vibe Anda.",
     "mistralVibeTransportHintHttp": "Mengirimkan permintaan /v1/chat/completions langsung ke api.mistral.ai (tagihan terhadap api_budget kecuali atribusi Vibe diaktifkan).",
+    "mistralVibeAcpTextOnlyNotice": "Input gambar dan pemanggilan alat hanya berfungsi melalui Direct HTTP. Harness ACP menerima satu perintah teks, sehingga OmniRoute tidak memasukkan gambar dan alat dari permintaan, mencatat permintaan tersebut, dan tidak mencantumkan kemampuan mana pun untuk penyedia ini saat koneksi menggunakan ACP.",
     "mistralVibeRuntimeReady": "getaran-acp siap ({command})",
     "mistralVibeRuntimeMissing": "Biner getaran-acp tidak terdeteksi di PATH atau jalur pemasangan default. Instal mistral-vibe, atau atur VIBE_ACP_BIN di server untuk lokasi lain.",
     "mistralVibeAcpBinaryLabel": "ACP Penggantian Biner",
@@ -16075,6 +16078,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Pembersihan Otomatis Batch & File",
         "description": "Izinkan proses pembersihan otomatis menghapus tugas Batch API berstatus terminal (completed/failed/cancelled/expired) yang lebih lama dari OMNIROUTE_BATCH_RETENTION_DAYS, beserta checkpoint per barisnya, dan membersihkan konten BLOB dari file terunggah yang telah melewati expires_at masing-masing. Nonaktif secara default: setiap instalasi yang ada mempertahankan data ini persis seperti sebelumnya hingga operator memilih untuk mengaktifkannya. Rute DELETE /api/v1/batches/delete-completed yang dipicu operator tidak terpengaruh dalam hal apa pun -- ini merupakan kontrak API publik terpisah yang bersifat tanpa syarat."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitasi OAuth PKCE",
+        "description": "Kirim tantangan kode PKCE (S256) di login browser Antigravity dan agy, dan pemverifikasi kode yang cocok dalam permintaan token. Dinonaktifkan secara default: proses masuk tidak mengirimkan tantangan dan verifikasi, persis seperti sebelumnya, karena proses masuk sebelumnya yang menggabungkan PKCE dengan cakupan openid menghentikan layar persetujuan Google untuk klien desktop. Aktifkan untuk mencoba PKCE dengan cakupan saat ini; jika layar persetujuan terhenti, matikan lagi."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Lease Akun Antigravity",

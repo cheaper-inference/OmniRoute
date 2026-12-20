@@ -1,3 +1,4 @@
+import { TERMINAL_TEST_STATUSES as TERMINAL_STATUSES_FOR_QUOTA_RECOVERY } from "@/shared/utils/parkedStatus";
 import {
   releaseRecoveredAccountGate,
   syncCodexQuotaObservation,
@@ -95,6 +96,7 @@ import {
   sanitizeUsageQuotasForProvider,
 } from "./providerLimits/quotaNormalize";
 import { getCachedLiveModelIds, refreshLiveModelIds } from "./providerLimits/liveModelIds";
+import { resyncKiroCatalogOnPlanChange } from "./providerLimits/kiroPlanResync";
 import { normalizeExcludedModelPatterns } from "@/domain/connectionModelRules";
 import { hasArgonDecision, resolveArgonEligibility } from "./providerLimits/argonOverride";
 import { syncInChunksWithSpacing } from "./providerLimits/chunkedSpacingSync";
@@ -398,13 +400,6 @@ export function quotaPathShouldMarkExpired(
 
   return true;
 }
-
-const TERMINAL_STATUSES_FOR_QUOTA_RECOVERY = new Set([
-  "credits_exhausted",
-  "banned",
-  "expired",
-  "deactivated",
-]);
 
 function isTerminalStatusForQuotaRecovery(testStatus: string | null | undefined): boolean {
   if (!testStatus) return false;
@@ -1529,6 +1524,12 @@ async function fetchUsageCacheForSync(connection: ProviderConnectionLike, source
     cacheReadObservedAt(connection, usage, readStartedAt)
   );
   const cache = mergeProviderLimitsCacheEntry(connection.provider, nextCache, existingCache);
+  resyncKiroCatalogOnPlanChange(
+    connection.provider,
+    connection.id,
+    existingCache?.plan,
+    cache.plan
+  );
   return { connectionId: connection.id, cache, codexFence, appServerBinding, appServerAccountKey };
 }
 
@@ -1571,10 +1572,14 @@ export async function syncAllProviderLimits(
     concurrency = getProviderLimitsConcurrency(),
     connectionIds,
   } = options;
+  // The scheduled sweep leaves banned accounts alone: each poll of a banned org adds one
+  // more upstream rejection. Manual syncs and per-card reads still poll them live; a usage
+  // read never lifts the ban itself (maybeClearRecoveredQuotaState keeps terminal statuses).
+  const skipBanned = source === "scheduled";
   const connections = filterConnectionsById(
     await getActiveSupportedUsageConnections(),
     connectionIds
-  );
+  ).filter((c) => !(skipBanned && c.testStatus === "banned"));
   const cacheEntries: PendingLimitsCacheEntry[] = [];
   const caches: Record<string, ProviderLimitsCacheEntry> = {};
   const errors: Record<string, string> = {};

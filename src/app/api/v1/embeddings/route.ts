@@ -65,7 +65,10 @@ async function postHandler(request, _context) {
   if (authError) return authError;
 
   // Enforce API key policies (model restrictions + budget limits)
-  const policy = await enforceApiKeyPolicy(request, body.model);
+  // createEmbeddingResponse runs a combo for a bare stored name or `combo/<name>`.
+  const policy = await enforceApiKeyPolicy(request, body.model, {
+    comboRouting: "exact-or-prefixed",
+  });
   if (policy.rejection) return policy.rejection;
   // GHSA-3w2r: credential selection (direct and per combo target) stays inside
   // the key's connection scope, the same scope chat applies.

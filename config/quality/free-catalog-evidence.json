@@ -4985,6 +4985,42 @@
       "verifiedBy": "OmniRoute maintainers",
       "summary": "The public NVIDIA NIM feed lists the exact hosted id on the free Developer Program prototyping tier; a zero-priced row in src/shared/constants/pricing/inference-hosts.ts prices it at zero (#18464).",
       "limitations": "Requires Developer Program membership and an API key. The hosted trial is for prototyping, NVIDIA may impose usage or duration limits, and Section 3.3 allows it to use submitted and generated content to improve AI models."
+    },
+    {
+      "provider": "gemini",
+      "catalogHash": "8f8dbe6fc79aa5f6d82fe1162a68f1c78d40ccb985a543ef0a7fbfc09ee1c583",
+      "sourceType": "public-page",
+      "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+      "checkedAt": "2026-11-11",
+      "claim": "recurring-free-access",
+      "verifiedBy": "Bl0ck154 (public pricing documentation audit)",
+      "summary": "Official Gemini Developer API pricing identifies this exact model ID with no-charge input and output under the Standard Free Tier.",
+      "limitations": "Requires an eligible Google AI Studio / Gemini Developer API free-tier project. Regional and per-model availability, quotas and rate limits vary; free-tier content may be used by Google to improve its products. Paid tiers, grounding and other optional tools may cost money. Public pricing check only; no paid API call, account eligibility or monthly allowance verified.",
+      "modelId": "gemini-3.5-flash-lite"
+    },
+    {
+      "provider": "gemini",
+      "catalogHash": "8f8dbe6fc79aa5f6d82fe1162a68f1c78d40ccb985a543ef0a7fbfc09ee1c583",
+      "sourceType": "public-page",
+      "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+      "checkedAt": "2026-11-11",
+      "claim": "recurring-free-access",
+      "verifiedBy": "Bl0ck154 (public pricing documentation audit)",
+      "summary": "Official Gemini Developer API pricing identifies this exact model ID with no-charge input and output under the Standard Free Tier.",
+      "limitations": "Requires an eligible Google AI Studio / Gemini Developer API free-tier project. Regional and per-model availability, quotas and rate limits vary; free-tier content may be used by Google to improve its products. Paid tiers, grounding and other optional tools may cost money. Public pricing check only; no paid API call, account eligibility or monthly allowance verified.",
+      "modelId": "gemini-3.6-flash"
+    },
+    {
+      "provider": "gemini",
+      "catalogHash": "8f8dbe6fc79aa5f6d82fe1162a68f1c78d40ccb985a543ef0a7fbfc09ee1c583",
+      "sourceType": "public-page",
+      "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+      "checkedAt": "2026-11-11",
+      "claim": "recurring-free-access",
+      "verifiedBy": "Bl0ck154 (public pricing documentation audit)",
+      "summary": "Official Gemini Developer API pricing identifies this exact model ID with no-charge input and output under the Standard Free Tier.",
+      "limitations": "Requires an eligible Google AI Studio / Gemini Developer API free-tier project. Regional and per-model availability, quotas and rate limits vary; free-tier content may be used by Google to improve its products. Paid tiers, grounding and other optional tools may cost money. Public pricing check only; no paid API call, account eligibility or monthly allowance verified.",
+      "modelId": "gemini-3.8-flash"
     }
   ]
 }

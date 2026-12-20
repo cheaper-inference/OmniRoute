@@ -61,6 +61,22 @@ for (const [format, exported] of [
   });
 }
 
+test("gemini-web public validator sends a comma-separated paste as a cookie header (#22589)", async () => {
+  const cookies: (string | null)[] = [];
+  globalThis.fetch = async (_url, init) => {
+    cookies.push(new Headers(init?.headers).get("cookie"));
+    return new Response(SIGNED_IN_HTML, { status: 200 });
+  };
+
+  const result = await validateProviderApiKey({
+    provider: "gemini-web",
+    apiKey: "__Secure-1PSIDTS=FAKE-TS, __Secure-1PSID=FAKE-PSID",
+  });
+
+  assert.deepEqual(cookies, ["__Secure-1PSIDTS=FAKE-TS; __Secure-1PSID=FAKE-PSID"]);
+  assert.equal(result.valid, true);
+});
+
 test("junk cookie value + 200 signed-out landing page (no SNlM0e) must be invalid (#15387)", async () => {
   globalThis.fetch = async () =>
     new Response(SIGNED_OUT_HTML, { status: 200, headers: { "content-type": "text/html" } });

@@ -4072,6 +4072,7 @@
     "manualConfigTitle": "Socraíocht láimhe Grok Build",
     "mistralVibeInstallHint": "Tá an Mistral Vibe CLI (`vibe` / `vibe-acp`) de dhíth ar Direct Apply ar an ríomhaire seo. Fanann Cumraíocht Lámhleabhar ar fáil.",
     "mistralVibeManualConfigTitle": "Mistral vibe lámhleabhar config",
+    "mistralVibeApiKeyMissing": "pointí config.toml ag OmniRoute, ach níl aon OMNIROUTE_API_KEY{envPath}, mar sin ní féidir leis an CLI a fhíordheimhniú. Coinníonn cúltaca config.toml amháin, ní an eochair. Cliceáil Iarratas chun an eochair a scríobh arís.",
     "removeMapping": "Bain an mhapáil"
   },
   "modelCatalog": {
@@ -7036,6 +7037,7 @@
     "check": "Seiceáil",
     "valid": "Bailí",
     "invalid": "Neamhbhailí",
+    "localOnly": "Áitiúil amháin",
     "creating": "Ag cruthú...",
     "validationChecksAnthropicCompatible": "Déanann an bailíochtú seiceáil ar {provider} tríd an eochair API a fhíorú.",
     "validationChecksOpenAiCompatible": "Déanann an bailíochtú seiceáil ar {provider} trí /models ar do bhun-URL.",
@@ -7079,6 +7081,7 @@
     "mistralVibeTransportHttp": "HTTP díreach (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Ritheann sé úim oifigiúil vibe-acp stdio Mistral ionas go n-áireofar iarratais i gcoinne do bhuiséad síntiús Vibe.",
     "mistralVibeTransportHintHttp": "Seoltar iarratais dhíreacha /v1/chat/completions chuig api.mistral.ai (billí in aghaidh api_budget mura bhfuil sannadh Vibe cumasaithe).",
+    "mistralVibeAcpTextOnlyNotice": "Ní oibríonn ionchur íomhá agus glaonna uirlisí ach amháin thar Direct HTTP. Faigheann an úim ACP leid téacs amháin, mar sin fágann OmniRoute íomhánna agus uirlisí as an iarratas, logálann sé go ndearna sé, agus ní liostaíonn sé ceachtar cumas don soláthraí seo fad a úsáideann nasc ACP.",
     "mistralVibeRuntimeReady": "vibe-acp réidh ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp dénártha gan braitheadh ar PATH nó cosáin suiteála réamhshocraithe. Suiteáil mistral-vibe, nó socraigh VIBE_ACP_BIN ar an bhfreastalaí le haghaidh suíomh eile.",
     "mistralVibeAcpBinaryLabel": "ACP Sárú Dénártha",
@@ -16074,6 +16077,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Uathghlanadh Baisceanna & Comhad",
         "description": "Lig don scanadh glanta uathoibríoch poist theirminéil (críochnaithe/teipthe/cealaithe/imithe in éag) de chuid Batch API atá níos sine ná OMNIROUTE_BATCH_RETENTION_DAYS a scriosadh, mar aon lena seicphointí in aghaidh na líne, agus ábhar BLOB na gcomhad uaslódáilte atá thar a expires_at féin a ghlanadh. Díchumasaithe de réir réamhshocraithe: coinníonn gach suiteáil atá ann cheana na sonraí seo díreach mar a bhí roimhe seo go dtí go roghnaíonn oibreoir é. Ní dhéantar difear don bhealach DELETE /api/v1/batches/delete-completed a thionscnaíonn an t-oibreoir ar cheachtar bealach -- is conradh API poiblí ar leith, neamhchoinníollach é."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravity OAuth PKCE",
+        "description": "Seol dúshlán cód PKCE (S256) i síniú isteach an bhrabhsálaí Antigravity agus agy, agus an fíoraitheoir cód meaitseála san iarratas ar chomharthaí. As de réir réamhshocraithe: ní chuireann an síniú isteach aon dúshlán agus ní fíoraitheoir ar bith, díreach mar a bhí roimhe seo, toisc gur chuir síniú isteach níos luaithe a chomhcheangail PKCE le scóip openid stop leis an scáileán toilithe Google don chliant deisce. Cas air chun PKCE a thriail leis na scóip reatha; má stopann an scáileán toilithe, cas as arís é."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Léas Cuntais Antigravity",

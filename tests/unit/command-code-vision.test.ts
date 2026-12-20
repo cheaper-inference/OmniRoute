@@ -4,10 +4,10 @@
  * Since #10265 the executor posts to the documented /provider/v1/chat/completions
  * endpoint, which speaks the standard OpenAI chat.completions format. User image
  * content (OpenAI `image_url` parts and Anthropic Messages-style source blocks)
- * passes through unchanged — the endpoint natively understands both shapes, so
- * there is no CLI-specific conversion (and no CLI-wire image stripping) left to
- * verify. These tests pin that passthrough plus the #10809 wire-model
- * normalization, which still applies to /provider/v1.
+ * passes through unchanged on /provider/v1 — while the 403/404 `/alpha/generate`
+ * CLI fallback converts multimodal parts for vision-capable models (covered in
+ * `command-code-vision-22620.test.ts`). These tests pin /provider/v1 passthrough
+ * plus the #10809 wire-model normalization.
  */
 import test from "node:test";
 import assert from "node:assert/strict";

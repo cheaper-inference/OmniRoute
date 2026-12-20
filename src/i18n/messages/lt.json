@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok rankinis sukūrimo konfigūracija",
     "mistralVibeInstallHint": "Tiesioginei taikymui šiame kompiuteryje reikia Mistral Vibe CLI (`vibe` / `vibe-acp`). Rankinis konfigūravimas išlieka prieinamas.",
     "mistralVibeManualConfigTitle": "Mistral Vibe rankinis konfigūravimas",
+    "mistralVibeApiKeyMissing": "config.toml nurodo OmniRoute, bet {envPath} neturi OMNIROUTE_API_KEY, todėl CLI negali autentifikuoti. Atsarginėje kopijoje yra tik config.toml, rakto niekada. Norėdami dar kartą parašyti raktą, spustelėkite Taikyti.",
     "removeMapping": "Pašalinti susiejimą"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Tikrinti",
     "valid": "Galioja",
     "invalid": "Negalioja",
+    "localOnly": "Tik vietinis",
     "creating": "Kuriama...",
     "validationChecksAnthropicCompatible": "{provider} tikrinamas patvirtinant API raktą.",
     "validationChecksOpenAiCompatible": "{provider} tikrinamas per jūsų pagrindinio URL adreso /models galinį tašką.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Tiesioginis HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Paleidžia oficialų Mistral vibe-acp stdio laidą, todėl užklausos įskaičiuojamos į jūsų Vibe prenumeratos biudžetą.",
     "mistralVibeTransportHintHttp": "Siunčia tiesiogines /v1/chat/completions užklausas adresu api.mistral.ai (sąskaitos iš api_budget, nebent įjungtas Vibe priskyrimas).",
+    "mistralVibeAcpTextOnlyNotice": "Vaizdo įvestis ir įrankių iškvietimas veikia tik naudojant „Direct HTTP. ACP laidai gauna vieną teksto raginimą, todėl OmniRoute nepalieka vaizdų ir įrankių užklausoje, registruoja tai, ką padarė, ir nenurodo jokių šio teikėjo galimybių, kai ryšys naudoja ACP.",
     "mistralVibeRuntimeReady": "Vibe-acp paruoštas ({command})",
     "mistralVibeRuntimeMissing": "Vibe-acp dvejetainis failas neaptiktas PATH arba numatytuosiuose diegimo keliuose. Įdiekite mistral-vibe arba nustatykite VIBE_ACP_BIN serveryje kitoje vietoje.",
     "mistralVibeAcpBinaryLabel": "ACP dvejetainis nepaisymas",
@@ -16075,6 +16078,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Paketų & Failų Automatinis Valymas",
         "description": "Leisti automatiniam valymo procesui ištrinti galutines (completed/failed/cancelled/expired) Batch API užduotis, senesnes nei OMNIROUTE_BATCH_RETENTION_DAYS, kartu su jų kiekvienos eilutės kontroliniais taškais, ir išvalyti įkeltų failų, kurių pačių expires_at jau praėjo, BLOB turinį. Pagal numatytuosius nustatymus išjungta: kiekvienas esamas diegimas saugo šiuos duomenis tiksliai taip, kaip ir anksčiau, kol operatorius to nepasirenka. Operatoriaus inicijuojamas DELETE /api/v1/batches/delete-completed maršrutas bet kuriuo atveju lieka nepaveiktas -- tai yra atskira, besąlyginė viešosios API sutartis."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitacija OAuth PKCE",
+        "description": "Išsiųskite PKCE (S256) kodo iššūkį „Antigravity“ ir „Agy“ naršyklės prisijungime ir atitinkamo kodo tikrintuvą prieigos rakto užklausoje. Išjungta pagal numatytuosius nustatymus: prisijungimas nesiunčia jokių iššūkių ir nesiunčia patvirtinimo, kaip ir anksčiau, nes ankstesnis prisijungimas, kuris sujungė PKCE su atvira apimtimi, sustabdė stalinio kompiuterio kliento Google sutikimo ekraną. Įjunkite jį, kad išbandytumėte PKCE su dabartinėmis apimtimis; jei sutikimo ekranas užstringa, vėl jį išjunkite."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity Paskyros Nuoma",

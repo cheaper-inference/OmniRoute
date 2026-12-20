@@ -299,7 +299,15 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // RUNTIME_RETIRED_PROVIDER_IDS keeps that one prefix reserved (598 → 599) so
   // stale pins fail closed instead of falling back to a combo or a custom node.
   // Mistral Vibe (#21601) registers id "mistral-vibe" and alias "mvibe" (+2: 599 → 601).
+  // #21021 retires tencent-aistudio-web (its chat endpoint answers HTTP 405; see
+  // docs/reference/REMOVED_PROVIDERS.md): its id "tencent-aistudio-web" and alias "tasw"
+  // leave the REGISTRY walk (601 → 599), and both join RUNTIME_RETIRED_PROVIDER_IDS as
+  // tombstones (599 → 601), as the logfare and qwen-web retirements did, so a stale pin
+  // fails closed instead of reaching a homonymous combo or a custom node.
   assert.equal(RESERVED_PREFIX_COUNT, 601);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("tencent-aistudio-web"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("tasw"), true);
+  assert.equal(isReservedProviderPrefix(" TASW "), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mistral-vibe"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mvibe"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("rosebud"), true);

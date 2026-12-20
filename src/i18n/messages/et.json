@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build käsitsi seadistamine",
     "mistralVibeInstallHint": "Direct Apply vajab selles arvutis Mistral Vibe CLI (`vibe` / `vibe-acp`). Käsitsi seadistamine jääb kättesaadavaks.",
     "mistralVibeManualConfigTitle": "Mistral Vibe käsitsi konfigureerimine",
+    "mistralVibeApiKeyMissing": "config.toml osutab OmniRoute, kuid {envPath} OMNIROUTE_API_KEY, seega ei saa CLI autentida. Varukoopia sisaldab ainult config.toml, mitte kunagi võtit. Võtme uuesti kirjutamiseks klõpsake nuppu Rakenda.",
     "removeMapping": "Eemalda vastendus"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Kontrolli",
     "valid": "Kehtiv",
     "invalid": "Kehtetu",
+    "localOnly": "Ainult kohalik",
     "creating": "Loomine...",
     "validationChecksAnthropicCompatible": "Valideerimisel kontrollitakse pakkujat {provider}, kinnitades API-võtme kehtivust.",
     "validationChecksOpenAiCompatible": "Valideerimisel kontrollitakse pakkujat {provider} teie baas-URL-i lõpp-punkti /models kaudu.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Otsene HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Käitab Mistral ametlikku vibe-acp stdio rakmeid, nii et taotlused arvestatakse teie Vibe'i tellimuseelarvesse.",
     "mistralVibeTransportHintHttp": "Saadab otse /v1/chat/completions päringud aadressile api.mistral.ai (arveldatakse api_budget, kui Vibe'i omistamine pole lubatud).",
+    "mistralVibeAcpTextOnlyNotice": "Pildisisend ja tööriistade kutsumine töötavad ainult Direct HTTP kaudu. ACP rakmed saab ühe tekstiviipa, nii et OmniRoute jätab päringust välja pildid ja tööriistad, logib, mida ta tegi, ega loetle kumbagi selle pakkuja võimalusi, kui ühendus kasutab ACP.",
     "mistralVibeRuntimeReady": "vibe-acp valmis ({command})",
     "mistralVibeRuntimeMissing": "PATH või vaikeinstalliteedel ei tuvastatud vibe-acp binaarfaili. Installige mistral-vibe või määrake VIBE_ACP_BIN serverisse teise asukoha jaoks.",
     "mistralVibeAcpBinaryLabel": "ACP binaarne alistamine",
@@ -16074,6 +16077,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Pakettide ja failide automaatne puhastus",
         "description": "Lubab automaatsel puhastusel kustutada lõppolekus (completed/failed/cancelled/expired) Batch API tööd, mis on vanemad kui OMNIROUTE_BATCH_RETENTION_DAYS, koos nende realepõhiste kontrollpunktidega ning tühjendada üleslaaditud failide BLOB-sisu pärast nende expires_at aega. Vaikimisi väljas: iga olemasolev paigaldus säilitab need andmed täpselt nagu varem, kuni operaator selle funktsiooni lubab. Operaatori käivitatud marsruuti DELETE /api/v1/batches/delete-completed see kummalgi juhul ei mõjuta – see on eraldiseisev, tingimusteta avalik API-leping."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitatsioon OAuth PKCE",
+        "description": "Saatke PKCE (S256) koodi väljakutse Antigravity ja agy brauseri sisselogimisel ja vastava koodi kontrollija märgipäringus. Vaikimisi välja lülitatud: sisselogimine ei saada väljakutset ega kinnitajat täpselt nagu varem, kuna varasem sisselogimine, mis kombineeris PKCE avatud ulatusega, peatas töölauakliendi Google nõusolekukuva. Lülitage see sisse, et proovida PKCE praeguste ulatustega; kui nõusolekukuva seiskub, lülitage see uuesti välja."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity konto rent",

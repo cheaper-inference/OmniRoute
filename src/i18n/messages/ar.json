@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "إعدادات Grok Build اليدوية",
     "mistralVibeInstallHint": "يحتاج التطبيق المباشر إلى Mistral Vibe CLI (`vibe` / `vibe-acp`) على هذا الكمبيوتر. يبقى التكوين اليدوي متاحًا.",
     "mistralVibeManualConfigTitle": "التكوين اليدوي Mistral Vibe",
+    "mistralVibeApiKeyMissing": "يشير config.toml إلى OmniRoute، لكن {envPath} لا يحتوي على OMNIROUTE_API_KEY، لذا لا يمكن لـ CLI المصادقة. النسخة الاحتياطية تحمل config.toml فقط، وليس المفتاح أبدًا. انقر فوق \"تطبيق\" لكتابة المفتاح مرة أخرى.",
     "removeMapping": "إزالة التعيين"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "تحقق",
     "valid": "صالح",
     "invalid": "غير صالح",
+    "localOnly": "محلي فقط",
     "creating": "جارٍ الإنشاء...",
     "validationChecksAnthropicCompatible": "يتحقق التحقق من الصحة {provider} من خلال التحقق من مفتاح API.",
     "validationChecksOpenAiCompatible": "عمليات التحقق من الصحة {provider} عبر /models على عنوان URL الأساسي الخاص بك.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "HTTP المباشر (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "يقوم بتشغيل أداة vibe-acp stdio الرسمية الخاصة بـ Mistral، لذا يتم احتساب الطلبات ضمن ميزانية اشتراك Vibe الخاصة بك.",
     "mistralVibeTransportHintHttp": "يرسل طلبات إكمال /v1/chat/completions مباشرة إلى api.mistral.ai (فواتير مقابل api_budget ما لم يتم تمكين إسناد Vibe).",
+    "mistralVibeAcpTextOnlyNotice": "يعمل إدخال الصور واستدعاء الأدوات فقط عبر Direct HTTP. يتلقى نظام ACP مطالبة نصية واحدة، لذلك يترك OmniRoute الصور والأدوات خارج الطلب، ويسجل ما قام به، ولا يسرد أيًا من الإمكانيات لهذا الموفر بينما يستخدم الاتصال ACP.",
     "mistralVibeRuntimeReady": "فيبي-ACP جاهز ({command})",
     "mistralVibeRuntimeMissing": "لم يتم اكتشاف الملف الثنائي vibe-acp على PATH أو مسارات التثبيت الافتراضية. قم بتثبيت Mistral-vibe، أو قم بتعيين VIBE_ACP_BIN على الخادم لموقع آخر.",
     "mistralVibeAcpBinaryLabel": "تجاوز ثنائي ACP",
@@ -16075,6 +16078,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "التنظيف التلقائي للدفعات والملفات",
         "description": "السماح لعملية التنظيف التلقائي بحذف مهام Batch API ذات الحالات النهائية (المكتملة/الفاشلة/الملغاة/منتهية الصلاحية) الأقدم من OMNIROUTE_BATCH_RETENTION_DAYS، إلى جانب نقاط الفحص الخاصة بكل سطر، ومسح محتوى BLOB للملفات المرفوعة التي تجاوزت expires_at الخاص بها. معطل افتراضياً: يحتفظ كل تثبيت حالي بهذه البيانات تماماً كما كانت سابقاً إلى أن يقوم المشغّل بتفعيل الخيار. لا يتأثر المسار DELETE /api/v1/batches/delete-completed الذي يُشغله المشغّل في كلتا الحالتين -- فهو عقد منفصل وغير مشروط لواجهة برمجة تطبيقات عامة."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "مكافحة الجاذبية OAuth PKCE",
+        "description": "أرسل اختبار رمز PKCE (S256) في تسجيل الدخول إلى متصفح Antigravity وagy، وأداة التحقق من الرمز المطابق في طلب الرمز المميز. متوقف بشكل افتراضي: لا يرسل تسجيل الدخول أي اعتراض أو أداة تحقق، تمامًا كما كان من قبل، لأن تسجيل الدخول السابق الذي جمع PKCE مع نطاق openid أدى إلى توقف شاشة موافقة Google لعميل سطح المكتب. قم بتشغيله لتجربة PKCE مع النطاقات الحالية؛ إذا توقفت شاشة الموافقة، قم بإيقاف تشغيلها مرة أخرى."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "حجز حساب Antigravity",

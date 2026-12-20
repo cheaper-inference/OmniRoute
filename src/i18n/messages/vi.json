@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Cấu hình thủ công cho Grok Build",
     "mistralVibeInstallHint": "Đăng ký Trực tiếp cần có Mistral Vibe CLI (`vibe` / `vibe-acp`) trên máy tính này. Cấu hình thủ công vẫn có sẵn.",
     "mistralVibeManualConfigTitle": "cấu hình thủ công Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml trỏ vào OmniRoute, nhưng {envPath} không có OMNIROUTE_API_KEY, vì vậy CLI không thể xác thực. Bản sao lưu chỉ chứa config.toml, không bao giờ chứa khóa. Nhấn Apply để viết lại key.",
     "removeMapping": "Xóa ánh xạ"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Kiểm tra",
     "valid": "Hợp lệ",
     "invalid": "Không hợp lệ",
+    "localOnly": "Chỉ địa phương",
     "creating": "Đang tạo...",
     "validationChecksAnthropicCompatible": "Xác thực {provider} bằng cách kiểm tra khóa API.",
     "validationChecksOpenAiCompatible": "Xác thực {provider} qua /models trên URL cơ sở của bạn.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "HTTP trực tiếp (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Chạy khai thác stdio rung cảm-acp chính thức của Mistral để các yêu cầu được tính vào ngân sách đăng ký Vibe của bạn.",
     "mistralVibeTransportHintHttp": "Gửi các yêu cầu /v1/chat/completions trực tiếp tới api.mistral.ai (hóa đơn theo api_budget trừ khi tính năng phân bổ Vibe được bật).",
+    "mistralVibeAcpTextOnlyNotice": "Tính năng nhập hình ảnh và gọi công cụ chỉ hoạt động trên Direct HTTP. Bộ khai thác ACP nhận được một lời nhắc văn bản, vì vậy OmniRoute loại bỏ các hình ảnh và công cụ ra khỏi yêu cầu, ghi lại những gì nó đã thực hiện và không liệt kê cả hai khả năng cho nhà cung cấp này trong khi kết nối sử dụng ACP.",
     "mistralVibeRuntimeReady": "Vibe-acp đã sẵn sàng ({command})",
     "mistralVibeRuntimeMissing": "không phát hiện được nhị phân rung cảm-acp trên PATH hoặc đường dẫn cài đặt mặc định. Cài đặt mistral-vibe hoặc đặt VIBE_ACP_BIN trên máy chủ cho một vị trí khác.",
     "mistralVibeAcpBinaryLabel": "Ghi đè nhị phân ACP",
@@ -16075,6 +16078,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Dọn Dự Batch & File Tự Động",
         "description": "Cho phép vòng dọn dẹp tự động xóa các công việc Batch API đã kết thúc (hoàn tất/lỗi/hủy/hết hạn) cũ hơn OMNIROUTE_BATCH_RETENTION_DAYS, cùng với các checkpoint từng dòng của chúng, và xóa nội dung BLOB của các tệp đã tải lên sau khi hết hạn expires_at của riêng chúng. Mặc định tắt: mọi cài đặt hiện có sẽ giữ nguyên dữ liệu này như trước đó cho đến khi người vận hành bật tính năng này. Route DELETE /api/v1/batches/delete-completed được kích hoạt bởi người vận hành không bị ảnh hưởng dưới bất kỳ trường hợp nào -- đó là một hợp đồng API công khai riêng biệt, không điều kiện."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Phản lực hấp dẫn OAuth PKCE",
+        "description": "Gửi thử thách mã PKCE (S256) khi đăng nhập vào trình duyệt AntiGravity và agy cũng như trình xác minh mã phù hợp trong yêu cầu mã thông báo. Tắt theo mặc định: quá trình đăng nhập không gửi thử thách và không có trình xác minh, giống hệt như trước đây, vì lần đăng nhập trước đó kết hợp PKCE với phạm vi openid đã làm đình trệ màn hình đồng ý Google cho máy khách để bàn. Bật nó lên để thử PKCE với phạm vi hiện tại; nếu màn hình đồng ý dừng lại, hãy tắt nó đi."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Lease Tài khoản Antigravity",

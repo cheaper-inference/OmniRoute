@@ -625,20 +625,10 @@
       "configSource": "<custom-config>",
       "provider": "t3-web"
     },
-    "tasw": {
-      "className": "TencentAIStudioWebExecutor",
-      "configSource": "<custom-config>",
-      "provider": "tencent-aistudio-web"
-    },
     "tcw": {
       "className": "TinyCmsExecutor",
       "configSource": "<custom-config>",
       "provider": "tinycms-web"
-    },
-    "tencent-aistudio-web": {
-      "className": "TencentAIStudioWebExecutor",
-      "configSource": "<custom-config>",
-      "provider": "tencent-aistudio-web"
     },
     "tinycms-web": {
       "className": "TinyCmsExecutor",
@@ -766,6 +756,6 @@
       "provider": "zai-web"
     }
   },
-  "keyCount": 153,
+  "keyCount": 151,
   "sharedInstances": []
 }

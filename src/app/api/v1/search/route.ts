@@ -195,7 +195,10 @@ async function postHandler(request: Request, context: unknown) {
   if (body.provider === "x-search") body.search_type = "x";
 
   // Native requests keep the "search" policy; named combos use their own grant.
-  const policy = await enforceApiKeyPolicy(request, body.model || "search");
+  // A model is always run as a stored combo (runWebEndpointCombo looks it up by name).
+  const policy = await enforceApiKeyPolicy(request, body.model || "search", {
+    comboRouting: body.model ? "exact" : "none",
+  });
   if (policy.rejection) return policy.rejection;
   // GHSA-3w2r: provider credentials stay inside the key's connection scope.
   const scope = await resolveKeyConnectionScope(policy.apiKeyInfo);
