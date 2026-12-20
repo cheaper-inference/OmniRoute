@@ -9,15 +9,24 @@
 // phrase + Anthropic envelope, tolerating OmniRoute's `[400]: ` log/error prefix) because
 // a 400 can echo caller input mid-message.
 
+const ANTHROPIC_CREDIT_BALANCE_PHRASE = "your credit balance is too low";
 const ANTHROPIC_USAGE_LIMIT_PHRASE = "you have reached your specified api usage limits";
 const ANTHROPIC_CREDIT_PHRASES = [
-  "your credit balance is too low",
+  ANTHROPIC_CREDIT_BALANCE_PHRASE,
   ANTHROPIC_USAGE_LIMIT_PHRASE,
 ] as const;
 const ANTHROPIC_CREDIT_ERROR_TYPES = new Set(["invalid_request_error", "billing_error"]);
 const ANTHROPIC_CREDIT_PROVIDER_PREFIX = "anthropic-compatible-";
 const STATUS_PREFIX_RE = /^\[\d{3}\]:\s*/;
 const REGAIN_ACCESS_DATE_RE = /\bregain access on\s+\d{4}-\d{2}-\d{2}/i;
+// Claude OAuth (`claude`) answers in the same envelope, and its out-of-credit body can
+// arrive as a 429 `rate_limit_error`. Read only as a credit-text anchor
+// (creditsExhaustedForStatus.ts); the account-scope decision in checkFallbackError
+// keeps ANTHROPIC_CREDIT_ERROR_TYPES above.
+const CLAUDE_CREDIT_ANCHOR_ERROR_TYPES = new Set([
+  ...ANTHROPIC_CREDIT_ERROR_TYPES,
+  "rate_limit_error",
+]);
 
 export function isAnthropicCreditProvider(provider: string | null | undefined): boolean {
   if (typeof provider !== "string") return false;
@@ -38,7 +47,10 @@ function parseEnvelope(text: string): Record<string, unknown> | null {
   }
 }
 
-function extractAnthropicCreditMessage(text: string): string | null {
+function extractAnthropicCreditMessage(
+  text: string,
+  errorTypes: ReadonlySet<string> = ANTHROPIC_CREDIT_ERROR_TYPES
+): string | null {
   const trimmed = String(text || "")
     .trim()
     .replace(STATUS_PREFIX_RE, "")
@@ -50,7 +62,7 @@ function extractAnthropicCreditMessage(text: string): string | null {
   const inner = root?.error;
   if (!root || root.type !== "error" || !inner || typeof inner !== "object") return null;
   const { type, message } = inner as Record<string, unknown>;
-  if (typeof type !== "string" || !ANTHROPIC_CREDIT_ERROR_TYPES.has(type)) return null;
+  if (typeof type !== "string" || !errorTypes.has(type)) return null;
   return typeof message === "string" ? message : null;
 }
 
@@ -71,4 +83,16 @@ export function isAnthropicUsageLimitWithReset(text: string): boolean {
 export function isAnthropicAccountCreditExhausted(text: string): boolean {
   const message = extractAnthropicCreditMessage(text);
   return message != null && matchesAnthropicCreditPhrase(message);
+}
+
+/** The same body from Claude OAuth, where it may also carry `rate_limit_error`. */
+export function isClaudeOAuthCreditExhausted(
+  provider: string | null | undefined,
+  text: string
+): boolean {
+  if (provider !== "claude") return false;
+  const message = extractAnthropicCreditMessage(text, CLAUDE_CREDIT_ANCHOR_ERROR_TYPES);
+  return (
+    message != null && message.trim().toLowerCase().startsWith(ANTHROPIC_CREDIT_BALANCE_PHRASE)
+  );
 }

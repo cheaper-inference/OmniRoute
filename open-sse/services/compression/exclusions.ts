@@ -46,28 +46,44 @@ export function normalizeCompressionExclusions(raw: unknown): CompressionExclusi
   return result;
 }
 
+type ExclusionTarget = {
+  provider?: string | null;
+  model?: string | null;
+  /** Routed combo name, e.g. `sub` or `combo/sub` (#22018). */
+  comboName?: string | null;
+};
+
+/** Both spellings of a routed combo, so an operator can write `combo/<name>` or `<name>`. */
+function comboCandidates(comboName: string | null | undefined): string[] {
+  const raw = (comboName ?? "").trim().toLowerCase();
+  const bare = raw.startsWith("combo/") ? raw.slice("combo/".length) : raw;
+  return bare ? [bare, `combo/${bare}`] : [];
+}
+
+/** Every string a pattern may match: bare model, `provider/model`, and combo spellings. */
+function exclusionCandidates(target: ExclusionTarget): string[] {
+  const model = (target.model ?? "").trim().toLowerCase();
+  const provider = (target.provider ?? "").trim().toLowerCase();
+  const composite = provider && model ? `${provider}/${model}` : "";
+  return [model, composite, ...comboCandidates(target.comboName)].filter(Boolean);
+}
+
 /**
  * True when the given target matches any configured exclusion pattern. Matches
- * case-insensitively against both the bare model id and the `provider/model`
- * composite, so `gpt-5-6`, `openai/gpt-5-6` and `openai/*` all work.
+ * case-insensitively against the bare model id, the `provider/model` composite and,
+ * for a routed combo request, both `combo/<name>` and the bare `<name>` (#22018),
+ * so `gpt-5-6`, `openai/gpt-5-6`, `openai/*`, `combo/sub` and `sub` all work.
  */
 export function isCompressionExcluded(
-  target: { provider?: string | null; model?: string | null },
+  target: ExclusionTarget,
   exclusions: CompressionExclusions | undefined
 ): boolean {
   if (!exclusions || exclusions.length === 0) return false;
-
-  const model = (target.model ?? "").trim().toLowerCase();
-  const provider = (target.provider ?? "").trim().toLowerCase();
-  if (!model && !provider) return false;
-
-  const composite = provider && model ? `${provider}/${model}` : "";
-
-  for (const pattern of exclusions) {
-    if (!pattern) continue;
+  const candidates = exclusionCandidates(target);
+  if (candidates.length === 0) return false;
+  return exclusions.some((pattern) => {
+    if (!pattern) return false;
     const regex = compilePattern(pattern);
-    if (model && regex.test(model)) return true;
-    if (composite && regex.test(composite)) return true;
-  }
-  return false;
+    return candidates.some((candidate) => regex.test(candidate));
+  });
 }

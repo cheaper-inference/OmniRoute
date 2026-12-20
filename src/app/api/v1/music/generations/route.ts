@@ -161,7 +161,9 @@ async function postHandler(request, context) {
   // Enforce API key policies (model restrictions + budget limits)
   // GHSA-3w2r: credential selection stays inside the key's connection scope,
   // the same scope chat applies.
-  const scope = await enforceApiKeyPolicyWithScope(request, body.model);
+  const scope = await enforceApiKeyPolicyWithScope(request, body.model, {
+    comboRouting: "exact-bare",
+  });
   if (scope.rejection) return scope.rejection;
   if (typeof body.model === "string" && !body.model.includes("/")) {
     const combo = await getComboByName(body.model);

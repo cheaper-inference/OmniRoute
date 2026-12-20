@@ -67,16 +67,23 @@ for (const targetEffort of ["high", "max", "none"] as const) {
             budgetAction: "preserve",
             enabled: true,
           });
+          // gemini-helium declares its thinking levels since #23594 and "max" is not one of
+          // them, so the forced-max cases use a model with no declared levels: its
+          // capability stays "unknown" and the connection rule still reaches the upstream.
+          const model =
+            targetEffort === "max"
+              ? "strict-chat/unknown-reasoning-model"
+              : "strict-chat/gemini-helium";
           const body =
             source === "chat"
               ? {
-                  model: "strict-chat/gemini-helium",
+                  model,
                   stream: false,
                   messages: [{ role: "user", content: "Reply ok" }],
                   ...(explicit ? { reasoning_effort: "low" } : {}),
                 }
               : {
-                  model: "strict-chat/gemini-helium",
+                  model,
                   stream: false,
                   input: "Reply ok",
                   ...(explicit ? { reasoning: { effort: "low" } } : {}),

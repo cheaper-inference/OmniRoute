@@ -394,14 +394,25 @@ function uncataloguedIdTargetFormat(alias: string, bareModelId: string): string 
  */
 export const COPILOT_RESPONSES_ONLY_MODEL_ID = /codex|^mai-code-/i;
 
+const COMMAND_CODE_OWN_PREFIXES = /^(?:(?:command-code|cmd)\/)+/i;
+
+/**
+ * Strip the provider prefix: "openai/gpt-5.6-luna" → "gpt-5.6-luna". Command Code ids can
+ * arrive with the own prefix repeated or in another case (`cmd/cmd/claude-opus-5`,
+ * `CMD/claude-opus-5`). The executor strips all of them (normalizeCommandCodeWireModel) to
+ * pick the endpoint, so the body format must too.
+ */
+function stripTargetFormatPrefix(aliasOrId: string, alias: string, modelId: string): string {
+  if (alias === "cmd") return modelId.replace(COMMAND_CODE_OWN_PREFIXES, "");
+  const prefix = [`${aliasOrId}/`, `${alias}/`].find((value) => modelId.startsWith(value));
+  return prefix ? modelId.slice(prefix.length) : modelId;
+}
+
 export function getModelTargetFormat(aliasOrId: string, modelId: string): string | null {
   // Accept either the public alias ("cmd") or the raw provider id ("command-code"),
   // mirroring getProviderModels (same pattern as #2798/#3870).
   const alias = PROVIDER_ID_TO_ALIAS[aliasOrId] || aliasOrId;
-  // Strip provider prefix if present: "openai/gpt-5.6-luna" → "gpt-5.6-luna"
-  const prefixes = [`${aliasOrId}/`, `${alias}/`];
-  const prefix = prefixes.find((value) => modelId.startsWith(value));
-  const bareModelId = prefix ? modelId.slice(prefix.length) : modelId;
+  const bareModelId = stripTargetFormatPrefix(aliasOrId, alias, modelId);
   const found = PROVIDER_MODELS[alias]?.find((m) => m.id === bareModelId);
   const curatedFormat = digitalOceanTargetFormat(alias, bareModelId) ?? found?.targetFormat;
   if (curatedFormat) return curatedFormat;

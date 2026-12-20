@@ -385,7 +385,7 @@ export async function POST(request) {
   const modelStr = String(model);
 
   // Enforce API key policies (model restrictions + budget limits)
-  const policy = await enforceApiKeyPolicy(request, modelStr);
+  const policy = await enforceApiKeyPolicy(request, modelStr, { comboRouting: "exact-bare" });
   if (policy.rejection) return policy.rejection;
 
   // Forwarded into transcribeWithModel() (and combo fan-out below) so the

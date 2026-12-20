@@ -1,0 +1,1 @@
+- **feat(providers):** Codex OAuth now resolves GPT-6.3 Astra by its exact catalog identity and checks account support before dispatch. ([#22735](https://github.com/cheaper-inference/OmniRoute/pull/22735) — thanks @KiaroSama)

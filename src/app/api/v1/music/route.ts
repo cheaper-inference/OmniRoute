@@ -27,7 +27,9 @@ export async function POST(request: Request) {
   if (typeof requestedModel === "string" && !requestedModel.includes("/")) {
     const combo = await getComboByName(requestedModel);
     if (combo) {
-      const policy = await enforceApiKeyPolicy(request, requestedModel);
+      const policy = await enforceApiKeyPolicy(request, requestedModel, {
+        comboRouting: "exact-bare",
+      });
       if (policy.rejection) return policy.rejection;
       const scope = await resolveKeyConnectionScope(policy.apiKeyInfo);
       if (scope.rejection) return scope.rejection;

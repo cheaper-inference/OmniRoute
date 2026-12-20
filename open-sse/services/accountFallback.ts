@@ -206,6 +206,7 @@ import {
   isFreeQuotaExhausted403,
 } from "./accountFallback/creditExhaustionSignals.ts";
 import {
+  isCreditQuotaTextForStatus,
   isCreditsExhaustedForStatus,
   quotaTextSignalCountsForStatus,
 } from "./accountFallback/creditsExhaustedForStatus.ts";
@@ -2756,7 +2757,7 @@ export function checkFallbackError(
     // unless the body is an account-level Open Platform empty wallet.
     if (
       shouldUseQuotaSignal &&
-      isCreditsExhaustedForStatus(status, provider, errorStr, structuredError?.code)
+      isCreditQuotaTextForStatus(status, provider, errorStr, structuredError)
     ) {
       // The reset date in the body only sets the cooldown for Anthropic accounts; every other
       // provider keeps the fixed credit cooldown below (COOLDOWN_MS.paymentRequired).
@@ -2769,9 +2770,11 @@ export function checkFallbackError(
         isAnthropicCreditProvider(provider) &&
         isAnthropicUsageLimitWithReset(errorStr);
       // A free-quota 403 locks only the model: nothing shows the quota belongs to the account.
+      // Unanchored credit text stays this quota cooldown: parking needs the anchor.
       const connectionCreditExhausted =
         !recoverableUsageLimit &&
         !isFreeQuotaExhausted403(status, provider, errorStr) &&
+        isCreditsExhaustedForStatus(status, provider, errorStr, structuredError) &&
         (!isPassthroughCreditScope(provider) ||
           isMoonshotAccountBalanceExhausted(errorStr) ||
           (isAnthropicCreditProvider(provider) && isAnthropicAccountCreditExhausted(errorStr)));
@@ -2851,7 +2854,7 @@ export function checkFallbackError(
       status,
       provider,
       errorStr,
-      structuredError?.code
+      structuredError
     );
     if (
       quotaTextCounts &&
