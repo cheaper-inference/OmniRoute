@@ -138,7 +138,10 @@ describe("related-request polling", () => {
       )
     ).toEqual([selected.id, history.id, stillActive.id, stillCompleted.id, retry.id]);
     expect(
-      fetchMock.mock.calls.filter(([url]) => String(url).startsWith("/api/usage/call-logs?limit="))
+      fetchMock.mock.calls.filter(([url]) => {
+        const u = String(url);
+        return u.startsWith("/api/usage/call-logs?") && u.includes("limit=");
+      })
     ).toHaveLength(1);
   });
 

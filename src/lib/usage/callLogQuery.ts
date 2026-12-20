@@ -1,5 +1,10 @@
 import { getDbInstance } from "../db/core";
 import { resolveCallLogRetentionDays } from "./callLogRetention";
+import {
+  buildExcludeCategoriesSqlCondition,
+  buildHideInternalSqlCondition,
+} from "./callLogs/classification";
+import type { CallLogCategory } from "@/shared/utils/callLogCategories";
 
 export const RESOLVED_ACCOUNT_SQL =
   "COALESCE(NULLIF(pc.name, ''), NULLIF(pc.email, ''), cl.account)";
@@ -34,6 +39,8 @@ export type CallLogFilter = {
   sessionTag?: string;
   combo?: string | boolean;
   excludeTests?: boolean;
+  hideInternal?: boolean;
+  excludeCategories?: CallLogCategory[];
   since?: string | Date;
   until?: string | Date;
   search?: string;
@@ -100,6 +107,15 @@ export function buildCallLogFilterSql(filter: CallLogFilter) {
     // (connection tests, model sync, and future /api/providers/* jobs) does not.
     // Apply this before LIMIT so backend rows can never displace real traffic.
     conditions.push(`(cl.path LIKE '/v1/%' OR cl.path LIKE '/api/v1/%')`);
+  }
+  // /dashboard/logs persistent visibility filters. Both are static NULL-safe
+  // predicates from ./callLogs/classification — no user input reaches SQL.
+  if (filter.hideInternal === true) {
+    conditions.push(buildHideInternalSqlCondition());
+  }
+  const excludeCategoriesSql = buildExcludeCategoriesSqlCondition(filter.excludeCategories);
+  if (excludeCategoriesSql) {
+    conditions.push(excludeCategoriesSql);
   }
   if (filter.since) {
     conditions.push("cl.timestamp >= @since");

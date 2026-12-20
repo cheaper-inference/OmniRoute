@@ -1478,6 +1478,7 @@ async function runConnectionTest(
         error: result.valid ? null : result.error || null,
         sourceFormat: "test",
         targetFormat: "test",
+        requestType: "connection-test",
       }).catch(() => {});
     }
   } catch {}

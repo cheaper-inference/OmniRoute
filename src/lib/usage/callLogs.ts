@@ -34,6 +34,7 @@ import { dashboardDetailIo, resolveCallLogDetail } from "./callLogDetailResolver
 import { shouldPersistToDisk } from "./migrations";
 import { markRequestPersistedById, updateRequestTokensById } from "./usageHistory";
 import { getCallLogApiKeyContext } from "./callLogApiKeyContext";
+import { getCallLogRequestTypeContext } from "./callLogRequestTypeContext";
 import {
   serializeResilienceActions,
   resetResilienceActions,
@@ -810,12 +811,24 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
     reasoningEncrypted,
     tokensCompressed: entry.tokensCompressed != null ? toNumber(entry.tokensCompressed) : null,
     cacheSource: entry.cacheSource === "semantic" ? "semantic" : "upstream",
-    requestType: entry.requestType || null,
+    // Internal test tags (model-test/combo-test) win over handler types such as "embeddings".
+    // But upstream_http_attempt rows must keep their type — downstream stats, error
+    // classification, and UI grouping all key off request_type = 'upstream_http_attempt'.
+    requestType:
+      entry.requestType === UPSTREAM_HTTP_ATTEMPT
+        ? entry.requestType
+        : getCallLogRequestTypeContext() || entry.requestType || null,
     costUsd:
       typeof searchCostUsd === "number" && Number.isFinite(searchCostUsd) && searchCostUsd >= 0
         ? searchCostUsd
         : null,
-    sourceFormat: entry.sourceFormat || null,
+    // Attempt rows inside a model-test/combo-test get source_format='test' so the
+    // hide-internal predicate (which matches source_format='test') catches them as
+    // orphans of the hidden logical row. request_type stays 'upstream_http_attempt'.
+    sourceFormat:
+      entry.requestType === UPSTREAM_HTTP_ATTEMPT && getCallLogRequestTypeContext()
+        ? entry.sourceFormat || "test"
+        : entry.sourceFormat || null,
     targetFormat: entry.targetFormat || null,
     apiKeyId,
     apiKeyName,
