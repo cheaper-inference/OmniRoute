@@ -574,20 +574,6 @@ export function openAIToolsToMcpDefs(tools: OpenAITool[]): McpToolDefinition[] {
   });
 }
 
-type RequestedModelParameter = ReturnType<typeof resolveRequestedModel>["parameters"][number];
-
-/** Use client effort for base Haiku when the route has no pinned effort. */
-function getHaikuEffort(
-  modelId: string,
-  parameters: RequestedModelParameter[],
-  effort: AgentRunInput["reasoningEffort"]
-) {
-  if (modelId !== "claude-haiku-5-5") return undefined;
-  const effortIds = ["effort", "reasoning", "reasoning_effort"];
-  if (parameters.some(({ id }) => effortIds.includes(id))) return undefined;
-  return CURSOR_EFFORT_SUFFIXES.some((suffix) => suffix === effort) ? effort : undefined;
-}
-
 /** Select model fields for Cursor routes with explicit effort or speed. */
 function resolveAgentRunModel(input: AgentRunInput) {
   const requested = resolveRequestedModel(input.modelId, { liveCatalogIds: input.liveCatalogIds });
@@ -610,20 +596,13 @@ function resolveAgentRunModel(input: AgentRunInput) {
     isGrok47 &&
     isSyntheticGrokEffortAlias &&
     resolvedParameters.some((parameter) => parameter.id === "effort");
-  const useComposerStandard =
-    modelId === "composer-2.5" && normalizedInputModelId === modelId;
-  const useSonnetMedium =
-    modelId === "claude-sonnet-5-5" &&
-    resolvedParameters.some(({ id, value }) => id === "effort" && value === "medium");
-  const haikuEffort = getHaikuEffort(modelId, resolvedParameters, input.reasoningEffort);
-  const parameters =
-    useStandardGrok || useSonnetMedium
-      ? resolvedParameters.map((parameter) =>
-          parameter.id === "effort" ? { ...parameter, id: "reasoning_effort" } : parameter
-        )
-      : [...resolvedParameters];
+  const useComposerStandard = modelId === "composer-2.5" && normalizedInputModelId === modelId;
+  const parameters = useStandardGrok
+    ? resolvedParameters.map((parameter) =>
+        parameter.id === "effort" ? { ...parameter, id: "reasoning_effort" } : parameter
+      )
+    : [...resolvedParameters];
   if (useComposerStandard) parameters.push({ id: "fast", value: "false" });
-  if (haikuEffort) parameters.push({ id: "reasoning_effort", value: haikuEffort });
   return { modelId, parameters };
 }
 

@@ -96,12 +96,14 @@ function addDeepSeekEffortAliases<T extends CursorAutoCatalogEntry>(
   byId: Map<string, T>
 ) {
   const deepSeek = byId.get("deepseek-v41-flash-1017");
-  if (deepSeek) {
-    for (const effort of ["medium", "max"] as const) {
-      const id = deepSeek.id + "-" + effort;
-      if (byId.has(id)) continue;
-      out.push({ ...deepSeek, id, name: deepSeek.name + " (" + effort + ")" });
-    }
+  if (!deepSeek) return;
+  // Like the Grok 4.7 aliases: when the base lists its efforts, announce only those.
+  const supported = (deepSeek as Record<string, unknown>).supportedThinkingEfforts;
+  for (const effort of ["medium", "max"] as const) {
+    if (Array.isArray(supported) && !supported.includes(effort)) continue;
+    const id = deepSeek.id + "-" + effort;
+    if (byId.has(id)) continue;
+    out.push({ ...deepSeek, id, name: deepSeek.name + " (" + effort + ")" });
   }
 }
 
