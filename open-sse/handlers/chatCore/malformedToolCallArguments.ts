@@ -6,6 +6,8 @@
 export const MALFORMED_TOOL_CALL_ARGUMENTS_CODE = "malformed_tool_call_arguments";
 export const MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE =
   "Upstream returned malformed tool-call arguments";
+/** The error type the non-streaming path reports with this code (UPSTREAM_RESPONDED_ERROR_TYPE). */
+export const MALFORMED_TOOL_CALL_ARGUMENTS_TYPE = "upstream_response_error";
 
 export class MalformedToolCallArgumentsError extends SyntaxError {
   readonly code = MALFORMED_TOOL_CALL_ARGUMENTS_CODE;

@@ -9,6 +9,12 @@ import { buildErrorBody, sanitizeErrorMessage } from "./error.ts";
 import { MAX_PENDING_SSE_LINE_BYTES } from "./streamSummaryHelpers.ts";
 import { classifyProviderSafetyError, type ProviderSafetyInput } from "./providerSafety.ts";
 import {
+  MALFORMED_TOOL_CALL_ARGUMENTS_CODE,
+  MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
+  MALFORMED_TOOL_CALL_ARGUMENTS_TYPE,
+  MalformedToolCallArgumentsError,
+} from "../handlers/chatCore/malformedToolCallArguments.ts";
+import {
   CODEX_REASONING_REPLAY_ERROR_CODE,
   matchesReasoningReplayRejectionMessage,
 } from "../executors/codex/reasoningReplayRejection.ts";
@@ -1123,6 +1129,25 @@ export async function ensureStreamReadiness(
               reason,
               "client_disconnected",
               "client_disconnected"
+            ),
+          };
+        }
+        // A tool call the executor could not turn into an object ends a finished, unusable
+        // reply, not a stall: the same content-free, request-scoped 502 as the non-streaming
+        // path, with no stall code and no readiness retry (upstreamFailure).
+        if (error instanceof MalformedToolCallArgumentsError) {
+          return {
+            ok: false,
+            reason: MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
+            classificationReason: MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
+            code: MALFORMED_TOOL_CALL_ARGUMENTS_CODE,
+            type: MALFORMED_TOOL_CALL_ARGUMENTS_TYPE,
+            upstreamFailure: true,
+            response: createErrorResponse(
+              HTTP_STATUS.BAD_GATEWAY,
+              MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
+              MALFORMED_TOOL_CALL_ARGUMENTS_CODE,
+              MALFORMED_TOOL_CALL_ARGUMENTS_TYPE
             ),
           };
         }
