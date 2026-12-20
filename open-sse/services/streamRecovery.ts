@@ -68,6 +68,22 @@ export function shouldArmEmptyStreamContentProbe(
   );
 }
 
+export const CLAUDE_EMPTY_STREAM_PREFLIGHT_FLAG = "CLAUDE_EMPTY_STREAM_PREFLIGHT_ENABLED";
+
+/**
+ * Opt-in. Claude streams are held until the first usable output (or a legitimate empty
+ * terminal such as `max_tokens`) after `message_start`, for at most 1 s / 64 KiB. A stream
+ * that opens and then ends or fails with no content block becomes a real HTTP error BEFORE
+ * any byte reaches the client, instead of a 200 stream that carries `message_start` and
+ * then an `error` event, which Claude Code reads as a malformed response and does not
+ * retry. Off by default; `true`, `1`, `yes` or `on` turns it on. The opt-in
+ * `EMPTY_STREAM_SIBLING_RECOVERY_ENABLED` still controls the sibling retry.
+ */
+export function isClaudeEmptyStreamPreflightEnabled(): boolean {
+  const raw = process.env[CLAUDE_EMPTY_STREAM_PREFLIGHT_FLAG]?.trim().toLowerCase();
+  return raw === "true" || raw === "1" || raw === "yes" || raw === "on";
+}
+
 /** Raised internally when an upstream stream ends without a terminal SSE marker. */
 export class TruncatedStreamError extends Error {
   constructor(message = "Provider stream ended without a terminal marker") {
