@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { createHash } from "node:crypto";
+import { opaqueTokenFingerprint } from "@omniroute/open-sse/utils/opaqueTokenFingerprint.ts";
 import { requireCliToolsAuth } from "@/lib/api/requireCliToolsAuth";
 import fs from "node:fs";
 import path from "node:path";
@@ -60,10 +60,7 @@ function computePlanFingerprint(
   } catch (error) {
     current = (error as NodeJS.ErrnoException).code === "ENOENT" ? "absent" : "unreadable";
   }
-  const digest = createHash("sha256")
-    .update(JSON.stringify([toolId, configPath, current, safeContent]))
-    .digest("hex");
-  return `p1:${digest.slice(0, 32)}`;
+  return `p1:${opaqueTokenFingerprint(JSON.stringify([toolId, configPath, current, safeContent]), { length: 32 })}`;
 }
 
 /**
