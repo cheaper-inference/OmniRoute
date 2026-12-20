@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { SqliteAdapter } from "../db/adapters/types";
 import { parseStoredPayload } from "./parseStoredPayload";
+import { appendOutboundRequestShape } from "./outboundRequestShape";
 import { resolveInsideBase, verifyArtifactChecksum } from "./callLogArtifacts";
 
 /** Read-only surface shared by the dashboard and isolated export process. */
@@ -186,6 +187,7 @@ export async function resolveCallLogDetail<T extends CallLogDetailEntry>(
   baseDir: string | null,
   options: {
     io?: DetailFileIo;
+    includeOutboundRequestShape?: boolean;
     onArtifactState?: (relativePath: string, state: ArtifactState) => void;
   } = {}
 ) {
@@ -200,11 +202,15 @@ export async function resolveCallLogDetail<T extends CallLogDetailEntry>(
   const payload = artifact.payload ?? inlinePayload ?? (await legacyDisk(entry, baseDir, io));
   const pipelinePayloads = artifact.pipelinePayloads || legacyPipeline(db, entry.id);
   const hasPipelineDetails = artifactReady ? Boolean(payload?.pipeline) : Boolean(pipelinePayloads);
+  const detail = detailBodyFields(payload, inline, entry.error);
+  if (options.includeOutboundRequestShape && entry.status === 422) {
+    detail.error = appendOutboundRequestShape(detail.error, artifact.payload?.outboundRequestShape);
+  }
   return {
     ...entry,
     detailState: artifact.detailState,
     artifactRelPath: artifact.artifactRelPath,
-    ...detailBodyFields(payload, inline, entry.error),
+    ...detail,
     pipelinePayloads,
     hasPipelineDetails: hasPipelineDetails || entry.hasPipelineDetails,
     active: false,

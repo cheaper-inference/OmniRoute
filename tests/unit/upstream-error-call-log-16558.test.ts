@@ -186,5 +186,30 @@ test("non-streaming HTTP errors hand the parsed upstream body to call-log persis
   const result = await runNonStreamingResponse(deps);
   assert.equal(result.response.status, 400, JSON.stringify(result.response));
   assert.deepEqual(persisted?.providerResponse, upstream);
+  assert.equal(persisted?.providerRequestCaptured, false);
   assert.deepEqual((await logFailure(persisted ?? {})).responseBody, upstream);
+
+  const captured = { messages: [{ role: "user", content: "fixture send" }], tools: [{}, {}] };
+  const run422 = (capturedBody: unknown) =>
+    runNonStreamingResponse({
+      ...deps,
+      providerRequestCapture: {
+        latest: () => ({ body: capturedBody, url: "https://provider.example/chat", headers: {} }),
+      },
+      executeProviderRequest: async () => ({
+        response: Response.json(upstream, { status: 422 }),
+        headers: {},
+        transformedBody: wire,
+        url: "https://provider.example/chat",
+      }),
+    });
+  const rejected = await run422(captured);
+  assert.equal(rejected.response.status, 422);
+  assert.equal(persisted?.providerRequestCaptured, true);
+  assert.deepEqual(persisted?.providerRequest, captured);
+
+  const missingCaptureBody = await run422(null);
+  assert.equal(missingCaptureBody.response.status, 422);
+  assert.equal(persisted?.providerRequestCaptured, false);
+  assert.deepEqual(persisted?.providerRequest, wire, "ordinary fallback logging stays intact");
 });

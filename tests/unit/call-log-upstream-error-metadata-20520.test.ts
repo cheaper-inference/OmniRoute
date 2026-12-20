@@ -19,6 +19,9 @@ const coreDb = await import("../../src/lib/db/core.ts");
 const { getCallLogById, getCallLogs } = await import("../../src/lib/usage/callLogs.ts");
 const { getCallLogsForExport } = await import("../../src/lib/usage/callLogExportQueries.ts");
 const { persistAttemptLogs } = await import("../../open-sse/handlers/chatCore/attemptLogging.ts");
+const { GET: getManagementLog } = await import("../../src/app/api/logs/[id]/route.ts");
+const { appendOutboundRequestShape, projectOutboundRequestShape } =
+  await import("../../src/lib/usage/outboundRequestShape.ts");
 
 before(async () => {
   await coreDb.ensureDbInitialized();
@@ -253,4 +256,106 @@ test("a log export without bodies carries only the provider name, not the upstre
   for (const piece of ECHOED_PROMPT_PIECES) {
     assert.ok(!serialized.includes(piece), `export leaks ${piece}`);
   }
+});
+
+const OUTBOUND_SHAPE =
+  /Outbound request shape: messages=2, tools=3, output token limit=present, stream options=present, reasoning options=present/;
+const SHAPE_LOG_MARKER = /Outbound request shape:/;
+const OUTBOUND_FIXTURE = {
+  messages: [{ content: "fixture-message-value" }, { content: "fixture-second-value" }],
+  tools: [{ name: "fixture-tool-value" }, {}, {}],
+  max_completion_tokens: 24681,
+  stream_options: { include_usage: true },
+  reasoning_effort: "fixture-effort-value",
+  extra: "fixture-extra-value",
+};
+
+async function persistShapeFixture(
+  id: string,
+  overrides: Record<string, unknown> = {},
+  status = 422,
+  providerRequestCaptured = true
+) {
+  persistAttemptLogs(
+    {
+      status,
+      error: `[${status}]: fixture rejection`,
+      providerRequest: OUTBOUND_FIXTURE,
+      providerRequestCaptured,
+      providerResponse: { error: { message: "fixture upstream response" } },
+      clientResponse: { error: { message: "fixture public response" } },
+      cacheSource: "upstream",
+    },
+    ctx(id, { detailedLoggingEnabled: true, ...overrides })
+  );
+  const summary = await pollForSummary(id);
+  assert.ok(summary);
+  return { logId: String(summary.id), summary };
+}
+
+async function managementError(id: string) {
+  // This fixture calls the same management handler as the Logs drawer, without network/auth I/O.
+  const response = await getManagementLog(undefined as unknown as Request, { params: { id } });
+  assert.equal(response.status, 200);
+  const detail = (await response.json()) as Record<string, unknown>;
+  return { error: String(detail.error), status: detail.status };
+}
+
+test("dashboard detail adds only the captured outbound shape to an opted-in 422", async () => {
+  const { logId, summary } = await persistShapeFixture("call-log-20520-shape");
+  const ordinaryDetail = await pollForDetail(logId);
+  assert.ok(ordinaryDetail);
+  assert.equal(ordinaryDetail.error, "[422]: fixture rejection");
+  assert.equal(summary.error, ordinaryDetail.error);
+  const { error, status } = await managementError(logId);
+  assert.equal(status, 422);
+  assert.match(error, OUTBOUND_SHAPE);
+  assert.doesNotMatch(
+    error,
+    /fixture-(message|second|tool|effort|extra)-value|24681|include_usage/
+  );
+});
+
+test("outbound request shape is absent without detail capture, on no-log/video, and off status 422", async () => {
+  for (const scenario of [
+    { key: "shape-off", settings: { detailedLoggingEnabled: false } },
+    { key: "shape-nolog", settings: { noLogEnabled: true } },
+    { key: "shape-video", settings: { videoContentRemoved: true } },
+    { key: "shape-other-status", settings: {}, status: 400 },
+    { key: "shape-unobserved", settings: {}, captured: false },
+  ]) {
+    const { logId } = await persistShapeFixture(
+      `call-log-20520-${scenario.key}`,
+      scenario.settings,
+      scenario.status,
+      scenario.captured
+    );
+    if (scenario.key !== "shape-nolog") await pollForDetail(logId);
+    assert.doesNotMatch((await managementError(logId)).error, SHAPE_LOG_MARKER);
+  }
+});
+
+test("shape projection ignores unsupported input and never evaluates payload accessors", () => {
+  for (const value of [null, "synthetic request", [], { tools: "not a list" }]) {
+    assert.equal(projectOutboundRequestShape(value), null);
+  }
+  let reads = 0;
+  const fixture = {
+    get messages() {
+      reads++;
+      return [];
+    },
+    get max_tokens() {
+      reads++;
+      return 1;
+    },
+  };
+  const shape = projectOutboundRequestShape(fixture);
+  assert.equal(shape?.messages, undefined);
+  assert.equal(shape?.outputLimit, true);
+  assert.equal(reads, 0);
+  assert.equal(
+    appendOutboundRequestShape("original fixture error", { outputLimit: "not a flag" }),
+    "original fixture error"
+  );
 });

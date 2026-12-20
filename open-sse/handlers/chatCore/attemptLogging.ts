@@ -26,6 +26,7 @@ import { maybeLogToolCallSpecViolation } from "./toolCallSpecViolationAudit.ts";
 import type { RequestCompletedPayload, RequestFailedPayload } from "@/lib/events/types";
 import { saveCallLog, saveUpstreamHttpAttempt } from "@/lib/usageDb";
 import { captureReasoningSnapshotMeta } from "@/lib/usage/callLogs";
+import { projectOutboundRequestShape } from "@/lib/usage/outboundRequestShape";
 import type { VideoBridgeLogRedactionEntry } from "@/lib/guardrails/videoBridge";
 import { redactVideoTranscriptFieldsForLog } from "@/lib/guardrails/videoBridgeSnapshotRedaction";
 import { FORMATS } from "../../translator/formats.ts";
@@ -276,6 +277,8 @@ export type PersistAttemptLogsArgs = {
   responseBody?: unknown;
   error?: string | null;
   providerRequest?: unknown;
+  /** Only true when providerRequest is the captured send, never a translated fallback. */
+  providerRequestCaptured?: boolean;
   providerResponse?: unknown;
   clientResponse?: unknown;
   claudeCacheMeta?: Record<string, unknown>;
@@ -496,6 +499,19 @@ export function drainUpstreamHttpAttempts(
   } catch {
     return undefined;
   }
+}
+
+function detailOutboundRequestShape(
+  args: PersistAttemptLogsArgs,
+  detailedLoggingEnabled: unknown,
+  keepPlainError: boolean
+) {
+  return detailedLoggingEnabled &&
+    !keepPlainError &&
+    args.status === 422 &&
+    args.providerRequestCaptured === true
+    ? projectOutboundRequestShape(args.providerRequest)
+    : null;
 }
 
 export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAttemptLogsContext) {
@@ -747,6 +763,7 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
           })
         ),
     error: callLogError || null,
+    outboundRequestShape: detailOutboundRequestShape(args, detailedLoggingEnabled, keepPlainError),
     errorSummary: callLogErrorSummary || null,
     sourceFormat,
     targetFormat,

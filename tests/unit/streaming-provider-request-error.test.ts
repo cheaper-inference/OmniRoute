@@ -188,6 +188,28 @@ function assertPersistedRequest(actual: unknown, captured: ReturnType<typeof req
   });
 }
 
+test("a terminal streaming 422 logs only the shape of the captured outbound request", async () => {
+  const f = await fixture("openai");
+  try {
+    const out = await f.run(() =>
+      f.send("shape", jsonResponse(422), {
+        messages: [{ role: "user", content: "fixture-private-text" }],
+        tools: [{}, {}],
+      })
+    );
+    assert.equal(out.response.status, 422);
+    assert.equal(await callLogs.waitForCallLogSaves(CALL_LOG_SETTLE_TIMEOUT_MS), true);
+    const [row] = await callLogs.getCallLogs({ correlationId: f.id, limit: 1 });
+    assert.ok(row);
+    const full = await callLogs.getCallLogById(row.id, true);
+    assert.match(String(full?.error), /Outbound request shape: messages=1, tools=2/);
+    assert.doesNotMatch(String(full?.error), /fixture-private-text|translated-only/);
+    assert.doesNotMatch(String(row.error), /Outbound request shape:/);
+  } finally {
+    f.cleanup();
+  }
+});
+
 for (const thrown of [false, true]) {
   test(`terminal ${thrown ? "transport" : "HTTP"} failure preserves captured request and pending preview`, async () => {
     const f = await fixture();
