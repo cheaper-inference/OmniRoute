@@ -9,7 +9,7 @@
  * Only a beta the client sent and OmniRoute forwards (FORWARDABLE_CLIENT_BETAS) can be dropped.
  * The betas OmniRoute adds for its own identity are never touched.
  */
-import { readResponseTextWithinCap } from "../../utils/responseBodyCap.ts";
+import { readErrorBodyText } from "../../utils/error.ts";
 import { lruMap } from "../../utils/lruMap.ts";
 import { HTTP_STATUS } from "../../config/constants.ts";
 import { FORWARDABLE_CLIENT_BETAS } from "../../config/anthropicHeaders.ts";
@@ -87,7 +87,7 @@ export interface BetaRejectionParams {
 /** On a beta rejection, resend once without the refused betas; otherwise return `response` as is. */
 export async function applyBetaRejectionRecovery(p: BetaRejectionParams): Promise<Response> {
   if (p.response.status !== HTTP_STATUS.BAD_REQUEST || !betaKey(p.headers)) return p.response;
-  const errText = await readResponseTextWithinCap(p.response.clone()).catch(() => "");
+  const errText = await readErrorBodyText(p.response.clone()).catch(() => "");
   const named = parseRejectedBetas(errText);
   if (named.length === 0) return p.response;
 
@@ -108,6 +108,9 @@ export async function applyBetaRejectionRecovery(p: BetaRejectionParams): Promis
     "ANTHROPIC_BETA",
     `Upstream 400 refused ${removed.join(", ")} on ${p.url} — resending once without it (${p.provider})`
   );
+  // The refused response is discarded: release its body now, in parallel with the resend, as the
+  // executor's own retries do (an error body that never closes would otherwise stay open).
+  void p.response.body?.cancel().catch(() => undefined);
   const retried = await p.fetchFn(p.url, { ...p.fetchOptions, headers: p.headers });
   // A beta is remembered only when the resend was not refused too.
   if (retried.status !== HTTP_STATUS.BAD_REQUEST && p.connectionId) {
