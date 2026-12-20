@@ -101,24 +101,12 @@ function deleteCallLogRowsByIds(ids: string[]): DeleteResult {
   };
 }
 
-/**
- * Resumable orphan-scan position.
- *
- * The scan must survive across bounded cleanup passes (a day directory holds thousands of
- * files, so one pass never finishes it), but it must NOT keep an `fs.Dir` — a directory file
- * descriptor — open between runs: a long-lived cursor left the base directory and the current
- * day directory in `/proc/<pid>/fd` until the whole cycle was exhausted. The position is a
- * one-shot listing plus an index instead: no descriptor outlives the call that created it,
- * and advancing is pure array arithmetic, so resumption stays O(1) per pass.
- */
 type OrphanScanCursor = {
   baseDir: string;
-  rootListed: boolean;
-  dayNames: string[];
-  dayIndex: number;
+  root: fs.Dir;
+  day: fs.Dir | null;
   dayName: string | null;
-  fileNames: string[];
-  fileIndex: number;
+  pendingDayName: string | null;
 };
 
 type OrphanScanBatch = {
@@ -130,32 +118,19 @@ type OrphanScanBatch = {
 let orphanScanCursor: OrphanScanCursor | null = null;
 
 /**
- * Drop the resumable scan position. The cursor holds names only, never a descriptor, so this
- * is the single reset point for shutdown paths and for a changed base directory.
+ * Close the resumable orphan scan. A bounded pass that stops inside the scan keeps the cursor,
+ * so up to two directory handles (the base directory and the current day directory) stay open
+ * until the next pass resumes or the scan is exhausted. Shutdown calls this so those handles do
+ * not outlive the process cleanup.
  */
 export function closeOrphanScanCursor(): void {
-  orphanScanCursor = null;
-}
-
-function listOrphanDayNames(baseDir: string): string[] {
-  return fs
-    .readdirSync(baseDir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
-    .sort();
-}
-
-function listOrphanDayFiles(dayDir: string): string[] {
   try {
-    return fs
-      .readdirSync(dayDir, { withFileTypes: true })
-      .filter((entry) => entry.isFile() && entry.name.endsWith(".json"))
-      .map((entry) => entry.name)
-      .sort();
-  } catch {
-    // Unreadable or vanished day directory: skip it, like a failed opendir did before.
-    return [];
-  }
+    orphanScanCursor?.day?.closeSync();
+  } catch {}
+  try {
+    orphanScanCursor?.root.closeSync();
+  } catch {}
+  orphanScanCursor = null;
 }
 
 function readOrphanCandidates(
@@ -172,49 +147,54 @@ function readOrphanCandidates(
     scannedEntries++;
     orphanScanCursor = {
       baseDir,
-      rootListed: false,
-      dayNames: [],
-      dayIndex: 0,
+      root: fs.opendirSync(baseDir),
+      day: null,
       dayName: null,
-      fileNames: [],
-      fileIndex: 0,
+      pendingDayName: null,
     };
   }
-  const cursor = orphanScanCursor;
 
   const candidates: string[] = [];
   let exhausted = false;
   while (candidates.length < candidateLimit && scannedEntries < scanLimit) {
-    if (cursor.dayName === null) {
-      if (!cursor.rootListed) {
+    if (!orphanScanCursor.day) {
+      if (orphanScanCursor.pendingDayName) {
         scannedEntries++;
-        cursor.dayNames = listOrphanDayNames(baseDir);
-        cursor.rootListed = true;
+        const dayName = orphanScanCursor.pendingDayName;
+        orphanScanCursor.pendingDayName = null;
+        try {
+          orphanScanCursor.day = fs.opendirSync(path.join(baseDir, dayName));
+          orphanScanCursor.dayName = dayName;
+        } catch {
+          continue;
+        }
         continue;
       }
-      if (cursor.dayIndex >= cursor.dayNames.length) {
+
+      scannedEntries++;
+      const dayEntry = orphanScanCursor.root.readSync();
+      if (!dayEntry) {
         closeOrphanScanCursor();
         exhausted = true;
         break;
       }
-      scannedEntries++;
-      cursor.dayName = cursor.dayNames[cursor.dayIndex];
-      cursor.fileNames = listOrphanDayFiles(path.join(baseDir, cursor.dayName));
-      cursor.fileIndex = 0;
-      continue;
-    }
-
-    if (cursor.fileIndex >= cursor.fileNames.length) {
-      cursor.dayName = null;
-      cursor.fileNames = [];
-      cursor.fileIndex = 0;
-      cursor.dayIndex++;
+      if (!dayEntry.isDirectory()) continue;
+      orphanScanCursor.pendingDayName = dayEntry.name;
       continue;
     }
 
     scannedEntries++;
-    candidates.push(path.posix.join(cursor.dayName, cursor.fileNames[cursor.fileIndex]));
-    cursor.fileIndex++;
+    const fileEntry = orphanScanCursor.day.readSync();
+    if (!fileEntry) {
+      try {
+        orphanScanCursor.day.closeSync();
+      } catch {}
+      orphanScanCursor.day = null;
+      orphanScanCursor.dayName = null;
+      continue;
+    }
+    if (!fileEntry.isFile() || !fileEntry.name.endsWith(".json")) continue;
+    candidates.push(path.posix.join(orphanScanCursor.dayName!, fileEntry.name));
   }
   return { candidates, exhausted, scannedEntries };
 }

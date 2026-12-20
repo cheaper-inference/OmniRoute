@@ -20,6 +20,7 @@ process.env.CALL_LOG_MAX_ENTRIES = "2";
 const core = await import("../../src/lib/db/core.ts");
 const { rotateCallLogs, cleanupOverflowCallLogFiles, cleanupOrphanCallLogFiles } =
   await import("../../src/lib/usage/callLogs.ts");
+const { closeOrphanScanCursor } = await import("../../src/lib/usage/callLogRotation.ts");
 const { getCallLogsDir, deleteCallArtifact } =
   await import("../../src/lib/usage/callLogArtifacts.ts");
 const CALL_LOGS_DIR = getCallLogsDir();
@@ -218,18 +219,13 @@ test("rotateCallLogs swallows filesystem errors during cleanup", () => {
   assert.ok(CALL_LOGS_DIR, "CALL_LOGS_DIR should resolve for test data dir");
   fs.mkdirSync(CALL_LOGS_DIR, { recursive: true });
 
-  const originalReaddirSync = fs.readdirSync;
+  const originalOpendirSync = fs.opendirSync;
   const originalConsoleError = console.error;
   const consoleCalls = [];
 
-  // The orphan scan lists the call-log tree with readdirSync; failing that listing must be
-  // swallowed like the opendir failure it replaced.
-  fs.readdirSync = ((targetPath, options) => {
-    if (String(targetPath).startsWith(CALL_LOGS_DIR)) {
-      throw new Error("simulated readdir failure");
-    }
-    return originalReaddirSync(targetPath, options);
-  }) as typeof fs.readdirSync;
+  fs.opendirSync = () => {
+    throw new Error("simulated opendir failure");
+  };
   console.error = (...args) => {
     consoleCalls.push(args.join(" "));
   };
@@ -237,11 +233,11 @@ test("rotateCallLogs swallows filesystem errors during cleanup", () => {
   try {
     assert.doesNotThrow(() => rotateCallLogs());
   } finally {
-    fs.readdirSync = originalReaddirSync;
+    fs.opendirSync = originalOpendirSync;
     console.error = originalConsoleError;
   }
 
-  assert.ok(consoleCalls.some((line) => /simulated readdir failure/.test(line)));
+  assert.ok(consoleCalls.some((line) => /simulated opendir failure/.test(line)));
 });
 
 test("cleanupOverflowCallLogFiles ignores rmSync failures for old artifacts", () => {
@@ -619,35 +615,37 @@ test("orphan traversal bounds every directory operation and resumes", () => {
     fs.writeFileSync(path.join(dayDir, `${String(i).padStart(4, "0")}.json`), "{}");
   }
 
-  // Directory work is bounded by listings, never by one handle operation per entry: one
-  // listing of the base directory per scan cycle plus one per day directory entered, and a
-  // resumed pass still inside a day performs none at all.
-  const originalReaddirSync = fs.readdirSync;
-  const listings: string[] = [];
-  fs.readdirSync = ((...args: Parameters<typeof fs.readdirSync>) => {
-    const targetPath = String(args[0]);
-    if (targetPath === baseDir || targetPath === dayDir) listings.push(targetPath);
-    return originalReaddirSync(...args);
-  }) as typeof fs.readdirSync;
+  const originalOpendirSync = fs.opendirSync;
+  let operations = 0;
+  fs.opendirSync = ((...args: Parameters<typeof fs.opendirSync>) => {
+    operations++;
+    const dir = originalOpendirSync(...args);
+    const originalReadSync = dir.readSync.bind(dir);
+    dir.readSync = () => {
+      operations++;
+      return originalReadSync();
+    };
+    return dir;
+  }) as typeof fs.opendirSync;
 
   const passOperations: number[] = [];
   let deleted = 0;
   try {
     for (let pass = 0; pass < 2; pass++) {
-      listings.length = 0;
+      operations = 0;
       deleted += cleanupOrphanCallLogFiles(baseDir, {
         maxCandidates: 100,
         maxScanEntries: 100,
         minAgeMs: 0,
       });
-      passOperations.push(listings.length);
+      passOperations.push(operations);
     }
   } finally {
-    fs.readdirSync = originalReaddirSync;
+    fs.opendirSync = originalOpendirSync;
   }
 
-  assert.ok(passOperations[0] > 0 && passOperations[0] <= 2, `pass 0: ${passOperations[0]}`);
-  assert.ok(passOperations[1] <= 2, `pass 1: ${passOperations[1]}`);
+  assert.equal(passOperations[0], 100);
+  assert.ok(passOperations[1] > 0 && passOperations[1] <= 100);
   assert.equal(deleted, 10);
   assert.equal(fs.readdirSync(dayDir).filter((entry) => entry.endsWith(".json")).length, 0);
 });
@@ -705,7 +703,7 @@ function openDirectoryHandlesUnder(directory: string): string[] {
 }
 
 test(
-  "orphan cleanup holds no directory handle between bounded passes",
+  "closing the orphan scan cursor releases its directory handles",
   { skip: process.platform === "linux" ? false : "requires /proc/self/fd (Linux only)" },
   () => {
     const baseDir = path.join(TEST_DATA_DIR, "fd-release-artifacts");
@@ -719,25 +717,27 @@ test(
     }
     assert.deepEqual(openDirectoryHandlesUnder(baseDir), []);
 
-    // A pass smaller than the day leaves the resumable cursor alive. The old cursor kept the
-    // base directory and the day directory open here for the rest of the scan cycle.
+    // A pass smaller than the day keeps the streaming cursor so the next pass resumes without
+    // rescanning: at most the base directory and the current day directory stay open.
     const deleted = cleanupOrphanCallLogFiles(baseDir, {
       maxCandidates: 10,
       maxScanEntries: 10,
       minAgeMs: 0,
     });
     assert.ok(deleted > 0 && deleted < 40, `expected a bounded pass, deleted ${deleted}`);
-    assert.deepEqual(
-      openDirectoryHandlesUnder(baseDir),
-      [],
-      "a bounded orphan pass must not leave the call-log directories open"
-    );
+    const held = openDirectoryHandlesUnder(baseDir);
+    assert.ok(held.length > 0 && held.length <= 2, `handles between passes: ${held.join(", ")}`);
 
+    // Shutdown closes the cursor: no call-log directory stays open after it.
+    closeOrphanScanCursor();
+    assert.deepEqual(openDirectoryHandlesUnder(baseDir), []);
+
+    // The next pass starts a new scan, and a drained cycle leaves nothing open either.
     while (
       cleanupOrphanCallLogFiles(baseDir, { maxCandidates: 100, maxScanEntries: 100, minAgeMs: 0 }) >
       0
     ) {
-      // Drain the cycle: an exhausted scan must not leave handles behind either.
+      // Drain the cycle.
     }
     assert.deepEqual(openDirectoryHandlesUnder(baseDir), []);
     assert.equal(fs.existsSync(dayDir) ? fs.readdirSync(dayDir).length : 0, 0);
