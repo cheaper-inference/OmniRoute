@@ -304,7 +304,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // leave the REGISTRY walk (601 → 599), and both join RUNTIME_RETIRED_PROVIDER_IDS as
   // tombstones (599 → 601), as the logfare and qwen-web retirements did, so a stale pin
   // fails closed instead of reaching a homonymous combo or a custom node.
-  assert.equal(RESERVED_PREFIX_COUNT, 601);
+  // CrowLLM (#21068) registers id == alias "crowllm" (+1: 601 → 602).
+  assert.equal(RESERVED_PREFIX_COUNT, 602);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tencent-aistudio-web"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tasw"), true);
   assert.equal(isReservedProviderPrefix(" TASW "), true);
