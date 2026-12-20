@@ -76,6 +76,33 @@ test("does not poll if stopped before the first tick", async () => {
   assert.equal(calls, 0);
 });
 
+test("does not overlap pending polls, and resumes after a failure", async () => {
+  const doc = fakeDocument("visible");
+  (globalThis as { document?: unknown }).document = doc;
+  let calls = 0;
+  let rejectPending: (error: Error) => void = () => {};
+  const stop = startVisiblePolling(() => {
+    calls += 1;
+    return new Promise<void>((_resolve, reject) => {
+      rejectPending = reject;
+    });
+  }, 60_000);
+  try {
+    await flush();
+    doc.fire();
+    doc.fire();
+    assert.equal(calls, 1, "visibility events must not overlap a pending request");
+    rejectPending(new Error("synthetic polling failure"));
+    await flush();
+    doc.fire();
+    assert.equal(calls, 2, "subsequent polls must recover after failure");
+    rejectPending(new Error("synthetic cleanup"));
+    await flush();
+  } finally {
+    stop();
+  }
+});
+
 test("normalized catalogs are computed once per loaded catalog", () => {
   const catalog = { compliance: { eventTypes: { "auth.login": "Login" } } };
   const first = getNormalizedLocaleMessages(catalog);

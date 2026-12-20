@@ -2435,6 +2435,8 @@
     "inputTokens": "Vhodni žetoni",
     "outputTokens": "Izhodni žetoni",
     "estCost": "Ocenjeni stroški",
+    "costSplit": "Prijavljen {reported} · ocenjen {estimated}",
+    "costSplitUnverified": "Prijavljen {reported} · ocenjen {estimated} · nepreverjen {unknown}",
     "infraTitle": "Infrastruktura",
     "usedInPeriodTitle": "Uporabljeno v tem obdobju",
     "usedInPeriodHint": "Računi, ponudniki, API ključi in modeli, ki so obravnavali vsaj eno zahtevo v izbranem obdobju. Priključki in ključi brez prometa se ne štejejo.",
@@ -3686,6 +3688,7 @@
       "hermes": "Uporabite, ko potrebujete lahkega terminalskega pomočnika z umetno inteligenco za hitra opravila.",
       "hermes-agent": "Uporabite, ko potrebujete Hermes Agent (by Nousresearch) s privzetimi, delegacijskimi, vizualnimi in pomožnimi modeli, usmerjenimi prek OmniRoute.",
       "whycodes": "Uporabite, ko želite WhyCodes kot avtonomnega CLI agenta za splošno rabo (TUI, poimenovani agenti, pomnilnik, swarm), usmerjenega na OmniRoute.",
+      "mistral-vibe": "Uporabite, ko želite, da je Mistral Vibe CLI (`vibe` / `vibe-acp`) usmerjen prek lokalne končne točke OmniRoute.",
       "custom": "Uporabite za izvedbe orodij po meri ali splošne konfiguracije, združljive z OpenAI."
     },
     "toolDescriptions": {
@@ -3728,9 +3731,18 @@
       "agent-deck": "Agent Deck, orkestrator več agentov",
       "5dive": "5dive — samostojno gostovana flota programskih agentov; en profil za preverjanje pristnosti jih vse usmeri v OmniRoute",
       "whycodes": "WhyCodes, avtonomni CLI agent z osnovnim URL-jem, združljivim z OpenAI",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp agent za kodiranje — ponudnik po meri prek ~/.vibe/config.toml",
       "zed": "Urejevalnik kode Zed — vgrajeni agent prek ponudnika, združljivega z OpenAI"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: nastavite ponudnika z lastnim ukazom",
+            "desc": "Cline CLI 3.x ohranja svojega ponudnika v data/settings/providers.json (privzeto pod ~/.cline). Ob zagonu uvozi starejša globalState.json in secrets.json samo za ponudnike, ki jih providers.json še nima, zato zgornje nastavitve morda ne spremenijo ponudnika, ki ga uporablja. Če želite nastaviti ponudnika v lastni datoteki Cline, enkrat zaženite ta ukaz. Nastavite OMNIROUTE_API_KEY na vaš ključ OmniRoute API in zamenjajte MODEL_ID z ID-jem modela iz OmniRoute."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Za uporabo te funkcije potrebujete račun Cursor Pro.",
@@ -3856,6 +3868,29 @@
         },
         "notes": {
           "0": "Za Kiro potrebujete račun Amazon."
+        }
+      },
+      "crush": {
+        "steps": {
+          "1": {
+            "title": "Namestite Crush",
+            "desc": "brew namestite charmbracelet/tap/crush ali npm namestite -g @charmland/crush"
+          },
+          "2": {
+            "title": "ključ API",
+            "desc": "Izvozi ključ kot OMNIROUTE_API_KEY. Blok ponudnika ga imenuje $OMNIROUTE_API_KEY, tako da ključ ostane izven crush.json."
+          },
+          "3": {
+            "title": "Osnova URL",
+            "desc": "Ponudnik openai-compat uporablja ta URL z /v1."
+          },
+          "4": {
+            "title": "Pišite ponudniku",
+            "desc": "Zaženite omniroute setup-crush. ~/ doda openai-compat ponudnika z imenom omniroute.config/crush/crush.json in obdrži preostanek datoteke. Nato začnite simpatijo in izberite model OmniRoute."
+          }
+        },
+        "notes": {
+          "0": "Ponudnik Crush tipa anthropic (ali messages) doda /v1/messages svojemu base_url, zato mu dajte koren OmniRoute URL brez /v1. Base_url, ki se konča na /v1, naredi Crush zahtevo /v1/v1/messages, ki jo služi tudi OmniRoute. Ponudnik openai-compat, ki ga setup-crush piše, hrani /v1."
         }
       },
       "windsurf": {
@@ -4036,6 +4071,9 @@
     "useDefaultKey": "Uporabi privzeto ključ OmniRoute",
     "mainModelAria": "Glavni model",
     "manualConfigTitle": "Grok Build ročna konfiguracija",
+    "mistralVibeInstallHint": "Direct Apply potrebuje Mistral Vibe CLI (`vibe` / `vibe-acp`) v tem računalniku. Manual Config ostane na voljo.",
+    "mistralVibeManualConfigTitle": "ročna nastavitev Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml kaže na OmniRoute, vendar {envPath} nima OMNIROUTE_API_KEY, zato CLI ne more preveriti pristnosti. Varnostna kopija vsebuje samo config.toml, nikoli ključa. Kliknite Uporabi, da znova napišete ključ.",
     "removeMapping": "Odstrani preslikavo"
   },
   "modelCatalog": {
@@ -6849,6 +6887,8 @@
     "openRouterModelPlaceholder": "anthropic/claude-3-opus",
     "customModels": "Modeli po meri",
     "customModelsHint": "Dodajte ID-je modelov, ki niso na privzetem seznamu. Na voljo bodo za usmerjanje.",
+    "discoveredModel": "Odkrito",
+    "discoveredModelHint": "Uvoženo s ponudnikovega seznama modelov, ne vnesete vi",
     "normalizeToolCallIdLabel": "Normaliziraj ID-je klicev orodij na 9 znakov (npr. Mistral)",
     "preserveDeveloperRoleLabel": "Ohrani vlogo razvijalca za OpenAI Responses (ne preslikaj je v sistemsko vlogo)",
     "compatAdjustmentsTitle": "Združljivost",
@@ -6998,6 +7038,7 @@
     "check": "Preveri",
     "valid": "Veljavno",
     "invalid": "Neveljavno",
+    "localOnly": "Samo lokalno",
     "creating": "Ustvarjanje ...",
     "validationChecksAnthropicCompatible": "Veljavnost ponudnika {provider} se preveri s preverjanjem ključa API.",
     "validationChecksOpenAiCompatible": "Veljavnost ponudnika {provider} se preveri prek /models na vašem osnovnem URL-ju.",
@@ -7033,6 +7074,43 @@
     "exportClaudeAuthFile": "Izvozi podatke za avtentikacijo",
     "importClaudeAuth": "Uvozi podatke za avtentikacijo",
     "importAgyAuth": "Uvozi podatke za avtentikacijo",
+    "importMistralVibeAuth": "Uvoz avt",
+    "mistralVibeSectionTitle": "Mistral Vibe Transport & Runtime",
+    "mistralVibePlanBadge": "Načrt: {planType}",
+    "mistralVibeTransportLabel": "Način prevoza",
+    "mistralVibeTransportAcp": "pas ACP (priporočeno vibe-acp — )",
+    "mistralVibeTransportHttp": "Neposredna HTTP (api.mistral.ai)",
+    "mistralVibeTransportHintAcp": "Izvaja uradni pas Mistral vibe-acp stdio, tako da se zahteve štejejo v vaš proračun za naročnino na Vibe.",
+    "mistralVibeTransportHintHttp": "Pošlje neposredne zahteve /v1/chat/completions na api.mistral.ai (zaračuna v api_budget, razen če je omogočeno dodeljevanje Vibe).",
+    "mistralVibeAcpTextOnlyNotice": "Vnos slike in klicanje orodja delujeta samo prek Direct HTTP. Snop ACP prejme en besedilni poziv, tako da OmniRoute izpusti slike in orodja iz zahteve, zabeleži, da jih je, in ne navede nobene zmožnosti za tega ponudnika, medtem ko povezava uporablja ACP.",
+    "mistralVibeRuntimeReady": "pripravljen za vibe-acp ({command})",
+    "mistralVibeRuntimeMissing": "Vibe-acp binary ni zaznan na PATH ali privzetih namestitvenih poteh. Namestite mistral-vibe ali nastavite VIBE_ACP_BIN na strežniku za drugo lokacijo.",
+    "mistralVibeAcpBinaryLabel": "ACP Binary Override",
+    "mistralVibeAcpBinaryPlaceholder": "vibe-acp (samodejno zaznano)",
+    "mistralVibeHomeLabel": "VIBE_HOME preglasitev",
+    "mistralVibeHomePlaceholder": "~/.vibe",
+    "mistralVibeCallSourceLabel": "Stamp metadata.call_source = vibe_code (opt-in)",
+    "mistralVibeCallSourceHint": "Velja le v načinu HTTP, ko je MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED vklopljen in whoami poroča plan_type = chat.",
+    "mistralVibeCallSourceFlagOffNotice": "Zastavica globalne funkcije MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED je trenutno onemogočena na tem primerku OmniRoute, zato bo označevanje HTTP call_source ostalo izklopljeno.",
+    "mistralVibeImportTitle": "Uvoz Mistral Vibe Auth",
+    "mistralVibeImportDescription": "Uvozite svoj ključ Mistral Vibe CLI iz <envPath>$VIBE_HOME/.env</envPath> ali prilepite ključ Vibe API iz console.mistral.ai.",
+    "mistralVibeTabAutoDetect": "1-Kliknite Lokalni CLI",
+    "mistralVibeTabUpload": "Naložite .env",
+    "mistralVibeTabPaste": "Prilepi ključ / .env",
+    "mistralVibeLocalEnvFound": "Najdeno MISTRAL_API_KEY v {envPath}.",
+    "mistralVibeLocalEnvMissing": "Pri {envPath} ni bilo mogoče najti nobenega MISTRAL_API_KEY.",
+    "mistralVibeAutoImportButton": "Uvoz iz lokalnega CLI",
+    "mistralVibeAutoImportFailed": "Samodejni uvoz poverilnic Mistral Vibe ni uspel",
+    "mistralVibeAutoImportSuccess": "Mistral Vibe poverilnice, uvožene iz lokalnega CLI",
+    "mistralVibeUploadLabel": "Naloži datoteko .env",
+    "mistralVibePasteLabel": "Prilepite vsebino MISTRAL_API_KEY ali .env",
+    "mistralVibePastePlaceholder": "MISTRAL_API_KEY=... ali surovi ključ",
+    "mistralVibeInvalidInput": "Ni bilo mogoče najti veljavne vrednosti MISTRAL_API_KEY.",
+    "mistralVibeValidKeyDetected": "Zaznan veljaven ključ Mistral Vibe.",
+    "mistralVibeImportFailed": "Uvoz ključa Mistral Vibe ni uspel",
+    "mistralVibeImportSuccess": "Povezava Mistral Vibe je bila uspešno uvožena",
+    "mistralVibeSaving": "Shranjevanje ...",
+    "mistralVibeSaveConnection": "Shrani povezavo",
     "agyImportTitle": "Poveži Antigravity (Google Cloud Code)",
     "agyImportTabLocal": "1-Kliknite Lokalni CLI",
     "agyImportTabSingle": "Datoteka/Prilepi žeton",
@@ -7881,6 +7959,7 @@
       "codex": "Povežite OpenAI Codex z obstoječim postopkom OAuth.",
       "qwen": "Povežite Qwen Code z obstoječim postopkom OAuth.",
       "github-models": "Ustvarite GitHub PAT z obsegom »models: read« na github.com/settings/tokens",
+      "mistral-vibe": "Povežite Mistral Vibe CLI prek brskalnika PKCE prijava, uvozite svoj lokalni ~/. ključ vibe/.env ali prilepite ključ API Vibe.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} sprejema izvorne ID-je modelov ponudnika. Uvozite jih iz /models ali dodajte ID-je po meri za usmerjanje.",
@@ -12982,6 +13061,7 @@
     "errorClearSavedProxy": "Brisanje shranjenega posredniškega strežnika ni uspelo",
     "errorSaveProxy": "Shranjevanje konfiguracije posredniškega strežnika ni uspelo",
     "errorClearProxy": "Brisanje konfiguracije posredniškega strežnika ni uspelo",
+    "errorRedactedCredentials": "Shranjeno uporabniško ime in geslo sta skrita. Znova jih vnesite, da preizkusite ali shranite ta proxy tukaj.",
     "errorSocks5Hidden": "SOCKS5 je konfiguriran, vendar skrit, ker je NEXT_PUBLIC_ENABLE_SOCKS5_PROXY=false."
   },
   "oauthModal": {
@@ -13092,7 +13172,9 @@
     "claudeSetupTokenPlaceholder": "sk-ant-oat01-...",
     "tabPasteRefreshToken": "Osveži žeton",
     "antigravityRefreshTokenDescription": "Prilepite žeton za osvežitev OAuth Google za Antigravity. OmniRoute ga potrdi in zamenja pred shranjevanjem.",
-    "antigravityRefreshTokenPlaceholder": "1//..."
+    "antigravityRefreshTokenPlaceholder": "1//...",
+    "mistralVibePasteDescription": "Prilepite svoj ključ Mistral Vibe API (iz console.mistral.ai kode → → Vibe CLI ali MISTRAL_API_KEY v ~/.vibe/.env). OmniRoute ga pred shranjevanjem preveri glede na končno točko whoami Mistral.",
+    "mistralVibeTokenPlaceholder": "Prilepi MISTRAL_API_KEY..."
   },
   "cursorAuthModal": {
     "title": "Poveži Cursor",
@@ -16112,6 +16194,10 @@
       "CODEBUDDY_CN_INLINE_REASONING": {
         "label": "CodeBuddy CN: Ponovno predvajanje vpada logiče",
         "description": "Za razmišljalne modele codebuddy-cn (družine DeepSeek-V4 / Kimi-K2, ki zahtevajo ponovno predvajanje logike), vsak ponovno predelan assistant reasoning_content vključi kot vidni blok '<thought>' na začetku vsebine sporočila, da preživi vrata, ki izločajo polje reasoning_content (#13632). Privzeto je izklopljeno: zahteve codebuddy-cn se pošiljajo nespremenjene; samo polje reasoning_content je vedno ohranjeno."
+      },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Antropični transport: Označevalci pozivnega predpomnilnika",
+        "description": "Dodajte oznake predpomnilnika pozivov (cache_control efemerno, 5m, brez polja ttl) zahtevam, poslanim na končno točko Z.ai Anthropic ponudnika glm: zadnji sistemski blok, zadnje orodje, predzadnji uporabniški obrat in zadnji pomočnik, največ štiri. ZCode pošlje isto vrsto markerjev na to končno točko. Privzeto izklopljeno: vsak marker je odstranjen iz zahtev glm Anthropic, kot prej. Stopnja zadetkov predpomnilnika pri Z.ai še ni potrjena."
       },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Varnostni prekinitev ponudnika: Končna",

@@ -184,7 +184,9 @@
     "quota": {
       "description": "ਪ੍ਰੋਵਾਈਡਰ ਕੋਟੇ ਦੀ ਵਰਤੋਂ ਦਿਖਾਓ",
       "provider": "ਪ੍ਰੋਵਾਈਡਰ ID ਮੁਤਾਬਕ ਫ਼ਿਲਟਰ ਕਰੋ",
-      "check": "ਦਿਖਾਓ ਕਿ ਨਵੀਂ ਬੇਨਤੀ ਲਈ ਕੋਟਾ ਉਪਲਬਧ ਹੈ ਜਾਂ ਨਹੀਂ"
+      "check": "ਦਿਖਾਓ ਕਿ ਨਵੀਂ ਬੇਨਤੀ ਲਈ ਕੋਟਾ ਉਪਲਬਧ ਹੈ ਜਾਂ ਨਹੀਂ",
+      "subscriptionWindows": "ਕੈਸ਼ਡ ਗਾਹਕੀ Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% ( {resetAt} ਰੀਸੈਟ ਕਰੋ)"
     },
     "agy": {
       "description": "ਸਥਾਨਕ ਤੌਰ 'ਤੇ ਸਾਈਨ-ਇਨ ਕੀਤੇ Antigravity CLI ਖਾਤੇ ਲਈ ਕੋਟਾ ਦਿਖਾਓ",

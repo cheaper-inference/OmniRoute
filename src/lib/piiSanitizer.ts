@@ -17,6 +17,7 @@ import { isFeatureFlagEnabled, resolveFeatureFlag } from "@/shared/utils/feature
 import { getPiiRuleConfig, type PiiRuleConfig } from "@/lib/pii/piiRuleConfig";
 import { recordPiiDetections } from "@/lib/pii/piiDetectionStats";
 import { buildGdprPopiaRules, precedingContext } from "@/shared/utils/piiPatterns";
+import { buildSharedPiiRule } from "@/shared/utils/piiCommonPatterns";
 
 const isEnabled = () => isFeatureFlagEnabled("PII_RESPONSE_SANITIZATION");
 
@@ -55,7 +56,7 @@ interface PIIPattern {
 const PII_PATTERNS: PIIPattern[] = [
   {
     name: "email",
-    regex: /(?<=^|[^A-Za-z0-9])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?=$|[^A-Za-z0-9])/g,
+    regex: /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?![A-Za-z0-9])/g,
     replacement: "[EMAIL_REDACTED]",
     severity: "medium",
   },
@@ -76,13 +77,7 @@ const PII_PATTERNS: PIIPattern[] = [
   // (src/shared/utils/piiPatterns.ts). Every match goes through its validator, and the
   // group sits ahead of the generic phone patterns so a validated ID keeps its own label.
   ...buildGdprPopiaRules(),
-  {
-    name: "phone_us",
-    regex:
-      /(?<=^|[^A-Za-z0-9])(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}(?=$|[^A-Za-z0-9])/g,
-    replacement: "[PHONE_REDACTED]",
-    severity: "medium",
-  },
+  buildSharedPiiRule("phone_us"),
   {
     name: "phone_br",
     regex:
@@ -102,43 +97,10 @@ const PII_PATTERNS: PIIPattern[] = [
     replacement: "[CNPJ_REDACTED]",
     severity: "high",
   },
-  {
-    name: "ip_address",
-    regex: /(?<=^|[^A-Za-z0-9])(?:\d{1,3}\.){3}\d{1,3}(?=$|[^A-Za-z0-9])/g,
-    replacement: "[IP_REDACTED]",
-    severity: "low",
-  },
-  {
-    name: "ipv6_address",
-    // The bare `::` alternative is deliberately absent. `::` on its own is the
-    // IPv6 unspecified address — never a usable host address — while a double
-    // colon is load-bearing syntax in Python (`s[::-1]`), Rust (`::std`), C++
-    // (`std::`), Haskell (`x :: Int`), Elixir, Scala and Markdown (`:::note`).
-    // Matching it rewrote generated code to `[IP_REDACTED]`, and the result is
-    // usually still syntactically valid (a function definition that is never
-    // called), so downstream execution gates reported success on broken code.
-    // The lookbehind admits a preceding `[` only when that bracket is itself
-    // preceded by a non-alphanumeric character, so a URL literal
-    // (`http://[::1]:8080/`) is still matched while a subscript (`s[::1]`) is
-    // not. Every `::`-bearing IPv6 form is still caught: `::1`, `fe80::1`,
-    // `::ffff:0:0`, `[::1]`.
-    regex:
-      /(?<=^|[^A-Za-z0-9:\[]|[^A-Za-z0-9]\[)(?:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4}){7}|(?:[0-9a-fA-F]{1,4}:){1,7}:|::(?:[0-9a-fA-F]{1,4}:){0,6}[0-9a-fA-F]{1,4}|[0-9a-fA-F]{1,4}::(?:[0-9a-fA-F]{1,4}:){0,5}[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){2}:(?:[0-9a-fA-F]{1,4}:){0,4}[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){3}:(?:[0-9a-fA-F]{1,4}:){0,3}[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){4}:(?:[0-9a-fA-F]{1,4}:){0,2}[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){5}:(?:[0-9a-fA-F]{1,4}:){0,1}[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){6}:[0-9a-fA-F]{1,4})(?=$|[^A-Za-z0-9])(?!:[0-9a-fA-F:])/g,
-    replacement: "[IP_REDACTED]",
-    severity: "low",
-  },
-  {
-    name: "aws_key",
-    regex: /(?<=^|[^A-Za-z0-9])AKIA[0-9A-Z]{16}(?=$|[^A-Za-z0-9])/g,
-    replacement: "[AWS_KEY_REDACTED]",
-    severity: "high",
-  },
-  {
-    name: "api_key_generic",
-    regex: /(?<=^|[^A-Za-z0-9])(?:sk|pk|api|key|token)[_-][a-zA-Z0-9]{20,}(?=$|[^A-Za-z0-9])/gi,
-    replacement: "[API_KEY_REDACTED]",
-    severity: "high",
-  },
+  buildSharedPiiRule("ip_address"),
+  buildSharedPiiRule("ipv6_address"),
+  buildSharedPiiRule("aws_key"),
+  buildSharedPiiRule("api_key_generic"),
 ];
 
 /** Built-in patterns the operator kept enabled, followed by their gate-checked custom rules. */
@@ -171,6 +133,65 @@ export interface SanitizeResult {
   }>;
   redacted: boolean;
   endMatchIndex?: number;
+}
+
+const EMAIL_ADJACENT_SEPARATORS = new Set([".", "_", "%", "+", "-"]);
+
+function scanEmailMatches(
+  cleanText: string,
+  regex: RegExp
+): Array<{ index: number; text: string }> {
+  const matches: Array<{ index: number; text: string }> = [];
+  let offset = 0;
+  while (offset < cleanText.length) {
+    const slice = offset === 0 ? cleanText : cleanText.slice(offset);
+    regex.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    let restarted = false;
+    while ((match = regex.exec(slice)) !== null) {
+      if (match[0].length === 0) {
+        regex.lastIndex++;
+        continue;
+      }
+      const absStart = offset + match.index;
+      const absEnd = absStart + match[0].length;
+      matches.push({ index: absStart, text: match[0] });
+      // Resume after a successful match when an adjacent email is joined by a
+      // local-part separator (+, _, %, -, .), without relaxing the lookbehind
+      // inside failing local-part runs.
+      if (absEnd < cleanText.length && EMAIL_ADJACENT_SEPARATORS.has(cleanText[absEnd])) {
+        offset = absEnd + 1;
+        restarted = true;
+        break;
+      }
+    }
+    if (!restarted) break;
+  }
+  return matches;
+}
+
+function collectPatternMatches(
+  pattern: PIIPattern,
+  cleanText: string
+): Array<{ index: number; text: string }> {
+  if (pattern.name === "email") {
+    return scanEmailMatches(cleanText, pattern.regex);
+  }
+  const matches: Array<{ index: number; text: string }> = [];
+  pattern.regex.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.regex.exec(cleanText)) !== null) {
+    if (match[0].length === 0) {
+      // Defense in depth: custom rules that match "" are refused at save time.
+      pattern.regex.lastIndex++;
+      continue;
+    }
+    matches.push({ index: match.index, text: match[0] });
+    if (!pattern.regex.global) {
+      break;
+    }
+  }
+  return matches;
 }
 
 /**
@@ -234,34 +255,30 @@ export function sanitizePII(
   let endMatchIndex: number | undefined = undefined;
 
   for (const pattern of activePatterns) {
-    pattern.regex.lastIndex = 0;
-    let match;
-    while ((match = pattern.regex.exec(cleanText)) !== null) {
-      if (match[0].length === 0) {
-        // Defense in depth: custom rules that match "" are refused at save time.
-        pattern.regex.lastIndex++;
-        continue;
-      }
+    if (pattern.name === "email" && !text.includes("@")) {
+      continue;
+    }
+    for (const match of collectPatternMatches(pattern, cleanText)) {
       const cleanStart = match.index;
-      const cleanEnd = cleanStart + match[0].length;
+      const cleanEnd = cleanStart + match.text.length;
       const start = cleanToOrig[cleanStart];
       const end = cleanToOrig[cleanEnd];
 
       if (
         pattern.validate &&
-        !pattern.validate(match[0], precedingContext(cleanText, cleanStart))
+        !pattern.validate(match.text, precedingContext(cleanText, cleanStart))
       ) {
         continue;
       }
 
       // Perform checksum validation to minimize false positives
-      if (pattern.name === "credit_card" && !isValidLuhn(match[0].replace(/[-\s]/g, ""))) {
+      if (pattern.name === "credit_card" && !isValidLuhn(match.text.replace(/[-\s]/g, ""))) {
         continue;
       }
-      if (pattern.name === "cpf" && !isValidCPF(match[0])) {
+      if (pattern.name === "cpf" && !isValidCPF(match.text)) {
         continue;
       }
-      if (pattern.name === "cnpj" && !isValidCNPJ(match[0])) {
+      if (pattern.name === "cnpj" && !isValidCNPJ(match.text)) {
         continue;
       }
 
@@ -281,10 +298,6 @@ export function sanitizePII(
           replacement: pattern.replacement,
           pattern: pattern.name,
         });
-      }
-
-      if (!pattern.regex.global) {
-        break;
       }
     }
   }
