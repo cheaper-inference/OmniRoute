@@ -113,8 +113,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 570,
-    "ciRuns": 450,
+    "batchSeq": 571,
+    "ciRuns": 451,
     "landedPrs": 1055,
     "landedBatches": 402,
     "redBatches": 49,
@@ -122,20 +122,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-19T13:32:02.229Z",
-      "type": "land-blessed",
-      "batchId": "b519",
-      "prs": [
-        23286,
-        23350,
-        23380,
-        23370
-      ],
-      "sha": "0fae6c64e8be4c35abcb2a75458759bad960e84f",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50493405103"
-    },
     {
       "at": "2026-12-19T13:32:05.283Z",
       "type": "landed",
@@ -2971,9 +2957,27 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50648732208"
+    },
+    {
+      "at": "2026-12-20T16:37:12.144Z",
+      "type": "batch-started",
+      "batchId": "b571",
+      "prs": [
+        22846,
+        22507
+      ],
+      "sha": "931ec7a8b019af90b6c92e91b0d06496c5c8e846",
+      "detail": "2 PR(s) on 0142b3e61734; window 9; stacked on b570, compared with 34af34dd29a2",
+      "labeledAt": {
+        "22507": "2026-12-20T16:36:03Z",
+        "22846": "2026-12-20T16:35:47Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50651188234"
     }
   ],
-  "updatedAt": "2026-12-20T16:27:39.987Z",
+  "updatedAt": "2026-12-20T16:37:13.770Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2984,5 +2988,56 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-20T16:27:35.839Z"
+  "lastFullReadAt": "2026-12-20T16:36:34.873Z",
+  "stack": [
+    {
+      "batchId": "b571",
+      "candidateRef": "omni-queue/release-v3.8.56/b571-931ec7a8b019",
+      "candidateSha": "931ec7a8b019af90b6c92e91b0d06496c5c8e846",
+      "baseSha": "0142b3e6173411bf0ed62642c018145af95e7498",
+      "compareSha": "34af34dd29a26f2bc2a220fe5b436fb1266f63d8",
+      "treeSha": "dbff9079e9f61d3004f2079f262a04777c613d3f",
+      "prs": [
+        {
+          "n": 22846,
+          "head": "33c778bb1560d4393b11e420307edb44c9f48018",
+          "title": "fix(translator): stable prompt-cache bytes (stub tools, session headers), promptCacheKey alias, Claude betas, Codex metadata escape (6 fixes)",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-20T16:35:47Z"
+        },
+        {
+          "n": 22507,
+          "head": "f34b64e403af4fd9ebb63cf97721edcd19dfd51f",
+          "title": "fix(codebuddy): stop duplicate OAuth refresh and fallback cascade on 403 restriction",
+          "author": "cuhawk",
+          "labeledAt": "2026-12-20T16:36:03Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23648,
+          "head": "80a4b7d1ff9014fc152dc08008019eb46d2b7a32",
+          "title": "fix(db): read the analytics rollups directly on the sql.js driver",
+          "author": "yourspraveen",
+          "labeledAt": "2026-12-20T15:59:23Z"
+        },
+        {
+          "n": 22848,
+          "head": "feb7f1e62127030f2f3724cc5b08175d99e0b266",
+          "title": "feat(sse): send OTLP collector headers with routing traces",
+          "author": "lanjak",
+          "labeledAt": "2026-12-20T15:59:37Z"
+        },
+        {
+          "n": 23660,
+          "head": "e17ec7ffad6529933ef7ec07191744f72f681c13",
+          "title": "fix(observability): preserve a safe outbound request shape for 422 logs",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-20T15:59:51Z"
+        }
+      ],
+      "startedAt": "2026-12-20T16:37:07.898Z",
+      "status": "testing"
+    }
+  ]
 }
