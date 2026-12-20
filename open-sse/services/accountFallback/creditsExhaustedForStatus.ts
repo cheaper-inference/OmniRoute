@@ -6,6 +6,10 @@ import {
   isClaudeOAuthCreditExhausted,
 } from "./anthropicAccountCredit.ts";
 import { isUnrecognized403Terminal } from "./forbidden403Scope.ts";
+import {
+  isMoonshotAccountBalanceExhausted,
+  resolveMoonshotOrigin,
+} from "../usage/moonshotOpenPlatform.ts";
 
 // Upstreams quote the CALLER's input back in their error bodies: a 400 or 422
 // validation message ("Unknown parameter: '<x>'", pydantic's `input` field), a 404
@@ -14,7 +18,8 @@ import { isUnrecognized403Terminal } from "./forbidden403Scope.ts";
 // connection as credits_exhausted, so a credit TEXT signal counts only when it
 // cannot have come from the caller's text:
 //  - the upstream's structured error code or type (never the message) is a credit code, or
-//  - the provider documents a message-only credit answer (allow-lists below), or
+//  - the provider documents a message-only credit answer (allow-lists below, and the
+//    native Moonshot Open Platform ids' empty-wallet message), or
 //  - the body is a fixed provider envelope (Anthropic's, OmniRoute's own).
 // The anchor is required only where, without it, the error would NOT be terminal,
 // so the gate never turns a credit body into a harsher terminal state:
@@ -125,6 +130,13 @@ function isOmniRouteCreditsEnvelope(text: string): boolean {
   }
 }
 
+/** Moonshot Open Platform's empty wallet is a message-only answer: anchored for its
+ *  native ids (those resolveMoonshotOrigin maps to api.moonshot.* by provider id). */
+function isNativeMoonshotEmptyWallet(provider: string | null | undefined, text: string): boolean {
+  if (typeof provider !== "string") return false;
+  return resolveMoonshotOrigin({ provider }) !== null && isMoonshotAccountBalanceExhausted(text);
+}
+
 /** A credit signal in this text cannot be caller text echoed back (see the header). */
 function isAnchoredCreditSignal(
   status: number,
@@ -136,7 +148,9 @@ function isAnchoredCreditSignal(
     allowsMessageOnlyCredit(provider, status) ||
     hasCreditErrorCode(text, structured) ||
     (isAnthropicCreditProvider(provider) && isAnthropicAccountCreditExhausted(text)) ||
-    isClaudeOAuthCreditExhausted(provider, text) ||
+    // On 400 only the JSON envelope anchors Claude OAuth, never the bare sentence.
+    isClaudeOAuthCreditExhausted(provider, text, { envelopeOnly: status === 400 }) ||
+    isNativeMoonshotEmptyWallet(provider, text) ||
     isOmniRouteCreditsEnvelope(text)
   );
 }

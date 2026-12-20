@@ -2829,7 +2829,7 @@ export function checkFallbackError(
       status,
       provider,
       errorStr,
-      structuredError?.code
+      structuredError
     );
     if (
       quotaTextCounts &&

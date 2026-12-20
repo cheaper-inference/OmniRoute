@@ -19,7 +19,7 @@ const core = await import("../../src/lib/db/core.ts");
 const { COOLDOWN_MS } = await import("../../open-sse/config/constants.ts");
 const { checkFallbackError, CREDITS_EXHAUSTED_SIGNALS } =
   await import("../../open-sse/services/accountFallback.ts");
-const { classifyProviderError, PROVIDER_ERROR_TYPES } =
+const { classifyProviderError, classifyFakeSuccessBody, PROVIDER_ERROR_TYPES } =
   await import("../../open-sse/services/errorClassifier.ts");
 const { resolveTerminalConnectionStatus, shouldParkCreditsExhausted } =
   await import("../../src/sse/services/authTerminalStatus.ts");
@@ -382,4 +382,75 @@ test("403 API-key provider with AUTHZ_INSUFFICIENT_BALANCE parks as credits_exha
     resolveTerminalConnectionStatus(403, result, classified, PROVIDER, false, text),
     "credits_exhausted"
   );
+});
+
+function parkVerdicts(status: number, text: string, provider: string) {
+  const result = checkFallbackError(status, text, 0, MODEL, provider);
+  const classified = classifyProviderError(status, text, provider);
+  return {
+    credits: result.creditsExhausted === true,
+    park: shouldParkCreditsExhausted(status, result, false, text, provider),
+    terminal: resolveTerminalConnectionStatus(status, result, classified, provider, false, text),
+  };
+}
+
+// Moonshot Open Platform's empty wallet is a message-only 429. The native ids are the
+// ones resolveMoonshotOrigin maps to api.moonshot.ai with no base URL: kimi, moonshot.
+const MOONSHOT_EMPTY_WALLET = "You have insufficient balance, please recharge your account";
+const MOONSHOT_SUSPENDED =
+  "[429]: Your account org-x <ak-z> is suspended due to insufficient balance, please recharge your account or check your plan and billing details";
+
+test("429 native Moonshot (kimi, moonshot) empty wallet parks as credits_exhausted", () => {
+  for (const provider of ["kimi", "moonshot"]) {
+    for (const text of [MOONSHOT_EMPTY_WALLET, MOONSHOT_SUSPENDED]) {
+      const v = parkVerdicts(429, text, provider);
+      assert.deepEqual(
+        v,
+        { credits: true, park: true, terminal: "credits_exhausted" },
+        `${provider}: ${text}`
+      );
+    }
+  }
+});
+
+test("429 empty-wallet text on a provider that is not Moonshot does not park", () => {
+  for (const provider of ["openai", "kimi-coding-apikey"]) {
+    const v = parkVerdicts(429, MOONSHOT_EMPTY_WALLET, provider);
+    assert.deepEqual(v, { credits: false, park: false, terminal: null }, provider);
+  }
+});
+
+const ANTHROPIC_CREDIT_MESSAGE =
+  "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.";
+
+test("400 claude: Anthropic's credit envelope (error.type) parks as credits_exhausted", () => {
+  const text = JSON.stringify({
+    type: "error",
+    error: { type: "invalid_request_error", message: ANTHROPIC_CREDIT_MESSAGE },
+  });
+  assert.deepEqual(parkVerdicts(400, text, "claude"), {
+    credits: true,
+    park: true,
+    terminal: "credits_exhausted",
+  });
+});
+
+test("400 claude: the bare credit sentence, with no envelope, does not park", () => {
+  assert.deepEqual(parkVerdicts(400, ANTHROPIC_CREDIT_MESSAGE, "claude"), {
+    credits: false,
+    park: false,
+    terminal: null,
+  });
+});
+
+test("fake-success 200: a short 'Payment Required' body is QUOTA_EXHAUSTED", () => {
+  for (const provider of ["pollinations", "perplexity-web"]) {
+    for (const text of ["Payment Required", "402 Payment Required"]) {
+      assert.equal(
+        classifyFakeSuccessBody(text, provider),
+        PROVIDER_ERROR_TYPES.QUOTA_EXHAUSTED,
+        `${provider}: ${text}`
+      );
+    }
+  }
 });

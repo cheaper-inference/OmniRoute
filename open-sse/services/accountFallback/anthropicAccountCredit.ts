@@ -33,10 +33,14 @@ function parseEnvelope(text: string): Record<string, unknown> | null {
   }
 }
 
-function isAnthropicCreditBody(text: string, errorTypes: ReadonlySet<string>): boolean {
+function isAnthropicCreditBody(
+  text: string,
+  errorTypes: ReadonlySet<string>,
+  envelopeOnly = false
+): boolean {
   const trimmed = String(text || "").trim();
   if (!trimmed.startsWith("{")) {
-    return trimmed.toLowerCase().startsWith(ANTHROPIC_CREDIT_PHRASE);
+    return !envelopeOnly && trimmed.toLowerCase().startsWith(ANTHROPIC_CREDIT_PHRASE);
   }
   const root = parseEnvelope(trimmed);
   const inner = root?.error;
@@ -55,10 +59,15 @@ export function isAnthropicAccountCreditExhausted(text: string): boolean {
   return isAnthropicCreditBody(text, ANTHROPIC_CREDIT_ERROR_TYPES);
 }
 
-/** The same body from Claude OAuth, where it may also carry `rate_limit_error`. */
+/** The same body from Claude OAuth, where it may also carry `rate_limit_error`.
+ *  `envelopeOnly` drops the bare-sentence form (a 400 can echo caller text). */
 export function isClaudeOAuthCreditExhausted(
   provider: string | null | undefined,
-  text: string
+  text: string,
+  { envelopeOnly = false }: { envelopeOnly?: boolean } = {}
 ): boolean {
-  return provider === "claude" && isAnthropicCreditBody(text, CLAUDE_CREDIT_ANCHOR_ERROR_TYPES);
+  return (
+    provider === "claude" &&
+    isAnthropicCreditBody(text, CLAUDE_CREDIT_ANCHOR_ERROR_TYPES, envelopeOnly)
+  );
 }

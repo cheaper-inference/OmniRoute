@@ -956,6 +956,10 @@ export function classifyProviderError(
 //     topic is long and/or the phrase is a small fraction of it, so it is
 //     never misclassified.
 const FAKE_SUCCESS_BODY_ALLOWLIST = new Set(["pollinations", "perplexity-web"]);
+// A short 200 body that is only "Payment Required" is a disguised 402. The phrase is
+// not a free-text credit signal in error bodies (creditExhaustionSignals.ts), so it
+// is listed here, for this short-body detector only.
+const FAKE_SUCCESS_CREDIT_SIGNALS = [...CREDITS_EXHAUSTED_SIGNALS, "payment required"];
 
 /** Exported for tests; not meant as a general-purpose provider predicate. */
 export function isFakeSuccessBodyAllowlistedProvider(provider?: string | null): boolean {
@@ -1000,7 +1004,9 @@ export function classifyFakeSuccessBody(
   if (!text || text.length > FAKE_SUCCESS_MAX_CONTENT_LENGTH) return null;
 
   const lower = text.toLowerCase();
-  if (matchedSignalCoverage(lower, CREDITS_EXHAUSTED_SIGNALS) >= FAKE_SUCCESS_MIN_SIGNAL_COVERAGE) {
+  if (
+    matchedSignalCoverage(lower, FAKE_SUCCESS_CREDIT_SIGNALS) >= FAKE_SUCCESS_MIN_SIGNAL_COVERAGE
+  ) {
     return PROVIDER_ERROR_TYPES.QUOTA_EXHAUSTED;
   }
   if (
