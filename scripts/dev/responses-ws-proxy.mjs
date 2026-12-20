@@ -397,8 +397,11 @@ export function writeHttpError(socket, status, body, headers = {}) {
 
 function getAuthHeaders(requestUrl, requestHeaders, forwarding) {
   const headers = {};
-  if (isText(requestHeaders.authorization)) {
-    headers.authorization = requestHeaders.authorization;
+  const header = isText(requestHeaders.authorization) ? requestHeaders.authorization : null;
+  // Same order as the upgrade handshake (extractWsTokenFromRequest): a bearer header
+  // first, then the query key, so prepare authenticates with the key the upgrade accepted.
+  if (header && /^bearer\s+\S/i.test(header.trim())) {
+    headers.authorization = header;
   } else {
     const url = new URL(requestUrl, "http://omniroute.local");
     for (const key of WS_QUERY_TOKEN_KEYS) {
@@ -408,6 +411,7 @@ function getAuthHeaders(requestUrl, requestHeaders, forwarding) {
         break;
       }
     }
+    if (!headers.authorization && header) headers.authorization = header;
   }
 
   if (isText(requestHeaders.cookie)) headers.cookie = requestHeaders.cookie;

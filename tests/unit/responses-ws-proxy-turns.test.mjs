@@ -200,3 +200,17 @@ test("a plain prepare keeps an earlier turn that is still streaming", async () =
   assert.equal(log.clientRequest.input[0].content, "first");
   assert.equal(log.success, true);
 });
+
+test("prepare uses the query key when the Authorization header is not a bearer credential", async () => {
+  const bridge = await startBridge({ headers: { authorization: "Basic dXNlcjpwYXNz" } });
+  bridge.create("hello");
+  const prepare = await waitFor(() => bridge.internal.find((entry) => entry.action === "prepare"));
+  assert.equal(prepare.headers.authorization, "Bearer local-token");
+});
+
+test("prepare keeps a bearer Authorization header over the query key", async () => {
+  const bridge = await startBridge({ headers: { authorization: "Bearer header-token" } });
+  bridge.create("hello");
+  const prepare = await waitFor(() => bridge.internal.find((entry) => entry.action === "prepare"));
+  assert.equal(prepare.headers.authorization, "Bearer header-token");
+});
