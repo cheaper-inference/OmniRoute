@@ -3,23 +3,30 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b562",
+    "batchId": "b563",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b562-1f0d644f330d",
-    "candidateSha": "1f0d644f330d1826e63145acdab325ce7c07139d",
-    "baseSha": "73003d3d949574b85f9cca21ee095facd3b6d8d2",
-    "treeSha": "69dae237d75c79afee773e1acb8cd5371c208a13",
+    "candidateRef": "omni-queue/release-v3.8.56/b563-7f25684d2a58",
+    "candidateSha": "7f25684d2a58f24623ef4fd1b9646b9d7e8f001b",
+    "baseSha": "1f0d644f330d1826e63145acdab325ce7c07139d",
+    "treeSha": "587a391b44d19075e73dca747340c599afd1d71c",
     "prs": [
       {
-        "n": 23303,
-        "head": "0ee895203b8110c43469de0b17b7f2e279327717",
-        "title": "fix(cache): key the semantic-cache write on a snapshot, count a legacy hit once and keep cached answers private",
+        "n": 23652,
+        "head": "27c7567234ca48d8ea4281cc7628427859a56e06",
+        "title": "fix(db): publish the pre-restore copy only when it is complete",
         "author": "serenity-X",
-        "labeledAt": "2026-12-20T06:09:03Z"
+        "labeledAt": "2026-12-20T06:33:53Z"
+      },
+      {
+        "n": 23653,
+        "head": "d866bfbf84ea6d3c35336ee48049d3812d80da6a",
+        "title": "fix(api): ignore malformed model catalog page limits",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-20T06:33:59Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-20T06:29:25.324Z",
+    "stage": "testing",
+    "startedAt": "2026-12-20T06:38:56.858Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "57e6b3d9c73bd65701076a50c51914a45504581c",
@@ -72,11 +79,24 @@
         "title": "fix(sse): release the pending-request row when handleChatCore throws, once",
         "author": "serenity-X",
         "labeledAt": "2026-12-20T06:08:56Z"
+      },
+      {
+        "n": 23303,
+        "head": "0ee895203b8110c43469de0b17b7f2e279327717",
+        "title": "fix(cache): key the semantic-cache write on a snapshot, count a legacy hit once and keep cached answers private",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-20T06:09:03Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "1f0d644f330d1826e63145acdab325ce7c07139d",
+      "ref": "omni-queue/release-v3.8.56/b562-1f0d644f330d",
+      "status": "green",
+      "startedAt": "2026-12-20T06:29:25.324Z",
+      "signatures": []
+    },
     {
       "baseSha": "73003d3d949574b85f9cca21ee095facd3b6d8d2",
       "ref": "omni-queue/release-v3.8.56/b561-73003d3d9495",
@@ -139,13 +159,6 @@
       "status": "green",
       "startedAt": "2026-12-20T02:34:26.944Z",
       "signatures": []
-    },
-    {
-      "baseSha": "2f4cdb2b27add0ca91aa998e4a61dbecddea160a",
-      "ref": "omni-queue/release-v3.8.56/b552-2f4cdb2b27ad",
-      "status": "green",
-      "startedAt": "2026-12-20T02:25:33.354Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -154,36 +167,13 @@
   "counters": {
     "batchSeq": 563,
     "ciRuns": 443,
-    "landedPrs": 1030,
-    "landedBatches": 394,
+    "landedPrs": 1031,
+    "landedBatches": 395,
     "redBatches": 49,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-18T12:32:48.529Z",
-      "type": "land-blessed",
-      "batchId": "b512-r1",
-      "prs": [
-        23296,
-        23298
-      ],
-      "sha": "d32b3bcd3032502fa63b802a5654491f7652c670",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50295889572"
-    },
-    {
-      "at": "2026-12-18T12:32:50.755Z",
-      "type": "landed",
-      "batchId": "b512-r1",
-      "prs": [
-        23296,
-        23298
-      ],
-      "sha": "d32b3bcd3032502fa63b802a5654491f7652c670",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50295889572"
-    },
     {
       "at": "2026-12-18T16:59:07.523Z",
       "type": "batch-started",
@@ -3084,9 +3074,30 @@
       ],
       "sha": "1f0d644f330d1826e63145acdab325ce7c07139d",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50593547946"
+    },
+    {
+      "at": "2026-12-20T06:55:15.827Z",
+      "type": "land-blessed",
+      "batchId": "b562",
+      "prs": [
+        23303
+      ],
+      "sha": "1f0d644f330d1826e63145acdab325ce7c07139d",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50593547946"
+    },
+    {
+      "at": "2026-12-20T06:55:18.030Z",
+      "type": "landed",
+      "batchId": "b562",
+      "prs": [
+        23303
+      ],
+      "sha": "1f0d644f330d1826e63145acdab325ce7c07139d",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50593547946"
     }
   ],
-  "updatedAt": "2026-12-20T06:55:13.731Z",
+  "updatedAt": "2026-12-20T06:55:28.158Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3097,95 +3108,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-20T06:38:17.907Z",
-  "stack": [
-    {
-      "batchId": "b563",
-      "candidateRef": "omni-queue/release-v3.8.56/b563-7f25684d2a58",
-      "candidateSha": "7f25684d2a58f24623ef4fd1b9646b9d7e8f001b",
-      "baseSha": "1f0d644f330d1826e63145acdab325ce7c07139d",
-      "compareSha": "57e6b3d9c73bd65701076a50c51914a45504581c",
-      "treeSha": "587a391b44d19075e73dca747340c599afd1d71c",
-      "prs": [
-        {
-          "n": 23652,
-          "head": "27c7567234ca48d8ea4281cc7628427859a56e06",
-          "title": "fix(db): publish the pre-restore copy only when it is complete",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-20T06:33:53Z"
-        },
-        {
-          "n": 23653,
-          "head": "d866bfbf84ea6d3c35336ee48049d3812d80da6a",
-          "title": "fix(api): ignore malformed model catalog page limits",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-20T06:33:59Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 23251,
-          "head": "0a886db839e9b7e4de34fbefb64bd9d17bf14547",
-          "title": "fix(gemini): keep tuple element types and nullable enum members in tool schemas",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-20T05:50:43Z"
-        },
-        {
-          "n": 23602,
-          "head": "836c0391e107d70726cce3747324a0bd5aa7e7d3",
-          "title": "fix(kiro): keep each account's synced catalog in step with its plan",
-          "author": "mrcsmcl",
-          "labeledAt": "2026-12-20T05:50:56Z"
-        },
-        {
-          "n": 23617,
-          "head": "b2c73284e73632d2629751ebee7923dda4915e2e",
-          "title": "fix(combo): list skipped targets in combo failure diagnostics",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-20T05:51:05Z"
-        },
-        {
-          "n": 23610,
-          "head": "a93a17f733ae31ece737fadfd5609f5f39754a23",
-          "title": "fix(sse): never emergency-fallback an automated probe",
-          "author": "marcodiniz",
-          "labeledAt": "2026-12-20T06:08:37Z"
-        },
-        {
-          "n": 22578,
-          "head": "644c7e7033415d055ca6baa85804890a8064e417",
-          "title": "fix(cloudflare-playground): drop doubled text/reasoning deltas from some models",
-          "author": "Lucas-Liona",
-          "labeledAt": "2026-12-20T06:08:43Z"
-        },
-        {
-          "n": 22381,
-          "head": "c5e0433a8a56915a2980d1ce80065104110c128a",
-          "title": "fix(api): honor Firecrawl search URL opt-ins by source",
-          "author": "cuhawk",
-          "labeledAt": "2026-12-20T06:08:49Z"
-        },
-        {
-          "n": 23302,
-          "head": "6ee5774904938f65f1307caa9541aa66e7ef884e",
-          "title": "fix(sse): release the pending-request row when handleChatCore throws, once",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-20T06:08:56Z"
-        },
-        {
-          "n": 23303,
-          "head": "0ee895203b8110c43469de0b17b7f2e279327717",
-          "title": "fix(cache): key the semantic-cache write on a snapshot, count a legacy hit once and keep cached answers private",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-20T06:09:03Z"
-        }
-      ],
-      "startedAt": "2026-12-20T06:38:56.858Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-20T06:55:13.731Z"
-  }
+  "lastFullReadAt": "2026-12-20T06:55:24.198Z"
 }
