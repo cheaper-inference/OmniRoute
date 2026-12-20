@@ -13,11 +13,15 @@ const { ZcodeExecutor } = await import("../../open-sse/executors/zcode.ts");
 const { stopZcodeAppServerPool, zcodePooledClientCount } =
   await import("../../open-sse/executors/zcodeClientPool.ts");
 
-// The loaded account profile lists one model, "GLM-5.3".
+// Both serving profiles are loaded and each lists one model, "GLM-5.3".
 const VIEW = {
   providers: [
     {
       providerId: "account:zai-individual-coding-plan",
+      models: [{ modelId: "GLM-5.3", config: {} }],
+    },
+    {
+      providerId: "builtin:zai-coding-plan",
       models: [{ modelId: "GLM-5.3", config: {} }],
     },
   ],

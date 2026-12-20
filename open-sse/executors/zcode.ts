@@ -100,6 +100,15 @@ function listsModels(view: unknown, providerId: string): boolean {
   return Array.isArray(entry?.models) && entry.models.length > 0;
 }
 
+/**
+ * The profiles a model may be served from. An explicit pin selects exactly that profile.
+ * Otherwise prefer the Individual Plan account and fall back to the builtin Coding Plan
+ * profile; other profiles (Start Plan, custom providers) are never picked implicitly.
+ */
+function servingProfileIds(providerId?: string): string[] {
+  return providerId ? [providerId] : [ACCOUNT_PROVIDER_ID, BUILTIN_PROVIDER_ID];
+}
+
 type NativeModelEntry = { record: JsonRecord; providerId: string };
 
 function findNativeModelEntry(
@@ -108,11 +117,7 @@ function findNativeModelEntry(
   providerId?: string
 ): NativeModelEntry | null {
   const providers = asRecord(view).providers;
-  // An explicit pin selects exactly that profile. Otherwise prefer the Individual
-  // Plan account and fall back to the builtin Coding Plan profile; other profiles
-  // (Start Plan, custom providers) are never picked implicitly.
-  const allowed = providerId ? [providerId] : [ACCOUNT_PROVIDER_ID, BUILTIN_PROVIDER_ID];
-  for (const id of allowed) {
+  for (const id of servingProfileIds(providerId)) {
     const provider = (Array.isArray(providers) ? providers : [])
       .map(asRecord)
       .find((entry) => entry.providerId === id);
@@ -749,7 +754,9 @@ export class ZcodeExecutor extends BaseExecutor {
           evictZcodeClient(client);
           throw error;
         }
-        if (listsModels(registry, providerId || ACCOUNT_PROVIDER_ID)) {
+        // Every profile the selection above may serve from is loaded and none has the model.
+        // A profile that has not listed its models yet keeps the wait going: it may have it.
+        if (servingProfileIds(providerId).every((id) => listsModels(registry, id))) {
           evictZcodeClient(client);
           throw new ZcodeModelNotEnabledError(model);
         }

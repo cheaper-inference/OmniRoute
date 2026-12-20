@@ -57,10 +57,11 @@ async function run(executor: InstanceType<typeof ZcodeExecutor>, model = "glm-5.
   return "response" in result ? result.response : result;
 }
 
-// The account provider is loaded and lists only other models.
-const otherModelsOnly = [[provider(ACCOUNT, "GLM-5.3")]];
+// Both serving profiles (the account and the builtin Coding Plan one) are loaded and list only
+// other models.
+const otherModelsOnly = [[provider(ACCOUNT, "GLM-5.3"), provider(BUILTIN, "GLM-5.3")]];
 
-test("a model the loaded account profile does not list fails at once with 404 model_not_found", async () => {
+test("a model that neither loaded serving profile lists fails at once with 404 model_not_found", async () => {
   const { executor, calls, polls, closed } = executorFor(otherModelsOnly, {
     startupTimeoutMs: 5000,
   });
@@ -103,6 +104,26 @@ test("another profile that is loaded does not end the wait for the account profi
   assert.equal(polls(), 2);
 });
 
+test("with no pin, the account profile listing other models does not end the wait for the builtin profile", async () => {
+  const { executor, polls } = executorFor([
+    [provider(ACCOUNT, "GLM-5.3")],
+    [provider(ACCOUNT, "GLM-5.3"), provider(BUILTIN, "GLM-5.3-Flash")],
+  ]);
+  const response = await run(executor);
+  assert.equal(response.status, 200);
+  assert.equal(polls(), 2);
+});
+
+test("with no pin and only one serving profile ever loaded, the answer is the 502 at the deadline, not an early 404", async () => {
+  const { executor, polls } = executorFor([[provider(ACCOUNT, "GLM-5.3")]], {
+    startupTimeoutMs: 300,
+  });
+  const response = await run(executor);
+  assert.equal(response.status, 502);
+  assert.match((await response.json()).error.message, /not enabled/);
+  assert.ok(polls() >= 2, "polled until the deadline");
+});
+
 test("a model that is enabled is served as before", async () => {
   const { executor, polls } = executorFor([[provider(ACCOUNT, "GLM-5.3-Flash")]]);
   const response = await run(executor);
@@ -142,7 +163,7 @@ test("the 404 locks only the model: the connection and its sibling models stay u
 
 test("a combo moves on to its next target, even another ZCode model", async () => {
   const log = { info() {}, warn() {}, error() {}, debug() {} };
-  const { executor } = executorFor([[provider(ACCOUNT, "GLM-5.3")]], { startupTimeoutMs: 5000 });
+  const { executor } = executorFor(otherModelsOnly, { startupTimeoutMs: 5000 });
   const calls: string[] = [];
   const started = Date.now();
   const result = await handleComboChat({
