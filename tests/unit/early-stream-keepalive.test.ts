@@ -321,11 +321,11 @@ test("a correlationId records the chat startup frame and keepalive ticks", async
   const recorded = takeEarlyKeepaliveBytes(correlationId).join("");
   assert.match(
     recorded,
-    /data: \{"id":"chatcmpl-keepalive","object":"chat\.completion\.chunk"/,
+    /data: \{"id":"","object":"chat\.completion\.chunk","created":0,"model":"","choices":\[\]\}/,
     "startup frame must be recorded"
   );
   assert.equal(
-    (recorded.match(/chatcmpl-keepalive/g) || []).length >= 2,
+    (recorded.match(/"choices":\[\]/g) || []).length >= 2,
     true,
     "startup frame plus at least one recurring keepalive tick must be recorded"
   );

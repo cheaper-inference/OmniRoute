@@ -1250,12 +1250,21 @@ export function getQuotaWeightedRemainingPercent(
         : names;
   if (requestedModel && scoped.length === 0) return null;
 
+  const now = Date.now();
   const remaining = scoped
     .map((name) => entry.quotas[name])
     .filter((quota) => quota && quota.fractionReported !== false)
+    // #23295: a window whose reset already passed has renewed; its stored reading is
+    // not evidence of spent quota, so it must not override a fresh fetch.
+    .filter((quota) => !isWindowReset(quota.resetAt, now))
     .map((quota) => clampPercent(quota.remainingPercentage));
   if (remaining.length === 0) return null;
   return Math.min(...remaining);
+}
+
+function isWindowReset(resetAt: string | null, now: number): boolean {
+  const resetMs = resetAt ? parseDate(resetAt) : null;
+  return resetMs !== null && resetMs <= now;
 }
 
 /**

@@ -80,7 +80,7 @@ import {
   projectStreamFailureEvent,
   type StreamFailurePayload,
 } from "./streamErrorFormat.ts";
-import { createStreamFailureAborter } from "./streamFailureBoundary.ts";
+import { createStreamFailureAborter, clearIdleTimerOnError } from "./streamFailureBoundary.ts";
 import { buildStreamFailureSnapshot } from "./streamFailureSnapshot.ts";
 import { nativeFinishFailure, readPassthroughChatId } from "./streamPassthroughFinish.ts";
 import { createReasoningStreamObserver } from "./responsesReasoningObservation.ts";
@@ -288,6 +288,26 @@ type TranslateState = ReturnType<typeof initState> & {
 };
 
 type UsageTokenRecord = Record<string, number>;
+
+/** Calls of a Claude client summary, as chat tool calls: the exact calls the client received. */
+function toolCallsFromClaudeSummary(summary: unknown): ToolCall[] {
+  const content = asRecord(summary).content;
+  const calls: ToolCall[] = [];
+  for (const block of Array.isArray(content) ? content : []) {
+    const b = asRecord(block);
+    if (b.type !== "tool_use") continue;
+    calls.push({
+      id: typeof b.id === "string" ? b.id : null,
+      index: calls.length,
+      type: "function",
+      function: {
+        name: typeof b.name === "string" ? b.name : "",
+        arguments: typeof b.input === "string" ? b.input : JSON.stringify(b.input ?? {}),
+      },
+    });
+  }
+  return calls;
+}
 
 function asRecord(value: unknown): JsonRecord {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
@@ -549,9 +569,14 @@ type ClaudeEmptyResponseLifecycle = {
   stopReason: string | null;
   syntheticContentInjected: boolean;
   warningLogged: boolean;
+  /** Native Claude upstream (passthrough): a clean empty end_turn is a real answer. A translated
+   * upstream (for example an empty OpenAI stop) keeps the mid-stream empty_response error. */
+  trustCleanEmptyStop?: boolean;
 };
 
 const SYNTHETIC_CLAUDE_EMPTY_RESPONSE_TEXT = "";
+// Same set as CLEAN_EMPTY_STOP_REASONS in streamClaudeEmptyBody.ts (not exported there).
+const CLEAN_EMPTY_CLAUDE_STOP_REASONS = new Set(["end_turn", "stop_sequence", "refusal"]);
 
 export function createClaudeEmptyResponseLifecycle(): ClaudeEmptyResponseLifecycle {
   return {
@@ -626,11 +651,15 @@ function shouldInjectClaudeEmptyResponseBeforeCurrentEvent(
   const delta = (payload as JsonRecord).delta;
   // A bare `event: message_delta` line: its data line carries the stop_reason and decides.
   if (type === "message_delta" && !delta) return false;
-  // A refusal has no content by design; forward it so the client sees why.
+  // A refusal has no content by design; forward it so the client sees why. A clean
+  // end_turn / stop_sequence is a real empty answer: flush still aborts when
+  // message_stop never arrives (shouldAbortEmptyClaudeStream).
   const stopReason =
     (delta && typeof delta === "object" ? (delta as JsonRecord).stop_reason : null) ??
     lifecycle.stopReason;
   if (stopReason === "refusal") return false;
+  if (lifecycle.trustCleanEmptyStop && CLEAN_EMPTY_CLAUDE_STOP_REASONS.has(stopReason as string))
+    return false;
   return type === "message_delta" || type === "message_stop";
 }
 
@@ -1321,6 +1350,7 @@ export function createSSEStream(options: StreamOptions = {}) {
   };
   let streamTimedOut = false;
   const claudeEmptyResponseLifecycle = createClaudeEmptyResponseLifecycle();
+  claudeEmptyResponseLifecycle.trustCleanEmptyStop = mode === STREAM_MODE.PASSTHROUGH;
   // #12398: `timing.firstByteAt` doubles as "any upstream chunk ever arrived".
   const shouldAbortClaudeStream = () =>
     clientExpectsClaudeStream &&
@@ -1861,7 +1891,7 @@ export function createSSEStream(options: StreamOptions = {}) {
         }
       },
 
-      async transform(chunk, controller, final = false) {
+      transform: clearIdleTimerOnError(clearIdleTimer, async (chunk, controller, final = false) => {
         if (streamTimedOut || upstreamErrorForwarded) return;
         const now = Date.now();
         if (!final) {
@@ -3054,7 +3084,7 @@ export function createSSEStream(options: StreamOptions = {}) {
           forwardPendingClaudeText(controller);
           abortWithPublicStreamError(controller, "Invalid Claude SSE frame", "invalid_sse_payload");
         }
-      },
+      }),
 
       async flush(controller) {
         flushing = true;
@@ -3962,7 +3992,7 @@ export function createSSEStream(options: StreamOptions = {}) {
               const completion = Number(u?.completion_tokens ?? u?.output_tokens ?? 0);
               const total = summaryTotal(targetFormat, u, prompt + completion);
               let content = (state?.accumulatedContent ?? "").trim() || "";
-              const normalizedToolCalls: ToolCall[] = state?.toolCalls?.size
+              const stateToolCalls: ToolCall[] = state?.toolCalls?.size
                 ? [...state.toolCalls.values()]
                     .map((tc: Record<string, unknown>): ToolCall => ({
                       id: tc.id != null ? String(tc.id) : null,
@@ -3975,6 +4005,18 @@ export function createSSEStream(options: StreamOptions = {}) {
                     }))
                     .sort((a, b) => a.index - b.index)
                 : [];
+              // A Claude client's state entries carry their arguments in a separate buffer, so
+              // where the translator kept calls, the client summary supplies the exact calls it
+              // received. Where it kept none (a Gemini upstream), the body gains no calls: the
+              // tool names reach the session turn through the side channel instead
+              // (agent-session-messages-translated-streams.test.ts).
+              const claudeClientCalls =
+                sourceFormat === FORMATS.CLAUDE && stateToolCalls.length > 0
+                  ? toolCallsFromClaudeSummary(clientPayloadCollector.getSummary())
+                  : [];
+              const normalizedToolCalls = claudeClientCalls.length
+                ? claudeClientCalls
+                : stateToolCalls;
               const textualToolCall = parseTextualToolCallFromContent(content);
               if (textualToolCall) {
                 normalizedToolCalls.push({

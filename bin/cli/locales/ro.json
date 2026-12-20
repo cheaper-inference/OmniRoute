@@ -184,7 +184,9 @@
     "quota": {
       "description": "Afișează utilizarea cotei furnizorului",
       "provider": "Filtrează după ID-ul furnizorului",
-      "check": "Afișează dacă există cotă disponibilă pentru o solicitare nouă"
+      "check": "Afișează dacă există cotă disponibilă pentru o solicitare nouă",
+      "subscriptionWindows": "Abonament în cache Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (resetare {resetAt})"
     },
     "agy": {
       "description": "Afișați cota pentru contul Antigravity CLI conectat local",

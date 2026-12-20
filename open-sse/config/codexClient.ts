@@ -421,6 +421,32 @@ export function resolveCodexAdvertisedVersion(
   );
 }
 
+const CODEX_STRICT_TRIPLE_PATTERN = /^\d+\.\d+\.\d+$/;
+
+/**
+ * True when a model refusal to this request must not teach the exact-model lock because of the
+ * client version it advertised upstream (see resolveCodexAdvertisedVersion): the caller sent its
+ * own version, and that version is not a plain x.y.z at least as new as the one OmniRoute sends
+ * by itself. The ChatGPT backend can refuse a model to an older or unrecognized client while it
+ * serves the model to current ones. With no caller version, OmniRoute's own version went
+ * upstream; a dashboard override replaces the caller's version. Both keep the lock.
+ */
+export function isCodexCallerVersionUntrustedForLock(
+  clientHeaders?: Record<string, string> | null
+): boolean {
+  if (getCliVersionOverride("codex")) return false;
+  const callerVersion = getCodexClientVersionFromHeaders(clientHeaders);
+  if (!callerVersion) return false;
+  const ownVersion = getCodexClientVersion();
+  if (
+    !CODEX_STRICT_TRIPLE_PATTERN.test(callerVersion) ||
+    !CODEX_STRICT_TRIPLE_PATTERN.test(ownVersion)
+  ) {
+    return true;
+  }
+  return compareDottedTriple(callerVersion, ownVersion) < 0;
+}
+
 export function getCodexUserAgent(versionOverride?: string | null): string {
   const override = getSafeEnvValue(CODEX_USER_AGENT_OVERRIDE_ENV, SAFE_HEADER_VALUE_PATTERN);
   if (override) {

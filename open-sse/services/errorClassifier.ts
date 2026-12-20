@@ -404,7 +404,27 @@ function hasClientAllowlistEvidence(bodyStr: string): boolean {
   });
 }
 
+// Plan-harness refusals (#22914): the plan, not the calling client, restricts
+// where the key may be used ("Go plan can only be used in the Command Code
+// harness"). Unlike the relay allowlist above, the verdict does not depend on
+// which client called, so the chatCore leaf parks the connection for 24h only
+// for this wording (projectRouteFailure.ts).
+const PLAN_HARNESS_REFUSAL_PATTERNS = [
+  /\bcan only be used in the\b[^\n]{0,80}\bharness\b/i,
+  /\bgo plan can only be used\b/i,
+];
+
+function hasPlanHarnessEvidence(bodyStr: string): boolean {
+  const text = normaliseBody(bodyStr);
+  return PLAN_HARNESS_REFUSAL_PATTERNS.some((pattern) => pattern.test(text));
+}
+
+export function isPlanHarnessRefusal(bodyStr: string): boolean {
+  return hasPlanHarnessEvidence(bodyStr) && !hasAccountPenalty(bodyStr);
+}
+
 function isClientAllowlistRefusal(bodyStr: string): boolean {
+  if (isPlanHarnessRefusal(bodyStr)) return true;
   if (!hasClientAllowlistEvidence(bodyStr)) return false;
   // A penalty on the account wins wherever it sits in the body: parking a dead
   // credential costs a retry loop, while parking a healthy one costs a year-long
