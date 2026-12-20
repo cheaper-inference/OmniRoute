@@ -96,6 +96,9 @@ const MIGRATED_FILES = [
   "src/lib/db/sessionAffinity/accountIdentity.ts",
   "src/server/authz/entra/evaluate.ts",
   "open-sse/executors/m365ImageGeneration.ts",
+  // GLM and ZCode upstream session id: a UUID laid out from the fingerprint of the account scope
+  // and the conversation identity.
+  "open-sse/utils/stableSessionUuid.ts",
   "open-sse/services/combo/handoffSessionScope.ts",
   // Sign in with ChatGPT (#15201): the attempt owner is a fingerprint of the dashboard session.
   "src/app/api/oauth/chatgpt/session/route.ts",
@@ -111,9 +114,6 @@ const MIGRATED_FILES = [
   // The apply plan fingerprint covers the generated config and the current config file, which can
   // hold an API key.
   "src/app/api/cli-tools/apply/route.ts",
-  // GLM and ZCode upstream session id: a UUID laid out from the fingerprint of the account scope
-  // and the conversation identity.
-  "open-sse/utils/stableSessionUuid.ts",
 ];
 
 test("migrated call sites import the helper instead of hashing inline", () => {
@@ -140,6 +140,23 @@ test("fal idempotency keys and Codex auto-spend keys are derived through the hel
   const credits = readFileSync(path.join(root, "src/lib/usage/codexResetCredits.ts"), "utf8");
   assert.ok(!/createHash\(|createHmac\(/.test(credits));
   assert.ok(credits.includes("opaqueTokenFingerprint(`auto-spend:"));
+});
+
+test("the GLM and ZCode session UUID keeps the value it had before the helper", () => {
+  // Computed with the inline sha256 the file used before; the same scope and conversation must
+  // keep mapping to the same upstream session after the move.
+  assert.equal(
+    stableSessionUuid("glm:conn-1:abc123", { messages: [] }, { "x-session-id": "sess-fixture-1" }),
+    "ea826b32-bf2b-4940-a246-fecf84e0c7da"
+  );
+  assert.equal(
+    stableSessionUuid(
+      "zcode:def456",
+      { system: "Be brief.", messages: [{ role: "user", content: "hello" }] },
+      {}
+    ),
+    "338e6e54-f488-48c6-a0bc-09998e1c2f7f"
+  );
 });
 
 test("Rosebud job ids go through the helper; only the artifact checksum keeps createHash", () => {
@@ -169,22 +186,5 @@ test("the Codex trace tags are derived through the helper", () => {
   assert.ok(source.includes("opaqueTokenFingerprint(value, { length: 12 })"));
   assert.ok(
     !/createHash\("sha256"\)\.update\(value\)\.digest\("hex"\)\.slice\(0, 12\)/.test(source)
-  );
-});
-
-test("the GLM and ZCode session UUID keeps the value it had before the helper", () => {
-  // Computed with the inline sha256 the file used before; the same scope and conversation must
-  // keep mapping to the same upstream session after the move.
-  assert.equal(
-    stableSessionUuid("glm:conn-1:abc123", { messages: [] }, { "x-session-id": "sess-fixture-1" }),
-    "ea826b32-bf2b-4940-a246-fecf84e0c7da"
-  );
-  assert.equal(
-    stableSessionUuid(
-      "zcode:def456",
-      { system: "Be brief.", messages: [{ role: "user", content: "hello" }] },
-      {}
-    ),
-    "338e6e54-f488-48c6-a0bc-09998e1c2f7f"
   );
 });
