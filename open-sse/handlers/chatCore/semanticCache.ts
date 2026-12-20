@@ -5,6 +5,7 @@ import {
   isEmptyChatCompletion,
   recordSemanticCacheHit,
   outputContractOf,
+  signatureScopeOf,
 } from "@/lib/semanticCache";
 import { calculateCost } from "@/lib/usage/costCalculator";
 import { isSemanticCacheDbEnabled } from "@/lib/db/databaseSettings";
@@ -158,6 +159,7 @@ export async function checkSemanticCache({
         // defaults to true); without the same scoping here the legacy fallback
         // served another provider's temperature-0 response for the same model id.
         {
+          ...signatureScopeOf(clientRawRequest?.headers),
           provider,
           cacheByProvider: resolveSemanticCacheConfig().cacheByProvider,
         }
@@ -250,6 +252,7 @@ export async function checkSemanticCache({
         // Same scoping as the fallback read above: on a legacy exact hit the
         // recorded hit key must be the key the entry is actually stored under.
         {
+          ...signatureScopeOf(clientRawRequest?.headers),
           provider,
           cacheByProvider: resolveSemanticCacheConfig().cacheByProvider,
         }
