@@ -49,6 +49,11 @@ import {
 import { logger } from "../../utils/logger.ts";
 import { plaintextCollaborationFields } from "./openai-responses/collaborationPlaintextMarker.ts";
 import { resolveLocalToolCallIndex } from "./openai-responses/toolCallLocalIndex.ts";
+import {
+  extractTextualToolCalls,
+  takeHeldTextualToolCallText,
+  takePendingTextualToolCalls,
+} from "./openai-responses/textualToolCalls.ts";
 import { isTerminalReasoningRecoveryEnabled } from "./terminalReasoningRecovery.ts";
 import { firstReportedCounter, positiveReportedTotal } from "../../utils/reportedCounter.ts";
 import {
@@ -407,6 +412,8 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
         }
       }
 
+      // #23658: textual tool-call markup becomes function_call items at finish, not text.
+      if (content) content = extractTextualToolCalls(state, content);
       if (content) {
         const msgIdx = state.reasoningId ? state.reasoningIndex + 1 : idx;
         emitTextContent(state, emit, msgIdx, content);
@@ -436,7 +443,11 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
 
   // Handle finish_reason
   if (choice.finish_reason) {
-    state.finishReason = choice.finish_reason; // read by sendCompleted() → finalizeResponsesTerminalStatus
+    const textualCalls = flushTextualToolCalls(state, emit, idx);
+    // A turn that ends in textual tool calls is a tool-call turn, as on the Claude lanes.
+    const finishReason =
+      textualCalls && choice.finish_reason === "stop" ? "tool_calls" : choice.finish_reason;
+    state.finishReason = finishReason; // read by sendCompleted() → finalizeResponsesTerminalStatus
     failAbortedTurn(state, choice.finish_reason);
     for (const i in state.msgItemAdded) closeMessage(state, emit, i);
     closeReasoning(state, emit);
@@ -855,6 +866,27 @@ function toolArgsText(value: unknown): string {
   return typeof value === "string" ? value : JSON.stringify(value);
 }
 
+/**
+ * End-of-turn half of #23658: release text held for a possibly-cut tag, then emit the
+ * queued textual tool calls through the same path as structured tool_calls deltas.
+ *
+ * @param state - The Responses translator stream state.
+ * @param emit - The event emitter for this chunk.
+ * @param idx - The Chat choice index of the turn.
+ * @returns True when at least one textual tool call was emitted.
+ */
+function flushTextualToolCalls(state, emit, idx): boolean {
+  const msgIdx = state.reasoningId ? state.reasoningIndex + 1 : idx;
+  const held = takeHeldTextualToolCallText(state);
+  if (held) emitTextContent(state, emit, msgIdx, held);
+  const calls = takePendingTextualToolCalls(state);
+  if (calls.length === 0) return false;
+  if (state.reasoningId && !state.reasoningDone) closeReasoning(state, emit);
+  closeMessage(state, emit, aliasedMessageIndex(state, msgIdx));
+  for (const tc of calls) emitToolCall(state, emit, tc);
+  return true;
+}
+
 function emitToolCall(state, emit, tc) {
   const tcIdx = tc.index ?? 0;
   const lifecycle = translatorToolCallLifecycle(state);
@@ -1090,6 +1122,7 @@ function flushEvents(state) {
     };
   }
 
+  flushTextualToolCalls(state, emit, 0);
   for (const i in state.msgItemAdded) closeMessage(state, emit, i);
   closeReasoning(state, emit);
   for (const i in state.funcNames) closeToolCall(state, emit, i);
