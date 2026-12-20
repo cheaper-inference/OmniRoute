@@ -21,6 +21,7 @@ import { applyReasoningEffortRecovery } from "./base/reasoningEffortRecovery.ts"
 import { applyFieldDowngradeRecovery } from "./base/fieldDowngradeRecovery.ts";
 import { peekCommandCodeCliStream } from "./commandCode/cliEmbeddedError.ts";
 import { commandCodeSessionId } from "./commandCode/sessionId.ts";
+import { MalformedToolCallArgumentsError } from "../handlers/chatCore/malformedToolCallArguments.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -94,7 +95,8 @@ function recordOrEmpty(value: unknown): JsonRecord {
 }
 
 // No input is a zero-argument call. An input that is not a JSON object is a broken call: fail it
-// instead of running the tool with {}.
+// instead of running the tool with {}. The typed error ends as a 502 `malformed_tool_call_arguments`
+// without cooling the connection down, as it does for the response translator.
 function toolCallInput(event: JsonRecord): JsonRecord {
   const raw = event.input ?? event.args ?? event.arguments;
   if (raw == null || (typeof raw === "string" && !raw.trim())) return {};
@@ -107,7 +109,7 @@ function toolCallInput(event: JsonRecord): JsonRecord {
       // fall through to the error below
     }
   }
-  throw new Error("Command Code tool call input is not a JSON object");
+  throw new MalformedToolCallArgumentsError();
 }
 
 function clampMaxTokens(value: unknown): number | undefined {

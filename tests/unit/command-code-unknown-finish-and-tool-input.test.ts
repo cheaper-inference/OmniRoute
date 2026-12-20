@@ -8,6 +8,8 @@ const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-command-c
 process.env.DATA_DIR = TEST_DATA_DIR;
 
 const { getExecutor } = await import("../../open-sse/executors/index.ts");
+const { MalformedToolCallArgumentsError } =
+  await import("../../open-sse/handlers/chatCore/malformedToolCallArguments.ts");
 const core = await import("../../src/lib/db/core.ts");
 
 const originalFetch = globalThis.fetch;
@@ -109,13 +111,23 @@ const badInput = [
   { type: "finish", finishReason: "tool-calls" },
 ];
 
-test("a tool call whose input is not JSON fails the stream instead of sending {}", async () => {
-  await assert.rejects(run(badInput, true), /tool/i);
-});
+// The typed error is how the pipeline tells a bad reply from a dead connection: it becomes a 502
+// `malformed_tool_call_arguments` and does not cool the connection down (nonStreamingResponse.ts).
+const isMalformedToolCall = (error: unknown) =>
+  error instanceof MalformedToolCallArgumentsError &&
+  error.code === "malformed_tool_call_arguments";
 
-test("a tool call whose input is not JSON fails the request instead of returning {}", async () => {
-  await assert.rejects(run(badInput, false), /tool/i);
-});
+for (const input of ["not-json", "[1,2]", 7]) {
+  const call = [{ ...badInput[0], input }, badInput[1]];
+
+  test(`a tool call with input ${JSON.stringify(input)} fails the stream with the typed error`, async () => {
+    await assert.rejects(run(call, true), isMalformedToolCall);
+  });
+
+  test(`a tool call with input ${JSON.stringify(input)} fails the request with the typed error`, async () => {
+    await assert.rejects(run(call, false), isMalformedToolCall);
+  });
+}
 
 test("a tool call with a JSON object string, an object or no input still works", async () => {
   const call = (input?: unknown) => [
