@@ -156,8 +156,16 @@ async function streamChunks(model: string, build: (chatId: string) => string[]) 
       .map((c) => c.choices?.[0]?.delta?.[key])
       .filter(Boolean)
       .join("");
-  return { chunks, content: join("content"), reasoning: join("reasoning_content") };
+  return { raw, chunks, content: join("content"), reasoning: join("reasoning_content") };
 }
+
+/** Index of every chunk that carries a finish_reason. */
+const finishIndexes = (chunks: unknown[]) =>
+  chunks.flatMap((c, i) =>
+    (c as { choices?: Array<{ finish_reason?: string | null }> }).choices?.[0]?.finish_reason
+      ? [i]
+      : []
+  );
 
 test("streaming: text still held when done arrives (no text-end) reaches the client before finish", async () => {
   // Real frame order: text-delta* -> finish-step -> finish -> done, with no text-end.
@@ -176,7 +184,13 @@ test("streaming: text still held when done arrives (no text-end) reaches the cli
     finish > lastContent,
     `finish chunk (${finish}) must come after the content (${lastContent})`
   );
+  // Exactly one finish chunk, the last one, and only then [DONE].
+  assert.deepEqual(finishIndexes(got.chunks), [got.chunks.length - 1]);
   assert.equal(got.chunks.at(-1).choices[0].finish_reason, "stop");
+  assert.ok(
+    got.raw.indexOf('"finish_reason":"stop"') < got.raw.indexOf("data: [DONE]"),
+    "the finish chunk comes before [DONE]"
+  );
 });
 
 test("streaming: reasoning still held when done arrives (no reasoning-end) reaches the client", async () => {
@@ -202,3 +216,76 @@ test("streaming: the executor runs the detector only for a recorded model", asyn
   assert.equal((await streamChunks("meta/llama-4-scout-17b-16e-instruct", frames)).content, "PONG");
   assert.equal((await streamChunks("zai-org/glm-4.7-flash", frames)).content, "PPONGONG");
 });
+
+/** A transport that stops before its last frames until the test releases them. */
+class GatedTransport implements CfTransport {
+  release: () => void = () => {};
+  private gate = new Promise<void>((resolve) => (this.release = resolve));
+  constructor(
+    private before: string[],
+    private after: string[]
+  ) {}
+  async start(): Promise<CfTransportStartResult> {
+    return { ok: true };
+  }
+  async *frames(): AsyncGenerator<string> {
+    for (const f of this.before) yield f;
+    await this.gate;
+    for (const f of this.after) yield f;
+  }
+  async close(): Promise<void> {}
+}
+
+test(
+  "streaming control: with nothing held, content goes out as it comes, once, with a single finish chunk",
+  { timeout: 10_000 },
+  async () => {
+    let transport: GatedTransport | null = null;
+    const executor = new CloudflarePlaygroundExecutor((id) => {
+      transport = new GatedTransport(
+        [
+          chatFrame(id, { type: "start" }),
+          chatFrame(id, { type: "text-delta", id: "t1", delta: "Hello " }, 0),
+          chatFrame(id, { type: "text-delta", id: "t1", delta: "world!" }, 1),
+          chatFrame(id, { type: "finish-step" }),
+          chatFrame(id, { type: "finish", messageMetadata: { finishReason: "stop" } }),
+        ],
+        [doneFrame(id)]
+      );
+      return transport;
+    });
+    const result = await executor.execute({
+      body: {
+        model: "mistralai/mistral-small-3.1-24b-instruct",
+        messages: [{ role: "user", content: "hi" }],
+      },
+      credentials: {},
+      signal: null,
+      stream: true,
+    } as unknown as Parameters<CloudflarePlaygroundExecutor["execute"]>[0]);
+    const reader = result.response.body!.getReader();
+    const decoder = new TextDecoder();
+    let raw = "";
+    // Both deltas reach the client before the upstream sends done: nothing is held back.
+    while (!raw.includes('"content":"world!"')) {
+      const { value, done } = await reader.read();
+      assert.equal(done, false, "the stream ended before the content arrived");
+      raw += decoder.decode(value, { stream: true });
+    }
+    (transport as GatedTransport | null)?.release();
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      raw += decoder.decode(value, { stream: true });
+    }
+    assert.ok(raw.endsWith("data: [DONE]\n\n"), "stream must end with [DONE]");
+    const chunks = raw
+      .split("\n")
+      .filter((line) => line.startsWith("data: ") && line !== "data: [DONE]")
+      .map((line) => JSON.parse(line.slice(6)));
+    const contents = chunks.map((c) => c.choices?.[0]?.delta?.content).filter(Boolean);
+    assert.deepEqual(contents, ["Hello ", "world!"], "each delta once, in order");
+    assert.deepEqual(finishIndexes(chunks), [chunks.length - 1], "one finish chunk, the last");
+    assert.equal(chunks.at(-1).choices[0].finish_reason, "stop");
+  }
+);
