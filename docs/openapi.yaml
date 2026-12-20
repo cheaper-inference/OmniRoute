@@ -4151,9 +4151,41 @@ paths:
     post:
       tags: [Settings]
       summary: Test proxy connection
+      description: >-
+        Tests connectivity for a proxy or relay. When `proxyId` is provided,
+        resolves the saved host, type, and credentials from the registry instead
+        of letting caller fields override the persisted destination. For relays,
+        rejects unusable local tokens early and runs a direct target-free
+        challenge check (`x-omniroute-relay-check`) on Cloudflare 401/403
+        responses to surface `authStatus`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [proxy]
+              properties:
+                proxyId:
+                  type: string
+                  description: Saved proxy registry ID to pin host, type, and credentials
+                proxy:
+                  type: object
+                  required: [host, port]
+                  properties:
+                    type:
+                      type: string
+                    host:
+                      type: string
+                    port:
+                      oneOf:
+                        - type: string
+                        - type: integer
       responses:
         "200":
-          description: Test result
+          description: Test result (includes `authStatus` on relay credential/access failures)
+        "404":
+          description: Saved proxyId not found
 
   /api/settings/require-login:
     post:
@@ -4483,8 +4515,13 @@ paths:
   /api/tags:
     get:
       tags: [System]
-      summary: List Ollama-compatible model tags
-      description: Returns models in Ollama /api/tags format for Ollama client compatibility
+      summary: List Ollama-compatible model tags (legacy)
+      description: >-
+        Legacy. Returns a fixed sample list in Ollama /api/tags format
+        (open-sse/config/ollamaModels.ts), not the model catalog. The route is in the
+        management tier, so an inference API key does not authorize it. Use
+        /v1/api/tags instead.
+      deprecated: true
       responses:
         "200":
           description: Ollama model tags
@@ -4831,7 +4868,12 @@ paths:
             enum: [apiKeys]
       responses:
         "200":
-          description: Usage analytics data
+          description: >-
+            Usage analytics data. `summary.totalCost` is split by provenance into
+            `summary.costReported` (provider-reported `provider_cost_usd`),
+            `summary.costEstimated` (catalog-priced, including stored `calculated_cost_usd`
+            snapshots) and `summary.costUnknown` (archived daily rollups, which keep no
+            provenance); the three parts add up to `totalCost`.
 
   /api/usage/call-logs:
     get:
@@ -13407,6 +13449,7 @@ paths:
       tags:
         - Oauth
       summary: "GET oauth › cliproxy import"
+      x-loopback-only: true
       responses:
         "200":
           description: OK
@@ -13414,6 +13457,7 @@ paths:
       tags:
         - Oauth
       summary: "POST oauth › cliproxy import"
+      x-loopback-only: true
       responses:
         "200":
           description: OK
@@ -14884,7 +14928,13 @@ paths:
       summary: "PUT settings › feature flags"
       responses:
         "200":
-          description: OK
+          description: >-
+            OK. When an update leaves `REQUIRE_API_KEY` disabled (for example via a
+            database override while `REQUIRE_API_KEY=true` is set in the environment,
+            or by clearing an active override back to an unkeyed default), the JSON
+            response includes a `securityWarning` string alongside `key`,
+            `effectiveValue`, `source`, `previousValue`, `previousSource`, and
+            `requiresRestart`.
   /api/settings/free-proxies:
     delete:
       tags:
@@ -15189,10 +15239,16 @@ paths:
     post:
       tags:
         - Settings
-      summary: "POST settings › proxies › <id> › repair relay"
+      summary: Check the selected relay's local credential without changing storage
       responses:
         "200":
-          description: OK
+          description: Credential readable locally. Returns repaired false and mode noop.
+        "400":
+          description: Invalid ID or ordinary proxy
+        "404":
+          description: Proxy not found
+        "409":
+          description: Recovery required. See error.details.authState and error.details.mode.
   /api/settings/proxies/assignments:
     get:
       tags:

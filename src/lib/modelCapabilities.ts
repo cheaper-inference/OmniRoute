@@ -49,6 +49,7 @@ import {
   type ModelLimitSources,
 } from "@/lib/modelCapabilityLimits";
 import { getNoAuthHydrationProviderIds } from "@/sse/services/noAuthProviderSiblings";
+import { getObservedOutputCeiling } from "@omniroute/open-sse/config/observedOutputCeilings.ts";
 
 export type { GeminiThinkingLevel } from "@/shared/constants/modelSpecs";
 
@@ -292,6 +293,15 @@ function stripOwnProviderPrefix(provider: string, model: string | null): string 
     isCustomNodePrefix(provider, model.slice(0, slash));
   if (!scopedModel || !ownPrefix || hasKnownProviderModel(provider, model)) return model;
   return scopedModel;
+}
+
+/** Output ceiling measured on the live upstream for the resolved model (variant id first). */
+function observedOutputCeilingFor(resolved: {
+  provider: string | null;
+  model: string | null;
+  rawModel: string | null;
+}): number | null {
+  return getObservedOutputCeiling(resolved.provider, resolved.model ?? resolved.rawModel);
 }
 
 function resolveCapabilityInput(input: CapabilityInput) {
@@ -623,7 +633,7 @@ function isKnownTextOnlyDespiteSync(modelId: string | null | undefined): boolean
   return KNOWN_TEXT_ONLY_DESPITE_SYNC.some((pattern) => pattern.test(id));
 }
 
-/** True when a modality list declares image and/or video input/output. */
+/** Output formats describe what the model generates, not what it accepts. */
 function modalitiesDeclareVision(modalities: readonly string[]): boolean {
   return modalities.some((entry) => {
     const lower = String(entry).toLowerCase();
@@ -643,10 +653,6 @@ function resolveVisionCapability(
   syncedAvailableModelVision?: boolean | null,
   capabilityVisionOverride?: boolean | null
 ): boolean | null {
-  const allModalities = [...modalitiesInput, ...modalitiesOutput].map((entry) =>
-    String(entry).toLowerCase()
-  );
-
   // #9195: explicit custom model supportsVision override (from the dashboard
   // "Vision capable" toggle) is the operator's authoritative choice for a
   // self-hosted model. Check before the synced/registry/heuristic cascade so
@@ -680,7 +686,7 @@ function resolveVisionCapability(
     // modalities (observed for Kimi K3). Prefer the richer modality signal over
     // the contradictory false flag so supportsVision / attachment / modalities
     // can be reconciled to a single vision-capable verdict.
-    if (synced.attachment === false && modalitiesDeclareVision(allModalities)) {
+    if (synced.attachment === false && modalitiesDeclareVision(modalitiesInput)) {
       return true;
     }
     // #8032: attachment=false without modalities must not beat authoritative
@@ -694,12 +700,10 @@ function resolveVisionCapability(
     return synced.attachment;
   }
 
-  if (allModalities.some((entry) => entry.includes("image"))) {
-    return true;
-  }
-
-  if (allModalities.length > 0) {
-    return false;
+  // Combo can retry unknown targets with the original image. A declared
+  // output keeps the row out of that fallback, but only input can opt it in.
+  if (modalitiesInput.length > 0 || modalitiesOutput.length > 0) {
+    return modalitiesInput.some((entry) => entry.toLowerCase().includes("image"));
   }
 
   if (typeof registryModel?.supportsVision === "boolean") return registryModel.supportsVision;
@@ -957,6 +961,12 @@ export function getExplicitModelOutputCap(
     : getOutputTokenCapabilityOverride(resolved);
   if (maxTokenOverride !== null) return maxTokenOverride;
 
+  // The measured upstream ceiling comes right after the operator override, as in
+  // pickMaxOutputTokens, so the dispatch cap and the combo's automatic Anthropic
+  // max_tokens fallback use the limit that made the compatibility filter reject.
+  const observed = observedOutputCeilingFor(resolved);
+  if (observed !== null) return observed;
+
   const synced = getSyncedCapabilityForResolved(
     resolved.provider,
     resolved.model,
@@ -1102,6 +1112,7 @@ export function getResolvedModelCapabilities(
     registryModel,
     spec,
     authoritativeContextWindow,
+    observedMaxOutputTokens: observedOutputCeilingFor(resolved),
   };
   const contextLimit = pickContextWindow(limitRows, persistedContextWindow);
   const contextWindow = contextLimit.value;

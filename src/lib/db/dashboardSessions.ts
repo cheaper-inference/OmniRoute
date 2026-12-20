@@ -1,5 +1,5 @@
-import { createHash } from "node:crypto";
 import type { JWTPayload } from "jose";
+import { opaqueTokenFingerprint } from "@omniroute/open-sse/utils/opaqueTokenFingerprint.ts";
 import { getDbInstance } from "./core";
 import type { SqliteAdapter } from "./adapters/types";
 
@@ -9,7 +9,7 @@ type Lifetime = { exp: number; revoked: boolean };
 function sessionKey(payload: JWTPayload, token: string): string {
   return typeof payload.jti === "string" && payload.jti.length > 0
     ? `jti:${payload.jti}`
-    : `sha256:${createHash("sha256").update(token).digest("hex")}`;
+    : `sha256:${opaqueTokenFingerprint(token)}`;
 }
 
 function read(db: SqliteAdapter, key: string): Lifetime | null {
@@ -69,6 +69,9 @@ export function revokeDashboardSession(payload: JWTPayload, token: string): void
     write(db, key, { exp: Math.max(payload.exp!, current?.exp ?? 0), revoked: true });
   });
   // The sql.js adapter normally debounces writes. Logout acknowledgement and
-  // refresh issuance require a durable write, with errors propagated to callers.
+  // refresh issuance require a durable write: write and rename failures
+  // propagate to callers. A post-rename directory fsync failure is logged and
+  // retried on the next flush/checkpoint, because the new image is already
+  // published.
   db.flush?.();
 }

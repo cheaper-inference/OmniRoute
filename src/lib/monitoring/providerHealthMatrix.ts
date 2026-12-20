@@ -1,3 +1,4 @@
+import { PARKED_WITH_QUOTA_EXCEPT_DEACTIVATED as TERMINAL_STATUSES } from "@/shared/utils/parkedStatus";
 import { logicalCallSql } from "@/lib/db/logicalCallSql";
 import { registerDbStateResetter } from "@/lib/db/stateReset";
 import { getSyncedAvailableModelsByConnection } from "@/lib/db/models";
@@ -136,8 +137,6 @@ export const RANGE_MS: Record<ProviderHealthMatrixRange, number> = {
   "7d": 7 * 24 * 60 * 60 * 1000,
   "30d": 30 * 24 * 60 * 60 * 1000,
 };
-
-const TERMINAL_STATUSES = new Set(["banned", "expired", "credits_exhausted"]);
 
 function toString(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;

@@ -29,7 +29,11 @@ import { isCompleteUsageReading } from "@/lib/usage/usageReading";
 import { resolveProxyForConnection } from "@/lib/db/settings";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
 import { safePercentage } from "@/shared/utils/formatting";
-import { isFeatureFlagEnabled, isQuotaWindowBoundedParkEnabled } from "@/shared/utils/featureFlags";
+import {
+  isAntigravityFamilyAggregateAdvisoryEnabled,
+  isFeatureFlagEnabled,
+  isQuotaWindowBoundedParkEnabled,
+} from "@/shared/utils/featureFlags";
 import { getLatestQuotaSnapshotsForConnection } from "@/lib/db/quotaSnapshots";
 import { runQuotaSnapshotCleanup } from "./quotaSnapshotCleanup";
 import {
@@ -73,6 +77,7 @@ import {
   type QuotaInfo,
   unmarkQuotaHealthy,
   isQuotaHealthy,
+  isStaleCodexReading,
 } from "./quotaCacheState";
 import { isCodexPaidCreditsEnabled } from "@/lib/providers/codexPaidCredits";
 import { updateQuotaBurnMetrics } from "./quotaBurnMetrics";
@@ -94,6 +99,8 @@ interface QuotaWindowStatus {
   usedPercentage: number;
   resetAt: string | null;
   reachedThreshold: boolean;
+  /** The cached reset time has passed: the usage numbers are from the previous window. */
+  windowExpired?: boolean;
   displayName?: string;
   windowSeconds?: number | null;
 }
@@ -188,7 +195,7 @@ function normalizeWindowKey(value: unknown): string {
     .trim();
 }
 
-function resolveQuotaWindow(
+export function resolveQuotaWindow(
   quotas: Record<string, QuotaInfo>,
   windowName: string
 ): QuotaInfo | null {
@@ -305,13 +312,6 @@ export function __clearForTests() {
   getState().cache.clear();
 }
 
-function resolveAntigravityQuotaWindowsForModel(
-  quotaNames: string[],
-  requestedModel: string
-): string[] {
-  return selectAntigravityQuotaWindowNames(quotaNames, requestedModel);
-}
-
 // Automatic exhaustion is not the operator's optional usage cutoff — but Antigravity's
 // own remaining-fraction math can land a fully-used window at e.g. 0.0000017% instead
 // of an exact 0 (floating-point noise), so the "fully depleted" line sits a hair below
@@ -328,9 +328,9 @@ function isAntigravityQuotaExhausted(
   if (!requestedModel) return entry.exhausted;
   const quotaNames = Object.keys(entry.quotas || {});
   if (quotaNames.length === 0) return entry.exhausted;
-  const matchingWindows = resolveAntigravityQuotaWindowsForModel(quotaNames, requestedModel);
-  // Antigravity enforces both 5h and weekly windows for a family. A remaining
-  // 5h bucket cannot make an account usable when weekly is exhausted (or vice versa).
+  const matchingWindows = selectAntigravityQuotaWindowNames(quotaNames, requestedModel, {
+    modelOnly: isAntigravityFamilyAggregateAdvisoryEnabled(),
+  });
   return (
     matchingWindows.length > 0 &&
     matchingWindows.some(
@@ -799,7 +799,8 @@ export function isCodexSubscriptionExhaustedForRequest(
 function retainFreshCodexObservations(
   connectionId: string,
   quotas: Record<string, QuotaInfo>,
-  prior: QuotaCacheEntry | null
+  prior: QuotaCacheEntry | null,
+  observedAt: number
 ): Set<string> {
   const retained = new Set<string>();
   for (const [windowKey, quota] of Object.entries(quotas)) {
@@ -814,7 +815,7 @@ function retainFreshCodexObservations(
       quotas[windowKey] = { ...previous, observedAt: previous.observedAt ?? prior.fetchedAt };
       retained.add(windowKey);
     } else {
-      quota.observedAt = Date.now();
+      quota.observedAt = observedAt;
     }
   }
   return retained;
@@ -848,7 +849,7 @@ export function setQuotaCache(
   provider: string,
   reportedQuotas: Record<string, unknown>,
   rawModelQuotas: Record<string, unknown> = {},
-  options: { complete?: boolean } = {}
+  options: { complete?: boolean; observedAt?: number } = {}
 ) {
   if (provider === "codex") {
     withCodexConnectionWrite(connectionId, () =>
@@ -878,7 +879,7 @@ function setQuotaCacheInner(
   provider: string,
   reportedQuotas: Record<string, unknown>,
   rawModelQuotas: Record<string, unknown>,
-  options: { complete?: boolean }
+  options: { complete?: boolean; observedAt?: number }
 ) {
   // Display-only Codex windows (reserve pool) must never drive routing/exhaustion.
   const rawQuotas =
@@ -888,9 +889,12 @@ function setQuotaCacheInner(
   // #4438 — capture the prior entry BEFORE overwriting the cache so we can skip
   // redundant snapshot writes for idle connections whose quota didn't change.
   const prior = priorQuotaEntry(connectionId, provider);
+  const observedAt = options.observedAt ?? Date.now();
+  // Polls are dated at dispatch, not completion: newer inference evidence wins.
+  if (isStaleCodexReading(provider, prior, options.observedAt)) return;
   const retainedCodexWindows =
     provider === "codex"
-      ? retainFreshCodexObservations(connectionId, quotas, prior)
+      ? retainFreshCodexObservations(connectionId, quotas, prior, observedAt)
       : new Set<string>();
   const exhausted = isExhausted(quotas);
   if (isTelemetryOnlyRefresh(prior, quotas, modelQuotas)) return;
@@ -899,7 +903,7 @@ function setQuotaCacheInner(
     provider,
     quotas,
     modelQuotas,
-    fetchedAt: Date.now(),
+    fetchedAt: observedAt,
     exhausted,
     // #14359 — cap the park; keep the prior deadline while the streak continues (monitor rewrites must not extend it).
     nextResetAt: exhausted ? preserveParkDeadline(earliestResetAt(quotas), prior) : null,
@@ -1176,6 +1180,7 @@ export function getQuotaWindowStatus(
         : remainingPercentage <= 0
           ? true
           : usedPercentage >= thresholdPercent,
+    ...(windowExpired ? { windowExpired: true } : {}),
     ...(window.displayName ? { displayName: window.displayName } : {}),
     ...(window.windowSeconds != null ? { windowSeconds: window.windowSeconds } : {}),
   };
@@ -1248,12 +1253,21 @@ export function getQuotaWeightedRemainingPercent(
         : names;
   if (requestedModel && scoped.length === 0) return null;
 
+  const now = Date.now();
   const remaining = scoped
     .map((name) => entry.quotas[name])
     .filter((quota) => quota && quota.fractionReported !== false)
+    // #23295: a window whose reset already passed has renewed; its stored reading is
+    // not evidence of spent quota, so it must not override a fresh fetch.
+    .filter((quota) => !isWindowReset(quota.resetAt, now))
     .map((quota) => clampPercent(quota.remainingPercentage));
   if (remaining.length === 0) return null;
   return Math.min(...remaining);
+}
+
+function isWindowReset(resetAt: string | null, now: number): boolean {
+  const resetMs = resetAt ? parseDate(resetAt) : null;
+  return resetMs !== null && resetMs <= now;
 }
 
 /**

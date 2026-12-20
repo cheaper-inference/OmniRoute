@@ -5,7 +5,10 @@ import {
   getSanitizedCachedProviderLimitsMap,
   syncAllProviderLimits,
 } from "@/lib/usage/providerLimits";
-import { attachConnectionSpeedStats } from "@/lib/usage/connectionSpeedStats";
+import {
+  attachConnectionSpeedStats,
+  getCachedConnectionSpeedStats,
+} from "@/lib/usage/connectionSpeedStats";
 
 /**
  * GET /api/usage/provider-limits
@@ -15,7 +18,10 @@ import { attachConnectionSpeedStats } from "@/lib/usage/connectionSpeedStats";
 export async function GET() {
   try {
     return NextResponse.json({
-      caches: attachConnectionSpeedStats(await getSanitizedCachedProviderLimitsMap()),
+      caches: attachConnectionSpeedStats(
+        await getSanitizedCachedProviderLimitsMap(),
+        getCachedConnectionSpeedStats
+      ),
       intervalMinutes: getProviderLimitsSyncIntervalMinutes(),
       lastAutoSyncAt: await getLastProviderLimitsAutoSyncTime(),
     });

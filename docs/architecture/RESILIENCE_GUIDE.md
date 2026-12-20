@@ -196,6 +196,30 @@ These persist until credentials change or an operator resets them. Do not overwr
 
 **Lazy recovery:** when `rateLimitedUntil` is past, connection becomes eligible again. On successful use, `clearAccountError()` clears all error fields.
 
+### Per-connection cooling opt-out (`disableCooling`, #2997)
+
+`providerSpecificData.disableCooling === true` keeps a connection routable through
+every transient failure. The error is still recorded (`lastError`, `errorCode`), but:
+
+- persisted cooling never sticks: `buildMergedConnectionUpdate()` in
+  `src/lib/db/providers.ts` drops a future `rateLimitedUntil`, a transient
+  `testStatus` (`unavailable` / `rate_limited`) and `backoffLevel` through
+  `stripTransientCoolingForOptOut()` (`src/lib/db/providers/coolingOptOut.ts`),
+  whichever writer produced them; `setConnectionRateLimitUntil()` is a no-op;
+- enabling the flag clears what was already persisted, and
+  `clearCoolingForOptedOutConnections()` sweeps such rows at startup;
+- model lockouts (`lockModel`, `lockExactModel`, `recordModelLockoutFailure`,
+  `isModelLocked`), Codex child (codex/spark) cooldowns, the connection-scoped
+  circuit breaker, the combo per-connection cooldown tracker, the account
+  semaphore block and the rate-limit manager's upstream pauses all read
+  `isConnectionCoolingDisabled()` (`src/lib/db/providers/rateLimit.ts`, 2s cache).
+
+Terminal states (`banned`, `expired`, `credits_exhausted`, `deactivated`) still take
+the connection out, and so does the Claude "block extra usage" spend guard
+(`lastErrorSource: "extra_usage"`), which is operator policy rather than cooling.
+Provider-wide mechanisms (provider circuit breaker, provider cooldown window) are
+unaffected.
+
 ### Claude OAuth usage wall: lower-priority lane + session-limit reset
 
 **Scope:** one Claude subscription (OAuth) connection. Both features are **opt-in per
@@ -337,6 +361,18 @@ Regression guards: `tests/unit/banked-reset-policy.test.ts`,
 Before #7274, `resolveSessionAffinityTtlMs()` hard-bailed to `0` for every provider except `codex`, so the TTL setting (and the session headers) had no effect anywhere else even though the pinning mechanism and header extraction were already provider-agnostic. The fix removed that early-return; the TTL now applies uniformly to every provider once set globally above `0`.
 
 The three session-affinity headers are never forwarded upstream — executors build their own upstream headers from scratch rather than passing client headers through, so this stays an internal correlation id only.
+
+### Failover after a revoked credential (`revokedCredentialFailover`)
+
+**Scope:** one client request (every target of a combo request shares it). Opt-in; absent or `any-account` keeps the default failover.
+
+**Purpose:** when an account answers with a revocation-class 401 (`token_invalidated`, `token_revoked`, a rejected refresh token, a deactivated account), the default router replays the request on the next account. For OAuth seats that share one upstream workspace (for example several ChatGPT Business/Team seats), that replays a conversation that started on the revoked seat on a sibling seat of the same workspace. Operators who would rather surface the 401 can limit or turn off that failover.
+
+- Setting: `revokedCredentialFailover: { mode, providers }` — `mode` is `any-account` (default), `other-workspace` (skip accounts with the same `providerSpecificData.workspaceId`, the value Codex sends as `chatgpt-account-id`) or `none` (no other account of the provider; the client gets the 401). `providers` overrides `mode` per provider id. Schema: `src/shared/validation/settingsSchemas.ts`; resolution: `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`.
+- Enforcement: `src/sse/handlers/chat/revokedCredentialFailover.ts` (classifier and request-scoped guard), wired into `handleSingleModelChat` in `src/sse/handlers/chat.ts`. A combo target the guard blocks is answered locally with `revoked_credential_failover_blocked`, a request-scoped code, so the account it never dialed is not cooled down.
+- Only the in-request failover changes. The revoked account is still marked by `markAccountUnavailable` and the refresh path as before, and a later request is routed normally. Accounts without a workspace id are never treated as sharing one; use `none` when that is too permissive.
+
+Regression guard: `tests/unit/revoked-credential-failover.test.ts`.
 
 ### Exclusive managed session connection leases
 
@@ -868,8 +904,8 @@ never `creditsExhausted` — a defense against a future rule pairing scope
   (`credits_exhausted`/`banned`/`expired`) — so the connection self-recovers
   once the cooldown lapses instead of requiring a manual credential reset.
   Skipped for connections with `disableCooling: true` (#2997): that opt-out
-  falls through to the per-model lockout instead (a documented trade-off —
-  see the code comment above the branch).
+  also skips the per-model lockout, so the connection stays routable (see
+  "Per-connection cooling opt-out" below).
 - **Same-request combo routing** (`applyComboTargetExhaustion()`,
   `open-sse/services/combo/targetExhaustion.ts`): the same guard marks the
   connection into the in-memory `exhaustedConnections` set, keyed

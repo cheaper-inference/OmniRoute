@@ -3,6 +3,17 @@
  * Pure data literal; re-exported by the providers.ts barrel. No behavior change.
  */
 export const SEARCH_PROVIDERS = {
+  "deepseek-search": {
+    id: "deepseek-search",
+    alias: "deepseek-search",
+    name: "DeepSeek Search",
+    icon: "search",
+    color: "#4D6BFE",
+    textIcon: "DS",
+    website: "https://api-docs.deepseek.com/guides/search/",
+    authHint: "Same API key as DeepSeek; Search and Fetch are billed per successful request",
+    serviceKinds: ["webSearch", "webFetch"],
+  },
   "codex-search": {
     id: "codex-search",
     alias: "codex_search",
@@ -150,6 +161,17 @@ export const SEARCH_PROVIDERS = {
     // https://parallel.ai/pricing
     freeNote: "Get up to $80 in signup credits. The $5 monthly credit requires a card on file.",
     serviceKinds: ["webSearch", "webFetch"],
+  },
+  "desearch-search": {
+    id: "desearch-search",
+    alias: "desearch",
+    name: "Desearch",
+    icon: "travel_explore",
+    color: "#1E4094",
+    textIcon: "DS",
+    website: "https://desearch.ai",
+    authHint: "API key from desearch.ai",
+    serviceKinds: ["webSearch"],
   },
   "keenable-search": {
     id: "keenable-search",
