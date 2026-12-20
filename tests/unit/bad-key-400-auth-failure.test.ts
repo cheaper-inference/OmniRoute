@@ -167,3 +167,35 @@ test("the bad-key wording alone, with no upstream error fields, is not enough", 
     );
   }
 });
+
+test("the upstream body inside the caller's structured error is read too", () => {
+  // markAccountUnavailable hands the body over this way, next to the extracted message.
+  const structured = (upstreamBody: unknown) => ({
+    code: undefined,
+    type: undefined,
+    upstreamBody,
+  });
+  for (const reason of ["API_KEY_INVALID", "API_KEY_EXPIRED"]) {
+    assert.equal(
+      classifyProviderError(
+        400,
+        GEMINI_EXPIRED,
+        "gemini",
+        undefined,
+        structured(geminiError(GEMINI_EXPIRED, reason))
+      ),
+      PROVIDER_ERROR_TYPES.UNAUTHORIZED,
+      reason
+    );
+  }
+  const mention =
+    "Invalid JSON payload received. Unknown name \"API key not valid\" at 'contents[0]': Cannot find field.";
+  assert.equal(
+    classifyProviderError(400, mention, "gemini", undefined, structured(geminiError(mention))),
+    null
+  );
+  assert.equal(
+    classifyProviderError(400, GEMINI_EXPIRED, "gemini", undefined, structured(undefined)),
+    null
+  );
+});

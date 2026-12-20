@@ -642,7 +642,10 @@ export function classifyProviderError(
   responseBody: unknown,
   provider?: string | null,
   upstreamErrorBody?: unknown,
-  /** Structured error the caller holds (code/type, upstream body); read only by the credit check. */
+  /**
+   * Structured error the caller holds (code/type, upstream body). Read by the credit check and,
+   * for its upstream body, by the bad-key 400 check.
+   */
   creditStructured?: unknown
 ): ProviderErrorType | null {
   const bodyStr = responseBodyToString(responseBody);
@@ -911,7 +914,10 @@ export function classifyProviderError(
   }
 
   if (statusCode === 400) {
-    if (isBadKey400(provider, statusCode, upstreamErrorBody ?? bodyStr)) {
+    // A caller without the fourth argument may still hold the upstream body in its structured error.
+    const errorBody =
+      upstreamErrorBody ?? (creditStructured as { upstreamBody?: unknown } | null)?.upstreamBody;
+    if (isBadKey400(provider, statusCode, errorBody ?? bodyStr)) {
       return PROVIDER_ERROR_TYPES.UNAUTHORIZED;
     }
     if (isContextOverflow(bodyStr)) {
