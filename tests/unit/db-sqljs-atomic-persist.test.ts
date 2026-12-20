@@ -149,7 +149,7 @@ test(
 );
 
 test(
-  "sql.js persist() fsyncs the containing directory after rename and surfaces post-rename fsync errors via SqlJsPostRenameDurabilityError (#21277)",
+  "sql.js persist() fsyncs the containing directory after rename, and backup() logs a post-rename fsync failure as SqlJsPostRenameDurabilityError instead of rejecting (#21277)",
   { skip: process.platform === "win32" },
   async () => {
     const { SqlJsPostRenameDurabilityError } =
@@ -200,15 +200,22 @@ test(
 
       adapter.exec("INSERT INTO t (v) VALUES ('second')");
       failNextDirFsync = true;
-      await assert.rejects(
-        () => adapter!.backup(backupFile),
-        (err: unknown) => {
-          assert.ok(err instanceof SqlJsPostRenameDurabilityError);
-          assert.equal(err.filePath, sqliteFile);
-          assert.match(err.message, /simulated directory fsync EIO/);
-          return true;
-        }
-      );
+      const origConsoleError = console.error;
+      const logged: unknown[] = [];
+      try {
+        console.error = (...args: unknown[]) => {
+          logged.push(...args);
+        };
+        // The rename already published the new image, so backup() copies it and does not reject.
+        await adapter!.backup(backupFile);
+      } finally {
+        console.error = origConsoleError;
+      }
+      const durabilityError = logged.find((arg) => arg instanceof SqlJsPostRenameDurabilityError);
+      assert.ok(durabilityError instanceof SqlJsPostRenameDurabilityError);
+      assert.equal(durabilityError.filePath, sqliteFile);
+      assert.match(durabilityError.message, /simulated directory fsync EIO/);
+      assert.ok(fs.existsSync(backupFile), "backup() should still write the copy");
 
       // Even though directory fsync threw, the rename already published the new image
       assert.ok(fs.existsSync(sqliteFile), "published sqliteFile should remain intact");
