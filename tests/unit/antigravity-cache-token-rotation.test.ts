@@ -17,6 +17,7 @@ process.env.API_KEY_SECRET = "test-ag-token-rotation-secret";
 
 const core = await import("../../src/lib/db/core.ts");
 const { getUsageForProvider } = await import("../../open-sse/services/usage.ts");
+const { createDefaultQuotaAutoPingDeps } = await import("../../src/lib/services/quotaAutoPing.ts");
 
 const originalFetch = globalThis.fetch;
 const RESET_IN_3_DAYS = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString();
@@ -225,4 +226,58 @@ test("the same account read with another e-mail casing keeps its loadCodeAssist 
   });
 
   assert.equal(calls.loadCodeAssist, 1);
+});
+
+test("the auto-ping reads its own caches after a re-authentication to another account", async () => {
+  let account: MockAccount = { project: "ag-account-a-project", tier: "Ultra" };
+  const calls = mockAntigravity(() => account);
+  const { getAntigravityUsage } = createDefaultQuotaAutoPingDeps();
+  const connection = {
+    id: "ag-autoping-other-account",
+    provider: "antigravity",
+    providerSpecificData: { clientProfile: "cli" },
+  };
+
+  await getAntigravityUsage({
+    ...connection,
+    email: "account-a@example.invalid",
+    accessToken: "ya29.autoping-a-token",
+  });
+  account = { project: "ag-account-b-project" };
+  const b = (await getAntigravityUsage({
+    ...connection,
+    email: "account-b@example.invalid",
+    accessToken: "ya29.autoping-b-token",
+  })) as UsageResult;
+
+  assert.equal(calls.loadCodeAssist, 2, "account B reads its own loadCodeAssist");
+  assert.equal(b.plan, "Free", "B does not get the plan of account A");
+  assert.equal(calls.lastQuotaProject, "ag-account-b-project", "B's quota RPCs carry B's project");
+});
+
+test("the auto-ping sees the weekly windows a dashboard view stored for the same account", async () => {
+  mockAntigravity();
+  const { getAntigravityUsage } = createDefaultQuotaAutoPingDeps();
+  const connection = {
+    id: "ag-autoping-weekly",
+    provider: "antigravity",
+    projectId: "ag-rotation-project",
+    providerSpecificData: { clientProfile: "cli" },
+    email: "weekly.account@example.invalid",
+  };
+
+  await getUsageForProvider(
+    { ...connection, accessToken: "ya29.autoping-dashboard-token" },
+    { forceRefresh: true, includeWeeklySummary: true }
+  );
+  const ping = (await getAntigravityUsage({
+    ...connection,
+    accessToken: "ya29.autoping-ping-token",
+  })) as UsageResult;
+
+  assert.equal(
+    ping.quotas?.gemini_weekly?.remainingPercentage,
+    60,
+    "the gemini_weekly guard of the auto-ping has the dashboard's weekly window"
+  );
 });
