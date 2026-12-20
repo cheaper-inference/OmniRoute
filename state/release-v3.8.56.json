@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b549",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b549-3af022ae7c57",
+    "candidateSha": "3af022ae7c57019e1c34cd2d270f478b6c1e6f87",
+    "baseSha": "bbc9b000d601d43d003d4f848bdd66d31bfca592",
+    "treeSha": "6133e989c457aa1599813d64506c628728538462",
+    "prs": [
+      {
+        "n": 20085,
+        "head": "d7ab50e4900d8052a396d2c39d9b06e5247aab44",
+        "title": "fix(routing): surface Nadir's 402/401 reason, back off 5 min on account errors, disclose keyed-decision fee",
+        "author": "doramirdor",
+        "labeledAt": "2026-12-20T01:32:17Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-20T01:32:56.011Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "bbc9b000d601d43d003d4f848bdd66d31bfca592",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 548,
-    "ciRuns": 428,
+    "batchSeq": 549,
+    "ciRuns": 429,
     "landedPrs": 1002,
     "landedBatches": 381,
     "redBatches": 49,
@@ -88,24 +108,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-18T04:03:11.494Z",
-      "type": "batch-started",
-      "batchId": "b500",
-      "prs": [
-        23249,
-        23255
-      ],
-      "sha": "18c54adf8236ccfc74ab6efb0aeb7c069dcd0df9",
-      "detail": "2 PR(s) on b078f82f4973; window 7; stacked on b499, compared with 580f1f7b0f93",
-      "labeledAt": {
-        "23249": "2026-12-18T03:54:45Z",
-        "23255": "2026-12-18T03:54:45Z"
-      },
-      "kind": "root",
-      "window": 7,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50221481106"
-    },
     {
       "at": "2026-12-18T04:03:39.359Z",
       "type": "checks-green",
@@ -3031,9 +3033,25 @@
       ],
       "sha": "bbc9b000d601d43d003d4f848bdd66d31bfca592",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50565289117"
+    },
+    {
+      "at": "2026-12-20T01:32:59.141Z",
+      "type": "batch-started",
+      "batchId": "b549",
+      "prs": [
+        20085
+      ],
+      "sha": "3af022ae7c57019e1c34cd2d270f478b6c1e6f87",
+      "detail": "1 PR(s) on bbc9b000d601; window 8",
+      "labeledAt": {
+        "20085": "2026-12-20T01:32:17Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50565388228"
     }
   ],
-  "updatedAt": "2026-12-20T01:32:11.473Z",
+  "updatedAt": "2026-12-20T01:33:00.610Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
