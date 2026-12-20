@@ -118,10 +118,10 @@ the configured idempotency window can replay the same frames, tool IDs and stop 
 scoped to the authenticated API key, session, model and request, lasts five seconds by default
 (up to one minute), and has a 1 MiB limit per reply. Each process caches up to 64 recent replies.
 The 8 MiB total budget also covers active reservations and receipts held by existing waiters
-after the window expires. A canceled or incomplete reply can be retried. When the receipt budget is full, a new turn fails before
-model generation with HTTP 503 or an SSE error if a keepalive already started the stream. A
-reply over the size limit closes with an error before any tool output is sent. The transport
-can send its own keepalive pings.
+after the window expires. A canceled or incomplete reply can be retried. When the receipt
+budget is full, the turn still runs and streams normally, but OmniRoute stores no receipt for
+it, so a retry generates a new reply. A reply over the size limit closes with an error before
+any tool output is sent. The transport can send its own keepalive pings.
 
 This replay applies to eligible direct Gemini Web streams. No-log, no-cache, no-store,
 progress tracking and sensitive-response masking requests bypass this replay.
