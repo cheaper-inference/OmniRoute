@@ -63,9 +63,14 @@ export function getLastKnownAntigravityQuotaSummary(
 }
 
 const cleanupTimer = setInterval(() => {
-  const cutoff = Date.now() - QUOTA_CACHE_TTL_MS * 2;
+  const now = Date.now();
+  const cutoff = now - QUOTA_CACHE_TTL_MS * 2;
   for (const [key, value] of quotaCache) {
     if (value.fetchedAt < cutoff) quotaCache.delete(key);
+  }
+  // The last-known summaries expire on their own 24 h limit, not the response cache's.
+  for (const [key, value] of lastKnownSummary) {
+    if (now - value.fetchedAt >= LAST_KNOWN_MAX_AGE_MS) lastKnownSummary.delete(key);
   }
 }, QUOTA_CACHE_TTL_MS);
 cleanupTimer.unref?.();
