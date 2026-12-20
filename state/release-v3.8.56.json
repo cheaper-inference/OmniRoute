@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 549,
-    "ciRuns": 429,
+    "batchSeq": 550,
+    "ciRuns": 430,
     "landedPrs": 1002,
     "landedBatches": 381,
     "redBatches": 49,
@@ -108,18 +108,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-18T04:03:39.359Z",
-      "type": "checks-green",
-      "batchId": "b499",
-      "prs": [
-        20755,
-        23257,
-        23261
-      ],
-      "sha": "b078f82f4973f4f122b46b37a8c5b6cb4d62fa1d",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50221621005"
-    },
     {
       "at": "2026-12-18T04:04:08.045Z",
       "type": "land-blessed",
@@ -3049,9 +3037,25 @@
       "kind": "root",
       "window": 8,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50565388228"
+    },
+    {
+      "at": "2026-12-20T01:41:02.216Z",
+      "type": "batch-started",
+      "batchId": "b550",
+      "prs": [
+        22904
+      ],
+      "sha": "84d24ac992e338024352c0a0f796e5c8e74dab09",
+      "detail": "1 PR(s) on 3af022ae7c57; window 8; stacked on b549, compared with bbc9b000d601",
+      "labeledAt": {
+        "22904": "2026-12-20T01:32:25Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50566134853"
     }
   ],
-  "updatedAt": "2026-12-20T01:33:00.610Z",
+  "updatedAt": "2026-12-20T01:41:03.742Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3061,5 +3065,36 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-20T01:40:33.654Z",
+  "stack": [
+    {
+      "batchId": "b550",
+      "candidateRef": "omni-queue/release-v3.8.56/b550-84d24ac992e3",
+      "candidateSha": "84d24ac992e338024352c0a0f796e5c8e74dab09",
+      "baseSha": "3af022ae7c57019e1c34cd2d270f478b6c1e6f87",
+      "compareSha": "bbc9b000d601d43d003d4f848bdd66d31bfca592",
+      "treeSha": "3e25d514ff6ea21a29b8126add7ec6b464a09d16",
+      "prs": [
+        {
+          "n": 22904,
+          "head": "b9bfe4746d941182b8cfa57c1d7c42abeb88a816",
+          "title": "perf(analytics): group usage rows once per analytics and history compute",
+          "author": "yourspraveen",
+          "labeledAt": "2026-12-20T01:32:25Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 20085,
+          "head": "d7ab50e4900d8052a396d2c39d9b06e5247aab44",
+          "title": "fix(routing): surface Nadir's 402/401 reason, back off 5 min on account errors, disclose keyed-decision fee",
+          "author": "doramirdor",
+          "labeledAt": "2026-12-20T01:32:17Z"
+        }
+      ],
+      "startedAt": "2026-12-20T01:40:57.965Z",
+      "status": "testing"
+    }
+  ]
 }
