@@ -6,6 +6,7 @@ import {
   type CodexClientVersionFetch,
 } from "@omniroute/open-sse/config/codexClient.ts";
 import { applyCodexAccountHeaders } from "@omniroute/open-sse/services/codexAccountHeaders.ts";
+import { declaredInputModalities } from "@/lib/providerModels/inputModalities";
 import { readCodexReasoningMetadata } from "@/shared/reasoning/codexEfforts";
 import type { DiscoveryFailure } from "@/shared/discovery/degradedCause";
 import {
@@ -42,6 +43,7 @@ export type CodexDiscoveryModel = {
   defaultThinkingEffort?: string;
   supportsThinking?: boolean;
   supportsVision?: boolean;
+  supportsAudio?: boolean;
   visibility?: string;
   supportedInApi?: boolean;
   minimalClientVersion?: string;
@@ -223,6 +225,11 @@ function buildCodexDiscoveryModel(
   if (description) model.description = description;
   if (recordSupportsThinking(record)) model.supportsThinking = true;
   if (recordSupportsVision(record)) model.supportsVision = true;
+  // The live Codex catalog describes inline content, not PDF/file acceptance.
+  if (source === "live") {
+    const inputs = declaredInputModalities({ input_modalities: record.input_modalities });
+    if (inputs?.includes("audio")) model.supportsAudio = true;
+  }
 
   return model;
 }

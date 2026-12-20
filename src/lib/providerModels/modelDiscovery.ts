@@ -858,6 +858,7 @@ export function normalizeDiscoveredModels(
         : providerId === "mistral" && typeof caps.function_calling === "boolean"
           ? { supportsTools: caps.function_calling }
           : {}),
+      ...(providerId === "codex" && record.supportsAudio === true ? { supportsAudio: true } : {}),
       ...(typeof record.supportsVideo === "boolean" ? { supportsVideo: record.supportsVideo } : {}),
       // Keep a paid verdict through the cache round trip: dropping false would
       // let a :free suffix or a prior optimistic flag grant access again.

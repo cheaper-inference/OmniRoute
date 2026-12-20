@@ -71,10 +71,10 @@ export function nonImageMediaFailures(
     !requirements.requiresFiles
   )
     return [];
-  const caps = getResolvedModelCapabilities({
-    provider: target.providerId || target.provider,
-    model: target.modelStr,
-  });
+  const caps = getResolvedModelCapabilities(
+    { provider: target.providerId || target.provider, model: target.modelStr },
+    { connectionId: target.connectionId }
+  );
   const declared = getInputModalities(caps.provider, caps.model, undefined, target.connectionId);
   const textOnly = isTextOnlyChatTransport(caps.provider);
   const ciProvider = caps.provider === "cinf" || caps.provider === "cheaperinference";

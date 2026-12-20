@@ -1,0 +1,1 @@
+- **fix(providers):** Codex combos now retain inline audio support reported by live model discovery, so an eligible connection can receive Responses audio alongside images. Refresh the connection’s model list to pick up the change.

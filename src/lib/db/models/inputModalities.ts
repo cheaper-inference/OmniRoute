@@ -13,7 +13,10 @@ const SIBLING_PROVIDER_IDS = new Map<string, string>([
   [ALIAS_TO_PROVIDER_ID[AGY_ALIAS], AGY_ALIAS],
 ]);
 
-export type InputModalityMap = ReadonlyMap<string, ReadonlyMap<string, readonly string[]>>;
+export type InputModalityMap = ReadonlyMap<string, ReadonlyMap<string, readonly string[]>> & {
+  /** Model → live Codex connection IDs. Partial evidence, not a complete file allowlist. */
+  readonly codexAudio?: ReadonlyMap<string, ReadonlySet<string>>;
+};
 let cache: { version: number; values: InputModalityMap } | undefined;
 
 type AddModalities = (key: string, id: string, inputs: string[]) => void;
@@ -36,6 +39,7 @@ function addUnderSiblingProvider(
 /** Read model input declarations with both account-specific and provider-wide lookup keys. */
 export function listInputModalities(): InputModalityMap {
   const values = new Map<string, Map<string, string[]>>();
+  const codexAudio = new Map<string, Set<string>>();
   const add = (key: string, id: string, inputs: string[]) => {
     const models = values.get(key) ?? new Map<string, string[]>();
     models.set(id, [...new Set([...(models.get(id) ?? []), ...inputs])]);
@@ -54,13 +58,29 @@ export function listInputModalities(): InputModalityMap {
       continue;
     }
     for (const model of normalizeSyncedAvailableModels(parsed, provider)) {
+      if (key.startsWith("codex:") && model.supportsAudio) {
+        const ids = codexAudio.get(model.id) ?? new Set<string>();
+        ids.add(key.slice("codex:".length));
+        codexAudio.set(model.id, ids);
+      }
       if (!model.supportedInputTypes) continue;
       add(key, model.id, model.supportedInputTypes);
       add(provider, model.id, model.supportedInputTypes);
       addUnderSiblingProvider(add, key, provider, model.id, model.supportedInputTypes);
     }
   }
-  return values;
+  return Object.assign(values, { codexAudio });
+}
+
+/** A pinned account must provide its own evidence. Unpinned catalogs use the provider union. */
+export function hasCodexInlineAudio(
+  model: string | null,
+  connectionId?: string | null,
+  bulk?: InputModalityMap
+): boolean {
+  if (!model) return false;
+  const ids = (bulk ?? cachedInputModalities()).codexAudio?.get(model);
+  return connectionId ? ids?.has(connectionId) === true : Boolean(ids?.size);
 }
 
 /** Refresh the cached modality declarations when the model catalog changes. */

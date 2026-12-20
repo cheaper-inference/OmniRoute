@@ -40,6 +40,7 @@ export interface SyncedAvailableModel {
   alwaysThinking?: boolean;
   supportsTools?: boolean;
   supportsVideo?: boolean;
+  supportsAudio?: boolean;
   /** Discovery economics verdict; false preserves explicit paid evidence. */
   isFree?: boolean;
   // #4264: image-input capability captured at sync time (e.g. OpenRouter
@@ -147,6 +148,7 @@ function normalizeSyncedAvailableModel(model: unknown): SyncedAvailableModel | n
       : {}),
     ...(record.alwaysThinking === true ? { alwaysThinking: true } : {}),
     ...(typeof record.supportsTools === "boolean" ? { supportsTools: record.supportsTools } : {}),
+    ...(record.supportsAudio === true ? { supportsAudio: true } : {}),
     ...(typeof record.supportsVideo === "boolean" ? { supportsVideo: record.supportsVideo } : {}),
     ...(typeof record.isFree === "boolean" ? { isFree: record.isFree } : {}),
     ...(typeof record.supportsVision === "boolean"

@@ -96,7 +96,7 @@ export { resolveAudioCapability } from "@/lib/modelCapabilityModalities";
 export type { ModelLimitSources } from "@/lib/modelCapabilityLimits";
 import { isTextOnlyChatTransport, isVisionModelId } from "@/shared/constants/visionModels";
 import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
-import { getInputModalities } from "@/lib/db/models/inputModalities";
+import { getInputModalities, hasCodexInlineAudio } from "@/lib/db/models/inputModalities";
 
 export { getInputModalities, isTextOnlyChatTransport, isVisionModelId };
 import { getUnsupportedParams } from "@omniroute/open-sse/config/providerRegistry.ts";
@@ -195,6 +195,8 @@ type SyncedCapabilities = ReturnType<typeof getSyncedCapability>;
  */
 export interface ResolveModelCapabilitiesOptions {
   persistedOverrides?: boolean;
+  /** Restrict live Codex audio evidence to a pinned combo connection. */
+  connectionId?: string | null;
   /** Diagnostic collector: when passed, filled with each limit's provenance. */
   limitSources?: Partial<ModelLimitSources>;
 }
@@ -1201,11 +1203,8 @@ export function getResolvedModelCapabilities(
   // Executor transport limits outrank model-family, synced and operator metadata:
   // enabling a model's vision flag cannot teach a text-only wire format images.
   const textOnlyTransport = isTextOnlyChatTransport(resolved.provider);
-  const inputDeclarations = getInputModalities(
-    resolved.provider,
-    resolved.model,
-    snapshot ? (snapshot.inputModalities ?? new Map()) : undefined
-  );
+  const inputIndex = snapshot ? (snapshot.inputModalities ?? new Map()) : undefined;
+  const inputDeclarations = getInputModalities(resolved.provider, resolved.model, inputIndex);
   const capabilityVisionOverride = usePersistedOverrides
     ? getBooleanCapabilityOverride(resolved, "vision", snapshot)
     : null;
@@ -1239,7 +1238,10 @@ export function getResolvedModelCapabilities(
       ? false
       : inputDeclarations
         ? inputDeclarations.includes("audio")
-        : resolveAudioCapability(spec, registryModel, modalitiesInput);
+        : resolved.provider === "codex" &&
+            hasCodexInlineAudio(resolved.model, options?.connectionId, inputIndex)
+          ? true
+          : resolveAudioCapability(spec, registryModel, modalitiesInput);
   const supportsVideo =
     textOnlyTransport ||
     !ciTransportSupportsInput(resolved.provider ?? "", resolved.model ?? "", "video")
