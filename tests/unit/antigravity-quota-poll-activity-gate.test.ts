@@ -379,7 +379,6 @@ describe("background refresh (P1) and scheduled sweep (P2)", () => {
     recordServedRequest(id, iso(Date.now() - 3 * 3600_000));
     const result = await limits.syncAllProviderLimits({ source: "scheduled", connectionIds: [id] });
     assert.equal(result.total, 0);
-    console.log("DBG calls", JSON.stringify(calls));
     assert.equal(calls.length, 0);
   });
 

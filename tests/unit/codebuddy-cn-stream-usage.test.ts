@@ -59,6 +59,36 @@ test("a streaming caller's other stream_options keys are kept and include_usage 
   }
 });
 
+test("the CodeBuddy CN executor honours the connection's disableStreamOptions", () => {
+  const exec = new CodeBuddyCnExecutor();
+  const credentials = {
+    providerSpecificData: { disableStreamOptions: true },
+  } as unknown as Credentials;
+  for (const stream of [true, false]) {
+    const out = exec.transformRequest(
+      "glm-5.2",
+      { model: "glm-5.2", messages: [{ role: "user", content: "hi" }], stream },
+      stream,
+      credentials
+    ) as Record<string, unknown>;
+    assert.equal(out.stream, true, `stream=${stream}: the upstream stream is still forced`);
+    assert.equal(out.stream_options, undefined, `stream=${stream}: no stream_options`);
+  }
+});
+
+test("the CodeBuddy Intl CLI body keeps include_usage even with disableStreamOptions", () => {
+  const credentials = {
+    providerSpecificData: { disableStreamOptions: true },
+  } as unknown as Credentials;
+  const out = new CodeBuddyIntlExecutor().transformRequest(
+    "glm-5.2",
+    { model: "glm-5.2", messages: [{ role: "user", content: "hi" }], stream: true },
+    true,
+    credentials
+  ) as Record<string, unknown>;
+  assert.deepEqual(out.stream_options, { include_usage: true });
+});
+
 test("the upstream request of a stream:false execute() carries stream and include_usage", async () => {
   const originalFetch = globalThis.fetch;
   const sent: Array<Record<string, unknown>> = [];

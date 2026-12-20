@@ -78,6 +78,7 @@ function deleteOpenAICompatibleReasoningFields(record: JsonRecord): void {
   delete record.reasoning;
   delete record.reasoning_text;
   delete record.reasoning_details;
+  delete record.reasoning_opaque;
 }
 
 function stripZeroWidthText(value: string): string {

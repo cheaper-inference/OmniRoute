@@ -20,6 +20,8 @@ interface AntigravityQuotaSummaryOptions {
   /** The connection's stored `providerSpecificData.authMethod`, for the CLI User-Agent. */
   authMethod?: unknown;
   bypassQuotaCache?: boolean;
+  /** Key of the 24 h last-known summary: the access token rotates about every hour. */
+  connectionId?: string;
 }
 
 export type AntigravityQuotaWindowName = "session" | "weekly";
@@ -56,9 +58,12 @@ const lastKnownSummary = new Map<string, { data: unknown; fetchedAt: number }>()
 export function getLastKnownAntigravityQuotaSummary(
   accessToken: string,
   projectId: string | null | undefined,
-  clientProfile: AntigravityClientProfile = "cli"
+  clientProfile: AntigravityClientProfile = "cli",
+  connectionId?: string
 ): unknown {
-  const entry = lastKnownSummary.get(buildCacheKey(accessToken, projectId, clientProfile));
+  const entry = lastKnownSummary.get(
+    buildLastKnownKey(accessToken, projectId, clientProfile, connectionId)
+  );
   return entry && Date.now() - entry.fetchedAt < LAST_KNOWN_MAX_AGE_MS ? entry.data : null;
 }
 
@@ -81,6 +86,19 @@ function buildCacheKey(
   clientProfile: AntigravityClientProfile
 ): string {
   return `${accessToken.substring(0, 16)}:${projectId || "default"}:${clientProfile}`;
+}
+
+// The last-known summary lives 24 h, but the access token rotates about every hour: keyed by the
+// token, a background refresh after a rotation would find nothing and drop the weekly windows.
+function buildLastKnownKey(
+  accessToken: string,
+  projectId: string | null | undefined,
+  clientProfile: AntigravityClientProfile,
+  connectionId: string | undefined
+): string {
+  return connectionId
+    ? `conn:${connectionId}:${projectId || "default"}:${clientProfile}`
+    : buildCacheKey(accessToken, projectId, clientProfile);
 }
 
 export async function fetchAntigravityUserQuotaSummaryCached(
@@ -111,7 +129,10 @@ export async function fetchAntigravityUserQuotaSummaryCached(
         if (!response.ok) continue;
         const data = await response.json();
         quotaCache.set(cacheKey, { data, fetchedAt: Date.now() });
-        lastKnownSummary.set(cacheKey, { data, fetchedAt: Date.now() });
+        lastKnownSummary.set(
+          buildLastKnownKey(accessToken, projectId, clientProfile, options.connectionId),
+          { data, fetchedAt: Date.now() }
+        );
         return data;
       } catch {
         // Try the next Antigravity runtime endpoint.

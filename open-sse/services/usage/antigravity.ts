@@ -697,7 +697,9 @@ export async function getAntigravityUsage(
     ]);
     subscriptionInfo = await getAntigravitySubscriptionInfoCached(
       accessToken,
-      providerSpecificData
+      providerSpecificData,
+      connectionId,
+      connectionProjectId
     );
     const savedProjectId =
       typeof providerSpecificData?.projectId === "string" && providerSpecificData.projectId.trim()
@@ -755,9 +757,10 @@ export async function getAntigravityUsage(
             ...options,
             plan,
             authMethod: providerSpecificData?.authMethod,
+            connectionId,
           })
         : parseAntigravityQuotaSummary(
-            getLastKnownAntigravityQuotaSummary(accessToken, projectId, "cli"),
+            getLastKnownAntigravityQuotaSummary(accessToken, projectId, "cli", connectionId),
             plan
           ),
     ]);
@@ -927,10 +930,18 @@ export async function getAntigravityUsage(
  */
 async function getAntigravitySubscriptionInfoCached(
   accessToken: string,
-  providerSpecificData?: JsonRecord
+  providerSpecificData?: JsonRecord,
+  connectionId?: string,
+  connectionProjectId?: string
 ): Promise<unknown> {
   const profile = getAntigravityClientProfile({ providerSpecificData });
-  const cacheKey = `${accessToken.substring(0, 16)}:${profile}`;
+  // Keyed by the connection: the access token rotates about every hour, well inside the 24 h TTL.
+  // The saved project changes when the connection signs in to another account.
+  const savedProject =
+    typeof providerSpecificData?.projectId === "string" ? providerSpecificData.projectId : "";
+  const cacheKey = connectionId
+    ? `conn:${connectionId}:${savedProject || connectionProjectId || ""}:${profile}`
+    : `${accessToken.substring(0, 16)}:${profile}`;
 
   // A forced refresh does not re-read loadCodeAssist: plan and tier change rarely, and a
   // dashboard refresh must not add a call to this sensitive endpoint.
