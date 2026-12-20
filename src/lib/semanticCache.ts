@@ -388,9 +388,17 @@ export function getCachedResponse(signature: string) {
   return entry ? entry.response : null;
 }
 
+/** BL-011: an empty completion is never replayed, so finding one is a miss, not a saving. */
+function countsAsEmptyMiss(response: unknown): boolean {
+  if (!isEmptyChatCompletion(response)) return false;
+  incrementMetric("misses");
+  return true;
+}
+
 export function getCachedResponseEntry(signature: string) {
   // 1. Check memory cache
   const memResult = getMemoryCache().get(signature);
+  if (memResult && countsAsEmptyMiss(memResult.response)) return null;
   if (memResult) {
     // The caller no longer records a legacy hit on top of this one, so the stored row's
     // counter is kept here, as the SQLite branch below does.
@@ -414,8 +422,11 @@ export function getCachedResponseEntry(signature: string) {
         incrementMetric("misses");
         return null;
       }
+      const response = JSON.parse(responsePayload);
+      // Before the hit accounting and the memory promotion: the read path would refuse it.
+      if (countsAsEmptyMiss(response)) return null;
       const entry = {
-        response: JSON.parse(responsePayload),
+        response,
         tokensSaved: toNumber(row.tokens_saved, 0),
         originalCostUsd: row.original_cost_usd,
       };
@@ -754,6 +765,36 @@ function asJsonObject(value: unknown): JsonObject | null {
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.length > 0;
+}
+
+function isBlankValue(value: unknown): boolean {
+  if (value === null || value === undefined) return true;
+  if (typeof value === "string") return value.trim() === "";
+  if (Array.isArray(value)) return value.length === 0;
+  return typeof value === "object" && Object.keys(value).length === 0;
+}
+
+/** A choice whose `text` and every message field but `role` carry nothing. */
+function isBlankChoice(choice: unknown): boolean {
+  const c = asJsonObject(choice);
+  if (!c || !isBlankValue(c.text)) return false;
+  if (c.message === null || c.message === undefined) return true;
+  const message = asJsonObject(c.message);
+  if (!message) return false;
+  return Object.entries(message).every(([key, value]) => key === "role" || isBlankValue(value));
+}
+
+/**
+ * A chat completion with nothing to give back: every choice has no text, no reasoning and no
+ * tool call (any message field besides `role` with a value counts as content). A stream summary
+ * is recorded even when the stream ended empty, because the empty-content verdict comes after
+ * it, and a CLOVA tool-call stream summarised `finish_reason: "tool_calls"` without the call.
+ * Bodies without `choices` (Claude `content`, Responses `output`) are never empty here.
+ */
+export function isEmptyChatCompletion(response: unknown): boolean {
+  const r = asJsonObject(response);
+  if (!r || !Array.isArray(r.choices) || r.choices.length === 0) return false;
+  return r.choices.every(isBlankChoice);
 }
 
 /** Push the non-empty `text` of every object part in a content array. */

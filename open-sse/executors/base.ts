@@ -185,7 +185,12 @@ import {
   applyFieldDowngradeRecovery,
   reapplyStrippedFields,
 } from "./base/fieldDowngradeRecovery.ts";
+import { applyHistoryRecovery, reapplyDroppedHistory } from "./base/historyRecovery.ts";
 import { applyAdvisorUndecryptableRecovery } from "./base/advisorRecovery.ts";
+import {
+  applyClaudeFeatureRecovery,
+  reapplyDroppedClaudeFeatures,
+} from "./base/claudeFeatureRecovery.ts";
 import { stripRedactThinkingBetaForVisibleThinking } from "./base/redactThinkingBeta.ts";
 
 function parseSerializedBody(bodyString: string): unknown {
@@ -963,7 +968,9 @@ export class BaseExecutor {
     let maxTokensCeilingRecovered = false; // max_tokens ceiling 400 clamp-and-retry below.
     const azureTokenLimit = createAzureTokenLimitRecovery(this.provider, model, signal);
     let advisorResultsReplaced = false;
+    const droppedClaudeFeatures = new Set<string>(); // claudeFeatureRecovery, once each
     const copilotIdentity = createCopilotIdentityFallback(this.provider, log);
+    const droppedHistory = new Set<string>(); // historyRecovery: images, web search; once each
 
     for (let urlIndex = 0; urlIndex < fallbackCount; urlIndex++) {
       if (signal?.aborted) {
@@ -1065,10 +1072,18 @@ export class BaseExecutor {
       if (advisorResultsReplaced) {
         transformedBody = replaceRedactedAdvisorResults(transformedBody).body;
       }
+      transformedBody = reapplyDroppedClaudeFeatures(
+        transformedBody,
+        droppedClaudeFeatures
+      ) as typeof transformedBody;
       // Fields an upstream already rejected with a 400 in this execute() stay stripped
       // on a re-run or fallback URL; strippedFields blocks a second strip-and-retry.
       // Applied again after the Claude block below, which can re-add a stripped field.
       reapplyStrippedFields(transformedBody, strippedFields);
+      transformedBody = reapplyDroppedHistory(
+        transformedBody,
+        droppedHistory
+      ) as typeof transformedBody;
 
       // Re-synchronize skills beta with the finalized transformed body (#14200):
       syncSkillsBeta(headers, this.provider, transformedBody, usesClaudeCodeProtocol);
@@ -1629,6 +1644,12 @@ export class BaseExecutor {
           connectionOptedIn: ccRequestDefaults.redactThinking === true,
           claudeOAuth: this.provider === "claude" && hasClaudeOAuthToken,
         });
+        // A schema removal names the tool as it was sent; the tool-name normalisation above has
+        // just renamed the fresh body's tools, so the removals are replayed once more.
+        transformedBody = reapplyDroppedClaudeFeatures(
+          transformedBody,
+          droppedClaudeFeatures
+        ) as typeof transformedBody;
         reapplyStrippedFields(transformedBody, strippedFields);
         if (sanitizeAnthropicApiKeyIdentity) stripClaudeCodeSystemIdentity(transformedBody);
         stripInternalBodyFields(transformedBody);
@@ -1926,6 +1947,20 @@ export class BaseExecutor {
           log,
         });
 
+        const historyRetry = await applyHistoryRecovery({
+          response,
+          url,
+          provider: this.provider,
+          body: transformedBody,
+          fetchOptions,
+          fetchFn: fetchWithStartTimeout,
+          serializeBody: serializeRetryBody,
+          dropped: droppedHistory,
+          log,
+        });
+        response = historyRetry.response;
+        transformedBody = historyRetry.body as typeof transformedBody;
+
         if (!advisorResultsReplaced) {
           const advisorRecovery = await applyAdvisorUndecryptableRecovery({
             response,
@@ -1942,6 +1977,21 @@ export class BaseExecutor {
             response = advisorRecovery.response;
           }
         }
+
+        const claudeFeatureRetry = await applyClaudeFeatureRecovery({
+          response,
+          url,
+          provider: this.provider,
+          body: transformedBody,
+          fetchOptions,
+          fetchFn: fetchWithStartTimeout,
+          serializeBody: serializeRetryBody,
+          dropped: droppedClaudeFeatures,
+          skipUpstreamRetry,
+          log,
+        });
+        response = claudeFeatureRetry.response;
+        transformedBody = claudeFeatureRetry.body as typeof transformedBody;
 
         // Claude OAuth usage wall: accept the slow-lane offer / claim the weekly
         // session-limit reset and retry the SAME account instead of surfacing the 429
