@@ -1,14 +1,14 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { useTranslations } from "next-intl";
 import { z } from "zod";
-import type { useNotificationStore } from "@/store/notificationStore";
+import type { NotificationStore } from "@/store/notificationStore";
 import { providerText } from "../providerPageHelpers";
 
 // Max connection ids accepted per bulk request — mirrors API-side cap.
 export const MAX_BULK_IDS = 100;
 
 type Translate = ReturnType<typeof useTranslations>;
-type Notifier = ReturnType<typeof useNotificationStore>;
+type Notifier = NotificationStore;
 
 interface BatchOutcome {
   completed: number;

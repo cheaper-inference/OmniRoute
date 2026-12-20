@@ -1,5 +1,9 @@
 import { expect, it, vi } from "vitest";
 
+import { settleConnectionFollowUpsAfterEachTest } from "../../helpers/connectionFollowUps.vitest.ts";
+
+settleConnectionFollowUpsAfterEachTest();
+
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   update: vi.fn(),

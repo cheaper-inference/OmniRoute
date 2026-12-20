@@ -349,8 +349,9 @@ describe("Radar guided setup provider action", () => {
           return save.promise;
         }
         if (url === `/api/providers/${existing.id}` && init?.method === "PUT") {
-          updates.push(JSON.parse(String(init.body)));
-          return response();
+          const update = JSON.parse(String(init.body));
+          updates.push(update);
+          return response({ connection: { ...existing, ...update } });
         }
         if (url.startsWith("/api/providers?")) {
           if (!submitted) return response({ connections: [existing] });
