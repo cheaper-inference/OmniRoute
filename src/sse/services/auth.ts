@@ -1235,12 +1235,16 @@ export async function getProviderCredentials(
   requestedModel: string | null = null,
   options: CredentialSelectionOptions = {}
 ) {
+  // Keep the caller's scope for catalog evidence, even when selection is pinned.
+  const inventoryAllowlist = allowedConnections;
   // The opt-in changes admission, not the configured step's account identity.
   // Even a broader explicit allowlist must not permit affinity or quota fallback
   // to retarget the step to a sibling. Managed leases retain their own policy.
-  if (options.comboPinnedSessionAdmission && !options.lease && options.forcedConnectionId) {
-    if (allowedConnections && !allowedConnections.includes(options.forcedConnectionId)) return null;
-    allowedConnections = [options.forcedConnectionId];
+  const admissionPin =
+    options.comboPinnedSessionAdmission && !options.lease ? options.forcedConnectionId : null;
+  if (admissionPin) {
+    if (allowedConnections && !allowedConnections.includes(admissionPin)) return null;
+    allowedConnections = [admissionPin];
   }
   if (isMicrosoftDesignerWebRetiredProviderId(provider)) {
     invalidateManagedLease(options, "AUTHORIZATION_CHANGED");
@@ -1381,8 +1385,8 @@ export async function getProviderCredentials(
     // connection row; re-materialize them before any filtering reads isModelLocked().
     rehydrateCodexChatgptModelLocks(provider, connections);
     // allowedConnections: restrict to specific connection IDs (from API key policy, #363)
-    if (allowedConnections && allowedConnections.length > 0) {
-      connections = connections.filter((conn) => allowedConnections.includes(conn.id));
+    if (inventoryAllowlist?.length) {
+      connections = connections.filter((conn) => inventoryAllowlist.includes(conn.id));
     }
     // The active, key-scoped pool before any pin narrows it: per-account catalogs (antigravity/agy)
     // judge "does some account list the model" over the whole pool, not just the pinned account.
@@ -1392,6 +1396,9 @@ export async function getProviderCredentials(
       provider === "codex" || resolvedId === "azure-openai"
         ? activeInventoryConnections
         : connections;
+    if (admissionPin) {
+      connections = connections.filter((conn) => conn.id === admissionPin);
+    }
     let explicitProbeKind: "probe" | "suppressed" | "skip" = "skip";
     if (forcedConnectionId && !connections.some((c) => c.id === forcedConnectionId)) {
       const pinnedRaw = await getCachedProviderConnectionById(forcedConnectionId);
