@@ -1,0 +1,1 @@
+- **fix(sse):** Preserve Claude Messages continuations whose only output is a valid Web Search or Web Fetch result, rather than returning an empty-response error.
