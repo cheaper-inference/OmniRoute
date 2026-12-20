@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { MetricDonut, type MetricDonutDatum } from "@omniroute/ui-kit/metric-charts";
 import Card from "../Card";
 import { getSeriesColor } from "./chartColors";
@@ -99,6 +99,7 @@ export function ApiKeyDonut({ byApiKey }) {
 
 export function ProviderCostDonut({ byProvider }) {
   const t = useTranslations("analytics");
+  const locale = useLocale();
   const data = useMemo<MetricDonutDatum[]>(
     () =>
       (byProvider || [])
@@ -121,7 +122,7 @@ export function ProviderCostDonut({ byProvider }) {
     <DonutCard
       title={t("chartCostByProvider")}
       data={data}
-      formatter={fmtCost}
+      formatter={(value) => fmtCost(value, locale)}
       // Provider ids are lower case; the legend shows them capitalized, as before.
       className="[&_figcaption_span]:capitalize"
     />

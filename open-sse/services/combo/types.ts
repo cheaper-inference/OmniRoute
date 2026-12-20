@@ -9,6 +9,8 @@
 import type { CompressionExclusions } from "../compression/exclusions.ts";
 import type { ProviderCandidate } from "../autoCombo/scoring.ts";
 import type { PerTargetAdmissionHook } from "../admission/types.ts";
+import type { ComboFirstOutputHook } from "./nonStreamFirstOutput.ts";
+import type { ReasoningHoldbackRequest } from "./reasoningCheckpoint.ts";
 
 export const RESET_WINDOW_NAMES = ["weekly", "session", "monthly"] as const;
 
@@ -60,6 +62,11 @@ export type ComboLogger = {
 export type SingleModelTarget =
   | (ResolvedComboTarget & {
       allowRateLimitedConnection?: boolean;
+      /**
+       * Same-model retry on the LAST combo target: credential selection must not
+       * refuse the connection because the first failure locked this model.
+       */
+      allowModelLockedConnection?: boolean;
       effectiveComboStrategy?: string | null;
       modelAbortSignal?: AbortSignal | null;
       /** True when this target was selected via context-cache session pinning. */
@@ -68,8 +75,16 @@ export type SingleModelTarget =
       fallbackAttempts?: number;
       /** Prefer a sibling after a pre-content empty turn; never widens target pins. */
       emptyTurnConnectionId?: string | null;
+      /** Set by targetTimeoutRunner.ts; a non-streamed dispatch reports first output here. */
+      comboFirstOutput?: ComboFirstOutputHook | null;
+      /** Ask the target runner to hold reasoning back until the first answer (consumed there). */
+      reasoningHoldback?: ReasoningHoldbackRequest;
     })
-  | { modelAbortSignal: AbortSignal; fallbackAttempts?: number };
+  | {
+      modelAbortSignal: AbortSignal;
+      fallbackAttempts?: number;
+      comboFirstOutput?: ComboFirstOutputHook | null;
+    };
 
 export type HandleSingleModel = (
   body: Record<string, unknown>,
@@ -82,12 +97,18 @@ export type HandleSingleModel = (
  * `false` is the generic availability bucket (credentials, key policy, hidden).
  * `"model_not_in_catalog"` is the live-catalog miss, recorded separately.
  * `"agent_guard_refused"` is a request-scoped agent guard refusal, not a provider failure.
+ * `cachedQuotaExhausted` marks a cooldown that comes only from a cached quota snapshot.
  */
 export type ModelAvailabilityResult =
   | boolean
   | "model_not_in_catalog"
   | "agent_guard_refused"
-  | { available: false; reason: "connection_cooldown"; retryAfterMs: number };
+  | {
+      available: false;
+      reason: "connection_cooldown";
+      retryAfterMs: number;
+      cachedQuotaExhausted?: true;
+    };
 
 export type IsModelAvailable = (
   modelStr: string,
@@ -103,7 +124,11 @@ export function modelAvailabilitySkipReason(
 }
 
 export type ComboRelayOptions = {
+  /** Request-scoped lookup for the account pin used by credential selection. */
+  lookupSessionAffinityConnectionId?: (provider: string) => Promise<string | null>;
   sessionId?: string | null;
+  /** The existing OAuth reservation key, used only to score account occupancy on this request. */
+  occupancySessionKey?: string | null;
   /** Caller's API key id; scopes session-keyed handoff and model-history rows. */
   apiKeyId?: string | null;
   config?: Record<string, unknown> | null;
@@ -130,6 +155,10 @@ export type ComboNestingContext = {
 export type HiddenModelsByProvider = ReadonlyMap<string, ReadonlySet<string>>;
 
 export type HandleComboChatOptions = {
+  /** Instant the target schedules are evaluated at; one value for the whole invocation. */
+  scheduleTime?: number;
+  /** Some targets were dropped by their schedule, so a pinned model must still be a member. */
+  hasScheduleExclusions?: boolean;
   /** Dispatch surface; filter incompatible candidates before scoring or credential selection. */
   endpointCapability?: import("../../config/comboEndpoints.ts").ComboEndpoint;
   /** #10681: optional opaque parent invocation id for the decision trace. */
@@ -163,6 +192,8 @@ export type HandleComboChatOptions = {
   deferContextOverflowWhenCompressible?: boolean;
   /** Server-side compression exclusions (#8034) — used to check which targets can run compression. */
   compressionExclusions?: CompressionExclusions;
+  /** Direct dispatch owns compression when the caller supplies a key policy. */
+  disableFallbackCompression?: boolean;
   /**
    * #10503: request-shape facts (mirroring chatCore.ts's own resolution) threaded
    * down to getKnownContextOverflow so the deferral decision can be target-aware —
@@ -238,6 +269,17 @@ export type ResolvedComboTarget = {
   authType?: string | null;
   providerId: string | null;
   connectionId: string | null;
+  /**
+   * True when `connectionId` was chosen by the combo's per-account expansion
+   * (expandTargetsByQuotaAwareConnections), not configured on the step. Such a
+   * target is a routing candidate, so fresh-session admission still applies.
+   */
+  expandedConnection?: boolean;
+  /**
+   * Set on an expanded target whose account the combo's session stickiness bound this
+   * conversation to: a continuing conversation, admitted up to the hard cap.
+   */
+  stickyConnection?: boolean;
   allowedConnectionIds?: string[] | null;
   weight: number;
   label: string | null;
@@ -253,6 +295,12 @@ export type ResolvedComboTarget = {
    * were pinned to one specific account.
    */
   pinnedFingerprint?: string;
+  /**
+   * Set by the attempt loop only for its bounded cached-quota recovery attempt:
+   * credential selection may then ignore a cached quota-exhaustion snapshot.
+   * Configured quota policy and every other gate still apply.
+   */
+  ignoreCachedQuotaExhaustion?: boolean;
 };
 
 export type ShadowRoutingConfig = {

@@ -3,16 +3,19 @@ import {
   getKimiCodeCliUserAgent,
   KIMI_CODING_ANTHROPIC_URL,
   KIMI_CODING_OPENAI_URL,
+  KIMI_CODING_RESPONSES_URL,
 } from "../config/providers/registry/kimi/coding/runtime.ts";
+import { appendAnthropicBetaHeader } from "../config/anthropicHeaders.ts";
 import { flattenOpenAIToolRootAnyOf } from "../services/toolSchemaSanitizer.ts";
 import { FORMATS } from "../translator/formats.ts";
 import { isKimiK31Model, mapK31EffortAlias } from "../utils/kimiK31.ts";
 import { DefaultExecutor } from "./default.ts";
-import type { ProviderCredentials } from "./base.ts";
+import { withKimiAccountSlot } from "./kimiAccountDispatch.ts";
+import type { ExecuteInput, ProviderCredentials } from "./base.ts";
 import { ensureToolMessageNames } from "./kimiToolNames.ts";
 
 type JsonRecord = Record<string, unknown>;
-type KimiProtocol = "openai" | "claude";
+type KimiProtocol = "openai" | "claude" | "responses";
 
 const KIMI_CONTEXT_MANAGEMENT_BETA = "context-management-2025-06-27";
 
@@ -34,6 +37,7 @@ function resolveKimiProtocol(
   const targetFormat = credentials?.providerSpecificData?._omnirouteKimiTargetFormat;
   if (targetFormat === FORMATS.OPENAI) return "openai";
   if (targetFormat === FORMATS.CLAUDE) return "claude";
+  if (targetFormat === FORMATS.OPENAI_RESPONSES) return "responses";
 
   const record = asRecord(body);
   if (
@@ -240,6 +244,23 @@ function normalizeOpenAIRequest(
   return next;
 }
 
+/** Responses bodies keep their own shape; only reasoning.effort goes through the Kimi effort policy. */
+function normalizeResponsesRequest(
+  body: JsonRecord,
+  policy: KimiThinkingPolicy,
+  modelId: string
+): JsonRecord {
+  const next: JsonRecord = { ...body };
+  const reasoning = asRecord(next.reasoning);
+  if (reasoning?.effort !== undefined) {
+    const effort = isKimiK31Model(modelId)
+      ? normalizeK31Effort(reasoning.effort)
+      : normalizeEffort(reasoning.effort);
+    next.reasoning = { ...reasoning, effort: constrainEffort(effort, policy, modelId) };
+  }
+  return next;
+}
+
 function budgetToEffort(value: unknown): string | null {
   if (typeof value !== "number" || !Number.isFinite(value)) return null;
   if (value <= 1024) return "low";
@@ -431,6 +452,31 @@ function normalizeAnthropicRequest(
   return next;
 }
 
+function normalizeKimiCodingTemperature(body: JsonRecord, policy: KimiThinkingPolicy): void {
+  if (body.temperature === undefined) return;
+  if (policy.supportsThinking === false) return;
+  if (asRecord(body.thinking)?.type === "disabled") return;
+  if (body.temperature !== 1) {
+    body.temperature = 1;
+  }
+}
+
+/** Whether transformRequest will add the context-management beta to this body (it sets `betas`). */
+function sendsContextManagementBeta(
+  body: unknown,
+  credentials: ProviderCredentials,
+  modelId: string | null | undefined
+): boolean {
+  const record = asRecord(body);
+  if (!record) return false;
+  const { betas } = normalizeAnthropicRequest(
+    record,
+    getThinkingPolicy(credentials),
+    modelId || ""
+  );
+  return Array.isArray(betas) && betas.includes(KIMI_CONTEXT_MANAGEMENT_BETA);
+}
+
 function deleteHeaders(headers: Record<string, string>, names: string[]): void {
   const blocked = new Set(names.map((name) => name.toLowerCase()));
   for (const name of Object.keys(headers)) {
@@ -439,6 +485,15 @@ function deleteHeaders(headers: Record<string, string>, names: string[]): void {
 }
 
 export class KimiExecutor extends DefaultExecutor {
+  /**
+   * @executorRecovery native
+   * @executorRecoveryReason Wire-slot admission wrapper only: every attempt, payload, and retry delegates unchanged to BaseExecutor.execute via super.execute(input).
+   * @executorRecoveryTest tests/unit/kimi-account-queue.test.ts
+   */
+  async execute(input: ExecuteInput) {
+    return withKimiAccountSlot(input, () => super.execute(input), this.provider);
+  }
+
   constructor(provider = "kimi-coding") {
     super(provider);
   }
@@ -452,15 +507,18 @@ export class KimiExecutor extends DefaultExecutor {
     void model;
     void stream;
     void urlIndex;
-    return resolveKimiProtocol(credentials) === "claude"
-      ? KIMI_CODING_ANTHROPIC_URL
-      : KIMI_CODING_OPENAI_URL;
+    const protocol = resolveKimiProtocol(credentials);
+    if (protocol === "responses") return KIMI_CODING_RESPONSES_URL;
+    return protocol === "claude" ? KIMI_CODING_ANTHROPIC_URL : KIMI_CODING_OPENAI_URL;
   }
 
   buildHeaders(
     credentials: ProviderCredentials,
     stream = true,
-    clientHeaders?: Record<string, string> | null
+    clientHeaders?: Record<string, string> | null,
+    model?: string | null,
+    _health?: unknown,
+    body?: unknown
   ): Record<string, string> {
     const headers = super.buildHeaders(credentials, stream, clientHeaders);
     const protocol = resolveKimiProtocol(credentials);
@@ -470,6 +528,10 @@ export class KimiExecutor extends DefaultExecutor {
       deleteHeaders(headers, ["authorization"]);
       headers["x-api-key"] = token;
       headers["Anthropic-Version"] = "2023-06-01";
+      // The Kimi Code client sends this beta as a header; body.betas alone is not that header.
+      if (sendsContextManagementBeta(body, credentials, model)) {
+        appendAnthropicBetaHeader(headers, KIMI_CONTEXT_MANAGEMENT_BETA);
+      }
     } else {
       deleteHeaders(headers, ["x-api-key", "anthropic-version", "anthropic-beta"]);
       headers.Authorization = `Bearer ${token}`;
@@ -499,11 +561,17 @@ export class KimiExecutor extends DefaultExecutor {
     const withNames = ensureToolMessageNames(record);
 
     const policy = getThinkingPolicy(credentials);
+    const protocol = resolveKimiProtocol(credentials, withNames);
+    if (protocol === "responses") {
+      const responses = normalizeResponsesRequest(withNames, policy, model);
+      return stream ? { ...responses, stream: true } : responses;
+    }
     const normalized =
-      resolveKimiProtocol(credentials, withNames) === "claude"
+      protocol === "claude"
         ? normalizeAnthropicRequest(withNames, policy, model)
         : normalizeOpenAIRequest(withNames, stream, policy, model);
     if (isKimiK31Model(model)) delete normalized.enable_thinking;
+    normalizeKimiCodingTemperature(normalized, policy);
     return stream ? { ...normalized, stream: true } : normalized;
   }
 }

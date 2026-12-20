@@ -86,6 +86,7 @@ test("POST writes the shared V4 contract and preserves unrelated credentials", a
     name: "qwen/qwen3.8-max-preview (OmniRoute)",
     envKey: "OMNIROUTE_API_KEY",
     baseUrl: "http://localhost:20128/v1",
+    generationConfig: { contextWindowSize: 1_000_000 },
   });
   assert.equal(JSON.stringify(settings).includes("sk-route-secret"), false);
 

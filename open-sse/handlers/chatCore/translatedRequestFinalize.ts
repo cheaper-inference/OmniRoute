@@ -11,6 +11,7 @@
  */
 
 import { aliasMuseToolNames } from "../../executors/museToolNameAliases.ts";
+import { aliasReservedToolNames } from "../../executors/reservedToolNameAliases.ts";
 import { applyResponsesPreviousResponseIdPolicy } from "../../utils/responsesStatePolicy.ts";
 import { sanitizeKiroTools } from "../../utils/kiroSanitizer.ts";
 import { FORMATS } from "../../translator/formats.ts";
@@ -72,6 +73,11 @@ export function finalizeTranslatedRequest({
   // already wired at the upstream Responses boundary.
   if (provider === "muse-code" && targetFormat === FORMATS.OPENAI_RESPONSES) {
     translatedBody = aliasMuseToolNames(translatedBody) as Record<string, unknown>;
+  }
+  // xAI, OpenCode Zen/Go and OpenAI keep some function names for their native tools; a client
+  // function under one goes out under an alias and comes back under its own name.
+  if (targetFormat === FORMATS.OPENAI_RESPONSES) {
+    translatedBody = aliasReservedToolNames(provider, translatedBody) as Record<string, unknown>;
   }
 
   // Keep the request translator's namespace identities separate from toolNameMap:
@@ -161,6 +167,10 @@ export function finalizeTranslatedRequest({
     }
   }
   translatedBody.model = finalModelToUpstream;
+  // Messages and Gemini translation can drop OpenRouter's routing preferences.
+  if (provider === "openrouter" && body.provider !== undefined) {
+    translatedBody.provider = body.provider;
+  }
 
   const previousResponseIdPolicy = applyResponsesPreviousResponseIdPolicy(translatedBody, {
     mode: previousResponseIdMode,

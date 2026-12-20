@@ -13,6 +13,8 @@ import { openaiToOpenAIResponsesRequest } from "../../open-sse/translator/reques
 // gpt-6-sol and gpt-6-luna were added by #15023 (they were missing and fell back to
 // the 128k default, corrupting combo context windows).
 const EXPECTED_MODELS = [
+  "gpt-6.2-sol",
+  "gpt-6.2-astra",
   "gpt-6.1-sol",
   "gpt-6.1-terra",
   "gpt-6-astra",
@@ -53,12 +55,14 @@ test("OpenAI API catalog exposes gpt-6-sol and gpt-6-luna with 1050000 context (
   }
 });
 
-test("OpenAI API catalog puts Astra/Sol/Luna before GPT-5.6 family and keeps GPT-5.4", () => {
+test("OpenAI API catalog starts with GPT-6.2 and preserves the previous model order", () => {
   const models = getModelsByProviderId("openai");
 
+  const expectedOrder = [...EXPECTED_MODELS];
+  expectedOrder.splice(2, 0, "gpt-6.3-astra");
   assert.deepEqual(
-    models.slice(0, EXPECTED_MODELS.length).map((model) => model.id),
-    EXPECTED_MODELS
+    models.slice(0, expectedOrder.length).map((model) => model.id),
+    expectedOrder
   );
 
   for (const modelId of EXPECTED_MODELS) {
@@ -86,6 +90,7 @@ test("OpenAI API catalog puts Astra/Sol/Luna before GPT-5.6 family and keeps GPT
 
 test("OpenAI API Astra and GPT-5.6 pricing matches the published standard tier", () => {
   const expectedPricing = {
+    "gpt-6.3-astra": { input: 8, cached: 0.4, cache_creation: 10, output: 40 },
     "gpt-6-astra": { input: 10, cached: 1, cache_creation: 12.5, output: 50 },
     "gpt-5.6": { input: 5, cached: 0.5, cache_creation: 6.25, output: 30 },
     "gpt-5.6-sol": { input: 5, cached: 0.5, cache_creation: 6.25, output: 30 },
@@ -101,6 +106,18 @@ test("OpenAI API Astra and GPT-5.6 pricing matches the published standard tier",
     assert.equal(pricing.cache_creation, expected.cache_creation, `${modelId} cache creation`);
     assert.equal(pricing.output, expected.output, `${modelId} output`);
   }
+});
+
+test("GPT-6.3 Astra uses long-context pricing above 272K input tokens", () => {
+  const pricing = getPricingForModel("openai", "gpt-6.3-astra");
+  assert.deepEqual(pricing?.long_context, {
+    threshold: 272_000,
+    input: 16,
+    cached: 0.8,
+    cache_creation: 20,
+    output: 60,
+    reasoning: 60,
+  });
 });
 
 test("OpenAI Astra declares unsupported sampling parameters for the chat pipeline", () => {

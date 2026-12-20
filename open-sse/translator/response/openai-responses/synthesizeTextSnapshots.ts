@@ -10,15 +10,33 @@ interface TextPart {
   /** Its own output_text.done was seen. */
   closed?: boolean;
 }
+type Chunk = Record<string, unknown>;
+type TextField = "content" | "refusal";
+interface HeldText {
+  text: string;
+  field: TextField;
+}
 interface TextItem {
   id?: string;
+  /** Output position; items with one are emitted in this order. */
+  index?: number;
+  /** First-seen order, for items without an output position. */
+  created: number;
   parts: Map<number | null, TextPart>;
   /** Its own output_item.done was seen. */
   closed?: boolean;
+  /** Text kept back while an earlier item can still owe text. */
+  held?: HeldText[];
 }
 interface TextTracker {
   closed: boolean;
   sequence: number;
+  created: number;
+  heldChars: number;
+  /** Set once the hold passed its cap: the rest of the stream is released without it. */
+  forceRelease?: boolean;
+  /** Held text released when tracking closed; the caller takes it once (takeReleasedText). */
+  released?: Chunk[];
   items: Set<TextItem>;
   byId: Map<string, TextItem>;
   byIndex: Map<number, TextItem>;
@@ -38,6 +56,12 @@ interface Identity {
 type Snapshot = Record<string, unknown>;
 type SnapshotTexts = Map<number | null, string>;
 /**
+ * Upper bound for text held back to keep a later item behind an earlier one. The hold drains as
+ * soon as that earlier item is done; past the cap a malformed stream gets no ordering guarantee.
+ */
+const MAX_HELD_TEXT_CHARS = 256 * 1024;
+
+/**
  * What an event says about its text, used to decide whether an unseen item_id on an
  * already-tracked output_index is the same item under a rotated id (GitHub Copilot
  * rotates item_id on every event) or a genuinely new item reusing the index.
@@ -48,6 +72,8 @@ function tracker(state: TextState): TextTracker {
   return (state.responsesTextSnapshots ??= {
     closed: false,
     sequence: 0,
+    created: 0,
+    heldChars: 0,
     items: new Set(),
     byId: new Map(),
     byIndex: new Map(),
@@ -78,6 +104,11 @@ function mergeItems(t: TextTracker, target: TextItem, source: TextItem): void {
   for (const [key, item] of t.byId) if (item === source) t.byId.set(key, target);
   if (t.anonymous === source) t.anonymous = undefined;
   target.closed ||= source.closed;
+  target.index ??= source.index;
+  if (source.held?.length) {
+    (target.held ??= []).push(...source.held);
+    source.held = [];
+  }
   t.items.delete(source);
 }
 function trackedText(part: TextPart): string {
@@ -153,14 +184,17 @@ function resolveItem(
     }
   }
   if (!item) {
-    item = { parts: new Map() };
+    item = { parts: new Map(), created: t.created++ };
     t.items.add(item);
   }
   if (id) {
     item.id = id;
     t.byId.set(id, item);
   }
-  if (outputIndex !== undefined) t.byIndex.set(outputIndex, item);
+  if (outputIndex !== undefined) {
+    item.index = outputIndex;
+    t.byIndex.set(outputIndex, item);
+  }
   if (!id && outputIndex === undefined) t.anonymous = item;
   return item;
 }
@@ -204,6 +238,41 @@ function reconcile(t: TextTracker, part: TextPart, snapshot: string): string {
   part.length = snapshot.length;
   return suffix;
 }
+/** An item that has output_text.done for every part it tracks owes no more streamed text. */
+function isSettled(item: TextItem): boolean {
+  return item.parts.size > 0 && [...item.parts.values()].every((part) => part.closed);
+}
+/** The earliest earlier item (by output position) that can still owe text before this one's. */
+function blockerFor(t: TextTracker, item: TextItem): TextItem | undefined {
+  if (t.forceRelease || item.index === undefined) return undefined;
+  for (const other of t.items) {
+    if (other === item || other.index === undefined || other.index >= item.index) continue;
+    if (!other.closed && !isSettled(other)) return other;
+  }
+  return undefined;
+}
+function holdText(t: TextTracker, item: TextItem, text: string, field: TextField): void {
+  if (!text) return;
+  (item.held ??= []).push({ text, field });
+  t.heldChars += text.length;
+  if (t.heldChars > MAX_HELD_TEXT_CHARS) t.forceRelease = true;
+}
+function drainHeld(state: TextState, t: TextTracker, item: TextItem): Chunk[] {
+  const held = item.held ?? [];
+  item.held = [];
+  for (const { text } of held) t.heldChars -= text.length;
+  return held.map(({ text, field }) => buildTextSnapshotChunk(state, text, field));
+}
+/** Emit the held text of every item that no earlier open item waits on, in output order. */
+function releaseHeld(state: TextState, t: TextTracker): Chunk[] {
+  const ready = [...t.items].filter((item) => item.held?.length && !blockerFor(t, item));
+  ready.sort((a, b) => (a.index ?? a.created) - (b.index ?? b.created));
+  return ready.flatMap((item) => drainHeld(state, t, item));
+}
+/** A translator result: nothing, one chunk, or an array of chunks. */
+export function textChunkResult(chunks: Chunk[]): Chunk | Chunk[] | null {
+  return chunks.length === 0 ? null : chunks.length === 1 ? chunks[0] : chunks;
+}
 export function buildTextSnapshotChunk(
   state: TextState,
   text: string,
@@ -217,9 +286,18 @@ export function buildTextSnapshotChunk(
     choices: [{ index: 0, delta: { [field]: text }, finish_reason: null }],
   };
 }
-export function recordResponsesTextDelta(state: TextState, identity: Identity, text: string): void {
+/**
+ * Record a streamed text delta; returns the chunks to emit now. A delta of a later item waits
+ * behind an earlier item that can still owe text, so the client gets the text in output order.
+ */
+export function recordResponsesTextDelta(
+  state: TextState,
+  identity: Identity,
+  text: string,
+  field: TextField = "content"
+): Chunk[] {
   const t = tracker(state);
-  if (t.closed) return;
+  if (t.closed) return [];
   // Missing identity is provenance we do not know yet, not the sole item/part seen so far.
   const item = resolveItem(t, identity, false, { deltaContentIndex: identity.content_index });
   const key = index(identity.content_index) ?? null;
@@ -230,22 +308,29 @@ export function recordResponsesTextDelta(state: TextState, identity: Identity, t
   }
   part.fragments.push({ text, order: t.sequence++ });
   part.length += text.length;
+  if (!item.held?.length && !blockerFor(t, item))
+    return [buildTextSnapshotChunk(state, text, field)];
+  holdText(t, item, text, field);
+  return releaseHeld(state, t);
 }
+/** Reconcile a finished part; returns the chunks to emit now (the recovered suffix, in order). */
 export function reconcileResponsesTextDone(
   state: TextState,
   identity: Identity,
-  text: unknown
-): string {
+  text: unknown,
+  field: TextField = "content"
+): Chunk[] {
   const t = tracker(state);
-  if (t.closed || typeof text !== "string" || !text) return "";
+  if (t.closed || typeof text !== "string" || !text) return [];
   const snapshot: SnapshotTexts = new Map([[index(identity.content_index) ?? null, text]]);
   const item = resolveItem(t, identity, false, { snapshot });
-  if (t.anonymous && t.items.size > 1) return "";
-  if (index(identity.content_index) === undefined && item.parts.size > 1) return "";
+  if (t.anonymous && t.items.size > 1) return [];
+  if (index(identity.content_index) === undefined && item.parts.size > 1) return [];
   const part = resolvePart(item, identity.content_index, false, text);
-  if (!part) return "";
+  if (!part) return [];
   part.closed = true;
-  return reconcile(t, part, text);
+  holdText(t, item, reconcile(t, part, text), field);
+  return releaseHeld(state, t);
 }
 export function bindResponsesTextItem(
   state: TextState,
@@ -285,7 +370,7 @@ export function synthesizeTextItemSnapshot(
   state: TextState,
   value: unknown,
   outputIndex: unknown
-): Record<string, unknown>[] {
+): Chunk[] {
   const t = tracker(state);
   const snapshot = object(value);
   if (t.closed || snapshot?.type !== "message" || snapshot.role !== "assistant") return [];
@@ -296,17 +381,16 @@ export function synthesizeTextItemSnapshot(
     { snapshot: messageTexts(snapshot) }
   );
   item.closed = true;
-  if (t.anonymous && t.items.size > 1) return [];
-  return recoverItem(t, item, snapshot).map(({ text, field }) =>
-    buildTextSnapshotChunk(state, text, field)
-  );
+  if (t.anonymous && t.items.size > 1) return releaseHeld(state, t);
+  for (const { text, field } of recoverItem(t, item, snapshot)) holdText(t, item, text, field);
+  return releaseHeld(state, t);
 }
 // Key by the original output position so callers can interleave text with tool snapshots.
 export function recoverTextSnapshotsByOutputIndex(
   state: TextState,
   output: unknown
-): Map<number, Record<string, unknown>[]> {
-  const recovered = new Map<number, Record<string, unknown>[]>();
+): Map<number, Chunk[]> {
+  const recovered = new Map<number, Chunk[]>();
   const t = tracker(state);
   if (t.closed) return recovered;
   const items = (Array.isArray(output) ? output : [])
@@ -324,19 +408,35 @@ export function recoverTextSnapshotsByOutputIndex(
       snapshot: messageTexts(snapshot),
     }),
   }));
-  if (t.anonymous && t.items.size > 1) return recovered;
-  for (const { snapshot, item, outputIndex } of resolved) {
-    recovered.set(
-      outputIndex,
-      recoverItem(t, item, snapshot).map(({ text, field }) =>
-        buildTextSnapshotChunk(state, text, field)
-      )
-    );
+  // The stream is over: no tracked item can still contribute text, so nothing stays held.
+  for (const item of t.items) item.closed = true;
+  if (!(t.anonymous && t.items.size > 1)) {
+    for (const { snapshot, item } of resolved) {
+      for (const { text, field } of recoverItem(t, item, snapshot)) holdText(t, item, text, field);
+    }
   }
+  for (const { item, outputIndex } of resolved)
+    recovered.set(outputIndex, drainHeld(state, t, item));
   return recovered;
 }
+/** Chunks released by closeResponsesTextSnapshots; the caller emits them before its own result. */
+export function takeReleasedText(state: TextState): Chunk[] {
+  const t = state.responsesTextSnapshots;
+  const released = t?.released ?? [];
+  if (t) t.released = undefined;
+  return released;
+}
+/**
+ * Stop tracking. Text still held for an item (an error, a cancel or a cut stream came first)
+ * is released in output order, never dropped.
+ */
 export function closeResponsesTextSnapshots(state: TextState): void {
   const t = tracker(state);
+  if (!t.closed) {
+    for (const item of t.items) item.closed = true;
+    const released = releaseHeld(state, t);
+    if (released.length) t.released = [...(t.released ?? []), ...released];
+  }
   t.closed = true;
   t.items.clear();
   t.byId.clear();
