@@ -164,6 +164,8 @@ export interface ClaudeFeatureRecoveryParams {
   serializeBody: (body: unknown) => string | Promise<string>;
   /** Features already dropped in this execute() (mutated). */
   dropped: Set<string>;
+  /** The caller (a combo) owns the retry decision: the standard-speed resend is not sent. */
+  skipUpstreamRetry?: boolean;
   log?: { info?: (tag: string, message: string) => void } | null;
 }
 
@@ -174,9 +176,17 @@ export interface ClaudeFeatureRecoveryResult {
 }
 
 /** The features a refusal names, in strip order; schema keys carry the tool name. */
-function refusedFeatures(record: Body, status: number, errText: string): string[] {
+function refusedFeatures(
+  record: Body,
+  status: number,
+  errText: string,
+  skipUpstreamRetry: boolean
+): string[] {
   const keys: string[] = [];
-  if ((status === 429 || status === 529) && record.speed === "fast") keys.push("speed");
+  // The speed resend is a retry of the same request: a combo that asked for none makes that call.
+  if (!skipUpstreamRetry && (status === 429 || status === 529) && record.speed === "fast") {
+    keys.push("speed");
+  }
   const tags = [...errText.matchAll(INPUT_TAG_RE)].map((match) => match[1]);
   if (tags.includes("tool_reference")) keys.push("tool_search");
   if (tags.some((tag) => ADVISOR_TYPE_RE.test(tag))) keys.push("advisor");
@@ -223,7 +233,11 @@ export async function applyClaudeFeatureRecovery(
     status === 400 || status === 422
       ? await readErrorBodyText(response.clone()).catch(() => "")
       : "";
-  const { next, applied } = stripRefused(record, refusedFeatures(record, status, errText), dropped);
+  const { next, applied } = stripRefused(
+    record,
+    refusedFeatures(record, status, errText, params.skipUpstreamRetry === true),
+    dropped
+  );
   if (applied.length === 0) return unchanged;
   for (const key of applied) dropped.add(key);
 

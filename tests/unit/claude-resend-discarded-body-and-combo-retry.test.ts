@@ -1,8 +1,11 @@
 // @ts-nocheck
 /**
  * The two Claude resends (history recovery and feature recovery) discard the first response when
- * they send again. The body of the discarded response is cancelled once the resend is sent: an
- * error body that never closes must not stay open.
+ * they send again.
+ *   - The body of the discarded response is cancelled once the resend is sent: an error body that
+ *     never closes must not stay open.
+ *   - A combo that asks the executor not to retry (`skipUpstreamRetry`) decides what happens next:
+ *     the standard-speed resend after a fast-mode 429 or 529 is not sent.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -14,6 +17,7 @@ const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-claude-re
 process.env.DATA_DIR = TEST_DATA_DIR;
 
 const core = await import("../../src/lib/db/core.ts");
+const { DefaultExecutor } = await import("../../open-sse/executors/default.ts");
 const { applyHistoryRecovery } = await import("../../open-sse/executors/base/historyRecovery.ts");
 const { applyClaudeFeatureRecovery } =
   await import("../../open-sse/executors/base/claudeFeatureRecovery.ts");
@@ -111,4 +115,73 @@ test("a refusal that is not resent keeps its body for the caller", async () => {
   assert.equal(out.response, first);
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(cancelled, false, "no resend: the body is still the caller's");
+});
+
+// ── 2. skipUpstreamRetry: the combo decides ──────────────────────────────────────────
+
+async function execute(body, replies, extra = {}) {
+  const sent = [];
+  globalThis.fetch = async (_url, init = {}) => {
+    sent.push(JSON.parse(String(init.body)));
+    const reply = replies[Math.min(sent.length - 1, replies.length - 1)];
+    return new Response(reply.body, {
+      status: reply.status,
+      headers: { "content-type": "application/json" },
+    });
+  };
+  try {
+    const { response } = await new DefaultExecutor("anthropic-compatible-relay").execute({
+      model: "claude-sonnet-4-5",
+      body: structuredClone(body),
+      stream: false,
+      credentials: {
+        apiKey: "fixture-key",
+        providerSpecificData: { baseUrl: "https://relay.example/v1" },
+      },
+      ...extra,
+    });
+    return { sent, status: response.status };
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
+const overloaded = (status) => ({ status, body: REFUSAL("overloaded") });
+
+for (const status of [429, 529]) {
+  test(`fast mode ${status} with skipUpstreamRetry: sent once, still on fast speed`, async () => {
+    const { sent, status: final } = await execute(
+      fastBody(),
+      [overloaded(status), { status: 200, body: "{}" }],
+      {
+        skipUpstreamRetry: true,
+      }
+    );
+    assert.equal(sent.length, 1, "the combo decides: no standard-speed resend");
+    assert.equal(sent[0].speed, "fast");
+    assert.equal(final, status);
+  });
+
+  test(`fast mode ${status} without skipUpstreamRetry: still one resend on standard speed`, async () => {
+    const { sent, status: final } = await execute(fastBody(), [
+      overloaded(status),
+      { status: 200, body: "{}" },
+    ]);
+    assert.equal(sent.length, 2);
+    assert.equal(Object.hasOwn(sent[1], "speed"), false);
+    assert.equal(final, 200);
+  });
+}
+
+test("an image refusal with skipUpstreamRetry is still resent: only the speed resend is the combo's", async () => {
+  const history = manyImages();
+  const { sent, status } = await execute(
+    history,
+    [
+      { status: 400, body: REFUSAL("Too many images") },
+      { status: 200, body: "{}" },
+    ],
+    { skipUpstreamRetry: true }
+  );
+  assert.equal(sent.length, 2, "a history repair is not a retry of the same request");
+  assert.equal(status, 200);
 });

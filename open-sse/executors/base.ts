@@ -1974,6 +1974,7 @@ export class BaseExecutor {
           fetchFn: fetchWithStartTimeout,
           serializeBody: serializeRetryBody,
           dropped: droppedClaudeFeatures,
+          skipUpstreamRetry,
           log,
         });
         response = claudeFeatureRetry.response;
