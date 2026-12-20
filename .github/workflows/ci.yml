@@ -2067,7 +2067,7 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: coverage-report
-          path: .
+          path: coverage/
       - name: Prepare PR coverage comment
         env:
           COVERAGE_RESULT: ${{ needs.test-coverage.result }}
