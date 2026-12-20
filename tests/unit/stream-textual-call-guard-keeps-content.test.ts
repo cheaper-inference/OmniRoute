@@ -119,6 +119,67 @@ test("prose that mentions a tool call and then continues is passed through uncha
   assert.equal(frames.map(contentOf).join(""), "Use [Tool call: terminal] to run it.");
 });
 
+// n>1: the guard reads the first choice only, so only that choice's finish may release its hold.
+const multiChoiceFrame = (choices: JsonRecord[]) =>
+  `data: ${JSON.stringify({
+    id: "c1",
+    object: "chat.completion.chunk",
+    created: 1,
+    model: "m",
+    choices,
+  })}\n\n`;
+const callHead = '[Tool call: terminal]\nArguments: {"command":';
+
+test("n>1: a sibling choice that finishes first does not release the open call of choice 0", async () => {
+  const frames = await run([
+    multiChoiceFrame([
+      { index: 0, delta: { role: "assistant", content: callHead }, finish_reason: null },
+      { index: 1, delta: { role: "assistant", content: "hi" }, finish_reason: null },
+    ]),
+    multiChoiceFrame([{ index: 1, delta: {}, finish_reason: "stop" }]),
+    multiChoiceFrame([{ index: 0, delta: { content: '"ls"}' }, finish_reason: null }]),
+    multiChoiceFrame([{ index: 0, delta: {}, finish_reason: "stop" }]),
+    "data: [DONE]\n\n",
+  ]);
+  const choice0 = frames.flatMap((frame) =>
+    ((frame.choices as JsonRecord[]) ?? []).filter((choice) => choice.index === 0)
+  );
+  const calls = choice0.flatMap(
+    (choice) => ((choice.delta as JsonRecord | undefined)?.tool_calls as JsonRecord[]) ?? []
+  );
+  assert.equal(calls.length, 1, "the call of choice 0 is still converted");
+  assert.equal((calls[0].function as JsonRecord).name, "terminal");
+  assert.equal(
+    choice0.map((choice) => (choice.delta as JsonRecord | undefined)?.content ?? "").join(""),
+    "",
+    "no part of the call leaks out as text"
+  );
+});
+
+test("n>1: choice 0 that finishes with its call open releases it as text before its own finish", async () => {
+  const frames = await run([
+    multiChoiceFrame([
+      { index: 0, delta: { role: "assistant", content: callHead }, finish_reason: null },
+      { index: 1, delta: { role: "assistant", content: "hi" }, finish_reason: null },
+    ]),
+    multiChoiceFrame([{ index: 1, delta: {}, finish_reason: "stop" }]),
+    multiChoiceFrame([{ index: 0, delta: {}, finish_reason: "stop" }]),
+    "data: [DONE]\n\n",
+  ]);
+  const choice0At = (frame: JsonRecord) =>
+    ((frame.choices as JsonRecord[]) ?? []).find((choice) => choice.index === 0);
+  const finishAt = frames.findIndex((frame) => choice0At(frame)?.finish_reason === "stop");
+  assert.ok(finishAt >= 0, "choice 0 finishes");
+  const text = (list: JsonRecord[]) =>
+    list
+      .map(
+        (frame) => ((choice0At(frame)?.delta as JsonRecord | undefined)?.content as string) ?? ""
+      )
+      .join("");
+  assert.equal(text(frames.slice(0, finishAt + 1)), callHead);
+  assert.equal(text(frames.slice(finishAt + 1)), "", "no text after the finish of choice 0");
+});
+
 async function runResponses(events: JsonRecord[]) {
   const source = new ReadableStream({
     start(controller) {

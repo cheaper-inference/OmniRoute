@@ -2810,6 +2810,7 @@ export function createSSEStream(options: StreamOptions = {}) {
 
                   // One choice's repeated finish is dropped. Siblings, their deltas, and usage stay.
                   // The raw reason is recorded before T18, and an incomplete reason is not replaced.
+                  const choiceZeroWasOpen = !passthroughFinishedChoices.has(0);
                   const adoptedFinishes = adoptFinishChoices(
                     parsed,
                     passthroughFinishedChoices,
@@ -2829,6 +2830,10 @@ export function createSSEStream(options: StreamOptions = {}) {
                         markToolFinish(sessionId);
                       } catch {} // best-effort bookkeeping write — a miss just skips latency correlation
                     }
+                  }
+                  // The guard holds text of choice 0 only: a sibling choice that ends first must
+                  // not turn an open call of choice 0 into plain text.
+                  if (choiceZeroWasOpen && passthroughFinishedChoices.has(0)) {
                     releaseHeldTextualCallContent(controller);
                   }
                   if (adoptedFinishes.dropFrame) continue;
