@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { getIdempotencyKey, checkIdempotency } from "@/lib/idempotencyLayer";
 import { calculateCost } from "@/lib/usage/costCalculator";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
+import { opaqueTokenFingerprint } from "../../utils/opaqueTokenFingerprint.ts";
 import type { ModelServiceTierSelection } from "../../utils/modelServiceTier.ts";
 import type { EffectiveServiceTier } from "./serviceTier.ts";
 import { clientSessionIdFromRawRequest } from "./clientSessionId.ts";
@@ -243,9 +244,9 @@ function composeGeminiMessagesReplayKey({
       resolveCompressionHeader(headers),
       ...REPRESENTATION_HEADERS.map((name) => replayHeader(headers, name)),
     ];
+    // One digest over the context and the body, the same bytes the two updates hashed.
     return (
-      GEMINI_MESSAGES_REPLAY_PREFIX +
-      createHash("sha256").update(JSON.stringify(context)).update(serialized).digest("hex")
+      GEMINI_MESSAGES_REPLAY_PREFIX + opaqueTokenFingerprint(JSON.stringify(context) + serialized)
     );
   } catch {
     // Invalid request data cannot fall into a shared replay namespace.
