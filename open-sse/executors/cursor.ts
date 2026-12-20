@@ -57,6 +57,7 @@ import {
 } from "../utils/composerToolCalls.ts";
 import { cursorSessionManager, type CursorSession } from "../services/cursorSessionManager.ts";
 import { isPiExecEvent, type PiExecEvent } from "../utils/cursorAgentProtobuf/pi.ts";
+import type { CursorEffortParameter } from "../utils/cursorAgentProtobuf/requestedModelParameters.ts";
 import {
   CursorApiKeyExchangeError,
   invalidateCursorSessionToken,
@@ -414,20 +415,23 @@ export function emitCursorSseError(ctx: StreamCtx, classified: ClassifiedCursorE
 }
 
 export function buildCursorUsage(ctx: StreamCtx, body: { messages?: ChatMessage[] }) {
-  const metered = ctx.turnUsage;
+  // Cursor's TurnEndedUpdate totals the whole run. A tool-resumed run spans one
+  // HTTP request per segment, and only the last one sees turn_ended, so the
+  // run total minus the earlier segments' estimates is a billing remainder,
+  // not the size of this prompt (live: 386k on a ~138k context, 49k on a ~115k
+  // one). Clients size their context from prompt_tokens and compact on it, so
+  // a resumed segment reports its own prompt, like the segments before it.
+  const resumed = (ctx.priorReportedUsage?.prompt ?? 0) > 0;
+  const metered = resumed ? undefined : ctx.turnUsage;
   if (metered?.inputTokens !== undefined && metered.outputTokens !== undefined) {
-    // Cursor's TurnEndedUpdate `input` already includes the cache reads (live:
-    // input 56201 with cache_read 56192 on a ~57k prompt), which matches OpenAI's
-    // prompt_tokens / prompt_tokens_details.cached_tokens. It totals the whole
-    // run, so subtract what earlier tool-resume segments of the same run
-    // reported; the segments then sum to Cursor's metering.
+    // Cursor's `input` already includes the cache reads (live: input 56201 with
+    // cache_read 56192 on a ~57k prompt), which matches OpenAI's prompt_tokens /
+    // prompt_tokens_details.cached_tokens.
     const cacheRead = metered.cacheReadTokens ?? 0;
     const cacheWrite = metered.cacheWriteTokens ?? 0;
-    const prior = ctx.priorReportedUsage ?? { prompt: 0, completion: 0, cached: 0 };
-    const runInput = Math.max(metered.inputTokens, cacheRead + cacheWrite);
-    const prompt = Math.max(0, runInput - prior.prompt);
-    const completion = Math.max(0, metered.outputTokens - prior.completion);
-    const cached = Math.min(prompt, Math.max(0, cacheRead - prior.cached));
+    const prompt = Math.max(metered.inputTokens, cacheRead + cacheWrite);
+    const completion = metered.outputTokens;
+    const cached = Math.min(prompt, cacheRead);
     ctx.reportedUsage = { prompt, completion, cached };
     const usage: Record<string, unknown> = {
       prompt_tokens: prompt,
@@ -435,7 +439,7 @@ export function buildCursorUsage(ctx: StreamCtx, body: { messages?: ChatMessage[
       total_tokens: prompt + completion,
       prompt_tokens_details: {
         cached_tokens: cached,
-        // runInput is at least read + write, so the write is inside prompt_tokens.
+        // prompt is at least read + write, so the write is inside prompt_tokens.
         ...(cacheWrite > 0
           ? { cache_creation_tokens: cacheWrite, cache_creation_in_prompt: true }
           : {}),
@@ -447,11 +451,16 @@ export function buildCursorUsage(ctx: StreamCtx, body: { messages?: ChatMessage[
     return addBufferToUsage(usage);
   }
   const promptTokens = estimateInputTokens(body);
+  // Tool calls live in ctx.toolCalls, not totalText (inline blocks are moved out).
+  const toolCallChars = ctx.toolCalls.reduce(
+    (sum, tc) => sum + tc.name.length + tc.argumentsJson.length,
+    0
+  );
   const completionTokens =
     metered?.outputTokens ??
     (ctx.tokenDelta > 0
       ? ctx.tokenDelta
-      : estimateOutputTokens(ctx.totalText.length + ctx.thinkingText.length));
+      : estimateOutputTokens(ctx.totalText.length + ctx.thinkingText.length + toolCallChars));
   const priorPrompt = ctx.priorReportedUsage?.lastPrompt ?? ctx.priorReportedUsage?.prompt ?? 0;
   const cachedTokens =
     metered?.cacheReadTokens ??
@@ -1007,6 +1016,42 @@ export function processFrame(
   }
 }
 
+type CursorWireCatalogRow = {
+  id: string;
+  effortParameterId?: string;
+  supportedThinkingEfforts?: string[];
+};
+
+/** Synced wire ids plus the effort parameter each one declares in AvailableModels. */
+export async function loadCursorWireCatalog(
+  provider: string,
+  loadCatalog: (
+    id: string,
+    includeCustomModels: boolean
+  ) => Promise<{ models: CursorWireCatalogRow[] }> = getActiveSyncedCatalog
+): Promise<{
+  ids?: ReadonlySet<string>;
+  effortParameters?: ReadonlyMap<string, CursorEffortParameter>;
+}> {
+  try {
+    const { models } = await loadCatalog(provider, false);
+    if (!models.length) return {};
+    const effortParameters = new Map<string, CursorEffortParameter>();
+    for (const model of models) {
+      if (!model.effortParameterId) continue;
+      effortParameters.set(model.id, {
+        id: model.effortParameterId,
+        ...(model.supportedThinkingEfforts?.length
+          ? { values: model.supportedThinkingEfforts }
+          : {}),
+      });
+    }
+    return { ids: new Set(models.map((model) => model.id)), effortParameters };
+  } catch {
+    return {};
+  }
+}
+
 /** Custom aliases are routing names, not exact wire ids reported by Cursor. */
 export async function loadCursorWireModelIds(
   provider: string,
@@ -1176,8 +1221,8 @@ export class CursorExecutor extends BaseExecutor {
    * Exact ids from the active Cursor synced catalog. Empty/unavailable →
    * undefined so resolveRequestedModel keeps #7289 offline splitting.
    */
-  private async loadLiveCatalogIds(): Promise<ReadonlySet<string> | undefined> {
-    return loadCursorWireModelIds(this.provider);
+  private async loadLiveCatalog() {
+    return loadCursorWireCatalog(this.provider);
   }
 
   private async buildRequest(
@@ -1198,9 +1243,9 @@ export class CursorExecutor extends BaseExecutor {
     wireConversationId?: string
   ): Promise<{ body: Uint8Array; blobStore: Map<string, Buffer> }> {
     const { userText, tools, reasoningEffort } = this.assembleTextAndTools(body);
-    const [images, liveCatalogIds] = await Promise.all([
+    const [images, liveCatalog] = await Promise.all([
       this.resolveRequestImages(body),
-      this.loadLiveCatalogIds(),
+      this.loadLiveCatalog(),
     ]);
 
     const blobStore = new Map<string, Buffer>();
@@ -1212,7 +1257,8 @@ export class CursorExecutor extends BaseExecutor {
       tools,
       blobStore,
       images,
-      liveCatalogIds,
+      liveCatalogIds: liveCatalog.ids,
+      effortParameters: liveCatalog.effortParameters,
     });
     return { body: requestBody, blobStore };
   }

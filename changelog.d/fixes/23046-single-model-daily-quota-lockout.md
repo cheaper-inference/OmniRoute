@@ -1,0 +1,1 @@
+- **fix(sse):** With model lockout on, a daily-quota 429 on a direct (non-combo) model request now locks the model until the next day, as it already did for combo targets (#23046).

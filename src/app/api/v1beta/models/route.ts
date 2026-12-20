@@ -11,8 +11,35 @@ import { getSettings } from "@/lib/db/settings";
 import { getResolvedModelCapabilities } from "@/lib/modelCapabilities";
 import { getSyncedCapabilities } from "@/lib/modelsDevSync";
 import { mergeCustomModelMetadata } from "@/lib/providers/modelMetadataPrecedence";
+import { resolveBuiltInAliasPrefix } from "@/lib/providerModels/modelIdNormalization";
+import { collapseProviderPrefix } from "@/shared/utils/modelIdPrefix";
 import { getProviderPrefixIndex } from "@/lib/providerNodePrefixes";
+import { isChatSelectableModel } from "@omniroute/open-sse/services/modelEndpointPolicy";
 import { getModelCatalogAuthRejection } from "../../v1/models/catalogRequest";
+import { GEMINI_SERVED_METHODS } from "./[...path]/geminiRouteHelpers";
+
+function normalizeV1BetaModelId(
+  providerId: string,
+  publicProviderId: string,
+  rawId: string
+): string {
+  const builtInAliasPrefix =
+    publicProviderId === providerId ? resolveBuiltInAliasPrefix(providerId) : null;
+  return builtInAliasPrefix ? collapseProviderPrefix(rawId, [builtInAliasPrefix]) : rawId;
+}
+
+/**
+ * The `supportedGenerationMethods` of one catalog entry: the methods the POST route serves for a
+ * chat model, none for a model that declares only non-chat endpoints (embedding, image, ...).
+ */
+function generationMethods(provider: string, id: string, supportedEndpoints: unknown): string[] {
+  const endpoints = Array.isArray(supportedEndpoints)
+    ? supportedEndpoints.filter((endpoint): endpoint is string => typeof endpoint === "string")
+    : undefined;
+  return isChatSelectableModel(provider, { id, supportedEndpoints: endpoints })
+    ? [...GEMINI_SERVED_METHODS]
+    : [];
+}
 
 /**
  * Build the set of provider keys (raw id + alias) that have at least one active/validated
@@ -130,7 +157,11 @@ export async function GET(request: Request) {
           name,
           displayName: model.name || model.id,
           description: `${provider} model: ${model.name || model.id}`,
-          supportedGenerationMethods: ["generateContent"],
+          supportedGenerationMethods: generationMethods(
+            provider,
+            model.id,
+            (model as { supportedEndpoints?: unknown }).supportedEndpoints
+          ),
           inputTokenLimit: resolved.maxInputTokens || resolved.contextWindow || 128000,
           outputTokenLimit: resolved.maxOutputTokens || 8192,
           ...(resolved.supportsThinking === true ? { thinking: true } : {}),
@@ -158,7 +189,7 @@ export async function GET(request: Request) {
           name: `models/gemini/${m.id}`,
           displayName: m.name || m.id,
           ...(typeof m.description === "string" ? { description: m.description } : {}),
-          supportedGenerationMethods: ["generateContent"],
+          supportedGenerationMethods: generationMethods("gemini", m.id, m.supportedEndpoints),
           inputTokenLimit:
             typeof m.inputTokenLimit === "number"
               ? m.inputTokenLimit
@@ -181,19 +212,25 @@ export async function GET(request: Request) {
         if (!activeKeys.has(providerId)) continue;
         if (isUnadvertisedNode(providerId)) continue;
         if (!Array.isArray(syncedModels)) continue;
+        const publicProviderId = resolvePublicProviderId(providerId);
         for (const m of syncedModels) {
           if (!m || typeof m.id !== "string") continue;
-          const name = `models/${resolvePublicProviderId(providerId)}/${m.id}`;
+          const bareModelId = normalizeV1BetaModelId(providerId, publicProviderId, m.id);
+          const name = `models/${publicProviderId}/${bareModelId}`;
           if (existingNames.has(name)) continue;
           const resolved = getResolvedModelCapabilities({
             provider: providerId,
-            model: m.id,
+            model: bareModelId,
           });
           models.push({
             name,
-            displayName: m.name || m.id,
+            displayName: m.name || bareModelId,
             ...(typeof m.description === "string" ? { description: m.description } : {}),
-            supportedGenerationMethods: ["generateContent"],
+            supportedGenerationMethods: generationMethods(
+              providerId,
+              bareModelId,
+              m.supportedEndpoints
+            ),
             inputTokenLimit:
               typeof m.inputTokenLimit === "number"
                 ? m.inputTokenLimit
@@ -224,21 +261,28 @@ export async function GET(request: Request) {
         if (providerId === "gemini") continue;
         if (!activeKeys.has(providerId)) continue;
         if (isUnadvertisedNode(providerId)) continue;
+        const publicProviderId = resolvePublicProviderId(providerId);
         for (const model of rawModels) {
           if (!model || typeof model !== "object" || typeof (model as any).id !== "string")
             continue;
           const m = model as Record<string, unknown>;
           if (m.isHidden === true) continue;
+          const bareModelId = normalizeV1BetaModelId(providerId, publicProviderId, String(m.id));
           const resolved = getResolvedModelCapabilities({
             provider: providerId,
-            model: String(m.id),
+            model: bareModelId,
           });
-          const name = `models/${resolvePublicProviderId(providerId)}/${m.id}`;
+          const name = `models/${publicProviderId}/${bareModelId}`;
           const customEntry = {
             name,
-            displayName: m.name || m.id,
+            displayName: m.name || bareModelId,
             ...(typeof m.description === "string" ? { description: m.description } : {}),
-            supportedGenerationMethods: ["generateContent"],
+            // shortcut: a custom row over a synced embedding-only row lists the custom row's methods, upgrade if that case matters
+            supportedGenerationMethods: generationMethods(
+              providerId,
+              bareModelId,
+              m.supportedEndpoints
+            ),
             inputTokenLimit:
               typeof m.inputTokenLimit === "number"
                 ? m.inputTokenLimit

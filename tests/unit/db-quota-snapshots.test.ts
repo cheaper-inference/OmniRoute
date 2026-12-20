@@ -73,6 +73,41 @@ test("latest window uses the newest id on timestamp ties within the same connect
   assert.equal(rows[0].id, Number(expected));
 });
 
+test("latest snapshot lookup seeks distinct windows and preserves idle windows and retirements", () => {
+  const db = coreDb.getDbInstance();
+  const insert = db.prepare(
+    `INSERT INTO quota_snapshots
+       (provider, connection_id, window_key, remaining_percentage, created_at, raw_data)
+     VALUES ('codex', ?, ?, ?, ?, ?)`
+  );
+  for (let i = 0; i < 128; i++) insert.run("first", "hot", i % 100, "2026-12-01T00:00:00.000Z", null);
+  insert.run("first", "idle", 75, "2026-01-01T00:00:00.000Z", null);
+  insert.run("first", "retired", 20, "2026-01-01T00:00:00.000Z", null);
+  insert.run("first", "retired", null, "2026-12-01T00:00:00.000Z", '{"retired":true}');
+  insert.run("other", "foreign", 99, "2026-12-01T00:00:00.000Z", null);
+  const prepare = db.prepare.bind(db);
+  let query = "";
+  const spy = test.mock.method(db, "prepare", (sql: string) => {
+    query = sql;
+    return prepare(sql);
+  });
+  let rows;
+  try {
+    rows = quotaSnapshotsDb.getLatestQuotaSnapshotsForConnection("first");
+  } finally {
+    spy.mock.restore();
+  }
+  assert.deepEqual(rows.map((row) => [row.windowKey, row.remainingPercentage]), [
+    ["hot", 27],
+    ["idle", 75],
+  ]);
+  assert.deepEqual(quotaSnapshotsDb.getLatestQuotaSnapshotsForConnection("missing"), []);
+  const plan = (prepare("EXPLAIN QUERY PLAN " + query).all("first", "first", "first") as { detail: string }[])
+    .map((row) => row.detail)
+    .join("\n");
+  assert.match(plan, /connection_id=\? AND window_key>\?/);
+});
+
 test("fresh and reopened databases install the latest window lookup index", () => {
   const db = coreDb.getDbInstance();
   const indexName = "idx_quota_snapshots_conn_window_latest";
@@ -143,7 +178,7 @@ test("quotaSnapshots aggregates by provider or connection and rejects invalid bu
   );
 });
 
-test("quotaSnapshots cleanup removes old rows and throttles repeated execution", () => {
+test("quotaSnapshots cleanup removes old rows and throttles repeated execution", async () => {
   const db = coreDb.getDbInstance();
   db.prepare(
     `
@@ -163,8 +198,8 @@ test("quotaSnapshots cleanup removes old rows and throttles repeated execution",
     "2000-01-01T00:00:00.000Z"
   );
 
-  const deleted = quotaSnapshotsDb.cleanupOldSnapshots(1);
-  const throttled = quotaSnapshotsDb.cleanupOldSnapshots(1);
+  const deleted = await quotaSnapshotsDb.cleanupOldSnapshots(1);
+  const throttled = await quotaSnapshotsDb.cleanupOldSnapshots(1);
 
   assert.equal(deleted, 1);
   assert.equal(throttled, 0);

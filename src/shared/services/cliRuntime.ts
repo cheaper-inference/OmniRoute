@@ -8,6 +8,8 @@ import { getPiModelsPath } from "./piConfig";
 import { ensureLoginShellPath, getCachedLoginShellPath, mergeShellPath } from "./loginShellPath";
 import { withSettingsFallback } from "./cliInstallFallback";
 import { GROK_BUILD_RUNTIME_ENTRY, AMP_RUNTIME_ENTRY } from "./cliRuntimeGrokBuild";
+import { MISTRAL_VIBE_RUNTIME_ENTRY } from "./cliRuntimeMistralVibe";
+import { resolveMistralVibeConfigPath } from "./mistralVibeConfig";
 import { WHYCODES_RUNTIME_ENTRY } from "./cliRuntimeWhyCodes";
 import { isLocationTrusted, findKnownPathMatch } from "./cliRuntimeKnownPath";
 import { buildHealthcheckPath } from "./cliRuntimeHealthcheckPath";
@@ -170,6 +172,17 @@ const CLI_TOOLS: Record<string, any> = {
       config: ".config/opencode/opencode.json",
     },
   },
+  omp: {
+    defaultCommand: "omp",
+    envBinKey: "CLI_OMP_BIN",
+    requiresBinary: true,
+    // Oh My Pi may take several seconds on cold start (mirrors opencode).
+    healthcheckTimeoutMs: 15000,
+    paths: {
+      models: ".omp/agent/models.yml",
+      settings: ".omp/agent/config.yml",
+    },
+  },
   hermes: {
     // Original / legacy simple Hermes entry (recovered from origin/main)
     defaultCommand: "hermes",
@@ -280,15 +293,6 @@ const CLI_TOOLS: Record<string, any> = {
       config: ".config/deepseek-tui/config.toml",
     },
   },
-  omp: {
-    defaultCommand: "omp",
-    envBinKey: "CLI_OMP_BIN",
-    requiresBinary: true,
-    healthcheckTimeoutMs: 8000,
-    paths: {
-      config: ".omp/agent/models.yml",
-    },
-  },
   letta: {
     defaultCommand: "letta",
     envBinKey: "CLI_LETTA_BIN",
@@ -356,6 +360,7 @@ const CLI_TOOLS: Record<string, any> = {
       authProfiles: "auth-profiles",
     },
   },
+  "mistral-vibe": MISTRAL_VIBE_RUNTIME_ENTRY,
   whycodes: WHYCODES_RUNTIME_ENTRY,
 };
 
@@ -672,6 +677,12 @@ export const getKnownToolPaths = (toolId: string): string[] => {
     omp: [
       ["omp.cmd", "omp"],
       ["omp.exe", "omp"],
+    ],
+    "mistral-vibe": [
+      ["vibe.exe", "vibe"],
+      ["vibe.cmd", "vibe"],
+      ["vibe-acp.exe", "vibe-acp"],
+      ["vibe-acp.cmd", "vibe-acp"],
     ],
   };
 
@@ -1165,6 +1176,14 @@ export const getCliConfigPaths = (toolId: string) => {
     };
   }
 
+  if (toolId === "omp") {
+    const home = getCliConfigHome();
+    return {
+      models: path.join(home, ".omp", "agent", "models.yml"),
+      settings: path.join(home, ".omp", "agent", "config.yml"),
+    };
+  }
+
   // hermes-agent: honour HERMES_HOME env var instead of the generic CLI_CONFIG_HOME (#3628).
   if (toolId === "hermes-agent") {
     return {
@@ -1186,6 +1205,25 @@ export const getCliConfigPaths = (toolId: string) => {
   if (toolId === "pi") {
     return {
       config: getPiModelsPath(),
+    };
+  }
+
+  // qwen: Qwen Code reads its global dir from QWEN_HOME (absolute, or ~-prefixed), else ~/.qwen.
+  // A relative value resolves against the client's cwd, which is unknown here: use the default.
+  if (toolId === "qwen") {
+    const override = String(process.env.QWEN_HOME || "").trim();
+    const qwenDir = /^~([\\/]|$)/.test(override)
+      ? path.join(os.homedir(), override.slice(2))
+      : override;
+    if (path.isAbsolute(qwenDir)) {
+      return { settings: path.join(qwenDir, "settings.json"), env: path.join(qwenDir, ".env") };
+    }
+  }
+
+  // mistral-vibe: honours VIBE_HOME (default ~/.vibe) instead of CLI_CONFIG_HOME.
+  if (toolId === "mistral-vibe") {
+    return {
+      config: resolveMistralVibeConfigPath(),
     };
   }
 

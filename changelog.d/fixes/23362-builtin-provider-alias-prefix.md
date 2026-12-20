@@ -1,0 +1,1 @@
+- Normalize distinct built-in provider alias prefixes (such as `trk/` for TokenRouter) on custom-model writes and catalog emission so overrides merge onto synced rows instead of creating double-prefixed ghost models, while keeping canonical and alias-namespaced upstream ids (`nvidia/*`, `freetheai` `fta/*`) intact.

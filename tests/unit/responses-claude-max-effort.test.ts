@@ -25,6 +25,9 @@ test("Claude target keeps max for max-capable Claude models, with or without a p
     "claude-opus-4-7",
     "claude-opus-4-6",
     "claude-sonnet-5",
+    // contract changed: Sonnet 5.5 answered effort "max" on 2026-12-07.
+    "claude-sonnet-5-5",
+    "cc/claude-sonnet-5-5",
     "claude-sonnet-4-6",
     "claude-haiku-5-5",
     "cc/claude-haiku-5-5",
@@ -40,8 +43,6 @@ test("Claude target keeps max for max-capable Claude models, with or without a p
 
 test("Claude target clamps max to xhigh for Claude models without max", () => {
   for (const model of [
-    "claude-sonnet-5-5",
-    "cc/claude-sonnet-5-5",
     "claude-sonnet-4-5-20250929",
     "cc/claude-sonnet-4-5-20250929",
     "claude-opus-4-5-20251101",
@@ -121,7 +122,8 @@ test("Responses -> Claude sends output_config.effort max upstream for Opus 5.5",
   assert.equal(translated.output_config?.effort, "max");
 });
 
-test("Responses -> Claude still sends xhigh for Sonnet 5.5", () => {
+// contract changed: Sonnet 5.5 accepts max, so it is sent as asked.
+test("Responses -> Claude sends output_config.effort max upstream for Sonnet 5.5", () => {
   const translated = translateRequest(
     FORMATS.OPENAI_RESPONSES,
     FORMATS.CLAUDE,
@@ -131,7 +133,7 @@ test("Responses -> Claude still sends xhigh for Sonnet 5.5", () => {
     null,
     "claude"
   ) as { output_config?: { effort?: string } };
-  assert.equal(translated.output_config?.effort, "xhigh");
+  assert.equal(translated.output_config?.effort, "max");
 });
 
 test("Responses -> Claude does not send max upstream for Opus 4.5", () => {
