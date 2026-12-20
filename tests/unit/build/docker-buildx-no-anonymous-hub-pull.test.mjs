@@ -6,6 +6,7 @@
 // Rule for every job that sets up Buildx in these workflows:
 //   - a job that builds an image keeps the docker-container driver (cache export and multi-platform
 //     need it), and logs in to Docker Hub BEFORE the setup step, so the BuildKit pull is authenticated;
+//     a login step with `if:` or `continue-on-error` may not run or may fail, so it does not count;
 //   - any other job only runs `docker buildx imagetools`, which needs no BuildKit, and uses the
 //     docker driver, which pulls nothing.
 import test from "node:test";
@@ -30,7 +31,9 @@ const isDockerHubLogin = (step) =>
   usesAction(step, "docker/login-action") &&
   ["", "docker.io", "index.docker.io", "registry-1.docker.io"].includes(
     String(step.with?.registry ?? "")
-  );
+  ) &&
+  step.if === undefined &&
+  !step["continue-on-error"];
 const buildsImage = (step) =>
   usesAction(step, "docker/build-push-action") ||
   usesAction(step, "docker/bake-action") ||
@@ -46,8 +49,9 @@ export function anonymousBuildkitPulls(workflow) {
       if (!isBuildxSetup(step)) return;
       const driver = String(step.with?.driver ?? "docker-container");
       if (builds) {
-        if (driver === "docker") return;
-        if (!steps.slice(0, index).some(isDockerHubLogin)) {
+        if (driver !== "docker-container") {
+          problems.push(`${jobId}: builds an image but sets up Buildx with the ${driver} driver`);
+        } else if (!steps.slice(0, index).some(isDockerHubLogin)) {
           problems.push(
             `${jobId}: builds an image but sets up Buildx before logging in to Docker Hub`
           );
@@ -102,4 +106,14 @@ test("a build job must log in to Docker Hub before setting up Buildx", () => {
   assert.deepEqual(one([SETUP, { run: "docker buildx build --push ." }]), [late]);
   assert.deepEqual(one([HUB_LOGIN, SETUP, BUILD]), []);
   assert.deepEqual(one([{ ...HUB_LOGIN, with: { registry: "docker.io" } }, SETUP, BUILD]), []);
+  assert.deepEqual(one([{ ...HUB_LOGIN, if: "github.event_name == 'push'" }, SETUP, BUILD]), [
+    late,
+  ]);
+  assert.deepEqual(one([{ ...HUB_LOGIN, "continue-on-error": true }, SETUP, BUILD]), [late]);
+});
+
+test("a build job must keep the docker-container driver", () => {
+  assert.deepEqual(one([HUB_LOGIN, { ...SETUP, with: { driver: "docker" } }, BUILD]), [
+    "job: builds an image but sets up Buildx with the docker driver",
+  ]);
 });
