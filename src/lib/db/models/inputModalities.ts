@@ -38,6 +38,18 @@ function addUnderSiblingProvider(
   add(sibling, id, inputs);
 }
 
+/**
+ * Active Codex connection IDs, read only when some account declared inline audio. Enabling or
+ * disabling a connection bumps the catalog version, so the cached index stays in step.
+ */
+function activeCodexConnectionIds(needed: boolean): Set<string> {
+  if (!needed) return new Set();
+  const rows = getDbInstance()
+    .prepare("SELECT id FROM provider_connections WHERE provider = 'codex' AND is_active = 1")
+    .all() as Array<{ id: string }>;
+  return new Set(rows.map((row) => row.id));
+}
+
 /** Read model input declarations with both account-specific and provider-wide lookup keys. */
 export function listInputModalities(): InputModalityMap {
   const values = new Map<string, Map<string, string[]>>();
@@ -71,15 +83,7 @@ export function listInputModalities(): InputModalityMap {
       addUnderSiblingProvider(add, key, provider, model.id, model.supportedInputTypes);
     }
   }
-  // Enabling or disabling a connection bumps the catalog version, so this stays in step.
-  const codexActive = new Set<string>();
-  if (codexAudio.size > 0) {
-    for (const row of getDbInstance()
-      .prepare("SELECT id FROM provider_connections WHERE provider = 'codex' AND is_active = 1")
-      .all() as Array<{ id: string }>) {
-      codexActive.add(row.id);
-    }
-  }
+  const codexActive = activeCodexConnectionIds(codexAudio.size > 0);
   return Object.assign(values, { codexAudio, codexActive });
 }
 
