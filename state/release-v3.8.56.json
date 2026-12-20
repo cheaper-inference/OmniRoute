@@ -3,28 +3,34 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b565",
+    "batchId": "b566",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b565-da8900aa165b",
-    "candidateSha": "da8900aa165b509b7cc7c6839ad26ed5f2075b0a",
-    "baseSha": "93a8d2a7aa162fffa37e577fe1b028a26f79e35e",
-    "treeSha": "183ef9b827690960ecd0f68f4c3ce1350664e5c5",
+    "candidateRef": "omni-queue/release-v3.8.56/b566-b583fc0af8fc",
+    "candidateSha": "b583fc0af8fcb3b641700c446460591bd0533d19",
+    "baseSha": "da8900aa165b509b7cc7c6839ad26ed5f2075b0a",
+    "treeSha": "6dcce04e6344160ce7126783a0ab6c2beae6b2c2",
     "prs": [
       {
-        "n": 21406,
-        "head": "0fe6d6fa7b8bf33db23ae6d0e4665f8de73b7ac0",
-        "title": "fix(oauth): retain Claude Fable weekly quota from response headers",
-        "author": "DavyMassoneto",
-        "labeledAt": "2026-12-20T08:31:20Z"
+        "n": 22418,
+        "head": "8e5f5b25d0651c093864df2219158068a7610ba7",
+        "title": "fix(sse): preserve Gemini Web Messages tool IDs on retry",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-20T08:54:05Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-20T08:32:23.396Z",
+    "stage": "testing",
+    "startedAt": "2026-12-20T08:59:22.101Z",
     "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "da8900aa165b509b7cc7c6839ad26ed5f2075b0a",
+      "ref": "omni-queue/release-v3.8.56/b565-da8900aa165b",
+      "status": "green",
+      "startedAt": "2026-12-20T08:32:23.396Z",
+      "signatures": []
+    },
     {
       "baseSha": "93a8d2a7aa162fffa37e577fe1b028a26f79e35e",
       "ref": "omni-queue/release-v3.8.56/b564-93a8d2a7aa16",
@@ -87,93 +93,21 @@
       "status": "green",
       "startedAt": "2026-12-20T04:24:22.007Z",
       "signatures": []
-    },
-    {
-      "baseSha": "790e03b90336f2f36e9585b6ccfdd51e7593d421",
-      "ref": "omni-queue/release-v3.8.56/b555-790e03b90336",
-      "status": "green",
-      "startedAt": "2026-12-20T03:40:48.610Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 565,
-    "ciRuns": 445,
-    "landedPrs": 1034,
-    "landedBatches": 397,
+    "batchSeq": 566,
+    "ciRuns": 446,
+    "landedPrs": 1035,
+    "landedBatches": 398,
     "redBatches": 49,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-18T18:45:45.385Z",
-      "type": "batch-started",
-      "batchId": "b516",
-      "prs": [
-        23338,
-        23339,
-        23343
-      ],
-      "sha": "f7d8dd159a39a271c39e3160f8d46ec65c9a75e7",
-      "detail": "3 PR(s) on 30a008b2a417; window 9; stacked on b515, compared with 8e0c9039377e",
-      "labeledAt": {
-        "23338": "2026-12-18T18:39:04Z",
-        "23339": "2026-12-18T18:39:08Z",
-        "23343": "2026-12-18T18:39:12Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50363764944"
-    },
-    {
-      "at": "2026-12-18T18:49:33.730Z",
-      "type": "checks-red",
-      "batchId": "b515",
-      "prs": [
-        23322,
-        23320,
-        23323,
-        23324,
-        23318,
-        23341,
-        23342
-      ],
-      "sha": "30a008b2a417282e9a5f81cd6bd192e044dc74c7",
-      "detail": "Gate / CI, Unit Tests (8/16)",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Unit Tests",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50364570535"
-    },
-    {
-      "at": "2026-12-18T18:49:33.730Z",
-      "type": "flaky-rerun",
-      "batchId": "b515",
-      "prs": [
-        23322,
-        23320,
-        23323,
-        23324,
-        23318,
-        23341,
-        23342
-      ],
-      "sha": "30a008b2a417282e9a5f81cd6bd192e044dc74c7",
-      "detail": "re-running the failed jobs of b515 once (Gate / CI, Unit Tests (8/16)) before bisecting",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50364570535"
-    },
     {
       "at": "2026-12-18T19:11:58.674Z",
       "type": "checks-green",
@@ -2960,9 +2894,46 @@
       ],
       "sha": "da8900aa165b509b7cc7c6839ad26ed5f2075b0a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50604677524"
+    },
+    {
+      "at": "2026-12-20T08:58:48.750Z",
+      "type": "land-blessed",
+      "batchId": "b565",
+      "prs": [
+        21406
+      ],
+      "sha": "da8900aa165b509b7cc7c6839ad26ed5f2075b0a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50604677524"
+    },
+    {
+      "at": "2026-12-20T08:58:52.519Z",
+      "type": "landed",
+      "batchId": "b565",
+      "prs": [
+        21406
+      ],
+      "sha": "da8900aa165b509b7cc7c6839ad26ed5f2075b0a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50604677524"
+    },
+    {
+      "at": "2026-12-20T08:59:25.946Z",
+      "type": "batch-started",
+      "batchId": "b566",
+      "prs": [
+        22418
+      ],
+      "sha": "b583fc0af8fcb3b641700c446460591bd0533d19",
+      "detail": "1 PR(s) on da8900aa165b; window 8",
+      "labeledAt": {
+        "22418": "2026-12-20T08:54:05Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50604677524"
     }
   ],
-  "updatedAt": "2026-12-20T08:58:46.675Z",
+  "updatedAt": "2026-12-20T08:59:27.445Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2972,10 +2943,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-20T08:53:48.726Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-20T08:58:46.674Z"
   }
 }
