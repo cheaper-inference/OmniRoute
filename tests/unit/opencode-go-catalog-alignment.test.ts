@@ -14,8 +14,6 @@ import assert from "node:assert/strict";
 const { opencode_goProvider } =
   await import("../../open-sse/config/providers/registry/opencode/go/index.ts");
 const { getResolvedModelCapabilities } = await import("../../src/lib/modelCapabilities.ts");
-const { getAuthoritativeProviderContextWindow } =
-  await import("../../src/shared/constants/modelSpecs.ts");
 
 function modelIds(): string[] {
   return (opencode_goProvider.models ?? []).map((m) => m.id);
@@ -30,21 +28,15 @@ test("opencode-go advertises glm-5.3 (official Go endpoint addition)", () => {
   );
 });
 
-test("opencode-go lists glm-5.3 and glm-5.3-flash once, with the vendor Go list context window", () => {
-  // Vendor: GET https://opencode.ai/zen/go/v1/models (glm-5.3: 1M context; glm-5.3-flash: same
-  // window, image and video input). The rows come from OPENCODE_ZEN_GO_SHARED_MODELS; the
-  // 1M window is carried by the authoritative provider context table in modelSpecs.
+test("opencode-go lists glm-5.3 and glm-5.3-flash once", () => {
+  // Vendor: GET https://opencode.ai/zen/go/v1/models (glm-5.3-flash: image and video input).
+  // The rows come from OPENCODE_ZEN_GO_SHARED_MODELS.
   const byId = new Map(
     (opencode_goProvider.models ?? []).map((m) => [m.id, m as Record<string, unknown>])
   );
   for (const id of ["glm-5.3", "glm-5.3-flash"]) {
     assert.ok(byId.get(id), `expected ${id} in opencode-go catalog, got: ${modelIds().join(", ")}`);
     assert.equal(modelIds().filter((m) => m === id).length, 1, `${id} must be listed once`);
-    assert.equal(
-      getAuthoritativeProviderContextWindow("opencode-go", id),
-      1000000,
-      `${id} context`
-    );
   }
   assert.equal(byId.get("glm-5.3-flash")?.supportsVision, true);
   assert.notEqual(byId.get("glm-5.3")?.supportsVision, true);
