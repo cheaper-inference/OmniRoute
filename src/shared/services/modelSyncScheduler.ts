@@ -221,8 +221,12 @@ export function isModelSyncLocalSpawnDenied(request: { headers: Headers }): bool
   );
 }
 
-/** Providers whose connections are created with `autoSync: true` (#488). */
-const AUTO_SYNC_DEFAULT_PROVIDERS = new Set(["antigravity", "agy"]);
+/**
+ * Providers whose connections are created with `autoSync: true` (#488).
+ * Kiro: routing picks an account for a paid model from its synced catalog, and a Free and a Pro
+ * account list different models, so an account without a catalog of its own never gets one.
+ */
+const AUTO_SYNC_DEFAULT_PROVIDERS = new Set(["antigravity", "agy", "kiro"]);
 
 /**
  * Whether a connection takes part in the sync cycle.

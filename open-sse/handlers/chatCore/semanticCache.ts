@@ -17,6 +17,7 @@ import { getSemanticCacheManager } from "../../services/cache/semanticCacheManag
 import { FORMATS } from "../../translator/formats.ts";
 import { getHeaderValueCaseInsensitive } from "./headers.ts";
 import { resolveChatCoreRequestFormat } from "./requestFormat.ts";
+import { echoModelInObject, echoModelInSseLine } from "../../services/responseModelEcho.ts";
 
 /**
  * A HIT is served verbatim (JSON body, or chat-completion SSE built from it). Serve it only
@@ -33,6 +34,28 @@ function canReplayCachedResponse(
   if (clientFormat === FORMATS.CLAUDE) return cached.type === "message";
   if (clientFormat === FORMATS.OPENAI_RESPONSES) return cached.object === "response";
   return false;
+}
+
+/**
+ * The model rewrites a live answer gets, applied to a private copy of a cached one so the stored
+ * entry keeps the upstream model. JSON: the resolved model (matches X-OmniRoute-Model, #6426), then
+ * the alias the client asked for when the echo is on (#1311). A replayed SSE stream only gets the
+ * alias, as a live stream does.
+ */
+function privateCopy<T>(value: T): T {
+  try {
+    return structuredClone(value);
+  } catch {
+    return JSON.parse(JSON.stringify(value)) as T;
+  }
+}
+
+function echoModelInSse(sse: string, echoModel: string | null | undefined): string {
+  if (!echoModel || !sse) return sse;
+  return sse
+    .split("\n")
+    .map((line) => echoModelInSseLine(line, echoModel))
+    .join("\n");
 }
 
 export function isSemanticCacheEnabled(
@@ -65,6 +88,7 @@ export async function checkSemanticCache({
   apiKeyId,
   cacheDefaultMode,
   videoTranscriptSensitive,
+  echoModel,
 }: {
   semanticCacheEnabled: boolean;
   // Only the fields this read path actually touches are named; everything else
@@ -84,6 +108,8 @@ export async function checkSemanticCache({
   apiKeyId?: string | null;
   cacheDefaultMode?: "legacy" | "bypass" | null;
   videoTranscriptSensitive?: boolean;
+  /** The alias to echo back (#1311), when the client gets its own alias in the response. */
+  echoModel?: string | null;
 }) {
   if (provider === "muse-code" || videoTranscriptSensitive) return null;
   // Per-key bypass: skip cache lookup entirely when the API key opts out.
@@ -156,7 +182,11 @@ export async function checkSemanticCache({
 
     if (cached) {
       log?.debug?.("CACHE", `Semantic cache HIT (${hitType}) for ${model} (stream=${stream})`);
-      reqLogger.logConvertedResponse(cached);
+      // What this request is served: a private copy with this request's model rewrites.
+      const served = privateCopy(cached);
+      if (!stream) echoModelInObject(served, model);
+      echoModelInObject(served, echoModel);
+      reqLogger.logConvertedResponse(served);
       const cachedUsage =
         extractUsageFromResponse(cached, provider) ||
         (cached?.usage as Record<string, unknown> | undefined);
@@ -174,7 +204,7 @@ export async function checkSemanticCache({
         responseBody: cached,
         providerRequest: null,
         providerResponse: null,
-        clientResponse: cached,
+        clientResponse: served,
         // Both hit types are served without an upstream call; attemptLogging only
         // knows "semantic" | "upstream", so a similarity hit must not fall through
         // to "upstream" (#14159). The hit type is surfaced via the response headers.
@@ -186,13 +216,16 @@ export async function checkSemanticCache({
       finalizePendingScope(pendingScope, {
         status: 200,
         providerResponse: cached,
-        clientResponse: cached,
+        clientResponse: served,
       });
 
       const cachedSse = stream
-        ? managerResult.entry
-          ? manager.synthesizeSseFromEntry(managerResult.entry)
-          : synthesizeOpenAiSseFromJson(JSON.stringify(cached))
+        ? echoModelInSse(
+            managerResult.entry
+              ? manager.synthesizeSseFromEntry(managerResult.entry)
+              : synthesizeOpenAiSseFromJson(JSON.stringify(cached)),
+            echoModel
+          )
         : "";
 
       const tokensSaved = managerResult.entry
@@ -220,7 +253,9 @@ export async function checkSemanticCache({
         managerResult.entry?.signature ||
         (hitType === "exact" ? requestSignature : managerResult.entry?.hash);
 
-      if (targetSignature) {
+      // getCachedResponse already counted a legacy hit (hits, tokens, hit_count); counting it
+      // again here doubled both. Only a hit served by the manager still needs the record.
+      if (targetSignature && managerResult.entry) {
         recordSemanticCacheHit(targetSignature, tokensSaved);
       }
 
@@ -263,7 +298,7 @@ export async function checkSemanticCache({
       });
       return {
         success: true,
-        response: new Response(cachedSse || JSON.stringify(cached), {
+        response: new Response(cachedSse || JSON.stringify(served), {
           headers,
         }),
       };
