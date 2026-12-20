@@ -340,6 +340,11 @@ const MAX_REF_DEPTH = 8;
 // Total size of the definitions one schema may expand. Depth alone is not a bound: a definition
 // that refers five times to the next one still expands to 5^8 copies.
 const MAX_REF_EXPANSION_BYTES = 100_000;
+// Work bound: nodes visited while expanding references, per schema and in total for one request.
+// A schema that runs out is returned unexpanded.
+const MAX_SCHEMA_NODES = 50_000;
+const MAX_REQUEST_NODES = 100_000;
+const OUT_OF_NODES = Symbol("schema node budget");
 const DEFINITION_POINTER = /^#\/(\$defs|definitions)\/([^/]+)/;
 
 const decodePointerToken = (token: string) => token.replace(/~1/g, "/").replace(/~0/g, "~");
@@ -399,28 +404,39 @@ function keepReferencedDefinitions(resolved: JsonRecord): JsonRecord {
 
 /**
  * Inline local `$ref`s. A cycle, a chain longer than MAX_REF_DEPTH, or a reference past the total
- * expansion budget is cut to a bare type. A reference that cannot be inlined (its target is not an
- * object schema) stays, together with the definition it points at.
+ * expansion budget is cut to a bare type; so is a reference to the root (always a cycle) or to a
+ * place outside `$defs` / `definitions`. A reference that cannot be inlined (its target is not
+ * an object schema) stays, together with the definition it points at. A schema that needs more
+ * than the node budget is returned as it came.
  */
-function inlineLocalRefs(root: JsonRecord): JsonRecord {
-  if (!JSON.stringify(root).includes('"$ref"')) return root;
+function inlineLocalRefs(root: JsonRecord, budget: { nodes: number }): JsonRecord {
+  const limit = Math.min(MAX_SCHEMA_NODES, budget.nodes);
+  if (limit <= 0 || !JSON.stringify(root).includes('"$ref"')) return root;
   const DATA_KEYS = new Set(["enum", "const", "default", "examples", "required"]);
+  const costs = new Map<string, number>();
   let expandedBytes = 0;
+  let visited = 0;
   const resolve = (node: unknown, active: string[]): unknown => {
+    if (++visited > limit) throw OUT_OF_NODES;
     if (Array.isArray(node)) return node.map((n) => resolve(n, active));
     if (!isPlainObject(node)) return node;
     if (typeof node.$ref === "string") {
       const { $ref: ref, ...siblings } = node as JsonRecord & { $ref: string };
       const target = resolveLocalPointer(root, ref);
       if (!isPlainObject(target)) return node;
-      const cost = JSON.stringify(target).length;
+      const bare = { type: typeof target.type === "string" ? target.type : "object", ...siblings };
+      if (ref === "#" || !DEFINITION_POINTER.test(ref)) return bare;
+      // The cheap checks come first: a target is serialized only while the budget has room.
       if (
         active.includes(ref) ||
         active.length >= MAX_REF_DEPTH ||
-        expandedBytes + cost > MAX_REF_EXPANSION_BYTES
+        expandedBytes >= MAX_REF_EXPANSION_BYTES
       ) {
-        return { type: typeof target.type === "string" ? target.type : "object", ...siblings };
+        return bare;
       }
+      let cost = costs.get(ref);
+      if (cost === undefined) costs.set(ref, (cost = JSON.stringify(target).length));
+      if (expandedBytes + cost > MAX_REF_EXPANSION_BYTES) return bare;
       expandedBytes += cost;
       return { ...(resolve(target, [...active, ref]) as JsonRecord), ...siblings };
     }
@@ -428,7 +444,14 @@ function inlineLocalRefs(root: JsonRecord): JsonRecord {
       Object.entries(node).map(([k, v]) => [k, DATA_KEYS.has(k) ? v : resolve(v, active)])
     );
   };
-  return keepReferencedDefinitions(resolve(root, []) as JsonRecord);
+  try {
+    return keepReferencedDefinitions(resolve(root, []) as JsonRecord);
+  } catch (error) {
+    if (error !== OUT_OF_NODES) throw error;
+    return root;
+  } finally {
+    budget.nodes -= Math.min(visited, limit);
+  }
 }
 
 const jsonTypeOf = (v: unknown): string =>
@@ -499,9 +522,10 @@ function normalizeKimiNode(node: JsonRecord): JsonRecord {
  * executor-kimi.test.ts pins that shape. Only the Kimi and Moonshot executors call this.
  */
 export function normalizeKimiToolSchemas(tools: unknown): unknown {
+  const budget = { nodes: MAX_REQUEST_NODES };
   return mapToolSchemas(
     tools,
-    (schema) => walkSchema(inlineLocalRefs(schema), normalizeKimiNode) as JsonRecord
+    (schema) => walkSchema(inlineLocalRefs(schema, budget), normalizeKimiNode) as JsonRecord
   );
 }
 

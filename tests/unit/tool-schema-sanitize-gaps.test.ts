@@ -527,3 +527,101 @@ for (const disableToolPrefix of [false, true]) {
     assert.deepEqual(Object.keys(out.tools[0].input_schema.properties), ["a"]);
   });
 }
+
+// ── `$ref` inlining does a bounded amount of work ───────────────────────────────────
+const msOf = (fn: () => void): number => {
+  const start = performance.now();
+  fn();
+  return performance.now() - start;
+};
+const hasRef = (value: unknown): boolean => JSON.stringify(value).includes('"$ref"');
+
+/** `count` properties that each refer to `ref`, padded with text to about `bytes` of JSON. */
+function refStorm(count: number, ref: string, bytes = 0): Rec {
+  const properties: Record<string, Rec> = {};
+  for (let i = 0; i < count; i++) properties[`r${i}`] = { $ref: ref };
+  const schema: Rec = { type: "object", properties };
+  schema.description = "x".repeat(Math.max(0, bytes - JSON.stringify(schema).length));
+  return schema;
+}
+
+test("Kimi Coding: a 1 MB schema with 20,000 references to the root is normalized in well under a second", () => {
+  const schema = refStorm(20_000, "#", 1_000_000);
+  assert.ok(JSON.stringify(schema).length >= 1_000_000);
+  let out: Rec = {};
+  const ms = msOf(() => {
+    out = kimiChat([chatTool("t", schema)]);
+  });
+  assert.ok(ms < 1000, `normalizing took ${Math.round(ms)} ms`);
+  const params = paramsOf((out.tools as unknown[])[0]);
+  assert.equal(hasRef(params), false, "every reference to the root is cut to a bare type");
+  assert.deepEqual((params.properties as Rec).r0, { type: "object" });
+});
+
+test("Kimi Coding: many references to one huge definition serialize it once and are all cut", () => {
+  const schema = refStorm(5_000, "#/$defs/big");
+  const padding = "x".repeat(1_000_000);
+  schema.$defs = { big: { type: "object", description: padding } };
+  let out: Rec = {};
+  const ms = msOf(() => {
+    out = kimiChat([chatTool("t", schema)]);
+  });
+  assert.ok(ms < 1000, `normalizing took ${Math.round(ms)} ms`);
+  const params = paramsOf((out.tools as unknown[])[0]);
+  assert.equal(hasRef(params), false);
+  assert.equal(
+    JSON.stringify(params).includes(padding),
+    false,
+    "the huge definition is not copied"
+  );
+});
+
+test("references to the root or to a place outside the definitions are not expanded", () => {
+  const schema: Rec = {
+    type: "object",
+    properties: {
+      self: { $ref: "#", description: "the whole schema" },
+      a: { type: "string", description: "text" },
+      b: { $ref: "#/properties/a" },
+    },
+  };
+  const params = paramsOf((kimiChat([chatTool("t", schema)]).tools as unknown[])[0]);
+  const props = params.properties as Record<string, Rec>;
+  assert.deepEqual(props.self, { type: "object", description: "the whole schema" });
+  assert.deepEqual(props.b, { type: "string" });
+  assert.equal(hasRef(params), false);
+});
+
+test("Kimi Coding: a schema over the visited-node budget is returned unexpanded", () => {
+  const properties: Record<string, Rec> = { ref: { $ref: "#/$defs/leaf" } };
+  for (let i = 0; i < 60_000; i++) properties[`p${i}`] = { type: "string" };
+  const schema: Rec = {
+    type: "object",
+    properties,
+    $defs: { leaf: { type: "object", properties: { id: { type: "string" } } } },
+  };
+  let out: Rec = {};
+  const ms = msOf(() => {
+    out = kimiChat([chatTool("t", schema)]);
+  });
+  assert.ok(ms < 1000, `normalizing took ${Math.round(ms)} ms`);
+  const params = paramsOf((out.tools as unknown[])[0]);
+  assert.deepEqual((params.properties as Rec).ref, { $ref: "#/$defs/leaf" });
+  assert.ok((params.$defs as Rec).leaf, "the definition stays with the reference");
+});
+
+test("Moonshot: the visited-node budget is shared by all the tools of a request", () => {
+  const tools = Array.from({ length: 12 }, (_, i) => {
+    const schema = refStorm(5_000, "#/$defs/leaf");
+    schema.$defs = { leaf: { type: "object", properties: { id: { type: "string" } } } };
+    return chatTool(`t${i}`, schema);
+  });
+  let out: Rec = {};
+  const ms = msOf(() => {
+    out = moonshot(tools);
+  });
+  assert.ok(ms < 1000, `normalizing took ${Math.round(ms)} ms`);
+  const outTools = out.tools as unknown[];
+  assert.equal(hasRef(paramsOf(outTools[0])), false, "the first tool is expanded");
+  assert.equal(hasRef(paramsOf(outTools[11])), true, "a tool after the budget ran out is not");
+});
