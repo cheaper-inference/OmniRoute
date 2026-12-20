@@ -87,7 +87,10 @@ import { nativeFinishFailure, readPassthroughChatId } from "./streamPassthroughF
 import { createReasoningStreamObserver } from "./responsesReasoningObservation.ts";
 import { recordToolLatency } from "../services/toolLatencyTracker.ts";
 import { extractToolSchemaMap } from "../translator/response/openai-responses/toolSchemas.ts";
-import { collectDeclaredToolNames } from "../translator/response/openai-responses/declaredToolName.ts";
+import {
+  collectDeclaredToolNames,
+  collectToolChoiceToolNames,
+} from "../translator/response/openai-responses/declaredToolName.ts";
 import { findDeclaredToolName } from "../services/declaredToolCasing.ts";
 import { appendToolCallNameDelta } from "./toolCallName.ts";
 import {
@@ -272,6 +275,8 @@ type TranslateState = ReturnType<typeof initState> & {
   toolSchemas?: Map<string, Record<string, unknown>> | null;
   /** Every tool name the request declared (with or without a schema). */
   declaredToolNames?: Set<string> | null;
+  /** Tool names the request's `tool_choice` permits (empty for "none"); null when it does not restrict. */
+  toolChoiceToolNames?: Set<string> | null;
   /** The CLIENT request's `tools[]` — the authority on tool-name casing for Anthropic-format clients. */
   clientTools?: unknown;
   customToolNames?: ReadonlySet<string>;
@@ -1153,6 +1158,7 @@ export function createSSEStream(options: StreamOptions = {}) {
             requestToolIdentityMap
           ),
           declaredToolNames: collectDeclaredToolNames(body),
+          toolChoiceToolNames: collectToolChoiceToolNames(body),
           clientTools,
           customToolNames,
           requestToolIdentityMap,

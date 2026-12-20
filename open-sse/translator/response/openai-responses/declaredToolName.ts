@@ -46,6 +46,38 @@ export function collectDeclaredToolNames(body: unknown): Set<string> | null {
 }
 
 /**
+ * The tool names a request body's `tool_choice` permits, for deciding which tool calls a
+ * model wrote as text may become function calls (#23658):
+ * - `"none"` → an empty set (no tool may be called);
+ * - a forced function (`{type:"function",function:{name}}` or `{type:"function",name}`) →
+ *   that one name;
+ * - `allowed_tools` (Chat `{type:"allowed_tools",allowed_tools:{tools}}` or Responses
+ *   `{type:"allowed_tools",tools}`) → the listed names;
+ * - anything else (absent, `"auto"`, `"required"`, an unknown shape) → null, no restriction
+ *   beyond the declared tools.
+ */
+export function collectToolChoiceToolNames(body: unknown): Set<string> | null {
+  const choice = asRecord(body)?.tool_choice;
+  if (choice === "none") return new Set();
+  const record = asRecord(choice);
+  if (!record) return null;
+  if (record.type === "none") return new Set();
+  if (record.type === "function" || record.type === "custom") {
+    const names = new Set<string>();
+    addName(names, asRecord(record.function)?.name ?? record.name);
+    return names.size > 0 ? names : null;
+  }
+  if (record.type !== "allowed_tools") return null;
+  const spec = asRecord(record.allowed_tools) ?? record;
+  const names = new Set<string>();
+  for (const entry of Array.isArray(spec.tools) ? spec.tools : []) {
+    const item = asRecord(entry);
+    if (item) addName(names, asRecord(item.function)?.name ?? item.name);
+  }
+  return names;
+}
+
+/**
  * Names carried by a tool-name side channel: the keys of a request identity
  * ledger / alias map, plus the string values of an alias map (the original names
  * a sanitizing translator restores before this seam sees them).

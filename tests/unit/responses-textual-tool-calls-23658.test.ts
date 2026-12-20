@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { initState } from "../../open-sse/translator/index.ts";
 import { openaiToOpenAIResponsesResponse } from "../../open-sse/translator/response/openai-responses.ts";
+import { collectToolChoiceToolNames } from "../../open-sse/translator/response/openai-responses/declaredToolName.ts";
 import { isRetainedBudgetExceeded } from "../../open-sse/utils/streamRetainedBudget.ts";
 
 // #23658: tool calls a model writes into delta.content as XML must reach a Responses
@@ -12,7 +13,12 @@ import { isRetainedBudgetExceeded } from "../../open-sse/utils/streamRetainedBud
 type Chunk = Record<string, unknown>;
 type Event = { event: string; data: Record<string, unknown> };
 type OutputItem = { type?: string; name?: string; arguments?: string; call_id?: string };
-type RunOptions = { finishDelta?: Chunk; finish?: string | null; tools?: string[] | null };
+type RunOptions = {
+  finishDelta?: Chunk;
+  finish?: string | null;
+  tools?: string[] | null;
+  toolChoice?: unknown;
+};
 
 const usage = { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 };
 const chunk = (delta: Chunk, finish: string | null = null, extra: Chunk = {}): Chunk => ({
@@ -41,15 +47,24 @@ const ATEM_CALL = atemCall("exec_command", "echo hello");
  * Chat -> Responses translator. A null `finish` ends the stream with an EOF flush instead.
  *
  * @param contents - The delta.content of each content chunk, in order.
- * @param options - Finish delta, finish reason, and the request's declared tool names.
+ * @param options - Finish delta, finish reason, the request's declared tool names and its
+ *   tool_choice (wired into the state the way the stream does it).
  * @returns Every event the translator emitted, plus the translator state.
  */
 function run(
   contents: string[],
-  { finishDelta = {}, finish = "stop", tools = ["exec_command", "read_file"] }: RunOptions = {}
+  {
+    finishDelta = {},
+    finish = "stop",
+    tools = ["exec_command", "read_file"],
+    toolChoice,
+  }: RunOptions = {}
 ): { events: Event[]; state: Record<string, unknown> } {
   const state = initState("openai-responses") as Record<string, unknown>;
   if (tools) state.declaredToolNames = new Set(tools);
+  if (toolChoice !== undefined) {
+    state.toolChoiceToolNames = collectToolChoiceToolNames({ tool_choice: toolChoice });
+  }
   const events: Event[] = [];
   const feed = (c: Chunk | null) =>
     events.push(...((openaiToOpenAIResponsesResponse(c, state) ?? []) as Event[]));
@@ -179,6 +194,86 @@ test("without declared tools the text passes through unchanged and in place (#23
   assert.equal(terminalFunctionCalls(events).length, 0);
   assert.equal(visibleText(events), contents.join(""));
   assert.equal(state.finishReason, "stop");
+});
+
+test('tool_choice "none" leaves the textual call as text, unchanged and in place (#23658)', () => {
+  const contents = ["Example:\n", ATEM_CALL, "\nDone."];
+  const { events, state } = run(contents, { toolChoice: "none" });
+  assert.equal(terminalFunctionCalls(events).length, 0);
+  assert.equal(visibleText(events), contents.join(""));
+  assert.equal(state.finishReason, "stop");
+});
+
+test("an allowed_tools choice keeps a call to a tool it does not list as text (#23658)", () => {
+  const toolChoice = {
+    type: "allowed_tools",
+    allowed_tools: { mode: "auto", tools: [{ type: "function", function: { name: "read_file" } }] },
+  };
+  const { events, state } = run([ATEM_CALL], { toolChoice });
+  assert.equal(terminalFunctionCalls(events).length, 0);
+  assert.match(visibleText(events), /<invoke name="exec_command">[\s\S]*echo hello/);
+  assert.equal(state.finishReason, "stop");
+
+  const allowed = run([atemCall("read_file", "README.md")], { toolChoice });
+  assert.deepEqual(
+    terminalFunctionCalls(allowed.events).map((c) => c.name),
+    ["read_file"]
+  );
+});
+
+test("a forced function keeps a call to any other tool as text (#23658)", () => {
+  const toolChoice = { type: "function", function: { name: "read_file" } };
+  const { events, state } = run([ATEM_CALL], { toolChoice });
+  assert.equal(terminalFunctionCalls(events).length, 0);
+  assert.match(visibleText(events), /<invoke name="exec_command">[\s\S]*echo hello/);
+  assert.equal(state.finishReason, "stop");
+
+  const forced = run([atemCall("read_file", "README.md")], { toolChoice });
+  assert.deepEqual(
+    terminalFunctionCalls(forced.events).map((c) => c.name),
+    ["read_file"]
+  );
+});
+
+test("a tool only the identity ledger knows is not promoted when tools[] omits it (#23658)", () => {
+  // A Responses allowed_tools choice reaches the stream as a narrowed tools[]; the
+  // namespace identity ledger still lists the tools it filtered out.
+  const state = initState("openai-responses") as Record<string, unknown>;
+  state.declaredToolNames = new Set(["read_file"]);
+  state.requestToolIdentityMap = new Map([
+    ["ns__exec_command", { namespace: "ns", name: "exec_command" }],
+  ]);
+  const events: Event[] = [];
+  const feed = (c: Chunk) =>
+    events.push(...((openaiToOpenAIResponsesResponse(c, state) ?? []) as Event[]));
+  feed(chunk({ content: atemCall("ns__exec_command", "ls") }));
+  feed(chunk({}, "stop", { usage }));
+  assert.equal(terminalFunctionCalls(events).length, 0);
+  assert.match(visibleText(events), /<invoke name="ns__exec_command">/);
+});
+
+test("collectToolChoiceToolNames reads every tool_choice shape (#23658)", () => {
+  const names = (toolChoice: unknown) => {
+    const set = collectToolChoiceToolNames({ tool_choice: toolChoice });
+    return set ? [...set].sort() : null;
+  };
+  assert.deepEqual(names("none"), []);
+  assert.equal(names("auto"), null);
+  assert.equal(names("required"), null);
+  assert.equal(names(undefined), null);
+  assert.deepEqual(names({ type: "function", function: { name: "a" } }), ["a"]);
+  assert.deepEqual(names({ type: "function", name: "a" }), ["a"]);
+  assert.deepEqual(
+    names({
+      type: "allowed_tools",
+      allowed_tools: { mode: "auto", tools: [{ function: { name: "b" } }] },
+    }),
+    ["b"]
+  );
+  assert.deepEqual(
+    names({ type: "allowed_tools", mode: "required", tools: [{ type: "function", name: "c" }] }),
+    ["c"]
+  );
 });
 
 test("a truncated turn delivers the textual call as text, not as a call (#23658)", () => {

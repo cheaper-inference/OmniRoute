@@ -413,9 +413,9 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
       }
 
       // #23658: textual tool-call markup becomes function_call items at finish, not text.
-      // Without declared tools nothing can be promoted, so the text passes through unchanged
-      // and an inline example keeps its place and its original markup.
-      if (content && getDeclaredToolNames(state)) {
+      // Without declared tools, or with tool_choice "none", nothing can be promoted, so the
+      // text passes through unchanged and an inline example keeps its place and its markup.
+      if (content && mayPromoteTextualToolCalls(state)) {
         content = extractTextualToolCalls(state, content);
       }
       if (content) {
@@ -872,19 +872,41 @@ function toolArgsText(value: unknown): string {
 }
 
 /**
- * Whether a tool name from textual markup is one of the request's tools (after the same
- * identity mapping and canonicalization emitted names get). Without declared tools nothing is.
+ * Whether any textual tool call of this turn could become a function_call: the request
+ * declared tools and its tool_choice is not "none".
+ *
+ * @param state - The Responses translator stream state.
+ * @returns False when every textual call must stay text.
+ */
+function mayPromoteTextualToolCalls(state): boolean {
+  if (!getDeclaredToolNames(state)) return false;
+  const choice: ReadonlySet<string> | null | undefined = state.toolChoiceToolNames;
+  return !choice || choice.size > 0;
+}
+
+/**
+ * Whether a tool name from textual markup may become a function_call: it is one of the
+ * request's tools (after the same identity mapping and canonicalization emitted names get),
+ * and the request's tool_choice permits it ("none" permits nothing, a forced function only
+ * that function, `allowed_tools` only the listed names). Without declared tools nothing is.
  *
  * @param state - The Responses translator stream state.
  * @param name - The tool name written in the markup.
  * @returns True when the name may become a function_call.
  */
 function isDeclaredTextualToolName(state, name: string): boolean {
-  if (resolveRequestToolIdentity(state.requestToolIdentityMap, name)) return true;
   const declared = getDeclaredToolNames(state);
+  const canonical = canonicalizeDeclaredToolName(name, declared).name;
+  const choice: ReadonlySet<string> | null | undefined = state.toolChoiceToolNames;
+  if (choice && !choice.has(name) && !choice.has(canonical)) return false;
+  // The request's own tools[] is the current turn's tool list (an allowed_tools choice from
+  // a Responses client is already narrowed into it); the identity ledger also carries tools
+  // that are not offered this turn, so it cannot admit a name on its own.
+  const requestTools: ReadonlySet<string> | null | undefined = state.declaredToolNames;
+  if (requestTools && !requestTools.has(name) && !requestTools.has(canonical)) return false;
+  if (resolveRequestToolIdentity(state.requestToolIdentityMap, name)) return true;
   if (!declared) return false;
-  const canonical = canonicalizeDeclaredToolName(name, declared);
-  return !canonical.unresolved && declared.has(canonical.name);
+  return declared.has(canonical);
 }
 
 /**
