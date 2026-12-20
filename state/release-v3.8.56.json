@@ -3,23 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b558",
+    "batchId": "b559",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b558-f37300fd75d6",
-    "candidateSha": "f37300fd75d64863eae8851f39e1567b21ed2f70",
-    "baseSha": "85778f6afd12acfc776a7769704a86675fc50f54",
-    "treeSha": "780014f0483dba21aba2605257a9f2d379af0224",
+    "candidateRef": "omni-queue/release-v3.8.56/b559-57e6b3d9c73b",
+    "candidateSha": "57e6b3d9c73bd65701076a50c51914a45504581c",
+    "baseSha": "f37300fd75d64863eae8851f39e1567b21ed2f70",
+    "treeSha": "f2ce006b026d71c168d88a7c719ba6c47ef05730",
     "prs": [
       {
-        "n": 22719,
-        "head": "8bc67e3aef65beda7baf3eeb8cd99b4695c984f3",
-        "title": "fix(providers): support vision for Command Code DeepSeek V4.1 Flash and SubQ models",
-        "author": "Stazyu",
-        "labeledAt": "2026-12-20T04:54:02Z"
+        "n": 23594,
+        "head": "ae53280d528de3630448d58b16db70e746df4207",
+        "title": "fix(gemini): preserve Helium reasoning levels in translation",
+        "author": "CavoruBot",
+        "labeledAt": "2026-12-20T05:12:36Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-20T04:56:51.294Z",
+    "stage": "testing",
+    "startedAt": "2026-12-20T05:15:13.403Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "75af49477759cca705cfbcb27378f8339f0286a9",
@@ -37,11 +37,24 @@
         "title": "fix(bedrock): fold the system prompt into the first user turn for models that reject it",
         "author": "serenity-X",
         "labeledAt": "2026-12-20T04:41:20Z"
+      },
+      {
+        "n": 22719,
+        "head": "8bc67e3aef65beda7baf3eeb8cd99b4695c984f3",
+        "title": "fix(providers): support vision for Command Code DeepSeek V4.1 Flash and SubQ models",
+        "author": "Stazyu",
+        "labeledAt": "2026-12-20T04:54:02Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "f37300fd75d64863eae8851f39e1567b21ed2f70",
+      "ref": "omni-queue/release-v3.8.56/b558-f37300fd75d6",
+      "status": "green",
+      "startedAt": "2026-12-20T04:56:51.294Z",
+      "signatures": []
+    },
     {
       "baseSha": "85778f6afd12acfc776a7769704a86675fc50f54",
       "ref": "omni-queue/release-v3.8.56/b557-85778f6afd12",
@@ -104,13 +117,6 @@
       "status": "green",
       "startedAt": "2026-12-20T01:32:56.011Z",
       "signatures": []
-    },
-    {
-      "baseSha": "bbc9b000d601d43d003d4f848bdd66d31bfca592",
-      "ref": "omni-queue/release-v3.8.56/b548-bbc9b000d601",
-      "status": "green",
-      "startedAt": "2026-12-20T01:05:51.791Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -119,39 +125,13 @@
   "counters": {
     "batchSeq": 559,
     "ciRuns": 439,
-    "landedPrs": 1021,
-    "landedBatches": 390,
+    "landedPrs": 1022,
+    "landedBatches": 391,
     "redBatches": 49,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-18T06:57:02.107Z",
-      "type": "batch-started",
-      "batchId": "b509",
-      "prs": [
-        23301
-      ],
-      "sha": "70660b4d97bb048e28bba067914c962cc9c51bff",
-      "detail": "1 PR(s) on d50638f7366f; window 8",
-      "labeledAt": {
-        "23301": "2026-12-18T06:56:12Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50243975646"
-    },
-    {
-      "at": "2026-12-18T07:23:39.406Z",
-      "type": "checks-green",
-      "batchId": "b509",
-      "prs": [
-        23301
-      ],
-      "sha": "70660b4d97bb048e28bba067914c962cc9c51bff",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50247705997"
-    },
     {
       "at": "2026-12-18T07:23:55.846Z",
       "type": "land-blessed",
@@ -3039,9 +3019,30 @@
       ],
       "sha": "f37300fd75d64863eae8851f39e1567b21ed2f70",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50585534432"
+    },
+    {
+      "at": "2026-12-20T05:22:38.537Z",
+      "type": "land-blessed",
+      "batchId": "b558",
+      "prs": [
+        22719
+      ],
+      "sha": "f37300fd75d64863eae8851f39e1567b21ed2f70",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50585534432"
+    },
+    {
+      "at": "2026-12-20T05:22:41.679Z",
+      "type": "landed",
+      "batchId": "b558",
+      "prs": [
+        22719
+      ],
+      "sha": "f37300fd75d64863eae8851f39e1567b21ed2f70",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50585534432"
     }
   ],
-  "updatedAt": "2026-12-20T05:22:36.648Z",
+  "updatedAt": "2026-12-20T05:22:51.506Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3052,53 +3053,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-20T05:14:33.807Z",
-  "stack": [
-    {
-      "batchId": "b559",
-      "candidateRef": "omni-queue/release-v3.8.56/b559-57e6b3d9c73b",
-      "candidateSha": "57e6b3d9c73bd65701076a50c51914a45504581c",
-      "baseSha": "f37300fd75d64863eae8851f39e1567b21ed2f70",
-      "compareSha": "75af49477759cca705cfbcb27378f8339f0286a9",
-      "treeSha": "f2ce006b026d71c168d88a7c719ba6c47ef05730",
-      "prs": [
-        {
-          "n": 23594,
-          "head": "ae53280d528de3630448d58b16db70e746df4207",
-          "title": "fix(gemini): preserve Helium reasoning levels in translation",
-          "author": "CavoruBot",
-          "labeledAt": "2026-12-20T05:12:36Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 23598,
-          "head": "7e7866391a5d42c09266e2122864c142448c9065",
-          "title": "fix(dashboard): recover visible polling from stalled network reads",
-          "author": "gaurav0107",
-          "labeledAt": "2026-12-20T04:41:10Z"
-        },
-        {
-          "n": 23325,
-          "head": "a3fd3e36166a05212ed7c87b283e3e692e7c059c",
-          "title": "fix(bedrock): fold the system prompt into the first user turn for models that reject it",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-20T04:41:20Z"
-        },
-        {
-          "n": 22719,
-          "head": "8bc67e3aef65beda7baf3eeb8cd99b4695c984f3",
-          "title": "fix(providers): support vision for Command Code DeepSeek V4.1 Flash and SubQ models",
-          "author": "Stazyu",
-          "labeledAt": "2026-12-20T04:54:02Z"
-        }
-      ],
-      "startedAt": "2026-12-20T05:15:13.403Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-20T05:22:36.648Z"
-  }
+  "lastFullReadAt": "2026-12-20T05:22:47.851Z"
 }
