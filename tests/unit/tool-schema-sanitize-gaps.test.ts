@@ -663,3 +663,29 @@ for (const [label, run] of [
     assert.deepEqual(item.required, ["a"]);
   });
 }
+
+// ── A type array beside a union keeps both ───────────────────────────────────────
+for (const [label, run] of [
+  ["Kimi Coding", kimiChat],
+  ["Moonshot", moonshot],
+] as const) {
+  test(`${label}: a type array beside an anyOf keeps the type restriction and the anyOf`, () => {
+    const schema: Rec = {
+      type: "object",
+      properties: {
+        v: {
+          type: ["string", "number"],
+          anyOf: [{ minLength: 1 }, { minimum: 0 }],
+          description: "d",
+        },
+      },
+    };
+    const params = paramsOf((run([chatTool("t", schema)]).tools as unknown[])[0]);
+    assertKimiSafe(params);
+    const v = (params.properties as Record<string, Rec>).v;
+    assert.equal("type" in v, false);
+    assert.deepEqual(v.anyOf, [{ minLength: 1 }, { minimum: 0 }]);
+    assert.deepEqual(v.allOf, [{ anyOf: [{ type: "string" }, { type: "number" }] }]);
+    assert.equal(v.description, "d");
+  });
+}

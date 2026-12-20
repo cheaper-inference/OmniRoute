@@ -482,13 +482,20 @@ const jsonTypeOf = (v: unknown): string =>
         ? "integer"
         : typeof v;
 
-/** Nullable type arrays: drop "null"; several types left become a union of single types. */
+/**
+ * Nullable type arrays: drop "null"; several types left become a union of single types. Beside an
+ * `anyOf` of its own the union goes into `allOf`, so both restrictions stay.
+ */
 function splitTypeArray(out: JsonRecord): void {
   if (!Array.isArray(out.type)) return;
   const types = out.type.filter((t) => typeof t === "string" && t !== "null");
   delete out.type;
   if (types.length === 1) out.type = types[0];
-  else if (types.length > 1 && !hasOwn(out, "anyOf")) out.anyOf = types.map((type) => ({ type }));
+  else if (types.length > 1) {
+    const union = types.map((type) => ({ type }));
+    if (!hasOwn(out, "anyOf")) out.anyOf = union;
+    else out.allOf = [...(Array.isArray(out.allOf) ? out.allOf : []), { anyOf: union }];
+  }
 }
 
 /**
