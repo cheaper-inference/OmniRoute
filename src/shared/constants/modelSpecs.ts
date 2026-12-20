@@ -172,6 +172,19 @@ const GEMINI_36_FLASH_MODEL_SPEC = {
   supportsVision: true,
 } satisfies ModelSpec;
 
+// Gemini Helium exposes five thinking levels and rejects the legacy numeric
+// `thinking_budget` with HTTP 400. HIGH is the documented default.
+// https://docs.cloud.google.com/gemini/platform/models/gemini/helium
+const GEMINI_HELIUM_MODEL_SPEC = {
+  maxOutputTokens: 65536,
+  contextWindow: 1048576,
+  supportsThinking: true,
+  supportsTools: true,
+  supportsVision: true,
+  geminiThinkingLevels: ["minimal", "low", "medium", "high", "xhigh"],
+  defaultGeminiThinkingLevel: "high",
+} satisfies ModelSpec;
+
 export const MODEL_SPECS: Record<string, ModelSpec> = {
   // Public API limits; Codex's smaller window lives in its provider registry.
   "gpt-6.2-sol": {
@@ -426,6 +439,13 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     geminiThinkingLevels: ["low", "medium", "high", "xhigh"],
     defaultGeminiThinkingLevel: "high",
   },
+
+  // ── Gemini Helium ───────────────────────────────────────────────
+  // Both the documented `gemini-helium` id and the `gemini-4-helium` alias
+  // expose the same five thinking levels. Numeric thinking budgets are rejected
+  // upstream, so translators must send only `thinkingLevel`.
+  "gemini-helium": GEMINI_HELIUM_MODEL_SPEC,
+  "gemini-4-helium": GEMINI_HELIUM_MODEL_SPEC,
 
   // Provider-neutral compatibility for providers that still serve Gemini 3.6.
   // Antigravity/AGY availability is governed by their own provider catalogs and
