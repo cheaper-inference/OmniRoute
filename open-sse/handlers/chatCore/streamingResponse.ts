@@ -1289,8 +1289,9 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
             upstreamErrorBody,
             { passthrough: sourceFormat === FORMATS.CLAUDE }
           ),
-          // Raw headers for the Claude quota-scope decision only (see claudeScopeHeaders.ts).
-          upstreamHeaders: providerResponse.headers,
+          // Raw headers for the Claude quota-scope decision only (see claudeScopeHeaders.ts). Not
+          // `upstreamHeaders`: the custom-node replay policy reads that one as an upstream answer.
+          rawUpstreamHeaders: providerResponse.headers,
         },
         carry: {
           upstreamHttpSelection,

@@ -1,5 +1,11 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import test from "node:test";
+
+const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-custom-node-replay-"));
+process.env.DATA_DIR = TEST_DATA_DIR;
 
 import {
   isCustomOpenAICompatibleProvider,
@@ -87,4 +93,69 @@ test("PROXY_FETCH_NO_REPLAY resends only a transport error raised before sending
   assert.equal(canResendAfterTransportError(url, marked, transportError("ECONNRESET")), false);
   assert.equal(canResendAfterTransportError(url, marked, transportError("UND_ERR_SOCKET")), false);
   assert.equal(canResendAfterTransportError(url, marked, transportError("ETIMEDOUT")), false);
+});
+
+// The replay policy reads `upstreamHeaders` as an upstream answer. A streamed failure from a custom
+// node must not carry that field for the raw headers, or an empty-bodied 5xx would look answered.
+const originalFetch = globalThis.fetch;
+
+async function streamedFailure(status: number, body: string) {
+  const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
+  globalThis.fetch = async () => new Response(body, { status });
+  try {
+    const requestBody = {
+      model: "node-model",
+      stream: true,
+      messages: [{ role: "user", content: "hi" }],
+    };
+    return (await handleChatCore({
+      body: requestBody,
+      modelInfo: { provider: "openai-compatible-replay", model: "node-model" },
+      connectionId: "replay-connection",
+      credentials: {
+        connectionId: "replay-connection",
+        apiKey: "sk-replay",
+        providerSpecificData: { baseUrl: "https://replay.example.test/v1" },
+      },
+      clientRawRequest: {
+        endpoint: "/v1/chat/completions",
+        body: requestBody,
+        headers: new Headers(),
+      },
+      userAgent: "unit-test",
+      skipUpstreamRetry: true,
+      log: { debug() {}, info() {}, warn() {}, error() {} },
+    } as never)) as Record<string, unknown> & {
+      success: boolean;
+      status: number;
+      response: Response;
+    };
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
+
+test("a streamed 5xx with an empty body from a custom node is not replayed", async () => {
+  const result = await streamedFailure(502, "");
+  assert.equal(result.success, false);
+  assert.equal(result.status, 502);
+  assert.equal(
+    result.upstreamHeaders,
+    undefined,
+    "raw headers must not sit on the field the policy reads"
+  );
+  assert.equal(isDefiniteCustomNodeRejection(result), false);
+  markAmbiguousCustomNodeFailure("openai-compatible-replay", result);
+  assert.equal(isNoReplayResponse(result.response), true);
+});
+
+test("a streamed 5xx with an error body from a custom node still keeps the normal replay", async () => {
+  const result = await streamedFailure(502, JSON.stringify({ error: { message: "bad gateway" } }));
+  assert.equal(result.status, 502);
+  assert.equal(isDefiniteCustomNodeRejection(result), true);
+});
+
+test("a streamed 429 from a custom node still keeps the normal replay", async () => {
+  const result = await streamedFailure(429, "");
+  assert.equal(isDefiniteCustomNodeRejection(result), true);
 });
