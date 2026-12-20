@@ -79,6 +79,7 @@ export interface RegistryModel {
    */
   effortSuffixesThatFoldDespiteLiveCatalog?: readonly string[];
   supportsVision?: boolean;
+  supportsResponses?: boolean;
   supportsAudio?: boolean;
   supportsVideo?: boolean;
   supportsXHighEffort?: boolean;
