@@ -310,6 +310,7 @@ function isWindowParkReleased(entry: QuotaCacheEntry, now: number): boolean {
 
 export function __clearForTests() {
   getState().cache.clear();
+  noSnapshotUntil.clear();
 }
 
 // Automatic exhaustion is not the operator's optional usage cutoff — but Antigravity's
@@ -898,6 +899,7 @@ function setQuotaCacheInner(
       : new Set<string>();
   const exhausted = isExhausted(quotas);
   if (isTelemetryOnlyRefresh(prior, quotas, modelQuotas)) return;
+  noSnapshotUntil.delete(connectionId);
   const entry: QuotaCacheEntry = {
     connectionId,
     provider,
@@ -1011,16 +1013,32 @@ function parseSnapshotMetadata(rawData: unknown): {
   }
 }
 
+// Connections whose last lookup found no snapshot rows, mapped to the time that verdict expires.
+// Credential selection asks about every candidate on every request; without this a pool with no
+// snapshots repeats the same empty query per candidate. setQuotaCache drops the verdict when it
+// records a reading. shortcut: module state, so a second bundle chunk (#8065) keeps its own copy
+// for at most NO_SNAPSHOT_TTL_MS; the shared cache entry is checked first and covers fresh writes.
+const NO_SNAPSHOT_TTL_MS = 30_000;
+const NO_SNAPSHOT_MAX_ENTRIES = 5_000;
+const noSnapshotUntil = new Map<string, number>();
+
 function hydrateQuotaCacheFromSnapshots(connectionId: string): QuotaCacheEntry | null {
   const { cache } = getState();
   const cached = getQuotaCache(connectionId);
   if (cached) return cached;
+  if ((noSnapshotUntil.get(connectionId) ?? 0) > Date.now()) return null;
   const codexOwner = readCodexQuotaOwner(connectionId);
 
   let snapshots;
   try {
     snapshots = getLatestQuotaSnapshotsForConnection(connectionId);
   } catch {
+    return null;
+  }
+  // Remember only a query that found no rows at all, not a Codex owner filter that emptied the list.
+  if (!snapshots.length) {
+    if (noSnapshotUntil.size >= NO_SNAPSHOT_MAX_ENTRIES) noSnapshotUntil.clear();
+    noSnapshotUntil.set(connectionId, Date.now() + NO_SNAPSHOT_TTL_MS);
     return null;
   }
   if (codexOwner)
