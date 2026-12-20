@@ -38,7 +38,12 @@ const anthropicReply = {
 async function glmCall(
   context: TestContext,
   messages: Json[],
-  options: { headers?: Record<string, string>; connectionId?: string } = {}
+  options: {
+    headers?: Record<string, string>;
+    connectionId?: string;
+    apiKey?: string;
+    extraApiKeys?: string[];
+  } = {}
 ): Promise<Headers> {
   const seen: Headers[] = [];
   context.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit = {}) => {
@@ -49,9 +54,9 @@ async function glmCall(
   const result = await handleChatCore({
     body: structuredClone(body),
     credentials: {
-      apiKey: "fixture-glm-key",
+      apiKey: options.apiKey ?? "fixture-glm-key",
       connectionId: options.connectionId,
-      providerSpecificData: {},
+      providerSpecificData: options.extraApiKeys ? { extraApiKeys: options.extraApiKeys } : {},
     },
     modelInfo: { provider: "glm", model: "glm-5.2-high", extendedContext: false },
     clientRawRequest: {
@@ -90,6 +95,32 @@ test("GLM Anthropic transport: another conversation or another connection gets i
   const otherConnection = await glmCall(context, turnN(), { connectionId: "conn-b" });
   assert.notEqual(other.get("x-claude-code-session-id"), base);
   assert.notEqual(otherConnection.get("x-claude-code-session-id"), base);
+});
+
+test("GLM Anthropic transport: two keys on one connection never share a session id", async (context) => {
+  const keys = ["fixture-glm-key-a", "fixture-glm-key-b"];
+  const sent: Array<{ key: string; session: string }> = [];
+  for (let i = 0; i < 4; i++) {
+    const headers = await glmCall(context, turnN(), {
+      connectionId: "conn-rotating",
+      apiKey: keys[0],
+      extraApiKeys: [keys[1]],
+    });
+    sent.push({
+      key: String(headers.get("x-api-key")),
+      session: String(headers.get("x-claude-code-session-id")),
+    });
+  }
+  assert.deepEqual(new Set(sent.map((call) => call.key)), new Set(keys), "both keys were used");
+  for (const a of sent) {
+    for (const b of sent) {
+      assert.equal(
+        a.session === b.session,
+        a.key === b.key,
+        "one conversation has one session id per upstream account, never one per connection"
+      );
+    }
+  }
 });
 
 test("GLM Anthropic transport: an explicit client session id joins calls and is not echoed upstream", async (context) => {
