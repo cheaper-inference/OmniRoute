@@ -26,6 +26,7 @@ import { buildRequestTranslationErrorResult } from "./chatCore/requestTranslatio
 import {
   estimateCalibratedFinalInputTokens,
   estimateFinalInputTokenBreakdown,
+  estimateUnmappedResponsesInputTokens,
 } from "./chatCore/contextEstimation.ts";
 import { resolveLastResortMessageBudget } from "./chatCore/lastResortBudget.ts";
 import { buildClaudePassthroughBody } from "./chatCore/claudePassthroughBody.ts";
@@ -2484,7 +2485,8 @@ async function handleChatCoreInner({
   // calibrated guard total, and the last-resort compaction log below all read
   // the same numbers, so the full-body scan runs once instead of three times.
   let finalInputBreakdown = estimateFinalInputTokenBreakdown(
-    body as Record<string, unknown> | null | undefined
+    body as Record<string, unknown> | null | undefined,
+    targetFormat
   );
   // #14931: scaled by the learned actual/estimated ratio (factor 1.0 cold).
   let finalEstimatedInputTokens = estimateCalibratedFinalInputTokens(
@@ -2541,14 +2543,22 @@ async function handleChatCoreInner({
           : candidate;
       const cachedResult = compactCachedContext(cachedAdapter.body as Record<string, unknown>, {
         maxTokens: Math.max(1, lastResortCeiling - finalInputBreakdown.tools - 1),
-        fits: (candidate) =>
-          estimateCalibratedFinalInputTokens(restoreCached(candidate), provider, effectiveModel) <
-          lastResortCeiling,
+        fits: (candidate) => {
+          const restored = restoreCached(candidate);
+          const breakdown = estimateFinalInputTokenBreakdown(restored, targetFormat);
+          return (
+            estimateCalibratedFinalInputTokens(restored, provider, effectiveModel, breakdown) <
+            lastResortCeiling
+          );
+        },
       });
       lastResortPasses += 1;
       if (!cachedResult.compressed) break;
       body = restoreCached(cachedResult.body);
-      finalInputBreakdown = estimateFinalInputTokenBreakdown(body as Record<string, unknown>);
+      finalInputBreakdown = estimateFinalInputTokenBreakdown(
+        body as Record<string, unknown>,
+        targetFormat
+      );
       finalEstimatedInputTokens = estimateCalibratedFinalInputTokens(
         body,
         provider,
@@ -2563,6 +2573,13 @@ async function handleChatCoreInner({
       );
       break;
     }
+    const lastResortAdapter = adaptBodyForCompression(body as Record<string, unknown>);
+    // The gate counts every Responses input item; compressContext sees only the mapped ones.
+    const unmappedTokens = estimateUnmappedResponsesInputTokens(
+      body as Record<string, unknown>,
+      lastResortAdapter,
+      targetFormat
+    );
     const messageBudget = resolveLastResortMessageBudget({
       ceiling: effectiveCompactionCeiling,
       calibratedTokens: finalEstimatedInputTokens,
@@ -2571,13 +2588,14 @@ async function handleChatCoreInner({
       system: finalInputBreakdown.system,
       instructions: finalInputBreakdown.instructions,
       total: finalInputBreakdown.total,
+      unmapped: unmappedTokens,
     });
     if (messageBudget == null) break;
 
     const beforeTokens = finalEstimatedInputTokens;
     const beforeMessages = finalInputBreakdown.messages;
+    const mappedMessages = beforeMessages - unmappedTokens;
     const maxTokens = Math.max(1, Math.floor(messageBudget * compressScale));
-    const lastResortAdapter = adaptBodyForCompression(body as Record<string, unknown>);
     const lastResortResult = compressContext(lastResortAdapter.body, {
       provider,
       model: effectiveModel,
@@ -2595,11 +2613,11 @@ async function handleChatCoreInner({
       // than the gate, the gate budget looks "already fits" and the pass no-ops.
       if (
         compressScale === 1 &&
-        beforeMessages > compressCount &&
+        mappedMessages > compressCount &&
         compressCount > 0 &&
         maxTokens >= compressCount
       ) {
-        compressScale = compressCount / beforeMessages;
+        compressScale = compressCount / mappedMessages;
         continue;
       }
       break;
@@ -2609,7 +2627,10 @@ async function handleChatCoreInner({
           dropMissingMappedItems: true,
         })
       : lastResortResult.body;
-    finalInputBreakdown = estimateFinalInputTokenBreakdown(body as Record<string, unknown>);
+    finalInputBreakdown = estimateFinalInputTokenBreakdown(
+      body as Record<string, unknown>,
+      targetFormat
+    );
     finalEstimatedInputTokens = estimateCalibratedFinalInputTokens(
       body,
       provider,

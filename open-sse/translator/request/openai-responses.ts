@@ -15,6 +15,10 @@ import {
 } from "../../config/providerRegistry.ts";
 import { collectResponsesTools } from "./openai-responses/additionalTools.ts";
 import {
+  RESPONSES_ITEM_TYPES_DROPPED_FOR_CHAT,
+  responsesInputItemType,
+} from "./openai-responses/chatDroppedItems.ts";
+import {
   collectFlatToolNames,
   flattenNamespaceToolName,
   resolveNamespacedToolChoiceName,
@@ -427,7 +431,7 @@ export function openaiResponsesToOpenAIRequest(
 
     // Determine item type - Droid CLI sends role-based items without 'type' field
     // Fallback: if no type but has role property, treat as message
-    const itemType = toString(item.type) || (item.role ? "message" : "");
+    const itemType = responsesInputItemType(item);
 
     if (itemType === "message") {
       const role = toString(item.role) === "agent_message" ? "assistant" : toString(item.role);
@@ -728,34 +732,25 @@ export function openaiResponsesToOpenAIRequest(
       continue;
     }
 
-    // Skip Responses-only search metadata. tool_search_call/tool_search_result
-    // are Codex's dynamic tool-discovery items; web_search_call is emitted by
-    // OmniRoute's web-search fallback alongside function_call_output, which
-    // already carries the result for Chat Completions. image_generation_call is
-    // the image the model made on an earlier turn (a base64 result the client
-    // replays). Replayed metadata has no lossless Chat representation and must
-    // not fail a follow-up turn. Other unrepresentable types (item_reference,
-    // mcp_call, computer_call_output) still throw: dropping them loses input.
-    if (
-      itemType === "tool_search_call" ||
-      itemType === "tool_search_result" ||
-      itemType === "web_search_call" ||
-      itemType === "image_generation_call"
-    ) {
-      continue;
-    }
-
-    if (itemType === "additional_tools") {
-      // Already consumed by collectResponsesTools() before message conversion.
-      continue;
-    }
-
     // GPT-6 clients change the reasoning effort mid-conversation with a `configuration_update`
     // item so the request-level effort (and the prompt cache) stays fixed. Chat Completions
     // has no per-message effort: no message is emitted, the latest effort wins (applied below).
     if (itemType === "configuration_update") {
       const updateEffort = toString(toRecord(item.reasoning).effort);
       if (updateEffort) configurationUpdateEffort = updateEffort;
+      continue;
+    }
+
+    // Items with no Chat message form (RESPONSES_ITEM_TYPES_DROPPED_FOR_CHAT, which the final
+    // input token gate reads too). tool_search_call/tool_search_result are Codex's dynamic
+    // tool-discovery items; web_search_call is emitted by OmniRoute's web-search fallback
+    // alongside function_call_output, which already carries the result for Chat Completions.
+    // image_generation_call is the image the model made on an earlier turn (a base64 result the
+    // client replays). Replayed metadata has no lossless Chat representation and must not fail a
+    // follow-up turn. additional_tools was already consumed by collectResponsesTools() and
+    // configuration_update above. Other unrepresentable types (item_reference, mcp_call,
+    // computer_call_output) still throw: dropping them loses input.
+    if (RESPONSES_ITEM_TYPES_DROPPED_FOR_CHAT.has(itemType)) {
       continue;
     }
 
