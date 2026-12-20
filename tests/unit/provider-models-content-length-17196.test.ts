@@ -5,10 +5,11 @@
  * completed and the dashboard model picker stayed empty.
  *
  * #14092/#15212 made the route DROP the catalog's length and fall back to
- * chunked framing. Dropping is not enough to guarantee the client sees the
- * right framing: the route now declares an explicit length computed from the
- * exact filtered bytes, written by the same framed writer GET /v1/models uses
- * (the endpoint the reporter confirmed works).
+ * chunked framing. The route now also declares an explicit length computed from
+ * the exact filtered bytes, written by the same framed writer GET /v1/models uses
+ * (the endpoint the reporter confirmed works). Next 16.4.6+ drops content-length
+ * from route handler responses and frames the body itself, so the body is still
+ * chunked on the wire. The socket test checks that it arrives complete.
  *
  * The catalog is planted through the route's `unifiedModels.load` seam and is
  * built by the real `catalogStringResponse()`, above the 64 KB chunk size, so
@@ -165,7 +166,7 @@ test("#17196 filtered provider models arrive complete over a real socket through
       String(catalogBytes),
       "the full catalog length must not reach the wire"
     );
-    // Next 16.4+ drops content-length from every route handler response and frames the
+    // Next 16.4.6+ drops content-length from every route handler response and frames the
     // body itself, so the header may be absent here. When one arrives, it must be exact.
     if (declared !== undefined) {
       assert.equal(
