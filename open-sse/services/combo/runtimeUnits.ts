@@ -365,6 +365,15 @@ export async function executeRuntimeUnitCombo(args: {
           if (args.signal?.aborted)
             return { response: errorResponse(499, "Client disconnected"), unit };
         } else await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+        // The retry wait can outlast the parent budget: re-check it before dispatching (#23109).
+        if (isComboTimedOut()) {
+          args.log.warn(
+            "COMBO",
+            `Combo "${args.combo.name}" exceeded comboTimeoutMs (${comboTimeoutMs}ms) while waiting to retry ${unitDisplayName(unit)}`
+          );
+          const timeoutRes = lastResponse || errorResponse(504, "Combo timeout exceeded");
+          return { response: finalFailure(timeoutRes), unit };
+        }
       }
       attemptedUnits.push({
         provider: unit.kind === "model" ? unit.provider : "combo-ref",
