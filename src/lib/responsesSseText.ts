@@ -235,6 +235,8 @@ class ResponsesLaneRouter {
     if (response && LIFECYCLE_SNAPSHOTS.has(type)) {
       if (Array.isArray(response.output)) response.output.forEach((item) => this.processItem(item));
       this.processField(response, "output_text", "content");
+      // The response echoes the request's instructions, which were masked on the way in.
+      this.processField(response, "instructions", "content");
     }
   }
 
