@@ -23,7 +23,7 @@ export function resolveServerHost(
   if (runtimePlatform === "win32" && env.HOSTNAME && env.HOSTNAME !== machineHostname) {
     return env.HOSTNAME;
   }
-  return "0.0.0.0";
+  return "127.0.0.1";
 }
 
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
