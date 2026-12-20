@@ -1,6 +1,9 @@
-import { maybeTriggerReactiveModelSync } from "@/lib/providerModels/reactiveModelSync";
+import {
+  awaitReactiveModelSync,
+  maybeTriggerReactiveModelSync,
+} from "@/lib/providerModels/reactiveModelSync";
 
-/** Connections whose plan changed while the reactive sync was cooling down or busy. */
+/** Connections whose plan change has not been confirmed synced yet. */
 const pendingPlanResync = new Set<string>();
 
 function isPlanChange(previousPlan: unknown, plan: unknown): boolean {
@@ -15,8 +18,8 @@ function isPlanChange(previousPlan: unknown, plan: unknown): boolean {
  * the models the account serves, but its synced catalog keeps the old plan's models until the
  * next six-hour model sync, and routing keeps sending them to it (400 Invalid model ID). Read the
  * catalog again as soon as the quota poll sees a different plan. A change seen while the reactive
- * sync is cooling down or busy stays pending, and the next poll of that connection tries again.
- * Returns true when a sync started.
+ * sync is cooling down, busy or failing stays pending, and the next poll of that connection tries
+ * again. Returns true when a sync started.
  */
 export function resyncKiroCatalogOnPlanChange(
   provider: unknown,
@@ -26,10 +29,18 @@ export function resyncKiroCatalogOnPlanChange(
 ): boolean {
   if (provider !== "kiro" || !connectionId) return false;
   if (!isPlanChange(previousPlan, plan) && !pendingPlanResync.has(connectionId)) return false;
+  // Stay pending until the catalog read actually succeeds: a sync that starts and then fails
+  // (Kiro unavailable, expired token) must be retried by a later poll instead of being dropped
+  // until the six-hour cycle.
+  pendingPlanResync.add(connectionId);
   const started = maybeTriggerReactiveModelSync("kiro", connectionId);
-  if (started) pendingPlanResync.delete(connectionId);
-  else pendingPlanResync.add(connectionId);
-  return started;
+  if (!started) return false;
+  // A catalog read can take longer than the reactive sync's 5 s default; give it a minute before
+  // treating the attempt as failed, so a slow but successful read is not repeated.
+  void awaitReactiveModelSync("kiro", connectionId, 60_000).then((synced) => {
+    if (synced) pendingPlanResync.delete(connectionId);
+  });
+  return true;
 }
 
 /** Test helper: forget the pending plan changes. */

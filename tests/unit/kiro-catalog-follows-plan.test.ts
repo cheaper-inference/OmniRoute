@@ -81,6 +81,28 @@ test("a plan change seen during the cooldown is retried by a later poll", async 
   assert.equal(resyncKiroCatalogOnPlanChange("kiro", "conn-3", "KIRO FREE", "KIRO FREE"), false);
 });
 
+test("a failed sync keeps the plan change pending until a later sync succeeds", async () => {
+  __resetReactiveModelSyncForTests(0);
+  __resetKiroPlanResyncForTests();
+  const calls: Array<{ connectionId: string; provider: string }> = [];
+  __setReactiveSyncFnForTests(async (connectionId, provider) => {
+    calls.push({ connectionId, provider });
+    return false;
+  });
+  assert.equal(resyncKiroCatalogOnPlanChange("kiro", "conn-5", "KIRO PRO", "KIRO FREE"), true);
+  await flush();
+  // The catalog read failed (e.g. Kiro unavailable): the next poll sees the same plan and retries.
+  __setReactiveSyncFnForTests(async (connectionId, provider) => {
+    calls.push({ connectionId, provider });
+    return true;
+  });
+  assert.equal(resyncKiroCatalogOnPlanChange("kiro", "conn-5", "KIRO FREE", "KIRO FREE"), true);
+  await flush();
+  assert.equal(calls.length, 2);
+  // Once a sync succeeds the pending change clears.
+  assert.equal(resyncKiroCatalogOnPlanChange("kiro", "conn-5", "KIRO FREE", "KIRO FREE"), false);
+});
+
 test("an explicit refresh reads Kiro even when the cached catalog is still fresh", async () => {
   clearKiroModelCache();
   let served = ["claude-opus-4.8", "claude-sonnet-4.5"];
