@@ -60,19 +60,24 @@ function createPoller({
 }: PollerDeps) {
   let timer: ReturnType<typeof setInterval> | null = null;
   // Each poll takes a number; only the newest started poll may apply its reply, so an older reply
-  // that arrives late (or after stop(), for example after the socket opened) is dropped.
+  // that arrives late is dropped.
   let started = 0;
   let applied = 0;
+  // A run lasts from start() to stop(). stop() bumps the generation, so a reply that belongs to a
+  // stopped run is dropped even when a later start() has set the timer again: a poll that was in
+  // flight when the socket opened must not replace the newer snapshot after the socket closed.
+  let generation = 0;
 
   const pollOnce = async () => {
     const mine = ++started;
+    const run = generation;
     try {
       const res = await fetch(POLL_PATH, { credentials: "same-origin" });
-      if (!res.ok || !mountedRef.current || timer === null) return;
+      if (!res.ok || !mountedRef.current || timer === null || run !== generation) return;
       const body = (await res.json()) as { requests?: InterceptedRequest[] };
-      // The reply body is read after an await: check again that the poller still runs, the hook is
+      // The reply body is read after an await: check again that this run still runs, the hook is
       // still mounted, and no newer poll has been applied.
-      if (!mountedRef.current || timer === null || mine < applied) return;
+      if (!mountedRef.current || timer === null || run !== generation || mine < applied) return;
       if (!Array.isArray(body.requests)) return;
       applied = mine;
       setConnected(true);
@@ -92,6 +97,7 @@ function createPoller({
       void pollOnce();
     },
     stop() {
+      generation += 1;
       if (timer) clearInterval(timer);
       timer = null;
     },

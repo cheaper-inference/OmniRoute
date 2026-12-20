@@ -327,4 +327,76 @@ describe("useTrafficStream polling fallback", () => {
     });
     expect(state().requests).toEqual([]);
   });
+
+  // The order that matters: a poll is in flight, the socket opens (stop) and sends its snapshot,
+  // then the socket closes (start: a new run, whose own poll is still pending). The old run's reply
+  // arrives now: it must not replace the snapshot.
+  async function openSnapshotThenClose(state: () => TrafficStreamState) {
+    FakeWebSocket.prototype.refuse = function () {};
+    await advance(35_000);
+    const live = sockets[sockets.length - 1];
+    await act(async () => live.open());
+    await act(async () =>
+      live.onmessage?.({ data: JSON.stringify({ type: "snapshot", data: [REQ("snapshot")] }) })
+    );
+    expect(state().requests.map((r) => r.id)).toEqual(["snapshot"]);
+    await act(async () => live.close());
+    await advance(100); // the new run starts and its first poll is pending
+  }
+
+  it("drops the reply of a stopped run when the socket opened and closed again (headers pending)", async () => {
+    const releases: Array<() => void> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        () =>
+          new Promise<Response>((resolve) => {
+            const n = releases.length + 1;
+            releases.push(() => resolve(Response.json({ requests: [REQ(`poll-${n}`)], total: 1 })));
+          })
+      )
+    );
+
+    const state = mountHook();
+    await advance(100); // run 1: its first poll is pending
+    expect(releases.length).toBe(1);
+    await openSnapshotThenClose(state);
+    expect(releases.length).toBeGreaterThanOrEqual(2); // run 2 polls and waits
+
+    await act(async () => {
+      releases[0](); // the reply of the stopped run
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(state().requests.map((r) => r.id)).toEqual(["snapshot"]);
+  });
+
+  it("drops the reply of a stopped run also when its body is read after the second await", async () => {
+    let releaseBody: (() => void) | null = null;
+    let call = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        const n = ++call;
+        const response = Response.json({ requests: [REQ(`poll-${n}`)], total: 1 });
+        if (n !== 1) return new Promise<Response>(() => {}); // later polls never answer
+        const original = response.json.bind(response);
+        response.json = () =>
+          new Promise((resolve) => {
+            releaseBody = () => resolve(original());
+          });
+        return response;
+      })
+    );
+
+    const state = mountHook();
+    await advance(100);
+    expect(releaseBody).not.toBeNull();
+    await openSnapshotThenClose(state);
+
+    await act(async () => {
+      releaseBody?.();
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(state().requests.map((r) => r.id)).toEqual(["snapshot"]);
+  });
 });
