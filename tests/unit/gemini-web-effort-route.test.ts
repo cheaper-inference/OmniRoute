@@ -77,37 +77,29 @@ function sendChat(
   );
 }
 
-async function assertEffortRejection(response: Response, priorDispatches = 0) {
-  const payload = (await response.json()) as {
-    error?: { code: string; type: string; message: string };
-  };
-  assert.equal(response.status, 400);
-  assert.equal(payload.error?.type, "invalid_request_error");
-  assert.equal(payload.error?.code, "unsupported_control_for_provider");
-  assert.match(payload.error?.message ?? "", /Gemini Web/);
-  assert.equal(
-    dispatched.length,
-    priorDispatches,
-    "The rejected request reached the provider executor"
-  );
+async function assertHighEffort(response: Response, priorDispatches = 0) {
+  assert.equal(response.status, 200);
+  await response.text();
+  assert.equal(dispatched.length, priorDispatches + 1);
+  assert.deepEqual(dispatched.at(-1), { model: "gemini-4-hydrogen", effort: "high" });
 }
 
 for (const model of [aliasModel, fullModel]) {
   for (const effort of ["xhigh", "max"]) {
-    test(`rejects ${effort} before dispatch on ${model}`, async () => {
-      await assertEffortRejection(await sendChat(model, effort));
+    test(`maps ${effort} to high before dispatch on ${model}`, async () => {
+      await assertHighEffort(await sendChat(model, effort));
     });
   }
 }
 
-test("rejects an unavailable effort on the selected Gemini Web combo target", async () => {
+test("maps an unavailable effort on the selected Gemini Web combo target", async () => {
   await harness.combosDb.createCombo({
     name: "gemini-web-effort-fixture",
     strategy: "priority",
     config: { maxRetries: 0, retryDelayMs: 0 },
     models: [aliasModel],
   });
-  await assertEffortRejection(await sendChat("gemini-web-effort-fixture", "xhigh"));
+  await assertHighEffort(await sendChat("gemini-web-effort-fixture", "xhigh"));
 });
 
 test("omitted effort and existing low/minimal requests still reach the selected model", async () => {
@@ -192,8 +184,8 @@ function declareThinkingEfforts(t: TestContext): void {
   });
 }
 
-test("rejects native Messages max effort before dispatch", async () => {
-  await assertEffortRejection(await sendMessages("max"));
+test("maps native Messages max effort before dispatch", async () => {
+  await assertHighEffort(await sendMessages("max"));
 });
 
 test("native Messages requests with low effort still dispatch", async () => {
@@ -210,10 +202,10 @@ test("a native Messages turn directive can replace top-level max with low", asyn
   assert.equal(dispatched.length, 1);
 });
 
-test("rejects xhigh produced by a custom budget, even with a supported client effort", async (t) => {
+test("maps xhigh to high produced by a custom budget, even with a supported client effort", async (t) => {
   declareThinkingEfforts(t);
   setThinkingBudgetConfig({ mode: ThinkingMode.CUSTOM, customBudget: 131072 });
-  await assertEffortRejection(await sendChat(fullModel, "low"));
+  await assertHighEffort(await sendChat(fullModel, "low"));
 });
 
 test("a custom budget that lowers max to low still dispatches", async (t) => {
@@ -225,11 +217,11 @@ test("a custom budget that lowers max to low still dispatches", async (t) => {
   assert.deepEqual(dispatched, [{ model: "gemini-4-hydrogen", effort: "low" }]);
 });
 
-test("rejects xhigh restored by a routing rule after automatic strip mode", async (t) => {
+test("maps xhigh to high restored by a routing rule after automatic strip mode", async (t) => {
   declareThinkingEfforts(t);
   setThinkingBudgetConfig({ mode: ThinkingMode.AUTO });
   const key = await createForcedEffortKey("xhigh");
-  await assertEffortRejection(await sendChat(fullModel, "low", key));
+  await assertHighEffort(await sendChat(fullModel, "low", key));
 });
 
 function overrideEffort(t: TestContext, effort: "low" | "xhigh") {
@@ -254,16 +246,19 @@ for (const model of [aliasModel, "gemini-web-effort-fixture"]) {
   });
 }
 
-test("rejects xhigh introduced by the matching payload override", async (t) => {
+test("maps xhigh to high introduced by the matching payload override", async (t) => {
   declareThinkingEfforts(t);
   overrideEffort(t, "xhigh");
-  await assertEffortRejection(await sendChat(aliasModel, "low"));
+  await assertHighEffort(await sendChat(aliasModel, "low"));
 
   clearPayloadRulesConfigOverride();
   const supported = await sendChat(aliasModel, "low");
   assert.equal(supported.status, 200);
   await supported.text();
-  assert.deepEqual(dispatched, [{ model: "gemini-4-hydrogen", effort: "low" }]);
+  assert.deepEqual(
+    dispatched.map(({ effort }) => effort),
+    ["high", "low"]
+  );
 });
 
 test("a payload override can lower an unavailable native Messages effort", async (t) => {
@@ -274,10 +269,10 @@ test("a payload override can lower an unavailable native Messages effort", async
   assert.deepEqual(dispatched, [{ model: "gemini-4-hydrogen", effort: "low" }]);
 });
 
-test("rejects xhigh introduced by a payload override on native Messages", async (t) => {
+test("maps xhigh to high introduced by a payload override on native Messages", async (t) => {
   declareThinkingEfforts(t);
   overrideEffort(t, "xhigh");
-  await assertEffortRejection(await sendMessages("low"));
+  await assertHighEffort(await sendMessages("low"));
 });
 
 async function putCustomBudget(customBudget: number) {
@@ -292,7 +287,7 @@ async function putCustomBudget(customBudget: number) {
   assert.equal((await response.json()).customBudget, customBudget);
 }
 
-test("a warm exact cache validates the same current custom budget as a cold request", async (t) => {
+test("semantic replay stays available and cold requests use the updated custom budget", async (t) => {
   declareThinkingEfforts(t);
   await harness.settingsDb.updateSettings({ semanticCacheEnabled: true });
   const options = { temperature: 0, prompt: "Give the exact-cache budget fixture answer." };
@@ -308,26 +303,37 @@ test("a warm exact cache validates the same current custom budget as a cold requ
   assert.equal(dispatched.length, 1);
 
   await putCustomBudget(131072);
-  await assertEffortRejection(await sendChat(fullModel, "low", undefined, options), 1);
-  await assertEffortRejection(
+  await assertHighEffort(
     await sendChat(fullModel, "low", undefined, { ...options, prompt: "Use a fresh cold prompt." }),
     1
   );
 });
 
-test("completed JSON idempotency cannot bypass the current effort policy", async (t) => {
+test("completed JSON idempotency replays a request mapped to high", async (t) => {
   declareThinkingEfforts(t);
   const options = { key: "gemini-web-effort-policy-fixture" };
-  setThinkingBudgetConfig({ mode: ThinkingMode.CUSTOM, customBudget: 1024 });
+  setThinkingBudgetConfig({ mode: ThinkingMode.CUSTOM, customBudget: 131072 });
   const first = await sendChat(fullModel, "low", undefined, options);
-  assert.equal(first.status, 200);
-  await first.text();
+  await assertHighEffort(first);
   const replay = await sendChat(fullModel, "low", undefined, options);
   assert.equal(replay.status, 200);
   assert.equal(replay.headers.get("X-OmniRoute-Idempotent"), "true");
   await replay.text();
   assert.equal(dispatched.length, 1);
+});
 
-  setThinkingBudgetConfig({ mode: ThinkingMode.CUSTOM, customBudget: 131072 });
-  await assertEffortRejection(await sendChat(fullModel, "low", undefined, options), 1);
+test("a payload filter can deliberately remove the unsupported effort", async (t) => {
+  setPayloadRulesConfig({
+    filter: [
+      {
+        models: [{ name: "gemini-4-hydrogen", protocol: "openai" }],
+        params: ["reasoning_effort"],
+      },
+    ],
+  });
+  t.after(clearPayloadRulesConfigOverride);
+  const response = await sendChat(fullModel, "xhigh");
+  assert.equal(response.status, 200);
+  await response.text();
+  assert.deepEqual(dispatched, [{ model: "gemini-4-hydrogen", effort: undefined }]);
 });

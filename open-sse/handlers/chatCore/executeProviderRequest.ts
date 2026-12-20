@@ -121,7 +121,7 @@ export type ChatCoreExecutorResult = {
 
 export type TrustedEffortContext = {
   modelRequestDefaultsOutputLimit?: number;
-  requestedUnavailableGeminiWebEffort?: boolean;
+  requestedUnavailableGeminiWebEffort?: "xhigh" | "max" | null;
   modelRequestDefaultsById?: Parameters<typeof prepareUpstreamBody>[0]["modelRequestDefaultsById"];
   originModel?: string;
   resolvedThinkingEffort?: string | null;

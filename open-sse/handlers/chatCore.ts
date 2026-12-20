@@ -175,7 +175,6 @@ import {
 } from "./chatCore/executeProviderRequest.ts";
 import {
   captureGeminiWebEffortIntent,
-  GeminiWebEffortError,
   hasGeminiWebEffortPolicy,
 } from "./chatCore/requestedModelValidation.ts";
 import { runNonStreamingResponse } from "./chatCore/nonStreamingResponse.ts";
@@ -895,7 +894,7 @@ async function handleChatCoreInner({
   const releaseTurnExecution = turnExecution.release;
   let turnExecutionHandedOffToStream = false;
   let drainUnpersistedHttpAttempts = () => {};
-  let clearPendingFromEffortValidation: (() => void) | undefined;
+  let clearPendingForReplay: (() => void) | undefined;
   // Set once the stream controller exists; see releaseClientAbortListener in streamHandler.ts.
   let releaseClientAbortListener = () => {};
 
@@ -1117,7 +1116,7 @@ async function handleChatCoreInner({
     ? capturePendingRequestOwner(pendingRequestId)
     : undefined;
   if (deferGeminiWebCache) {
-    clearPendingFromEffortValidation = () =>
+    clearPendingForReplay = () =>
       trackPendingRequest(model, provider, pendingConnId, false, undefined, pendingRequestOwner ?? pendingRequestId);
   }
 
@@ -2753,7 +2752,8 @@ async function handleChatCoreInner({
   const requestedUnavailableGeminiWebEffort = captureGeminiWebEffortIntent(
     provider,
     bodyForCacheWrite,
-    sourceFormat
+    sourceFormat,
+    applyReasoningRuleDirective
   );
   try {
     if (sourceFormat === FORMATS.OPENAI_RESPONSES) {
@@ -3124,12 +3124,12 @@ async function handleChatCoreInner({
       }
     : undefined;
   if (preparedAttempt) {
-    // All Gemini Web response reuse follows validation of the body this attempt will dispatch.
+    // Finish preparing the Gemini Web body before checking for a reusable response.
     const replay = idempotencyKey
       ? await readIdempotencyResponse(idempotencyKey, idempotencyContext)
       : null;
     if (replay) {
-      clearPendingFromEffortValidation?.();
+      clearPendingForReplay?.();
       return replay;
     }
     const hit = await checkSemanticCache(semanticCacheLookup);
@@ -4291,10 +4291,6 @@ async function handleChatCoreInner({
   onClientDisconnectFinalize = streamingTailOutcome.carry.onClientDisconnectFinalize;
   turnExecutionHandedOffToStream = streamingTailOutcome.carry.turnExecutionHandedOffToStream;
   return streamingTailOutcome.result;
-  } catch (error) {
-    if (!(error instanceof GeminiWebEffortError)) throw error;
-    clearPendingFromEffortValidation?.();
-    return error.toResult();
   } finally {
     if (!turnExecutionHandedOffToStream) {
       try {

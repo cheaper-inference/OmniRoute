@@ -1,19 +1,19 @@
-import { applyReasoningRuleDirective } from "@/lib/reasoningRouting/policy";
-import { readBodyReasoningEffort } from "../../executors/base/reasoningEffort.ts";
-import { GEMINI_WEB_UNSUPPORTED_CONTROL_CODE } from "../../executors/gemini-web/capabilities.ts";
+import {
+  readBodyReasoningEffort,
+  writeBodyReasoningEffort,
+} from "../../executors/base/reasoningEffort.ts";
 import type { AppliedPayloadRule } from "../../services/payloadRules.ts";
 import { getThinkingBudgetConfig, ThinkingMode } from "../../services/thinkingBudget.ts";
 import { FORMATS } from "../../translator/formats.ts";
 import { hoistSystemDirectiveEffort } from "../../translator/request/claude-to-openai.ts";
-import { createErrorResult } from "../../utils/error.ts";
-import { TRANSLATION_FAILURE_CODE } from "./translationFailure.ts";
 
 export function hasGeminiWebEffortPolicy(provider: string | null | undefined): boolean {
   return provider === "gemini-web" || provider === "gweb";
 }
 
-function isUnavailableEffort(effort: unknown): boolean {
-  return typeof effort === "string" && ["xhigh", "max"].includes(effort.trim().toLowerCase());
+function unavailableEffort(effort: unknown): "xhigh" | "max" | null {
+  const normalized = typeof effort === "string" ? effort.trim().toLowerCase() : null;
+  return normalized === "xhigh" || normalized === "max" ? normalized : null;
 }
 
 function requestedEffort(body: unknown, sourceFormat: string): unknown {
@@ -28,44 +28,22 @@ function requestedEffort(body: unknown, sourceFormat: string): unknown {
     : openAIEffort;
 }
 
-export class GeminiWebEffortError extends Error {
-  constructor() {
-    super(
-      'Gemini Web cannot honor reasoning_effort "xhigh" or "max". Omit the effort or choose a provider that supports it.'
-    );
-    this.name = "GeminiWebEffortError";
-  }
-
-  toResult() {
-    return {
-      ...createErrorResult(
-        400,
-        this.message,
-        null,
-        GEMINI_WEB_UNSUPPORTED_CONTROL_CODE,
-        "invalid_request_error"
-      ),
-      // A local request failure must not cool down the selected account.
-      errorCode: TRANSLATION_FAILURE_CODE,
-    };
-  }
-}
-
 /** Remember an explicit unavailable effort if generic capability stripping loses the field. */
 export function captureGeminiWebEffortIntent(
   provider: string | null | undefined,
   body: unknown,
-  sourceFormat: string
-): boolean {
-  if (!hasGeminiWebEffortPolicy(provider)) return false;
+  sourceFormat: string,
+  applyReasoningRuleDirective: (body: unknown) => unknown
+): "xhigh" | "max" | null {
+  if (!hasGeminiWebEffortPolicy(provider)) return null;
   const { mode } = getThinkingBudgetConfig();
   // These modes intentionally replace the request's effort.
-  if (mode === ThinkingMode.AUTO || mode === ThinkingMode.CUSTOM) return false;
+  if (mode === ThinkingMode.AUTO || mode === ThinkingMode.CUSTOM) return null;
 
   const explicitBody = sourceFormat === FORMATS.CLAUDE ? hoistSystemDirectiveEffort(body) : body;
-  if (!isUnavailableEffort(requestedEffort(explicitBody, sourceFormat))) return false;
+  if (!unavailableEffort(requestedEffort(explicitBody, sourceFormat))) return null;
   const effectiveBody = applyReasoningRuleDirective(explicitBody);
-  return isUnavailableEffort(requestedEffort(effectiveBody, sourceFormat));
+  return unavailableEffort(requestedEffort(effectiveBody, sourceFormat));
 }
 
 const filteredEffortPaths = new Set([
@@ -77,19 +55,22 @@ const filteredEffortPaths = new Set([
   "output_config.effort",
 ]);
 
-export function validatePreparedGeminiWebEffort(
-  outboundBody: unknown,
+export function mapPreparedGeminiWebEffort(
+  outboundBody: Record<string, unknown>,
   bodyAfterPayloadRules: unknown,
   translatedBody: unknown,
   requestedUnavailableEffort: boolean,
   appliedPayloadRules: AppliedPayloadRule[]
-): void {
+): Record<string, unknown> {
   // A rule may supply a supported effort or intentionally remove an effort. Preserve
   // the earlier intent only when the generic translation or sanitation lost the field.
   const effectiveEffort =
     readBodyReasoningEffort(outboundBody) ?? readBodyReasoningEffort(bodyAfterPayloadRules);
-  if (isUnavailableEffort(effectiveEffort)) throw new GeminiWebEffortError();
-  if (effectiveEffort !== null) return;
+  if (effectiveEffort !== null) {
+    return unavailableEffort(effectiveEffort)
+      ? withGeminiWebHighEffort(outboundBody)
+      : outboundBody;
+  }
   const explicitlyFiltered = appliedPayloadRules.some(
     ({ type, path }) =>
       type === "filter" &&
@@ -100,8 +81,17 @@ export function validatePreparedGeminiWebEffort(
           .join(".")
       )
   );
-  if (explicitlyFiltered) return;
-  if (requestedUnavailableEffort || isUnavailableEffort(readBodyReasoningEffort(translatedBody))) {
-    throw new GeminiWebEffortError();
+  if (explicitlyFiltered) return outboundBody;
+  if (requestedUnavailableEffort || unavailableEffort(readBodyReasoningEffort(translatedBody))) {
+    return withGeminiWebHighEffort(outboundBody);
   }
+  return outboundBody;
+}
+
+function withGeminiWebHighEffort(body: Record<string, unknown>): Record<string, unknown> {
+  // The Gemini Web executor reads the OpenAI Chat effort carrier.
+  return {
+    ...(writeBodyReasoningEffort(body, "high") as Record<string, unknown>),
+    reasoning_effort: "high",
+  };
 }

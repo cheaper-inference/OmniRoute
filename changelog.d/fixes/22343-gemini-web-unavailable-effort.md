@@ -1,1 +1,1 @@
-- **Gemini Web:** Honor settings and payload rules when validating `xhigh` and `max`. Return a clear request error before replaying a cached response or opening a browser when the effective effort is unavailable.
+- **Gemini Web:** Map effective reasoning efforts `xhigh` and `max` to `high` instead of rejecting the request. Thinking budget and payload rules still take precedence.

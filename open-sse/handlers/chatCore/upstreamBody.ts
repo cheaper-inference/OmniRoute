@@ -63,7 +63,7 @@ import { applySessionPromptCacheKey } from "./sessionPromptCacheKey.ts";
 import { getCodexPromptCacheKeyScope } from "../../config/codexIdentity.ts";
 import {
   hasGeminiWebEffortPolicy,
-  validatePreparedGeminiWebEffort,
+  mapPreparedGeminiWebEffort,
 } from "./requestedModelValidation.ts";
 
 type LoggerLike =
@@ -409,7 +409,7 @@ type PrepareUpstreamBodyOptions = {
   resolvedThinkingEffort?: string | null;
   defaultThinkingEffort?: string | null;
   modelServiceTier?: ModelServiceTierSelection;
-  requestedUnavailableGeminiWebEffort?: boolean;
+  requestedUnavailableGeminiWebEffort?: "xhigh" | "max" | null;
   bypassDefaultToolLimit?: boolean;
   isOpencodeClient?: boolean;
   /** Raw (pre-translation) request body — turn-scoped signals for adaptive effort (#13448). */
@@ -687,6 +687,15 @@ export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Pro
     normalizeAttemptBody(opts),
     credentials?.providerSpecificData
   );
+  // Generic preparation may strip the client's effort. Let explicit payload
+  // rules see it before mapping the effective Gemini Web attempt to high.
+  if (
+    hasGeminiWebEffortPolicy(provider) &&
+    opts.requestedUnavailableGeminiWebEffort &&
+    readBodyReasoningEffort(bodyToSend) === null
+  ) {
+    bodyToSend = { ...bodyToSend, reasoning_effort: opts.requestedUnavailableGeminiWebEffort };
+  }
   const payloadRuleModel =
     typeof bodyToSend.model === "string" && bodyToSend.model.length > 0
       ? bodyToSend.model
@@ -746,11 +755,11 @@ export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Pro
   // After the sanitizers, which read `reasoning.effort`, and after payload rules can add it.
   bodyToSend = foldReasoningForOpenAIChat(bodyToSend, provider, targetFormat);
   if (hasGeminiWebEffortPolicy(provider)) {
-    validatePreparedGeminiWebEffort(
+    bodyToSend = mapPreparedGeminiWebEffort(
       bodyToSend,
       payloadRuleResult.payload,
       opts.translatedBody,
-      opts.requestedUnavailableGeminiWebEffort === true,
+      Boolean(opts.requestedUnavailableGeminiWebEffort),
       payloadRuleResult.applied
     );
   }
