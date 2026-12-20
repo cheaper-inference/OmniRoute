@@ -8,12 +8,40 @@ import type { OpencodeServerSettings } from "./opencodeServerSettings.ts";
 export const DEFAULT_OPENCODE_SERVER_URL = "http://127.0.0.1:4096";
 
 /**
- * `apiMajor` is the server API generation. The executor speaks the v1 API
- * (`/session`, `/config/providers`, `/event`); opencode 2.x moved every route under
- * `/api/` behind Basic auth and serves its web app's index.html on the legacy
- * paths, so a v2 server must be recognized, never mistaken for a healthy v1 one.
+ * `apiMajor` is the server API generation. Both are supported: v1 (`/session`,
+ * `/config/providers`, `/event`) and v2 (`/api/*` behind Basic auth, `/api/event`).
+ * opencode 2.x serves its web app's index.html on the legacy paths, so a v2
+ * server must be recognized, never mistaken for a healthy v1 one.
  */
 export type OpencodeServerHealth = { healthy: boolean; version?: string; apiMajor?: 1 | 2 };
+
+/** Username the opencode v2 server hard-codes in its Basic-auth challenge. */
+export const OPENCODE_SERVER_BASIC_USERNAME = "opencode";
+
+/**
+ * Password for the v2 server's Basic auth, from the operator's environment.
+ * `OPENCODE_PASSWORD` is the v2 server's primary name; the legacy
+ * `OPENCODE_SERVER_PASSWORD` is still honored when the primary is unset/empty.
+ */
+export function opencodeServerV2Password(
+  env: Record<string, string | undefined> = process.env
+): string {
+  return (
+    String(env.OPENCODE_PASSWORD || "").trim() || String(env.OPENCODE_SERVER_PASSWORD || "").trim()
+  );
+}
+
+/** Basic-auth headers for a v2 server, or none when no password is configured. */
+export function opencodeServerV2AuthHeaders(
+  env: Record<string, string | undefined> = process.env
+): Record<string, string> {
+  const password = opencodeServerV2Password(env);
+  if (!password) return {};
+  const token = Buffer.from(`${OPENCODE_SERVER_BASIC_USERNAME}:${password}`, "utf8").toString(
+    "base64"
+  );
+  return { Authorization: `Basic ${token}` };
+}
 
 /** OPENCODE_SERVER_URL wins over the dashboard setting; trailing slashes are dropped. */
 export function resolveOpencodeServerUrl(
@@ -40,6 +68,7 @@ function apiMajorOf(version: unknown): 1 | 2 {
  */
 async function answersV2Api(baseUrl: string, timeoutMs: number): Promise<boolean> {
   const response = await fetch(`${baseUrl}/api/provider`, {
+    headers: opencodeServerV2AuthHeaders(),
     signal: AbortSignal.timeout(timeoutMs),
   });
   await response.body?.cancel().catch(() => {});
