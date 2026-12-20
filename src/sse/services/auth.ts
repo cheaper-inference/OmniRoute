@@ -1243,7 +1243,14 @@ export async function getProviderCredentials(
   const admissionPin =
     options.comboPinnedSessionAdmission && !options.lease ? options.forcedConnectionId : null;
   if (admissionPin) {
-    if (allowedConnections && !allowedConnections.includes(admissionPin)) return null;
+    if (allowedConnections && !allowedConnections.includes(admissionPin)) {
+      return buildConnectionRestrictionFailure(
+        provider,
+        1,
+        allowedConnections,
+        options.connectionRestrictionSources
+      );
+    }
     allowedConnections = [admissionPin];
   }
   if (isMicrosoftDesignerWebRetiredProviderId(provider)) {
@@ -1421,7 +1428,10 @@ export async function getProviderCredentials(
       });
       explicitProbeKind = decision.kind;
       if (decision.kind === "probe" && pinnedRow) {
-        noteExplicitProbe(forcedConnectionId, nowMs);
+        // Opted-in preflight discards its credentials. Only dispatch spends the probe.
+        if (!(admissionPin && options.affinityReadOnly)) {
+          noteExplicitProbe(forcedConnectionId, nowMs);
+        }
         connections = [pinnedRow];
       }
     }

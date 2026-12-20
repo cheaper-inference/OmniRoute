@@ -461,6 +461,28 @@ test("a wider step allowlist cannot retarget an opted-in pin to an affinity sibl
   }
 });
 
+test("opted-in preflight leaves the inactive recovery probe for dispatch", async () => {
+  await settingsDb.updateSettings({ sessionAffinityTtlMs: 0 });
+  const a = await seedAccount("recoverable-pin", 1, null);
+  await providersDb.updateProviderConnection(a.id, { isActive: false, testStatus: "active" });
+  const combo = await createPinnedCombo("recoverable", [a], true, "round-robin");
+  const dispatched = stubOpenAI();
+  const response = await chat(combo, "recover-once");
+  assert.equal(response.status, 200, await response.text());
+  assert.deepEqual(dispatched, [a.token]);
+});
+
+test("opted-in pins preserve a policy denial when the account is forbidden", async () => {
+  const { getProviderCredentials } = await import("../../src/sse/services/auth.ts");
+  const a = await seedAccount("forbidden-pin", 1, 1);
+  const b = await seedAccount("allowed-sibling", 2, null);
+  const result = await getProviderCredentials("openai", null, [b.id], "gpt-4.1", {
+    forcedConnectionId: a.id,
+    comboPinnedSessionAdmission: true,
+  });
+  assert.ok(result && "blockedByKeyPolicy" in result && result.blockedByKeyPolicy);
+});
+
 test("enabled configured pin without a fresh-session threshold keeps serving below the hard cap", async () => {
   const a = await seedAccount("configured-unlimited-fresh-a", 1, null);
   const b = await seedAccount("configured-unlimited-fresh-b", 2, null);
