@@ -16,7 +16,7 @@ import {
   isCacheableForWrite as defaultIsCacheableForWrite,
   isTruncatedStreamBody as defaultIsTruncatedStreamBody,
   isRefusalOrUnavailableCompletion as defaultIsRefusalOrUnavailableCompletion,
-  isEmptyChatCompletion,
+  isUnreplayableChatCompletion,
   responseCarriesToolCalls,
 } from "@/lib/semanticCache";
 import { isSmallEnoughForSemanticCache as defaultIsSmallEnough } from "../../utils/estimateSize.ts";
@@ -159,7 +159,7 @@ function isStorableStream(
     responseCarriesToolCalls(args.streamResponseBody) ||
     // BL-011: the summary is recorded before the empty-content verdict, so an empty stream
     // (or a tool-call stream summarised without its call) would be replayed as a 200.
-    isEmptyChatCompletion(args.streamResponseBody)
+    isUnreplayableChatCompletion(args.streamResponseBody)
   );
 }
 

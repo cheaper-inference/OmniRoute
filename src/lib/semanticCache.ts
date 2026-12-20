@@ -388,9 +388,9 @@ export function getCachedResponse(signature: string) {
   return entry ? entry.response : null;
 }
 
-/** BL-011: an empty completion is never replayed, so finding one is a miss, not a saving. */
+/** BL-011: an unreplayable completion is never served, so finding one is a miss, not a saving. */
 function countsAsEmptyMiss(response: unknown): boolean {
-  if (!isEmptyChatCompletion(response)) return false;
+  if (!isUnreplayableChatCompletion(response)) return false;
   incrementMetric("misses");
   return true;
 }
@@ -795,6 +795,26 @@ export function isEmptyChatCompletion(response: unknown): boolean {
   const r = asJsonObject(response);
   if (!r || !Array.isArray(r.choices) || r.choices.length === 0) return false;
   return r.choices.every(isBlankChoice);
+}
+
+/** A choice that finished on a tool call but carries no call: its summary lost the call. */
+function lostItsToolCall(choice: unknown): boolean {
+  const c = asJsonObject(choice);
+  if (!c || (c.finish_reason !== "tool_calls" && c.finish_reason !== "function_call")) return false;
+  const message = asJsonObject(c.message) ?? {};
+  return isBlankValue(message.tool_calls) && isBlankValue(message.function_call);
+}
+
+/**
+ * A chat completion the cache must neither store nor serve: an empty one, or one with a choice
+ * that finished on a tool call without the call. A CLOVA stream that writes text before its
+ * tool call is summarised with the text alone, so a replay would hand back the text and skip
+ * the call.
+ */
+export function isUnreplayableChatCompletion(response: unknown): boolean {
+  if (isEmptyChatCompletion(response)) return true;
+  const r = asJsonObject(response);
+  return !!r && Array.isArray(r.choices) && r.choices.some(lostItsToolCall);
 }
 
 /** Push the non-empty `text` of every object part in a content array. */

@@ -1,0 +1,1 @@
+- **fix(cache):** the semantic cache no longer stores or serves a chat completion that finished on a tool call without the call, such as a CLOVA stream that writes text before its tool call, so the next identical request goes to the provider and gets the call (found in the [#23649](https://github.com/cheaper-inference/OmniRoute/pull/23649) review, thanks @JxnLexn).
