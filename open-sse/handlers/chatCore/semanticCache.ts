@@ -2,12 +2,14 @@ import {
   generateSignature,
   getCachedResponseEntry,
   isCacheableForRead,
+  isEmptyChatCompletion,
   recordSemanticCacheHit,
   outputContractOf,
 } from "@/lib/semanticCache";
 import { calculateCost } from "@/lib/usage/costCalculator";
 import { isSemanticCacheDbEnabled } from "@/lib/db/databaseSettings";
 import { finalizePendingScope, type PendingRequestScope } from "@/lib/usage/pendingRequestScope";
+import { isClaudeWebToolErrorOnly } from "../../utils/claudeServerToolUse.ts";
 import { synthesizeOpenAiSseFromJson } from "../../utils/jsonToSse.ts";
 import { resolveSemanticCacheConfig } from "../../config/semanticCacheConfig.ts";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
@@ -22,16 +24,20 @@ import { echoModelInObject, echoModelInSseLine } from "../../services/responseMo
 /**
  * A HIT is served verbatim (JSON body, or chat-completion SSE built from it). Serve it only
  * when that is the wire format this client expects; otherwise treat it as a miss. A miss
- * costs one upstream call; a wrong replay breaks the client.
+ * costs one upstream call; a wrong replay breaks the client. An empty completion (BL-011) is
+ * never replayed, whichever path stored it.
  */
 function canReplayCachedResponse(
   cached: Record<string, unknown>,
   clientFormat: string,
   stream: boolean
 ): boolean {
+  if (isEmptyChatCompletion(cached)) return false;
   if (clientFormat === FORMATS.OPENAI) return Array.isArray(cached.choices);
   if (stream) return false;
-  if (clientFormat === FORMATS.CLAUDE) return cached.type === "message";
+  if (clientFormat === FORMATS.CLAUDE) {
+    return cached.type === "message" && !isClaudeWebToolErrorOnly(cached);
+  }
   if (clientFormat === FORMATS.OPENAI_RESPONSES) return cached.object === "response";
   return false;
 }

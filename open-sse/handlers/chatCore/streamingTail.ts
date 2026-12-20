@@ -59,6 +59,7 @@ import { runMemoryExtractionGate } from "./memoryExtraction.ts";
 import { mergeResponseToolNameMap } from "./passthroughToolNames.ts";
 import { runPluginOnResponseHook, runPluginOnStreamCompleteHook } from "./pluginOnResponse.ts";
 import { wrapReadableStreamWithFinalize } from "./streamFinalize.ts";
+import { bufferGeminiMessagesReplay } from "./geminiMessagesReplay.ts";
 import { buildStreamLedgerDetails, recordStreamingCost } from "./streamingCost.ts";
 import {
   assembleStreamingPipeline,
@@ -140,6 +141,8 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     fallbackAttempts,
     geminiPromptCacheMode,
     getCurrentConnectionId,
+    idempotencyKey,
+    getReplayWindowMs,
     forcedConnectionId,
     isCombo,
     isDroidCLI,
@@ -961,7 +964,13 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       credentials
     ),
   });
-  const clientFacingStream = wrapReadableStreamWithFinalize(finalStream, releaseTurnExecution);
+  const replayableStream = bufferGeminiMessagesReplay(
+    finalStream,
+    streamMaskingActive ? null : idempotencyKey,
+    streamController.signal,
+    getReplayWindowMs
+  );
+  const clientFacingStream = wrapReadableStreamWithFinalize(replayableStream, releaseTurnExecution);
 
   // ── Gamification event (fire-and-forget) ──
   await emitRequestGamificationEvent({ apiKeyId: apiKeyInfo?.id, model, provider });

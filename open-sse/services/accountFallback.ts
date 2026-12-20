@@ -20,6 +20,7 @@ import {
 } from "../config/errorConfig.ts";
 import {
   getCodeBuddyBadRequestMatch,
+  shouldAbortFallbackOnCodeBuddyRestriction,
   getOpencodeModelUnavailableMatch,
   getOperatorErrorRuleMatch,
   getProviderErrorRuleMatch,
@@ -202,6 +203,7 @@ import {
 import { isCreditsExhaustedWithSharedWallet } from "./accountFallback/sharedWalletCredits.ts";
 import { CREDITS_EXHAUSTED_SIGNALS } from "./accountFallback/creditExhaustionSignals.ts";
 import {
+  isCreditQuotaTextForStatus,
   isCreditsExhaustedForStatus,
   quotaTextSignalCountsForStatus,
 } from "./accountFallback/creditsExhaustedForStatus.ts";
@@ -2677,6 +2679,19 @@ export function checkFallbackError(
       };
     }
 
+    // #22504: explicit CodeBuddy/Tencent account restriction (11140) must halt
+    // retries, sibling account rotation, and combo fallback immediately.
+    if (
+      shouldAbortFallbackOnCodeBuddyRestriction(provider, status, errorStr, structuredError?.code)
+    ) {
+      return {
+        shouldFallback: false,
+        cooldownMs: 0,
+        reason: RateLimitReason.AUTH_ERROR,
+        permanent: true,
+      };
+    }
+
     // DashScope unpaid account (400 Arrearage / 403 AccessDenied.Unpurchased): park the key as
     // credits_exhausted instead of retrying a dead key every few seconds.
     if (
@@ -2752,7 +2767,7 @@ export function checkFallbackError(
     // unless the body is an account-level Open Platform empty wallet.
     if (
       shouldUseQuotaSignal &&
-      isCreditsExhaustedForStatus(status, provider, errorStr, structuredError?.code)
+      isCreditQuotaTextForStatus(status, provider, errorStr, structuredError)
     ) {
       return {
         shouldFallback: true,
@@ -2760,9 +2775,11 @@ export function checkFallbackError(
         reason: RateLimitReason.QUOTA_EXHAUSTED,
         // Only passthrough/aggregator + *-compatible-* keys stay model-scoped; per-model-lock
         // providers (codex, gemini, github, antigravity) keep account-level credits_exhausted.
-        ...(!isPassthroughCreditScope(provider) ||
-        isMoonshotAccountBalanceExhausted(errorStr) ||
-        (isAnthropicCreditProvider(provider) && isAnthropicAccountCreditExhausted(errorStr))
+        // Unanchored credit text stays this quota cooldown: parking needs the anchor.
+        ...(isCreditsExhaustedForStatus(status, provider, errorStr, structuredError) &&
+        (!isPassthroughCreditScope(provider) ||
+          isMoonshotAccountBalanceExhausted(errorStr) ||
+          (isAnthropicCreditProvider(provider) && isAnthropicAccountCreditExhausted(errorStr)))
           ? { creditsExhausted: true }
           : {}),
       };
@@ -2826,7 +2843,7 @@ export function checkFallbackError(
       status,
       provider,
       errorStr,
-      structuredError?.code
+      structuredError
     );
     if (
       quotaTextCounts &&

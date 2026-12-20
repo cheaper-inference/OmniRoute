@@ -232,6 +232,11 @@ let nextStatsRollupId = 0;
  */
 function materializeUsageStatsRollup(sourceSql: string, sourceParams: unknown[]) {
   const db = getDbInstance();
+  // sql.js: a save runs Database.export(), which drops temp tables, and building one is
+  // a write that schedules a save (#23647). Read the source directly instead.
+  if (db.driver === "sql.js") {
+    return { table: `(${sourceSql})`, params: sourceParams, dispose: () => {} };
+  }
   const table = `temp.usage_stats_rollup_${++nextStatsRollupId}`;
   db.prepare(
     `CREATE TABLE ${table} AS
@@ -255,7 +260,11 @@ function materializeUsageStatsRollup(sourceSql: string, sourceParams: unknown[])
       FROM (${sourceSql})
       GROUP BY ${STATS_ROLLUP_KEYS}`
   ).run(...sourceParams);
-  return { table, dispose: () => db.exec(`DROP TABLE IF EXISTS ${table}`) };
+  return {
+    table,
+    params: [] as unknown[],
+    dispose: () => db.exec(`DROP TABLE IF EXISTS ${table}`),
+  };
 }
 
 async function calculateAggregateCost(row: JsonRecord): Promise<number> {
@@ -526,7 +535,7 @@ export async function getUsageStats() {
           GROUP BY provider, model, service_tier
         `
       )
-      .all() as unknown[];
+      .all(...rollup.params) as unknown[];
 
     accountRows = db
       .prepare(
@@ -538,7 +547,7 @@ export async function getUsageStats() {
           GROUP BY provider, model, connection_id, service_tier
         `
       )
-      .all() as unknown[];
+      .all(...rollup.params) as unknown[];
 
     apiKeyRows = db
       .prepare(
@@ -551,7 +560,7 @@ export async function getUsageStats() {
           GROUP BY provider, model, api_key_id, api_key_name, service_tier
         `
       )
-      .all() as unknown[];
+      .all(...rollup.params) as unknown[];
   } finally {
     rollup.dispose();
   }

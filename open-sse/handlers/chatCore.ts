@@ -26,6 +26,7 @@ import { buildRequestTranslationErrorResult } from "./chatCore/requestTranslatio
 import {
   estimateCalibratedFinalInputTokens,
   estimateFinalInputTokenBreakdown,
+  estimateUnmappedResponsesInputTokens,
 } from "./chatCore/contextEstimation.ts";
 import { resolveLastResortMessageBudget } from "./chatCore/lastResortBudget.ts";
 import { buildClaudePassthroughBody } from "./chatCore/claudePassthroughBody.ts";
@@ -34,7 +35,15 @@ export {
   hoistLeadingTextSystemMessages,
   relocateDirectiveOnlyMessages,
 } from "./chatCore/claudeSystemRole.ts";
-import { checkIdempotencyCache, readIdempotencyResponse } from "./chatCore/idempotency.ts";
+import {
+  checkIdempotencyCache,
+  observeWaitingMessagesReplay,
+  readIdempotencyResponse,
+} from "./chatCore/idempotency.ts";
+import {
+  reserveGeminiMessagesReplay,
+  trackGeminiMessagesReplayTurn,
+} from "./chatCore/geminiMessagesReplay.ts";
 import {
   acquireTurnExecutionWithWait,
   createTurnInProgressResult,
@@ -360,7 +369,10 @@ import {
   shouldDeferAntigravityQuotaStateToCaller,
 } from "../services/accountFallback.ts";
 import { resolveRetryAfterHeaderMaxMs } from "../services/upstreamRetryAfter.ts";
-import { saveIdempotencyWithConfiguredWindow } from "@/lib/idempotencyLayer";
+import {
+  getIdempotencyWindowMs,
+  saveIdempotencyWithConfiguredWindow,
+} from "@/lib/idempotencyLayer";
 import { hasMintedPiiTokens } from "../utils/piiTokenVault.ts";
 
 import { computeRequestHash, shouldDeduplicate } from "../services/requestDedup.ts";
@@ -608,6 +620,18 @@ function adoptRefreshedCodexCredentials({
 }
 
 /** Process a chat request through admission, translation, dispatch, and response handling. */
+
+async function messagesReplayIsPrivate(): Promise<boolean> {
+  try {
+    if (isFeatureFlagEnabled("PII_RESPONSE_SANITIZATION")) return true;
+    if (process.env.CREDENTIAL_REDACTION_ENABLED === "true") return true;
+    const settings = await getCachedSettings();
+    return settings.credentialRedactionEnabled === true;
+  } catch {
+    return true;
+  }
+}
+
 async function handleChatCoreInner({
   body,
   modelInfo,
@@ -851,6 +875,11 @@ async function handleChatCoreInner({
   // rather than re-deriving it. (#3821-review LEDGER-6)
   const idempotencyContext = {
     clientRawRequest,
+    geminiMessages: {
+      isPrivate: messagesReplayIsPrivate,
+      disabled: Boolean(isCombo || noLogEnabled || piiTokensMinted || createPiiTransform),
+      forcedConnectionId,
+    },
     provider,
     model,
     comboStrategy,
@@ -873,6 +902,8 @@ async function handleChatCoreInner({
     log,
     traceId,
     signal: clientRawRequest?.signal ?? null,
+    wrapRelease: (release) => trackGeminiMessagesReplayTurn(idempotencyKey, release),
+    onWaiting: () => observeWaitingMessagesReplay(idempotencyKey, idempotencyContext),
   });
   if (turnExecution.acquired === false) {
     const duplicate = createTurnInProgressResult(turnExecution.retryCount);
@@ -2454,7 +2485,8 @@ async function handleChatCoreInner({
   // calibrated guard total, and the last-resort compaction log below all read
   // the same numbers, so the full-body scan runs once instead of three times.
   let finalInputBreakdown = estimateFinalInputTokenBreakdown(
-    body as Record<string, unknown> | null | undefined
+    body as Record<string, unknown> | null | undefined,
+    targetFormat
   );
   // #14931: scaled by the learned actual/estimated ratio (factor 1.0 cold).
   let finalEstimatedInputTokens = estimateCalibratedFinalInputTokens(
@@ -2511,14 +2543,22 @@ async function handleChatCoreInner({
           : candidate;
       const cachedResult = compactCachedContext(cachedAdapter.body as Record<string, unknown>, {
         maxTokens: Math.max(1, lastResortCeiling - finalInputBreakdown.tools - 1),
-        fits: (candidate) =>
-          estimateCalibratedFinalInputTokens(restoreCached(candidate), provider, effectiveModel) <
-          lastResortCeiling,
+        fits: (candidate) => {
+          const restored = restoreCached(candidate);
+          const breakdown = estimateFinalInputTokenBreakdown(restored, targetFormat);
+          return (
+            estimateCalibratedFinalInputTokens(restored, provider, effectiveModel, breakdown) <
+            lastResortCeiling
+          );
+        },
       });
       lastResortPasses += 1;
       if (!cachedResult.compressed) break;
       body = restoreCached(cachedResult.body);
-      finalInputBreakdown = estimateFinalInputTokenBreakdown(body as Record<string, unknown>);
+      finalInputBreakdown = estimateFinalInputTokenBreakdown(
+        body as Record<string, unknown>,
+        targetFormat
+      );
       finalEstimatedInputTokens = estimateCalibratedFinalInputTokens(
         body,
         provider,
@@ -2533,6 +2573,13 @@ async function handleChatCoreInner({
       );
       break;
     }
+    const lastResortAdapter = adaptBodyForCompression(body as Record<string, unknown>);
+    // The gate counts every Responses input item; compressContext sees only the mapped ones.
+    const unmappedTokens = estimateUnmappedResponsesInputTokens(
+      body as Record<string, unknown>,
+      lastResortAdapter,
+      targetFormat
+    );
     const messageBudget = resolveLastResortMessageBudget({
       ceiling: effectiveCompactionCeiling,
       calibratedTokens: finalEstimatedInputTokens,
@@ -2541,13 +2588,14 @@ async function handleChatCoreInner({
       system: finalInputBreakdown.system,
       instructions: finalInputBreakdown.instructions,
       total: finalInputBreakdown.total,
+      unmapped: unmappedTokens,
     });
     if (messageBudget == null) break;
 
     const beforeTokens = finalEstimatedInputTokens;
     const beforeMessages = finalInputBreakdown.messages;
+    const mappedMessages = beforeMessages - unmappedTokens;
     const maxTokens = Math.max(1, Math.floor(messageBudget * compressScale));
-    const lastResortAdapter = adaptBodyForCompression(body as Record<string, unknown>);
     const lastResortResult = compressContext(lastResortAdapter.body, {
       provider,
       model: effectiveModel,
@@ -2565,11 +2613,11 @@ async function handleChatCoreInner({
       // than the gate, the gate budget looks "already fits" and the pass no-ops.
       if (
         compressScale === 1 &&
-        beforeMessages > compressCount &&
+        mappedMessages > compressCount &&
         compressCount > 0 &&
         maxTokens >= compressCount
       ) {
-        compressScale = compressCount / beforeMessages;
+        compressScale = compressCount / mappedMessages;
         continue;
       }
       break;
@@ -2579,7 +2627,10 @@ async function handleChatCoreInner({
           dropMissingMappedItems: true,
         })
       : lastResortResult.body;
-    finalInputBreakdown = estimateFinalInputTokenBreakdown(body as Record<string, unknown>);
+    finalInputBreakdown = estimateFinalInputTokenBreakdown(
+      body as Record<string, unknown>,
+      targetFormat
+    );
     finalEstimatedInputTokens = estimateCalibratedFinalInputTokens(
       body,
       provider,
@@ -3148,6 +3199,10 @@ async function handleChatCoreInner({
     return executionCredentials;
   };
 
+  // A replay receipt is optional. Keep executing the turn when it cannot
+  // be reserved, but never cache that response through either response tail.
+  const responseReplayKey = reserveGeminiMessagesReplay(idempotencyKey) ? idempotencyKey : null;
+
   let onPipelineStreamError: streamFailure.PipelineStreamErrorHandler | null = null;
   let onClientDisconnectFinalize:
     ((event: { reason: string; duration: number }) => boolean) | null = null;
@@ -3574,6 +3629,7 @@ async function handleChatCoreInner({
             errorText: message,
             retainedMessage: persistentMessage,
             retryAfterMs,
+            headers,
             hasCallerOwner: typeof onStreamFailure === "function",
             deps: {
               readConnection: getProviderConnectionById,
@@ -4092,7 +4148,7 @@ async function handleChatCoreInner({
       guardrailRegistry,
       handleCredentialsRefreshed,
       handleToolCallExecution,
-      idempotencyKey,
+      idempotencyKey: responseReplayKey,
       incrementTokenUsage,
       injectionResult,
       isClaudeCodeCompatible,
@@ -4183,8 +4239,10 @@ async function handleChatCoreInner({
   }
 
   const streamingTailOutcome = await runStreamingTail({
+    getReplayWindowMs: getIdempotencyWindowMs,
     finalizePendingRow,
     agentContext,
+    idempotencyKey: responseReplayKey,
     upstreamHttpSelection,
     geminiPromptCacheMode,
     isScopedGeminiCacheTarget,

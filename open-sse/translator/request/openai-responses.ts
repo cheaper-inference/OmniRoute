@@ -15,6 +15,10 @@ import {
 } from "../../config/providerRegistry.ts";
 import { collectResponsesTools } from "./openai-responses/additionalTools.ts";
 import {
+  RESPONSES_ITEM_TYPES_DROPPED_FOR_CHAT,
+  responsesInputItemType,
+} from "./openai-responses/chatDroppedItems.ts";
+import {
   collectFlatToolNames,
   flattenNamespaceToolName,
   resolveNamespacedToolChoiceName,
@@ -71,6 +75,9 @@ function toolOutputContentToString(output: unknown): string {
       if (text) parts.push(text);
     } else if (type === "input_image") {
       parts.push("[Image omitted: not supported on Chat Completions tool results]");
+    } else if (type === "input_file") {
+      // A file part carries base64 or a URL; inlining it as JSON bloats the context.
+      parts.push(`[File omitted: ${typeof rec.filename === "string" ? rec.filename : "file"}]`);
     } else {
       // Unknown part type — stringify as fallback
       try {
@@ -303,6 +310,16 @@ export function openaiResponsesToOpenAIRequest(
     }
   }
 
+  // A stored prompt template (an object with an `id`) carries instructions, so dropping it would
+  // change the answer with no error. Chat Completions has no equivalent: refuse it. Any other
+  // `prompt` is not a stored prompt reference (clients send a string or a list): it is deleted below.
+  if (root.prompt != null && typeof root.prompt === "object" && !Array.isArray(root.prompt)) {
+    if ((root.prompt as JsonRecord).id != null)
+      throw unsupportedFeature(
+        "Unsupported Responses API feature: prompt (a stored prompt template cannot be represented in Chat Completions)"
+      );
+  }
+
   const result: JsonRecord = { ...root };
 
   // Chat Completions has no max_output_tokens. The main path converts it in
@@ -414,7 +431,7 @@ export function openaiResponsesToOpenAIRequest(
 
     // Determine item type - Droid CLI sends role-based items without 'type' field
     // Fallback: if no type but has role property, treat as message
-    const itemType = toString(item.type) || (item.role ? "message" : "");
+    const itemType = responsesInputItemType(item);
 
     if (itemType === "message") {
       const role = toString(item.role) === "agent_message" ? "assistant" : toString(item.role);
@@ -715,34 +732,25 @@ export function openaiResponsesToOpenAIRequest(
       continue;
     }
 
-    // Skip Responses-only search metadata. tool_search_call/tool_search_result
-    // are Codex's dynamic tool-discovery items; web_search_call is emitted by
-    // OmniRoute's web-search fallback alongside function_call_output, which
-    // already carries the result for Chat Completions. image_generation_call is
-    // the image the model made on an earlier turn (a base64 result the client
-    // replays). Replayed metadata has no lossless Chat representation and must
-    // not fail a follow-up turn. Other unrepresentable types (item_reference,
-    // mcp_call, computer_call_output) still throw: dropping them loses input.
-    if (
-      itemType === "tool_search_call" ||
-      itemType === "tool_search_result" ||
-      itemType === "web_search_call" ||
-      itemType === "image_generation_call"
-    ) {
-      continue;
-    }
-
-    if (itemType === "additional_tools") {
-      // Already consumed by collectResponsesTools() before message conversion.
-      continue;
-    }
-
     // GPT-6 clients change the reasoning effort mid-conversation with a `configuration_update`
     // item so the request-level effort (and the prompt cache) stays fixed. Chat Completions
     // has no per-message effort: no message is emitted, the latest effort wins (applied below).
     if (itemType === "configuration_update") {
       const updateEffort = toString(toRecord(item.reasoning).effort);
       if (updateEffort) configurationUpdateEffort = updateEffort;
+      continue;
+    }
+
+    // Items with no Chat message form (RESPONSES_ITEM_TYPES_DROPPED_FOR_CHAT, which the final
+    // input token gate reads too). tool_search_call/tool_search_result are Codex's dynamic
+    // tool-discovery items; web_search_call is emitted by OmniRoute's web-search fallback
+    // alongside function_call_output, which already carries the result for Chat Completions.
+    // image_generation_call is the image the model made on an earlier turn (a base64 result the
+    // client replays). Replayed metadata has no lossless Chat representation and must not fail a
+    // follow-up turn. additional_tools was already consumed by collectResponsesTools() and
+    // configuration_update above. Other unrepresentable types (item_reference, mcp_call,
+    // computer_call_output) still throw: dropping them loses input.
+    if (RESPONSES_ITEM_TYPES_DROPPED_FOR_CHAT.has(itemType)) {
       continue;
     }
 
@@ -1029,7 +1037,8 @@ export function openaiResponsesToOpenAIRequest(
         const allowed = toRecord(allowedValue);
         const allowedType = toString(allowed.type);
         const allowedName = toString(allowed.name).trim();
-        if (allowedType !== "function" || !allowedName) {
+        // Custom tools are declared as Chat functions above, so they can be allowed by name.
+        if ((allowedType !== "function" && allowedType !== "custom") || !allowedName) {
           throw unsupportedFeature(
             `Unsupported Responses API feature: allowed_tools descriptor type '${allowedType || "missing"}' cannot be represented in Chat Completions`
           );
@@ -1151,6 +1160,10 @@ export function openaiResponsesToOpenAIRequest(
   delete result.max_tool_calls;
   delete result.conversation;
   delete result.prompt_cache_retention;
+  // Codex compaction config: Responses-only, with no Chat equivalent and no effect on the answer.
+  // A stored prompt (an object with an `id`) was refused above; any other value is not one.
+  delete result.context_management;
+  delete result.prompt;
 
   mergeHistoricalToolIdentities(namespaceToolIdentityMap, rawInputItems, tools);
   if (namespaceToolIdentityMap.size > 0) {

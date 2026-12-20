@@ -484,13 +484,25 @@ const CODEBUDDY_RESTRICTIONS = [
 
 export function normalizeCodeBuddyErrorCode(
   provider: string | null | undefined,
-  code: unknown
+  code: unknown,
+  body?: unknown
 ): unknown {
-  if (typeof code !== "number" || !provider || !CODEBUDDY_RULE_FAMILY.has(provider.toLowerCase())) {
+  if (!provider || !CODEBUDDY_RULE_FAMILY.has(provider.toLowerCase())) {
     return code;
   }
-  const normalized = String(code);
-  return CODEBUDDY_RESTRICTIONS.some((rule) => rule.codes.includes(normalized)) ? normalized : code;
+  if (typeof code === "number") {
+    const normalized = String(code);
+    return CODEBUDDY_RESTRICTIONS.some((rule) => rule.codes.includes(normalized))
+      ? normalized
+      : code;
+  }
+  if ((code === undefined || code === null || code === "") && body !== undefined) {
+    const extracted = extractCodeBuddyCode(body);
+    if (extracted && CODEBUDDY_RESTRICTIONS.some((rule) => rule.codes.includes(extracted))) {
+      return extracted;
+    }
+  }
+  return code;
 }
 
 function parseCodeBuddyError(body: unknown): unknown {
@@ -502,17 +514,127 @@ function parseCodeBuddyError(body: unknown): unknown {
   }
 }
 
+const CODEBUDDY_ACCOUNT_RESTRICTION_RE =
+  /account has been restricted due to unusual activity|账号存在异常行为/i;
+
+/** The code as a trimmed lower-case string, or null when it is missing or blank. */
+function nonBlankCodeBuddyCode(value: unknown): string | null {
+  if (value === undefined || value === null) return null;
+  const text = String(value).trim();
+  return text === "" ? null : text.toLowerCase();
+}
+
+/** `err_code`, `data.code` or `data.err_code` of a parsed CodeBuddy error object. */
+function nestedCodeBuddyCode(parsed: unknown): unknown {
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return undefined;
+  const rec = parsed as Record<string, unknown>;
+  const data =
+    rec.data && typeof rec.data === "object" ? (rec.data as Record<string, unknown>) : null;
+  return rec.err_code ?? data?.code ?? data?.err_code;
+}
+
+function extractCodeBuddyCode(body: unknown, errorCode?: string | null): string {
+  const explicit = nonBlankCodeBuddyCode(errorCode);
+  if (explicit) return explicit;
+  const parsed = parseCodeBuddyError(body);
+  const { errorCode: extracted, message } = extractJsonErrorFields(parsed);
+  const fromBody =
+    nonBlankCodeBuddyCode(extracted) ?? nonBlankCodeBuddyCode(nestedCodeBuddyCode(parsed));
+  if (fromBody) return fromBody;
+  const text = typeof message === "string" ? message : typeof body === "string" ? body : "";
+  return String(/^\s*(\d+):/.exec(text)?.[1] ?? "").toLowerCase();
+}
+
+/**
+ * Explicit Tencent/CodeBuddy account restriction (error code 11140 or restriction text)
+ * returned on HTTP 400 or HTTP 403.
+ */
+export function isCodeBuddyAccountRestriction(
+  provider: string | null | undefined,
+  status: number,
+  body: unknown,
+  errorCode?: string | null
+): boolean {
+  if ((status !== 400 && status !== 403) || !provider) return false;
+  if (!CODEBUDDY_RULE_FAMILY.has(provider.toLowerCase())) return false;
+  const code = extractCodeBuddyCode(body, errorCode);
+  if (code === "11140") return true;
+  const text = typeof body === "string" ? body : JSON.stringify(body ?? "");
+  return CODEBUDDY_ACCOUNT_RESTRICTION_RE.test(text);
+}
+
+/**
+ * CodeBuddy Intl HTTP 403 "request illegal" WAF/restriction rejection.
+ * Kept distinct from getCodebuddyRequestIllegalMatch (HTTP 400 only) so existing
+ * 400-only rule contracts remain intact while suppressing useless OAuth refresh on 403.
+ */
+export function isCodeBuddyIntlRequestIllegal403(
+  provider: string | null | undefined,
+  status: number,
+  body: unknown
+): boolean {
+  if (status !== 403 || !provider) return false;
+  if (!CODEBUDDY_INTL_RULE_FAMILY.includes(provider.toLowerCase())) return false;
+  const text = (typeof body === "string" ? body : JSON.stringify(body ?? "")).toLowerCase();
+  return text.includes("request illegal") && !text.includes("first message is not system prompt");
+}
+
+/**
+ * Whether an explicit CodeBuddy account restriction must immediately halt sibling
+ * account rotation and combo fallback (all CodeBuddy Intl 400/403 restrictions, plus
+ * HTTP 403 restrictions across the full CodeBuddy family; preserves the existing
+ * HTTP 400 30-minute API-key cooldown contract on codebuddy-cn).
+ */
+export function shouldAbortFallbackOnCodeBuddyRestriction(
+  provider: string | null | undefined,
+  status: number,
+  body: unknown,
+  errorCode?: string | null
+): boolean {
+  if (!isCodeBuddyAccountRestriction(provider, status, body, errorCode)) return false;
+  if (status === 403) return true;
+  return Boolean(provider && CODEBUDDY_INTL_RULE_FAMILY.includes(provider.toLowerCase()));
+}
+
+/** Whether the provider is in the CodeBuddy family (CN and Intl, with their aliases). */
+export function isCodeBuddyProviderFamily(provider: string | null | undefined): boolean {
+  return Boolean(provider && CODEBUDDY_RULE_FAMILY.has(provider.toLowerCase()));
+}
+
+/** Every CodeBuddy family id, so a combo can skip the family for the rest of a request. */
+export function codeBuddyProviderFamilyIds(): string[] {
+  return [...CODEBUDDY_RULE_FAMILY];
+}
+
+/**
+ * A CodeBuddy 11140 restriction (400/403) or an Intl 403 "request illegal": a new token
+ * gets the same answer, so the OAuth refresh is skipped. A null body keeps the refresh.
+ */
+export function isCodeBuddyRefreshUseless(
+  provider: string,
+  status: number,
+  bodyText: string | null
+): boolean {
+  if (bodyText === null) return false;
+  return (
+    isCodeBuddyAccountRestriction(provider, status, bodyText) ||
+    isCodeBuddyIntlRequestIllegal403(provider, status, bodyText)
+  );
+}
+
 const codeBuddyRestrictionRule: ProviderErrorRule = {
   id: "codebuddy-restriction",
   match: ({ status, body }) => {
-    if (status !== 400) return null;
+    if (status !== 400 && status !== 403) return null;
     const { errorCode, message } = extractJsonErrorFields(parseCodeBuddyError(body));
     const text = typeof message === "string" ? message : typeof body === "string" ? body : "";
-    const code = String(errorCode ?? /^\s*(\d+):/.exec(text)?.[1] ?? "").toLowerCase();
-    return (
-      CODEBUDDY_RESTRICTIONS.find((rule) => rule.codes.includes(code) || rule.text.test(text))
-        ?.result ?? null
+    const code = extractCodeBuddyCode(body, errorCode != null ? String(errorCode) : null);
+    const matched = CODEBUDDY_RESTRICTIONS.find(
+      (rule) => rule.codes.includes(code) || rule.text.test(text)
     );
+    if (!matched) return null;
+    if (status === 403 && !matched.codes.includes("11140")) return null;
+    return matched.result;
   },
 };
 

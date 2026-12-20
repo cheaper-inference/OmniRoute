@@ -33,6 +33,7 @@ export interface ModelAvailabilitySelectionHooks {
 
 export interface CredentialSelectionOptions {
   serviceKind?: ConnectionMediaKind;
+  codexClientVersion?: string;
   modelAvailability?: ModelAvailabilitySelectionHooks;
   /** Provenance of the effective allowlist; does not alter authorization. */
   connectionRestrictionSources?: readonly ConnectionRestrictionSource[];

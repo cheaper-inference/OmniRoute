@@ -1,3 +1,4 @@
+import { isAstraRequest, validateAstraRequest } from "./codex/astraPolicy.ts";
 import { scopeCodexServiceTierDefault } from "../config/codexServiceTierModels.ts";
 import { getCodexRequestDefaults } from "@/lib/providers/requestDefaults";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
@@ -916,18 +917,8 @@ export class CodexExecutor extends BaseExecutor {
       };
     }
 
-    if (isCodexAppServerRequired(nextInput.credentials)) {
-      const refusal = codexAppServerRefusal(nextInput);
-      if (refusal) return refusal;
-      if (!this.appServer) {
-        this.appServer = new CodexAppServerExecutor({
-          websocketFn: getCodexAppServerWebsocketTransport(),
-        });
-      }
-      return this.appServer.execute(nextInput);
-    }
-
-    if (persistentIntent.active) {
+    const appServerRequired = isCodexAppServerRequired(nextInput.credentials);
+    if (persistentIntent.active && !appServerRequired) {
       const invariantFailure = validateSharedPersistentInvariants(persistentIntent);
       const failure = invariantFailure ?? {
         ok: false as const,
@@ -944,6 +935,39 @@ export class CodexExecutor extends BaseExecutor {
         headers: {},
         transformedBody: nextInput.body,
       };
+    }
+
+    if (isAstraRequest(nextInput.model)) {
+      const selected = nextInput.credentials.astraCatalog;
+      if (selected?.status === "available" && selected.revalidate)
+        selected.status = await selected.revalidate(nextInput.credentials.connectionId);
+      const reason = validateAstraRequest(
+        nextInput,
+        appServerRequired,
+        getApiKeyCodexServiceTier(nextInput.credentials),
+        getCodexRequestDefaults(nextInput.credentials.providerSpecificData).reasoningEffort,
+        scopeCodexServiceTierDefault(
+          getCodexRequestDefaults(nextInput.credentials.providerSpecificData).serviceTier,
+          nextInput.model
+        )
+      );
+      if (reason)
+        return {
+          response: Response.json(buildErrorBody(400, reason), { status: 400 }),
+          url: "",
+          headers: {},
+          transformedBody: null,
+        };
+    }
+    if (appServerRequired) {
+      const refusal = codexAppServerRefusal(nextInput);
+      if (refusal) return refusal;
+      if (!this.appServer) {
+        this.appServer = new CodexAppServerExecutor({
+          websocketFn: getCodexAppServerWebsocketTransport(),
+        });
+      }
+      return this.appServer.execute(nextInput);
     }
 
     try {
@@ -1055,7 +1079,8 @@ export class CodexExecutor extends BaseExecutor {
       nextInput.credentials
     )) as Record<string, unknown>;
     applyCodexCacheSessionHeader(headers, transformedBody, nextInput.credentials);
-    transformedBody.model = getCodexUpstreamModel(transformedBody.model || nextInput.model);
+    // transformRequest has resolved the catalog ID. Preserve literal suffixed IDs.
+    transformedBody.model ||= getCodexUpstreamModel(nextInput.model);
     delete transformedBody.stream;
     delete transformedBody.stream_options;
 
