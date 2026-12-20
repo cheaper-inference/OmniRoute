@@ -1077,6 +1077,15 @@ export function createSSEStream(options: StreamOptions = {}) {
   const allowedToolNames = extractAllowedToolNames(body);
   const noToolsDeclared = allowedToolNames?.size === 0;
   let skipPassthroughEvent = false;
+  // CLOVA names a frame only on its `event:` line, which translate mode does not forward; the
+  // CLOVA translator reads the name from the payload (`_eventType`). A blank line ends the frame.
+  let clovaEventName = "";
+  const noteClovaLine = (trimmed: string, parsed?: unknown) => {
+    if (targetFormat !== FORMATS.CLOVA) return;
+    if (!trimmed) clovaEventName = "";
+    else if (/^event:/i.test(trimmed)) clovaEventName = trimmed.slice(6).trim();
+    else if (parsed && clovaEventName) (parsed as JsonRecord)._eventType = clovaEventName;
+  };
   const thinkState = initThinkState(mode === STREAM_MODE.PASSTHROUGH, provider, model);
 
   // State for translate mode (accumulatedContent for call log response body)
@@ -2878,6 +2887,7 @@ export function createSSEStream(options: StreamOptions = {}) {
           }
 
           // Translate mode
+          noteClovaLine(trimmed);
           if (!trimmed) continue;
 
           if (state?.upstreamError) {
@@ -2885,6 +2895,7 @@ export function createSSEStream(options: StreamOptions = {}) {
           }
 
           const parsed = parseSSELine(trimmed);
+          noteClovaLine(trimmed, parsed);
           if (!parsed) continue;
 
           if (upstreamErrorForwarded) continue;
@@ -3649,6 +3660,7 @@ export function createSSEStream(options: StreamOptions = {}) {
               openaiResponsesFormat: FORMATS.OPENAI_RESPONSES,
               body,
               usageBasis: usageGuard.basis,
+              noteLine: noteClovaLine,
               state: state as TranslateState & Record<string, unknown>,
               sessionId,
               now: () => Date.now(),
@@ -3719,6 +3731,7 @@ export function createSSEStream(options: StreamOptions = {}) {
             return;
           if (buffer.trim()) {
             const parsed = parseSSELine(buffer.trim());
+            noteClovaLine(buffer.trim(), parsed);
             if (parsed && emitTranslatedFailureAndAbort(controller, parsed)) return;
             if (
               parsed &&

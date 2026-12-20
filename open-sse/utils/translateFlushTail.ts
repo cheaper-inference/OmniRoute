@@ -30,6 +30,8 @@ export type TranslateFlushTailContext = {
   openaiResponsesFormat: string;
   body: unknown;
   usageBasis?: RequestUsageBasis;
+  /** Sees every held line (blank ones too) with its parsed `data:` payload, before the drain uses it. */
+  noteLine?: (trimmed: string, parsed?: unknown) => void;
   state: { usage?: unknown } & DoneMarkerState & JsonRecord;
   sessionId: string | null;
   now: () => number;
@@ -98,8 +100,8 @@ function drainOneTailLine(
   context: TranslateFlushTailContext
 ): boolean {
   const trimmed = line.trim();
-  if (!trimmed) return false;
-  const parsed = parseSSELine(trimmed);
+  const parsed = trimmed ? parseSSELine(trimmed) : null;
+  context.noteLine?.(trimmed, parsed);
   if (!parsed) return false;
   if (context.emitFailureAndAbort(controller, parsed)) return true;
   if (isSkippedTailLine(parsed, context)) return false;
