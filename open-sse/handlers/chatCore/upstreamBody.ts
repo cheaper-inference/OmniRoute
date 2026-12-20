@@ -505,14 +505,15 @@ function canApplyCheaperInferenceVariantThinking(
 // #19862: a Chat Completions opt-out (reasoning_effort "none" or "off") reaches Claude-format
 // targets as `thinking: {type: "disabled"}`. Only the providers below have a verified contract
 // that accepts that field: anthropic and claude (services/claudeAdaptiveThinking.ts), deepseek
-// (services/deepseekThinking.ts), kimi-coding (translator/helpers/claudeHelper.ts) and
-// xiaomi-mimo (services/mimoThinking.ts). Every other provider keeps receiving no thinking field
+// (services/deepseekThinking.ts), kimi-coding and kimi-coding-apikey
+// (translator/helpers/claudeHelper.ts) and xiaomi-mimo (services/mimoThinking.ts). Every other provider keeps receiving no thinking field
 // for that opt-out, as before. A thinking object the client sent itself is not touched.
 const THINKING_DISABLED_VERIFIED_PROVIDERS = new Set([
   "anthropic",
   "claude",
   "deepseek",
   "kimi-coding",
+  "kimi-coding-apikey",
   "xiaomi-mimo",
 ]);
 const THINKING_OPT_OUT_EFFORTS = new Set(["none", "off"]);

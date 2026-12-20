@@ -12,6 +12,10 @@ process.env.DATA_DIR = testDataDir;
 const coreDb = await import("../../src/lib/db/core.ts");
 const { prepareUpstreamBody } = await import("../../open-sse/handlers/chatCore/upstreamBody.ts");
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
+const { translateRequest } = await import("../../open-sse/translator/index.ts");
+const { applyNoThinkingAlias } = await import("../../open-sse/utils/noThinkingAlias.ts");
+const { normalizeReasoningRequest } =
+  await import("../../src/shared/reasoning/effortStandardization.ts");
 
 const MODEL = "claude-sonnet-4-6";
 
@@ -76,5 +80,52 @@ test("a thinking object the client sent itself still reaches an unverified provi
   ]) {
     const prepared = await prepare("cheaperinference", source);
     assert.deepEqual(prepared.thinking, { type: "disabled" }, JSON.stringify(source));
+  }
+});
+
+// The Chat route (src/sse/handlers/chat.ts) resolves the no-think/ alias and folds the reasoning
+// controls before chatCore; chatCore keeps the client body apart as clientRawRequest.body.
+async function sendThroughTranslator(
+  provider: string,
+  sourceFormat: string,
+  clientBody: Record<string, unknown>
+) {
+  const working = structuredClone(clientBody);
+  applyNoThinkingAlias(working, { claudeFormat: false });
+  const routed = normalizeReasoningRequest(working);
+  const translatedBody = await translateRequest(
+    sourceFormat,
+    FORMATS.CLAUDE,
+    MODEL,
+    structuredClone({ ...routed, model: MODEL }),
+    false,
+    null,
+    provider
+  );
+  return prepareUpstreamBody({
+    translatedBody,
+    modelToCall: MODEL,
+    provider,
+    targetFormat: FORMATS.CLAUDE,
+    credentials: null,
+    originModel: MODEL,
+    rawBody: routed,
+    clientRawRequest: { body: clientBody, headers: new Headers() },
+  });
+}
+
+const CHAT_MESSAGES = [{ role: "user", content: "Hello" }];
+
+test("both Kimi Coding providers keep the reasoning_effort opt-out as thinking disabled", async () => {
+  for (const provider of ["kimi-coding", "kimi-coding-apikey"]) {
+    for (const effort of ["none", "off"]) {
+      const prepared = await sendThroughTranslator(provider, FORMATS.OPENAI, {
+        model: MODEL,
+        messages: CHAT_MESSAGES,
+        max_tokens: 2000,
+        reasoning_effort: effort,
+      });
+      assert.deepEqual(prepared.thinking, { type: "disabled" }, provider + " " + effort);
+    }
   }
 });
