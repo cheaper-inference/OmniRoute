@@ -403,6 +403,25 @@ function keepReferencedDefinitions(resolved: JsonRecord): JsonRecord {
 }
 
 /**
+ * The inlined target with the siblings of its `$ref` on top. A sibling `properties` and `required`
+ * add to the target's instead of replacing them; a property both define must satisfy both.
+ */
+function withRefSiblings(target: JsonRecord, siblings: JsonRecord): JsonRecord {
+  const out: JsonRecord = { ...target, ...siblings };
+  if (isPlainObject(target.properties) && isPlainObject(siblings.properties)) {
+    const properties: JsonRecord = { ...target.properties };
+    for (const [name, schema] of Object.entries(siblings.properties)) {
+      properties[name] = hasOwn(properties, name) ? { allOf: [properties[name], schema] } : schema;
+    }
+    out.properties = properties;
+  }
+  if (Array.isArray(target.required) && Array.isArray(siblings.required)) {
+    out.required = [...new Set([...target.required, ...siblings.required])];
+  }
+  return out;
+}
+
+/**
  * Inline local `$ref`s. A cycle, a chain longer than MAX_REF_DEPTH, or a reference past the total
  * expansion budget is cut to a bare type; so is a reference to the root (always a cycle) or to a
  * place outside `$defs` / `definitions`. A reference that cannot be inlined (its target is not
@@ -438,7 +457,7 @@ function inlineLocalRefs(root: JsonRecord, budget: { nodes: number }): JsonRecor
       if (cost === undefined) costs.set(ref, (cost = JSON.stringify(target).length));
       if (expandedBytes + cost > MAX_REF_EXPANSION_BYTES) return bare;
       expandedBytes += cost;
-      return { ...(resolve(target, [...active, ref]) as JsonRecord), ...siblings };
+      return withRefSiblings(resolve(target, [...active, ref]) as JsonRecord, siblings);
     }
     return Object.fromEntries(
       Object.entries(node).map(([k, v]) => [k, DATA_KEYS.has(k) ? v : resolve(v, active)])

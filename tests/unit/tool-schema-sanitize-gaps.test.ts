@@ -625,3 +625,41 @@ test("Moonshot: the visited-node budget is shared by all the tools of a request"
   assert.equal(hasRef(paramsOf(outTools[0])), false, "the first tool is expanded");
   assert.equal(hasRef(paramsOf(outTools[11])), true, "a tool after the budget ran out is not");
 });
+
+// ── A `$ref` with siblings keeps the constraints of both ──────────────────────────
+for (const [label, run] of [
+  ["Kimi Coding", kimiChat],
+  ["Moonshot", moonshot],
+] as const) {
+  test(`${label}: a reference with sibling properties and required keeps both sets`, () => {
+    const schema: Rec = {
+      type: "object",
+      properties: {
+        item: { $ref: "#/$defs/base", properties: { b: { type: "number" } }, required: ["b"] },
+      },
+      $defs: {
+        base: { type: "object", properties: { a: { type: "string" } }, required: ["a"] },
+      },
+    };
+    const params = paramsOf((run([chatTool("t", schema)]).tools as unknown[])[0]);
+    const item = (params.properties as Record<string, Rec>).item;
+    assert.deepEqual(item.properties, { a: { type: "string" }, b: { type: "number" } });
+    assert.deepEqual(item.required, ["a", "b"]);
+  });
+
+  test(`${label}: a property both sides define keeps the constraints of both`, () => {
+    const schema: Rec = {
+      type: "object",
+      properties: {
+        item: { $ref: "#/$defs/base", properties: { a: { minLength: 2 } }, required: ["a"] },
+      },
+      $defs: {
+        base: { type: "object", properties: { a: { type: "string" } }, required: ["a"] },
+      },
+    };
+    const params = paramsOf((run([chatTool("t", schema)]).tools as unknown[])[0]);
+    const item = (params.properties as Record<string, Rec>).item;
+    assert.deepEqual((item.properties as Rec).a, { allOf: [{ type: "string" }, { minLength: 2 }] });
+    assert.deepEqual(item.required, ["a"]);
+  });
+}
