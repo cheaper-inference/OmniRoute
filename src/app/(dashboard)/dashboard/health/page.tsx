@@ -110,52 +110,67 @@ function HealthSnapshot() {
   // The database check is a local-only route: a remote session gets the notice, not a verdict.
   const dbHealthLocalOnly = useLocalOnlyBlocked(DB_HEALTH_API_PATH);
 
-  const fetchHealth = useCallback(async () => {
+  const fetchHealth = useCallback(async (signal?: AbortSignal) => {
     try {
-      const res = await fetch("/api/monitoring/health");
+      const res = await fetch("/api/monitoring/health", { signal });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
+      if (signal?.aborted) return;
       setData(json);
       setError(null);
       setLastRefresh(new Date());
     } catch (err) {
+      if (signal?.aborted) return;
       setError(err.message);
     }
   }, []);
 
-  const fetchDbHealth = useCallback(async () => {
-    if (dbHealthLocalOnly) return;
-    try {
-      const res = await fetch(DB_HEALTH_API_PATH);
-      if (await detectLocalOnlyRejection(res, DB_HEALTH_API_PATH)) return;
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = await res.json();
-      setDbHealth(json);
-      setDbHealthError(null);
-    } catch (err) {
-      setDbHealthError(err.message);
-    }
-  }, [dbHealthLocalOnly]);
+  const fetchDbHealth = useCallback(
+    async (signal?: AbortSignal) => {
+      if (dbHealthLocalOnly) return;
+      try {
+        const res = await fetch(DB_HEALTH_API_PATH, { signal });
+        if (await detectLocalOnlyRejection(res, DB_HEALTH_API_PATH)) return;
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        if (signal?.aborted) return;
+        setDbHealth(json);
+        setDbHealthError(null);
+      } catch (err) {
+        if (signal?.aborted) return;
+        setDbHealthError(err.message);
+      }
+    },
+    [dbHealthLocalOnly]
+  );
 
   // Fetch cache, signature cache, and degradation stats.
-  const fetchExtras = useCallback(async () => {
-    const results = await Promise.allSettled([
-      fetch("/api/cache/stats").then((r) => r.json()),
-      fetch("/api/rate-limits").then((r) => r.json()),
-      fetch("/api/health/degradation").then((r) => r.json()),
+  // Each result is published as soon as it arrives, so one slow read never hides the others.
+  const fetchExtras = useCallback(async (signal?: AbortSignal) => {
+    await Promise.allSettled([
+      fetch("/api/cache/stats", { signal })
+        .then((r) => r.json())
+        .then((value) => {
+          if (!signal?.aborted) setCache(value);
+        }),
+      fetch("/api/rate-limits", { signal })
+        .then((r) => r.json())
+        .then((value) => {
+          if (!signal?.aborted && value.cacheStats) setSignatureCache(value.cacheStats);
+        }),
+      fetch("/api/health/degradation", { signal })
+        .then((r) => r.json())
+        .then((value) => {
+          if (!signal?.aborted) setDegradation(value);
+        }),
     ]);
-    if (results[0].status === "fulfilled") setCache(results[0].value);
-    if (results[1].status === "fulfilled" && results[1].value.cacheStats) {
-      setSignatureCache(results[1].value.cacheStats);
-    }
-    if (results[2].status === "fulfilled") setDegradation(results[2].value);
   }, []);
 
   useEffect(() => {
     // Skips ticks while the tab is hidden and catches up on return: these
     // three endpoints hit the same process that serves the LLM proxy.
-    return startVisiblePolling(async () => {
-      await Promise.allSettled([fetchHealth(), fetchExtras(), fetchDbHealth()]);
+    return startVisiblePolling(async (signal) => {
+      await Promise.allSettled([fetchHealth(signal), fetchExtras(signal), fetchDbHealth(signal)]);
     }, 15000);
   }, [fetchHealth, fetchExtras, fetchDbHealth]);
 
@@ -252,7 +267,12 @@ function HealthSnapshot() {
           <div className="bg-error/10 border border-error/30 rounded-xl p-6 text-center">
             <Icon name="error" size={32} className="text-error mb-2" />
             <p className="text-error">{t("failedToLoad", { error })}</p>
-            <Button variant="secondary" size="sm" onClick={fetchHealth} className="mt-4">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void fetchHealth()}
+              className="mt-4"
+            >
               {t("retry")}
             </Button>
           </div>

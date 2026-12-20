@@ -52,13 +52,13 @@ the JWT and API key secrets on first start.
 
 Key variables for development:
 
-| Variable               | Development Default      | Description           |
-| ---------------------- | ------------------------ | --------------------- |
-| `PORT`                 | `20128`                  | Server port           |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Base URL for frontend |
-| `JWT_SECRET`           | (generated at startup)   | JWT signing secret    |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | First login password  |
-| `APP_LOG_LEVEL`        | `info`                   | Log verbosity level   |
+| Variable               | Development Default      | Description                                                                                                         |
+| ---------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                  | Server port                                                                                                         |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Base URL for frontend                                                                                               |
+| `JWT_SECRET`           | (generated at startup)   | JWT signing secret                                                                                                  |
+| `INITIAL_PASSWORD`     | _(unset)_                | Optional first-boot password; leave unset for the onboarding wizard (one-time bootstrap token in logs off-loopback) |
+| `APP_LOG_LEVEL`        | `info`                   | Log verbosity level                                                                                                 |
 
 ### Dashboard Settings
 

@@ -16,6 +16,7 @@ import { registerSettingsReader } from "@omniroute/open-sse/utils/registeredSett
 import { onUsageRecorded } from "@/lib/usage/usageEvents";
 import type { ConnectionSpeedStats } from "@/lib/usage/usageHistory/helpers";
 import type { ProviderConnectionRecord } from "./providers/lazyConnectionView";
+import { bumpAvailabilityCacheVersion } from "./stateReset";
 type CacheEntry<T> = {
   value: T;
   expiresAt: number;
@@ -430,7 +431,10 @@ export function invalidateDbCache(
   opts?: { skipModelCatalog?: boolean }
 ): void {
   if (!scope) invalidateConnectionSpeedCache();
-  if (!scope || scope === "settings") settingsCache.invalidate();
+  if (!scope || scope === "settings") {
+    settingsCache.invalidate();
+    bumpAvailabilityCacheVersion();
+  }
   if (!scope || scope === "pricing") pricingCache.invalidate();
   if (!scope || scope === "connections") {
     connectionsCache.invalidate();
@@ -440,6 +444,7 @@ export function invalidateDbCache(
     } else {
       connectionByIdCache.invalidate();
     }
+    bumpAvailabilityCacheVersion();
   }
   if (!scope || scope === "nodes") nodesCache.invalidate();
   if (!scope || scope === "combos") combosCacheVersion++;

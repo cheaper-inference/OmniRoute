@@ -16078,6 +16078,10 @@
         "label": "Toplu İş ve Dosya Otomatik Temizlemesi",
         "description": "Otomatik temizlik taramasının, OMNIROUTE_BATCH_RETENTION_DAYS gününden eski uç durumlu (tamamlanmış/hata/iptal/sona ermiş) Toplu API işlerini, satır bazlı denetim noktalarını ve yüklü dosyaların BLOB içeriğinin kendi expires_at sürelerini aşanlarını silmesine izin verir. Varsayılan olarak kapalıdır: her mevcut kurulum, bir operatör dahil olmadıkça bu veriyi öncekiyle birebir aynı şekilde korur. Operatör tetikli DELETE /api/v1/batches/delete-completed rotası etkilenmez; bu ayrı, koşulsuz bir genel API sözleşmesidir."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Yerçekimine karşı OAuth PKCE",
+        "description": "Antigravity ve agy tarayıcısında oturum açma işleminde bir PKCE (S256) kod sorgulaması ve belirteç isteğinde eşleşen kod doğrulayıcıyı gönderin. Varsayılan olarak kapalı: PKCE openid kapsamıyla birleştiren daha önceki bir oturum açma işlemi, masaüstü istemcisi için Google izin ekranını durdurduğundan, oturum açma işlemi tam olarak daha önce olduğu gibi hiçbir sorgulama veya doğrulayıcı göndermez. Mevcut kapsamlarla PKCE denemek için açın; izin ekranı durursa tekrar kapatın."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity Hesap Kiralama",
         "description": "Hesabını seçen isteğin akış yaşam döngüsü için seçilen Antigravity hesabını ayırmak, böylece eş zamanlı bir yeniden deneme veya kimlik bilgisi devri, yerinde bir akışa atanmış bir hesabı yeniden seçemez. Rezervasyon (bağlantı, çağrılabilir üst akış modeli) kapsamına sahiptir, böylece bir hesap hâlâ aynı anda iki farklı modele hizmet verebilir. Uygulanan tüm hesaplar o model için kiralıksa, istek meşgul hesaba yığın bindirmek yerine sınırlı bir Retry-After ile yapılandırılmış bir 503 POOL_BUSY döndürür. Varsayılan olarak kapalıdır: hesap seçimi öncekiyle aynıdır ve rezervasyon yapılmaz."

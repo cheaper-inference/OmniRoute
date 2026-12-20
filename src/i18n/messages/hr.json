@@ -16079,6 +16079,10 @@
         "label": "Automatsko čišćenje paketa i datoteka",
         "description": "Omogućuje automatskom postupku čišćenja brisanje terminalnih (completed/failed/cancelled/expired) poslova Batch API-ja starijih od OMNIROUTE_BATCH_RETENTION_DAYS, zajedno s njihovim kontrolnim točkama po retku, te brisanje BLOB sadržaja prenesenih datoteka nakon isteka njihovog expires_at. Prema zadanim postavkama isključeno: svaka postojeća instalacija zadržava ove podatke točno kao i prije dok operater ne uključi ovu opciju. Ruta DELETE /api/v1/batches/delete-completed koju pokreće operater ostaje nepromijenjena u oba slučaja – to je zaseban, bezuvjetni ugovor javnog API-ja."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitacija OAuth PKCE",
+        "description": "Pošaljite izazov PKCE (S256) koda u Antigravity i agy pregledniku za prijavu i verifikator odgovarajućeg koda u zahtjevu za token. Isključeno prema zadanim postavkama: prijava ne šalje nikakav izazov niti verifikator, točno kao prije, jer je ranija prijava koja je kombinirala PKCE s opsegom openid zaustavila zaslon pristanka Google za desktop klijenta. Uključite ga da isprobate PKCE s trenutnim opsegom; ako zaslon pristanka zastane, ponovno ga isključite."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Zakup Antigravity računa",
         "description": "Rezervira odabrani Antigravity račun za vrijeme trajanja životnog ciklusa strujanja zahtjeva koji ga je odabrao, kako istovremeni ponovni pokušaj ili prijenos vjerodajnica ne bi mogli ponovno odabrati račun koji je već zauzet aktivnim strujanjem. Opseg rezervacije ograničen je na (connection, callable upstream model), pa jedan račun i dalje može istovremeno posluživati dva različita modela. Kada su svi kvalificirani računi već zakupljeni za taj model, zahtjev vraća strukturirani 503 POOL_BUSY s ograničenim Retry-After umjesto gomilanja na zauzeti račun. Prema zadanim postavkama isključeno: odabir računa ostaje točno onakav kakav je bio prije i rezervacija se ne vrši."

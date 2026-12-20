@@ -12,7 +12,7 @@ import { CardSkeleton } from "./Loading";
 import AnimatedNumber from "./AnimatedNumber";
 import { fmtCompact as fmt, fmtFull, fmtCost } from "@/shared/utils/formatting";
 import { readFetchErrorMessage } from "@/shared/utils/fetchError";
-import { startVisiblePolling } from "@/shared/utils/visiblePolling";
+import { isPollingTimeout, startVisiblePolling } from "@/shared/utils/visiblePolling";
 import {
   StatCard,
   CompactStatGrid,
@@ -39,6 +39,8 @@ import {
 
 const TOKEN_DISPLAY_MODE_KEY = "omniroute:analytics-token-display-mode";
 const ANALYTICS_REFRESH_INTERVAL_MS = 30_000;
+/** Slow reports still finish; only a read that never settles is cut so polling can recover. */
+const ANALYTICS_READ_TIMEOUT_MS = 10 * 60_000;
 export type TokenDisplayMode = "compact" | "exact";
 
 const tokenDisplayListeners = new Set<() => void>();
@@ -152,35 +154,33 @@ export default function UsageAnalytics() {
   );
 
   useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
-    let pending = false;
     let initial = true;
 
-    const stopPolling = startVisiblePolling(async () => {
-      if (pending) return;
-      pending = true;
-      try {
-        await fetchAnalytics(signal);
-      } catch (err) {
-        // Keep the last report visible if an automatic refresh fails.
-        if (initial && !signal.aborted) {
-          setReportError({
-            query: analyticsQuery,
-            message: err instanceof Error ? err.message : tCommon("error"),
-          });
+    // The poller never overlaps ticks and aborts the one in flight on cleanup. The report can take
+    // minutes on a large install, so its deadline only catches a read that never settles.
+    return startVisiblePolling(
+      async (signal) => {
+        try {
+          await fetchAnalytics(signal);
+        } catch (err) {
+          // Keep the last report visible if an automatic refresh fails. A first read that runs
+          // out of time shows the timeout; the next successful poll replaces it.
+          const timedOut = isPollingTimeout(signal);
+          if (initial && (timedOut || !signal.aborted)) {
+            const message = err instanceof Error ? err.message : tCommon("error");
+            setReportError({
+              query: analyticsQuery,
+              message: timedOut ? t("reportTimedOut") : message,
+            });
+          }
+        } finally {
+          initial = false;
         }
-      } finally {
-        initial = false;
-        pending = false;
-      }
-    }, ANALYTICS_REFRESH_INTERVAL_MS);
-
-    return () => {
-      stopPolling();
-      controller.abort();
-    };
-  }, [analyticsQuery, fetchAnalytics, tCommon]);
+      },
+      ANALYTICS_REFRESH_INTERVAL_MS,
+      { timeoutMs: ANALYTICS_READ_TIMEOUT_MS }
+    );
+  }, [analyticsQuery, fetchAnalytics, t, tCommon]);
 
   const handleRangeSelect = useCallback((value: string) => {
     setRange(value);
@@ -454,7 +454,9 @@ export default function UsageAnalytics() {
                     icon: "speed",
                     label: t("perfAvgTokens"),
                     value:
-                      tokenDisplayMode === "exact" ? fmtFull(avgTokensPerReq) : fmt(avgTokensPerReq),
+                      tokenDisplayMode === "exact"
+                        ? fmtFull(avgTokensPerReq)
+                        : fmt(avgTokensPerReq),
                     tooltip:
                       tokenDisplayMode === "exact"
                         ? `tokens : ~${fmt(avgTokensPerReq)} tokens`

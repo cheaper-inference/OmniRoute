@@ -16079,6 +16079,10 @@
         "label": "Batch 与文件自动清理",
         "description": "让自动清理扫描删除早于 OMNIROUTE_BATCH_RETENTION_DAYS 的终态（已完成/失败/取消/过期）Batch API 作业及其逐行检查点，并清除超过各自 expires_at 的上传文件 BLOB 内容。默认关闭：在运维开启前，每个现有部署完全保持这些数据不变。运维触发的 DELETE /api/v1/batches/delete-completed 路由两种情况下都不受影响——它是独立、无条件的公开 API 契约。"
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "反重力OAuth PKCE",
+        "description": "在 Antigravity 和 agy 浏览器登录中发送PKCE (S256) 代码质询，并在令牌请求中发送匹配代码验证程序。默认情况下关闭：登录不发送质询，也不发送验证程序，与以前一样，因为将PKCE与 openid 范围相结合的早期登录会停止桌面客户端的Google同意屏幕。打开它以在当前范围内尝试PKCE ；如果同意屏幕停止，请再次将其关闭。"
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity 账户租用",
         "description": "把选中的 Antigravity 账户为挑选它的请求的流式生命周期保留，使并发重试或凭据交接不能重选已承诺给在飞流的账户。租用按（连接、可调用上游模型）限定范围，一个账户仍可同时服务两个不同模型。当该模型的所有合格账户都已租出时，请求返回带有限 Retry-After 的结构化 503 POOL_BUSY，而不是堆到繁忙账户上。默认关闭：账户选择与之前完全一致，不做任何保留。"

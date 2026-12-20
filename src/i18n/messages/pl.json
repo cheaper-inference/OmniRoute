@@ -16079,6 +16079,10 @@
         "label": "Automatyczne czyszczenie zadań wsadowych i plików",
         "description": "Zezwala procesowi automatycznego czyszczenia na usuwanie zadań Batch API w stanie terminalnym (completed/failed/cancelled/expired) starszych niż OMNIROUTE_BATCH_RETENTION_DAYS wraz z ich punktami kontrolnymi dla poszczególnych wierszy oraz czyszczenie zawartości BLOB przesłanych plików, których expires_at minęło. Domyślnie wyłączone: każda istniejąca instalacja zachowuje te dane dokładnie tak jak dotychczas, dopóki operator nie włączy tej opcji. Trasa DELETE /api/v1/batches/delete-completed wywoływana przez operatora pozostaje nienaruszona w obu przypadkach — jest to odrębny, bezwarunkowy kontrakt publicznego API."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antygrawitacja OAuth PKCE",
+        "description": "Wyślij wyzwanie dotyczące kodu PKCE (S256) podczas logowania do przeglądarki Antigravity i Agy oraz weryfikator pasującego kodu w żądaniu tokenu. Domyślnie wyłączone: logowanie nie wysyła żadnego wezwania ani weryfikatora, dokładnie tak jak poprzednio, ponieważ wcześniejsze logowanie, które łączyło PKCE z zakresem openid, blokowało ekran zgody Google dla klienta stacjonarnego. Włącz go, aby wypróbować PKCE z bieżącymi zakresami; jeśli ekran zgody zgaśnie, wyłącz go ponownie."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Dzierżawa konta Antigravity",
         "description": "Rezerwuje wybrane konto Antigravity na czas cyklu życia strumieniowania żądania, które je wybrało, aby współbieżne ponowienie próby lub przekazanie danych uwierzytelniających nie mogło ponownie wybrać konta przypisanego już do aktywnego strumienia. Rezerwacja ma zakres (connection, callable upstream model), dzięki czemu jedno konto może nadal obsługiwać dwa różne modele jednocześnie. Gdy każde uprawnione konto jest już wydzierżawione dla danego modelu, żądanie zwraca ustrukturyzowany błąd 503 POOL_BUSY z ograniczonym nagłówkiem Retry-After, zamiast obciążać zajęte konto. Domyślnie wyłączone: wybór konta działa dokładnie tak jak dotychczas i rezerwacja nie jest pobierana."

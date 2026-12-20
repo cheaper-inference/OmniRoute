@@ -514,6 +514,57 @@ async function resolveCodexCredentials(
   };
 }
 
+/**
+ * Models this bridge never serves: the client must retry over HTTP/SSE Responses (426).
+ * Runs before the key policy: the refusal dispatches nothing, and a combo or quota model
+ * must keep getting the transport hint rather than a model-list 403.
+ */
+async function httpOnlyTransportRefusal(
+  requestedModel: string
+): Promise<ReturnType<typeof jsonError> | null> {
+  const combo = await getComboByName(requestedModel).catch(() => null);
+  if (combo) {
+    if (combo.strategy === "quota-share") {
+      return jsonError(
+        426,
+        "responses_websocket_http_fallback",
+        "Quota sharing requires the HTTP/SSE Responses transport for lease and quota coordination"
+      );
+    }
+    const models = Array.isArray(combo.models) ? combo.models : [];
+    if (models.some((model) => getComboModelString(model)?.startsWith("chatgpt-web-codex/"))) {
+      return jsonError(
+        426,
+        "responses_websocket_http_fallback",
+        "This Combo contains ChatGPT Web (Codex) and must use the HTTP/SSE Responses transport"
+      );
+    }
+  }
+  if (isQuotaModelName(requestedModel)) {
+    return jsonError(
+      426,
+      "responses_websocket_http_fallback",
+      "Quota sharing requires the HTTP/SSE Responses transport for lease and quota coordination"
+    );
+  }
+  return null;
+}
+
+/** The client-requested model (default `gpt-5.5`), with a cc discovery alias resolved. */
+async function resolveWsRequestedModel(responseBody: JsonRecord): Promise<string> {
+  const rawRequestedModel =
+    typeof responseBody.model === "string" && responseBody.model.trim()
+      ? responseBody.model.trim()
+      : "gpt-5.5";
+  // cc discovery alias (`claude/<provider>/<model>`, `claude/combo/<name>`):
+  // resolve back to the real id before provider/policy resolution — the shared
+  // resolver used by src/sse/handlers/chat.ts. This WS bridge never goes through
+  // handleChat, so without this a Claude Code client selecting a mirrored model
+  // over the Codex Responses WS transport would fail as an unknown model.
+  const ccAliasStrip = await resolveCcDiscoveryAliasStrip(rawRequestedModel);
+  return ccAliasStrip.stripped ? ccAliasStrip.model : rawRequestedModel;
+}
+
 async function resolveCodexRequestContext(
   body: JsonRecord
 ): Promise<CodexWsFailure | CodexWsRequestContext> {
@@ -528,17 +579,9 @@ async function resolveCodexRequestContext(
   const authRequest = getAuthRequest(body);
   const apiKey = extractWsTokenFromRequest(authRequest);
   const responseBody = isRecord(body.response) ? body.response : {};
-  const rawRequestedModel =
-    typeof responseBody.model === "string" && responseBody.model.trim()
-      ? responseBody.model.trim()
-      : "gpt-5.5";
-  // cc discovery alias (`claude/<provider>/<model>`, `claude/combo/<name>`):
-  // resolve back to the real id before provider/policy resolution — the shared
-  // resolver used by src/sse/handlers/chat.ts. This WS bridge never goes through
-  // handleChat, so without this a Claude Code client selecting a mirrored model
-  // over the Codex Responses WS transport would fail as an unknown model.
-  const ccAliasStrip = await resolveCcDiscoveryAliasStrip(rawRequestedModel);
-  const requestedModel = ccAliasStrip.stripped ? ccAliasStrip.model : rawRequestedModel;
+  const requestedModel = await resolveWsRequestedModel(responseBody);
+  const transportRefusal = await httpOnlyTransportRefusal(requestedModel);
+  if (transportRefusal) return { error: transportRefusal };
   const policyResult = await enforceCodexWsApiKeyPolicy(authRequest, apiKey, requestedModel);
   if (policyResult.rejection) return { error: policyResult.rejection };
   const metadata =
@@ -677,31 +720,6 @@ async function prepare(body: JsonRecord) {
   const browser = newestChromeProfile();
   const context = await resolveCodexRequestContext(body);
   if ("error" in context) return context.error;
-  const combo = await getComboByName(context.requestedModel).catch(() => null);
-  if (combo) {
-    if (combo.strategy === "quota-share") {
-      return jsonError(
-        426,
-        "responses_websocket_http_fallback",
-        "Quota sharing requires the HTTP/SSE Responses transport for lease and quota coordination"
-      );
-    }
-    const models = Array.isArray(combo.models) ? combo.models : [];
-    if (models.some((model) => getComboModelString(model)?.startsWith("chatgpt-web-codex/"))) {
-      return jsonError(
-        426,
-        "responses_websocket_http_fallback",
-        "This Combo contains ChatGPT Web (Codex) and must use the HTTP/SSE Responses transport"
-      );
-    }
-  }
-  if (isQuotaModelName(context.requestedModel)) {
-    return jsonError(
-      426,
-      "responses_websocket_http_fallback",
-      "Quota sharing requires the HTTP/SSE Responses transport for lease and quota coordination"
-    );
-  }
   const upstream = await resolveCodexUpstreamContext(context);
   if ("error" in upstream) return upstream.error;
   const {

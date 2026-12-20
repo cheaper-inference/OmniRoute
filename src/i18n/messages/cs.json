@@ -16079,6 +16079,10 @@
         "label": "Automatické čištění dávek a souborů",
         "description": "Umožní procesu automatického čištění mazat terminální úlohy Batch API (completed/failed/cancelled/expired) starší než OMNIROUTE_BATCH_RETENTION_DAYS, včetně jejich kontrolních bodů po jednotlivých řádcích, a vymazat obsah BLOB nahraných souborů, jejichž platnost překročila hodnotu expires_at. Ve výchozím stavu vypnuto: každá stávající instalace uchovává tato data přesně jako dříve, dokud se operátor nerozhodne tuto funkci aktivovat. Trasa DELETE /api/v1/batches/delete-completed spouštěná operátorem zůstává v obou případech nedotčena – jedná se o samostatný, nepodmíněný kontrakt veřejného API."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitační OAuth PKCE",
+        "description": "Odešlete výzvu s kódem PKCE (S256) při přihlášení do prohlížeče Antigravity a agy a ověřovatel odpovídajícího kódu v žádosti o token. Ve výchozím nastavení vypnuto: přihlášení neodesílá žádnou výzvu ani ověřovatel, přesně jako dříve, protože dřívější přihlášení, které kombinovalo PKCE s rozsahem openid, zastavilo obrazovku souhlasu Google pro desktopového klienta. Zapněte jej a zkuste PKCE s aktuálními rozsahy; pokud se obrazovka souhlasu zastaví, znovu ji vypněte."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Zapůjčení účtu Antigravity",
         "description": "Rezervuje vybraný účet Antigravity po dobu životního cyklu streamování požadavku, který jej vybral, takže souběžný opakovaný pokus nebo předání přihlašovacích údajů nemůže znovu vybrat účet, který je již přiřazen k probíhajícímu streamu. Rozsah rezervace je vymezen na (connection, callable upstream model), takže jeden účet může stále obsluhovat dva různé modely současně. Pokud jsou pro daný model již zapůjčeny všechny způsobilé účty, požadavek vrátí strukturovanou chybu 503 POOL_BUSY s ohraničenou hlavičkou Retry-After namísto dalšího zatěžování vytíženého účtu. Ve výchozím stavu vypnuto: výběr účtu zůstává přesně jako dříve a žádná rezervace se neprovádí."

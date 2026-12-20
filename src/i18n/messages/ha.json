@@ -16079,6 +16079,10 @@
         "label": "Tsaftace Batch & Fayil Ta Atomatik",
         "description": "Bada damar sharan tsaftacewa ta atomatik ta goge ayyukan Batch API na ƙarshe (completed/failed/cancelled/expired) waɗanda suka wuce OMNIROUTE_BATCH_RETENTION_DAYS, tare da shingayen binciken layinsu, da kuma share abin da ke cikin BLOB na fayilolin da aka ɗora waɗanda suka wuce expires_at nasu. A kashe ta asali: kowane shigarwa da ke akwai yana ajiye wannan bayani daidai kamar dā har sai mai sarrafawa ya zaɓa. Hanyar DELETE /api/v1/batches/delete-completed da mai sarrafawa ke tayarwa ba ta shafu ta kowace hanya ba -- yarjejeniya ce ta API ta jama'a ta daban kuma marar sharaɗi."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravity OAuth PKCE",
+        "description": "Aika ƙalubalen lambar PKCE (S256) a cikin Antigravity da sa hannun mai bincike agy, da madaidaicin lambar tabbatarwa a cikin buƙatun alamar. Kashe ta tsohuwa: shiga ba ta aika wani ƙalubale kuma babu mai tabbatarwa, kamar yadda yake a da, saboda shigar da ta gabata wacce ta haɗa PKCE tare da buɗewa ta dakatar da allon amincewar Google na abokin ciniki na tebur. Kunna shi don gwada PKCE tare da iyakoki na yanzu; idan allon yarda ya tsaya, sake kashe shi."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Hayar Asusun Antigravity",
         "description": "Keɓe asusun Antigravity da aka zaɓa don tsawon lokacin yawo (streaming lifecycle) na buƙatar da ta zaɓe shi, domin sake gwadawa a lokaci guda ko miƙa takardar shaida ba za su iya sake ɗaukar asusun da aka riga aka keɓe wa rafin da ke aiki ba. An keɓance ajiyar ga (connection, callable upstream model), don haka asusu ɗaya zai iya ci gaba da amfani da samfura biyu daban-daban a lokaci ɗaya. Lokacin da aka riga aka yi hayar kowane asusu da ya cancanta ga wannan samfurin, buƙatar tana mayar da 503 POOL_BUSY mai tsari tare da iyakantaccen Retry-After maimakon taruwa a kan asusu mai aiki. A kashe ta asali: zaɓin asusu yana kasancewa daidai kamar dā, kuma ba a yin wani keɓancewa."

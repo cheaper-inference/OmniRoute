@@ -264,6 +264,46 @@ export async function priceInChunks<T>(
   return collected;
 }
 
+let usageGroupSnapshotSequence = 0;
+
+/** Keep the synchronous group SELECT's snapshot without bringing it all into the JS heap. */
+async function priceGroupedUsage(
+  db: ReturnType<typeof getDbInstance>,
+  query: string,
+  params: readonly [string, string, string, number, number],
+  onChunk: (chunk: Array<UsageGroupRow & { totalCost: number }>) => void
+): Promise<number> {
+  // The sql.js adapter persists the main database on run/exec, including TEMP
+  // statements. Do not add database exports to the WASM fallback.
+  if (db.driver === "sql.js") {
+    const rows = db.prepare<UsageGroupRow>(query).all(...params);
+    await priceInChunks(rows, priceGroup, PRICING_CHUNK_SIZE, onChunk);
+    return rows.length;
+  }
+
+  // A connection-local name also separates overlapping rollups on that connection.
+  // CTAS materializes the same groups once, before any pricing yields to writers.
+  const snapshot = `temp.usage_rollup_groups_${++usageGroupSnapshotSequence}`;
+  try {
+    db.prepare(`CREATE TEMP TABLE ${snapshot} AS ${query}`).run(...params);
+    const page = db.prepare<UsageGroupRow & { pageId: number }>(
+      `SELECT rowid AS pageId, * FROM ${snapshot} WHERE rowid > ? ORDER BY rowid LIMIT ?`
+    );
+    let after = 0;
+    let processed = 0;
+    while (true) {
+      const rows = page.all(after, PRICING_CHUNK_SIZE);
+      await priceInChunks(rows, priceGroup, PRICING_CHUNK_SIZE, onChunk);
+      processed += rows.length;
+      if (rows.length < PRICING_CHUNK_SIZE) return processed;
+      after = rows[rows.length - 1].pageId;
+      await new Promise<void>((resolve) => setImmediate(resolve));
+    }
+  } finally {
+    db.exec(`DROP TABLE IF EXISTS ${snapshot}`);
+  }
+}
+
 /** Add one priced group to its provider, model and day total. Additive, in row order. */
 function foldIntoDay(byDay: Map<string, DayTotals>, row: UsageGroupRow & { totalCost: number }) {
   const key = `${row.provider}\u0000${row.model}\u0000${row.date}`;
@@ -441,9 +481,7 @@ export async function rollupUsageHistoryBeforeDate(beforeDate: string): Promise<
     const { maxId } = db
       .prepare("SELECT COALESCE(MAX(id), 0) AS maxId FROM usage_history")
       .get() as { maxId: number };
-    const rows = db
-      .prepare(
-        `SELECT
+    const groupQuery = `SELECT
           COALESCE(NULLIF(LOWER(provider), ''), 'unknown') as provider,
           COALESCE(NULLIF(LOWER(model), ''), 'unknown') as model,
           DATE(timestamp) as date,
@@ -468,14 +506,17 @@ export async function rollupUsageHistoryBeforeDate(beforeDate: string): Promise<
         WHERE ((timestamp < ? AND DATE(timestamp) >= ?) OR (DATE(timestamp) < ? AND id > ? AND id <= ?))
         GROUP BY LOWER(provider), LOWER(model), DATE(timestamp), serviceTier,
           requestInputTokens, requestOutputTokens, requestCacheReadTokens,
-          requestCacheCreationTokens, requestReasoningTokens, hasStoredCost`
-      )
-      .all(beforeDate, mark.day, mark.day, mark.id, maxId) as UsageGroupRow[];
+          requestCacheCreationTokens, requestReasoningTokens, hasStoredCost`;
 
     const byDay = new Map<string, DayTotals>();
-    await priceInChunks(rows, priceGroup, PRICING_CHUNK_SIZE, (chunk) => {
-      for (const row of chunk) foldIntoDay(byDay, row);
-    });
+    const processed = await priceGroupedUsage(
+      db,
+      groupQuery,
+      [beforeDate, mark.day, mark.day, mark.id, maxId],
+      (chunk) => {
+        for (const row of chunk) foldIntoDay(byDay, row);
+      }
+    );
     const archivedRows = Array.from(byDay.values());
 
     const upsert = db.prepare(
@@ -547,7 +588,7 @@ export async function rollupUsageHistoryBeforeDate(beforeDate: string): Promise<
       return changes;
     });
 
-    result.processed = rows.length;
+    result.processed = processed;
     result.inserted = insertRows(archivedRows);
 
     console.log(

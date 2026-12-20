@@ -57,7 +57,7 @@ function effectiveEffortTiers(sm: SyncedCapabilityFlags, ownedBy: string): strin
   // Preserve the dedicated Kimi/GLM suffix policies.
   if (isSkippedEffortProvider(ownedBy) && !isExemptKimiK3BaseModel(sm, ownedBy)) return undefined;
   if (ownedBy === "codex") {
-    const efforts = getCodexWireEfforts(sm.supportedThinkingEfforts || []);
+    const efforts = getCodexWireEfforts(sm.supportedThinkingEfforts || [], sm.id);
     return efforts.length > 0 ? efforts : undefined;
   }
   const learned = sm.id ? getLearnedReasoningEffortForModel(sm.id) : null;

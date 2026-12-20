@@ -16079,6 +16079,10 @@
         "label": "Автоматичне прибирання пакетів і файлів",
         "description": "Дозволити автоматичній очистці видаляти завершені (завершені/неудалені/анульовані/пробіліли) завдання Batch API, які старші за OMNIROUTE_BATCH_RETENTION_DAYS, разом із їхніми контрольними точками, та очистити вміст BLOB файлів, термін придатності яких минув. Вимкнено за замовчуванням: існуючі встановлення зберігають ці дані без змін, поки оператор не вмикає цю можливість. Маршрут DELETE /api/v1/batches/delete-completed, який ініціюється оператором, залишається незмінним — це окрема безумовна публічна API."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Антигравітація OAuth PKCE",
+        "description": "Send a PKCE (S256) code challenge in the Antigravity and agy browser sign-in, and the matching code verifier in the token request. Off by default: the sign-in sends no challenge and no verifier, exactly as before, because an earlier sign-in that combined PKCE with the openid scope stalled the Google consent screen for the desktop client. Turn it on to try PKCE with the current scopes; якщо екран згоди зупиняється, знову вимкніть його."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Оренда облікового запису Antigravity",
         "description": "Зарезервувати обраний обліковий запис Antigravity на протязі життєвого циклу потокового надіслання запиту, щоб паралельний повтор або передача облікових даних не могли повторно обрати обліковий запис, який вже прив'язаний до потоку, що виконується. Резервування обмежене діапазоном (з'єднання, доступна модель), тому один обліковий запис може все одно обслуговувати дві різні моделі одночасно. Якщо всі придатні облікові записи вже зарезервовані для цієї моделі, запит поверне структурований 503 POOL_BUSY з обмеженим Retry-After замість навантаження на зайнятий обліковий запис. Вимкнено за замовчуванням: вибір облікового запису залишається без змін, і резервування не відбувається."

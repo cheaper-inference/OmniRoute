@@ -16079,6 +16079,10 @@
         "label": "Pakešu un failu automātiskā tīrīšana",
         "description": "Ļauj automātiskās tīrīšanas procesam dzēst gala statusa (completed/failed/cancelled/expired) Batch API uzdevumus, kas ir vecāki par OMNIROUTE_BATCH_RETENTION_DAYS, kopā ar to katras rindiņas kontrolpunktiem, kā arī notīrīt augšupielādēto failu BLOB saturu pēc to expires_at termiņa beigām. Pēc noklusējuma izslēgts: visas esošās instalācijas saglabā šos datus tieši tāpat kā iepriekš, līdz operators to iespējo. Operatora izsaukto DELETE /api/v1/batches/delete-completed maršrutu tas nekādi neietekmē — tas ir atsevišķs, beznosacījumu publiskā API līgums."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitācija OAuth PKCE",
+        "description": "Nosūtiet PKCE (S256) koda izaicinājumu pārlūkprogrammas Antigravity un agy pierakstīšanās laikā un atbilstošā koda verificētāju pilnvaras pieprasījumā. Izslēgts pēc noklusējuma: pierakstīšanās nenosūta nekādu izaicinājumu un verificētāju, tieši tāpat kā iepriekš, jo iepriekšējā pierakstīšanās, kas apvienoja PKCE ar atvērto tvērumu, apturēja Google piekrišanas ekrānu darbvirsmas klientam. Ieslēdziet to, lai izmēģinātu PKCE ar pašreizējiem tvērumiem; ja piekrišanas ekrāns apstājas, izslēdziet to vēlreiz."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity konta noma",
         "description": "Rezervē izvēlēto Antigravity kontu tā pieprasījuma straumēšanas dzīves ciklam, kurš to atlasīja, lai vienlaicīgs atkārtots mēģinājums vai akreditācijas datu nodošana nevarētu atkārtoti atlasīt kontu, kas jau ir aizņemts ar aktīvu straumi. Rezervācijas tvērums ir (connection, callable upstream model), tāpēc viens konts joprojām var vienlaikus apkalpot divus dažādus modeļus. Kad visi atbilstošie konti šim modelim jau ir iznomāti, pieprasījums atgriež strukturētu 503 POOL_BUSY ar ierobežotu Retry-After, nevis pārslogo aizņemtu kontu. Pēc noklusējuma izslēgts: kontu atlase paliek tieši tāda pati kā iepriekš, un rezervācija netiek veikta."

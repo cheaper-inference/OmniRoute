@@ -28,6 +28,7 @@ import { fileURLToPath } from "node:url";
 
 import { assembleStandalone } from "./assembleStandalone.mjs";
 import { buildMitmUtilities } from "./buildMitm.mjs";
+import { bundleCallLogArtifactWorker } from "./colocate-standalone.mjs";
 import { isNativeExecutable, resolveLocalBinEntry } from "./buildToolRunner.mjs";
 import { resolveBundledNpmEntry } from "./resolveNpmEntry.ts";
 import { getPrepublishDistDirRefusal } from "./prepublishPathSafety.ts";
@@ -365,26 +366,9 @@ runBuildTool(
   { cwd: ROOT, stdio: "inherit" }
 );
 
-const callLogWorkerSrc = join(ROOT, "src", "lib", "usage", "callLogArtifactWorker.ts");
 const callLogWorkerDest = join(DIST_DIR, "src", "lib", "usage", "callLogArtifactWorker.js");
-if (!existsSync(callLogWorkerSrc)) {
-  throw new Error("Required call-log artifact worker source is missing");
-}
 console.log("  🔨 Bundling call-log artifact worker...");
-mkdirSync(dirname(callLogWorkerDest), { recursive: true });
-runBuildTool(
-  "esbuild",
-  "esbuild",
-  [
-    "src/lib/usage/callLogArtifactWorker.ts",
-    "--bundle",
-    "--platform=node",
-    "--packages=external",
-    "--format=esm",
-    `--outfile=${callLogWorkerDest}`,
-  ],
-  { cwd: ROOT, stdio: "inherit" }
-);
+bundleCallLogArtifactWorker(callLogWorkerDest);
 
 const logExportChildSrc = join(ROOT, "src", "lib", "logExport", "exportChild.ts");
 const logExportChildDest = join(DIST_DIR, "src", "lib", "logExport", "exportChild.js");

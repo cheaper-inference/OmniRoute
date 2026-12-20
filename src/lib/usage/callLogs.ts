@@ -60,9 +60,9 @@ import {
 import { isNoLog } from "../compliance/noLog";
 import {
   parseStoredPayload,
-  protectErrorPayloadForLog,
-  protectPayloadForLog,
-  protectRequestBodyForLog,
+  protectErrorPayloadForLogAsync,
+  protectPayloadForLogAsync,
+  protectRequestBodyForLogAsync,
 } from "../logPayloads";
 import { pickDisplayValue } from "@/shared/utils/maskEmail";
 import {
@@ -276,7 +276,8 @@ function buildArtifact(
   requestBody: unknown,
   responseBody: unknown,
   error: unknown,
-  pipelinePayloads: RequestPipelinePayloads | null
+  pipelinePayloads: RequestPipelinePayloads | null,
+  outboundRequestShape: CallLogArtifact["outboundRequestShape"]
 ): CallLogArtifact {
   return {
     schemaVersion: 5,
@@ -312,6 +313,7 @@ function buildArtifact(
     requestBody: requestBody ?? null,
     responseBody: responseBody ?? null,
     error: error ?? null,
+    ...(outboundRequestShape ? { outboundRequestShape } : {}),
     ...(pipelinePayloads ? { pipeline: pipelinePayloads } : {}),
   };
 }
@@ -623,14 +625,8 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
     : entry.connectionId || contextConnectionId || null;
   const noLogEnabled = Boolean(entry.noLog) || (apiKeyId ? isNoLog(apiKeyId) : false);
 
-  const protectedRequestBody = noLogEnabled ? null : protectRequestBodyForLog(entry.requestBody);
   const responseStatus = Number(entry.status);
   const failedResponse = Number.isFinite(responseStatus) && responseStatus >= 400;
-  const protectedResponseBody = noLogEnabled
-    ? null
-    : failedResponse
-      ? protectErrorPayloadForLog(entry.responseBody)
-      : protectPayloadForLog(entry.responseBody);
   const protectedPipelinePayloads = noLogEnabled
     ? null
     : protectPipelinePayloads(
@@ -674,6 +670,15 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
     hasCallLogsColumn("quota_window") &&
     hasCallLogsColumn("retry_delay_ms") &&
     hasCallLogsColumn("reset_at");
+
+  const protectedRequestBody = noLogEnabled
+    ? null
+    : await protectRequestBodyForLogAsync(entry.requestBody);
+  const protectedResponseBody = noLogEnabled
+    ? null
+    : failedResponse
+      ? await protectErrorPayloadForLogAsync(entry.responseBody)
+      : await protectPayloadForLogAsync(entry.responseBody);
 
   const account = await resolveAccountName(connectionId);
   const rawProvider: string = entry.provider || "-";
@@ -919,7 +924,8 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
             protectedRequestBody,
             protectedResponseBody,
             protectedError,
-            protectedPipelinePayloads
+            protectedPipelinePayloads,
+            entry.outboundRequestShape
           )
       : null,
   };
@@ -1134,7 +1140,7 @@ export async function getCallLogs(filter: CallLogFilter = {}) {
   return rows.map(mapSummaryRow);
 }
 
-export async function getCallLogById(id: string) {
+export async function getCallLogById(id: string, includeOutboundRequestShape = false) {
   const db = getDbInstance();
   const row = db
     .prepare(
@@ -1153,6 +1159,7 @@ export async function getCallLogById(id: string) {
   const entry = mapSummaryRow(row);
   return resolveCallLogDetail(db, entry, getCallLogsDir(), {
     io: dashboardDetailIo,
+    includeOutboundRequestShape,
     onArtifactState(relativePath, state) {
       if (state === "missing") clearArtifactReference(relativePath, "missing");
       else db.prepare("UPDATE call_logs SET detail_state = ? WHERE id = ?").run("corrupt", id);

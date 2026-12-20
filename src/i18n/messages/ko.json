@@ -16079,6 +16079,10 @@
         "label": "배치 및 파일 자동 정리",
         "description": "자동 정리 작업 시 OMNIROUTE_BATCH_RETENTION_DAYS보다 오래된 종료 상태(completed/failed/cancelled/expired)의 Batch API 작업과 해당 라인별 체크포인트를 삭제하고, expires_at이 지난 업로드 파일의 BLOB 콘텐츠를 비우도록 허용합니다. 기본값은 비활성화이며, 운영자가 직접 활성화하기 전까지 기존의 모든 설치 환경에서는 이전과 동일하게 데이터를 유지합니다. 운영자가 직접 호출하는 DELETE /api/v1/batches/delete-completed 경로는 별개의 무조건적인 퍼블릭 API 규약이므로 어느 쪽이든 영향을 받지 않습니다."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravity OAuth PKCE",
+        "description": "Antigravity 및 agy 브라우저 로그인에서 PKCE (S256) 코드 챌린지를 보내고 토큰 요청에서 일치하는 코드 확인기를 보냅니다. 기본적으로 꺼짐: PKCE 와 openid 범위를 결합한 이전 로그인이 데스크탑 클라이언트에 대한 Google 동의 화면을 지연시켰기 때문에 로그인은 이전과 마찬가지로 챌린지나 검증자를 보내지 않습니다. 현재 범위로 PKCE 시도하려면 이 기능을 켜십시오. 동의 화면이 멈추면 다시 끄세요."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity 계정 임대",
         "description": "선택된 Antigravity 계정을 해당 계정을 선택한 요청의 스트리밍 라이프사이클 동안 예약하여, 동시 재시도나 자격 증명 핸드오프가 진행 중인 스트림에 이미 할당된 계정을 다시 선택하지 못하도록 합니다. 이 예약은 (connection, callable upstream model) 범위로 한정되므로, 하나의 계정이 두 개의 서로 다른 모델을 동시에 처리할 수 있습니다. 해당 모델에 적격한 모든 계정이 이미 임대된 경우, 사용 중인 계정에 요청이 몰리는 대신 상한이 지정된 Retry-After와 함께 정형화된 503 POOL_BUSY를 반환합니다. 기본값은 비활성화이며, 계정 선택은 이전과 동일하게 유지되고 예약은 수행되지 않습니다."
