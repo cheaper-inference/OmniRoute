@@ -56,6 +56,7 @@ const WITH_TOOL_CALL = chat(
   },
   "tool_calls"
 );
+const TEXT_WITH_TOOL_CALLS_WITHOUT_CALL = chat({ content: "Let me check." }, "tool_calls");
 const CLAUDE_EMPTY_MESSAGE: Json = { type: "message", role: "assistant", content: [] };
 const CLAUDE_EMPTY_TEXT_BLOCK: Json = {
   type: "message",
@@ -84,6 +85,25 @@ test("Claude and Responses bodies have no choices and are never taken for empty"
   assert.equal(isEmpty(RESPONSES_EMPTY_OUTPUT), false);
   assert.equal(isEmpty({ choices: [] }), false, "no choice at all is left as it is");
   assert.equal(isEmpty(null), false);
+});
+
+const isUnreplayable = (response: unknown): boolean =>
+  (
+    semanticCache as unknown as { isUnreplayableChatCompletion: (r: unknown) => boolean }
+  ).isUnreplayableChatCompletion(response);
+
+test("a turn that finished on a tool call without the call is not replayable, even with text", () => {
+  assert.equal(
+    isUnreplayable(TEXT_WITH_TOOL_CALLS_WITHOUT_CALL),
+    true,
+    "text + tool_calls, no call"
+  );
+  assert.equal(isUnreplayable(TOOL_CALLS_WITHOUT_CALL), true);
+  assert.equal(isUnreplayable(EMPTY_STOP), true, "an empty turn stays unreplayable");
+  assert.equal(isUnreplayable(WITH_TOOL_CALL), false, "the call is there");
+  assert.equal(isUnreplayable(WITH_TEXT), false);
+  assert.equal(isUnreplayable(ONLY_REASONING), false);
+  assert.equal(isUnreplayable(CLAUDE_EMPTY_MESSAGE), false);
 });
 
 // ─── the streaming store ───────────────────────────────────────────────────────────
@@ -119,6 +139,11 @@ test("the streaming store skips an empty summary", () => {
   assert.equal(storeStreamed(EMPTY_STOP).length, 0, "content null + stop");
   assert.equal(storeStreamed(EMPTY_STRING_STOP).length, 0, 'content ""');
   assert.equal(storeStreamed(TOOL_CALLS_WITHOUT_CALL).length, 0, "tool_calls without the call");
+  assert.equal(
+    storeStreamed(TEXT_WITH_TOOL_CALLS_WITHOUT_CALL).length,
+    0,
+    "text + tool_calls without the call"
+  );
 });
 
 test("the streaming store still keeps an answer with text or only reasoning", () => {
@@ -186,6 +211,21 @@ test("an empty entry already in the cache is not served, in JSON or in SSE", asy
     temperature: 0,
   };
   seedThroughJsonStore(body, { id: "x", object: "chat.completion", ...EMPTY_STOP });
+  assert.equal(await lookup(body), null, "JSON request: miss");
+  assert.equal(await lookup(body, true), null, "SSE request: miss");
+});
+
+test("an entry that lost its tool call is not served, even with text", async () => {
+  const body = {
+    model: "gpt-4o",
+    messages: [{ role: "user", content: "bl011 text then lost call" }],
+    temperature: 0,
+  };
+  seedThroughJsonStore(body, {
+    id: "x",
+    object: "chat.completion",
+    ...TEXT_WITH_TOOL_CALLS_WITHOUT_CALL,
+  });
   assert.equal(await lookup(body), null, "JSON request: miss");
   assert.equal(await lookup(body, true), null, "SSE request: miss");
 });
@@ -328,6 +368,46 @@ test("a CLOVA tool-call stream does not leave a cached turn without the call", a
         message: {
           role: "assistant",
           content: "",
+          toolCalls: [{ ...call, function: { name: "get_weather", arguments: { city: "Seoul" } } }],
+        },
+        finishReason: "tool_calls",
+        usage: { promptTokens: 30, completionTokens: 12, totalTokens: 42 },
+      }),
+    ],
+    reqBody
+  );
+  assert.equal(await storeAndLookup(summary, reqBody), null);
+});
+
+test("a CLOVA stream with text before its tool call does not leave a cached turn without the call", async () => {
+  const tools = [
+    {
+      type: "function",
+      function: { name: "get_weather", parameters: { type: "object", properties: {} } },
+    },
+  ];
+  const reqBody = {
+    model: "HCX-005",
+    messages: [{ role: "user", content: "bl011 check the weather in Seoul first" }],
+    temperature: 0,
+    tools,
+    stream: true,
+  };
+  const call = { id: "call_def", type: "function", function: { name: "get_weather" } };
+  const summary = await clovaSummary(
+    [
+      clovaFrame("token", {
+        message: { role: "assistant", content: "Let me check." },
+        finishReason: null,
+      }),
+      clovaFrame("token", {
+        message: { role: "assistant", content: "", toolCalls: [call] },
+        finishReason: null,
+      }),
+      clovaFrame("result", {
+        message: {
+          role: "assistant",
+          content: "Let me check.",
           toolCalls: [{ ...call, function: { name: "get_weather", arguments: { city: "Seoul" } } }],
         },
         finishReason: "tool_calls",
