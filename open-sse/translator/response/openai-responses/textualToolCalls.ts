@@ -101,25 +101,42 @@ function sameArgs(a: Record<string, unknown>, b: Record<string, unknown>): boole
   return keys.every((key) => key in b && comparableArg(a[key]) === comparableArg(b[key]));
 }
 
+type StructuredMatch = "copy" | "uncomparable" | "distinct";
+
 /**
- * Whether a textual call repeats a structured call the upstream already sent this turn: same
- * name and same arguments. Structured arguments that are not valid JSON match on the name
- * alone, so an unreadable structured call is never run a second time.
+ * Parse the buffered arguments of a structured call.
+ *
+ * @param raw - The buffered argument JSON.
+ * @returns The arguments object, or null when they are not a JSON object.
+ */
+function parseStructuredArgs(raw: unknown): Record<string, unknown> | null {
+  try {
+    const parsed = JSON.parse(String(raw || "{}"));
+    return parsed !== null && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Compare a textual call with the structured calls the upstream already sent this turn.
+ * "copy" means a structured call has the same name and arguments. "uncomparable" means a
+ * structured call has the same name but arguments that are not a JSON object, so it cannot be
+ * told apart: such a call is delivered as text, never run a second time and never lost.
  *
  * @param state - The Responses translator stream state.
  * @param call - The textual call.
- * @returns True when the textual call is a copy.
+ * @returns How the textual call relates to the structured calls.
  */
-function isStructuredCopy(state: TextualToolCallState, call: TextualToolCall): boolean {
-  return Object.keys(state.funcNames ?? {}).some((idx) => {
-    if (state.funcNames?.[idx] !== call.name) return false;
-    try {
-      const parsed = JSON.parse(String(state.funcArgsBuf?.[idx] || "{}"));
-      return parsed !== null && typeof parsed === "object" && sameArgs(call.args ?? {}, parsed);
-    } catch {
-      return true;
-    }
-  });
+function matchStructuredCall(state: TextualToolCallState, call: TextualToolCall): StructuredMatch {
+  let match: StructuredMatch = "distinct";
+  for (const idx of Object.keys(state.funcNames ?? {})) {
+    if (state.funcNames?.[idx] !== call.name) continue;
+    const args = parseStructuredArgs(state.funcArgsBuf?.[idx]);
+    if (!args) match = "uncomparable";
+    else if (sameArgs(call.args ?? {}, args)) return "copy";
+  }
+  return match;
 }
 
 /**
@@ -152,9 +169,10 @@ function nextFreeToolCallIndex(state: TextualToolCallState): number {
 /**
  * Decide, at the end of a turn, what happens to each queued textual call:
  * - a copy of a structured call from the same turn is dropped, so it never runs twice;
- * - a call is promoted to a function_call only when the turn finished normally and the name
- *   is one of the request's tools;
- * - any other call goes back to the client as text, as before this lane parsed markup.
+ * - a call is promoted to a function_call only when the turn finished normally, the name is
+ *   one of the request's tools, and it is distinct from every structured call;
+ * - any other call (including one a structured call with unreadable arguments cannot be told
+ *   apart from) goes back to the client as text, as before this lane parsed markup.
  * Promoted calls get a stream-unique id and an unused tool-call index.
  *
  * @param state - The Responses translator stream state.
@@ -172,8 +190,9 @@ export function planTextualToolCalls(
   const plan: TextualToolCallPlan = { promote: [], releaseText: "" };
   let index = nextFreeToolCallIndex(state);
   for (const call of pending) {
-    if (isStructuredCopy(state, call)) continue;
-    if (!completed || !isDeclared(call.name)) {
+    const match = matchStructuredCall(state, call);
+    if (match === "copy") continue;
+    if (match === "uncomparable" || !completed || !isDeclared(call.name)) {
       plan.releaseText += renderTextualToolCall(call);
       continue;
     }

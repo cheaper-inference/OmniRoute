@@ -136,6 +136,24 @@ test("a distinct textual call next to a structured call is kept (#23658)", () =>
   assert.equal(new Set(calls.map((c) => c.call_id)).size, 2);
 });
 
+test("a same-name call next to unreadable structured arguments stays text (#23658)", () => {
+  const unreadable = {
+    tool_calls: [
+      {
+        index: 0,
+        id: "call_1",
+        type: "function",
+        function: { name: "exec_command", arguments: '{"cmd": "echo' },
+      },
+    ],
+  };
+  const { events } = run([atemCall("exec_command", "ls")], { finishDelta: unreadable });
+  const calls = terminalFunctionCalls(events);
+  assert.equal(calls.length, 1, "only the structured call is a function_call");
+  assert.equal(calls[0].call_id, "call_1");
+  assert.match(visibleText(events), /<invoke name="exec_command">[\s\S]*ls/);
+});
+
 test("calls completed in separate chunks get distinct call ids (#23658)", () => {
   const { events } = run([ATEM_CALL, atemCall("exec_command", "ls")]);
   const calls = terminalFunctionCalls(events);
