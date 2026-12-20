@@ -1,2 +1,2 @@
-- **fix(providers):** A Command Code CLI reply that ends with the finish reason `error`, `other` or `unknown` now fails the request instead of ending as a clean `stop`.
+- **fix(providers):** A Command Code CLI reply that ends with the finish reason `error` now fails the request, as an `error` frame does, instead of ending as a clean `stop`. The finish reasons `other` and `unknown` do not say that the turn failed, so they still end as `stop`.
 - **fix(providers):** A Command Code CLI tool call whose input is not a JSON object now fails the request instead of calling the tool with `{}`. ([#22907](https://github.com/cheaper-inference/OmniRoute/pull/22907))

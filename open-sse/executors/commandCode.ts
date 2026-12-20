@@ -532,13 +532,10 @@ function parseStreamLine(line: string): unknown | undefined {
 
 type FinishReason = "stop" | "length" | "tool_calls" | "content_filter";
 
-// Vercel AI SDK finish reasons that mean the turn failed. They must not read as a clean stop.
-const COMMAND_CODE_FAILED_FINISH_REASONS = new Set(["error", "other", "unknown"]);
-
 function mapFinishReason(reason: unknown): FinishReason {
-  if (typeof reason === "string" && COMMAND_CODE_FAILED_FINISH_REASONS.has(reason)) {
-    throw new Error(`Command Code finished with reason "${reason}"`);
-  }
+  // `error` fails the turn, as an `error` frame does. `other` (stopped for other reasons) and
+  // `unknown` (no finish reason sent) do not say the turn failed, so they keep ending as `stop`.
+  if (reason === "error") throw new Error('Command Code finished with reason "error"');
   if (reason === "tool-calls" || reason === "tool_calls" || reason === "toolUse")
     return "tool_calls";
   if (reason === "content-filter" || reason === "content_filter") return "content_filter";

@@ -71,21 +71,25 @@ const withFinish = (finishReason: string) => [
   { type: "finish", finishReason },
 ];
 
-for (const reason of ["error", "other", "unknown"]) {
-  test(`finish reason '${reason}' is not reported as a clean stop (stream)`, async () => {
-    const outcome = await run(withFinish(reason), true).then(
-      (sse) => finishReasons(sse),
-      () => ["rejected"]
-    );
-    assert.ok(!outcome.includes("stop"), `finish reasons: ${outcome}`);
+test("finish reason 'error' fails the stream like an error frame", async () => {
+  await assert.rejects(run(withFinish("error"), true), /finished with reason "error"/);
+});
+
+test("finish reason 'error' fails the request like an error frame", async () => {
+  await assert.rejects(run(withFinish("error"), false), /finished with reason "error"/);
+});
+
+// In the AI SDK, `other` is "stopped for other reasons" and `unknown` is "no finish reason was
+// sent". Neither says the turn failed, so neither may count against the breaker or the connection.
+for (const reason of ["other", "unknown"]) {
+  test(`finish reason '${reason}' still ends as a stop (stream)`, async () => {
+    assert.deepEqual(finishReasons(await run(withFinish(reason), true)), ["stop"]);
   });
 
-  test(`finish reason '${reason}' is not reported as a clean stop (non-stream)`, async () => {
-    const outcome = await run(withFinish(reason), false).then(
-      (text) => JSON.parse(text).choices[0].finish_reason,
-      () => "rejected"
-    );
-    assert.notEqual(outcome, "stop");
+  test(`finish reason '${reason}' still ends as a stop (non-stream)`, async () => {
+    const json = JSON.parse(await run(withFinish(reason), false));
+    assert.equal(json.choices[0].finish_reason, "stop");
+    assert.equal(json.choices[0].message.content, "partial");
   });
 }
 
