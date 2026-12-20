@@ -2,7 +2,62 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b575",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b575-92a664294779",
+    "candidateSha": "92a6642947797c1c447dc4299b9cfe297d33463b",
+    "baseSha": "d40f050b3f1244c044458806c0ae27916393f762",
+    "treeSha": "ecac8fc9f0c8ac1ffb919a2bad47fbbef2b89799",
+    "prs": [
+      {
+        "n": 23675,
+        "head": "f4aab8c68dbae7fd62b6b8b939dbba403be4af16",
+        "title": "fix(cache): do not cache a tool-call response that lost its call",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-20T21:32:58Z"
+      },
+      {
+        "n": 23679,
+        "head": "440956d4b27eb7479099ab15d99190e7c1c08d29",
+        "title": "refactor(sse): route the GLM and ZCode session UUID through the shared fingerprint helper",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-20T21:33:11Z"
+      },
+      {
+        "n": 22495,
+        "head": "181b4181df06c7a225c7b7e5918043a3a779d6ab",
+        "title": "perf(chatcore): offload large token estimation and context compaction to worker",
+        "author": "Ardem2025",
+        "labeledAt": "2026-12-20T21:33:28Z"
+      },
+      {
+        "n": 23673,
+        "head": "4b20929f9223024b82912f378cae6e15c8e59ace",
+        "title": "refactor(sse): route the Astra catalog snapshot revision through the shared fingerprint helper",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-20T21:33:43Z"
+      },
+      {
+        "n": 23676,
+        "head": "9e2ff9ff8a6f34b3b95082332efd5be83a1ead49",
+        "title": "ci(docker): stop pulling BuildKit from Docker Hub anonymously in the publish workflows",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-20T21:33:56Z"
+      },
+      {
+        "n": 23682,
+        "head": "d17340ed7fe5710b883bca2e0288633e973e7470",
+        "title": "fix(combos): require a successful import preview before replacement",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-20T21:34:12Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-20T21:42:45.343Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "d40f050b3f1244c044458806c0ae27916393f762",
@@ -79,8 +134,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 574,
-    "ciRuns": 454,
+    "batchSeq": 575,
+    "ciRuns": 455,
     "landedPrs": 1078,
     "landedBatches": 407,
     "redBatches": 49,
@@ -88,18 +143,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-19T15:54:14.417Z",
-      "type": "bisect-split",
-      "batchId": "b524",
-      "prs": [
-        22904,
-        23366
-      ],
-      "sha": "11c9d093e27c72e3c43c91635e01168a22e77b34",
-      "detail": "batch of 2 red: #22904 withdrawn, testing #23366 first",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50507554058"
-    },
     {
       "at": "2026-12-19T15:54:14.418Z",
       "type": "pr-dequeued",
@@ -2911,9 +2954,35 @@
       ],
       "sha": "d40f050b3f1244c044458806c0ae27916393f762",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50679328071"
+    },
+    {
+      "at": "2026-12-20T21:42:49.086Z",
+      "type": "batch-started",
+      "batchId": "b575",
+      "prs": [
+        23675,
+        23679,
+        22495,
+        23673,
+        23676,
+        23682
+      ],
+      "sha": "92a6642947797c1c447dc4299b9cfe297d33463b",
+      "detail": "6 PR(s) on d40f050b3f12; window 9",
+      "labeledAt": {
+        "22495": "2026-12-20T21:33:28Z",
+        "23673": "2026-12-20T21:33:43Z",
+        "23675": "2026-12-20T21:32:58Z",
+        "23676": "2026-12-20T21:33:56Z",
+        "23679": "2026-12-20T21:33:11Z",
+        "23682": "2026-12-20T21:34:12Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50683733403"
     }
   ],
-  "updatedAt": "2026-12-20T21:01:53.703Z",
+  "updatedAt": "2026-12-20T21:42:50.667Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
