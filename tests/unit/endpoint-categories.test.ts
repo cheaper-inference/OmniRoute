@@ -63,6 +63,16 @@ test("resolveEndpointCategory: maps /v1/audio/transcriptions to 'audio'", () => 
   assert.equal(resolveEndpointCategory("/v1/audio/transcriptions"), "audio");
 });
 
+test("the WebRTC signaling routes have an independent Realtime policy category", () => {
+  assert.equal(resolveEndpointCategory("/v1/realtime/calls"), "realtime");
+  assert.equal(
+    resolveEndpointCategory(resolveCanonicalEndpointPath("/api/v1/realtime/calls")),
+    "realtime"
+  );
+  assert.equal(resolveEndpointCategory("/v1/realtime"), null);
+  assert.equal(resolveEndpointCategory("/v1/realtime/calls-other"), null);
+});
+
 test("resolveEndpointCategory: maps /v1/videos/generations to 'video'", () => {
   assert.equal(resolveEndpointCategory("/v1/videos/generations"), "video");
 });

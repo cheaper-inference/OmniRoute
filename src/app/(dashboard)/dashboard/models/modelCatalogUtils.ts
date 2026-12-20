@@ -21,6 +21,7 @@ export interface CatalogModel {
   input_modalities?: string[];
   output_modalities?: string[];
   supported_endpoints?: string[];
+  endpoint?: { path: string; method: string; transport: string };
   /** Hidden from `/v1/models` by the operator; only listed by the management catalog. */
   hidden?: boolean;
   visibility?: CatalogModelVisibility;
@@ -61,6 +62,18 @@ function isString(value: unknown): value is string {
   return typeof value === "string";
 }
 
+function parseEndpoint(value: unknown): CatalogModel["endpoint"] {
+  if (
+    isRecord(value) &&
+    isString(value.path) &&
+    isString(value.method) &&
+    isString(value.transport)
+  ) {
+    return { path: value.path, method: value.method, transport: value.transport };
+  }
+  return undefined;
+}
+
 function parseVisibility(value: unknown): CatalogModelVisibility | undefined {
   if (!isRecord(value) || !isString(value.modality) || !Array.isArray(value.targets)) {
     return undefined;
@@ -86,6 +99,7 @@ export function flattenCatalog(catalog: unknown): CatalogModelRow[] {
       if (!isRecord(rawModel) || typeof rawModel.id !== "string") continue;
       const id = rawModel.id;
       const visibility = parseVisibility(rawModel.visibility);
+      const endpoint = parseEndpoint(rawModel.endpoint);
       rows.push({
         providerId,
         provider,
@@ -111,6 +125,7 @@ export function flattenCatalog(catalog: unknown): CatalogModelRow[] {
         ...(Array.isArray(rawModel.supported_endpoints)
           ? { supported_endpoints: rawModel.supported_endpoints.filter(isString) }
           : {}),
+        ...(endpoint ? { endpoint } : {}),
         ...(rawModel.hidden === true ? { hidden: true } : {}),
         ...(visibility ? { visibility } : {}),
       });
@@ -183,6 +198,8 @@ function searchableText(model: CatalogModelRow): string {
     ...(model.input_modalities ?? []),
     ...(model.output_modalities ?? []),
     ...(model.supported_endpoints ?? []),
+    model.endpoint?.path,
+    model.endpoint?.transport,
   ]
     .filter(isString)
     .join(" ")

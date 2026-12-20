@@ -70,6 +70,7 @@ test("the integration command is carried verbatim, minus the shard flag", () => 
   ]);
   assert.deepEqual(integration.globs, [
     "tests/integration/*.test.ts",
+    "tests/integration/codex-live-{agent,webrtc}-smoke.test.mjs",
     "tests/integration/combo-matrix/*.test.ts",
   ]);
 });

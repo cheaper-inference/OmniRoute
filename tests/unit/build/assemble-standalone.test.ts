@@ -57,6 +57,7 @@ function seedSidecarSources(root: string) {
     "scripts/dev/standalone-server-ws.mjs",
     "scripts/dev/peer-stamp.mjs",
     "scripts/dev/responses-ws-proxy.mjs",
+    "scripts/dev/codex-agent-control-ws.mjs",
     "scripts/build/runtime-env.mjs",
     "scripts/build/bootstrap-env.mjs",
     "scripts/dev/healthcheck.mjs",
