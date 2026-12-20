@@ -204,6 +204,9 @@ export async function applyHistoryRecovery(
     `Upstream ${status} refused ${key} on ${params.url}, retrying once without it`
   );
   const retryBody = await params.serializeBody(next);
+  // The refused response is replaced: release its body, in parallel with the resend, as the
+  // executor's own retries do. Reading a clone does not release the original branch.
+  void response.body?.cancel().catch(() => undefined);
   return {
     response: await params.fetchFn(params.url, { ...params.fetchOptions, body: retryBody }),
     body: next,
