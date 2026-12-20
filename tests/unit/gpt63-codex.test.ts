@@ -460,7 +460,9 @@ test("account catalogs distinguish plan, client, stale and rollout, with account
   await sync(first.id, ...previous);
   let live: unknown[] = [legacy, row];
   t.mock.method(globalThis, "fetch", async (url: unknown) =>
-    Response.json({ models: String(url).includes("raw.githubusercontent.com") ? [row] : live })
+    Response.json({
+      models: new URL(String(url)).hostname === "raw.githubusercontent.com" ? [row] : live,
+    })
   );
   async function refresh() {
     const response = await GET(
@@ -515,7 +517,7 @@ test("a failed version lookup preserves non-Astra storage while removing withdra
     discovery.clearCodexGithubCatalogCacheForTests();
   });
   t.mock.method(globalThis, "fetch", async (input: unknown) =>
-    Response.json({ models: String(input).includes("chatgpt.com") ? [old] : [] })
+    Response.json({ models: new URL(String(input)).hostname === "chatgpt.com" ? [old] : [] })
   );
   const read = async (refresh = false) => {
     const url =
