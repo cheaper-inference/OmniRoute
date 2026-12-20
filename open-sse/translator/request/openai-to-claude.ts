@@ -5,6 +5,7 @@ import { FORMATS } from "../formats.ts";
 import { adjustMaxTokens } from "../helpers/maxTokensHelper.ts";
 import { normalizeClaudeToolInputSchema, sanitizeToolId } from "../helpers/schemaCoercion.ts";
 import { safeParseJSON } from "../helpers/jsonUtil.ts";
+import { createToolHistoryError } from "../helpers/toolArguments.ts";
 import {
   applyKimiCodingThinking,
   createClaudeTailCacheControl,
@@ -495,8 +496,16 @@ export function openaiToClaudeRequest(
         // When prefix is disabled (non-Claude backends), use original name
         const toolName = claudeToolName(originalName, disableToolPrefix);
 
-        // Store mapping for response translation (prefixed → original)
+        // Store mapping for response translation (prefixed → original). Two different names that
+        // translate to one wire name would share a declaration and a response label: refuse them.
         if (!disableToolPrefix) {
+          const bound = toolNameMap.get(toolName);
+          if (bound !== undefined && bound !== originalName) {
+            throw createToolHistoryError(
+              `Tools "${bound}" and "${originalName}" translate to the same name for this provider; rename one of them`,
+              "invalid_request_error"
+            );
+          }
           toolNameMap.set(toolName, originalName);
         }
 

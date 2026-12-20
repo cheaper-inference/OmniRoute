@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 
 import { XaiExecutor } from "../../open-sse/executors/xai.ts";
 import { KimiExecutor } from "../../open-sse/executors/kimi.ts";
@@ -713,3 +714,31 @@ for (const [label, run] of [
     assert.deepEqual(props.n.enum, [1, 2.5]);
   });
 }
+
+// ── Anthropic: two tools that share a translated name ───────────────────────────────
+const claudeWireName = (name: string) =>
+  `proxy_${name.replace(/[^a-zA-Z0-9_-]/g, "_")}_${createHash("sha256").update(name).digest("hex").slice(0, 12)}`;
+
+test("Claude target: two different tools with one translated name are refused, not merged", () => {
+  const spaced = "read file";
+  // A client-chosen name that is exactly what `read file` becomes on the wire.
+  const lookalike = claudeWireName(spaced).slice("proxy_".length);
+  assert.throws(
+    () =>
+      openaiToClaudeRequest(
+        "claude-sonnet-4-5",
+        {
+          model: "claude-sonnet-4-5",
+          messages: [{ role: "user", content: "hi" }],
+          tools: [
+            chatTool(spaced, { type: "object", properties: { a: { type: "string" } } }),
+            chatTool(lookalike, { type: "object", properties: { b: { type: "string" } } }),
+          ],
+        },
+        false
+      ),
+    (error: unknown) =>
+      (error as { statusCode?: number }).statusCode === 400 &&
+      /same name/.test((error as Error).message)
+  );
+});
