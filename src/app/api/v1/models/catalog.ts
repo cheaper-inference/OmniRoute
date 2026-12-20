@@ -192,6 +192,7 @@ import {
 import { incrementCcDiscoveryHitCount } from "@/lib/db/ccDiscoveryMetrics";
 import { isUnifiedChatSourceModelSelectable } from "./catalogModelPolicy";
 import { decideHidePaid } from "./catalogPaidFilter";
+import { isHiddenUnderAnyKey, specialtyRelativeIdResolver } from "./catalogSpecialtyVisibility";
 import { isModelExposureAllowed } from "@/shared/utils/modelExposureList";
 import { resolveProviderNodePrefix } from "@/shared/utils/modelIdPrefix";
 import { stripStoredModelPrefix } from "@/lib/providerModels/modelIdNormalization";
@@ -689,8 +690,7 @@ async function prepareCatalogBuild(
     const keysToCheck = [providerKey, canonical, alias, nodePrefix].filter((k): k is string =>
       Boolean(k)
     );
-    const isHidden = getHiddenModelsForModality(modality);
-    return keysToCheck.some((key) => isHidden(key, modelId));
+    return isHiddenUnderAnyKey(keysToCheck, modelId, modality, getHiddenModelsForModality);
   };
   // `revealHidden` (management catalog only) keeps hidden model rows; combos still drop hidden targets.
   const isModelHiddenBulk: typeof isModelHiddenStrict = (...args) =>
@@ -1870,13 +1870,11 @@ async function prepareCatalogBuild(
     scopedModelId: string
   ) => findEquivalentSpecialtyModel(providerId, rawModelId, type, scopedModelId) !== undefined;
 
-  // Helper: strip the provider prefix from a specialty model ID to get the
-  // provider-relative path (e.g. "openrouter/google/chirp-3" -> "google/chirp-3").
-  // This is the correct key used by the hidden-model lookup — using .split("/").pop()
-  // here would discard all but the last segment and miss stored flags for
-  // providers whose model IDs carry a sub-path (e.g. OpenRouter scoped models).
-  const getSpecialtyModelRelativeId = (modelId: string, provider: string): string =>
-    modelId.startsWith(`${provider}/`) ? modelId.slice(provider.length + 1) : modelId;
+  // Provider-relative id for the hidden-model lookup (catalogSpecialtyVisibility.ts).
+  const getSpecialtyModelRelativeId = specialtyRelativeIdResolver(
+    resolveCanonicalProviderId,
+    providerIdToAlias
+  );
 
   // Add embedding models (filtered by active providers)
   for (const embModel of getAllEmbeddingModels()) {
