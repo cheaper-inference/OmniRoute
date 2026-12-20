@@ -3307,7 +3307,14 @@ export async function markAccountUnavailable(
       // A model-scoped Claude quota 429 must not stretch the connection cooldown over sibling
       // models; a cached connection-wide Claude reset outranks the retry hint, as on the main path.
       const claudeScope = longer
-        ? readClaudeScope({ connectionId, provider, status, errorText, model })
+        ? readClaudeScope({
+            connectionId,
+            provider,
+            status,
+            errorText,
+            model,
+            headers: options.quotaScopeHeaders ?? options.headers,
+          })
         : null;
       const extendedMs = claudeScope?.cooldownMs ?? longer?.cooldownMs ?? 0;
       if (

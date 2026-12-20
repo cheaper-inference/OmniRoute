@@ -162,6 +162,40 @@ test("markAccountUnavailable reads the 429 headers: only Fable is locked", async
   await assertOnlyFableLocked(connection.id);
 });
 
+// The connection already cools down (a shorter, earlier mark). A longer upstream retry hint may
+// stretch that cooldown, but not for a Fable-only 429: that one rejects a model, not the account.
+test("markAccountUnavailable on a cooling connection reads the scope headers: no stretch for Fable", async () => {
+  const hint = () => new Headers({ "retry-after": "3600" });
+  const run = async (name: string, options: Record<string, unknown>) => {
+    const connection = await seedClaudeConnection(name);
+    const earlyUntil = new Date(Date.now() + 5_000).toISOString();
+    await providersDb.updateProviderConnection(connection.id, { rateLimitedUntil: earlyUntil });
+    const profile = { ...fallback.getProviderProfile("claude"), useUpstreamRetryHints: true };
+    await auth.markAccountUnavailable(
+      connection.id,
+      429,
+      EXPLICIT_QUOTA_ERROR,
+      "claude",
+      FABLE,
+      profile,
+      options
+    );
+    const row = await providersDb.getProviderConnectionById(connection.id);
+    return new Date(row.rateLimitedUntil).getTime() - Date.now();
+  };
+  // Control: with no scope headers the cold cache says "connection", and the hint stretches it.
+  const stretched = await run("fable-cooling-control", { headers: hint() });
+  assert.ok(stretched > 60_000, `the control must be stretched, got ${stretched} ms`);
+  const kept = await run("fable-cooling-scope", {
+    headers: hint(),
+    quotaScopeHeaders: new Headers(FABLE_ONLY),
+  });
+  assert.ok(kept < 10_000, `a Fable-only 429 must not stretch the cooldown, got ${kept} ms`);
+  // The raw scope headers alone (no retry-hint headers) work the same way.
+  const keptByHeaders = await run("fable-cooling-headers", { headers: new Headers(FABLE_ONLY) });
+  assert.ok(keptByHeaders < 10_000, `got ${keptByHeaders} ms`);
+});
+
 test("handleChatCore passes the 429 headers on: only Fable is locked", async () => {
   const connection = await seedClaudeConnection("fable-wiring-core");
   stubFable429();
