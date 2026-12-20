@@ -38,6 +38,8 @@ import {
 } from "@/lib/usage/providerLimitsSync";
 import { setQuotaCache } from "@/domain/quotaCache";
 import { skipsIdleSweep } from "./providerLimits/idleAntigravitySweep";
+import type { LimitsReadOptions } from "./providerLimits/readOptions";
+import { isNetworkFailureMessage, isUsageAuthError } from "./providerLimits/usageErrorMessages";
 import {
   registerCodexQuotaRecoveryRefresh,
   runCodexQuotaRefresh,
@@ -327,30 +329,6 @@ export async function refreshAndUpdateCredentials(
   opts: CredentialRefreshOptions = {}
 ) {
   return refreshAndUpdateCredentialsWithResolver(connection, getCredentialRefreshExecutor, opts);
-}
-
-function isUsageAuthError(message: unknown): boolean {
-  if (typeof message !== "string") return false;
-  const m = message.toLowerCase();
-  return (
-    m.includes("token expired") ||
-    m.includes("unauthorized") ||
-    m.includes("re-authenticate") ||
-    m.includes("access denied") ||
-    m.includes("invalidated") ||
-    m.includes("401")
-  );
-}
-
-function isNetworkFailureMessage(message: unknown): boolean {
-  if (typeof message !== "string") return false;
-  return (
-    message.includes("fetch failed") ||
-    message.includes("ECONNREFUSED") ||
-    message.includes("ETIMEDOUT") ||
-    message.includes("Proxy unreachable") ||
-    message.includes("UND_ERR_CONNECT_TIMEOUT")
-  );
 }
 
 function isAccountScopedProxyResolution(proxyInfo: unknown): boolean {
@@ -1455,10 +1433,6 @@ async function fetchLiveProviderLimitsWithOptions(
     };
   });
 }
-
-type LimitsReadOptions = {
-  [K in "allowRotatingRefresh" | "includeResetCredits" | "includeWeeklySummary"]?: boolean;
-};
 
 export function fetchAndPersistProviderLimits(
   connectionId: string,
