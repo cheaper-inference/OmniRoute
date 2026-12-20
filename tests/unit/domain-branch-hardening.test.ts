@@ -309,6 +309,7 @@ test("quotaCache covers normalized windows, stale exhaustion, stats and refresh 
     usedPercentage: 95,
     resetAt: null,
     reachedThreshold: false,
+    windowExpired: true,
   });
   assert.equal(quotaCache.getQuotaWindowStatus(expiredWindowId, "", 90), null);
 

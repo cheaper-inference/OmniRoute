@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "గ్రాక్ బిల్డ్ మాన్యువల్ కాన్ఫిగ్",
     "mistralVibeInstallHint": "డైరెక్ట్ అప్లై చేయడానికి ఈ కంప్యూటర్లో Mistral Vibe CLI (`vibe` / `vibe-acp`) అవసరం. మాన్యువల్ కాన్ఫిగర్ అందుబాటులో ఉంటుంది.",
     "mistralVibeManualConfigTitle": "Mistral Vibe మాన్యువల్ కాన్ఫిగర్",
+    "mistralVibeApiKeyMissing": "config.toml పాయింట్లు OmniRoute వద్ద ఉన్నాయి, కానీ {envPath} OMNIROUTE_API_KEY లేదు, కాబట్టి CLI ప్రమాణీకరించదు. బ్యాకప్ config.toml మాత్రమే కలిగి ఉంటుంది, ఎప్పుడూ కీ కాదు. కీని మళ్లీ వ్రాయడానికి వర్తించు క్లిక్ చేయండి.",
     "removeMapping": "మ్యాపింగ్ను తీసివేయండి"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "తనిఖీ చేయండి",
     "valid": "చెల్లుబాటులో ఉంది",
     "invalid": "చెల్లదు",
+    "localOnly": "స్థానికంగా మాత్రమే",
     "creating": "సృష్టిస్తోంది...",
     "validationChecksAnthropicCompatible": "API కీని ధ్రువీకరించడం ద్వారా {provider}ను ధ్రువీకరణ తనిఖీ చేస్తుంది.",
     "validationChecksOpenAiCompatible": "మీ బేస్ URLలోని /models ద్వారా {provider}ను ధ్రువీకరణ తనిఖీ చేస్తుంది.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "డైరెక్ట్ HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistral యొక్క అధికారిక vibe-acp stdio హార్నెస్ని అమలు చేస్తుంది కాబట్టి మీ Vibe సబ్స్క్రిప్షన్ బడ్జెట్తో అభ్యర్థనలు లెక్కించబడతాయి.",
     "mistralVibeTransportHintHttp": "api.mistral.aiకి నేరుగా /v1/chat/పూర్తి అభ్యర్థనలను పంపుతుంది (వైబ్ అట్రిబ్యూషన్ ఎనేబుల్ చేయకపోతే api_budgetకి వ్యతిరేకంగా బిల్లులు).",
+    "mistralVibeAcpTextOnlyNotice": "ఇమేజ్ ఇన్పుట్ మరియు టూల్ కాలింగ్ డైరెక్ట్ HTTP లో మాత్రమే పని చేస్తాయి. ACP జీను ఒక టెక్స్ట్ ప్రాంప్ట్ను అందుకుంటుంది, కాబట్టి OmniRoute అభ్యర్థన నుండి ఇమేజ్లు మరియు సాధనాలను వదిలివేస్తుంది, అది చేసిన లాగ్లను చేస్తుంది మరియు కనెక్షన్ ACP ఉపయోగిస్తున్నప్పుడు ఈ ప్రొవైడర్ కోసం సామర్థ్యాలను జాబితా చేయదు.",
     "mistralVibeRuntimeReady": "vibe-acp సిద్ధంగా ఉంది ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp బైనరీ PATH లేదా డిఫాల్ట్ ఇన్స్టాల్ పాత్లలో కనుగొనబడలేదు. mistral-vibeని ఇన్స్టాల్ చేయండి లేదా మరొక స్థానం కోసం సర్వర్లో VIBE_ACP_BIN సెట్ చేయండి.",
     "mistralVibeAcpBinaryLabel": "ACP బైనరీ ఓవర్రైడ్",
@@ -16075,6 +16078,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "బ్యాచ్ & ఫైల్ ఆటో-క్లీనప్",
         "description": "OMNIROUTE_BATCH_RETENTION_DAYS కంటే పాతవైన, ముగిసిన స్థితిలోని (completed/failed/cancelled/expired) Batch API జాబ్‌లను వాటి పంక్తి-వారీ చెక్‌పాయింట్‌లతో సహా తొలగించడానికి, మరియు తమ expires_at దాటిన అప్‌లోడ్ చేసిన ఫైళ్ల BLOB కంటెంట్‌ను ఖాళీ చేయడానికి ఆటోమేటిక్ క్లీనప్‌ను అనుమతించండి. డిఫాల్ట్‌గా ఆఫ్: ఆపరేటర్ ఎంచుకునే వరకు ఇప్పటికే ఉన్న ప్రతి ఇన్‌స్టాల్ ఈ డేటాను మునుపటిలాగే ఉంచుతుంది. ఆపరేటర్ ప్రారంభించే DELETE /api/v1/batches/delete-completed రూట్‌పై ఏ విధంగానూ ప్రభావం ఉండదు -- అది విడిగా ఉన్న, షరతులు లేని పబ్లిక్ API ఒప్పందం."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "యాంటీగ్రావిటీ OAuth PKCE",
+        "description": "యాంటీగ్రావిటీ మరియు ఏజీ బ్రౌజర్ సైన్-ఇన్లో PKCE (S256) కోడ్ సవాలును మరియు టోకెన్ అభ్యర్థనలో సరిపోలే కోడ్ వెరిఫైయర్ను పంపండి. డిఫాల్ట్గా ఆఫ్: సైన్-ఇన్ సవాల్ని పంపదు మరియు ధృవీకరణను పంపదు, ఎందుకంటే PKCE openid స్కోప్తో కలిపి చేసిన మునుపటి సైన్-ఇన్ డెస్క్టాప్ క్లయింట్ కోసం Google సమ్మతి స్క్రీన్ను నిలిపివేసింది. ప్రస్తుత స్కోప్లతో PKCE ప్రయత్నించడానికి దాన్ని ఆన్ చేయండి; సమ్మతి స్క్రీన్ నిలిచిపోయినట్లయితే, దాన్ని మళ్లీ ఆఫ్ చేయండి."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity ఖాతా లీజ్",

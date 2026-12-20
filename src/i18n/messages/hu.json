@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build kézi konfiguráció",
     "mistralVibeInstallHint": "A Közvetlen Alkalmazáshoz a Mistral Vibe CLI (`vibe` / `vibe-acp`) szükséges ezen a számítógépen. A kézi konfiguráció elérhető marad.",
     "mistralVibeManualConfigTitle": "Mistral Vibe manuális konfig",
+    "mistralVibeApiKeyMissing": "config.toml a OmniRoute-re mutat, de {envPath} nincs OMNIROUTE_API_KEY, így a CLI nem tud hitelesíteni. A biztonsági másolat csak config.toml tartalmazza, a kulcsot soha. Kattintson az Alkalmaz gombra a kulcs újraírásához.",
     "removeMapping": "Leképezés eltávolítása"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Ellenőrizze",
     "valid": "Érvényes",
     "invalid": "Érvénytelen",
+    "localOnly": "Csak helyi",
     "creating": "Létrehozás...",
     "validationChecksAnthropicCompatible": "Az érvényesítés az API-kulcs ellenőrzésével ellenőrzi {provider}.",
     "validationChecksOpenAiCompatible": "Az érvényesítés ellenőrzi a {provider} /models segítségével az alap URL-címen.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Közvetlen HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistral hivatalos vibe-acp stdio kábelkészletét futtatja, így a kérések beleszámítanak a Vibe előfizetési költségkeretébe.",
     "mistralVibeTransportHintHttp": "Közvetlen /v1/chat/completions kéréseket küld az api.mistral.ai címre (az api_budget ellenében számláz, hacsak nincs engedélyezve a Vibe hozzárendelés).",
+    "mistralVibeAcpTextOnlyNotice": "A képbevitel és az eszközhívás csak a Direct HTTP keresztül működik. A ACP kábelköteg egy szöveges promptot kap, így OmniRoute kihagyja a képeket és az eszközöket a kérésből, naplózza, hogy megtette, és nem sorolja fel a szolgáltató egyik képességét sem, miközben a kapcsolat ACP használja.",
     "mistralVibeRuntimeReady": "vibe-acp kész ({command})",
     "mistralVibeRuntimeMissing": "A vibe-acp bináris fájl nem észlelhető PATH vagy az alapértelmezett telepítési útvonalakon. Telepítse a mistral-vibe-ot, vagy állítsa be VIBE_ACP_BIN a szerveren egy másik helyre.",
     "mistralVibeAcpBinaryLabel": "ACP Bináris felülírás",
@@ -16075,6 +16078,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Batch és fájl automatikus tisztítás",
         "description": "Engedélyezi az automatikus karbantartási folyamatnak, hogy törölje az OMNIROUTE_BATCH_RETENTION_DAYS értéknél régebbi végállapotú (completed/failed/cancelled/expired) Batch API feladatokat a soronkénti ellenőrzőpontjaikkal együtt, valamint kiürítse a feltöltött fájlok BLOB tartalmát a saját expires_at idejük lejárta után. Alapértelmezés szerint ki van kapcsolva: minden meglévő telepítés a korábbiaknak megfelelően megőrzi ezeket az adatokat, amíg egy operátor be nem kapcsolja ezt a funkciót. Az operátor által indított DELETE /api/v1/batches/delete-completed útvonalat ez sehogy sem érinti – az egy különálló, feltétel nélküli nyilvános API-szerződés."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitáció OAuth PKCE",
+        "description": "Küldjön PKCE (S256) kódfelhívást az Antigravity és agy böngészőbejelentkezésben, és a megfelelő kódellenőrzőt a token kérésben. Alapértelmezés szerint kikapcsolva: a bejelentkezés nem küld kihívást és ellenőrzőt, pontosan úgy, mint korábban, mert egy korábbi bejelentkezés, amely PKCE és a nyílt hatókört kombinálta, leállította az asztali kliens Google bejelentési képernyőjét. Kapcsolja be PKCE kipróbálásához az aktuális hatókörökkel; ha a beleegyezési képernyő leáll, kapcsolja ki újra."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity fiókbérlet",

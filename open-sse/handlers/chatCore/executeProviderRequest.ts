@@ -32,7 +32,7 @@ import {
   readNonStreamingResponseBody,
   readResponseTextWithinCap,
 } from "./nonStreamingResponseBody.ts";
-import { wrapReadableStreamWithFinalize } from "./streamFinalize.ts";
+import { guardAbandonedBody } from "./abandonedBodyGuard.ts";
 import {
   normalizeExecutorResult,
   executeWithUpstreamStartTimeout,
@@ -88,7 +88,6 @@ import {
   type ResilienceSettings,
 } from "@/lib/resilience/settings";
 import { updatePendingScope, type PendingRequestScope } from "@/lib/usage/pendingRequestScope";
-import { isOpenAIResponsesStoreEnabled } from "@/lib/providers/requestDefaults";
 import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
 import { resolveProviderId } from "@/shared/constants/providers";
 import { buildContinuationLogHooks } from "./recoveryTraceLogging.ts";
@@ -140,6 +139,7 @@ type ChatLog =
   | undefined;
 
 export type ExecuteProviderRequestDeps = {
+  isOpenAIResponsesStoreEnabled: (providerSpecificData: unknown) => boolean;
   trustedComboLiveTest?: boolean;
   cachePrincipalId?: string | null;
   agentGoalPolicy: AgentGoalPolicy;
@@ -365,7 +365,7 @@ export async function executeProviderRequest(
           const execCreds = getExecutionCredentials();
           if (
             deps.automaticOpenAIResponses &&
-            !isOpenAIResponsesStoreEnabled(execCreds.providerSpecificData)
+            !deps.isOpenAIResponsesStoreEnabled(execCreds.providerSpecificData)
           ) {
             bodyToSend.store = false;
           }
@@ -840,10 +840,7 @@ export async function executeProviderRequest(
                   }
                 );
               } else {
-                clientBody = wrapReadableStreamWithFinalize(
-                  guardLength(originalBody),
-                  releaseAccountSemaphore
-                );
+                clientBody = guardAbandonedBody(guardLength(originalBody), releaseAccountSemaphore);
               }
 
               return {

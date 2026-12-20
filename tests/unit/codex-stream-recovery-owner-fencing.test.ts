@@ -44,6 +44,7 @@ function dependencies(
     },
   };
   return {
+    isOpenAIResponsesStoreEnabled: () => false,
     agentGoalPolicy: {
       detected: false,
       readinessMaxTimeoutMs: 600_000,

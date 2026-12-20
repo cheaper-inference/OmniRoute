@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build, ręczna konfiguracja",
     "mistralVibeInstallHint": "Funkcja Direct Apply wymaga Mistral Vibe CLI (`vibe` / `vibe-acp`) na tym komputerze. Konfiguracja ręczna pozostaje dostępna.",
     "mistralVibeManualConfigTitle": "Mistral Vibe ręczna konfiguracja",
+    "mistralVibeApiKeyMissing": "config.toml wskazuje na OmniRoute, ale {envPath} nie ma OMNIROUTE_API_KEY, więc CLI nie może uwierzytelnić. Kopia zapasowa zawiera tylko config.toml, nigdy klucz. Kliknij Zastosuj, aby ponownie zapisać klucz.",
     "removeMapping": "Usuń mapowanie"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Sprawdź",
     "valid": "Poprawny",
     "invalid": "Niepoprawny",
+    "localOnly": "Tylko lokalnie",
     "creating": "Tworzenie...",
     "validationChecksAnthropicCompatible": "Weryfikacja sprawdza {provider} poprzez sprawdzenie klucza API.",
     "validationChecksOpenAiCompatible": "Weryfikacja sprawdza {provider} przez /models pod bazowym URL.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Bezpośrednie HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Obsługuje oficjalną wiązkę stdio vibe-acp firmy Mistral, dzięki czemu żądania wliczają się do budżetu subskrypcji Vibe.",
     "mistralVibeTransportHintHttp": "Wysyła bezpośrednie żądania /v1/chat/completions do api.mistral.ai (rachunki na podstawie api_budget, chyba że włączono atrybucję Vibe).",
+    "mistralVibeAcpTextOnlyNotice": "Wprowadzanie obrazu i wywoływanie narzędzi działają tylko poprzez Direct HTTP. Wiązka ACP otrzymuje jeden monit tekstowy, więc OmniRoute pomija obrazy i narzędzia w żądaniu, rejestruje, że tak się stało, i nie wyświetla żadnej listy możliwości tego dostawcy, gdy połączenie korzysta ACP.",
     "mistralVibeRuntimeReady": "gotowy na vibe-acp ({command})",
     "mistralVibeRuntimeMissing": "Nie wykryto pliku binarnego vibe-acp w PATH lub domyślnych ścieżkach instalacji. Zainstaluj mistral-vibe lub ustaw VIBE_ACP_BIN na serwerze na inną lokalizację.",
     "mistralVibeAcpBinaryLabel": "ACP Zastąpienie binarne",
@@ -16075,6 +16078,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Automatyczne czyszczenie zadań wsadowych i plików",
         "description": "Zezwala procesowi automatycznego czyszczenia na usuwanie zadań Batch API w stanie terminalnym (completed/failed/cancelled/expired) starszych niż OMNIROUTE_BATCH_RETENTION_DAYS wraz z ich punktami kontrolnymi dla poszczególnych wierszy oraz czyszczenie zawartości BLOB przesłanych plików, których expires_at minęło. Domyślnie wyłączone: każda istniejąca instalacja zachowuje te dane dokładnie tak jak dotychczas, dopóki operator nie włączy tej opcji. Trasa DELETE /api/v1/batches/delete-completed wywoływana przez operatora pozostaje nienaruszona w obu przypadkach — jest to odrębny, bezwarunkowy kontrakt publicznego API."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antygrawitacja OAuth PKCE",
+        "description": "Wyślij wyzwanie dotyczące kodu PKCE (S256) podczas logowania do przeglądarki Antigravity i Agy oraz weryfikator pasującego kodu w żądaniu tokenu. Domyślnie wyłączone: logowanie nie wysyła żadnego wezwania ani weryfikatora, dokładnie tak jak poprzednio, ponieważ wcześniejsze logowanie, które łączyło PKCE z zakresem openid, blokowało ekran zgody Google dla klienta stacjonarnego. Włącz go, aby wypróbować PKCE z bieżącymi zakresami; jeśli ekran zgody zgaśnie, wyłącz go ponownie."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Dzierżawa konta Antigravity",

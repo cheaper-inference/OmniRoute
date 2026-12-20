@@ -202,6 +202,7 @@ import {
 import { isCreditsExhaustedWithSharedWallet } from "./accountFallback/sharedWalletCredits.ts";
 import { CREDITS_EXHAUSTED_SIGNALS } from "./accountFallback/creditExhaustionSignals.ts";
 import {
+  isCreditQuotaTextForStatus,
   isCreditsExhaustedForStatus,
   quotaTextSignalCountsForStatus,
 } from "./accountFallback/creditsExhaustedForStatus.ts";
@@ -603,9 +604,10 @@ export const MALFORMED_REQUEST_PATTERNS = [
   /\binvalid.*message.*format/i,
   /\bmessages must alternate\b/i,
   /\bempty (message|content)\b/i,
-  // Assistant prefill rejected: the body must end with a user turn (request shape).
+  // Assistant prefill / trailing model turn rejected: body must end with a user turn (request shape).
   /\bdoes\s+not\s+support\s+assistant\s+message\s+prefill\b/i,
   /\bconversation\s+must\s+end\s+with\s+a\s+user\s+message\b/i,
+  /\brequests\s+ending\s+with\s+a\s+model\s+turn\s+are\s+not\s+supported\b/i,
   // Tool call function name errors
   /\bfunction'?s? name (?:can't|can not|is|has) (?:blank|empty|missing)/i,
   /function.*name.*(?:blank|empty|missing)/i,
@@ -2751,7 +2753,7 @@ export function checkFallbackError(
     // unless the body is an account-level Open Platform empty wallet.
     if (
       shouldUseQuotaSignal &&
-      isCreditsExhaustedForStatus(status, provider, errorStr, structuredError?.code)
+      isCreditQuotaTextForStatus(status, provider, errorStr, structuredError)
     ) {
       return {
         shouldFallback: true,
@@ -2759,9 +2761,11 @@ export function checkFallbackError(
         reason: RateLimitReason.QUOTA_EXHAUSTED,
         // Only passthrough/aggregator + *-compatible-* keys stay model-scoped; per-model-lock
         // providers (codex, gemini, github, antigravity) keep account-level credits_exhausted.
-        ...(!isPassthroughCreditScope(provider) ||
-        isMoonshotAccountBalanceExhausted(errorStr) ||
-        (isAnthropicCreditProvider(provider) && isAnthropicAccountCreditExhausted(errorStr))
+        // Unanchored credit text stays this quota cooldown: parking needs the anchor.
+        ...(isCreditsExhaustedForStatus(status, provider, errorStr, structuredError) &&
+        (!isPassthroughCreditScope(provider) ||
+          isMoonshotAccountBalanceExhausted(errorStr) ||
+          (isAnthropicCreditProvider(provider) && isAnthropicAccountCreditExhausted(errorStr)))
           ? { creditsExhausted: true }
           : {}),
       };
@@ -2825,7 +2829,7 @@ export function checkFallbackError(
       status,
       provider,
       errorStr,
-      structuredError?.code
+      structuredError
     );
     if (
       quotaTextCounts &&

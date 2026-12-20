@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Apẹrẹ iṣeto ọwọ-ọwọ fun Grok Build",
     "mistralVibeInstallHint": "Ohun elo Taara nilo Mistral Vibe CLI (`vibe` / `vibe-acp`) lori kọnputa yii. Afọwọṣe Config duro wa.",
     "mistralVibeManualConfigTitle": "Mistral Vibe Afowoyi konfigi",
+    "mistralVibeApiKeyMissing": "config.toml ojuami ni OmniRoute, sugbon {envPath} ko ni OMNIROUTE_API_KEY, nitorina CLI ko le fi idi rẹ mulẹ. Afẹyinti di config.toml nikan, kii ṣe bọtini. Tẹ Waye lati kọ bọtini lẹẹkansi.",
     "removeMapping": "Yọ ìbáṣepọ̀ náà kúrò"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Ṣàyẹ̀wò",
     "valid": "Wúlò",
     "invalid": "Kò wúlò",
+    "localOnly": "Agbegbe nikan",
     "creating": "Ń ṣẹ̀dá...",
     "validationChecksAnthropicCompatible": "Àyẹ̀wò ìfọwọ́sí ń ṣàyẹ̀wò {provider} nípa jíjẹ́rìí sí kọ́kọ́rọ́ API.",
     "validationChecksOpenAiCompatible": "Àyẹ̀wò ìfọwọ́sí ń ṣàyẹ̀wò {provider} nípasẹ̀ /models lórí URL ìpìlẹ̀ rẹ.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "HTTP taara (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Nṣiṣẹ Mistral's osise vibe-acp stdio harness nitorina awọn ibeere ka si isuna ṣiṣe alabapin Vibe rẹ.",
     "mistralVibeTransportHintHttp": "Firanṣẹ awọn ibeere taara /v1/chat/awọn ipari si api.mistral.ai (awọn iwe-owo lodi si api_budget ayafi ti ifaramọ Vibe ti ṣiṣẹ).",
+    "mistralVibeAcpTextOnlyNotice": "Iṣagbewọle aworan ati iṣẹ pipe ọpa nikan lori Direct HTTP. Ijanu ACP gba itọsi ọrọ kan, nitorinaa OmniRoute fi awọn aworan ati awọn irinṣẹ jade kuro ninu ibeere naa, ṣe igbasilẹ ti o ṣe, ati pe ko ṣe atokọ boya agbara fun olupese yii lakoko ti asopọ kan nlo ACP.",
     "mistralVibeRuntimeReady": "vibe-acp setan ({command})",
     "mistralVibeRuntimeMissing": "alakomeji vibe-acp ko rii lori PATH tabi awọn ọna fifi sori ẹrọ aiyipada. Fi mistral-vibe sori ẹrọ, tabi ṣeto VIBE_ACP_BIN sori olupin fun ipo miiran.",
     "mistralVibeAcpBinaryLabel": "ACP Alakomeji idojuk",
@@ -16074,6 +16077,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Ìṣakojọpọmọ ọna asoju ati Idinku Atilobooṣe",
         "description": "Ìdinku asoju yóò gba ẹ́ káa ṣe ìṣíṣẹ́ Batch API tí ó gbíyẹ́ (parẹ́/didùn/ṣíṣi/fagile) tí ó tógbò níwọ̀n OMNIROUTE_BATCH_RETENTION_DAYS, pẹ̀lu checkpoint kọ́ọ̀kọ́ ìṣẹ̀ náà, àti mú BLOB content awọn faịlì tí a gbọ́ ìparẹ́ wọn. Ó wà ní pípa ní àkọ́kọ́: gbogbo ìṣirò àtijọ́ ní àṣàtún títí oṣiṣẹ́ ṣe afihán. Ikilú tí oṣiṣẹ́ ṣe DELETE /api/v1/batches/delete-completed kò ni ipa, ìjọṣe kán ni ìṣẹ́ asoju tí ó ní àgbèkú."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravity OAuth PKCE",
+        "description": "Fi ipe PKCE (S256) koodu kan ranṣẹ ni Antigravity ati ibuwọlu ẹrọ aṣawakiri agy, ati ijẹrisi koodu ti o baamu ni ibeere ami. Paa nipasẹ aiyipada: ibuwolu wọle ko firanṣẹ ipenija ati pe ko si oludaniloju, ni deede bi iṣaaju, nitori iwọle iṣaaju ti o ṣajọpọ PKCE pẹlu aaye ṣiṣi silẹ duro iboju ifọwọsi Google fun alabara tabili tabili. Tan-an lati gbiyanju PKCE pẹlu awọn aaye lọwọlọwọ; ti iboju ifohunsi ba duro, pa a lẹẹkansi."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Ìrèéde Àkọṣu Antigravity",

@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Configuración manual de Grok Build",
     "mistralVibeInstallHint": "Direct Apply necesita Mistral Vibe CLI (`vibe` / `vibe-acp`) en esta computadora. La configuración manual permanece disponible.",
     "mistralVibeManualConfigTitle": "Configuración manual Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml apunta a OmniRoute, pero {envPath} no tiene OMNIROUTE_API_KEY, por lo que CLI no puede autenticarse. Una copia de seguridad solo contiene config.toml, nunca la clave. Haga clic en Aplicar para escribir la clave nuevamente.",
     "removeMapping": "Eliminar asignación"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "comprobar",
     "valid": "Válido",
     "invalid": "Inválido",
+    "localOnly": "Sólo locales",
     "creating": "Creando...",
     "validationChecksAnthropicCompatible": "La validación verifica {provider} verificando la clave API.",
     "validationChecksOpenAiCompatible": "La validación verifica {provider} a través de /models en su URL base.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "HTTP directo (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Ejecuta el arnés vibe-acp stdio oficial de Mistral, por lo que las solicitudes cuentan en el presupuesto de suscripción de Vibe.",
     "mistralVibeTransportHintHttp": "Envía solicitudes directas /v1/chat/completions a api.mistral.ai (factura contra api_budget a menos que la atribución de Vibe esté habilitada).",
+    "mistralVibeAcpTextOnlyNotice": "La entrada de imágenes y la llamada a herramientas funcionan solo a través de Direct HTTP. El arnés ACP recibe un mensaje de texto, por lo que OmniRoute deja imágenes y herramientas fuera de la solicitud, registra lo que hizo y no enumera ninguna de las capacidades para este proveedor mientras una conexión usa ACP.",
     "mistralVibeRuntimeReady": "vibe-acp listo ({command})",
     "mistralVibeRuntimeMissing": "El binario vibe-acp no se detecta en PATH o en las rutas de instalación predeterminadas. Instale mistral-vibe o configure VIBE_ACP_BIN en el servidor para otra ubicación.",
     "mistralVibeAcpBinaryLabel": "Anulación binaria ACP",
@@ -16075,6 +16078,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Limpieza automática de lotes y archivos",
         "description": "Permite que el barrido de limpieza automática elimine los trabajos de la Batch API en estado terminal (completed/failed/cancelled/expired) con una antigüedad superior a OMNIROUTE_BATCH_RETENTION_DAYS, junto con sus puntos de control por línea, y borre el contenido BLOB de los archivos subidos que hayan superado su propio expires_at. Desactivado por defecto: cada instalación existente conserva estos datos exactamente como antes hasta que un operador decida activarlo. La ruta DELETE /api/v1/batches/delete-completed ejecutada por el operador no se ve afectada en ningún caso; es un contrato de API pública independiente e incondicional."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravedad OAuth PKCE",
+        "description": "Envíe un desafío de código PKCE (S256) en el inicio de sesión del navegador Antigravity y agy, y el verificador de código coincidente en la solicitud de token. Desactivado de forma predeterminada: el inicio de sesión no envía ningún desafío ni verificador, exactamente como antes, porque un inicio de sesión anterior que combinaba PKCE con el alcance de openid detuvo la pantalla de consentimiento Google para el cliente de escritorio. Actívelo para probar PKCE con los alcances actuales; Si la pantalla de consentimiento se detiene, apágala nuevamente."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Arrendamiento de cuenta de Antigravity",

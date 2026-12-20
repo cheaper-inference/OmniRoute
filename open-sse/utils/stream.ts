@@ -47,6 +47,7 @@ import {
   hasActiveDeltaValue,
   injectThinkingSignature,
 } from "./streamHelpers.ts";
+import { createSseEventNameTracker } from "./sseEventName.ts";
 import { rejectEmptyChoicesStream, buildEmptyChoicesStreamError } from "./streamEmptyChoices.ts";
 import { shouldAbortEmptyClaudeStream } from "./streamClaudeEmptyBody.ts";
 import { calculateCost } from "@/lib/usage/costCalculator";
@@ -288,6 +289,26 @@ type TranslateState = ReturnType<typeof initState> & {
 };
 
 type UsageTokenRecord = Record<string, number>;
+
+/** Calls of a Claude client summary, as chat tool calls: the exact calls the client received. */
+function toolCallsFromClaudeSummary(summary: unknown): ToolCall[] {
+  const content = asRecord(summary).content;
+  const calls: ToolCall[] = [];
+  for (const block of Array.isArray(content) ? content : []) {
+    const b = asRecord(block);
+    if (b.type !== "tool_use") continue;
+    calls.push({
+      id: typeof b.id === "string" ? b.id : null,
+      index: calls.length,
+      type: "function",
+      function: {
+        name: typeof b.name === "string" ? b.name : "",
+        arguments: typeof b.input === "string" ? b.input : JSON.stringify(b.input ?? {}),
+      },
+    });
+  }
+  return calls;
+}
 
 function asRecord(value: unknown): JsonRecord {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
@@ -549,9 +570,14 @@ type ClaudeEmptyResponseLifecycle = {
   stopReason: string | null;
   syntheticContentInjected: boolean;
   warningLogged: boolean;
+  /** Native Claude upstream (passthrough): a clean empty end_turn is a real answer. A translated
+   * upstream (for example an empty OpenAI stop) keeps the mid-stream empty_response error. */
+  trustCleanEmptyStop?: boolean;
 };
 
 const SYNTHETIC_CLAUDE_EMPTY_RESPONSE_TEXT = "";
+// Same set as CLEAN_EMPTY_STOP_REASONS in streamClaudeEmptyBody.ts (not exported there).
+const CLEAN_EMPTY_CLAUDE_STOP_REASONS = new Set(["end_turn", "stop_sequence", "refusal"]);
 
 export function createClaudeEmptyResponseLifecycle(): ClaudeEmptyResponseLifecycle {
   return {
@@ -626,11 +652,15 @@ function shouldInjectClaudeEmptyResponseBeforeCurrentEvent(
   const delta = (payload as JsonRecord).delta;
   // A bare `event: message_delta` line: its data line carries the stop_reason and decides.
   if (type === "message_delta" && !delta) return false;
-  // A refusal has no content by design; forward it so the client sees why.
+  // A refusal has no content by design; forward it so the client sees why. A clean
+  // end_turn / stop_sequence is a real empty answer: flush still aborts when
+  // message_stop never arrives (shouldAbortEmptyClaudeStream).
   const stopReason =
     (delta && typeof delta === "object" ? (delta as JsonRecord).stop_reason : null) ??
     lifecycle.stopReason;
   if (stopReason === "refusal") return false;
+  if (lifecycle.trustCleanEmptyStop && CLEAN_EMPTY_CLAUDE_STOP_REASONS.has(stopReason as string))
+    return false;
   return type === "message_delta" || type === "message_stop";
 }
 
@@ -898,6 +928,28 @@ function accumulateResponsesText(
     : parsed.delta.length;
 }
 
+/**
+ * CLOVA v3 upstream: the text sits under `message`, which the generic fallback does not
+ * read. Only `token` frames add text; the `result` frame repeats the whole answer.
+ * The event name comes from the `event:` line (./sseEventName.ts).
+ */
+function accumulateClovaText(
+  parsed: ProviderChunk,
+  targetFormat: string | undefined,
+  state: CallLogAccumulationState
+): number {
+  if (targetFormat !== FORMATS.CLOVA || parsed._eventType !== "token") return 0;
+  const message = parsed.message as { content?: unknown; thinkingContent?: unknown } | undefined;
+  let added = 0;
+  if (typeof message?.content === "string") {
+    added += appendAccumulatedContent(state, message.content);
+  }
+  if (typeof message?.thinkingContent === "string") {
+    added += appendAccumulatedContent(state, message.thinkingContent, "accumulatedReasoning");
+  }
+  return added;
+}
+
 /** Generic fallback: delta string, top-level content/text (e.g. some SSE payloads). */
 function accumulateGenericText(
   parsed: ProviderChunk,
@@ -1134,6 +1186,7 @@ export function createSSEStream(options: StreamOptions = {}) {
       accumulateOpenAIText(parsed, state) +
       accumulateOpenAIReasoning(parsed, state, options.mirrorReasoningAliases !== false) +
       accumulateGeminiText(parsed, targetFormat, state) +
+      accumulateClovaText(parsed, targetFormat, state) +
       accumulateResponsesText(parsed, responsesEventType, state) +
       accumulateGenericText(parsed, responsesEventType, state);
     return claudeDelta.hasText;
@@ -1238,6 +1291,8 @@ export function createSSEStream(options: StreamOptions = {}) {
   // Guard against duplicate [DONE] events — ensures exactly one per stream
   let doneSent = false;
   let upstreamErrorForwarded = false;
+  // CLOVA v3 names each frame only on its `event:` line (see ./sseEventName.ts).
+  const clovaEventNames = targetFormat === FORMATS.CLOVA ? createSseEventNameTracker() : null;
   // Wire format of the chunks pushed into providerPayloadCollector. TRANSLATE mode receives the raw
   // provider response (targetFormat). PASSTHROUGH forwards the provider's chunks unchanged, so their
   // format is the client's -- but passthrough callers (createPassthroughStreamWithLogger) pass only
@@ -1321,6 +1376,7 @@ export function createSSEStream(options: StreamOptions = {}) {
   };
   let streamTimedOut = false;
   const claudeEmptyResponseLifecycle = createClaudeEmptyResponseLifecycle();
+  claudeEmptyResponseLifecycle.trustCleanEmptyStop = mode === STREAM_MODE.PASSTHROUGH;
   // #12398: `timing.firstByteAt` doubles as "any upstream chunk ever arrived".
   const shouldAbortClaudeStream = () =>
     clientExpectsClaudeStream &&
@@ -2878,6 +2934,7 @@ export function createSSEStream(options: StreamOptions = {}) {
           }
 
           // Translate mode
+          if (clovaEventNames?.consume(trimmed)) continue;
           if (!trimmed) continue;
 
           if (state?.upstreamError) {
@@ -2885,6 +2942,7 @@ export function createSSEStream(options: StreamOptions = {}) {
           }
 
           const parsed = parseSSELine(trimmed);
+          clovaEventNames?.tag(trimmed, parsed);
           if (!parsed) continue;
 
           if (upstreamErrorForwarded) continue;
@@ -3645,6 +3703,8 @@ export function createSSEStream(options: StreamOptions = {}) {
           if (
             drainTranslateFlushTail(normalizedTailLines, controller, {
               targetFormat,
+              consumeLine: (line) => clovaEventNames?.consume(line) ?? false,
+              tagPayload: (line, parsed) => clovaEventNames?.tag(line, parsed),
               openaiFormat: FORMATS.OPENAI,
               openaiResponsesFormat: FORMATS.OPENAI_RESPONSES,
               body,
@@ -3719,6 +3779,7 @@ export function createSSEStream(options: StreamOptions = {}) {
             return;
           if (buffer.trim()) {
             const parsed = parseSSELine(buffer.trim());
+            clovaEventNames?.tag(buffer.trim(), parsed);
             if (parsed && emitTranslatedFailureAndAbort(controller, parsed)) return;
             if (
               parsed &&
@@ -3962,7 +4023,7 @@ export function createSSEStream(options: StreamOptions = {}) {
               const completion = Number(u?.completion_tokens ?? u?.output_tokens ?? 0);
               const total = summaryTotal(targetFormat, u, prompt + completion);
               let content = (state?.accumulatedContent ?? "").trim() || "";
-              const normalizedToolCalls: ToolCall[] = state?.toolCalls?.size
+              const stateToolCalls: ToolCall[] = state?.toolCalls?.size
                 ? [...state.toolCalls.values()]
                     .map((tc: Record<string, unknown>): ToolCall => ({
                       id: tc.id != null ? String(tc.id) : null,
@@ -3975,6 +4036,18 @@ export function createSSEStream(options: StreamOptions = {}) {
                     }))
                     .sort((a, b) => a.index - b.index)
                 : [];
+              // A Claude client's state entries carry their arguments in a separate buffer, so
+              // where the translator kept calls, the client summary supplies the exact calls it
+              // received. Where it kept none (a Gemini upstream), the body gains no calls: the
+              // tool names reach the session turn through the side channel instead
+              // (agent-session-messages-translated-streams.test.ts).
+              const claudeClientCalls =
+                sourceFormat === FORMATS.CLAUDE && stateToolCalls.length > 0
+                  ? toolCallsFromClaudeSummary(clientPayloadCollector.getSummary())
+                  : [];
+              const normalizedToolCalls = claudeClientCalls.length
+                ? claudeClientCalls
+                : stateToolCalls;
               const textualToolCall = parseTextualToolCallFromContent(content);
               if (textualToolCall) {
                 normalizedToolCalls.push({

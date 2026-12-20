@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Konfigurasi manual Grok Build",
     "mistralVibeInstallHint": "Direct Apply memerlukan Mistral Vibe CLI (`vibe` / `vibe-acp`) pada komputer ini. Konfigurasi Manual kekal tersedia.",
     "mistralVibeManualConfigTitle": "konfigurasi manual Mistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml menunjuk pada OmniRoute, tetapi {envPath} tidak mempunyai OMNIROUTE_API_KEY, jadi CLI tidak boleh mengesahkan. Sandaran memegang config.toml sahaja, bukan kuncinya. Klik Guna untuk menulis kunci sekali lagi.",
     "removeMapping": "Alih keluar pemetaan"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Semak",
     "valid": "sah",
     "invalid": "Tidak sah",
+    "localOnly": "Tempatan sahaja",
     "creating": "Mencipta...",
     "validationChecksAnthropicCompatible": "Pengesahan menyemak {provider} dengan mengesahkan kunci API.",
     "validationChecksOpenAiCompatible": "Semakan pengesahan {provider} melalui /models pada URL asas anda.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "HTTP langsung (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Menjalankan abah-abah stdio vibe-acp rasmi Mistral supaya permintaan dikira dalam belanjawan langganan Vibe anda.",
     "mistralVibeTransportHintHttp": "Menghantar permintaan /v1/chat/completions terus ke api.mistral.ai (bil terhadap api_budget melainkan atribusi Vibe didayakan).",
+    "mistralVibeAcpTextOnlyNotice": "Input imej dan panggilan alat berfungsi hanya melalui Direct HTTP. Abah-abah ACP menerima satu gesaan teks, jadi OmniRoute meninggalkan imej dan alatan daripada permintaan, log yang ia lakukan dan tidak menyenaraikan sama ada keupayaan untuk pembekal ini semasa sambungan menggunakan ACP.",
     "mistralVibeRuntimeReady": "vibe-acp sedia ({command})",
     "mistralVibeRuntimeMissing": "binari vibe-acp tidak dikesan pada PATH atau laluan pemasangan lalai. Pasang mistral-vibe, atau tetapkan VIBE_ACP_BIN pada pelayan untuk lokasi lain.",
     "mistralVibeAcpBinaryLabel": "ACP Binary Override",
@@ -16075,6 +16078,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Pembersihan Automatik Kelompok & Fail",
         "description": "Benarkan proses pembersihan automatik memadamkan tugas Batch API terminal (selesai/gagal/dibatalkan/tamat tempoh) yang lebih lama daripada OMNIROUTE_BATCH_RETENTION_DAYS, bersama-sama titik semak setiap barisnya, dan mengosongkan kandungan BLOB bagi fail yang dimuat naik melepasi expires_at masing-masing. Dinyahdayakan secara lalai: setiap pemasangan sedia ada mengekalkan data ini tepat seperti sebelum ini sehingga pengendali memilih untuk menyertainya. Laluan DELETE /api/v1/batches/delete-completed yang dicetuskan oleh pengendali tidak terjejas dalam kedua-dua keadaan -- ia merupakan kontrak API awam yang berasingan dan tanpa syarat."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigraviti OAuth PKCE",
+        "description": "Hantar cabaran kod PKCE (S256) dalam log masuk pelayar Antigraviti dan agy, dan pengesah kod yang sepadan dalam permintaan token. Dimatikan secara lalai: log masuk tidak menghantar sebarang cabaran dan tiada pengesah, sama seperti sebelum ini, kerana log masuk lebih awal yang menggabungkan PKCE dengan skop openid menghalang skrin persetujuan Google untuk klien desktop. Hidupkannya untuk mencuba PKCE dengan skop semasa; jika skrin persetujuan terhenti, matikan sekali lagi."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Pajakan Akaun Antigravity",

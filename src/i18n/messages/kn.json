@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "ಗ್ರೋಕ್ ಬಿಲ್ಡ್ ಮ್ಯಾನ್ಯುಯಲ್ ಕಾನ್ಫಿಗ್",
     "mistralVibeInstallHint": "ನೇರವಾಗಿ ಅನ್ವಯಿಸಲು ಈ ಕಂಪ್ಯೂಟರ್ನಲ್ಲಿ Mistral Vibe CLI (`vibe` / `vibe-acp`) ಅಗತ್ಯವಿದೆ. ಹಸ್ತಚಾಲಿತ ಸಂರಚನೆಯು ಲಭ್ಯವಿರುತ್ತದೆ.",
     "mistralVibeManualConfigTitle": "Mistral ವೈಬ್ ಕೈಪಿಡಿ ಸಂರಚನೆ",
+    "mistralVibeApiKeyMissing": "OmniRoute ನಲ್ಲಿconfig.toml ಅಂಕಗಳು, ಆದರೆ {envPath} ಗೆ OMNIROUTE_API_KEY ಇಲ್ಲ, ಆದ್ದರಿಂದ CLI ದೃಢೀಕರಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. ಬ್ಯಾಕ್ಅಪ್ config.toml ಮಾತ್ರ ಹೊಂದಿದೆ, ಎಂದಿಗೂ ಕೀ ಅಲ್ಲ. ಕೀಲಿಯನ್ನು ಮತ್ತೆ ಬರೆಯಲು ಅನ್ವಯಿಸು ಕ್ಲಿಕ್ ಮಾಡಿ.",
     "removeMapping": "ಮ್ಯಾಪಿಂಗ್ ತೆಗೆದುಹಾಕಿ"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "ಪರಿಶೀಲಿಸಿ",
     "valid": "ಮಾನ್ಯ",
     "invalid": "ಅಮಾನ್ಯ",
+    "localOnly": "ಸ್ಥಳೀಯ ಮಾತ್ರ",
     "creating": "ರಚಿಸಲಾಗುತ್ತಿದೆ...",
     "validationChecksAnthropicCompatible": "{provider} ಅನ್ನು ಮಾನ್ಯೀಕರಿಸಲು API ಕೀಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ.",
     "validationChecksOpenAiCompatible": "ನಿಮ್ಮ ಮೂಲ URL ನಲ್ಲಿನ /models ಮೂಲಕ {provider} ಅನ್ನು ಮಾನ್ಯೀಕರಿಸಲಾಗುತ್ತದೆ.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "ನೇರ HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistral ನ ಅಧಿಕೃತ vibe-acp stdio ಸರಂಜಾಮು ರನ್ ಮಾಡುತ್ತದೆ ಆದ್ದರಿಂದ ನಿಮ್ಮ ವೈಬ್ ಚಂದಾದಾರಿಕೆ ಬಜೆಟ್ಗೆ ವಿರುದ್ಧವಾಗಿ ವಿನಂತಿಗಳನ್ನು ಎಣಿಕೆ ಮಾಡಲಾಗುತ್ತದೆ.",
     "mistralVibeTransportHintHttp": "api.mistral.ai ಗೆ ನೇರ /v1/chat/completions ವಿನಂತಿಗಳನ್ನು ಕಳುಹಿಸುತ್ತದೆ (ವೈಬ್ ಆಟ್ರಿಬ್ಯೂಷನ್ ಅನ್ನು ಸಕ್ರಿಯಗೊಳಿಸದ ಹೊರತು api_budget ವಿರುದ್ಧ ಬಿಲ್ಗಳು).",
+    "mistralVibeAcpTextOnlyNotice": "ಇಮೇಜ್ ಇನ್ಪುಟ್ ಮತ್ತು ಟೂಲ್ ಕರೆ ಮಾಡುವಿಕೆಯು ಡೈರೆಕ್ಟ್ HTTP ದಲ್ಲಿ ಮಾತ್ರ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ. ACP ಸರಂಜಾಮು ಒಂದು ಪಠ್ಯ ಪ್ರಾಂಪ್ಟ್ ಅನ್ನು ಪಡೆಯುತ್ತದೆ, ಆದ್ದರಿಂದ OmniRoute ಚಿತ್ರಗಳು ಮತ್ತು ಪರಿಕರಗಳನ್ನು ವಿನಂತಿಯಿಂದ ಹೊರಗಿಡುತ್ತದೆ, ಲಾಗ್ಗಳನ್ನು ಮಾಡುತ್ತದೆ ಮತ್ತು ಸಂಪರ್ಕವು ACP ಬಳಸುವಾಗ ಈ ಪೂರೈಕೆದಾರರ ಸಾಮರ್ಥ್ಯವನ್ನು ಪಟ್ಟಿ ಮಾಡುವುದಿಲ್ಲ.",
     "mistralVibeRuntimeReady": "vibe-acp ಸಿದ್ಧ ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp ಬೈನರಿಯು PATH ಅಥವಾ ಡೀಫಾಲ್ಟ್ ಇನ್ಸ್ಟಾಲ್ ಪಥಗಳಲ್ಲಿ ಪತ್ತೆಯಾಗಿಲ್ಲ. ಮಿಸ್ಟ್ರಲ್-ವೈಬ್ ಅನ್ನು ಸ್ಥಾಪಿಸಿ ಅಥವಾ ಇನ್ನೊಂದು ಸ್ಥಳಕ್ಕಾಗಿ ಸರ್ವರ್ನಲ್ಲಿ VIBE_ACP_BIN ಹೊಂದಿಸಿ.",
     "mistralVibeAcpBinaryLabel": "ACP ಬೈನರಿ ಓವರ್ರೈಡ್",
@@ -16075,6 +16078,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "ಬ್ಯಾಚ್ ಮತ್ತು ಫೈಲ್ ಸ್ವಯಂಚಾಲಿತ ಕ್ಲೀನಪ್",
         "description": "ಸ್ವಯಂಚಾಲಿತ ಕ್ಲೀನಪ್ ಪ್ರಕ್ರಿಯೆಯು OMNIROUTE_BATCH_RETENTION_DAYS ಗಿಂತ ಹಳೆಯದಾದ ಅಂತಿಮ (completed/failed/cancelled/expired) Batch API ಜಾಬ್‌ಗಳನ್ನು ಅವುಗಳ ಪ್ರತಿ-ಸಾಲಿನ ಚೆಕ್‌ಪಾಯಿಂಟ್‌ಗಳೊಂದಿಗೆ ಅಳಿಸಲು ಮತ್ತು ತಮ್ಮದೇ expires_at ಮೀರಿದ ಅಪ್‌ಲೋಡ್ ಮಾಡಲಾದ ಫೈಲ್‌ಗಳ BLOB ವಿಷಯವನ್ನು ತೆರವುಗೊಳಿಸಲು ಅನುಮತಿಸಿ. ಪೂರ್ವನಿಯೋಜಿತವಾಗಿ ಆಫ್ ಆಗಿದೆ: ಆಪರೇಟರ್ ಸಮ್ಮತಿಸುವವರೆಗೆ ಅಸ್ತಿತ್ವದಲ್ಲಿರುವ ಪ್ರತಿಯೊಂದು ಇನ್‌ಸ್ಟಾಲ್ ಈ ಡೇಟಾವನ್ನು ಮೊದಲಿನಂತೆಯೇ ಇರಿಸುತ್ತದೆ. ಆಪರೇಟರ್-ಪ್ರೇರಿತ DELETE /api/v1/batches/delete-completed ರೂಟ್ ಯಾವುದೇ ರೀತಿಯಲ್ಲೂ ಪ್ರಭಾವಿತವಾಗುವುದಿಲ್ಲ -- ಇದು ಪ್ರತ್ಯೇಕವಾದ, ಬೇಷರತ್ತಾದ ಸಾರ್ವಜನಿಕ API ಒಪ್ಪಂದವಾಗಿದೆ."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "ಆಂಟಿಗ್ರಾವಿಟಿ OAuth PKCE",
+        "description": "ಆಂಟಿಗ್ರಾವಿಟಿ ಮತ್ತು ಏಜಿ ಬ್ರೌಸರ್ ಸೈನ್-ಇನ್ನಲ್ಲಿ PKCE (S256) ಕೋಡ್ ಸವಾಲನ್ನು ಕಳುಹಿಸಿ ಮತ್ತು ಟೋಕನ್ ವಿನಂತಿಯಲ್ಲಿ ಹೊಂದಾಣಿಕೆಯ ಕೋಡ್ ಪರಿಶೀಲಕವನ್ನು ಕಳುಹಿಸಿ. ಪೂರ್ವನಿಯೋಜಿತವಾಗಿ ಆಫ್: ಸೈನ್-ಇನ್ ಯಾವುದೇ ಸವಾಲನ್ನು ಕಳುಹಿಸುವುದಿಲ್ಲ ಮತ್ತು ಮೊದಲಿನಂತೆಯೇ ಯಾವುದೇ ಪರಿಶೀಲಕವನ್ನು ಕಳುಹಿಸುವುದಿಲ್ಲ, ಏಕೆಂದರೆ PKCE openid ಸ್ಕೋಪ್ನೊಂದಿಗೆ ಸಂಯೋಜಿಸಿದ ಹಿಂದಿನ ಸೈನ್-ಇನ್ ಡೆಸ್ಕ್ಟಾಪ್ ಕ್ಲೈಂಟ್ಗಾಗಿ Google ಸಮ್ಮತಿ ಪರದೆಯನ್ನು ಸ್ಥಗಿತಗೊಳಿಸಿತು. ಪ್ರಸ್ತುತ ಸ್ಕೋಪ್ಗಳೊಂದಿಗೆ PKCE ಪ್ರಯತ್ನಿಸಲು ಅದನ್ನು ಆನ್ ಮಾಡಿ; ಸಮ್ಮತಿ ಪರದೆಯು ಸ್ಥಗಿತಗೊಂಡರೆ, ಅದನ್ನು ಮತ್ತೆ ಆಫ್ ಮಾಡಿ."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity ಖಾತೆ ಲೀಸ್",

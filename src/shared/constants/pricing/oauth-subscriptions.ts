@@ -4,6 +4,7 @@
  */
 import {
   GPT_6_2_ASTRA_PRICING,
+  GPT_6_3_ASTRA_PRICING,
   GPT_6_2_SOL_PRICING,
   GPT_6_ASTRA_PRICING,
   CLAUDE_FABLE_5_2_PRICING,
@@ -111,9 +112,9 @@ const ANTIGRAVITY_PRICING = {
   "claude-opus-5-5-low": CLAUDE_OPUS_5_5_PRICING,
   "claude-opus-5-5-medium": CLAUDE_OPUS_5_5_PRICING,
   "claude-opus-5-5-high": CLAUDE_OPUS_5_5_PRICING,
-  "claude-sonnet-5-5-low": CLAUDE_SONNET_5_PRICING,
-  "claude-sonnet-5-5-medium": CLAUDE_SONNET_5_PRICING,
-  "claude-sonnet-5-5-high": CLAUDE_SONNET_5_PRICING,
+  "claude-sonnet-5-5-low": CLAUDE_SONNET_5_5_PRICING,
+  "claude-sonnet-5-5-medium": CLAUDE_SONNET_5_5_PRICING,
+  "claude-sonnet-5-5-high": CLAUDE_SONNET_5_5_PRICING,
   "gpt-oss-120b-medium": {
     input: 0.5,
     output: 2.0,
@@ -226,6 +227,7 @@ export const DEFAULT_PRICING_OAUTH = {
     // Standard API rates as a reference estimate for subscription usage.
     "gpt-6.2-sol": GPT_6_2_SOL_PRICING,
     "gpt-6.2-astra": GPT_6_2_ASTRA_PRICING,
+    "gpt-6.3-astra": { ...GPT_6_3_ASTRA_PRICING, cache_creation: 0 },
     "gpt-6-astra": GPT_6_ASTRA_CODEX_PRICING,
     "gpt-6-astra-ultra": GPT_6_ASTRA_CODEX_PRICING,
     "gpt-6-astra-max": GPT_6_ASTRA_CODEX_PRICING,

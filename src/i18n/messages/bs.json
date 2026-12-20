@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Ručna konfiguracija Grok Build",
     "mistralVibeInstallHint": "Direct Apply treba Mistral Vibe CLI (`vibe` / `vibe-acp`) na ovom računaru. Ručna konfiguracija ostaje dostupna.",
     "mistralVibeManualConfigTitle": "Mistral Vibe ručna konfiguracija",
+    "mistralVibeApiKeyMissing": "config.toml pokazuje na OmniRoute, ali {envPath} nema OMNIROUTE_API_KEY, tako da CLI ne može autentifikovati. Rezervna kopija sadrži samo config.toml, nikada ključ. Kliknite na Primijeni da ponovo upišete ključ.",
     "removeMapping": "Ukloni mapiranje"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Provjeri",
     "valid": "Važeći",
     "invalid": "Nevažeći",
+    "localOnly": "Samo lokalno",
     "creating": "Kreiranje...",
     "validationChecksAnthropicCompatible": "Validacija provjerava {provider} verifikacijom API ključa.",
     "validationChecksOpenAiCompatible": "Validacija provjerava {provider} putem /models na vašem osnovnom URL-u.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Direktno HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Pokreće Mistral-ov službeni vibe-acp stdio uprtač tako da se zahtjevi računaju u budžet pretplate na Vibe.",
     "mistralVibeTransportHintHttp": "Šalje direktne /v1/chat/completions zahtjeve na api.mistral.ai (računi prema api_budgetu osim ako je Vibe atribucija omogućena).",
+    "mistralVibeAcpTextOnlyNotice": "Unos slike i pozivanje alata rade samo preko Direct HTTP. ACP snop prima jednu tekstualnu prompt, tako da OmniRoute izostavlja slike i alate iz zahtjeva, evidentira da je to uradio i ne navodi nijednu mogućnost za ovog provajdera dok veza koristi ACP.",
     "mistralVibeRuntimeReady": "spreman za vibe-acp ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp binarni fajl nije otkriven na PATH ili podrazumevanim stazama za instalaciju. Instalirajte mistral-vibe, ili postavite VIBE_ACP_BIN na server za drugu lokaciju.",
     "mistralVibeAcpBinaryLabel": "ACP Binarno nadjačavanje",
@@ -16075,6 +16078,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Automatsko čišćenje za Batch i datoteke",
         "description": "Omogućite da prolaz automatskog čišćenja obriše terminalne (completed/failed/cancelled/expired) Batch API poslove starije od OMNIROUTE_BATCH_RETENTION_DAYS, zajedno s njihovim kontrolnim tačkama po liniji, te očisti BLOB sadržaj učitanih datoteka kojima je prošao expires_at. Podrazumijevano isključeno: svaka postojeća instalacija zadržava ove podatke tačno kao i ranije dok ih operater ne omogući. Ruta DELETE /api/v1/batches/delete-completed koju pokreće operater ostaje nepromijenjena u oba slučaja — to je zaseban, bezuslovni javni API ugovor."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitacija OAuth PKCE",
+        "description": "Pošaljite izazov za PKCE (S256) kod u Antigravity i agy pretraživaču za prijavu i verifikator odgovarajućeg koda u zahtjevu za tokenom. Podrazumevano isključeno: prijava ne šalje nikakav izazov niti verifikator, baš kao i ranije, jer je ranija prijava koja je kombinovala PKCE sa openid opsegom zaustavila Google ekran saglasnosti za desktop klijenta. Uključite ga da isprobate PKCE sa trenutnim opsegom; ako se ekran za pristanak zaustavi, ponovo ga isključite."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Zakup Antigravity računa",

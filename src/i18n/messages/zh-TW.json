@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build 手動設定",
     "mistralVibeInstallHint": "直接應用需要此計算機上的Mistral Vibe CLI (`vibe` / `vibe-acp`)。手動配置保持可用。",
     "mistralVibeManualConfigTitle": "Mistral Vibe 手動配置",
+    "mistralVibeApiKeyMissing": "config.toml指向OmniRoute，但{envPath}沒有OMNIROUTE_API_KEY，因此CLI無法進行身份驗證。備份僅保存config.toml ，而不保存金鑰。點擊“應用”再次寫入密鑰。",
     "removeMapping": "移除對應"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "檢查",
     "valid": "有效",
     "invalid": "無效",
+    "localOnly": "限本地",
     "creating": "創造...",
     "validationChecksAnthropicCompatible": "驗證會通過檢查 API 金鑰來確認 {provider} 是否可用。",
     "validationChecksOpenAiCompatible": "驗證會通過你填寫的 Base URL 上的 `/models` 介面來檢查 {provider}。",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "直接HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "運行Mistral的官方 vibe-acp stdio 工具，因此請求將計入您的 Vibe 訂閱預算。",
     "mistralVibeTransportHintHttp": "向 api.mistral.ai 發送直接 /v1/chat/completions 請求（除非啟用 Vibe 歸因，否則根據 api_budget 計費）。",
+    "mistralVibeAcpTextOnlyNotice": "影像輸入和工具呼叫只能透過 Direct HTTP進行。 ACP線束接收一個文字提示，因此OmniRoute將圖像和工具排除在請求之外，記錄它所做的事情，並且在連接使用ACP時不會列出該提供者的任一功能。",
     "mistralVibeRuntimeReady": "vivi-acp 就緒 ({command})",
     "mistralVibeRuntimeMissing": "在PATH或預設安裝路徑上未偵測到 vivi-acp 二進位。安裝 Mistra-vibe，或在伺服器上將VIBE_ACP_BIN設定為其他位置。",
     "mistralVibeAcpBinaryLabel": "ACP二進位覆蓋",
@@ -16075,6 +16078,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Batch 與檔案自動清理",
         "description": "讓自動清理掃描刪除早於 OMNIROUTE_BATCH_RETENTION_DAYS 的終態（已完成/失敗/取消/過期）Batch API 作業及其逐行檢查點，並清除超過各自 expires_at 的上傳檔案 BLOB 內容。預設關閉：在運維開啟前，每個現有部署完全保持這些資料不變。運維觸發的 DELETE /api/v1/batches/delete-completed 路由兩種情況下都不受影響——它是獨立、無條件的公開 API 契約。"
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "反重力OAuth PKCE",
+        "description": "在 Antigravity 和 agy 瀏覽器登入中傳送PKCE (S256) 代碼質詢，並在令牌請求中傳送匹配代碼驗證程序。預設關閉：登入不發送質詢，也不發送驗證程序，與以前一樣，因為將PKCE與 openid 範圍相結合的早期登入會停止桌面用戶端的Google同意畫面。打開它以在當前範圍內嘗試PKCE ；如果同意畫面停止，請再次將其關閉。"
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity 帳戶租用",

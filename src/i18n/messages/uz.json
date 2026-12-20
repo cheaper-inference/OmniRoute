@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build qo'lda sozlash",
     "mistralVibeInstallHint": "Direct Apply uchun ushbu kompyuterda Mistral Vibe CLI (`vibe` / `vibe-acp`) kerak. Qo'lda konfiguratsiya mavjud bo'lib qoladi.",
     "mistralVibeManualConfigTitle": "Mistral Vibe qo'lda sozlash",
+    "mistralVibeApiKeyMissing": "config.toml OmniRoute ga ishora qiladi, lekin {envPath} OMNIROUTE_API_KEY yo‘q, shuning uchun CLI autentifikatsiya qila olmaydi. Zaxira faqat config.toml saqlaydi, hech qachon kalit emas. Kalitni qayta yozish uchun Ilova tugmasini bosing.",
     "removeMapping": "Moslashtirishni olib tashlash"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Tekshirish",
     "valid": "Yaroqli",
     "invalid": "Yaroqsiz",
+    "localOnly": "Faqat mahalliy",
     "creating": "Yaratilmoqda...",
     "validationChecksAnthropicCompatible": "Tekshiruv API kalitini tasdiqlash orqali {provider}ni tekshiradi.",
     "validationChecksOpenAiCompatible": "Tekshiruv asosiy URL manzilingizdagi /models orqali {provider}ni tekshiradi.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "To'g'ridan-to'g'ri HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistral rasmiy vibe-acp stdio jabduqlarini ishga tushiradi, shuning uchun so'rovlar Vibe obuna byudjetiga tushadi.",
     "mistralVibeTransportHintHttp": "api.mistral.ai saytiga to'g'ridan-to'g'ri /v1/chat/completions so'rovlarini yuboradi (agar Vibe attributsiyasi yoqilmagan bo'lsa, api_budget uchun hisob-kitoblar).",
+    "mistralVibeAcpTextOnlyNotice": "Rasm kiritish va asboblarni chaqirish faqat Direct HTTP orqali ishlaydi. ACP jabduqlari bitta matnli so'rovni qabul qiladi, shuning uchun OmniRoute tasvirlar va asboblarni so'rovdan tashqarida qoldiradi, u amalga oshirganini qayd qiladi va ulanish ACP foydalanilganda ushbu provayder uchun hech qanday imkoniyatni ro'yxatga kiritmaydi.",
     "mistralVibeRuntimeReady": "vibe-acp tayyor ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp binari PATH yoki standart o'rnatish yo'llarida aniqlanmadi. Mistral-vibe-ni o'rnating yoki serverda VIBE_ACP_BIN boshqa joyga o'rnating.",
     "mistralVibeAcpBinaryLabel": "ACP Binary Override",
@@ -16075,6 +16078,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Batch va Fayl Avto-Tozalash",
         "description": "Avtomatik tozalash tosiqi OMNIROUTE_BATCH_RETENTION_DAYS dan qadimiy yakunlangan (bajarildi/muvaffaqiyatsiz/bekor qilildi/muddati o'tgan) Batch API vazifalari, ularning qator-ma-qator tekshiruv nuqtalari hamda yuklangan fayllar uchun o'z tashqi muddati o'tgan BLOB kontentini olib tashlashini ta'minlaydi. Standart holatda o'chiq: har bir mavjud o'rnatish operator tasdiqlaguncha bu ma'lumotlarni aniq avvalgi kabi saqlab qoladi. Operator tomonidan ishga tushirilgan DELETE /api/v1/batches/delete-completed yo'nalishi ikkala holatda ham ta'sirga uchramaydi — bu alohida, shartlanmagan umumiy API shartnomasi."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Gravitatsiyaga qarshi OAuth PKCE",
+        "description": "Antigravity va agy brauzeriga kirishda PKCE (S256) kod sinovini va token soʻrovida mos kod tekshirgichni yuboring. Sukut boʻyicha oʻchirilgan: tizimga kirish avvalgidek hech qanday muammo va tekshiruvchi yubormaydi, chunki PKCE bilan openid doirasini birlashtirgan oldingi tizimga kirish ish stoli mijozi uchun Google rozilik ekranini toʻxtatib qoʻydi. Joriy qamrovlar bilan PKCE sinab ko'rish uchun uni yoqing; rozilik ekrani to'xtab qolsa, uni yana o'chiring."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity Hisob Kirish Ombori",

@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Konfigurazzjoni manwali tal-Grok Build",
     "mistralVibeInstallHint": "Direct Apply jeħtieġ iż- Mistral Vibe CLI (`vibe` / `vibe-acp`) fuq dan il-kompjuter. Il-Konfigurazzjoni Manwali tibqa' disponibbli.",
     "mistralVibeManualConfigTitle": "Mistral Vibe konfigurazzjoni manwali",
+    "mistralVibeApiKeyMissing": "config.toml jindika OmniRoute, iżda {envPath} m'għandux OMNIROUTE_API_KEY, għalhekk iż CLI ma jistax jawtentika. Backup iżomm config.toml biss, qatt iċ-ċavetta. Ikklikkja Applika biex terġa' tikteb iċ-ċavetta.",
     "removeMapping": "Neħħi l-immappjar"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Iċċekkja",
     "valid": "Valida",
     "invalid": "Invalida",
+    "localOnly": "Lokali biss",
     "creating": "Qed jinħoloq...",
     "validationChecksAnthropicCompatible": "Il-validazzjoni tiċċekkja {provider} billi tivverifika ċ-ċavetta API.",
     "validationChecksOpenAiCompatible": "Il-validazzjoni tiċċekkja {provider} permezz ta' /models fil-URL bażi tiegħek.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Direct HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Iħaddem l-arness uffiċjali ta' Mistral vibe-acp stdio sabiex it-talbiet jgħoddu mal-baġit ta' abbonament tiegħek Vibe.",
     "mistralVibeTransportHintHttp": "Tibgħat talbiet diretti /v1/chat/completions lil api.mistral.ai (kontijiet kontra api_budget sakemm l-attribuzzjoni ta' Vibe ma tkunx attivata).",
+    "mistralVibeAcpTextOnlyNotice": "Id-dħul ta' l-immaġini u s-sejħa ta' l-għodda jaħdmu biss fuq Direct HTTP. Ix-xedd ACP jirċievi test wieħed fil-pront, għalhekk OmniRoute iħalli immaġini u għodod barra mit-talba, jirreġistra li għamel, u ma jelenka l-ebda kapaċità għal dan il-fornitur waqt li konnessjoni tuża ACP.",
     "mistralVibeRuntimeReady": "vibe-acp lest ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp binarju mhux skopert fuq PATH jew mogħdijiet ta 'installazzjoni default. Installa mistral-vibe, jew issettja VIBE_ACP_BIN fuq is-server għal post ieħor.",
     "mistralVibeAcpBinaryLabel": "ACP Binarju Override",
@@ -16075,6 +16078,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Tindif Awtomatiku ta' Batch u Fajls",
         "description": "Ħalli l-proċess tat-tindif awtomatiku jħassar xogħlijiet terminali (completed/failed/cancelled/expired) tal-Batch API li huma eqdem minn OMNIROUTE_BATCH_RETENTION_DAYS, flimkien maċ-checkpoints tagħhom għal kull linja, u jneħħi l-kontenut BLOB ta' fajls imtella' li qabżu l-expires_at tagħhom. Mitfija b'mod awtomatiku: kull installazzjoni eżistenti żżomm din id-dejta eżattament bħal qabel sakemm operatur jagħżel li jattivaha. Ir-rotta DELETE /api/v1/batches/delete-completed mibdija mill-operatur mhijiex affettwata bl-ebda mod -- hija kuntratt tal-API pubbliku separat u inkondizzjonat."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravity OAuth PKCE",
+        "description": "Ibgħat sfida tal-kodiċi PKCE (S256) fil-firma tal-browser Antigravity u agy, u l-verifikatur tal-kodiċi li jaqbel fit-talba tat-token. Mitfi b'mod awtomatiku: is-sign-in ma jibgħat l-ebda sfida u l-ebda verifikatur, eżattament bħal qabel, minħabba li reġistrazzjoni preċedenti li għaqqad PKCE mal-ambitu openid waqfet l-iskrin tal-kunsens Google għall-klijent tad-desktop. Ixgħelha biex tipprova PKCE bl-ambiti attwali; jekk l-iskrin tal-kunsens jieqaf, itfih mill-ġdid."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Lease tal-Kont ta' Antigravity",

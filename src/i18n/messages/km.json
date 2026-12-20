@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "ការកំណត់ដោយដៃសម្រាប់ Grok Build",
     "mistralVibeInstallHint": "Direct Apply ត្រូវការ Mistral Vibe CLI (`vibe` / `vibe-acp`) នៅលើកុំព្យូទ័រនេះ។ ការកំណត់រចនាសម្ព័ន្ធដោយដៃនៅតែមាន។",
     "mistralVibeManualConfigTitle": "ការកំណត់រចនាសម្ព័ន្ធដោយដៃMistral Vibe",
+    "mistralVibeApiKeyMissing": "config.toml ពិន្ទុនៅ OmniRoute ប៉ុន្តែ {envPath} មិនមាន OMNIROUTE_API_KEY ដូច្នេះ CLI មិនអាចផ្ទៀងផ្ទាត់បានទេ។ ការបម្រុងទុកមានតែ config.toml, មិនដែលមានសោ។ ចុចអនុវត្ត ដើម្បីសរសេរសោម្តងទៀត។",
     "removeMapping": "លុបការផ្គូផ្គង"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "ពិនិត្យ",
     "valid": "ត្រឹមត្រូវ",
     "invalid": "មិនត្រឹមត្រូវ",
+    "localOnly": "ក្នុងស្រុកតែប៉ុណ្ណោះ",
     "creating": "កំពុងបង្កើត...",
     "validationChecksAnthropicCompatible": "ការផ្ទៀងផ្ទាត់នឹងពិនិត្យ {provider} ដោយផ្ទៀងផ្ទាត់ API key។",
     "validationChecksOpenAiCompatible": "ការផ្ទៀងផ្ទាត់នឹងពិនិត្យ {provider} តាមរយៈ /models នៅលើ URL មូលដ្ឋានរបស់អ្នក។",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "HTTP ផ្ទាល់ (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "ដំណើរការ Vibe-acp stdio harness ផ្លូវការរបស់ Mistral ដូច្នេះសំណើត្រូវបានរាប់បញ្ចូលជាមួយនឹងថវិកាជាវ Vibe របស់អ្នក។",
     "mistralVibeTransportHintHttp": "ផ្ញើសំណើដោយផ្ទាល់ /v1/chat/completions ទៅ api.mistral.ai (វិក័យប័ត្រប្រឆាំងនឹង api_budget លុះត្រាតែគុណលក្ខណៈ Vibe ត្រូវបានបើក)។",
+    "mistralVibeAcpTextOnlyNotice": "ការបញ្ចូលរូបភាព និងការហៅឧបករណ៍ដំណើរការតែលើ Direct HTTP ប៉ុណ្ណោះ។ ACP harness ទទួលបានប្រអប់បញ្ចូលអត្ថបទមួយ ដូច្នេះ OmniRoute ទុករូបភាព និងឧបករណ៍ចេញពីសំណើ កត់ត្រាថាវាបានធ្វើ និងមិនរាយបញ្ជីសមត្ថភាពសម្រាប់អ្នកផ្តល់សេវានេះ ខណៈពេលដែលការតភ្ជាប់ប្រើ ACP។",
     "mistralVibeRuntimeReady": "vibe-acp រួចរាល់ ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp binary មិនត្រូវបានរកឃើញនៅលើ PATH ឬផ្លូវដំឡើងលំនាំដើមទេ។ ដំឡើង Mistral-vibe ឬកំណត់ VIBE_ACP_BIN នៅលើម៉ាស៊ីនមេសម្រាប់ទីតាំងផ្សេងទៀត។",
     "mistralVibeAcpBinaryLabel": "ACP Binary Override",
@@ -16075,6 +16078,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "ការសម្អាត Batch និងឯកសារដោយស្វ័យប្រវត្តិ",
         "description": "អនុញ្ញាតឱ្យការសម្អាតដោយស្វ័យប្រវត្តិកម្ទេចការងារ Batch API ក្នុងស្ថានភាពចុងក្រោយ (completed/failed/cancelled/expired) ដែលចាស់ជាង OMNIROUTE_BATCH_RETENTION_DAYS រួមជាមួយ checkpoint តាមបន្ទាត់នីមួយៗរបស់ពួកវា ហើយសម្អាតមាតិកា BLOB នៃឯកសារដែលបានផ្ទុកឡើងហួសកាលបរិច្ឆេទ expires_at របស់វា។ បិទតាមលំនាំដើម៖ រាល់ការដំឡើងដែលមានស្រាប់ទាំងអស់រក្សាទុកទិន្នន័យនេះដូចមុន រហូតទាល់តែប្រតិបត្តិករជ្រើសរើសបើកដំណើរការ។ route DELETE /api/v1/batches/delete-completed ដែលកេះដំណើរការដោយប្រតិបត្តិករគឺមិនរងផលប៉ះពាល់ក្នុងករណីណាមួយឡើយ -- វាជាកិច្ចសន្យា public API ដាច់ដោយឡែក និងគ្មានលក្ខខណ្ឌ។"
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravity OAuth PKCE",
+        "description": "ផ្ញើកូដ PKCE (S256) ក្នុងការចូលកម្មវិធី Antigravity and agy browser និងអ្នកផ្ទៀងផ្ទាត់លេខកូដដែលត្រូវគ្នានៅក្នុងសំណើរថូខឹន។ បិទតាមលំនាំដើម៖ ការចូលមិនផ្ញើបញ្ហា និងគ្មានអ្នកផ្ទៀងផ្ទាត់ដូចមុនទេ ព្រោះការចូលមុនដែលរួមបញ្ចូល PKCE ជាមួយវិសាលភាព openid បានបញ្ឈប់អេក្រង់យល់ព្រម Google សម្រាប់កម្មវិធីកុំព្យូទ័រ។ បើកវាដើម្បីសាកល្បង PKCE ជាមួយវិសាលភាពបច្ចុប្បន្ន។ ប្រសិនបើអេក្រង់យល់ព្រមឈប់ សូមបិទវាម្តងទៀត។"
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "ការជួលគណនី Antigravity",

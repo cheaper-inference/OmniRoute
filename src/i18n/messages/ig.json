@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Moodulu mgbakọ na mwepu nke Grok Build nke ọma",
     "mistralVibeInstallHint": "Direct Apply chọrọ Mistral Vibe CLI (`vibe` / `vibe-acp`) na kọmputa a. Akwụkwọ ntuziaka Config dị.",
     "mistralVibeManualConfigTitle": "Mistral Vibe ntuziaka nhazi",
+    "mistralVibeApiKeyMissing": "config.toml na-atụ aka na OmniRoute, mana {envPath} enweghị OMNIROUTE_API_KEY, yabụ CLI enweghị ike ịchọpụta. Ndabere na-ejide naanị config.toml, ọ bụghị igodo. Pịa Tinye ka ị dee igodo ọzọ.",
     "removeMapping": "Wepụ njikọ"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Nyochaa",
     "valid": "Ziri ezi",
     "invalid": "Ezighi ezi",
+    "localOnly": "Naanị mpaghara",
     "creating": "Na-emepụta...",
     "validationChecksAnthropicCompatible": "Nnyocha nkwado na-enyocha {provider} site n'ịkwado igodo API.",
     "validationChecksOpenAiCompatible": "Nnyocha nkwado na-enyocha {provider} site na /models dị na URL ntọala gị.",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Direct HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Na-agba ọsọ Mistral's ukara vibe-acp stdio harness ka arịrịọ gụta megide mmefu ego ndenye aha Vibe gị.",
     "mistralVibeTransportHintHttp": "Na-eziga arịrịọ ozugbo /v1/chat/ mmecha na api.mistral.ai (ụgwọ megide api_budget belụsọ na agbanyere njirimara Vibe).",
+    "mistralVibeAcpTextOnlyNotice": "Ntinye onyonyo na ọkpụkpọ oku na-arụ ọrụ naanị Direct HTTP. Akụrụngwa ACP na-enweta otu ngwa ngwa ederede, yabụ OmniRoute hapụrụ onyonyo na ngwaọrụ site na arịrịọ ahụ, dekọọ ndekọ nke ọ mere, ma edepụtaghị ikike nke onye na-eweta a mgbe njikọ na-eji ACP.",
     "mistralVibeRuntimeReady": "vibe-acp dị njikere ({command})",
     "mistralVibeRuntimeMissing": "Achọpụtaghị ọnụọgụ ọnụọgụ vibe-acp na PATH ma ọ bụ ụzọ wụnye ndabara. Wụnye mistral-vibe, ma ọ bụ tọọ VIBE_ACP_BIN na sava maka ebe ọzọ.",
     "mistralVibeAcpBinaryLabel": "ACP ọnụọgụ ọnụọgụ abụọ",
@@ -16075,6 +16078,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Nchicha Akpaaka maka Batch & Faịlụ",
         "description": "Kwe ka usoro nchicha akpaaka hichapụ ọrụ Batch API ndị nọ n'ọkwa ikpeazụ (mechara/dara ada/kagburu/oge kubiri) nke kachasị OMNIROUTE_BATCH_RETENTION_DAYS ochie, tinyere ebe nlele nke ahịrị n'ahịrị ha, ma kpochapụ ọdịnaya BLOB nke faịlụ ndị e bulitere gafere expires_at nke ha. Agbanyụrụ ya na ndabara: nrụnye ọ bụla dị adị na-echekwa data a kpọmkwem dịka ọ dị na mbụ ruo mgbe onye na-ahụ maka ya họọrọ ime otú ahụ. Ụzọ DELETE /api/v1/batches/delete-completed nke onye na-ahụ maka ya na-amalite adịghị emetụta n'ụzọ ọ bụla -- ọ bụ nkwekọrịta API ọha pụrụ iche, nke na-enweghị ọnọdụ."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravity OAuth PKCE",
+        "description": "Zipu ihe ịma aka koodu PKCE (S256) na ntinye ihe nchọgharị Antigravity na agy, yana nkwenye koodu dakọtara na arịrịọ akara. Gbanyụọ na ndabara: nbanye anaghị eziga enweghị ihe ịma aka yana enweghị nkwenye, dịka ọ dị na mbụ, n'ihi na nbanye mbụ jikọtara PKCE na oghere mepere emepe kwụsịrị ihuenyo nkwenye Google maka onye ahịa desktọpụ. Gbanwee ya ka ị nwaa PKCE jiri oghere dị ugbu a; Ọ bụrụ na ihuenyo nkwenye kwụsịrị, gbanyụọ ya ọzọ."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Mgbazinye Akaụntụ Antigravity",

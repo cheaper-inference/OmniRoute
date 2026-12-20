@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build manual ကွန်ဖစ်ဂျူးရင်",
     "mistralVibeInstallHint": "Direct Apply သည် ဤကွန်ပျူတာပေါ်တွင် Mistral Vibe CLI (`vibe` / `vibe-acp`) လိုအပ်သည်။ Manual Config သည် ဆက်လက်တည်ရှိနေပါသည်။",
     "mistralVibeManualConfigTitle": "Mistral Vibe manual config",
+    "mistralVibeApiKeyMissing": "OmniRoute တွင်config.toml အမှတ် ၊ သို့သော် {envPath} OMNIROUTE_API_KEY မရှိသောကြောင့် CLI စစ်မှန်ကြောင်း သက်သေမပြနိုင်ပါ။ မိတ္တူတစ်ခုသည် config.toml တစ်ခုတည်းသာ ကိုင်ဆောင်ထားပြီး သော့ဘယ်တော့မှ မရှိပါ။ သော့ကို ထပ်မံရေးသားရန် Apply ကိုနှိပ်ပါ။",
     "removeMapping": "ချိတ်ဆက်သတ်မှတ်မှုကို ဖယ်ရှားရန်"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "စစ်ဆေးရန်",
     "valid": "မှန်ကန်သည်",
     "invalid": "မမှန်ကန်ပါ",
+    "localOnly": "ဒေသန္တရသာ",
     "creating": "ဖန်တီးနေသည်...",
     "validationChecksAnthropicCompatible": "API ကီးကို အတည်ပြုခြင်းဖြင့် {provider} ကို စစ်ဆေးပါသည်။",
     "validationChecksOpenAiCompatible": "သင်၏ အခြေခံ URL ရှိ /models မှတစ်ဆင့် {provider} ကို စစ်ဆေးပါသည်။",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "တိုက်ရိုက် HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistral၏တရားဝင် vibe-acp stdio harness ကို run ထားသောကြောင့် တောင်းဆိုချက်များသည် သင်၏ Vibe စာရင်းသွင်းမှုဘတ်ဂျက်ကို တွက်ချက်ပါသည်။",
     "mistralVibeTransportHintHttp": "api.mistral.ai သို့ တိုက်ရိုက် /v1/chat/completions တောင်းဆိုမှုများကို ပေးပို့သည် (Vibe ရည်ညွှန်းချက်ကို မဖွင့်ထားပါက api_budget နှင့် ငွေတောင်းခံလွှာများ)။",
+    "mistralVibeAcpTextOnlyNotice": "Direct HTTP တွင်သာ ရုပ်ပုံထည့်သွင်းခြင်းနှင့် ကိရိယာခေါ်ဆိုခြင်း လုပ်ဆောင်သည်။ ACP ကြိုးကြိုးသည် စာသားအမှာစာတစ်ခုအား လက်ခံရရှိသောကြောင့် OmniRoute ပုံများနှင့် တူးလ်များကို တောင်းဆိုမှုမှ ထွက်သွားကာ၊ ၎င်းတွင် ပြုလုပ်ခဲ့သည့် မှတ်တမ်းများအပြင် ချိတ်ဆက်မှုတစ်ခု ACP အသုံးပြုနေချိန်တွင် ဤဝန်ဆောင်မှုပေးသူအတွက် စွမ်းဆောင်ရည်ကိုလည်း စာရင်းမပြုစုပါ။",
     "mistralVibeRuntimeReady": "vibe-acp အဆင်သင့် ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp binary ကို PATH သို့မဟုတ် မူရင်းထည့်သွင်းမှုလမ်းကြောင်းများတွင် ရှာမတွေ့ပါ။ Mistral-vibe ကို ထည့်သွင်းပါ သို့မဟုတ် VIBE_ACP_BIN အခြားတည်နေရာအတွက် ဆာဗာတွင် သတ်မှတ်ပါ။",
     "mistralVibeAcpBinaryLabel": "ACP Binary Override",
@@ -16075,6 +16078,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Batch နှင့် ဖိုင် အလိုအလျောက် ရှင်းလင်းခြင်း",
         "description": "အလိုအလျောက် ရှင်းလင်းရေးစနစ်အား OMNIROUTE_BATCH_RETENTION_DAYS ထက် ပိုမိုကြာမြင့်နေသော အဆုံးသတ်အဆင့် (ပြီးစီး/မအောင်မြင်/ပယ်ဖျက်/သက်တမ်းကုန်) Batch API လုပ်ငန်းများကို ၎င်းတို့၏ တစ်ကြောင်းချင်းအလိုက် checkpoints များနှင့်အတူ ဖျက်ပစ်စေပြီး၊ သတ်မှတ်ထားသော expires_at ကျော်လွန်သွားသည့် တင်ထားသောဖိုင်များ၏ BLOB အကြောင်းအရာများကို ရှင်းလင်းစေပါသည်။ မူရင်းအတိုင်း ပိတ်ထားသည် - စနစ်ကိုင်တွယ်သူ (operator) ဘက်မှ ရွေးချယ်အသုံးမပြုမချင်း လက်ရှိစနစ်ထည့်သွင်းမှုတိုင်းတွင် ဤဒေတာများကို ယခင်အတိုင်း ဆက်လက်ထားရှိမည်ဖြစ်သည်။ မည်သို့ပင်ဖြစ်စေ စနစ်ကိုင်တွယ်သူက စတင်လုပ်ဆောင်သော DELETE /api/v1/batches/delete-completed route ကို ထိခိုက်မှုမရှိပါ -- ၎င်းသည် သီးခြားဖြစ်ပြီး မည်သည့်အခြေအနေတွင်မဆို အလုပ်လုပ်သော အများသုံး API သဘောတူညီချက်တစ်ခု ဖြစ်သည်။"
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravity OAuth PKCE",
+        "description": "Antigravity and Agy ဘရောက်ဆာတွင် ဆိုင်းအင်ဝင်ခြင်းတွင် PKCE (S256) ကုဒ်စိန်ခေါ်မှုတစ်ခုနှင့် တိုကင်တောင်းဆိုမှုတွင် ကိုက်ညီသောကုဒ်ကို အတည်ပြုပေးသည်။ ပုံသေအားဖြင့် ပိတ်သည်- အကောင့်ဝင်ခြင်းသည် ယခင်ကကဲ့သို့ စိန်ခေါ်မှုမရှိသော်လည်း၊ အတိအကျမသိရသေးပါ၊ အဘယ်ကြောင့်ဆိုသော် အစောပိုင်းဝင်ရောက်မှုတွင် PKCE openid နယ်ပယ်နှင့် ပေါင်းစပ်ထားသည့် desktop ကလိုင်းယင့်အတွက် Google သဘောတူညီချက်ကို ရပ်တန့်သွားစေသောကြောင့်ဖြစ်သည်။ လက်ရှိနယ်ပယ်များနှင့် PKCE စမ်းကြည့်ရန် ၎င်းကိုဖွင့်ပါ။ ခွင့်ပြုချက်စခရင်က ရပ်နေပါက၊ ၎င်းကို ပြန်ပိတ်ပါ။"
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity အကောင့် ငှားရမ်းမှု",

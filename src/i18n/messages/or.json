@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build ମାନୁଆଲ୍ ଡିଃ",
     "mistralVibeInstallHint": "ସିଧାସଳଖ ପ୍ରୟୋଗ ଏହି କମ୍ପ୍ୟୁଟରରେ Mistral Vibe CLI (`vibe` / `vibe-acp`) ଆବଶ୍ୟକ କରେ \\| ମାନୁଆଲ୍ କନଫିଗ୍ ଉପଲବ୍ଧ ଅଛି \\|",
     "mistralVibeManualConfigTitle": "Mistral Vibe ମାନୁଆଲ୍ ବିନ୍ୟାସ \\|",
+    "mistralVibeApiKeyMissing": "OmniRoute ରେconfig.toml ପଏଣ୍ଟ, କିନ୍ତୁ {envPath} OMNIROUTE_API_KEY ନାହିଁ, ତେଣୁ CLI ପ୍ରାମାଣିକରଣ କରିପାରିବ ନାହିଁ \\| ଏକ ବ୍ୟାକଅପ୍ କେବଳ config.toml ଧାରଣ କରିଥାଏ, ଚାବି କେବେ ନୁହେଁ \\| ଚାବି ପୁଣି ଲେଖିବା ପାଇଁ ପ୍ରୟୋଗ କ୍ଲିକ୍ କରନ୍ତୁ \\|",
     "removeMapping": "ମ୍ୟାପିଂ ହଟାନ୍ତୁ"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "ଯାଞ୍ଚ କରନ୍ତୁ",
     "valid": "ବୈଧ",
     "invalid": "ଅବୈଧ",
+    "localOnly": "କେବଳ ସ୍ଥାନୀୟ \\|",
     "creating": "ସୃଷ୍ଟି କରାଯାଉଛି...",
     "validationChecksAnthropicCompatible": "API କୀ ଯାଞ୍ଚ କରି {provider}ର ବୈଧତା ପରୀକ୍ଷା କରାଯାଏ।",
     "validationChecksOpenAiCompatible": "ଆପଣଙ୍କ ବେସ୍ URLରେ /models ମାଧ୍ୟମରେ {provider}ର ବୈଧତା ପରୀକ୍ଷା କରାଯାଏ।",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "ସିଧାସଳଖ HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistral ର ଅଫିସିଆଲ୍ vibe-acp stdio ହର୍ଣ୍ଣ ଚଲାଇଥାଏ ତେଣୁ ଆପଣଙ୍କର Vibe ସବସ୍କ୍ରିପସନ୍ ବଜେଟ୍ ବିରୁଦ୍ଧରେ ଗଣନା କରିବାକୁ ଅନୁରୋଧ \\|",
     "mistralVibeTransportHintHttp": "Api.mistral.ai କୁ ସିଧାସଳଖ / v1 / ଚାଟ୍ / ସଂପୂର୍ଣ୍ଣ ଅନୁରୋଧ ପଠାଏ (Vibe ଆଟ୍ରିବ୍ୟୁସନ୍ ସକ୍ଷମ ନହେବା ପର୍ଯ୍ୟନ୍ତ api_budget ବିରୋଧରେ ବିଲ୍) \\|",
+    "mistralVibeAcpTextOnlyNotice": "ପ୍ରତିଛବି ଇନପୁଟ୍ ଏବଂ ଟୁଲ୍ କଲିଂ କେବଳ Direct HTTP ଉପରେ କାମ କରେ \\| ACP ହର୍ଣ୍ଣ ଗୋଟିଏ ପାଠ୍ୟ ପ୍ରମ୍ପ୍ଟ ଗ୍ରହଣ କରେ, ତେଣୁ OmniRoute ପ୍ରତିଛବି ଏବଂ ଉପକରଣଗୁଡ଼ିକୁ ଅନୁରୋଧରୁ ଛାଡିଦିଏ, ଏହା କରିଥିବା ଲଗ୍, ଏବଂ ଏକ ସଂଯୋଗ ACP ବ୍ୟବହାର କରୁଥିବାବେଳେ ଏହି ପ୍ରଦାନକାରୀଙ୍କ ପାଇଁ କ ability ଣସି ସାମର୍ଥ୍ୟ ତାଲିକାଭୁକ୍ତ କରେ ନାହିଁ \\|",
     "mistralVibeRuntimeReady": "vibe-acp ପ୍ରସ୍ତୁତ ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp ବାଇନାରୀ PATH କିମ୍ବା ଡିଫଲ୍ଟ ଇନଷ୍ଟଲ୍ ପଥରେ ଚିହ୍ନଟ ହୋଇନାହିଁ \\| ମିଷ୍ଟ୍ରାଲ୍-ଭିବ୍ ସଂସ୍ଥାପନ କରନ୍ତୁ, କିମ୍ବା ଅନ୍ୟ ସ୍ଥାନ ପାଇଁ ସର୍ଭରରେ VIBE_ACP_BIN ସେଟ୍ କରନ୍ତୁ \\|",
     "mistralVibeAcpBinaryLabel": "ACP ବାଇନାରୀ ଓଭରବ୍ରିଡ୍ \\|",
@@ -16075,6 +16078,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "ବ୍ୟାଚ୍ ଏବଂ ଫାଇଲ୍ ଅଟୋ-କ୍ଲିନଅପ୍",
         "description": "ସ୍ୱୟଂଚାଳିତ କ୍ଲିନଅପ୍ ସ୍ୱିପ୍‌କୁ OMNIROUTE_BATCH_RETENTION_DAYS ଠାରୁ ପୁରୁଣା ଟର୍ମିନାଲ୍ (completed/failed/cancelled/expired) Batch API ଜବ୍‌ଗୁଡ଼ିକୁ ସେମାନଙ୍କର ଧାଡ଼ି-ପ୍ରତି ଚେକପଏଣ୍ଟଗୁଡ଼ିକ ସହିତ ଡିଲିଟ୍ କରିବାକୁ ଦିଅନ୍ତୁ, ଏବଂ ନିଜର expires_at ଅତିକ୍ରମ କରିଥିବା ଅପଲୋଡ୍ ହୋଇଥିବା ଫାଇଲଗୁଡ଼ିକର BLOB ବିଷୟବସ୍ତୁକୁ ଖାଲି କରିବାକୁ ଦିଅନ୍ତୁ। ଡିଫଲ୍ଟ ଭାବରେ ବନ୍ଦ: ଜଣେ ଅପରେଟର୍ ଅପ୍ଟ ଇନ୍ ନ କରିବା ପର୍ଯ୍ୟନ୍ତ ପ୍ରତ୍ୟେକ ବିଦ୍ୟମାନ ଇନଷ୍ଟଲ୍ ଏହି ଡାଟାକୁ ପୂର୍ବ ପରି ଠିକ୍ ରଖିଥାଏ। ଅପରେଟର୍-ଟ୍ରିଗର୍ ହୋଇଥିବା DELETE /api/v1/batches/delete-completed ରୁଟ୍ କୌଣସି ପ୍ରକାରେ ପ୍ରଭାବିତ ହୁଏ ନାହିଁ -- ଏହା ଏକ ପୃଥକ, ସର୍ତ୍ତହୀନ ସର୍ବସାଧାରଣ API କଣ୍ଟ୍ରାକ୍ଟ ଅଟେ।"
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "ଆଣ୍ଟିଗ୍ରାଭିଟି OAuth PKCE",
+        "description": "ଆଣ୍ଟିଗ୍ରାଭିଟି ଏବଂ ଆଗୀ ବ୍ରାଉଜର୍ ସାଇନ୍-ଇନ୍ରେ ଏକ PKCE (S256) କୋଡ୍ ଚ୍ୟାଲେଞ୍ଜ ପଠାନ୍ତୁ, ଏବଂ ଟୋକନ୍ ଅନୁରୋଧରେ ମେଳ ଖାଉଥିବା କୋଡ୍ ଯାଞ୍ଚକାରୀ \\| ପୂର୍ବନିର୍ଦ୍ଧାରିତ ଭାବରେ ବନ୍ଦ: ସାଇନ-ଇନ୍ କ challenge ଣସି ଚ୍ୟାଲେ challenge ୍ଜ ପଠାଏ ନାହିଁ ଏବଂ କ ve ଣସି ଯା ver ୍ଚକାରୀ, ଠିକ୍ ପୂର୍ବ ଭଳି, କାରଣ ପୂର୍ବର ସାଇନ-ଇନ୍ ସେହି ମିଳିତ PKCE ସହିତ ଖୋଲା ପରିସର ସହିତ ଡେସ୍କଟପ୍ କ୍ଲାଏଣ୍ଟ ପାଇଁ Google ସମ୍ମତି ପରଦାକୁ ଅଟକାଇଲା \\| ସାମ୍ପ୍ରତିକ ପରିସର ସହିତ PKCE ଚେଷ୍ଟା କରିବାକୁ ଏହାକୁ ଟର୍ନ୍ ଅନ୍ କରନ୍ତୁ; ଯଦି ସମ୍ମତି ପରଦା ଷ୍ଟଲ୍ ହୁଏ, ଏହାକୁ ପୁନର୍ବାର ବନ୍ଦ କର \\|"
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity ଆକାଉଣ୍ଟ ଲିଜ୍",

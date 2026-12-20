@@ -34,10 +34,16 @@
 // would shard again and select other files, or none), so its test processes see another
 // process.execArgv.
 import { spawn, spawnSync } from "node:child_process";
-import { appendFileSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import {
+  appendFileSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+} from "node:fs";
 import { constants, tmpdir } from "node:os";
 import { join, relative, resolve, sep } from "node:path";
-import { pathToFileURL } from "node:url";
 
 /** More failed files than this is a broken candidate, not a flaky test: nothing is retried. */
 export const MAX_FAILED_FILES = 10;
@@ -322,6 +328,31 @@ function readProc(path) {
   }
 }
 
+/**
+ * What a stuck process still lets an unprivileged reader see. For a live process: the name
+ * and the kernel wait channel of each of its threads. For a zombie: its stat line, whose
+ * command name survives after cmdline is emptied. `root` is "/proc" outside tests.
+ */
+export function procEvidence(pid, { zombie = false, root = "/proc" } = {}) {
+  const show = (path) => {
+    const { text, error } = readProc(path);
+    return text === undefined ? `unreadable: ${error}` : JSON.stringify(text.trim());
+  };
+  if (zombie) return [`${root}/${pid}/stat: ${show(`${root}/${pid}/stat`)}`];
+  let threads;
+  try {
+    threads = readdirSync(`${root}/${pid}/task`);
+  } catch (error) {
+    return [`${root}/${pid}/task: unreadable: ${error.code}`];
+  }
+  return threads
+    .sort((a, b) => Number(a) - Number(b))
+    .map((tid) => {
+      const path = `${root}/${pid}/task/${tid}`;
+      return `thread tid=${tid} comm=${show(`${path}/comm`)} wchan=${show(`${path}/wchan`)}`;
+    });
+}
+
 function processStat(pid) {
   const { text } = readProc(`/proc/${pid}/stat`);
   if (!text) return undefined;
@@ -379,12 +410,16 @@ function logProcessTree(tree, uptime, ticksPerSecond) {
     console.error(
       `${TAG} pid=${entry.pid} ppid=${entry.ppid} state=${entry.state} age=${age} cmdline=${cmdline}`
     );
+    if (entry.state === "Z") {
+      for (const line of procEvidence(entry.pid, { zombie: true })) console.error(`${TAG} ${line}`);
+    }
     if (!entry.testFile) continue;
     for (const name of ["status", "wchan", "stack"]) {
       const path = `/proc/${entry.pid}/${name}`;
       const { text, error } = readProc(path);
       console.error(`${TAG} ${path}:\n${text?.trimEnd() ?? `unreadable: ${error}`}`);
     }
+    for (const line of procEvidence(entry.pid)) console.error(`${TAG} ${line}`);
   }
 }
 
@@ -694,6 +729,6 @@ async function main(argv) {
   return exitCode;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   process.exitCode = await main(process.argv.slice(2));
 }

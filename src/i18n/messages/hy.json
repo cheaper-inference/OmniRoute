@@ -4073,6 +4073,7 @@
     "manualConfigTitle": "Grok Build-ի ձեռքով կազմաձևում",
     "mistralVibeInstallHint": "Direct Apply-ին անհրաժեշտ է Mistral Vibe CLI (`vibe` / `vibe-acp`) այս համակարգչում: Manual Config-ը մնում է հասանելի:",
     "mistralVibeManualConfigTitle": "Mistral Vibe ձեռնարկի կազմաձևում",
+    "mistralVibeApiKeyMissing": "config.toml մատնանշում է OmniRoute, բայց {envPath} չունի OMNIROUTE_API_KEY, ուստի CLI չի կարող նույնականացնել: Կրկնօրինակը պահում է միայն config.toml, երբեք բանալին: Բանալին կրկին գրելու համար սեղմեք Դիմել:",
     "removeMapping": "Հեռացնել համապատասխանեցումը"
   },
   "modelCatalog": {
@@ -7037,6 +7038,7 @@
     "check": "Ստուգել",
     "valid": "Վավեր",
     "invalid": "Անվավեր",
+    "localOnly": "Միայն տեղական",
     "creating": "Ստեղծվում է...",
     "validationChecksAnthropicCompatible": "Վավերացման ընթացքում {provider}-ը ստուգվում է՝ վավերացնելով API բանալին։",
     "validationChecksOpenAiCompatible": "Վավերացման ընթացքում {provider}-ը ստուգվում է ձեր հիմնական URL-ի /models վերջնակետի միջոցով։",
@@ -7080,6 +7082,7 @@
     "mistralVibeTransportHttp": "Ուղիղ HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Աշխատում է Mistral ի պաշտոնական vibe-acp stdio զրահը, այնպես որ հարցումները հաշվի են առնվում ձեր Vibe բաժանորդագրության բյուջեում:",
     "mistralVibeTransportHintHttp": "Ուղարկում է ուղղակի /v1/chat/completions հարցումներ api.mistral.ai հասցեին (api_budget-ի դեմ հաշիվներ, եթե Vibe-ի վերագրումը միացված չէ):",
+    "mistralVibeAcpTextOnlyNotice": "Պատկերի մուտքագրումը և գործիքների կանչն աշխատում են միայն Direct HTTP միջոցով: ACP զրահը ստանում է մեկ տեքստային հուշում, ուստի OmniRoute թողնում է պատկերներն ու գործիքները հարցումից դուրս, գրանցում է այն, ինչ արել է և չի նշում այս մատակարարի համար որևէ հնարավորություն, մինչ կապն օգտագործում է ACP:",
     "mistralVibeRuntimeReady": "vibe-acp պատրաստ ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp երկուականը չի հայտնաբերվել PATH կամ լռելյայն տեղադրման ուղիներում: Տեղադրեք mistral-vibe կամ տեղադրեք VIBE_ACP_BIN սերվերի վրա մեկ այլ վայրում:",
     "mistralVibeAcpBinaryLabel": "ACP Երկուական շրջանցում",
@@ -16075,6 +16078,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Փաթեթների և ֆայլերի ավտոմատ մաքրում",
         "description": "Թույլ տվեք ավտոմատ մաքրմանը ջնջել OMNIROUTE_BATCH_RETENTION_DAYS-ից ավելի հին վերջնական (completed/failed/cancelled/expired) Batch API առաջադրանքները՝ իրենց տող առ տող checkpoint-ների հետ միասին, և մաքրել վերբեռնված ֆայլերի BLOB բովանդակությունը, որոնց expires_at-ն անցել է: Լռելյայն անջատված է. գոյություն ունեցող յուրաքանչյուր տեղադրում պահպանում է այս տվյալները ճիշտ այնպես, ինչպես նախկինում, քանի դեռ օպերատորը չի ակտիվացրել այն: Օպերատորի կողմից գործարկվող DELETE /api/v1/batches/delete-completed երթուղին որևէ կերպ չի ազդվում. դա առանձին, անվերապահ հանրային API պայմանագիր է:"
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Հակագրավիտացիա OAuth PKCE",
+        "description": "Ուղարկեք PKCE (S256) կոդի մարտահրավեր Antigravity և agy բրաուզերի մուտքի մեջ, և համապատասխան կոդի ստուգիչը նշանի հարցումում: Լռելյայն անջատված է. մուտքը չի ուղարկում ոչ մի մարտահրավեր և ոչ մի ստուգիչ, ճիշտ այնպես, ինչպես նախկինում, քանի որ ավելի վաղ մուտքը, որը համատեղում էր PKCE բացված շրջանակի հետ, կանգնեցրեց Google համաձայնության էկրանը աշխատասեղանի հաճախորդի համար: Միացրեք այն՝ ընթացիկ շրջանակներով PKCE փորձելու համար. եթե համաձայնության էկրանը կանգ է առնում, նորից անջատեք այն:"
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity հաշվի վարձակալություն",
