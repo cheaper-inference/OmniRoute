@@ -3,13 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b549",
+    "batchId": "b550",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b549-3af022ae7c57",
-    "candidateSha": "3af022ae7c57019e1c34cd2d270f478b6c1e6f87",
-    "baseSha": "bbc9b000d601d43d003d4f848bdd66d31bfca592",
-    "treeSha": "6133e989c457aa1599813d64506c628728538462",
+    "candidateRef": "omni-queue/release-v3.8.56/b550-84d24ac992e3",
+    "candidateSha": "84d24ac992e338024352c0a0f796e5c8e74dab09",
+    "baseSha": "3af022ae7c57019e1c34cd2d270f478b6c1e6f87",
+    "treeSha": "3e25d514ff6ea21a29b8126add7ec6b464a09d16",
     "prs": [
+      {
+        "n": 22904,
+        "head": "b9bfe4746d941182b8cfa57c1d7c42abeb88a816",
+        "title": "perf(analytics): group usage rows once per analytics and history compute",
+        "author": "yourspraveen",
+        "labeledAt": "2026-12-20T01:32:25Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-20T01:40:57.965Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "bbc9b000d601d43d003d4f848bdd66d31bfca592",
+    "chainPrs": [
       {
         "n": 20085,
         "head": "d7ab50e4900d8052a396d2c39d9b06e5247aab44",
@@ -17,14 +31,16 @@
         "author": "doramirdor",
         "labeledAt": "2026-12-20T01:32:17Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-20T01:32:56.011Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "3af022ae7c57019e1c34cd2d270f478b6c1e6f87",
+      "ref": "omni-queue/release-v3.8.56/b549-3af022ae7c57",
+      "status": "green",
+      "startedAt": "2026-12-20T01:32:56.011Z",
+      "signatures": []
+    },
     {
       "baseSha": "bbc9b000d601d43d003d4f848bdd66d31bfca592",
       "ref": "omni-queue/release-v3.8.56/b548-bbc9b000d601",
@@ -87,79 +103,21 @@
       "status": "green",
       "startedAt": "2026-12-19T21:11:08.947Z",
       "signatures": []
-    },
-    {
-      "baseSha": "deb776625545467521ed5ecb708fd220a91d2d69",
-      "ref": "omni-queue/release-v3.8.56/b537-deb776625545",
-      "status": "green",
-      "startedAt": "2026-12-19T20:59:05.967Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 550,
-    "ciRuns": 430,
-    "landedPrs": 1002,
-    "landedBatches": 381,
+    "batchSeq": 551,
+    "ciRuns": 431,
+    "landedPrs": 1003,
+    "landedBatches": 382,
     "redBatches": 49,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-18T04:04:10.709Z",
-      "type": "landed",
-      "batchId": "b499",
-      "prs": [
-        20755,
-        23257,
-        23261
-      ],
-      "sha": "b078f82f4973f4f122b46b37a8c5b6cb4d62fa1d",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50221621005"
-    },
-    {
-      "at": "2026-12-18T04:20:17.636Z",
-      "type": "batch-started",
-      "batchId": "b501",
-      "prs": [
-        23256,
-        20678,
-        22919,
-        23266,
-        23270,
-        23271,
-        23273
-      ],
-      "sha": "96a37bac029f0c51ccc6b385b23da33fe3bec395",
-      "detail": "7 PR(s) on 18c54adf8236; window 7; stacked on b500, compared with 580f1f7b0f93",
-      "labeledAt": {
-        "20678": "2026-12-18T04:14:23Z",
-        "22919": "2026-12-18T04:14:23Z",
-        "23256": "2026-12-18T04:13:15Z",
-        "23266": "2026-12-18T04:14:23Z",
-        "23270": "2026-12-18T04:14:23Z",
-        "23271": "2026-12-18T04:14:23Z",
-        "23273": "2026-12-18T04:14:23Z"
-      },
-      "kind": "root",
-      "window": 7,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50223724407"
-    },
-    {
-      "at": "2026-12-18T04:29:24.618Z",
-      "type": "checks-green",
-      "batchId": "b500",
-      "prs": [
-        23249,
-        23255
-      ],
-      "sha": "18c54adf8236ccfc74ab6efb0aeb7c069dcd0df9",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50224953017"
-    },
     {
       "at": "2026-12-18T04:29:52.598Z",
       "type": "land-blessed",
@@ -3051,9 +3009,52 @@
       ],
       "sha": "3af022ae7c57019e1c34cd2d270f478b6c1e6f87",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50567688538"
+    },
+    {
+      "at": "2026-12-20T01:58:27.564Z",
+      "type": "land-blessed",
+      "batchId": "b549",
+      "prs": [
+        20085
+      ],
+      "sha": "3af022ae7c57019e1c34cd2d270f478b6c1e6f87",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50567688538"
+    },
+    {
+      "at": "2026-12-20T01:58:30.829Z",
+      "type": "landed",
+      "batchId": "b549",
+      "prs": [
+        20085
+      ],
+      "sha": "3af022ae7c57019e1c34cd2d270f478b6c1e6f87",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50567688538"
+    },
+    {
+      "at": "2026-12-20T01:59:23.538Z",
+      "type": "batch-started",
+      "batchId": "b551",
+      "prs": [
+        20432,
+        22949,
+        23620,
+        23625
+      ],
+      "sha": "019ba44a6b73d9e528e44d40adf05e8c8a0f9130",
+      "detail": "4 PR(s) on 84d24ac992e3; window 8; stacked on b550, compared with bbc9b000d601",
+      "labeledAt": {
+        "20432": "2026-12-20T01:49:58Z",
+        "22949": "2026-12-20T01:54:29Z",
+        "23620": "2026-12-20T01:54:43Z",
+        "23625": "2026-12-20T01:55:02Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50567688538"
     }
   ],
-  "updatedAt": "2026-12-20T01:58:25.676Z",
+  "updatedAt": "2026-12-20T01:59:24.871Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3064,22 +3065,43 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-20T01:40:33.654Z",
+  "lastFullReadAt": "2026-12-20T01:58:36.781Z",
   "stack": [
     {
-      "batchId": "b550",
-      "candidateRef": "omni-queue/release-v3.8.56/b550-84d24ac992e3",
-      "candidateSha": "84d24ac992e338024352c0a0f796e5c8e74dab09",
-      "baseSha": "3af022ae7c57019e1c34cd2d270f478b6c1e6f87",
+      "batchId": "b551",
+      "candidateRef": "omni-queue/release-v3.8.56/b551-019ba44a6b73",
+      "candidateSha": "019ba44a6b73d9e528e44d40adf05e8c8a0f9130",
+      "baseSha": "84d24ac992e338024352c0a0f796e5c8e74dab09",
       "compareSha": "bbc9b000d601d43d003d4f848bdd66d31bfca592",
-      "treeSha": "3e25d514ff6ea21a29b8126add7ec6b464a09d16",
+      "treeSha": "400977630ad978bc86045abf400af02fc9d13741",
       "prs": [
         {
-          "n": 22904,
-          "head": "b9bfe4746d941182b8cfa57c1d7c42abeb88a816",
-          "title": "perf(analytics): group usage rows once per analytics and history compute",
-          "author": "yourspraveen",
-          "labeledAt": "2026-12-20T01:32:25Z"
+          "n": 20432,
+          "head": "718594d53098281d53315348ec86ed73250cf1a5",
+          "title": "fix(combo): cap an explicit combo context_length at the executing model's window",
+          "author": "bufftop25",
+          "labeledAt": "2026-12-20T01:49:58Z"
+        },
+        {
+          "n": 22949,
+          "head": "2fbb1b1ef1b0e0e80f3a1348e9a1703863095092",
+          "title": "fix(sse): recognise atem/antml XML tool-call dialects",
+          "author": "MSedgeMC",
+          "labeledAt": "2026-12-20T01:54:29Z"
+        },
+        {
+          "n": 23620,
+          "head": "c9a186ce7c08151f6e9df7d30fe1a9c1dad0e60f",
+          "title": "fix(dashboard): show media playgrounds for media-only providers on the provider page",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-20T01:54:43Z"
+        },
+        {
+          "n": 23625,
+          "head": "1927716c513c169a720c138a8ab3991e70109c08",
+          "title": "fix(api): check the key model list on routes that dispatch the model directly",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-20T01:55:02Z"
         }
       ],
       "chainPrs": [
@@ -3089,14 +3111,17 @@
           "title": "fix(routing): surface Nadir's 402/401 reason, back off 5 min on account errors, disclose keyed-decision fee",
           "author": "doramirdor",
           "labeledAt": "2026-12-20T01:32:17Z"
+        },
+        {
+          "n": 22904,
+          "head": "b9bfe4746d941182b8cfa57c1d7c42abeb88a816",
+          "title": "perf(analytics): group usage rows once per analytics and history compute",
+          "author": "yourspraveen",
+          "labeledAt": "2026-12-20T01:32:25Z"
         }
       ],
-      "startedAt": "2026-12-20T01:40:57.965Z",
+      "startedAt": "2026-12-20T01:59:18.011Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-20T01:58:25.676Z"
-  }
+  ]
 }
