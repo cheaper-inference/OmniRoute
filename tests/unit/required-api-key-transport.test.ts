@@ -186,7 +186,10 @@ for (const available of [false, true]) {
       assert.equal(response.status, 200);
     } else {
       assert.doesNotMatch(response.headers.get("content-type") ?? "", /^text\/event-stream/i);
-      assert.doesNotMatch(await response.clone().text(), /: keepalive\n\n|chatcmpl-keepalive/);
+      assert.doesNotMatch(
+        await response.clone().text(),
+        /: keepalive\n\n|"id":"","object":"chat\.completion\.chunk"/
+      );
       await assertUnavailable(response);
     }
     assert.equal(provider.mock.callCount(), available ? 1 : 0);
@@ -406,7 +409,12 @@ test("aborting before authorization releases admission even while the handler is
 });
 
 for (const [path, handler, body, frame] of [
-  ["chat/completions", chat, chatBody("Slow first token", true), /chatcmpl-keepalive/],
+  [
+    "chat/completions",
+    chat,
+    chatBody("Slow first token", true),
+    /"id":"","object":"chat\.completion\.chunk"/,
+  ],
   [
     "responses",
     responses,

@@ -1,0 +1,1 @@
+- **fix(routing):** Opt-in: set `PROVIDER_BODY_UNREAD_TIMEOUT_MS` (a streamed provider response the client never reads) or `PROVIDER_BODY_INACTIVITY_TIMEOUT_MS` (a body the client stops pulling) to release its provider slot, so abandoned responses no longer strand capacity. Both default to 0 (off). ([#23339](https://github.com/cheaper-inference/OmniRoute/pull/23339))

@@ -184,7 +184,9 @@
     "quota": {
       "description": "Rodyti teikėjo kvotos naudojimą",
       "provider": "Filtruoti pagal teikėjo ID",
-      "check": "Rodyti, ar yra pakankama kvota naujai užklausai"
+      "check": "Rodyti, ar yra pakankama kvota naujai užklausai",
+      "subscriptionWindows": "Talpykloje saugoma prenumerata Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (nustatyti {resetAt} iš naujo)"
     },
     "agy": {
       "description": "Rodyti vietoje prisijungusios „Antigravity CLI paskyros kvotą",
@@ -1393,5 +1395,14 @@
     "verifyOk": "visi įdiegti paketai patikrinti",
     "verifyFailed": "nepavyko patikrinti {count} paketo (-ų)",
     "noneInstalled": "neįdiegtas nė vienas pasirinktinis paketas"
+  },
+  "uninstall": {
+    "description": "Pašalinkite OmniRoute: sustabdykite PM2 procesą ir pašalinkite visuotinį npm paketą",
+    "full": "Taip pat ištrinkite duomenų katalogą, nukopijavę iš jo kliento konfigūracijos atsargines kopijas",
+    "yes": "Neklausdami ištrinkite duomenų katalogą naudodami --full",
+    "needsYes": "--full ištrina {dataDir}. Paleiskite komandą dar kartą naudodami --yes, kad patvirtintumėte.",
+    "confirmFull": "Ištrinti duomenų katalogą {dataDir}? Pirmiausia nukopijuojamos kliento konfigūracijos atsarginės kopijos.",
+    "cancelled": "Pašalinimas atšauktas. Niekas nepasikeitė.",
+    "failed": "Nepavyko paleisti pašalinimo programos: {reason}"
   }
 }

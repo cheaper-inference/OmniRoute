@@ -76,6 +76,7 @@ spawn-capable prefixes and fails CI if any is not classified local-only.
 | `/api/jobs`, `/api/jobs/`                                                                                | Job runner control — executes scheduled host-side work                                          |
 | `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` before importing creds                                          |
 | `/api/oauth/kiro/auto-import`                                                                            | Reads Kiro CLI credential files from the host                                                   |
+| `/api/oauth/cliproxy-import`                                                                             | Reads CLIProxyAPI auth files from the host and imports them as connections                      |
 | `/api/skills/collect/`                                                                                   | Skill collection — detects/installs local tooling                                               |
 | `/api/skills/install`, `/api/skills/executions`                                                          | Skill handler registration + execution — reach the sandbox container spawn (GHSA-jx89)          |
 | `/api/discovery/`                                                                                        | Local network/provider discovery probes                                                         |
@@ -123,22 +124,26 @@ container spawn, stays loopback-only. An exempt read falls to the MANAGEMENT tie
 a Bearer key holding the narrow `mcp:connect` scope
 (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), checked via
 `hasMcpConnectOrManageScope()` in `src/server/authz/policies/management.ts`.
-This is scoped to `/api/mcp/` ONLY — `mcp:connect` grants nothing on any other
+This is scoped to the MCP transport routes ONLY (`/api/mcp/stream`, `/api/mcp/sse`,
+`/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` in the policy) — every
+other `/api/mcp/*` route, `/api/mcp/restart` included, needs `manage`/`admin`.
+`mcp:connect` grants nothing on any other
 management route (including every other LOCAL_ONLY bypass prefix, should one
 ever be added), and it is deliberately excluded from
 `MANAGEMENT_API_KEY_SCOPES`. A key holding `manage`/`admin` still passes the
 carve-out exactly as before; `mcp:connect` is a lower-privilege alternative
 for remote MCP-only callers who should not need broad management access.
 
-| Request                                             | Path                       | Result              |
-| --------------------------------------------------- | -------------------------- | ------------------- |
-| Non-loopback, no Bearer                             | `/api/mcp/*`               | 403 LOCAL_ONLY      |
-| Non-loopback, Bearer with `manage` scope            | `/api/mcp/*`               | Allow               |
-| Non-loopback, Bearer with `mcp:connect` scope       | `/api/mcp/*`               | Allow               |
-| Non-loopback, Bearer without `manage`/`mcp:connect` | `/api/mcp/*`               | 403 LOCAL_ONLY      |
-| Non-loopback, Bearer with `mcp:connect` scope       | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY      |
-| Non-loopback, Bearer with `manage` scope            | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY      |
-| Loopback, any/no Bearer                             | any LOCAL_ONLY             | Allow (gate passes) |
+| Request                                             | Path                                 | Result              |
+| --------------------------------------------------- | ------------------------------------ | ------------------- |
+| Non-loopback, no Bearer                             | `/api/mcp/*`                         | 403 LOCAL_ONLY      |
+| Non-loopback, Bearer with `manage` scope            | `/api/mcp/*`                         | Allow               |
+| Non-loopback, Bearer with `mcp:connect` scope       | `/api/mcp/{stream,sse,status,tools}` | Allow               |
+| Non-loopback, Bearer with `mcp:connect` scope       | other `/api/mcp/*` (e.g. `restart`)  | 403 LOCAL_ONLY      |
+| Non-loopback, Bearer without `manage`/`mcp:connect` | `/api/mcp/*`                         | 403 LOCAL_ONLY      |
+| Non-loopback, Bearer with `mcp:connect` scope       | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY      |
+| Non-loopback, Bearer with `manage` scope            | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY      |
+| Loopback, any/no Bearer                             | any LOCAL_ONLY                       | Allow (gate passes) |
 
 #### Operator guidance & auditing
 
@@ -161,7 +166,8 @@ operator responsibilities remain:
   which is what the dashboard means by "cannot be made bypassable". The same
   deny-list also holds a few LOCAL_ONLY routes that do not spawn but must never be
   remotely reachable either — `/api/oauth/kiro/auto-import` (reads host-local Kiro
-  credential files), `/api/discovery/` and `/api/issue-agent/`. The runtime
+  credential files), `/api/oauth/cliproxy-import` (reads the CLIProxyAPI auth
+  directory on the host), `/api/discovery/` and `/api/issue-agent/`. The runtime
   snapshot loader also drops such entries from a stored settings row, and the
   legacy JSON import (`/api/settings/import-json`) never writes the bypass keys.
   Every `LOCAL_ONLY_API_PREFIXES` entry must be either in the deny-list or
@@ -197,6 +203,8 @@ non-spawning sources (persisted state, settings, fs checks), flagged `probed: fa
 | Route                                                            | Probe skipped for remote callers                                    |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------- |
 | `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime probe (`allowLocalRuntimeProbe`) and CLI-fallback spawn |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Rosebud CLI catalog discovery; a remote caller gets 403             |
+| `POST /api/v1/images/generations`                                | Rosebud CLI generation; a remote caller gets 403 before any work    |
 | `GET /api/headroom/status`                                       | `which headroom` and the python `--version` probes                  |
 | `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`   |
 | `GET /api/tunnels/cloudflared` (GET-exempt from LOCAL_ONLY)      | `which cloudflared` PATH lookup                                     |
@@ -344,12 +352,13 @@ expired DB doesn't silently downgrade to "deny".
 When adding a new route to `docs/openapi.yaml`, apply the corresponding
 vendor extension if the route is classified by `routeGuard.ts`:
 
-| routeGuard.ts classification  | YAML annotation            | Enforcement                                     |
-| ----------------------------- | -------------------------- | ----------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`     | `x-loopback-only: true`    | Blocked from non-loopback unconditionally       |
-| `ALWAYS_PROTECTED_API_PATHS`  | `x-always-protected: true` | Auth required even with `requireLogin=false`    |
-| Internal admin/debug route    | `x-internal: true`         | Hidden from /dashboard/api-endpoints by default |
-| None (public / standard auth) | (no annotation needed)     | Standard `requireLogin`-controlled access       |
+| routeGuard.ts classification    | YAML annotation                | Enforcement                                                   |
+| ------------------------------- | ------------------------------ | ------------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`       | `x-loopback-only: true`        | Locality tier applies unless exempted                         |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS` | none on the exempted operation | Safe methods (GET/HEAD/OPTIONS) stay reachable on those paths |
+| `ALWAYS_PROTECTED_API_PATHS`    | `x-always-protected: true`     | Auth required even with `requireLogin=false`                  |
+| Internal admin/debug route      | `x-internal: true`             | Hidden from /dashboard/api-endpoints by default               |
+| None (public / standard auth)   | (no annotation needed)         | Standard `requireLogin`-controlled access                     |
 
 ### Validation
 
@@ -362,6 +371,11 @@ Two scripts enforce consistency between YAML annotations and `routeGuard.ts`:
 Both scripts run in the pre-commit hook and in CI.
 
 ### False Positive Rule
+
+A path listed in `LOCAL_ONLY_API_GET_EXEMPTIONS` must not carry `x-loopback-only` on its
+safe-method operations: the runtime keeps them reachable on purpose (a tunnel-served
+dashboard polls them), so the annotation would overclaim. The checker enforces this
+direction too.
 
 If `x-always-protected` or `x-loopback-only` is annotated on a route that is NOT in
 the `routeGuard.ts` constant, the coverage script fails. The fix is always to align the

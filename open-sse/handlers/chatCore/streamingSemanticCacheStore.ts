@@ -16,9 +16,11 @@ import {
   isCacheableForWrite as defaultIsCacheableForWrite,
   isTruncatedStreamBody as defaultIsTruncatedStreamBody,
   isRefusalOrUnavailableCompletion as defaultIsRefusalOrUnavailableCompletion,
+  isEmptyChatCompletion,
   responseCarriesToolCalls,
 } from "@/lib/semanticCache";
 import { isSmallEnoughForSemanticCache as defaultIsSmallEnough } from "../../utils/estimateSize.ts";
+import { resolveSemanticCacheConfig } from "../../config/semanticCacheConfig.ts";
 import { getSemanticCacheManager } from "../../services/cache/semanticCacheManager.ts";
 
 type LoggerLike = { debug?: (...args: unknown[]) => void } | null | undefined;
@@ -98,7 +100,13 @@ function writeStreamingCacheEntry(
       args.body.temperature,
       args.body.top_p,
       args.apiKeyId ?? undefined,
-      outputContractOf(args.body)
+      outputContractOf(args.body),
+      // #22632: provider-scoped like the manager's direct hash, so a streamed
+      // temperature-0 answer cached for one provider is not replayed to another.
+      {
+        provider: args.provider,
+        cacheByProvider: resolveSemanticCacheConfig().cacheByProvider,
+      }
     );
     const tokensSaved = streamTokensSaved(args.streamUsage);
     deps.setCachedResponse(sig, args.model, cleanBody, tokensSaved);
@@ -148,7 +156,10 @@ function isStorableStream(
     (deps.isRefusalOrUnavailableCompletion ?? defaultIsRefusalOrUnavailableCompletion)(
       args.streamResponseBody
     ) ||
-    responseCarriesToolCalls(args.streamResponseBody)
+    responseCarriesToolCalls(args.streamResponseBody) ||
+    // BL-011: the summary is recorded before the empty-content verdict, so an empty stream
+    // (or a tool-call stream summarised without its call) would be replayed as a 200.
+    isEmptyChatCompletion(args.streamResponseBody)
   );
 }
 

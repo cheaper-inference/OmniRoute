@@ -1,3 +1,4 @@
+import { readAstraMetadata, type CodexModelMetadata } from "@/shared/services/codexModelMetadata";
 import { isAntigravityClientOnlyModelId } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
 import { isRetiredGitHubCopilotModelId } from "@omniroute/open-sse/config/providers/registry/github/retiredModels.ts";
 import { readDotHooshFormats } from "@omniroute/open-sse/config/providers/registry/dothoosh/index.ts";
@@ -6,7 +7,7 @@ import type { VertexModelMetadataProvenance } from "@/lib/providerModels/vertexM
 
 import { asRecord, toNonEmptyString } from "./shared";
 
-export interface SyncedAvailableModel {
+export interface SyncedAvailableModel extends CodexModelMetadata {
   id: string;
   name: string;
   source: "imported";
@@ -29,6 +30,8 @@ export interface SyncedAvailableModel {
   endpointCapabilitySource?: "declared" | "inferred" | "defaulted" | "operator";
   supportedThinkingEfforts?: string[];
   defaultThinkingEffort?: string;
+  /** Cursor AvailableModels parameter id for the effort control. */
+  effortParameterId?: "effort" | "reasoning" | "reasoning_effort";
   inputTokenLimit?: number;
   contextWindow?: number;
   outputTokenLimit?: number;
@@ -52,7 +55,10 @@ export type SyncedAvailableModelInput = Omit<SyncedAvailableModel, "source"> & {
   source?: string;
 };
 
-function normalizeSyncedAvailableModel(model: unknown): SyncedAvailableModel | null {
+function normalizeSyncedAvailableModel(
+  model: unknown,
+  providerId?: string
+): SyncedAvailableModel | null {
   const record = asRecord(model);
   // Virtual Antigravity aliases are projections, never evidence of a native catalog.
   if (record.virtualModel === "antigravity-client-effort") return null;
@@ -81,6 +87,7 @@ function normalizeSyncedAvailableModel(model: unknown): SyncedAvailableModel | n
     id,
     name,
     source: "imported",
+    ...(providerId === "codex" ? readAstraMetadata(id, record) : {}),
     ...(record.visibility === "hide" || record.visibility === "list"
       ? { visibility: record.visibility }
       : {}),
@@ -121,6 +128,11 @@ function normalizeSyncedAvailableModel(model: unknown): SyncedAvailableModel | n
       : {}),
     ...(toNonEmptyString(record.defaultThinkingEffort)
       ? { defaultThinkingEffort: toNonEmptyString(record.defaultThinkingEffort)! }
+      : {}),
+    ...(record.effortParameterId === "effort" ||
+    record.effortParameterId === "reasoning" ||
+    record.effortParameterId === "reasoning_effort"
+      ? { effortParameterId: record.effortParameterId }
       : {}),
     ...(typeof record.inputTokenLimit === "number"
       ? { inputTokenLimit: record.inputTokenLimit }
@@ -168,7 +180,7 @@ export function normalizeSyncedAvailableModels(
   if (!Array.isArray(models)) return [];
   const deduped = new Map<string, SyncedAvailableModel>();
   for (const model of models) {
-    const normalized = normalizeSyncedAvailableModel(model);
+    const normalized = normalizeSyncedAvailableModel(model, providerId);
     if (
       normalized &&
       !isRetiredGitHubCopilotModelId(providerId, normalized.id) &&

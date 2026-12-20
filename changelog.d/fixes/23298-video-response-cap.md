@@ -1,0 +1,1 @@
+- **fix(video):** video provider responses are read under the shared non-streaming byte cap; an over-cap body returns 502 instead of filling memory, and an over-cap error body gives the fixed text "Video provider error" instead of an empty error. ([#23298](https://github.com/cheaper-inference/OmniRoute/pull/23298))

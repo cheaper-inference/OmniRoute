@@ -13,7 +13,8 @@
  * string, so the restored value is JSON-escaped first. Snapshot events (`*.done`,
  * `response.completed`) are restored as standalone strings so their text is not duplicated.
  * A held-back tail is drained on the stop signal, on `[DONE]` and at the end of the stream,
- * with the same per-format frames as the credential transform.
+ * with the same per-format frames as the credential transform. A Chat Completions
+ * `finish_reason` is not a stop here: the rest of a token can still follow it (#23281).
  */
 
 import { createSseTextTransform, type FieldCategory } from "../sseTextTransform";
@@ -22,6 +23,8 @@ import { flushRemainingByShape, type ChoiceBufferStore } from "../streamingCrede
 import { findTokenPrefixStart, type RequestTokenVault, type TokenReplaceMode } from "./tokenVault";
 
 const DEFAULT_MAX_BUFFERED_CHOICES = 32;
+const MAX_BUFFERED_DETAIL_LANES = 128;
+const CHAT_DETAIL_LANE = /^\d{1,16}_\d{1,16}:detail:\d{0,16}:(?:summary|content)$/;
 
 export type DetokenizeCounters = {
   /** Fields left as-is because the swap threw (the tokens stay literal). */
@@ -69,6 +72,18 @@ function hasHeldText(store: ChoiceBufferStore): boolean {
   return false;
 }
 
+function createLaneAdmission(store: ChoiceBufferStore, maxChoices: number) {
+  let detailLanes = 0;
+  return (key: string) => {
+    if (store.buffers.has(key)) return true;
+    if (!CHAT_DETAIL_LANE.test(key)) return store.buffers.size - detailLanes < maxChoices;
+    // Reasoning records have bounded independent tails, not separate answer choices.
+    if (detailLanes >= MAX_BUFFERED_DETAIL_LANES) return false;
+    detailLanes++;
+    return true;
+  };
+}
+
 export function createDetokenizeSseTransform(
   vault: RequestTokenVault,
   options: { counters?: DetokenizeCounters; maxBufferedChoices?: number } = {}
@@ -76,6 +91,7 @@ export function createDetokenizeSseTransform(
   const counters = options.counters ?? createDetokenizeCounters();
   const maxChoices = Math.max(1, options.maxBufferedChoices ?? DEFAULT_MAX_BUFFERED_CHOICES);
   const store = createBufferStore();
+  const canBuffer = createLaneAdmission(store, maxChoices);
 
   const release = (
     text: string,
@@ -86,7 +102,7 @@ export function createDetokenizeSseTransform(
   ): string => {
     const mode = modeFor(category);
     const key = String(index);
-    if (!store.buffers.has(key) && store.buffers.size >= maxChoices) {
+    if (!canBuffer(key)) {
       counters.unbufferedFields++;
       return vault.replaceTokens(text, mode);
     }
@@ -133,5 +149,9 @@ export function createDetokenizeSseTransform(
     return flushRemainingByShape(store, lastJson, lastContentJson);
   };
 
-  return createSseTextTransform(processor, onFlush, undefined, { processToolArgs: true });
+  // A Chat `finish_reason` can precede the rest of a surrogate (#23281): drain at [DONE] / EOF.
+  return createSseTextTransform(processor, onFlush, undefined, {
+    processToolArgs: true,
+    deferChatFinishDrain: true,
+  });
 }

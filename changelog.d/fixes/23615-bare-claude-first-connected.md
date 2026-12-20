@@ -1,0 +1,1 @@
+- **fix(routing):** a bare hyphenated Claude id such as `claude-opus-5-5` no longer fails with "Ambiguous model" when several connected providers serve its dotted form and none of them is Anthropic. The provider connected first serves it, and the others become failover targets ([#23615](https://github.com/cheaper-inference/OmniRoute/pull/23615))

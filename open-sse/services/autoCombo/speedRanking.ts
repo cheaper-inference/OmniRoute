@@ -134,6 +134,11 @@ function positiveFinite(value: number | null | undefined): number | null {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
 }
 
+// Perfectly stable measured latency has a standard deviation of zero.
+function nonNegativeFinite(value: number | null | undefined): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
 function toBoundedRate(value: number | null | undefined): number {
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return 0;
   return Math.min(1, value);
@@ -202,7 +207,7 @@ function speedPoolMaxima(pool: ReadonlyArray<SpeedCandidate>) {
     e2e: poolMax(pool, (c) => positiveFinite(c.avgE2ELatencyMs) ?? positiveFinite(c.p95LatencyMs)),
     p95: poolMax(pool, (c) => positiveFinite(c.p95LatencyMs)),
     tps: poolMaxHigherBetter(pool, (c) => positiveFinite(c.avgTokensPerSecond)),
-    stdDev: poolMax(pool, (c) => positiveFinite(c.latencyStdDev), 0.001),
+    stdDev: poolMax(pool, (c) => nonNegativeFinite(c.latencyStdDev), 0.001),
   };
 }
 
@@ -224,7 +229,7 @@ function speedFactorsFor(
     p95: lowerIsBetter(positiveFinite(candidate.p95LatencyMs), maxima.p95),
     health: healthScoreFor(candidate.circuitBreakerState),
     reliability: clamp01(1 - failureRate),
-    stability: lowerIsBetter(positiveFinite(candidate.latencyStdDev), maxima.stdDev),
+    stability: lowerIsBetter(nonNegativeFinite(candidate.latencyStdDev), maxima.stdDev),
   };
 }
 
@@ -291,7 +296,7 @@ export function rankBySpeed(
     const ttft = positiveFinite(candidate.avgTtftMs);
     const e2e = positiveFinite(candidate.avgE2ELatencyMs);
     const tps = positiveFinite(candidate.avgTokensPerSecond);
-    const stdDev = positiveFinite(candidate.latencyStdDev);
+    const stdDev = nonNegativeFinite(candidate.latencyStdDev);
     const failureRate = toBoundedRate(
       candidate.failureRate ?? (typeof candidate.errorRate === "number" ? candidate.errorRate : 0)
     );

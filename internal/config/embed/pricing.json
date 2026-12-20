@@ -37,21 +37,21 @@
     },
     "claude-sonnet-5-5-high": {
       "cache_creation": 2.5,
-      "cached": 0.2,
+      "cached": 0.1,
       "input": 2,
       "output": 10,
       "reasoning": 10
     },
     "claude-sonnet-5-5-low": {
       "cache_creation": 2.5,
-      "cached": 0.2,
+      "cached": 0.1,
       "input": 2,
       "output": 10,
       "reasoning": 10
     },
     "claude-sonnet-5-5-medium": {
       "cache_creation": 2.5,
-      "cached": 0.2,
+      "cached": 0.1,
       "input": 2,
       "output": 10,
       "reasoning": 10
@@ -353,21 +353,21 @@
     },
     "claude-sonnet-5-5-high": {
       "cache_creation": 2.5,
-      "cached": 0.2,
+      "cached": 0.1,
       "input": 2,
       "output": 10,
       "reasoning": 10
     },
     "claude-sonnet-5-5-low": {
       "cache_creation": 2.5,
-      "cached": 0.2,
+      "cached": 0.1,
       "input": 2,
       "output": 10,
       "reasoning": 10
     },
     "claude-sonnet-5-5-medium": {
       "cache_creation": 2.5,
-      "cached": 0.2,
+      "cached": 0.1,
       "input": 2,
       "output": 10,
       "reasoning": 10
@@ -634,11 +634,11 @@
       "reasoning": 15
     },
     "claude-fable-5": {
-      "cache_creation": 15,
-      "cached": 7.5,
-      "input": 15,
-      "output": 75,
-      "reasoning": 112.5
+      "cache_creation": 12.5,
+      "cached": 1,
+      "input": 10,
+      "output": 50,
+      "reasoning": 50
     },
     "claude-fable-5-1": {
       "cache_creation": 12.5,
@@ -659,14 +659,14 @@
       "cached": 0.1,
       "input": 1,
       "output": 5,
-      "reasoning": 7.5
+      "reasoning": 5
     },
     "claude-haiku-4.5": {
       "cache_creation": 1.25,
       "cached": 0.1,
       "input": 1,
       "output": 5,
-      "reasoning": 7.5
+      "reasoning": 5
     },
     "claude-haiku-5-5": {
       "cache_creation": 0.125,
@@ -720,46 +720,46 @@
       "reasoning": 112.5
     },
     "claude-opus-4-6": {
-      "cache_creation": 5,
-      "cached": 2.5,
+      "cache_creation": 6.25,
+      "cached": 0.5,
       "input": 5,
       "output": 25,
-      "reasoning": 37.5
+      "reasoning": 25
     },
     "claude-opus-4-6-20251031": {
-      "cache_creation": 5,
-      "cached": 2.5,
+      "cache_creation": 6.25,
+      "cached": 0.5,
       "input": 5,
       "output": 25,
-      "reasoning": 37.5
+      "reasoning": 25
     },
     "claude-opus-4-7": {
-      "cache_creation": 15,
-      "cached": 7.5,
-      "input": 15,
-      "output": 75,
-      "reasoning": 112.5
-    },
-    "claude-opus-4-8": {
-      "cache_creation": 15,
-      "cached": 7.5,
-      "input": 15,
-      "output": 75,
-      "reasoning": 112.5
-    },
-    "claude-opus-4.6": {
-      "cache_creation": 5,
-      "cached": 2.5,
+      "cache_creation": 6.25,
+      "cached": 0.5,
       "input": 5,
       "output": 25,
-      "reasoning": 37.5
+      "reasoning": 25
+    },
+    "claude-opus-4-8": {
+      "cache_creation": 6.25,
+      "cached": 0.5,
+      "input": 5,
+      "output": 25,
+      "reasoning": 25
+    },
+    "claude-opus-4.6": {
+      "cache_creation": 6.25,
+      "cached": 0.5,
+      "input": 5,
+      "output": 25,
+      "reasoning": 25
     },
     "claude-opus-4.8": {
-      "cache_creation": 15,
-      "cached": 7.5,
-      "input": 15,
-      "output": 75,
-      "reasoning": 112.5
+      "cache_creation": 6.25,
+      "cached": 0.5,
+      "input": 5,
+      "output": 25,
+      "reasoning": 25
     },
     "claude-opus-5": {
       "cache_creation": 6.25,
@@ -797,25 +797,25 @@
       "reasoning": 15
     },
     "claude-sonnet-4-6": {
-      "cache_creation": 3,
-      "cached": 1.5,
+      "cache_creation": 3.75,
+      "cached": 0.3,
       "input": 3,
       "output": 15,
-      "reasoning": 22.5
+      "reasoning": 15
     },
     "claude-sonnet-4-6-20251031": {
-      "cache_creation": 3,
-      "cached": 1.5,
+      "cache_creation": 3.75,
+      "cached": 0.3,
       "input": 3,
       "output": 15,
-      "reasoning": 22.5
+      "reasoning": 15
     },
     "claude-sonnet-4.6": {
-      "cache_creation": 3,
-      "cached": 1.5,
+      "cache_creation": 3.75,
+      "cached": 0.3,
       "input": 3,
       "output": 15,
-      "reasoning": 22.5
+      "reasoning": 15
     },
     "claude-sonnet-5": {
       "cache_creation": 2.5,
@@ -826,7 +826,7 @@
     },
     "claude-sonnet-5-5": {
       "cache_creation": 2.5,
-      "cached": 0.2,
+      "cached": 0.1,
       "input": 2,
       "output": 10,
       "reasoning": 10
@@ -870,21 +870,21 @@
     },
     "claude-sonnet-5-5-high": {
       "cache_creation": 2.5,
-      "cached": 0.2,
+      "cached": 0.1,
       "input": 2,
       "output": 10,
       "reasoning": 10
     },
     "claude-sonnet-5-5-low": {
       "cache_creation": 2.5,
-      "cached": 0.2,
+      "cached": 0.1,
       "input": 2,
       "output": 10,
       "reasoning": 10
     },
     "claude-sonnet-5-5-medium": {
       "cache_creation": 2.5,
-      "cached": 0.2,
+      "cached": 0.1,
       "input": 2,
       "output": 10,
       "reasoning": 10
@@ -1287,15 +1287,15 @@
       "reasoning": 15
     },
     "claude-sonnet-5": {
-      "cache_creation": 3.75,
-      "cached": 0.3,
-      "input": 3,
-      "output": 15,
-      "reasoning": 15
+      "cache_creation": 2.5,
+      "cached": 0.2,
+      "input": 2,
+      "output": 10,
+      "reasoning": 10
     },
     "claude-sonnet-5-5": {
       "cache_creation": 2.5,
-      "cached": 0.2,
+      "cached": 0.1,
       "input": 2,
       "output": 10,
       "reasoning": 10
@@ -2245,6 +2245,13 @@
       "input": 2,
       "output": 10,
       "reasoning": 10
+    },
+    "gpt-6.3-astra": {
+      "cache_creation": 0,
+      "cached": 0.4,
+      "input": 8,
+      "output": 40,
+      "reasoning": 40
     },
     "gpt5.5": {
       "cache_creation": 5,
@@ -6044,6 +6051,13 @@
       "reasoning": 0
     }
   },
+  "nodecode": {
+    "nodecode-cyber-v1": {
+      "cached": 0.009,
+      "input": 0.33,
+      "output": 1.32
+    }
+  },
   "nvidia": {
     "google/diffusiongemma-26b-a4b-it": {
       "cache_creation": 0,
@@ -6417,6 +6431,21 @@
       "output": 10,
       "reasoning": 10
     },
+    "gpt-6.3-astra": {
+      "cache_creation": 10,
+      "cached": 0.4,
+      "input": 8,
+      "long_context": {
+        "cache_creation": 20,
+        "cached": 0.8,
+        "input": 16,
+        "output": 60,
+        "reasoning": 60,
+        "threshold": 272000
+      },
+      "output": 40,
+      "reasoning": 40
+    },
     "o1": {
       "cache_creation": 15,
       "cached": 7.5,
@@ -6643,6 +6672,12 @@
   },
   "typesafe": {
     "jev-1.13.0": {
+      "cached": 0.042,
+      "input": 0.042,
+      "output": 0,
+      "reasoning": 0
+    },
+    "jev-1.14.0": {
       "cached": 0.042,
       "input": 0.042,
       "output": 0,

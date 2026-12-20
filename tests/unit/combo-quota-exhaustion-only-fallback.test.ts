@@ -141,10 +141,20 @@ test("quota classifier accepts explicit terminal depletion only on eligible stat
   }
 });
 
-test("priority target advances on explicit quota exhaustion", async () => {
+test("priority target advances on quota text without a structured code", async () => {
+  // A non-terminal quota verdict: no code, so not credits_exhausted, but still quota.
   const { result, calls } = await run(response(429, "You have exceeded your current quota"), {
     enabled: true,
   });
+  assert.equal(result.ok, true);
+  assert.deepEqual(calls, ["openai/primary", "anthropic/backup"]);
+});
+
+test("priority target advances on explicit quota exhaustion", async () => {
+  const { result, calls } = await run(
+    response(429, "You have exceeded your current quota", { code: "insufficient_quota" }),
+    { enabled: true }
+  );
   assert.equal(result.ok, true);
   assert.deepEqual(calls, ["openai/primary", "anthropic/backup"]);
 });

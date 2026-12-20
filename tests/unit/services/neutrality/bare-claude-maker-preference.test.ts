@@ -1,4 +1,5 @@
-// Check that the bare Claude dotted-id fallback treats a sponsor peer like any other peer.
+// Check that a bare Claude id stays on Anthropic (or resolves neutrally) regardless of
+// whether a peer is a sponsor provider.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -24,7 +25,8 @@ test.after(() => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true });
 });
 
-const DOTTED = ["claude-sonnet-4.6", "claude-opus-4.6"];
+const DOTTED = ["claude-sonnet-5.5"];
+const DASHED = ["claude-sonnet-5-5"];
 // zenmux serves the dotted Claude ids only through a synced catalog, like any non-sponsor peer.
 const NON_SPONSOR_PEER = "zenmux";
 
@@ -37,10 +39,11 @@ async function connect(provider: string) {
     isActive: true,
     testStatus: "active",
   })) as { id: string };
+  const syncedIds = provider === "anthropic" ? DASHED : DOTTED;
   await modelsDb.replaceSyncedAvailableModelsForConnection(
     provider,
     connection.id,
-    DOTTED.map((id) => ({ id, name: id, source: "imported" }))
+    syncedIds.map((id) => ({ id, name: id, source: "imported" }))
   );
 }
 
@@ -48,8 +51,12 @@ async function resolveWith(providers: string[]) {
   for (const provider of ["anthropic", "cheaperinference", NON_SPONSOR_PEER]) {
     await deletion.deleteProviderConnectionsByProvider(provider);
   }
-  for (const provider of providers) await connect(provider);
-  const info = (await getModelInfoCore("claude-sonnet-4-6", null)) as Record<string, unknown>;
+  for (const provider of providers) {
+    await connect(provider);
+    // Keep creation timestamps apart so the connection order is unambiguous.
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  const info = (await getModelInfoCore("claude-sonnet-5-5", null)) as Record<string, unknown>;
   return { provider: info.provider, model: info.model, errorType: info.errorType };
 }
 
@@ -59,15 +66,20 @@ test("Anthropic keeps a bare Claude id whether its peer is the sponsor or not", 
   assert.deepEqual(withSponsor, withPeer);
   assert.deepEqual(withSponsor, {
     provider: "anthropic",
-    model: "claude-sonnet-4.6",
+    model: "claude-sonnet-5-5",
     errorType: undefined,
   });
 });
 
 test("without the model maker, a sponsor peer gets no tie-break on a bare Claude id", async () => {
   const both = await resolveWith(["cheaperinference", NON_SPONSOR_PEER]);
-  assert.equal(both.provider, null);
-  assert.equal(both.errorType, "ambiguous_model");
+  const reversed = await resolveWith([NON_SPONSOR_PEER, "cheaperinference"]);
+  // KEA-6305: the provider connected first keeps the bare id, in either order.
+  assert.equal(both.errorType, undefined);
+  assert.equal(reversed.errorType, undefined);
+  assert.equal(both.provider, "cheaperinference");
+  assert.equal(reversed.provider, NON_SPONSOR_PEER);
+  assert.equal(both.model, reversed.model);
   // A single active server resolves the same way for the sponsor and the peer.
   const sponsorOnly = await resolveWith(["cheaperinference"]);
   const peerOnly = await resolveWith([NON_SPONSOR_PEER]);

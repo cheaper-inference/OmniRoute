@@ -153,27 +153,6 @@
   ],
   "agnes": [
     {
-      "contextLength": 262144,
-      "id": "agnes-2.0-flash",
-      "maxOutputTokens": 65536,
-      "name": "Agnes 2.0 Flash",
-      "supportedThinkingEfforts": ["none", "low", "medium", "high", "max"],
-      "supportsReasoning": true,
-      "supportsVision": true,
-      "toolCalling": true
-    },
-    {
-      "contextLength": 524288,
-      "id": "agnes-2.5-flash",
-      "interleavedField": "reasoning_content",
-      "maxOutputTokens": 65536,
-      "name": "Agnes 2.5 Flash",
-      "supportedThinkingEfforts": ["none", "low", "medium", "high", "max"],
-      "supportsReasoning": true,
-      "supportsVision": true,
-      "toolCalling": true
-    },
-    {
       "contextLength": 524288,
       "effortSuffixesThatFoldDespiteLiveCatalog": ["max"],
       "id": "agnes-3.0-flash",
@@ -187,27 +166,6 @@
     }
   ],
   "agnescn": [
-    {
-      "contextLength": 262144,
-      "id": "agnes-2.0-flash",
-      "maxOutputTokens": 65536,
-      "name": "Agnes 2.0 Flash",
-      "supportedThinkingEfforts": ["none", "low", "medium", "high", "max"],
-      "supportsReasoning": true,
-      "supportsVision": true,
-      "toolCalling": true
-    },
-    {
-      "contextLength": 524288,
-      "id": "agnes-2.5-flash",
-      "interleavedField": "reasoning_content",
-      "maxOutputTokens": 65536,
-      "name": "Agnes 2.5 Flash",
-      "supportedThinkingEfforts": ["none", "low", "medium", "high", "max"],
-      "supportsReasoning": true,
-      "supportsVision": true,
-      "toolCalling": true
-    },
     {
       "contextLength": 524288,
       "id": "agnes-3.0-flash",
@@ -475,12 +433,6 @@
       "id": "nous-coder",
       "name": "Nous Coder",
       "toolCalling": true
-    },
-    {
-      "contextLength": 131072,
-      "id": "gemini-flash",
-      "name": "Gemini Flash",
-      "toolCalling": true
     }
   ],
   "aion": [
@@ -493,11 +445,6 @@
       "contextLength": 131072,
       "id": "aion-labs/aion-3.0-mini",
       "name": "Aion 3.0 Mini"
-    },
-    {
-      "contextLength": 131072,
-      "id": "aion-labs/aion-2.5",
-      "name": "Aion 2.5"
     },
     {
       "contextLength": 131072,
@@ -650,11 +597,13 @@
       "unsupportedParams": ["temperature", "top_p", "top_k"]
     },
     {
-      "contextLength": 1048576,
+      "contextLength": 1000000,
       "id": "claude-fable-5",
+      "maxOutputTokens": 128000,
       "name": "Claude Fable 5",
       "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
       "supportsReasoning": true,
+      "supportsVision": true,
       "supportsXHighEffort": true,
       "unsupportedParams": ["temperature", "top_p", "top_k"]
     },
@@ -676,62 +625,73 @@
       "name": "Claude Opus 5",
       "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
       "supportsReasoning": true,
+      "supportsVision": true,
       "supportsXHighEffort": true,
       "unsupportedParams": ["temperature", "top_p", "top_k"]
     },
     {
-      "id": "claude-opus-4.7",
-      "name": "Claude Opus 4.7",
-      "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
-      "supportsReasoning": true,
-      "supportsXHighEffort": true,
-      "unsupportedParams": ["temperature", "top_p", "top_k"]
-    },
-    {
-      "contextLength": 1048576,
-      "id": "claude-opus-4.8",
+      "contextLength": 1000000,
+      "id": "claude-opus-4-8",
+      "maxOutputTokens": 128000,
       "name": "Claude Opus 4.8",
       "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
       "supportsReasoning": true,
+      "supportsVision": true,
       "supportsXHighEffort": true,
       "unsupportedParams": ["temperature", "top_p", "top_k"]
     },
     {
-      "id": "claude-opus-4.6",
+      "contextLength": 1000000,
+      "id": "claude-opus-4-7",
+      "maxOutputTokens": 128000,
+      "name": "Claude Opus 4.7",
+      "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "supportsXHighEffort": true,
+      "unsupportedParams": ["temperature", "top_p", "top_k"]
+    },
+    {
+      "contextLength": 1000000,
+      "id": "claude-opus-4-6",
+      "maxOutputTokens": 128000,
       "name": "Claude Opus 4.6",
       "supportedThinkingEfforts": ["low", "medium", "high", "max"],
-      "supportsReasoning": true
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "supportsXHighEffort": false
     },
     {
-      "id": "claude-opus-4.5",
-      "name": "Claude Opus 4.5",
-      "supportedThinkingEfforts": ["low", "medium", "high"],
-      "supportsReasoning": true
-    },
-    {
-      "contextLength": 1048576,
-      "id": "claude-sonnet-5",
-      "name": "Claude Sonnet 5",
-      "unsupportedParams": ["temperature", "top_p", "top_k"]
-    },
-    {
-      "contextLength": 1048576,
+      "contextLength": 1000000,
       "id": "claude-sonnet-5-5",
+      "maxOutputTokens": 128000,
       "name": "Claude Sonnet 5.5",
-      "supportedThinkingEfforts": ["low", "medium", "high", "xhigh"],
+      "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "supportsXHighEffort": true,
       "unsupportedParams": ["temperature", "top_p", "top_k"]
     },
     {
-      "id": "claude-sonnet-4.6",
-      "name": "Claude Sonnet 4.6"
+      "contextLength": 1000000,
+      "id": "claude-sonnet-5",
+      "maxOutputTokens": 128000,
+      "name": "Claude Sonnet 5",
+      "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "supportsXHighEffort": true,
+      "unsupportedParams": ["temperature", "top_p", "top_k"]
     },
     {
-      "id": "claude-sonnet-4.5",
-      "name": "Claude Sonnet 4.5"
-    },
-    {
-      "id": "claude-haiku-4.5",
-      "name": "Claude Haiku 4.5"
+      "contextLength": 1000000,
+      "id": "claude-sonnet-4-6",
+      "maxOutputTokens": 128000,
+      "name": "Claude Sonnet 4.6",
+      "supportedThinkingEfforts": ["low", "medium", "high", "max"],
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "supportsXHighEffort": false
     },
     {
       "contextLength": 1000000,
@@ -740,7 +700,16 @@
       "name": "Claude Haiku 5.5",
       "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
       "supportsReasoning": true,
+      "supportsVision": true,
+      "supportsXHighEffort": true,
       "unsupportedParams": ["temperature", "top_p", "top_k"]
+    },
+    {
+      "contextLength": 200000,
+      "id": "claude-haiku-4-5-20251001",
+      "maxOutputTokens": 64000,
+      "name": "Claude Haiku 4.5",
+      "supportsVision": true
     }
   ],
   "antigravity": [
@@ -1064,6 +1033,17 @@
     {
       "id": "muse-spark-1.3",
       "name": "muse-spark-1.3"
+    }
+  ],
+  "ashna": [
+    {
+      "id": "ashna-x1",
+      "name": "Ashna-X1",
+      "supportsReasoning": true
+    },
+    {
+      "id": "gpt-6-astra",
+      "name": "GPT 6 Astra"
     }
   ],
   "atria-asi": [
@@ -1627,6 +1607,130 @@
       "name": "GPT-OSS 120B (Bedrock)"
     }
   ],
+  "bf16": [
+    {
+      "contextLength": 1048576,
+      "id": "bf16/auto",
+      "maxOutputTokens": 131072,
+      "name": "Smart Router (Balanced)",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 1048576,
+      "id": "bf16/auto:fast",
+      "maxOutputTokens": 131072,
+      "name": "Smart Router (Fast)",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 1048576,
+      "id": "bf16/auto:coding",
+      "maxOutputTokens": 131072,
+      "name": "Smart Router (Coding)",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 1048576,
+      "id": "bf16/auto:reasoning",
+      "maxOutputTokens": 131072,
+      "name": "Smart Router (Reasoning)",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 1048576,
+      "id": "deepseek/deepseek-v4.1-flash-uncensored",
+      "maxOutputTokens": 131072,
+      "name": "DeepSeek V4.1 Flash 1214 (Uncensored)",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 1048576,
+      "id": "deepseek/deepseek-v4.1-flash-uncensored-fast",
+      "maxOutputTokens": 131072,
+      "name": "DeepSeek V4.1 Flash 1214 Fast (Uncensored)",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 1048576,
+      "id": "moonshotai/kimi-k3.1-pro-uncensored",
+      "maxOutputTokens": 131072,
+      "name": "Kimi K3.1 Pro (Uncensored)",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 1048576,
+      "id": "qwen/qwen4-35b-a3b-uncensored",
+      "maxOutputTokens": 131072,
+      "name": "Qwen4 35B-A3B (Uncensored)",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 1048576,
+      "id": "zai-org/glm-5.3-flash-uncensored",
+      "maxOutputTokens": 131072,
+      "name": "GLM-5.3 Flash Vision (Uncensored)",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 1048576,
+      "id": "zai-org/glm-5.3-uncensored",
+      "maxOutputTokens": 131072,
+      "name": "GLM-5.3 Flagship (Uncensored)",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "supportsVision": false,
+      "toolCalling": true
+    }
+  ],
+  "bharatcode": [
+    {
+      "contextLength": 262144,
+      "id": "glm-5.3-flash",
+      "maxOutputTokens": 32000,
+      "name": "GLM-5.3 Flash",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 1000000,
+      "id": "deepseek-v4.1-flash",
+      "maxOutputTokens": 32000,
+      "name": "BharatCode DeepSeek V4.1 Flash (1017)",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    }
+  ],
   "bigmodel": [
     {
       "id": "glm-5.3",
@@ -1939,10 +2043,6 @@
       "name": "GPT-5.4 Mini"
     },
     {
-      "id": "gpt-5.4-nano",
-      "name": "GPT-5.4 Nano"
-    },
-    {
       "id": "grok-4.3",
       "name": "Grok 4.3"
     },
@@ -1971,78 +2071,14 @@
       "name": "Gemma 4 26B A4B"
     },
     {
-      "id": "deepseek-v3.2",
-      "name": "DeepSeek V3.2"
-    },
-    {
-      "id": "kimi-k2.6",
-      "name": "Kimi K2.6"
-    },
-    {
-      "id": "kimi-k2.5",
-      "name": "Kimi K2.5"
-    },
-    {
-      "id": "glm-5.1",
-      "name": "GLM 5.1"
-    },
-    {
-      "id": "glm-5",
-      "name": "GLM 5"
-    },
-    {
-      "id": "mimo-v2.5-pro",
-      "name": "MiMo-V2.5-Pro"
-    },
-    {
-      "id": "mimo-v2.5",
-      "name": "MiMo-V2.5"
-    },
-    {
       "contextLength": 1048576,
       "id": "minimax-m3",
       "name": "MiniMax M3",
       "supportsVision": true
     },
     {
-      "id": "minimax-m2.7",
-      "name": "MiniMax M2.7"
-    },
-    {
-      "id": "minimax-m2.5",
-      "name": "MiniMax M2.5"
-    },
-    {
-      "id": "llama-4-maverick",
-      "name": "Llama 4 Maverick"
-    },
-    {
-      "id": "llama-4-scout",
-      "name": "Llama 4 Scout"
-    },
-    {
-      "id": "llama-3.3-70b-instruct",
-      "name": "Llama 3.3 70B"
-    },
-    {
       "id": "qwen3.6-plus",
       "name": "Qwen 3.6 Plus"
-    },
-    {
-      "id": "mistral-large-2512",
-      "name": "Mistral Large 3"
-    },
-    {
-      "id": "mistral-medium-3.1",
-      "name": "Mistral Medium 3.1"
-    },
-    {
-      "id": "mistral-small-2603",
-      "name": "Mistral Small 4"
-    },
-    {
-      "id": "nemotron-3-super-120b-a12b",
-      "name": "Nemotron 3 Super"
     }
   ],
   "cbai": [
@@ -2499,6 +2535,7 @@
       "name": "Claude Fable 5",
       "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
       "supportsReasoning": true,
+      "supportsVision": true,
       "supportsXHighEffort": true,
       "unsupportedParams": ["temperature", "top_p", "top_k"]
     },
@@ -2509,6 +2546,7 @@
       "name": "Claude Opus 5",
       "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
       "supportsReasoning": true,
+      "supportsVision": true,
       "supportsXHighEffort": true,
       "unsupportedParams": ["temperature", "top_p", "top_k"]
     },
@@ -2530,6 +2568,7 @@
       "name": "Claude Opus 4.8",
       "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
       "supportsReasoning": true,
+      "supportsVision": true,
       "supportsXHighEffort": true,
       "unsupportedParams": ["temperature", "top_p", "top_k"]
     },
@@ -2540,6 +2579,7 @@
       "name": "Claude Opus 4.7",
       "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
       "supportsReasoning": true,
+      "supportsVision": true,
       "supportsXHighEffort": true,
       "unsupportedParams": ["temperature", "top_p", "top_k"]
     },
@@ -2550,15 +2590,7 @@
       "name": "Claude Opus 4.6",
       "supportedThinkingEfforts": ["low", "medium", "high", "max"],
       "supportsReasoning": true,
-      "supportsXHighEffort": false
-    },
-    {
-      "contextLength": 200000,
-      "id": "claude-opus-4-5-20251101",
-      "maxOutputTokens": 64000,
-      "name": "Claude Opus 4.5",
-      "supportedThinkingEfforts": ["low", "medium", "high"],
-      "supportsReasoning": true,
+      "supportsVision": true,
       "supportsXHighEffort": false
     },
     {
@@ -2566,6 +2598,9 @@
       "id": "claude-sonnet-5",
       "maxOutputTokens": 128000,
       "name": "Claude Sonnet 5",
+      "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
+      "supportsReasoning": true,
+      "supportsVision": true,
       "supportsXHighEffort": true,
       "unsupportedParams": ["temperature", "top_p", "top_k"]
     },
@@ -2574,22 +2609,20 @@
       "id": "claude-sonnet-5-5",
       "maxOutputTokens": 128000,
       "name": "Claude Sonnet 5.5",
-      "supportedThinkingEfforts": ["low", "medium", "high", "xhigh"],
+      "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
+      "supportsReasoning": true,
+      "supportsVision": true,
       "supportsXHighEffort": true,
       "unsupportedParams": ["temperature", "top_p", "top_k"]
     },
     {
       "contextLength": 1000000,
       "id": "claude-sonnet-4-6",
-      "maxOutputTokens": 64000,
+      "maxOutputTokens": 128000,
       "name": "Claude Sonnet 4.6",
-      "supportsXHighEffort": false
-    },
-    {
-      "contextLength": 200000,
-      "id": "claude-sonnet-4-5-20250929",
-      "maxOutputTokens": 64000,
-      "name": "Claude Sonnet 4.5",
+      "supportedThinkingEfforts": ["low", "medium", "high", "max"],
+      "supportsReasoning": true,
+      "supportsVision": true,
       "supportsXHighEffort": false
     },
     {
@@ -2597,6 +2630,7 @@
       "id": "claude-haiku-4-5-20251001",
       "maxOutputTokens": 64000,
       "name": "Claude Haiku 4.5",
+      "supportsVision": true,
       "supportsXHighEffort": false
     },
     {
@@ -2605,16 +2639,13 @@
       "maxOutputTokens": 128000,
       "name": "Claude Haiku 5.5",
       "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
+      "supportsReasoning": true,
+      "supportsVision": true,
       "supportsXHighEffort": true,
       "unsupportedParams": ["temperature", "top_p", "top_k"]
     }
   ],
   "cerebras": [
-    {
-      "id": "zai-glm-4.7",
-      "name": "GLM 4.7",
-      "unsupportedParams": ["thinking"]
-    },
     {
       "id": "gemma-4-31b",
       "name": "Gemma 4 31B",
@@ -3423,6 +3454,7 @@
     {
       "id": "claude-fable-5",
       "name": "Claude Fable 5 (CC)",
+      "supportsVision": true,
       "targetFormat": "claude"
     },
     {
@@ -3438,6 +3470,7 @@
     {
       "id": "claude-sonnet-5-5",
       "name": "Claude Sonnet 5.5 (CC)",
+      "supportsVision": true,
       "targetFormat": "claude"
     },
     {
@@ -3502,7 +3535,8 @@
       "maxOutputTokens": 131072,
       "name": "DeepSeek V4 Pro (CC)",
       "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
-      "supportsReasoning": true
+      "supportsReasoning": true,
+      "supportsVision": false
     },
     {
       "contextLength": 1000000,
@@ -3510,7 +3544,8 @@
       "maxOutputTokens": 131072,
       "name": "DeepSeek V4 Flash (CC)",
       "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
-      "supportsReasoning": true
+      "supportsReasoning": true,
+      "supportsVision": false
     },
     {
       "contextLength": 1000000,
@@ -3527,7 +3562,8 @@
       "maxOutputTokens": 200000,
       "name": "Kimi K3.1 Pro (CC)",
       "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
-      "supportsReasoning": true
+      "supportsReasoning": true,
+      "supportsVision": true
     },
     {
       "contextLength": 262144,
@@ -3553,7 +3589,8 @@
       "maxOutputTokens": 32768,
       "name": "GLM-5.1 (CC)",
       "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
-      "supportsReasoning": true
+      "supportsReasoning": true,
+      "supportsVision": false
     },
     {
       "contextLength": 200000,
@@ -3561,7 +3598,8 @@
       "maxOutputTokens": 32768,
       "name": "GLM-5 (CC)",
       "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
-      "supportsReasoning": true
+      "supportsReasoning": true,
+      "supportsVision": false
     },
     {
       "contextLength": 1048576,
@@ -3569,7 +3607,8 @@
       "maxOutputTokens": 65536,
       "name": "MiniMax M2.7 (CC)",
       "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
-      "supportsReasoning": true
+      "supportsReasoning": true,
+      "supportsVision": false
     },
     {
       "contextLength": 1048576,
@@ -3577,7 +3616,8 @@
       "maxOutputTokens": 65536,
       "name": "MiniMax M2.5 (CC)",
       "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
-      "supportsReasoning": true
+      "supportsReasoning": true,
+      "supportsVision": false
     },
     {
       "contextLength": 1000000,
@@ -3585,7 +3625,8 @@
       "maxOutputTokens": 32768,
       "name": "Qwen 3.6 Max (CC)",
       "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
-      "supportsReasoning": true
+      "supportsReasoning": true,
+      "supportsVision": false
     },
     {
       "contextLength": 1000000,
@@ -3600,163 +3641,195 @@
       "contextLength": 1000000,
       "id": "claude-sonnet-5",
       "name": "Claude Sonnet 5 (CC)",
+      "supportsVision": true,
       "targetFormat": "claude"
     },
     {
       "contextLength": 1000000,
       "id": "claude-fable-5-2",
       "name": "Claude Fable 5.2 (CC)",
+      "supportsVision": true,
       "targetFormat": "claude"
     },
     {
       "contextLength": 1000000,
       "id": "claude-fable-5-1",
       "name": "Claude Fable 5.1 (CC)",
+      "supportsVision": true,
       "targetFormat": "claude"
     },
     {
       "contextLength": 1000000,
       "id": "claude-opus-5-5",
       "name": "Claude Opus 5.5 (CC)",
+      "supportsVision": true,
       "targetFormat": "claude"
     },
     {
       "contextLength": 1000000,
       "id": "claude-opus-5",
       "name": "Claude Opus 5 (CC)",
+      "supportsVision": true,
       "targetFormat": "claude"
     },
     {
       "contextLength": 1000000,
       "id": "claude-opus-4-8",
       "name": "Claude Opus 4.8 (CC)",
+      "supportsVision": true,
       "targetFormat": "claude"
     },
     {
       "contextLength": 1000000,
       "id": "claude-haiku-5-5",
       "name": "Claude Haiku 5.5 (CC)",
+      "supportsVision": true,
       "targetFormat": "claude"
     },
     {
       "contextLength": 1050000,
       "id": "gpt-6-astra",
-      "name": "GPT-6 Astra (CC)"
+      "name": "GPT-6 Astra (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1050000,
       "id": "gpt-6.2-astra",
-      "name": "GPT-6.2 Astra (CC)"
+      "name": "GPT-6.2 Astra (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1050000,
       "id": "gpt-6.2-sol",
-      "name": "GPT-6.2 Sol (CC)"
+      "name": "GPT-6.2 Sol (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1050000,
       "id": "gpt-6.1-sol",
-      "name": "GPT-6.1 Sol (CC)"
+      "name": "GPT-6.1 Sol (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1050000,
       "id": "gpt-6.1-terra",
-      "name": "GPT-6.1 Terra (CC)"
+      "name": "GPT-6.1 Terra (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1050000,
       "id": "gpt-6-sol",
-      "name": "GPT-6 Sol (CC)"
+      "name": "GPT-6 Sol (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1050000,
       "id": "gpt-6-luna",
-      "name": "GPT-6 Luna (CC)"
+      "name": "GPT-6 Luna (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1050000,
       "id": "gpt-5.6-sol",
-      "name": "GPT-5.6 Sol (CC)"
+      "name": "GPT-5.6 Sol (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1050000,
       "id": "gpt-5.6-terra",
-      "name": "GPT-5.6 Terra (CC)"
+      "name": "GPT-5.6 Terra (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1050000,
       "id": "gpt-5.6-luna",
-      "name": "GPT-5.6 Luna (CC)"
+      "name": "GPT-5.6 Luna (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1000000,
       "id": "deepseek/deepseek-v4-flash-fast",
-      "name": "DeepSeek V4 Flash Fast (CC)"
+      "name": "DeepSeek V4 Flash Fast (CC)",
+      "supportsVision": false
     },
     {
       "contextLength": 1000000,
       "id": "deepseek/deepseek-v4.1-flash",
-      "name": "DeepSeek V4.1 Flash (latest) (CC)"
+      "name": "DeepSeek V4.1 Flash (latest) (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1000000,
       "id": "deepseek/deepseek-v4.1-flash-fast",
-      "name": "DeepSeek V4.1 Flash Fast (latest) (CC)"
+      "name": "DeepSeek V4.1 Flash Fast (latest) (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1048576,
       "id": "deepseek/deepseek-v4.1-flash-ultrafast",
-      "name": "DeepSeek V4.1 Flash Ultrafast (CC)"
+      "name": "DeepSeek V4.1 Flash Ultrafast (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1000000,
       "id": "moonshotai/Kimi-K3",
-      "name": "Kimi K3 (CC)"
+      "name": "Kimi K3 (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 256000,
       "id": "moonshotai/Kimi-K2.7-Code",
-      "name": "Kimi K2.7 Code (CC)"
+      "name": "Kimi K2.7 Code (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 262000,
       "id": "moonshotai/Kimi-K2.7-Code-Highspeed",
-      "name": "Kimi K2.7 Code HighSpeed (CC)"
+      "name": "Kimi K2.7 Code HighSpeed (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1048576,
       "id": "z-ai/glm-5.3-flash",
-      "name": "GLM-5.3 Flash (CC)"
+      "name": "GLM-5.3 Flash (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1000000,
       "id": "z-ai/glm-5.3-flashx",
-      "name": "GLM-5.3 FlashX (CC)"
+      "name": "GLM-5.3 FlashX (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1000000,
       "id": "zai-org/GLM-5.4",
-      "name": "GLM-5.4 (CC)"
+      "name": "GLM-5.4 (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1000000,
       "id": "zai-org/GLM-5.3",
-      "name": "GLM-5.3 (CC)"
+      "name": "GLM-5.3 (CC)",
+      "supportsVision": false
     },
     {
       "contextLength": 1000000,
       "id": "zai-org/GLM-5.2",
-      "name": "GLM-5.2 (CC)"
+      "name": "GLM-5.2 (CC)",
+      "supportsVision": false
     },
     {
       "contextLength": 1000000,
       "id": "zai-org/GLM-5.2-Fast",
-      "name": "GLM-5.2 Fast (CC)"
+      "name": "GLM-5.2 Fast (CC)",
+      "supportsVision": false
     },
     {
       "contextLength": 1000000,
       "id": "minimax/minimax-m4",
-      "name": "MiniMax M4 (CC)"
+      "name": "MiniMax M4 (CC)",
+      "supportsVideo": true,
+      "supportsVision": true
     },
     {
       "contextLength": 1000000,
@@ -3773,212 +3846,254 @@
     {
       "contextLength": 1000000,
       "id": "Qwen/Qwen4-Max",
-      "name": "Qwen 4 Max (CC)"
+      "name": "Qwen 4 Max (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1000000,
       "id": "Qwen/Qwen3.8-Omni-Flash",
-      "name": "Qwen 3.8 Omni Flash (CC)"
+      "name": "Qwen 3.8 Omni Flash (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1000000,
       "id": "Qwen/Qwen3.8-Max-Prime",
-      "name": "Qwen 3.8 Max Prime (CC)"
+      "name": "Qwen 3.8 Max Prime (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1000000,
       "id": "Qwen/Qwen3.8-Max-0902",
-      "name": "Qwen 3.8 Max 0902 (CC)"
+      "name": "Qwen 3.8 Max 0902 (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1000000,
       "id": "Qwen/Qwen3.8-Max",
-      "name": "Qwen 3.8 Max (CC)"
+      "name": "Qwen 3.8 Max (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 262144,
       "id": "Qwen/Qwen3.8-27B",
-      "name": "Qwen 3.8 27B (CC)"
+      "name": "Qwen 3.8 27B (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1000000,
       "id": "Qwen/Qwen3.8-Flash",
-      "name": "Qwen 3.8 Flash (CC)"
+      "name": "Qwen 3.8 Flash (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1000000,
       "id": "Qwen/Qwen3.7-Max",
-      "name": "Qwen 3.7 Max (CC)"
+      "name": "Qwen 3.7 Max (CC)",
+      "supportsVision": false
     },
     {
       "contextLength": 1000000,
       "id": "Qwen/Qwen3.7-Plus",
-      "name": "Qwen 3.7 Plus (CC)"
+      "name": "Qwen 3.7 Plus (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1000000,
       "id": "Qwen/Qwen3.7-Flash",
-      "name": "Qwen 3.7 Flash (CC)"
+      "name": "Qwen 3.7 Flash (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1000000,
       "id": "google/gemini-4-carbon",
-      "name": "Gemini 4 Carbon (CC)"
+      "name": "Gemini 4 Carbon (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1000000,
       "id": "google/gemini-4-neon",
-      "name": "Gemini 4 Neon (CC)"
+      "name": "Gemini 4 Neon (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1000000,
       "id": "google/gemini-4-argon",
-      "name": "Gemini 4 Argon (CC)"
+      "name": "Gemini 4 Argon (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1000000,
       "id": "google/gemini-3.8-flash",
-      "name": "Gemini 3.8 Flash (CC)"
+      "name": "Gemini 3.8 Flash (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1048576,
       "id": "google/gemini-3.7-flash",
-      "name": "Gemini 3.7 Flash (CC)"
+      "name": "Gemini 3.7 Flash (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1000000,
       "id": "google/gemini-3.6-flash",
-      "name": "Gemini 3.6 Flash (CC)"
+      "name": "Gemini 3.6 Flash (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1000000,
       "id": "google/gemini-3.5-flash",
-      "name": "Gemini 3.5 Flash (CC)"
+      "name": "Gemini 3.5 Flash (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1000000,
       "id": "google/gemini-3.5-flash-lite",
-      "name": "Gemini 3.5 Flash Lite (CC)"
+      "name": "Gemini 3.5 Flash Lite (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1000000,
       "id": "google/gemini-3.1-flash-lite",
-      "name": "Gemini 3.1 Flash Lite (CC)"
+      "name": "Gemini 3.1 Flash Lite (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 500000,
       "id": "xai/grok-4.5",
-      "name": "Grok 4.5 (CC)"
+      "name": "Grok 4.5 (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 500000,
       "id": "xai/grok-4.6",
-      "name": "Grok 4.6 (CC)"
+      "name": "Grok 4.6 (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 500000,
       "id": "xai/grok-4.7",
-      "name": "Grok 4.7 (CC)"
+      "name": "Grok 4.7 (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1048576,
       "id": "meta/muse-spark-1.1",
-      "name": "Muse Spark 1.1 (CC)"
+      "name": "Muse Spark 1.1 (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1048576,
       "id": "meta/muse-spark-1.2",
-      "name": "Muse Spark 1.2 (CC)"
+      "name": "Muse Spark 1.2 (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1048576,
       "id": "meta/muse-spark-1.2-contributor",
-      "name": "Muse Spark 1.2 Contributor (CC)"
+      "name": "Muse Spark 1.2 Contributor (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1048576,
       "id": "meta/muse-spark-1.3",
-      "name": "Muse Spark 1.3 (CC)"
+      "name": "Muse Spark 1.3 (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1048576,
       "id": "meta/muse-spark-1.3-contributor",
-      "name": "Muse Spark 1.3 Contributor (CC)"
+      "name": "Muse Spark 1.3 Contributor (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1048576,
       "id": "meta/muse-spark-open",
-      "name": "Muse Spark Open (CC)"
+      "name": "Muse Spark Open (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1048576,
       "id": "meta/muse-wonder-1.0",
-      "name": "Muse Wonder (CC)"
+      "name": "Muse Wonder (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1048576,
       "id": "meta/muse-ember",
-      "name": "Muse Ember (CC)"
+      "name": "Muse Ember (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1048576,
       "id": "amazon/ergo-1.0",
-      "name": "Ergo 1.0 (CC)"
+      "name": "Ergo 1.0 (CC)",
+      "supportsVision": false
     },
     {
       "contextLength": 262144,
       "id": "inclusionai/ling-3.1-flash",
-      "name": "Ling 3.1 Flash (CC)"
+      "name": "Ling 3.1 Flash (CC)",
+      "supportsVision": false
     },
     {
       "contextLength": 1000000,
       "id": "inclusionai/ling-3.1-flash-1019",
-      "name": "Ling 3.1 Flash 1019 (CC)"
+      "name": "Ling 3.1 Flash 1019 (CC)",
+      "supportsVision": false
     },
     {
       "contextLength": 1048576,
       "id": "meituan/LongCat-2.0",
-      "name": "LongCat 2.0 (CC)"
+      "name": "LongCat 2.0 (CC)",
+      "supportsVision": false
     },
     {
       "contextLength": 524288,
       "id": "mistral/mistral-large-4",
-      "name": "Mistral Large 4 (CC)"
+      "name": "Mistral Large 4 (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1000000,
       "id": "nvidia/nemotron-3-ultra-550b-a55b",
-      "name": "Nemotron 3 Ultra (CC)"
+      "name": "Nemotron 3 Ultra (CC)",
+      "supportsVision": false
     },
     {
       "contextLength": 262144,
       "id": "nvidia/nemotron-3.5-super-vl",
-      "name": "Nemotron 3.5 Super VL (CC)"
+      "name": "Nemotron 3.5 Super VL (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 262144,
       "id": "ornith/ornith-1.5-122b",
-      "name": "Ornith 1.5 122B (CC)"
+      "name": "Ornith 1.5 122B (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 262144,
       "id": "recursive/flint-v1.1:free",
-      "name": "Flint 1.1 (CC)"
+      "name": "Flint 1.1 (CC)",
+      "supportsVision": false
     },
     {
       "contextLength": 1048576,
       "id": "reflection/beam-contributor:free",
-      "name": "Beam 1.0 Contributor (CC)"
+      "name": "Beam 1.0 Contributor (CC)",
+      "supportsVision": false
     },
     {
       "contextLength": 1000000,
       "id": "sakana/fugu-ultra",
-      "name": "Fugu Ultra (CC)"
+      "name": "Fugu Ultra (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 256000,
       "id": "stealth/glyph-cluster:free",
-      "name": "Glyph Cluster (CC)"
+      "name": "Glyph Cluster (CC)",
+      "supportsVision": false
     },
     {
       "contextLength": 1048576,
@@ -3988,77 +4103,92 @@
     {
       "contextLength": 1000000,
       "id": "stepfun/Step-5",
-      "name": "Step 5 (CC)"
+      "name": "Step 5 (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 256000,
       "id": "stepfun/Step-3.7-Flash",
-      "name": "Step 3.7 Flash (CC)"
+      "name": "Step 3.7 Flash (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 262144,
       "id": "stepfun/Step-3.5-Flash",
-      "name": "Step 3.5 Flash (CC)"
+      "name": "Step 3.5 Flash (CC)",
+      "supportsVision": false
     },
     {
       "contextLength": 4194304,
       "id": "subquadratic/subq-savant-1.4",
-      "name": "SubQ Savant 1.4 (CC)"
+      "name": "SubQ Savant 1.4 (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 262144,
       "id": "tencent/hy3-paid",
-      "name": "Tencent Hy3 (CC)"
+      "name": "Tencent Hy3 (CC)",
+      "supportsVision": false
     },
     {
       "contextLength": 1024000,
       "id": "tencent/hy4",
-      "name": "Tencent Hy4 (CC)"
+      "name": "Tencent Hy4 (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1024000,
       "id": "tencent/hy4-flash",
-      "name": "Tencent Hy4 Flash (CC)"
+      "name": "Tencent Hy4 Flash (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1048576,
       "id": "tencent/hy4-preview",
-      "name": "Tencent Hy4 Preview (CC)"
+      "name": "Tencent Hy4 Preview (CC)",
+      "supportsVision": false
     },
     {
       "contextLength": 256000,
       "id": "thinkingmachines/inkling",
-      "name": "Inkling (CC)"
+      "name": "Inkling (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1000000,
       "id": "thinkingmachines/inkling-small",
-      "name": "Inkling Small (CC)"
+      "name": "Inkling Small (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1048576,
       "id": "thinkingmachines/inkling-2-mini",
-      "name": "Inkling 2 Mini (CC)"
+      "name": "Inkling 2 Mini (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1000000,
       "id": "thinkingmachines/inkling-2-small",
-      "name": "Inkling 2 Small (CC)"
+      "name": "Inkling 2 Small (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1048576,
       "id": "xiaomi/mimo-v2.6-pro",
-      "name": "MiMo V2.6 Pro (CC)"
+      "name": "MiMo V2.6 Pro (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1048576,
       "id": "xiaomi/mimo-v2.6-pro-ultraspeed",
-      "name": "MiMo V2.6 Pro UltraSpeed (CC)"
+      "name": "MiMo V2.6 Pro UltraSpeed (CC)",
+      "supportsVision": true
     },
     {
       "contextLength": 1048576,
       "id": "xiaomi/mimo-v2.6-flash",
-      "name": "MiMo V2.6 Flash (CC)"
+      "name": "MiMo V2.6 Flash (CC)",
+      "supportsVision": true
     }
   ],
   "cnl": [
@@ -7388,10 +7518,10 @@
   ],
   "cw": [
     {
-      "contextLength": 1000000,
-      "id": "claude-fable-5-1",
-      "maxOutputTokens": 128000,
-      "name": "Claude Fable 5.1 (web)",
+      "alwaysReasons": true,
+      "contextLength": 950000,
+      "id": "claude-sonnet-5-5",
+      "name": "Claude Sonnet 5.5 (web)",
       "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
       "supportsReasoning": true,
       "supportsVision": true,
@@ -7399,52 +7529,31 @@
       "toolCalling": false
     },
     {
-      "id": "claude-fable-5",
-      "name": "Claude Fable 5 (web)",
-      "toolCalling": false
-    },
-    {
-      "contextLength": 1000000,
-      "id": "claude-opus-5",
-      "maxOutputTokens": 128000,
-      "name": "Claude Opus 5 (web)",
+      "alwaysReasons": true,
+      "contextLength": 950000,
+      "id": "claude-haiku-5-5",
+      "name": "Claude Haiku 5.5 (web)",
+      "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
       "supportsReasoning": true,
       "supportsVision": true,
+      "supportsXHighEffort": true,
       "toolCalling": false
     },
     {
-      "id": "claude-opus-4-8",
-      "name": "Claude Opus 4.8 (web)",
-      "toolCalling": false
-    },
-    {
-      "id": "claude-opus-4-7",
-      "name": "Claude Opus 4.7 (web)",
-      "toolCalling": false
-    },
-    {
-      "id": "claude-opus-4-6",
-      "name": "Claude Opus 4.6 (web)",
-      "toolCalling": false
-    },
-    {
+      "contextLength": 950000,
       "id": "claude-sonnet-5",
       "name": "Claude Sonnet 5 (web)",
+      "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "supportsXHighEffort": true,
       "toolCalling": false
     },
     {
-      "id": "claude-sonnet-5-5",
-      "name": "Claude Sonnet 5.5 (web)",
-      "toolCalling": false
-    },
-    {
-      "id": "claude-sonnet-4-6",
-      "name": "Claude Sonnet 4.6 (web)",
-      "toolCalling": false
-    },
-    {
-      "id": "claude-haiku-4-5-20251001",
-      "name": "Claude Haiku 4.5 (web)",
+      "contextLength": 190000,
+      "id": "claude-3-opus-20240229",
+      "name": "Claude Opus 3 (web)",
+      "supportsReasoning": false,
       "toolCalling": false
     }
   ],
@@ -7555,6 +7664,18 @@
       "maxInputTokens": 872000,
       "maxOutputTokens": 128000,
       "name": "GPT 6 Astra (Low)",
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "supportsXHighEffort": true,
+      "targetFormat": "openai-responses",
+      "toolCalling": true
+    },
+    {
+      "contextLength": 272000,
+      "id": "gpt-6.3-astra",
+      "maxInputTokens": 272000,
+      "name": "GPT 6.3 Astra",
+      "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
       "supportsReasoning": true,
       "supportsVision": true,
       "supportsXHighEffort": true,
@@ -8956,6 +9077,123 @@
       "toolCalling": true
     }
   ],
+  "dagon": [
+    {
+      "contextLength": 262144,
+      "id": "abliterated-model",
+      "maxOutputTokens": 65536,
+      "name": "Abliterated Model",
+      "requiresProviderPrefix": true,
+      "supportsVision": true
+    },
+    {
+      "contextLength": 1048576,
+      "id": "abliterated-model-large-flash",
+      "maxOutputTokens": 65536,
+      "name": "Abliterated Model Large Flash",
+      "requiresProviderPrefix": true,
+      "supportsVision": true
+    },
+    {
+      "contextLength": 1000000,
+      "id": "abliterated-model-large-v2",
+      "maxOutputTokens": 65536,
+      "name": "Abliterated Model Large v2",
+      "requiresProviderPrefix": true
+    },
+    {
+      "contextLength": 1048576,
+      "id": "glm-5.3-abliterated",
+      "maxOutputTokens": 65536,
+      "name": "GLM-5.3 Abliterated",
+      "requiresProviderPrefix": true
+    },
+    {
+      "contextLength": 1048576,
+      "id": "glm-5.3-flash-abliterated",
+      "maxOutputTokens": 65536,
+      "name": "GLM-5.3 Flash Abliterated",
+      "requiresProviderPrefix": true
+    },
+    {
+      "contextLength": 1048576,
+      "id": "deepseek-v4.1-flash-abliterated",
+      "maxOutputTokens": 65536,
+      "name": "DeepSeek V4.1 Flash Abliterated",
+      "requiresProviderPrefix": true
+    },
+    {
+      "contextLength": 1048576,
+      "id": "deepseek-v4.1-flash-fast",
+      "maxOutputTokens": 65536,
+      "name": "DeepSeek V4.1 Flash Fast",
+      "requiresProviderPrefix": true,
+      "supportsVision": true
+    },
+    {
+      "contextLength": 1048576,
+      "id": "minimax-m3.1-flash",
+      "maxOutputTokens": 65536,
+      "name": "MiniMax M3.1 Flash",
+      "requiresProviderPrefix": true,
+      "supportsVision": true
+    },
+    {
+      "contextLength": 1048576,
+      "id": "kimi-k3.1-pro",
+      "maxOutputTokens": 65536,
+      "name": "Kimi K3.1 Pro",
+      "requiresProviderPrefix": true,
+      "supportsVision": true
+    },
+    {
+      "contextLength": 1048576,
+      "id": "glm-5.3-flash",
+      "maxOutputTokens": 65536,
+      "name": "GLM-5.3 Flash",
+      "requiresProviderPrefix": true,
+      "supportsVision": true
+    },
+    {
+      "contextLength": 1048576,
+      "id": "kimi-k3.1-pro-abliterated",
+      "maxOutputTokens": 65536,
+      "name": "Kimi K3.1 Pro Abliterated",
+      "requiresProviderPrefix": true,
+      "supportsVision": true
+    },
+    {
+      "contextLength": 1048576,
+      "id": "hy4",
+      "maxOutputTokens": 65536,
+      "name": "HY4",
+      "requiresProviderPrefix": true,
+      "supportsVision": true
+    },
+    {
+      "contextLength": 1048576,
+      "id": "deepseek-v4.1-flash",
+      "maxOutputTokens": 65536,
+      "name": "DeepSeek V4.1 Flash",
+      "requiresProviderPrefix": true,
+      "supportsVision": true
+    },
+    {
+      "contextLength": 32768,
+      "id": "arcium-blackthorn/qwen3.8-27b-bllm",
+      "maxOutputTokens": 32768,
+      "name": "Arcium Blackthorn Qwen3.8 27B",
+      "requiresProviderPrefix": true
+    },
+    {
+      "contextLength": 262144,
+      "id": "inkling-2-mini-uncensored",
+      "maxOutputTokens": 65536,
+      "name": "Inkling 2 Mini Uncensored",
+      "requiresProviderPrefix": true,
+      "supportsVision": true
+    }
+  ],
   "dahl": [
     {
       "id": "MiniMaxAI/MiniMax-M2.7",
@@ -9982,28 +10220,6 @@
   ],
   "ds-web": [
     {
-      "id": "deepseek-v4-pro",
-      "name": "DeepSeek V4 Pro",
-      "toolCalling": true
-    },
-    {
-      "id": "deepseek-v4-pro-think",
-      "name": "DeepSeek V4 Pro Think",
-      "supportsReasoning": true,
-      "toolCalling": true
-    },
-    {
-      "id": "deepseek-v4-pro-search",
-      "name": "DeepSeek V4 Pro Search",
-      "toolCalling": true
-    },
-    {
-      "id": "deepseek-v4-pro-think-search",
-      "name": "DeepSeek V4 Pro Think+Search",
-      "supportsReasoning": true,
-      "toolCalling": true
-    },
-    {
       "id": "deepseek-v4-flash",
       "name": "DeepSeek V4 Flash",
       "supportsVision": true,
@@ -10024,39 +10240,6 @@
       "id": "deepseek-v4-flash-think-search",
       "name": "DeepSeek V4 Flash Think+Search",
       "supportsReasoning": true,
-      "toolCalling": true
-    },
-    {
-      "id": "deepseek-chat",
-      "name": "DeepSeek Chat",
-      "toolCalling": true
-    },
-    {
-      "id": "deepseek-reasoner",
-      "name": "DeepSeek Reasoner",
-      "supportsReasoning": true,
-      "toolCalling": true
-    },
-    {
-      "id": "DeepSeek-R1",
-      "name": "DeepSeek R1",
-      "supportsReasoning": true,
-      "toolCalling": true
-    },
-    {
-      "id": "DeepSeek-R1-Search",
-      "name": "DeepSeek R1 Search",
-      "supportsReasoning": true,
-      "toolCalling": true
-    },
-    {
-      "id": "DeepSeek-V3.2",
-      "name": "DeepSeek V3.2",
-      "toolCalling": true
-    },
-    {
-      "id": "DeepSeek-Search",
-      "name": "DeepSeek Search",
       "toolCalling": true
     }
   ],
@@ -11849,6 +12032,33 @@
       "supportsVision": true
     }
   ],
+  "evren": [
+    {
+      "id": "qwen3-vl-30b",
+      "name": "Qwen3 VL 30B",
+      "supportsVision": true
+    },
+    {
+      "id": "gemma-4-31b",
+      "name": "Gemma 4 31B",
+      "supportsVision": true
+    },
+    {
+      "id": "qwen3.8-flash-next",
+      "name": "Qwen3.8 Flash Next",
+      "supportsVision": true
+    },
+    {
+      "id": "deepseek-v4.1-flash",
+      "name": "DeepSeek V4.1 Flash",
+      "supportsVision": true
+    },
+    {
+      "id": "glm-5.3",
+      "name": "GLM 5.3",
+      "supportsVision": false
+    }
+  ],
   "factory": [
     {
       "id": "auto",
@@ -11901,6 +12111,12 @@
     {
       "id": "anthropic/claude-sonnet-5",
       "name": "Claude Sonnet 5 (via FreeAIAPIKey)"
+    }
+  ],
+  "fal-openrouter": [
+    {
+      "id": "anthropic/claude-haiku-5.5",
+      "name": "Claude Haiku 5.5"
     }
   ],
   "fb": [
@@ -12017,6 +12233,189 @@
       "name": "Qwen3.6 Plus"
     }
   ],
+  "flexai": [
+    {
+      "contextLength": 1048576,
+      "id": "DeepSeek-V4.1-Flash-1017",
+      "name": "DeepSeek V4.1 Flash 1017",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 1048576,
+      "id": "DeepSeek-V4-Flash-0731",
+      "name": "DeepSeek V4 Flash 0731",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "toolCalling": true
+    },
+    {
+      "alwaysReasons": true,
+      "contextLength": 1048576,
+      "id": "Ergo",
+      "name": "Ergo",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 262144,
+      "id": "gemma-4-26B-A4B-it",
+      "name": "Gemma 4 26B A4B",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 1048576,
+      "id": "GLM-5.2",
+      "name": "GLM 5.2",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "toolCalling": true
+    },
+    {
+      "alwaysReasons": true,
+      "contextLength": 1048576,
+      "id": "GLM-5.3-Flash",
+      "name": "GLM 5.3 Flash",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "alwaysReasons": true,
+      "contextLength": 131072,
+      "id": "gpt-oss-120b",
+      "name": "GPT-OSS 120B",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 131072,
+      "id": "Meta-Llama-3.1-8B-Instruct-FP8",
+      "name": "Llama 3.1 8B Instruct",
+      "requiresProviderPrefix": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 131072,
+      "id": "Llama-3.3-70B-Instruct-FP8",
+      "name": "Llama 3.3 70B Instruct",
+      "requiresProviderPrefix": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 1048576,
+      "id": "MiMo-V2.6-Flash-RL",
+      "name": "MiMo V2.6 Flash RL",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "alwaysReasons": true,
+      "contextLength": 1048576,
+      "id": "MiniMax-M3.1-Flash",
+      "name": "MiniMax M3.1 Flash",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 131072,
+      "id": "Mistral-Nemo-Instruct-2407-FP8",
+      "name": "Mistral Nemo 12B",
+      "requiresProviderPrefix": true,
+      "toolCalling": true
+    },
+    {
+      "alwaysReasons": true,
+      "contextLength": 131072,
+      "id": "Muse-Glimmer-30B",
+      "name": "Muse Glimmer 30B",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 1048576,
+      "id": "NVIDIA-Nemotron-3.5-Lightning-30B-A3B",
+      "name": "Nemotron 3.5 Lightning 30B A3B",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 262144,
+      "id": "Qwen3.5-9B",
+      "name": "Qwen3.5 9B",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 262144,
+      "id": "Qwen3.6-27B-FP8",
+      "name": "Qwen3.6-27B",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 262144,
+      "id": "Qwen3.8-27B",
+      "name": "Qwen3.8 27B",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 1048576,
+      "id": "Qwen4-35B-A3B",
+      "name": "Qwen4 35B A3B",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 262144,
+      "id": "gemma-4-31b-it",
+      "name": "Gemma 4 31B IT",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 262144,
+      "id": "Qwen3-Coder-30B-A3B-Instruct-FP8",
+      "name": "Qwen3 Coder 30B A3B",
+      "requiresProviderPrefix": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 262144,
+      "id": "Qwen3.6-35B-A3B-FP8",
+      "name": "Qwen3.6-35B-A3B",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    }
+  ],
   "fmd": [
     {
       "contextLength": 400000,
@@ -12111,6 +12510,17 @@
     {
       "id": "galadriel-latest",
       "name": "galadriel-latest"
+    }
+  ],
+  "gapgpt": [
+    {
+      "id": "gapgpt-qwen-3.5-thinking",
+      "name": "GapGPT Qwen 3.5 Thinking",
+      "supportsReasoning": true
+    },
+    {
+      "id": "gpt-4o-mini",
+      "name": "GPT 4o mini"
     }
   ],
   "gc": [
@@ -12257,6 +12667,17 @@
     },
     {
       "contextLength": 1050000,
+      "id": "gpt-6-luna",
+      "maxInputTokens": 922000,
+      "maxOutputTokens": 128000,
+      "name": "GPT-6 Luna",
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "targetFormat": "openai-responses",
+      "toolCalling": true
+    },
+    {
+      "contextLength": 1050000,
       "id": "gpt-5.6-sol",
       "maxInputTokens": 922000,
       "maxOutputTokens": 128000,
@@ -12336,7 +12757,7 @@
     },
     {
       "contextLength": 1000000,
-      "id": "claude-sonnet-5-5",
+      "id": "claude-sonnet-5.5",
       "maxOutputTokens": 128000,
       "name": "Claude Sonnet 5.5",
       "supportedThinkingEfforts": ["low", "medium", "high", "xhigh"],
@@ -12394,12 +12815,11 @@
       "toolCalling": true
     },
     {
-      "contextLength": 256000,
-      "id": "mai-code-1.1-flash",
-      "maxInputTokens": 128000,
+      "contextLength": 1050000,
+      "id": "mai-code-2-flash",
+      "maxInputTokens": 922000,
       "maxOutputTokens": 128000,
-      "name": "MAI-Code-1.1-Flash",
-      "supportedThinkingEfforts": ["low", "medium", "high"],
+      "name": "MAI Code 2 Flash",
       "supportsReasoning": true,
       "supportsVision": true,
       "targetFormat": "openai-responses",
@@ -13771,6 +14191,26 @@
       "contextLength": 1000000,
       "id": "claude-sonnet-5",
       "name": "Claude Sonnet 5"
+    },
+    {
+      "contextLength": 1000000,
+      "id": "openai/gpt-6.3-astra",
+      "name": "GPT-6.3 Astra"
+    },
+    {
+      "contextLength": 1000000,
+      "id": "openai/gpt-6.2-sol",
+      "name": "GPT-6.2 Sol"
+    },
+    {
+      "contextLength": 1000000,
+      "id": "openai/gpt-6.1-terra",
+      "name": "GPT-6.1 Terra"
+    },
+    {
+      "contextLength": 1000000,
+      "id": "openai/gpt-6-luna",
+      "name": "GPT-6 Luna"
     }
   ],
   "hanzo": [
@@ -13870,6 +14310,16 @@
     {
       "id": "deepseek-ai/DeepSeek-V3",
       "name": "DeepSeek V3"
+    }
+  ],
+  "hooshyar": [
+    {
+      "id": "waiq-default",
+      "name": "Waiq Default (auto routing)"
+    },
+    {
+      "id": "glm-5.3-free",
+      "name": "GLM 5.3 (free tier)"
     }
   ],
   "hp": [
@@ -14056,6 +14506,136 @@
       "name": "Hermes 3 70B"
     }
   ],
+  "ic": [
+    {
+      "id": "Auto",
+      "name": "Auto",
+      "requiresProviderPrefix": true,
+      "supportsVision": true
+    },
+    {
+      "id": "anthropic/claude-opus-5-5",
+      "name": "Claude Opus 5.5",
+      "supportsVision": true
+    },
+    {
+      "id": "anthropic/claude-sonnet-5-5",
+      "name": "Claude Sonnet 5.5",
+      "supportsVision": true
+    },
+    {
+      "id": "anthropic/claude-haiku-5-5",
+      "name": "Claude Haiku 5.5",
+      "supportsVision": true
+    },
+    {
+      "id": "anthropic/claude-fable-5-2",
+      "name": "Claude Fable 5.2",
+      "supportsVision": true
+    },
+    {
+      "id": "anthropic/claude-fable-5-1",
+      "name": "Claude Fable 5.1",
+      "supportsVision": true
+    },
+    {
+      "id": "openai/gpt-6.2-astra",
+      "name": "GPT-6.2 Astra",
+      "supportsVision": true
+    },
+    {
+      "id": "openai/gpt-6.2-sol",
+      "name": "GPT-6.2 Sol",
+      "supportsVision": true
+    },
+    {
+      "id": "openai/gpt-6.1-sol",
+      "name": "GPT-6.1 Sol",
+      "supportsVision": true
+    },
+    {
+      "id": "openai/gpt-6.1-terra",
+      "name": "GPT-6.1 Terra",
+      "supportsVision": true
+    },
+    {
+      "id": "openai/gpt-6-astra",
+      "name": "GPT-6 Astra",
+      "supportsVision": true
+    },
+    {
+      "id": "openai/gpt-6-luna",
+      "name": "GPT-6 Luna",
+      "supportsVision": true
+    },
+    {
+      "id": "gemini/gemini-4-argon",
+      "name": "Gemini 4 Argon",
+      "supportsVision": true
+    },
+    {
+      "id": "gemini/gemini-4-hydrogen",
+      "name": "Gemini 4 Hydrogen",
+      "supportsVision": true
+    },
+    {
+      "id": "gemini/gemini-3.8-flash",
+      "name": "Gemini 3.8 Flash",
+      "supportsVision": true
+    },
+    {
+      "id": "deepseek/deepseek-v4-pro-0813",
+      "name": "DeepSeek V4 Pro (0813)"
+    },
+    {
+      "id": "deepseek/deepseek-v4.1-flash-1017",
+      "name": "DeepSeek V4.1 Flash (1017)",
+      "supportsVision": true
+    },
+    {
+      "id": "deepseek/deepseek-v4.1-flash",
+      "name": "DeepSeek V4.1 Flash"
+    },
+    {
+      "id": "qwen/qwen4-max",
+      "name": "Qwen4 Max",
+      "supportsVision": true
+    },
+    {
+      "id": "qwen/qwen3.7-plus",
+      "name": "Qwen3.7 Plus",
+      "supportsVision": true
+    },
+    {
+      "id": "z-ai/glm-5.3",
+      "name": "GLM 5.3"
+    },
+    {
+      "id": "z-ai/glm-5.3-flash",
+      "name": "GLM 5.3 Flash",
+      "supportsVision": true
+    },
+    {
+      "id": "moonshotai/kimi-k3.1-pro",
+      "name": "Kimi K3.1 Pro",
+      "supportsVision": true
+    },
+    {
+      "id": "moonshotai/kimi-k3",
+      "name": "Kimi K3",
+      "supportsVision": true
+    },
+    {
+      "id": "minimax/minimax-m4",
+      "name": "MiniMax M4",
+      "supportsVision": true
+    },
+    {
+      "id": "minimax/minimax-m3.1-flash",
+      "name": "MiniMax M3.1 Flash",
+      "supportsVision": true
+    }
+  ],
   "ideo": [
     {
       "id": "V_3",
@@ -14173,6 +14753,16 @@
       "name": "Spark Lite"
     }
   ],
+  "imk": [
+    {
+      "id": "Qwen/Qwen3.5-397B-A17B-FP8",
+      "name": "Qwen3.5 397B A17B"
+    },
+    {
+      "id": "google/gemma-4-31B-it",
+      "name": "Gemma 4 31B"
+    }
+  ],
   "in-ai": [
     {
       "id": "gpt-4o",
@@ -14281,6 +14871,66 @@
     {
       "id": "Qwen/Qwen2.5-72B-Instruct",
       "name": "Qwen/Qwen2.5-72B-Instruct"
+    }
+  ],
+  "infc": [
+    {
+      "contextLength": 262144,
+      "id": "deepseek-v4-pro",
+      "interleavedField": "reasoning_content",
+      "maxOutputTokens": 64000,
+      "name": "DeepSeek V4 Pro",
+      "supportedThinkingEfforts": ["none", "low", "medium", "high"],
+      "supportsReasoning": true
+    },
+    {
+      "contextLength": 262144,
+      "id": "deepseek-v4-flash",
+      "interleavedField": "reasoning_content",
+      "maxOutputTokens": 64000,
+      "name": "DeepSeek V4 Flash",
+      "supportedThinkingEfforts": ["none", "low", "medium", "high"],
+      "supportsReasoning": true
+    },
+    {
+      "contextLength": 1000000,
+      "id": "qwen3.8-max",
+      "maxOutputTokens": 64000,
+      "name": "Qwen3.8 Max",
+      "supportedThinkingEfforts": ["none", "low", "medium", "high"],
+      "supportsReasoning": true,
+      "supportsVision": true
+    },
+    {
+      "contextLength": 1000000,
+      "id": "qwen3.7-plus",
+      "maxOutputTokens": 64000,
+      "name": "Qwen3.7 Plus",
+      "supportedThinkingEfforts": ["none", "low", "medium", "high"],
+      "supportsReasoning": true,
+      "supportsVision": true
+    },
+    {
+      "contextLength": 1000000,
+      "id": "glm-5.2",
+      "maxOutputTokens": 64000,
+      "name": "GLM 5.2",
+      "supportedThinkingEfforts": ["none", "low", "medium", "high"],
+      "supportsReasoning": true
+    },
+    {
+      "contextLength": 1000000,
+      "id": "kimi-k3",
+      "maxOutputTokens": 64000,
+      "name": "Kimi K3",
+      "supportsVision": true
+    },
+    {
+      "contextLength": 1000000,
+      "id": "minimax-m3",
+      "maxOutputTokens": 64000,
+      "name": "MiniMax M3",
+      "supportsVision": true
     }
   ],
   "inferbase": [
@@ -14804,8 +15454,16 @@
   ],
   "liquid": [
     {
-      "id": "liquid-lfm-40b",
-      "name": "Liquid LFM 40B"
+      "id": "lfm3-1.7b",
+      "name": "LFM3 1.7B"
+    },
+    {
+      "id": "lfm3-vl-2b",
+      "name": "LFM3 VL 2B"
+    },
+    {
+      "id": "lfm2.5-24b-a2b",
+      "name": "LFM2.5 24B A2B"
     }
   ],
   "llamagate": [
@@ -15076,6 +15734,24 @@
     {
       "id": "llmtr/qwen3-8-27b",
       "name": "Qwen 3.8 27B"
+    }
+  ],
+  "lunomi": [
+    {
+      "id": "deepseek-v4.1-flash-uncensored",
+      "name": "DeepSeek V4.1 Flash Uncensored"
+    },
+    {
+      "id": "deepseek-v4.1-flash-uncensored-nothink",
+      "name": "DeepSeek V4.1 Flash Uncensored (No-Think)"
+    },
+    {
+      "id": "qwen4-35b-a3b-uncensored",
+      "name": "Qwen4 35B A3B Uncensored"
+    },
+    {
+      "id": "qwen4-35b-a3b-uncensored-nothink",
+      "name": "Qwen4 35B A3B Uncensored (No-Think)"
     }
   ],
   "m365copilot": [
@@ -15838,6 +16514,63 @@
       "name": "Gemini 2.0 Flash"
     }
   ],
+  "modapi": [
+    {
+      "id": "gpt-6.3-astra",
+      "name": "GPT-6.3 Astra",
+      "requiresProviderPrefix": true
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "name": "GPT-6.2 Sol",
+      "requiresProviderPrefix": true
+    },
+    {
+      "id": "gpt-6.2-astra",
+      "name": "GPT-6.2 Astra",
+      "requiresProviderPrefix": true
+    },
+    {
+      "id": "claude-sonnet-5-5",
+      "name": "Claude Sonnet 5.5",
+      "requiresProviderPrefix": true
+    },
+    {
+      "id": "claude-opus-5-5",
+      "name": "Claude Opus 5.5",
+      "requiresProviderPrefix": true
+    },
+    {
+      "id": "claude-haiku-5-5",
+      "name": "Claude Haiku 5.5",
+      "requiresProviderPrefix": true
+    },
+    {
+      "id": "gemini-4-hydrogen",
+      "name": "Gemini 4 Hydrogen",
+      "requiresProviderPrefix": true
+    },
+    {
+      "id": "deepseek-v4.1-flash",
+      "name": "DeepSeek V4.1 Flash",
+      "requiresProviderPrefix": true
+    },
+    {
+      "id": "glm-5.3",
+      "name": "GLM-5.3",
+      "requiresProviderPrefix": true
+    },
+    {
+      "id": "kimi-k3",
+      "name": "Kimi K3",
+      "requiresProviderPrefix": true
+    },
+    {
+      "id": "grok-4.7",
+      "name": "Grok 4.7",
+      "requiresProviderPrefix": true
+    }
+  ],
   "monster": [
     {
       "id": "meta-llama/Meta-Llama-3.1-8B-Instruct",
@@ -15846,130 +16579,6 @@
     {
       "id": "meta-llama/Llama-3.3-70B-Instruct",
       "name": "Llama 3.3 70B Instruct"
-    }
-  ],
-  "moonshot": [
-    {
-      "contextLength": 1048576,
-      "id": "kimi-k3.1-pro",
-      "interleavedField": "reasoning_content",
-      "maxOutputTokens": 1048576,
-      "name": "Kimi K3.1 Pro",
-      "supportedThinkingEfforts": ["low", "high", "max"],
-      "supportsReasoning": true,
-      "supportsVideo": true,
-      "supportsVision": true,
-      "supportsXHighEffort": false,
-      "toolCalling": true,
-      "unsupportedParams": [
-        "temperature",
-        "top_p",
-        "frequency_penalty",
-        "presence_penalty",
-        "logprobs",
-        "top_logprobs",
-        "n"
-      ]
-    },
-    {
-      "contextLength": 1048576,
-      "id": "kimi-k3.1-pro-highspeed",
-      "interleavedField": "reasoning_content",
-      "maxOutputTokens": 1048576,
-      "name": "Kimi K3.1 Pro Highspeed",
-      "supportedThinkingEfforts": ["low", "high", "max"],
-      "supportsReasoning": true,
-      "supportsVideo": true,
-      "supportsVision": true,
-      "supportsXHighEffort": false,
-      "toolCalling": true,
-      "unsupportedParams": [
-        "temperature",
-        "top_p",
-        "frequency_penalty",
-        "presence_penalty",
-        "logprobs",
-        "top_logprobs",
-        "n"
-      ]
-    },
-    {
-      "aliases": ["k3", "k3-256k"],
-      "contextLength": 1048576,
-      "id": "kimi-k3",
-      "interleavedField": "reasoning_content",
-      "maxOutputTokens": 1048576,
-      "name": "Kimi K3",
-      "supportsReasoning": true,
-      "supportsVision": true,
-      "supportsXHighEffort": false,
-      "toolCalling": true,
-      "unsupportedParams": [
-        "temperature",
-        "top_p",
-        "frequency_penalty",
-        "presence_penalty",
-        "logprobs",
-        "top_logprobs",
-        "n"
-      ]
-    },
-    {
-      "contextLength": 262144,
-      "id": "kimi-k2.7-code",
-      "interleavedField": "reasoning_content",
-      "maxOutputTokens": 262144,
-      "name": "Kimi K2.7 Code",
-      "supportsReasoning": true,
-      "supportsVision": true,
-      "toolCalling": true,
-      "unsupportedParams": [
-        "temperature",
-        "top_p",
-        "frequency_penalty",
-        "presence_penalty",
-        "logprobs",
-        "top_logprobs",
-        "n"
-      ]
-    },
-    {
-      "contextLength": 262144,
-      "id": "kimi-k2.7-code-highspeed",
-      "interleavedField": "reasoning_content",
-      "maxOutputTokens": 262144,
-      "name": "Kimi K2.7 Code (High Speed)",
-      "supportsReasoning": true,
-      "supportsVision": true,
-      "toolCalling": true,
-      "unsupportedParams": [
-        "temperature",
-        "top_p",
-        "frequency_penalty",
-        "presence_penalty",
-        "logprobs",
-        "top_logprobs",
-        "n"
-      ]
-    },
-    {
-      "contextLength": 262144,
-      "id": "kimi-k2.6",
-      "interleavedField": "reasoning_content",
-      "maxOutputTokens": 262144,
-      "name": "Kimi K2.6",
-      "supportsReasoning": true,
-      "supportsVision": true,
-      "toolCalling": true,
-      "unsupportedParams": [
-        "temperature",
-        "top_p",
-        "frequency_penalty",
-        "presence_penalty",
-        "logprobs",
-        "top_logprobs",
-        "n"
-      ]
     }
   ],
   "morph": [
@@ -16022,6 +16631,71 @@
       "id": "muse-spark-contemplating",
       "name": "Muse Spark Contemplating",
       "supportsReasoning": true
+    }
+  ],
+  "mvibe": [
+    {
+      "contextLength": 262144,
+      "id": "mistral-vibe-cli-latest",
+      "name": "Mistral Vibe CLI",
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 1048576,
+      "id": "mistral-large-4",
+      "name": "Mistral Large 4",
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 262144,
+      "id": "mistral-large-latest",
+      "name": "Mistral Large 3",
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 262144,
+      "id": "mistral-medium-3-5",
+      "name": "Mistral Medium 3.5",
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 262144,
+      "id": "mistral-small-latest",
+      "name": "Mistral Small 4",
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 131072,
+      "id": "codestral-latest",
+      "name": "Codestral",
+      "toolCalling": true
+    },
+    {
+      "contextLength": 262144,
+      "id": "ministral-14b-latest",
+      "name": "Ministral 3 14B",
+      "toolCalling": true
+    },
+    {
+      "contextLength": 262144,
+      "id": "ministral-8b-latest",
+      "name": "Ministral 3 8B",
+      "toolCalling": true
+    },
+    {
+      "contextLength": 262144,
+      "id": "ministral-3b-latest",
+      "name": "Ministral 3 3B",
+      "toolCalling": true
     }
   ],
   "mx": [
@@ -16299,6 +16973,16 @@
       "name": "Llama 3 8B"
     }
   ],
+  "nodecode": [
+    {
+      "contextLength": 1048576,
+      "id": "nodecode-cyber-v1",
+      "maxOutputTokens": 131072,
+      "name": "Cyber v1",
+      "supportsVision": true,
+      "toolCalling": true
+    }
+  ],
   "nous": [
     {
       "id": "Hermes-4-405B",
@@ -16307,6 +16991,10 @@
     {
       "id": "Hermes-4-70B",
       "name": "Hermes 4 70B (Nous Research)"
+    },
+    {
+      "id": "deepseek/deepseek-v4.1-flash-1017",
+      "name": "DeepSeek V4.1 Flash 1017"
     }
   ],
   "novita": [
@@ -16554,140 +17242,84 @@
       "name": "Notion AI (default)"
     },
     {
-      "id": "gpt-5.6-sol",
-      "name": "GPT-5.6 Sol"
+      "id": "fable-5.2",
+      "name": "Fable 5.2"
+    },
+    {
+      "id": "fable-5.1",
+      "name": "Fable 5.1"
+    },
+    {
+      "id": "opus-5.5",
+      "name": "Opus 5.5"
+    },
+    {
+      "id": "sonnet-5.5",
+      "name": "Sonnet 5.5"
+    },
+    {
+      "id": "haiku-5.5",
+      "name": "Haiku 5.5"
+    },
+    {
+      "id": "gpt-6.3-astra",
+      "name": "GPT-6.3 Astra"
+    },
+    {
+      "id": "gpt-6.2-astra",
+      "name": "GPT-6.2 Astra"
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "name": "GPT-6.2 Sol"
+    },
+    {
+      "id": "gpt-6.1-sol",
+      "name": "GPT-6.1 Sol"
+    },
+    {
+      "id": "gpt-6.1-terra",
+      "name": "GPT-6.1 Terra"
     },
     {
       "id": "gpt-5.6-terra",
       "name": "GPT-5.6 Terra"
     },
     {
+      "id": "gpt-6-luna",
+      "name": "GPT-6 Luna"
+    },
+    {
       "id": "gpt-5.6-luna",
       "name": "GPT-5.6 Luna"
     },
     {
-      "id": "gpt-5.5",
-      "name": "GPT-5.5"
-    },
-    {
-      "id": "gpt-5.4",
-      "name": "GPT-5.4"
-    },
-    {
-      "id": "gpt-5.4-mini",
-      "name": "GPT-5.4 Mini"
-    },
-    {
-      "id": "gpt-5.4-nano",
-      "name": "GPT-5.4 Nano"
-    },
-    {
-      "id": "gpt-5.2",
-      "name": "GPT-5.2"
-    },
-    {
-      "id": "gemini-3.7-flash",
-      "name": "Gemini 3.7 Flash"
-    },
-    {
-      "id": "gemini-3.6-flash",
-      "name": "Gemini 3.6 Flash"
-    },
-    {
-      "id": "gemini-3.5-flash",
-      "name": "Gemini 3.5 Flash"
-    },
-    {
-      "id": "gemini-3-flash",
-      "name": "Gemini 3 Flash"
+      "id": "gemini-4-neon",
+      "name": "Gemini 4 Neon"
     },
     {
       "id": "gemini-3.1-pro",
       "name": "Gemini 3.1 Pro"
     },
     {
-      "id": "fable-5",
-      "name": "Claude Fable 5"
+      "id": "gemini-3.8-flash",
+      "name": "Gemini 3.8 Flash"
     },
     {
-      "id": "opus-5.5",
-      "name": "Claude Opus 5.5"
-    },
-    {
-      "id": "opus-5",
-      "name": "Claude Opus 5"
-    },
-    {
-      "id": "opus-4.8",
-      "name": "Claude Opus 4.8"
-    },
-    {
-      "id": "opus-4.7",
-      "name": "Claude Opus 4.7"
-    },
-    {
-      "id": "opus-4.6",
-      "name": "Claude Opus 4.6"
-    },
-    {
-      "id": "sonnet-5.5",
-      "name": "Claude Sonnet 5.5"
-    },
-    {
-      "id": "sonnet-5",
-      "name": "Claude Sonnet 5"
-    },
-    {
-      "id": "sonnet-4.6",
-      "name": "Claude Sonnet 4.6"
-    },
-    {
-      "id": "haiku-5.5",
-      "name": "Claude Haiku 5.5"
-    },
-    {
-      "id": "haiku-4.5",
-      "name": "Claude Haiku 4.5"
-    },
-    {
-      "id": "grok-4.6",
-      "name": "Grok 4.6"
-    },
-    {
-      "id": "grok-4.5",
-      "name": "Grok 4.5"
-    },
-    {
-      "id": "grok-4.3",
-      "name": "Grok 4.3"
-    },
-    {
-      "id": "grok-build-0.1",
-      "name": "Grok Build 0.1"
+      "id": "grok-4.7",
+      "name": "Grok 4.7"
     },
     {
       "id": "kimi-k3",
       "name": "Kimi K3"
     },
     {
-      "id": "kimi-k2.7-code",
-      "name": "Kimi K2.7 Code"
-    },
-    {
       "id": "deepseek-v4-pro",
       "name": "DeepSeek V4 Pro"
     },
     {
-      "id": "deepseek-v4-flash",
-      "name": "DeepSeek V4 Flash"
-    },
-    {
       "id": "deepseek-v4.1-flash",
       "name": "DeepSeek V4.1 Flash"
-    },
-    {
-      "id": "glm-5.3-flash",
-      "name": "GLM 5.3 Flash"
     },
     {
       "id": "glm-5.3",
@@ -16696,6 +17328,10 @@
     {
       "id": "glm-5.2",
       "name": "GLM 5.2"
+    },
+    {
+      "id": "glm-5.3-flash",
+      "name": "GLM 5.3 Flash"
     }
   ],
   "oad": [
@@ -16864,6 +17500,20 @@
       "maxInputTokens": 922000,
       "maxOutputTokens": 128000,
       "name": "GPT-6.2 Astra",
+      "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "supportsXHighEffort": true,
+      "targetFormat": "openai-responses",
+      "toolCalling": true,
+      "unsupportedParams": ["temperature", "top_p", "top_logprobs", "logprobs"]
+    },
+    {
+      "contextLength": 1050000,
+      "id": "gpt-6.3-astra",
+      "maxInputTokens": 922000,
+      "maxOutputTokens": 128000,
+      "name": "GPT-6.3 Astra",
       "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
       "supportsReasoning": true,
       "supportsVision": true,
@@ -17217,6 +17867,15 @@
       "name": "MiniMax M3",
       "supportsVision": true,
       "targetFormat": "claude"
+    },
+    {
+      "contextLength": 1000000,
+      "id": "minimax-m4",
+      "maxOutputTokens": 262144,
+      "name": "MiniMax M4",
+      "supportsReasoning": true,
+      "supportsVideo": true,
+      "supportsVision": true
     },
     {
       "id": "minimax-m2.7",
@@ -18037,6 +18696,40 @@
       "contextLength": 32768,
       "id": "qwen3-3b",
       "name": "Qwen3 4B"
+    }
+  ],
+  "pareto": [
+    {
+      "contextLength": 1000000,
+      "id": "z-ai/glm-5.3-flash",
+      "interleavedField": "reasoning_content",
+      "maxOutputTokens": 131072,
+      "name": "GLM 5.3 Flash",
+      "supportedThinkingEfforts": ["low", "high", "max"],
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 1000000,
+      "id": "deepseek/deepseek-v4.1-flash",
+      "interleavedField": "reasoning_content",
+      "maxOutputTokens": 131072,
+      "name": "DeepSeek V4.1 Flash",
+      "supportedThinkingEfforts": ["none", "low", "high", "max"],
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 1000000,
+      "id": "xiaomi/mimo-v2.6-flash",
+      "interleavedField": "reasoning_content",
+      "maxOutputTokens": 131072,
+      "name": "MiMo V2.6 Flash",
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
     }
   ],
   "pi": [
@@ -19651,23 +20344,6 @@
       "name": "Claude Opus 4.8 (Thinking)"
     }
   ],
-  "tasw": [
-    {
-      "id": "hy3-g",
-      "name": "HY3-G (via Tencent AI Studio)",
-      "toolCalling": false
-    },
-    {
-      "id": "hunyuan-default",
-      "name": "Hunyuan Default (via Tencent AI Studio)",
-      "toolCalling": false
-    },
-    {
-      "id": "hunyuan-3d",
-      "name": "Hunyuan 3D (via Tencent AI Studio)",
-      "toolCalling": false
-    }
-  ],
   "tcw": [
     {
       "id": "claude-fable-5",
@@ -19979,6 +20655,107 @@
       "id": "deepseek-v4-flash",
       "name": "DeepSeek V4 Flash (TokenRouter)",
       "supportsReasoning": true,
+      "toolCalling": true
+    }
+  ],
+  "trustedrouter": [
+    {
+      "aliases": ["nyte/auto"],
+      "contextLength": 1048576,
+      "id": "trustedrouter/auto",
+      "name": "TrustedRouter Auto",
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "aliases": ["nyte/zdr"],
+      "contextLength": 1048576,
+      "id": "trustedrouter/zdr",
+      "name": "TrustedRouter ZDR",
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "aliases": ["nyte/e2e"],
+      "contextLength": 1048576,
+      "id": "trustedrouter/e2e",
+      "name": "TrustedRouter E2E",
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "aliases": ["nyte/trusted"],
+      "contextLength": 1048576,
+      "id": "trustedrouter/trusted",
+      "name": "TrustedRouter Trusted",
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "aliases": ["nyte/confidential"],
+      "contextLength": 1048576,
+      "id": "trustedrouter/confidential",
+      "name": "TrustedRouter Confidential",
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 1048576,
+      "id": "deepseek/deepseek-v4-flash",
+      "maxOutputTokens": 393216,
+      "name": "DeepSeek V4 Flash",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 1048576,
+      "id": "deepseek/deepseek-v4.1-flash-1017",
+      "maxOutputTokens": 393216,
+      "name": "DeepSeek V4.1 Flash 1017",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 1000000,
+      "id": "anthropic/claude-sonnet-4.6",
+      "maxOutputTokens": 128000,
+      "name": "Claude Sonnet 4.6",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 1000000,
+      "id": "anthropic/claude-opus-4.6",
+      "maxOutputTokens": 128000,
+      "name": "Claude Opus 4.6",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 1050000,
+      "id": "openai/gpt-5.4",
+      "maxOutputTokens": 128000,
+      "name": "GPT-5.4",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "supportsVision": true,
+      "toolCalling": true
+    },
+    {
+      "contextLength": 1048576,
+      "id": "google/gemini-2.5-flash",
+      "maxOutputTokens": 65536,
+      "name": "Gemini 2.5 Flash",
+      "requiresProviderPrefix": true,
+      "supportsReasoning": true,
+      "supportsVision": true,
       "toolCalling": true
     }
   ],
@@ -20866,26 +21643,6 @@
       "name": "Gemini 2.5 Flash-Lite (Vertex)"
     },
     {
-      "id": "deepseek-ai/deepseek-v3.2-maas",
-      "name": "DeepSeek V3.2 (Vertex MaaS)",
-      "targetFormat": "openai"
-    },
-    {
-      "id": "deepseek-ai/deepseek-v3.1-maas",
-      "name": "DeepSeek V3.1 (Vertex MaaS)",
-      "targetFormat": "openai"
-    },
-    {
-      "id": "qwen/qwen3-next-80b-a3b-instruct-maas",
-      "name": "Qwen3 Next 80B Instruct (Vertex MaaS)",
-      "targetFormat": "openai"
-    },
-    {
-      "id": "zai-org/glm-5-maas",
-      "name": "GLM 5 (Vertex MaaS)",
-      "targetFormat": "openai"
-    },
-    {
       "contextLength": 524288,
       "id": "xai/grok-4.6",
       "name": "Grok 4.6",
@@ -21289,55 +22046,6 @@
       "toolCalling": true
     },
     {
-      "contextLength": 204800,
-      "id": "minimax/minimax-m2.7:free",
-      "name": "MiniMax M2.7",
-      "toolCalling": true
-    },
-    {
-      "contextLength": 204800,
-      "id": "minimax/minimax-m2.7-highspeed:free",
-      "name": "MiniMax M2.7 Highspeed",
-      "toolCalling": true
-    },
-    {
-      "contextLength": 204800,
-      "id": "minimax/minimax-m2.5:free",
-      "name": "MiniMax M2.5",
-      "toolCalling": true
-    },
-    {
-      "contextLength": 1000000,
-      "id": "minimax/minimax-m3:free",
-      "name": "MiniMax M3",
-      "supportsVision": true,
-      "toolCalling": true
-    },
-    {
-      "contextLength": 204800,
-      "id": "minimax/minimax-m2.1-highspeed:free",
-      "name": "MiniMax M2.1 Highspeed",
-      "toolCalling": true
-    },
-    {
-      "contextLength": 204800,
-      "id": "minimax/minimax-m2.5-highspeed:free",
-      "name": "MiniMax M2.5 Highspeed",
-      "toolCalling": true
-    },
-    {
-      "contextLength": 204800,
-      "id": "minimax/minimax-m2.1:free",
-      "name": "MiniMax M2.1",
-      "toolCalling": true
-    },
-    {
-      "contextLength": 204800,
-      "id": "minimax/minimax-m2:free",
-      "name": "MiniMax M2",
-      "toolCalling": true
-    },
-    {
       "contextLength": 1000000,
       "id": "qwen/qwen3.5-flash:free",
       "name": "Qwen3.5 Flash",
@@ -21362,58 +22070,6 @@
       "contextLength": 262144,
       "id": "qwen/qwen3.5-omni-flash:free",
       "name": "Qwen3.5 Omni Flash",
-      "supportsVision": true,
-      "toolCalling": true
-    },
-    {
-      "contextLength": 256000,
-      "id": "mistralai/mistral-large-2512",
-      "name": "Mistral Large 3",
-      "supportsReasoning": false,
-      "supportsVision": true,
-      "toolCalling": true
-    },
-    {
-      "contextLength": 256000,
-      "id": "mistralai/mistral-medium-3.5",
-      "name": "Mistral Medium 3.5",
-      "supportsVision": true,
-      "toolCalling": true
-    },
-    {
-      "contextLength": 256000,
-      "id": "mistralai/mistral-small-2603",
-      "name": "Mistral Small 4",
-      "supportsVision": true,
-      "toolCalling": true
-    },
-    {
-      "contextLength": 256000,
-      "id": "mistralai/codestral-2508",
-      "name": "Codestral",
-      "supportsReasoning": false,
-      "toolCalling": true
-    },
-    {
-      "contextLength": 256000,
-      "id": "mistralai/devstral-medium",
-      "name": "Devstral 2",
-      "supportsReasoning": false,
-      "toolCalling": true
-    },
-    {
-      "contextLength": 256000,
-      "id": "mistralai/ministral-8b",
-      "name": "Ministral 3 8B",
-      "supportsReasoning": false,
-      "supportsVision": true,
-      "toolCalling": true
-    },
-    {
-      "contextLength": 128000,
-      "id": "mistralai/ministral-3b",
-      "name": "Ministral 3 3B",
-      "supportsReasoning": false,
       "supportsVision": true,
       "toolCalling": true
     },
@@ -21443,14 +22099,6 @@
       "toolCalling": true
     },
     {
-      "contextLength": 256000,
-      "id": "mistralai/ministral-14b",
-      "name": "Ministral 3 14B",
-      "supportsReasoning": false,
-      "supportsVision": true,
-      "toolCalling": true
-    },
-    {
       "contextLength": 262144,
       "id": "qwen/qwen3.6-max-preview:free",
       "name": "Qwen3.6 Max Preview",
@@ -21474,13 +22122,6 @@
       "contextLength": 1048576,
       "id": "deepseek/deepseek-v4-flash",
       "name": "DeepSeek V4 Flash",
-      "toolCalling": true
-    },
-    {
-      "contextLength": 262144,
-      "id": "sensenova/sensenova-6.7-flash-lite",
-      "name": "SenseNova 6.7 Flash-Lite",
-      "supportsVision": true,
       "toolCalling": true
     },
     {

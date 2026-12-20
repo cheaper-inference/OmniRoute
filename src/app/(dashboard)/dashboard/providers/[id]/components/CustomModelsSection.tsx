@@ -20,6 +20,7 @@ import {
   type ModelSupportedEndpoint,
 } from "@/shared/constants/modelSupportedEndpoints";
 import { useNotificationStore } from "@/store/notificationStore";
+import { isDiscoveryImportedCustomSource as isDiscoveryImportedSource } from "@/lib/providers/modelListingCapability";
 import {
   buildCompatMap,
   anyNormalizeCompatBadge,
@@ -70,6 +71,7 @@ const MODEL_ENDPOINT_OPTIONS: ModelSupportedEndpoint[] = [
   "audio-speech",
   "audio-transcriptions",
   "music",
+  "decisions",
 ];
 
 // Layout shared by the add form and the inline edit form: two columns on phones (fields
@@ -89,6 +91,7 @@ function endpointLabel(endpoint: ModelSupportedEndpoint, t: (key: string) => str
     "audio-speech": t("audioSpeech"),
     "audio-transcriptions": t("audioTranscriptions"),
     music: "Music",
+    decisions: t("supportedEndpointDecisions"),
   };
   return labels[endpoint] || endpoint;
 }
@@ -645,6 +648,19 @@ export default function CustomModelsSection({
                         )}
                       >
                         {providerText(t, "overridesUpstreamModel", "Overrides upstream")}
+                      </Badge>
+                    )}
+                    {!hasSyncedBase && isDiscoveryImportedSource(model.source) && (
+                      <Badge
+                        variant="info"
+                        size="sm"
+                        title={providerText(
+                          t,
+                          "discoveredModelHint",
+                          "Imported from the provider's model list, not typed by you"
+                        )}
+                      >
+                        {providerText(t, "discoveredModel", "Discovered")}
                       </Badge>
                     )}
                     {model.targetFormat && (

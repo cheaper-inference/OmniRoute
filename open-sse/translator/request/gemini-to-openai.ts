@@ -7,6 +7,7 @@ import {
   createStableGeminiCallIdFactory,
 } from "../helpers/geminiToolCallIds.ts";
 import { geminiFunctionParameters } from "../helpers/geminiFunctionParameters.ts";
+import { applyGeminiToolChoice } from "../helpers/geminiRequestParams.ts";
 
 // Convert Gemini request to OpenAI format
 export function geminiToOpenAIRequest(model, body, stream) {
@@ -17,7 +18,9 @@ export function geminiToOpenAIRequest(model, body, stream) {
     max_tokens?: number;
     temperature?: number;
     top_p?: number;
+    stop?: string[];
     tools?: Array<Record<string, unknown>>;
+    [key: string]: unknown;
   } = {
     model: model,
     messages: [],
@@ -36,6 +39,13 @@ export function geminiToOpenAIRequest(model, body, stream) {
     }
     if (config.topP !== undefined) {
       result.top_p = config.topP;
+    }
+    // stopSequences is Gemini's `stop`; drop empty and non-string entries.
+    if (Array.isArray(config.stopSequences)) {
+      const stop = config.stopSequences.filter(
+        (value) => typeof value === "string" && value !== ""
+      );
+      if (stop.length > 0) result.stop = stop;
     }
   }
 
@@ -83,6 +93,8 @@ export function geminiToOpenAIRequest(model, body, stream) {
     }
   }
 
+  applyGeminiToolChoice(result, body.toolConfig);
+
   return result;
 }
 
@@ -126,7 +138,7 @@ function splitCoLocatedFunctionResponses(contents) {
  * shortcut: no fallback to the previous turn's role for role-less text; add it if clients send
  * role-less multi-turn text.
  */
-function geminiTurnRole(content): "user" | "assistant" {
+export function geminiTurnRole(content): "user" | "assistant" {
   const role = typeof content.role === "string" ? content.role.trim().toLowerCase() : "";
   if (role === "user" || role === "function" || role === "tool") return "user";
   if (role) return "assistant";
@@ -183,7 +195,7 @@ function convertGeminiContent(content, toolCallIds) {
       tool_calls?: Array<Record<string, unknown>>;
     } = { role: "assistant" };
     if (parts.length > 0) {
-      result.content = parts.length === 1 ? parts[0].text : parts;
+      result.content = parts.length === 1 && parts[0].type === "text" ? parts[0].text : parts;
     }
     result.tool_calls = toolCalls;
     return result;

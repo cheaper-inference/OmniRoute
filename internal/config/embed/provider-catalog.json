@@ -165,6 +165,19 @@
       "textIcon": "GC",
       "website": "https://www.aigocode.net/en"
     },
+    "aigrow": {
+      "alias": "aigrow",
+      "apiHint": "AIGROW sells prepaid credit for Claude, GPT, Gemini, Grok, Qwen and Kimi models behind an OpenAI-compatible API at https://aigrow.gg/v1. Use the aigrow provider prefix with the exact model ID from its /v1/models catalog.",
+      "authHint": "Sign in at https://aigrow.gg/dashboard, open API access, create a key and paste it here as a Bearer token.",
+      "color": "#7C3AED",
+      "icon": "hub",
+      "id": "aigrow",
+      "name": "AIGROW",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "AG",
+      "website": "https://aigrow.gg/ai-api"
+    },
     "aihubmix": {
       "alias": "aihubmix",
       "apiHint": "Create a console API key for https://aihubmix.com/v1 and select a model with the -free suffix.",
@@ -431,6 +444,32 @@
       "textIcon": "AR",
       "website": "https://arcee.ai"
     },
+    "ashna": {
+      "alias": "ashna",
+      "apiHint": "Create an API key at https://app.ashna.ai (Account → API), then use https://api.ashna.ai/v1/api as the OpenAI-compatible base URL.",
+      "color": "#6D28D9",
+      "icon": "hub",
+      "id": "ashna",
+      "name": "Ashna",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "AS",
+      "website": "https://www.ashna.ai"
+    },
+    "assetfeed": {
+      "alias": "assetfeed",
+      "authHint": "Bearer API key from assetfeed.com/api-keys for the AssetFeed embeddings and rerank APIs.",
+      "color": "#111827",
+      "icon": "sort",
+      "id": "assetfeed",
+      "name": "AssetFeed",
+      "notice": {
+        "apiKeyUrl": "https://assetfeed.com/api-keys"
+      },
+      "serviceKinds": [],
+      "textIcon": "AF",
+      "website": "https://assetfeed.com/models"
+    },
     "atlascloud": {
       "alias": "ac",
       "apiKeyUrl": "https://www.atlascloud.ai/console/api-keys",
@@ -618,6 +657,35 @@
       "textIcon": "BE",
       "website": "https://bee.heossi.com"
     },
+    "bf16": {
+      "alias": "bf16",
+      "apiHint": "OpenAI-compatible base URL: https://api.bf16.ai/v1 (Chat Completions, Responses, keyless GET /v1/models). Anthropic Messages base URL: https://api.bf16.ai (POST /v1/messages). Docs: https://bf16.ai/docs — Pricing: https://bf16.ai/pricing.",
+      "authHint": "Create an API key (sk-bf16-v1-...) at https://bf16.ai/dashboard/keys (or export BF16_API_KEY), then paste it here.",
+      "color": "#F7D147",
+      "freeNote": "Prepaid USD pay-as-you-go (from $0.058/1M input tokens). Verified new accounts receive a one-time $0.20 trial credit with no card required; no recurring free tier.",
+      "hasFree": false,
+      "icon": "router",
+      "id": "bf16",
+      "name": "bf16.ai",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "BF",
+      "website": "https://bf16.ai"
+    },
+    "bharatcode": {
+      "alias": "bharatcode",
+      "apiHint": "OpenAI-compatible Chat Completions at https://bharatcode.ai/api/model/v1. Live models: glm-5.3-flash (262144 ctx, vision, tools) and deepseek-v4.1-flash (1000000 ctx, Pro plan). Docs: https://bharatcode.ai/build.",
+      "authHint": "Create an API key (bc_live_...) at https://bharatcode.ai/account, then paste it here.",
+      "color": "#EA580C",
+      "hasFree": false,
+      "icon": "router",
+      "id": "bharatcode",
+      "name": "BharatCode",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "BC",
+      "website": "https://bharatcode.ai"
+    },
     "bigmodel": {
       "alias": "bigmodel",
       "apiHint": "Create an API key at https://bigmodel.cn/usercenter/proj-mgmt/apikeys. OmniRoute uses BigModel.cn's OpenAI-compatible chat API.",
@@ -767,6 +835,19 @@
       "serviceKinds": ["llm"],
       "textIcon": "CA",
       "website": "https://chatanywhere.tech"
+    },
+    "cheapaimodel": {
+      "alias": "cheapaimodel",
+      "apiHint": "Create an API key at https://console.cheapaimodel.ai/keys, then use https://api.cheapaimodel.ai/v1 as the OpenAI-compatible base URL. Open-weight models (DeepSeek, GLM, Kimi) plus Grok, prepaid in USD and billed per token. Chat Completions only; the model list comes from /v1/models, which needs the key.",
+      "color": "#FB6B12",
+      "hasFree": false,
+      "icon": "hub",
+      "id": "cheapaimodel",
+      "name": "cheapaimodel",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "CAM",
+      "website": "https://cheapaimodel.ai"
     },
     "cheaperinference": {
       "alias": "cinf",
@@ -1122,6 +1203,19 @@
       "textIcon": "CA",
       "website": "https://cursor.com/dashboard/api"
     },
+    "dagon": {
+      "alias": "dagon",
+      "apiHint": "OpenAI-compatible API at https://inference.dagon.so/v1 (Chat Completions and Responses) with Bearer authentication; the Anthropic-compatible messages endpoint at https://inference.dagon.so/v1/messages accepts x-api-key. The public /v1/models catalog lists each model's context window and maximum output tokens; server-side web search is not supported.",
+      "authHint": "Use a prepaid Dagon Inference API key (it starts with gk_); see https://inference.dagon.so/docs.",
+      "color": "#7C3AED",
+      "icon": "hub",
+      "id": "dagon",
+      "name": "Dagon Inference",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "DG",
+      "website": "https://inference.dagon.so"
+    },
     "dahl": {
       "alias": "dahl",
       "apiHint": "Generate a guest key or paste your own API key after allocating your signup tokens.",
@@ -1476,6 +1570,18 @@
       "textIcon": "EUR",
       "website": "https://eurouter.ai"
     },
+    "evren": {
+      "alias": "evren",
+      "apiHint": "Create a key (evren_llm_...) at https://evren.ssyz.org.tr/api-keys and accept the usage terms once (POST /v1/terms/accept) or requests fail with 403 terms_not_accepted. OpenAI-compatible base URL: https://evren-llmapi.ssyz.org.tr/v1.",
+      "color": "#7C3AED",
+      "icon": "bolt",
+      "id": "evren",
+      "name": "EVREN",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "EVR",
+      "website": "https://evren.ssyz.org.tr/llm/models"
+    },
     "experiential-labs": {
       "alias": "experiential-labs",
       "apiHint": "Use https://api.experientiallabs.ai/v1 with an Experiential Labs API key.",
@@ -1511,6 +1617,18 @@
       "name": "Fal.ai",
       "serviceKinds": [],
       "textIcon": "FL",
+      "website": "https://fal.ai"
+    },
+    "fal-openrouter": {
+      "apiHint": "OpenAI-compatible endpoint at https://fal.run/openrouter/router/openai/v1. Models are addressed as fal-openrouter/<openrouter-id>, e.g. fal-openrouter/anthropic/claude-sonnet-5.5 or fal-openrouter/z-ai/glm-4.6.",
+      "authHint": "Create an API key at https://fal.ai/dashboard/keys, then paste it here.",
+      "color": "#7C3AED",
+      "icon": "router",
+      "id": "fal-openrouter",
+      "name": "fal.ai (OpenRouter router)",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "FAL",
       "website": "https://fal.ai"
     },
     "fastrouter": {
@@ -1583,6 +1701,19 @@
       "subscriptionRisk": true,
       "textIcon": "FW",
       "website": "https://fireworks.ai"
+    },
+    "flexai": {
+      "alias": "flexai",
+      "apiHint": "Create an API key at platform.flex.ai and add funds on the Billing page before calling the API. Docs: https://docs.flex.ai",
+      "color": "#002A9E",
+      "hasFree": false,
+      "icon": "api",
+      "id": "flexai",
+      "name": "FlexAI",
+      "passthroughModels": true,
+      "serviceKinds": ["llm", "embedding", "image", "video", "tts", "stt"],
+      "textIcon": "FX",
+      "website": "https://flex.ai"
     },
     "free-ai": {
       "alias": "free-ai",
@@ -1768,6 +1899,18 @@
       "subscriptionRisk": true,
       "textIcon": "GA",
       "website": "https://galadriel.com"
+    },
+    "gapgpt": {
+      "alias": "gapgpt",
+      "apiHint": "Buy an API key at https://gapgpt.app (Persian storefront), then use https://api.gapgpt.app/v1 as the OpenAI-compatible base URL. Iranian-hosted — reachable from Iran where direct OpenAI/Anthropic access is blocked.",
+      "color": "#0EA5E9",
+      "icon": "storefront",
+      "id": "gapgpt",
+      "name": "GapGPT",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "GG",
+      "website": "https://gapgpt.app"
     },
     "gemini": {
       "alias": "gemini",
@@ -2109,6 +2252,18 @@
       "textIcon": "HZ",
       "website": "https://www.hetzner.com/ai/inference-api/"
     },
+    "hooshyar": {
+      "alias": "hooshyar",
+      "apiHint": "Iranian-hosted OpenAI-compatible gateway at https://wqai.morvism.ir/v1. Keys are issued by the service operator (no public self-service signup documented); tokens expire and must be renewed.",
+      "color": "#DC2626",
+      "icon": "smart_toy",
+      "id": "hooshyar",
+      "name": "Hooshyar",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "HR",
+      "website": "https://wqai.morvism.ir"
+    },
     "hostinger": {
       "alias": "hostinger",
       "apiHint": "Use https://router.hostinger.com/v1 with a Hostinger AI Router key and Hostinger Credits. Copy exact model IDs from the AI Router dashboard.",
@@ -2285,6 +2440,19 @@
       "textIcon": "IF",
       "website": "https://www.infinigence-ai.com"
     },
+    "infomaniak": {
+      "alias": "imk",
+      "apiHint": "OmniRoute probes <baseUrl>/models and routes chat traffic to <baseUrl>/chat/completions.",
+      "authHint": "Create an API token with the AI Tools scope in the Infomaniak Manager. Base URL must include your AI Tools product id, for example https://api.infomaniak.com/2/ai/<product_id>/openai/v1.",
+      "color": "#0098FF",
+      "icon": "cloud",
+      "id": "infomaniak",
+      "name": "Infomaniak AI Tools",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "IMK",
+      "website": "https://developer.infomaniak.com/docs/api/post/2/ai/%7Bproduct_id%7D/openai/v1/chat/completions"
+    },
     "infron": {
       "alias": "infron",
       "apiHint": "Create an Infron API key for https://llm.onerouter.pro/v1 and select an available :free model.",
@@ -2311,6 +2479,18 @@
       "serviceKinds": ["llm"],
       "textIcon": "IL",
       "website": "https://internlm.intern-ai.org.cn/"
+    },
+    "iteracompute": {
+      "alias": "ic",
+      "apiKeyUrl": "https://iteracompute.com/api-keys",
+      "color": "#087DFF",
+      "icon": "hub",
+      "id": "iteracompute",
+      "name": "IteraCompute",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "IC",
+      "website": "https://iteracompute.com"
     },
     "jamaibase": {
       "alias": "jamaibase",
@@ -2426,13 +2606,12 @@
     },
     "kimi": {
       "alias": "kimi",
-      "color": "#1E3A8A",
-      "hiddenFromDashboard": true,
-      "icon": "psychology",
+      "color": "#1E40AF",
+      "icon": "rocket_launch",
       "id": "kimi",
-      "name": "Kimi (Legacy Moonshot API)",
+      "name": "Kimi",
       "serviceKinds": ["llm"],
-      "textIcon": "KM",
+      "textIcon": "MS",
       "website": "https://platform.kimi.ai?aff=omniroute"
     },
     "kimi-coding-apikey": {
@@ -2659,21 +2838,6 @@
       "textIcon": "LT",
       "website": "https://llmtr.com"
     },
-    "logfare": {
-      "alias": "logfare",
-      "apiHint": "Verify your Discord account at https://logfare.ai/register to get an API key. Use https://logfare.ai/v1 as the OpenAI-compatible base URL and stay in the Discord server to keep API access.",
-      "authHint": "Join Logfare's Discord server and verify your Discord account at https://logfare.ai/register, then paste the issued API key here as a Bearer token.",
-      "color": "#22C55E",
-      "freeNote": "Discord verification and server membership required, no card. Standard accounts share 2,500 requests/day, 500/hour and 20/minute across models. New accounts start with lower limits. Requests are logged. Premium requires training opt-in, and Pro also requires data sale or licensing opt-in. Manage or withdraw these choices at https://logfare.ai/consent; read https://logfare.ai/tos and https://logfare.ai/privacy before use.",
-      "hasFree": true,
-      "icon": "auto_awesome",
-      "id": "logfare",
-      "name": "Logfare",
-      "passthroughModels": true,
-      "serviceKinds": ["llm"],
-      "textIcon": "LF",
-      "website": "https://logfare.ai"
-    },
     "longcat": {
       "alias": "lc",
       "apiHint": "Get an API key from the LongCat console and fund the account for inference.",
@@ -2702,6 +2866,21 @@
       "subscriptionRisk": true,
       "textIcon": "LC",
       "website": "https://composite.lucidity.sh"
+    },
+    "lunomi": {
+      "alias": "lunomi",
+      "authHint": "Create an API key at https://lunomi.io/keys, then paste it here as a Bearer token.",
+      "color": "#6366F1",
+      "icon": "bolt",
+      "id": "lunomi",
+      "name": "Lunomi",
+      "notice": {
+        "apiKeyUrl": "https://lunomi.io/keys"
+      },
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "LN",
+      "website": "https://lunomi.io"
     },
     "lyceum": {
       "alias": "lyceum",
@@ -2942,6 +3121,19 @@
       "textIcon": "MDL",
       "website": "https://modal.com/docs"
     },
+    "modapi": {
+      "alias": "modapi",
+      "apiHint": "Create an API key at https://modapi.ai/keys, then paste it here as a Bearer token. OpenAI-compatible base URL: https://modapi.ai/v1. Pay as you go, billed at a discount on each model's official rate.",
+      "apiKeyUrl": "https://modapi.ai/keys",
+      "color": "#111827",
+      "icon": "hub",
+      "id": "modapi",
+      "name": "ModAPI",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "MA",
+      "website": "https://modapi.ai"
+    },
     "modelscope": {
       "alias": "ms",
       "color": "#FF6A00",
@@ -2983,16 +3175,6 @@
       "serviceKinds": ["llm"],
       "textIcon": "MA",
       "website": "https://monsterapi.ai"
-    },
-    "moonshot": {
-      "alias": "moonshot",
-      "color": "#1E40AF",
-      "icon": "rocket_launch",
-      "id": "moonshot",
-      "name": "Kimi",
-      "serviceKinds": ["llm"],
-      "textIcon": "MS",
-      "website": "https://platform.kimi.ai?aff=omniroute"
     },
     "morph": {
       "alias": "morph",
@@ -3192,6 +3374,18 @@
       "textIcon": "NLPC",
       "website": "https://docs.nlpcloud.com"
     },
+    "nodecode": {
+      "alias": "nodecode",
+      "apiHint": "Create an API key at https://nodecode.ai/account/keys, then paste it as a Bearer token. OpenAI-compatible endpoint at https://api.nodecode.ai/v1 (model nodecode-cyber-v1).",
+      "color": "#DC2626",
+      "icon": "router",
+      "id": "nodecode",
+      "name": "Nodecode",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "NC",
+      "website": "https://nodecode.ai"
+    },
     "nomic": {
       "alias": "nomic",
       "authHint": "Get API key at atlas.nomic.ai",
@@ -3295,6 +3489,18 @@
       "serviceKinds": ["llm"],
       "textIcon": "NV",
       "website": "https://build.nvidia.com"
+    },
+    "obscurify": {
+      "alias": "obscurify",
+      "apiHint": "Create an account on obscurify.ai (a random account number, no email), click Show API Key on the account page, then use https://obscurify.ai/v1 as the OpenAI-compatible base URL. The API works on any plan with a positive balance; model IDs look like deepseek/deepseek-v4-flash.",
+      "color": "#7C3AED",
+      "icon": "visibility_off",
+      "id": "obscurify",
+      "name": "Obscurify.ai",
+      "passthroughModels": true,
+      "serviceKinds": ["llm"],
+      "textIcon": "OBS",
+      "website": "https://obscurify.ai"
     },
     "oci": {
       "alias": "oci",
@@ -3582,6 +3788,17 @@
       "serviceKinds": ["llm"],
       "textIcon": "PS",
       "website": "https://www.parasail.io"
+    },
+    "pareto": {
+      "alias": "pareto",
+      "authHint": "Create an API key at https://paretoinference.com/dashboard and buy prepaid credits. OpenAI-compatible base URL: https://api.paretoinference.com/v1. The API is streaming-only; OmniRoute streams upstream and returns JSON to non-streaming clients.",
+      "color": "#11110f",
+      "icon": "speed",
+      "id": "pareto",
+      "name": "Pareto Inference",
+      "serviceKinds": ["llm"],
+      "textIcon": "PI",
+      "website": "https://paretoinference.com"
     },
     "perplexity": {
       "alias": "pplx",
@@ -4599,6 +4816,19 @@
       "textIcon": "TP",
       "website": "https://topazlabs.com"
     },
+    "trustedrouter": {
+      "alias": "trustedrouter",
+      "apiHint": "OpenAI-compatible base URL: https://api.trustedrouter.com/v1 (chat completions, responses, embeddings, and live /v1/models discovery across 500+ models plus trustedrouter/* privacy presets).",
+      "authHint": "Create an API key at https://trustedrouter.com/console/api-keys, then paste it here as a Bearer token.",
+      "color": "#0F172A",
+      "icon": "router",
+      "id": "trustedrouter",
+      "name": "TrustedRouter",
+      "passthroughModels": true,
+      "serviceKinds": ["llm", "embedding"],
+      "textIcon": "TR",
+      "website": "https://trustedrouter.com"
+    },
     "ttoken": {
       "alias": "ttoken",
       "authHint": "Create an API key for the Gateway product in your TTOken dashboard.",
@@ -4958,6 +5188,18 @@
       "textIcon": "WX",
       "website": "https://www.ibm.com/products/watsonx-ai"
     },
+    "wavespeed": {
+      "alias": "wavespeed",
+      "apiHint": "WaveSpeedAI serves image and video generation through its prediction API at https://api.wavespeed.ai/api/v3 (no chat/completions). Address a model as wavespeed/<model id>, e.g. wavespeed/wavespeed-ai/z-image/turbo or wavespeed/google/veo3.1-fast/text-to-video. Request fields other than model, n and response_format are forwarded as the model's input (aspect_ratio, resolution, duration, seed, ...).",
+      "authHint": "Use your WaveSpeedAI API key from wavespeed.ai/accesskey. OmniRoute sends it as Authorization: Bearer <key>.",
+      "color": "#0F172A",
+      "icon": "image",
+      "id": "wavespeed",
+      "name": "WaveSpeedAI",
+      "serviceKinds": [],
+      "textIcon": "WS",
+      "website": "https://wavespeed.ai"
+    },
     "writer": {
       "alias": "writer",
       "apiHint": "Writer Palmyra is OpenAI-compatible at https://api.writer.com/v1. palmyra-x5 offers a 1M-token context window.",
@@ -5305,6 +5547,19 @@
       "toolCalling": "native",
       "website": "https://www.minimax.io"
     },
+    "rosebud": {
+      "alias": "rosebud",
+      "authHint": "Authorize the official Rosebud CLI on this server. Each connection has isolated credentials.",
+      "color": "#EB4899",
+      "hasFree": false,
+      "icon": "image",
+      "id": "rosebud",
+      "name": "Rosebud AI",
+      "noAuth": false,
+      "serviceKinds": ["image", "video", "music", "tts"],
+      "textIcon": "RB",
+      "website": "https://rosebud.ai"
+    },
     "veoaifree-web": {
       "alias": "veo-free",
       "authHint": "No auth required. Rate limited to 6 requests/hour per IP.",
@@ -5315,6 +5570,9 @@
       "id": "veoaifree-web",
       "name": "Veo AI Free",
       "noAuth": true,
+      "notice": {
+        "text": "The default mode needs no credentials, but veoaifree.com may ask you to log in. If generation returns an authentication error, add or refresh your wordpress_logged_in cookie as an optional connection on this provider's page."
+      },
       "serviceKinds": ["video"],
       "textIcon": "VF",
       "website": "https://veoaifree.com"
@@ -5428,7 +5686,7 @@
       "icon": "smart_toy",
       "id": "codebuddy-cn",
       "name": "CodeBuddy CN",
-      "riskNoticeVariant": "oauth",
+      "riskNoticeVariant": "unofficial-service",
       "serviceKinds": ["llm"],
       "subscriptionRisk": true,
       "textIcon": "CB",
@@ -5443,7 +5701,7 @@
       "icon": "smart_toy",
       "id": "codebuddy-intl",
       "name": "CodeBuddy Intl",
-      "riskNoticeVariant": "oauth",
+      "riskNoticeVariant": "unofficial-service",
       "serviceKinds": ["llm"],
       "subscriptionRisk": true,
       "textIcon": "CB",
@@ -5549,6 +5807,19 @@
       "serviceKinds": ["llm", "image", "video", "tts", "stt"],
       "subscriptionRisk": true
     },
+    "inf-code": {
+      "alias": "infc",
+      "authHint": "Sign in with your InfCode (Token Infinity) account to route requests through the Tokfinity gateway. Supports DeepSeek, Qwen, GLM, Kimi and MiniMax coding models.",
+      "color": "#1677FF",
+      "icon": "auto_awesome",
+      "id": "inf-code",
+      "name": "InfCode",
+      "riskNoticeVariant": "oauth",
+      "serviceKinds": ["llm"],
+      "subscriptionRisk": true,
+      "textIcon": "IC",
+      "website": "https://www.tokensinfinity.com/infcode"
+    },
     "kilocode": {
       "alias": "kc",
       "anonymousFallback": true,
@@ -5599,6 +5870,21 @@
       "serviceKinds": ["llm"],
       "textIcon": "MB",
       "website": "https://getmegabrain.com"
+    },
+    "mistral-vibe": {
+      "alias": "mvibe",
+      "authHint": "Sign in at console.mistral.ai to create a Vibe API key (the same browser sign-in `vibe` runs), import the key the local CLI already wrote to ~/.vibe/.env, or paste one. Each connection picks how it runs: the official ACP harness (`vibe-acp`, bills the plan's vibe_budget) or direct HTTP calls to api.mistral.ai (bills api_budget unless the opt-in call_source attribution is enabled).",
+      "color": "#FF7000",
+      "freeNote": "Needs a Vibe plan (Pro / Student / Team). A Vibe key is created at console.mistral.ai → Code → Vibe CLI.",
+      "hasFree": false,
+      "icon": "air",
+      "id": "mistral-vibe",
+      "name": "Mistral Vibe CLI",
+      "riskNoticeVariant": "oauth",
+      "serviceKinds": ["llm"],
+      "subscriptionRisk": true,
+      "textIcon": "MV",
+      "website": "https://docs.mistral.ai/studio/vibe"
     },
     "muse-code": {
       "alias": "mc",
@@ -5691,7 +5977,7 @@
       "icon": "smart_toy",
       "id": "workbuddy",
       "name": "WorkBuddy",
-      "riskNoticeVariant": "oauth",
+      "riskNoticeVariant": "unofficial-service",
       "serviceKinds": ["llm"],
       "subscriptionRisk": true,
       "textIcon": "WB",

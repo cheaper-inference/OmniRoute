@@ -18,6 +18,7 @@
 import { getCachedBodySizeSettings } from "../../lib/db/readCache";
 import { getSavedBodySizeLimitBytes } from "./bodySizeGuard";
 import { createLogger } from "../utils/logger";
+import { getProcessStore } from "../utils/processSingleton";
 import { DEFAULT_REQUEST_QUEUE_MAX_WAIT_MS } from "../../lib/resilience/settings";
 import v8 from "node:v8";
 import { trackRequest } from "../../lib/gracefulShutdown";
@@ -232,7 +233,7 @@ export interface ChatAdmissionLease {
 /** A parked waiter, grouped by fairness key for round-robin dispatch. */
 interface AdmissionWaiter {
   readonly key: string;
-  readonly resolve: () => void;
+  readonly resolve: (lease: ChatAdmissionLease) => void;
 }
 
 /**
@@ -314,6 +315,13 @@ export interface ChatAdmissionShedEvent {
   waiting: number;
   queuedBytes: number;
   lane: string;
+  /** Requested reservation charge, not necessarily the complete decoded body. */
+  requestedBytes?: number;
+  waitedMs?: number;
+  inflightBytes: number;
+  maxInflightBytes: number;
+  maxQueuedBytes: number;
+  maxHeavyInFlight: number;
 }
 
 export type ChatAdmissionShedSink = (event: ChatAdmissionShedEvent) => void;
@@ -395,7 +403,7 @@ export class ChatAdmissionController {
     this.#onShed = onShed;
     this.#ingestBudget = new IngestByteAdmissionController({
       ...budgetOptions,
-      onShed: (reason, lane) => this.recordShed(reason, lane),
+      onShed: (reason, lane, details) => this.recordShed(reason, lane, details),
     });
     setInterval(() => this.#cleanup(), CHAT_ADMISSION_QUEUE_CLEANUP_INTERVAL_MS).unref();
   }
@@ -493,7 +501,11 @@ export class ChatAdmissionController {
    * exercise the same single path. `lane` is the opaque fairness key (HMAC
    * fingerprint), never a raw credential.
    */
-  recordShed(reason: ChatAdmissionShedReason, lane = "default"): void {
+  recordShed(
+    reason: ChatAdmissionShedReason,
+    lane = "default",
+    details: { requestedBytes?: number; waitedMs?: number } = {}
+  ): void {
     this.#shedTotal += 1;
     this.#shedsByReason.set(reason, (this.#shedsByReason.get(reason) ?? 0) + 1);
     this.#onShed({
@@ -502,6 +514,12 @@ export class ChatAdmissionController {
       waiting: this.waitingCount,
       queuedBytes: this.#queuedBytes,
       lane,
+      requestedBytes: details.requestedBytes,
+      waitedMs: details.waitedMs,
+      inflightBytes: this.inflightBytes,
+      maxInflightBytes: this.maxInflightBytes,
+      maxQueuedBytes: this.maxQueuedBytes,
+      maxHeavyInFlight: this.maxHeavyInFlight,
     });
   }
 
@@ -582,7 +600,12 @@ export class ChatAdmissionController {
     queuedBytes = 0,
     sessionKey = "default"
   ): Promise<ChatAdmissionLease | null> {
-    const deadline = Date.now() + Math.max(0, Math.floor(timeoutMs));
+    const startedAt = Date.now();
+    const deadline = startedAt + Math.max(0, Math.floor(timeoutMs));
+    const shedDetails = () => ({
+      requestedBytes: queuedBytes,
+      waitedMs: Math.max(0, Date.now() - startedAt),
+    });
     for (;;) {
       if (signal?.aborted) return null;
       const lease = this.tryAcquireHeavy();
@@ -591,13 +614,13 @@ export class ChatAdmissionController {
       if (remaining <= 0) {
         // Wait window exhausted (or queueMs=0 immediate reject) with capacity still
         // busy — the caller answers the retryable 503. Count it (#11244).
-        this.recordShed("queue_timeout", sessionKey);
+        this.recordShed("queue_timeout", sessionKey, shedDetails());
         return null;
       }
       // Heap valve: refuse to park when the queued-bytes budget is exhausted.
       if (queuedBytes > 0 && this.#queuedBytes + queuedBytes > this.maxQueuedBytes) {
         // Same retryable 503, distinct cause: the wait itself would amplify the heap.
-        this.recordShed("queued_bytes_budget", sessionKey);
+        this.recordShed("queued_bytes_budget", sessionKey, shedDetails());
         return null;
       }
       this.#queuedBytes += queuedBytes;
@@ -611,9 +634,13 @@ export class ChatAdmissionController {
       }
       const lane = queue;
       let resolveParked: (() => void) | null = null;
+      const handoff: { lease: ChatAdmissionLease | null } = { lease: null };
       const waiter: AdmissionWaiter = {
         key: sessionKey,
-        resolve: () => resolveParked?.(),
+        resolve: (lease) => {
+          handoff.lease = lease;
+          resolveParked?.();
+        },
       };
       const parked = new Promise<void>((resolve) => {
         resolveParked = () => resolve();
@@ -645,13 +672,14 @@ export class ChatAdmissionController {
       // Cancel the deadline timer when abort/release wins; a fired timer is a no-op.
       if (deadlineTimer) clearTimeout(deadlineTimer);
       if (onAbort) signal?.removeEventListener("abort", onAbort);
-      if (timedOut) {
-        // The deadline timer won the race: a genuine shed. When the client ABORT
-        // won instead (signal aborted while parked), capacity was never denied —
-        // the 503 is dropped on the dead connection, so it is not counted (#11244).
-        if (!signal?.aborted) this.recordShed("queue_timeout", sessionKey);
+      if (timedOut || signal?.aborted) {
+        // A release can grant the slot while a timeout/abort is settling.
+        // Return that reservation before exiting so the next lane can progress.
+        handoff.lease?.release();
+        if (!signal?.aborted) this.recordShed("queue_timeout", sessionKey, shedDetails());
         return null;
       }
+      if (handoff.lease) return handoff.lease;
     }
   }
 
@@ -677,8 +705,8 @@ export class ChatAdmissionController {
   /**
    * Round-robin dispatch across per-key queues (#9654 fairness, #10110 global
    * budget). Called on every release; wakes exactly ONE waiter — the head of
-   * the next key in rotation — so the freed slot is claimed atomically by the
-   * woken waiter's re-loop. A strict FIFO would let one client's burst consume
+   * the next key in rotation — reserve the freed slot synchronously before
+   * waking the waiter, so a new arrival cannot steal it. A strict FIFO would let one client's burst consume
    * every freed slot; rotating the cursor gives each contending key a turn.
    */
   #dispatchFair(): void {
@@ -688,9 +716,11 @@ export class ChatAdmissionController {
       this.#fairCursor += 1;
       const queue = this.#queues.get(key);
       if (!queue || queue.length === 0) continue;
+      const lease = this.tryAcquireHeavy();
+      if (!lease) return;
       const waiter = queue.shift() as AdmissionWaiter;
       if (queue.length === 0) this.#removeFairKey(key);
-      waiter.resolve();
+      waiter.resolve(lease);
       return;
     }
   }
@@ -871,15 +901,19 @@ function resolveLegacyCountCap(): number {
 
 const productionIngestBudget = resolveIngestByteBudget();
 
-export const perConnectionAdmissionController = new PerConnectionAdmissionController(
-  resolveLegacyCountCap(),
-  {
-    budget: {
-      maxInflightBytes: productionIngestBudget.bytes,
-      budgetSource: productionIngestBudget.source,
-      checkPressureSeverity: defaultPressureSeverity,
-    },
-  }
+// Next.js may compile separate copies for inference and monitoring routes.
+// Share the live controller (not merely its counters) so duplicated module
+// evaluations cannot multiply the process-wide capacity or hide sheds.
+export const perConnectionAdmissionController = getProcessStore(
+  "chatAdmission.controller",
+  () =>
+    new PerConnectionAdmissionController(resolveLegacyCountCap(), {
+      budget: {
+        maxInflightBytes: productionIngestBudget.bytes,
+        budgetSource: productionIngestBudget.source,
+        checkPressureSeverity: defaultPressureSeverity,
+      },
+    })
 );
 
 export type ChatRequestAdmission =
