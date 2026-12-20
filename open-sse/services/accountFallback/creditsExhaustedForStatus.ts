@@ -19,7 +19,7 @@ import {
 // cannot have come from the caller's text:
 //  - the upstream's structured error code or type (never the message) is a credit code, or
 //  - the provider documents a message-only credit answer (allow-lists below, and the
-//    native Moonshot Open Platform ids' empty-wallet message), or
+//    native Moonshot Open Platform ids' empty-wallet 429), or
 //  - the body is a fixed provider envelope (Anthropic's, OmniRoute's own).
 // The anchor is required only where, without it, the error would NOT be terminal,
 // so the gate never turns a credit body into a harsher terminal state:
@@ -130,8 +130,9 @@ function isOmniRouteCreditsEnvelope(text: string): boolean {
   }
 }
 
-/** Moonshot Open Platform's empty wallet is a message-only answer: anchored for its
- *  native ids (those resolveMoonshotOrigin maps to api.moonshot.* by provider id). */
+/** Moonshot Open Platform's empty wallet is a message-only 429: anchored on 429 only
+ *  (a 400 can echo caller text), for its native ids (those resolveMoonshotOrigin maps
+ *  to api.moonshot.* by provider id). */
 function isNativeMoonshotEmptyWallet(provider: string | null | undefined, text: string): boolean {
   if (typeof provider !== "string") return false;
   return resolveMoonshotOrigin({ provider }) !== null && isMoonshotAccountBalanceExhausted(text);
@@ -150,7 +151,7 @@ function isAnchoredCreditSignal(
     (isAnthropicCreditProvider(provider) && isAnthropicAccountCreditExhausted(text)) ||
     // On 400 only the JSON envelope anchors Claude OAuth, never the bare sentence.
     isClaudeOAuthCreditExhausted(provider, text, { envelopeOnly: status === 400 }) ||
-    isNativeMoonshotEmptyWallet(provider, text) ||
+    (status === 429 && isNativeMoonshotEmptyWallet(provider, text)) ||
     isOmniRouteCreditsEnvelope(text)
   );
 }

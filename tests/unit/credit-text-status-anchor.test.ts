@@ -413,6 +413,13 @@ test("429 native Moonshot (kimi, moonshot) empty wallet parks as credits_exhaust
   }
 });
 
+test("400 native Moonshot empty-wallet text does not park (a 400 can echo caller text)", () => {
+  for (const provider of ["kimi", "moonshot"]) {
+    const v = parkVerdicts(400, MOONSHOT_EMPTY_WALLET, provider);
+    assert.deepEqual(v, { credits: false, park: false, terminal: null }, provider);
+  }
+});
+
 test("429 empty-wallet text on a provider that is not Moonshot does not park", () => {
   for (const provider of ["openai", "kimi-coding-apikey"]) {
     const v = parkVerdicts(429, MOONSHOT_EMPTY_WALLET, provider);
