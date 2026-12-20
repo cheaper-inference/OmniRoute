@@ -86,12 +86,27 @@ function prepared(body, { reversible = false } = {}) {
   };
 }
 
+/** The prepare reply when PII masking is off: no vault result, an unbound turn. */
+function plainPrepared(body) {
+  return {
+    ok: true,
+    upstreamUrl: "wss://chatgpt.com/backend-api/codex/responses",
+    headers: { Authorization: "Bearer upstream-token" },
+    connectionId: "conn_turns",
+    leaseId: LEASE,
+    provider: "codex",
+    model: "gpt-5.5",
+    response: { ...body.response, model: "gpt-5.5" },
+  };
+}
+
 /**
  * One proxy wired to a fake internal route and a fake upstream socket.
  * `reversible` picks the prepare result per turn; `lease` can override lease replies.
  */
 async function startBridge({
   reversible = () => false,
+  plain = false,
   lease,
   headers,
   query = "api_key=local-token",
@@ -106,6 +121,8 @@ async function startBridge({
     if (body.action === "authenticate") return json(res, 200, { ok: true, authenticated: true });
     if (body.action === "prepare") {
       prepares += 1;
+      // `plain`: masking is off, so the internal route answers without a PII result.
+      if (plain) return json(res, 200, plainPrepared(body));
       return json(res, 200, prepared(body, { reversible: reversible(prepares) }));
     }
     if (body.action === "log") return json(res, 200, { ok: true });
@@ -349,4 +366,60 @@ test("a frame of an owned turn with a conflicting identity is dropped, not forwa
     false,
     "the conflicting frame must not reach the client"
   );
+});
+
+test("with masking off, an unscoped upstream error with several turns is forwarded", async () => {
+  const bridge = await startBridge({ plain: true });
+  let closed = false;
+  bridge.ws.addEventListener("close", () => (closed = true), { once: true });
+  bridge.create("first");
+  await waitFor(() => bridge.sent.length === 1);
+  bridge.create("second");
+  await waitFor(() => bridge.sent.length === 2);
+  bridge.upstream.emit({
+    type: "error",
+    error: { code: "server_error", message: "upstream failed" },
+  });
+  const forwarded = await waitFor(() => bridge.events.find((event) => event.type === "error"));
+  assert.equal(forwarded.error.code, "server_error");
+  // The session keeps serving the live turns.
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(closed, false);
+  assert.equal(bridge.ws.readyState, WebSocket.OPEN);
+});
+
+test("with masking off, a frame whose item another turn owns is forwarded", async () => {
+  const bridge = await startBridge({ plain: true });
+  bridge.create("first");
+  await waitFor(() => bridge.sent.length === 1);
+  bridge.upstream.emit({
+    type: "response.created",
+    response: { id: "resp_1", status: "in_progress" },
+  });
+  bridge.upstream.emit({
+    type: "response.output_item.added",
+    response_id: "resp_1",
+    output_index: 0,
+    item: { id: "msg_1", type: "message", role: "assistant", content: [] },
+  });
+  bridge.create("second");
+  await waitFor(() => bridge.sent.length === 2);
+  bridge.upstream.emit({
+    type: "response.created",
+    response: { id: "resp_2", status: "in_progress" },
+  });
+  // resp_2 names msg_1, which the first turn already owns.
+  bridge.upstream.emit({
+    type: "response.completed",
+    response: {
+      id: "resp_2",
+      status: "completed",
+      output: [{ id: "msg_1", type: "message", role: "assistant", content: [] }],
+      usage: { input_tokens: 1, output_tokens: 1 },
+    },
+  });
+  const completed = await waitFor(() =>
+    bridge.events.find((event) => event.type === "response.completed")
+  );
+  assert.equal(completed.response.id, "resp_2");
 });

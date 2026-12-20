@@ -380,8 +380,9 @@ export class ResponseOwner {
       return null;
     }
     // The frame is this turn's but cannot be routed through its lanes: forwarding it
-    // would skip the detokenizer, so it is dropped like a late echo.
-    if (!this.accepts(event, frame, turn)) return DROP_FRAME;
+    // would skip the detokenizer, so it is dropped like a late echo. With masking off
+    // there is nothing to detokenize, and the frame passes through as before.
+    if (!this.accepts(event, frame, turn)) return turn.unmaskedLegacy ? null : DROP_FRAME;
     this.track(turn, frame, carriesOutput);
     const tails = terminal ? drainTurn(turn) : [];
     const downstream = this.transform(event, frame.response, turn, terminal, tails);
@@ -424,6 +425,8 @@ export class ResponseOwner {
    */
   private unscopedTerminal(frame: FrameIds, terminal: boolean): Turn | null {
     if (!terminal || frame.rid || frame.item || frame.stream || !this.turns.size) return null;
+    // With masking off every turn is unmasked: the frame passes through as before.
+    if ([...this.turns].every((t) => t.unmaskedLegacy)) return null;
     if (this.turns.size > 1) throw new PiiWsError();
     return this.turns.values().next().value ?? null;
   }
