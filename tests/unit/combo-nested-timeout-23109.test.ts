@@ -2,7 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { executeRuntimeUnitCombo } from "../../open-sse/services/combo/runtimeUnits.ts";
 
-test("#23109: executeRuntimeUnitCombo enforces parent comboTimeoutMs across nested units", async () => {
+test("#23109: executeRuntimeUnitCombo enforces parent comboTimeoutMs across nested units", async (t) => {
+  // Simulated clock: the 40 ms budget runs out only when the child combo takes its 70 ms, so
+  // the time the machine spends before the first dispatch cannot expire it early.
+  let now = 1_000_000;
+  t.mock.method(Date, "now", () => now);
   let dispatchedUnits: string[] = [];
   const log = {
     info: () => {},
@@ -52,7 +56,7 @@ test("#23109: executeRuntimeUnitCombo enforces parent comboTimeoutMs across nest
     } as never,
     runCombo: async () => {
       dispatchedUnits.push("combo:child");
-      await new Promise((resolve) => setTimeout(resolve, 70));
+      now += 70;
       return new Response(JSON.stringify({ error: "child failed" }), { status: 502 });
     },
   });
@@ -67,6 +71,12 @@ test("#23109: executeRuntimeUnitCombo enforces parent comboTimeoutMs across nest
 
 test("#23109: a retry wait that outlasts comboTimeoutMs does not dispatch the retry", async () => {
   const calls: number[] = [];
+  const nesting = {
+    depth: 0,
+    maxDepth: 5,
+    visitedComboNames: ["parent"],
+    attemptBudget: { count: 0, limit: 10 },
+  };
   const log = { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} };
   const startedAt = Date.now();
 
@@ -91,12 +101,7 @@ test("#23109: a retry wait that outlasts comboTimeoutMs does not dispatch the re
     // The first attempt fails well inside the budget; the retry wait alone runs past it.
     config: { comboTimeoutMs: 1000, maxRetries: 1, retryDelayMs: 1500 },
     allCombos: [] as never,
-    nesting: {
-      depth: 0,
-      maxDepth: 5,
-      visitedComboNames: ["parent"],
-      attemptBudget: { count: 0, limit: 10 },
-    } as never,
+    nesting: nesting as never,
     baseOptions: {
       body: { model: "parent", messages: [{ role: "user", content: "hi" }] },
       log,
@@ -107,4 +112,5 @@ test("#23109: a retry wait that outlasts comboTimeoutMs does not dispatch the re
   assert.equal(calls.length, 1, "the retry must not be dispatched after comboTimeoutMs expires");
   assert.ok(calls[0] < 1000, "the first attempt ran inside the budget");
   assert.equal(result.response.status, 502);
+  assert.equal(nesting.attemptBudget.count, 1, "only the dispatched attempt counts");
 });

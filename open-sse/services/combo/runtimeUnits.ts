@@ -367,6 +367,8 @@ export async function executeRuntimeUnitCombo(args: {
         } else await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
         // The retry wait can outlast the parent budget: re-check it before dispatching (#23109).
         if (isComboTimedOut()) {
+          // The retry is not dispatched, so it gives back the attempt counted above.
+          args.nesting.attemptBudget.count -= 1;
           args.log.warn(
             "COMBO",
             `Combo "${args.combo.name}" exceeded comboTimeoutMs (${comboTimeoutMs}ms) while waiting to retry ${unitDisplayName(unit)}`
