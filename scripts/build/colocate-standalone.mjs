@@ -17,15 +17,17 @@
  * Run by `npm run build` after the Next.js build succeeds.
  */
 import {
+  chmodSync,
   cpSync,
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { runBuildTool } from "./buildToolRunner.mjs";
 import { computeDependencyClosure } from "./colocateOptionals.mjs";
@@ -139,6 +141,77 @@ export function writeEsmWorkerScopes(workerDirs) {
   return written;
 }
 
+/**
+ * Ensure Next.js native Go route artifacts (`go-routes-*` executable and
+ * `app/api/v1/[...path]/route.native.json`) are copied cleanly into the final
+ * standalone output with POSIX `+x` mode preserved. No-op when no native route
+ * manifest exists in the build output (e.g. minimal unit-test fixtures).
+ */
+export function copyAndVerifyGoRouteArtifacts(
+  standaloneDir = STANDALONE,
+  env = process.env,
+  root = ROOT
+) {
+  const configuredDist = env.NEXT_DIST_DIR || join(".build", "next");
+  const srcDistDir = resolve(root, configuredDist);
+  const distRel = isAbsolute(configuredDist) ? relative(root, srcDistDir) : configuredDist;
+  const manifestRel = join("server", "app", "api", "v1", "[...path]", "route.native.json");
+  const srcManifest = join(srcDistDir, manifestRel);
+  if (!existsSync(srcManifest)) {
+    console.log(
+      "[colocate-standalone] ℹ️  No route.native.json found (webpack fallback build) — skipping Go route artifact verification."
+    );
+    return { copied: false, executable: null, manifest: null };
+  }
+
+  const manifestRaw = readFileSync(srcManifest, "utf8");
+  const manifest = JSON.parse(manifestRaw);
+  const executableName = typeof manifest?.executable === "string" ? manifest.executable : "";
+  if (!executableName || executableName !== basename(executableName)) {
+    throw new Error(
+      `[colocate-standalone] Invalid go-routes executable in ${srcManifest}: ${JSON.stringify(executableName)}`
+    );
+  }
+
+  const srcServerDir = join(srcDistDir, "server");
+  const dstServerDir = join(standaloneDir, distRel, "server");
+  const dstManifest = join(standaloneDir, distRel, manifestRel);
+  mkdirSync(dirname(dstManifest), { recursive: true });
+  cpSync(srcManifest, dstManifest, { force: true });
+
+  const goRouteFiles = new Set([executableName]);
+  for (const entry of readdirSync(srcServerDir)) {
+    if (entry.startsWith("go-routes-")) {
+      goRouteFiles.add(entry);
+    }
+  }
+
+  mkdirSync(dstServerDir, { recursive: true });
+  for (const fileName of goRouteFiles) {
+    const srcBin = join(srcServerDir, fileName);
+    if (!existsSync(srcBin)) {
+      throw new Error(`[colocate-standalone] Missing Go route executable: ${srcBin}`);
+    }
+    const dstBin = join(dstServerDir, fileName);
+    const srcSize = statSync(srcBin).size;
+    if (!existsSync(dstBin) || statSync(dstBin).size !== srcSize) {
+      cpSync(srcBin, dstBin, { force: true });
+    }
+    if (process.platform !== "win32") {
+      chmodSync(dstBin, 0o755);
+    }
+    if (!existsSync(dstBin) || statSync(dstBin).size === 0) {
+      throw new Error(`[colocate-standalone] Empty Go route executable copied: ${dstBin}`);
+    }
+  }
+
+  const dstExecutable = join(dstServerDir, executableName);
+  console.log(
+    `[colocate-standalone] ✅ Go route artifacts verified: ${executableName} + route.native.json`
+  );
+  return { copied: true, executable: dstExecutable, manifest: dstManifest };
+}
+
 function main() {
   const hasOptionals = existsSync(
     join(ROOT, "node_modules", "@atjsh", "llmlingua-2", "package.json")
@@ -236,6 +309,7 @@ function main() {
       "[colocate-standalone] optional SLM deps absent at root node_modules — LLMLingua stays fail-open (slim install)."
     );
     writeEsmWorkerScopes(workerDirs);
+    copyAndVerifyGoRouteArtifacts(STANDALONE);
     verifyColocatedStandaloneWorkers(STANDALONE);
     return;
   }
@@ -263,6 +337,7 @@ function main() {
 
   // 3) Give each esbuild'd ESM worker its own "type":"module" scope (see helper doc).
   writeEsmWorkerScopes(workerDirs);
+  copyAndVerifyGoRouteArtifacts(STANDALONE);
   verifyColocatedStandaloneWorkers(STANDALONE);
 }
 

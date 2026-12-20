@@ -143,6 +143,9 @@ function runNextBuild() {
     const buildEnv = resolveNextBuildEnv(process.env);
     const memoryBytes = getEffectiveBuildMemoryBytes();
     const bundlerFlag = resolveNextBuildBundlerFlag(process.env, memoryBytes);
+    if (bundlerFlag === "--webpack") {
+      buildEnv.OMNIROUTE_DISABLE_GO_ROUTES = "1";
+    }
     const memoryWarning = getLowMemoryBuildWarning(process.env, memoryBytes);
     if (memoryWarning) console.warn(memoryWarning);
     ensureWindowsBuildProfileDirs(buildEnv);
@@ -355,6 +358,154 @@ export function colocateAndVerifyStandaloneWorkers(
   verifyImpl(standaloneDir);
 }
 
+export const WEBPACK_V1_ROUTE_SHIMS = [
+  {
+    relPath: path.join("src", "app", "api", "v1", "chat", "completions", "route.ts"),
+    content: 'export { OPTIONS, POST } from "./handler";\n',
+  },
+  {
+    relPath: path.join("src", "app", "api", "v1", "messages", "route.ts"),
+    content: 'export { OPTIONS, POST } from "./handler";\n',
+  },
+  {
+    relPath: path.join("src", "app", "api", "v1", "models", "route.ts"),
+    content: 'export { GET, HEAD, OPTIONS } from "./handler";\n',
+  },
+  {
+    relPath: path.join("src", "app", "api", "v1", "[...path]", "route.ts"),
+    content: [
+      'import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";',
+      "",
+      "type RouteContext = { params: Promise<{ path?: string[] }> };",
+      "",
+      "async function notFound(context: RouteContext, isHead = false): Promise<Response> {",
+      "  const resolved = await context.params;",
+      '  const routePath = Array.isArray(resolved?.path) ? resolved.path.filter(Boolean).join("/") : "";',
+      '  const headers = { "Content-Type": "application/json", ...CORS_HEADERS };',
+      "  if (isHead) return new Response(null, { status: 404, headers });",
+      "  return Response.json(",
+      "    {",
+      "      error: {",
+      "        message: `Unknown API route: /v1/${routePath}`,",
+      '        type: "not_found",',
+      '        code: "unknown_route",',
+      "      },",
+      "    },",
+      "    { status: 404, headers }",
+      "  );",
+      "}",
+      "",
+      "export async function OPTIONS(): Promise<Response> {",
+      "  return handleCorsOptions();",
+      "}",
+      "",
+      "export async function HEAD(_req: Request, context: RouteContext): Promise<Response> {",
+      "  return notFound(context, true);",
+      "}",
+      "",
+      "export async function GET(_req: Request, context: RouteContext): Promise<Response> {",
+      "  return notFound(context);",
+      "}",
+      "",
+      "export async function POST(_req: Request, context: RouteContext): Promise<Response> {",
+      "  return notFound(context);",
+      "}",
+      "",
+      "export async function PUT(_req: Request, context: RouteContext): Promise<Response> {",
+      "  return notFound(context);",
+      "}",
+      "",
+      "export async function PATCH(_req: Request, context: RouteContext): Promise<Response> {",
+      "  return notFound(context);",
+      "}",
+      "",
+      "export async function DELETE(_req: Request, context: RouteContext): Promise<Response> {",
+      "  return notFound(context);",
+      "}",
+      "",
+    ].join("\n"),
+  },
+];
+
+const GO_CATCHALL_REL = path.join("src", "app", "api", "v1", "[...path]", "route.go");
+
+export async function restoreWebpackGoRoutesFallback(state, fsImpl = fs) {
+  if (!state) return;
+  const errors = [];
+  for (let i = state.createdShims.length - 1; i >= 0; i -= 1) {
+    const shimPath = state.createdShims[i];
+    try {
+      await fsImpl.rm(shimPath, { force: true });
+    } catch (err) {
+      errors.push(err);
+    }
+  }
+  state.createdShims.length = 0;
+
+  if (state.movedGoRoute) {
+    try {
+      await movePath(state.backupGoRoutePath, state.goRoutePath, fsImpl);
+      state.movedGoRoute = false;
+    } catch (err) {
+      errors.push(err);
+    }
+  }
+
+  if (errors.length > 0) {
+    throw errors[0];
+  }
+}
+
+export async function prepareWebpackGoRoutesFallback(
+  rootDir = projectRoot,
+  fallbackBackupRoot = backupRoot,
+  fsImpl = fs
+) {
+  const goRoutePath = path.join(rootDir, GO_CATCHALL_REL);
+  const backupGoRoutePath = path.join(fallbackBackupRoot, "route.go");
+  const state = {
+    goRoutePath,
+    backupGoRoutePath,
+    movedGoRoute: false,
+    createdShims: [],
+  };
+
+  let hasGoRoute = false;
+  try {
+    await fsImpl.access(goRoutePath);
+    hasGoRoute = true;
+  } catch {
+    hasGoRoute = false;
+  }
+
+  try {
+    if (hasGoRoute) {
+      await movePath(goRoutePath, backupGoRoutePath, fsImpl);
+      state.movedGoRoute = true;
+    }
+
+    for (const shim of WEBPACK_V1_ROUTE_SHIMS) {
+      const shimPath = path.join(rootDir, shim.relPath);
+      let alreadyExists = false;
+      try {
+        await fsImpl.access(shimPath);
+        alreadyExists = true;
+      } catch {
+        alreadyExists = false;
+      }
+      if (alreadyExists) continue;
+      await fsImpl.mkdir(path.dirname(shimPath), { recursive: true });
+      await fsImpl.writeFile(shimPath, shim.content, "utf8");
+      state.createdShims.push(shimPath);
+    }
+  } catch (err) {
+    await restoreWebpackGoRoutesFallback(state, fsImpl);
+    throw err;
+  }
+
+  return state;
+}
+
 export async function main() {
   const movedPaths = [];
   const transientBuildPaths = getTransientBuildPaths();
@@ -363,16 +514,23 @@ export async function main() {
   // `next build` skips the frontend (client vendor chunks + prerender) while keeping every
   // API route handler. Restored in `finally` and on SIGINT/SIGTERM (git-recoverable regardless).
   let stubbedPages = [];
+  let goRoutesFallback = null;
   const restoreStubbedPagesOnce = () => {
     if (stubbedPages.length > 0) {
       restoreDashboardPages(stubbedPages);
       stubbedPages = [];
     }
   };
+  const restoreGoRoutesFallbackOnce = async () => {
+    if (!goRoutesFallback) return;
+    const state = goRoutesFallback;
+    goRoutesFallback = null;
+    await restoreWebpackGoRoutesFallback(state);
+  };
   const onFatalSignal = (signal) => {
     console.warn(`[build-next-isolated] Received ${signal} — restoring stubbed pages before exit`);
     restoreStubbedPagesOnce();
-    process.exit(1);
+    void restoreGoRoutesFallbackOnce().finally(() => process.exit(1));
   };
 
   try {
@@ -400,6 +558,13 @@ export async function main() {
     }
 
     await resetStandaloneOutput(projectRoot);
+
+    if (resolveNextBuildBundlerFlag(process.env, getEffectiveBuildMemoryBytes()) === "--webpack") {
+      console.log(
+        "[build-next-isolated] Webpack build selected — temporarily swapping route.go for ephemeral TS v1 route shims"
+      );
+      goRoutesFallback = await prepareWebpackGoRoutesFallback(projectRoot, backupRoot);
+    }
 
     const result = await runNextBuild();
     const standaloneDir = path.join(distDir, "standalone");
@@ -485,9 +650,15 @@ export async function main() {
     console.error("[build-next-isolated] Build failed:", error);
     process.exitCode = 1;
   } finally {
-    // Restore the stubbed dashboard pages FIRST so the working tree is clean even if the
-    // transient-path restore below throws.
+    // Restore the stubbed dashboard pages and any swapped route.go FIRST so the
+    // working tree is clean even if the transient-path restore below throws.
     restoreStubbedPagesOnce();
+    try {
+      await restoreGoRoutesFallbackOnce();
+    } catch (restoreGoErr) {
+      console.error("[build-next-isolated] Failed to restore route.go fallback:", restoreGoErr);
+      process.exitCode = 1;
+    }
     process.off("SIGINT", onFatalSignal);
     process.off("SIGTERM", onFatalSignal);
 

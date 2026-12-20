@@ -59,6 +59,13 @@ jobs:
         with:
           node-version: "24"
           cache: npm
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Download Go modules
+        run: go mod download
       # Fresh runtime state per run (same contract as nightly-llm-security.yml). The
       # omni-light runner keeps a persistent $HOME, so a server booted without DATA_DIR
       # lands on $HOME/.omniroute, where a database left by older runs can sit far behind
@@ -137,6 +144,13 @@ jobs:
         with:
           node-version: "24"
           cache: npm
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Download Go modules
+        run: go mod download
       # Page-data collection imports server modules that open the database: keep it in a
       # fresh DATA_DIR, never the self-hosted runner's persistent $HOME (same contract as
       # the k6 job above and nightly-llm-security.yml).

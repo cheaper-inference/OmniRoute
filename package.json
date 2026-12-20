@@ -124,7 +124,7 @@
     "build:fast": "npm run check:native-deps && node scripts/dev/with-env.mjs OMNIROUTE_SKIP_STANDALONE=1 node scripts/build/build-next-isolated.mjs",
     "build:secure": "OMNIROUTE_BUILD_PROFILE=minimal node scripts/build/build-next-isolated.mjs",
     "build:backend": "node scripts/dev/with-env.mjs OMNIROUTE_BUILD_BACKEND_ONLY=1 node scripts/build/build-next-isolated.mjs",
-    "build:contributor": "node scripts/dev/with-env.mjs OMNIROUTE_BUILD_PROFILE=contributor OMNIROUTE_USE_TURBOPACK=0 node scripts/build/build-next-isolated.mjs",
+    "build:contributor": "node scripts/dev/with-env.mjs OMNIROUTE_BUILD_PROFILE=contributor OMNIROUTE_USE_TURBOPACK=1 node scripts/build/build-next-isolated.mjs",
     "build:cli": "node --import tsx scripts/build/prepublish.ts",
     "omniroute:verify": "node scripts/check/omniroute-verify.mjs",
     "build:release": "rm -rf .build dist && OMNIROUTE_BUILD_SHA=$(git rev-parse --short HEAD) npm run build && npm run build:cli && node scripts/build/write-build-sha.mjs",

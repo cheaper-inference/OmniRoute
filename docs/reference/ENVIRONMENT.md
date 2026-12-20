@@ -2224,3 +2224,6 @@ Used by `scripts/cli/omniroute-media-mcp.mjs`. Set these in the local tool proce
 | Variable | Default | Source File | Description |
 | --- | --- | --- | --- |
 | `OMNIROUTE_SESSION_TTL_MIN` | `15` | `open-sse/services/sessionManager.ts` | Idle TTL in minutes for the in-memory session map. Governs sticky connection reuse (`getSessionConnection`) and the active-sessions views; raising it keeps a session pinned to its connection longer. Read once at startup. Blank, non-numeric or `<= 0` values fall back to the default. |
+| `MOCK_CHUNK_DELAY_MS` | `0` | Performance testing only | Injected delay (ms) per SSE chunk in mock upstream servers (`scripts/perf/`). Set to a positive value to simulate slow chunk delivery; 0 or unset = no delay. Used by benchmarks only. |
+| `OMNIROUTE_BASELINE_TRACE_SERVER` | _(unset)_ | Performance testing only | Optional trace server URL for baseline benchmarks (`scripts/perf/`). Set to a valid HTTP endpoint to post per-request traces; unset = no trace posting. Used by benchmarks only. |
+| `SQLITE_FILE` | _(unset)_ | Go store & migration benchmarks | Path to the temp SQLite database used by Go store tests and benchmarks. Defaults to a system temp dir when unset. Used by `internal/store` and migration benchmarks only. |

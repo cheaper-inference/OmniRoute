@@ -23,6 +23,7 @@ import {
   isLoopbackRequest,
   isPrivateLanRequest,
   LOCAL_CLI_SUBJECT,
+  requestPeerAddress,
 } from "../peerContext";
 import {
   isAlwaysProtectedPath,
@@ -65,19 +66,27 @@ function isValidWsBridgeRequest(ctx: PolicyContext): boolean {
   return timingSafeEqual(expectedHash, providedHash);
 }
 
-// Internal Go -> Next.js v1 fallback dispatcher: honor the per-process fallback secret
-// from loopback peers only (matching LOCAL_ONLY_API_PREFIXES) before the management auth
-// gates; the internal route handler re-validates the secret timing-safe as defense-in-depth.
+// Internal Go -> Next.js v1 fallback dispatcher: require the per-process fallback
+// secret (timing-safe, fail closed when unset or mismatched) before the management
+// auth gates; the internal route handler re-validates it as defense-in-depth.
+// When a real peer address is present (production wrapper, proxy, or socket),
+// strictly require a loopback peer so a non-loopback caller is rejected even with
+// a valid secret. Only in bare standalone (`next start` / `node server.js`, where
+// Next strips req.socket.remoteAddress so requestPeerAddress(ctx) === null) may a
+// valid timing-safe secret alone authenticate — zero reliance on spoofable Host headers.
 function isValidV1FallbackRequest(ctx: PolicyContext): boolean {
   if (!ctx.classification.normalizedPath.startsWith(V1_FALLBACK_INTERNAL_PREFIX)) return false;
-  if (!isLoopbackRequest(ctx)) return false;
   const expected = process.env.OMNIROUTE_V1_FALLBACK_SECRET || "";
   if (!expected) return false;
   const provided = ctx.request.headers?.get?.(V1_FALLBACK_SECRET_HEADER) ?? "";
   if (!provided) return false;
   const expectedHash = createHash("sha256").update(expected).digest();
   const providedHash = createHash("sha256").update(provided).digest();
-  return timingSafeEqual(expectedHash, providedHash);
+  if (!timingSafeEqual(expectedHash, providedHash)) return false;
+  if (requestPeerAddress(ctx) !== null) {
+    return isLoopbackRequest(ctx);
+  }
+  return true;
 }
 
 // Loopback-only inspector ingest endpoint (D4). Token-gated in its own route

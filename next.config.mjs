@@ -212,8 +212,12 @@ const nextConfig = {
     // macOS development only: avoid the EBADF spawn failures of Next's TypeScript
     // CLI and static-path worker (see scripts/build/macosDevWorkaround.mjs).
     ...macosDevExperimentalOverrides(),
-    // Enable Next.js 16.5+ Go Route Handlers (src/app/**/route.go) under Turbopack.
-    goRoutes: true,
+    // Enable Next.js 16.5+ Go Route Handlers (src/app/**/route.go) under Turbopack only.
+    // Disabled automatically when building with --webpack (build-next-isolated sets
+    // OMNIROUTE_DISABLE_GO_ROUTES=1 and swaps route.go for ephemeral TS shims).
+    goRoutes:
+      process.env.OMNIROUTE_DISABLE_GO_ROUTES !== "1" &&
+      process.env.OMNIROUTE_USE_TURBOPACK !== "0",
     // Load each route module on its first request instead of compiling all
     // ~1,000 route entries on the main thread at server start (BOOT-CPU).
     preloadEntriesOnStart: false,
