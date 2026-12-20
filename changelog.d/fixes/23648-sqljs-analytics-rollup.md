@@ -1,0 +1,1 @@
+- **fix(db):** On the sql.js fallback driver, the usage analytics and history rollups read their sources directly instead of a temp table, which every save dropped and which made each cache miss rewrite the database file ([#23648](https://github.com/cheaper-inference/OmniRoute/pull/23648)) — thanks @yourspraveen
