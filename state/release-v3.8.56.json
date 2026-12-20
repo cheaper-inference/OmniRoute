@@ -3,13 +3,55 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b552",
+    "batchId": "b553",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b552-2f4cdb2b27ad",
-    "candidateSha": "2f4cdb2b27add0ca91aa998e4a61dbecddea160a",
-    "baseSha": "019ba44a6b73d9e528e44d40adf05e8c8a0f9130",
-    "treeSha": "77651b8c87a6b15ef61f164d97340987cadce0d9",
+    "candidateRef": "omni-queue/release-v3.8.56/b553-ce58f96bc96e",
+    "candidateSha": "ce58f96bc96ec388dcfc00c5a366178ba553a540",
+    "baseSha": "2f4cdb2b27add0ca91aa998e4a61dbecddea160a",
+    "treeSha": "ad0520fbf4c21af04e4963c5ebfffad460fc622e",
     "prs": [
+      {
+        "n": 23609,
+        "head": "6da8c601068182ed453ec439928fedd84685b565",
+        "title": "fix(providers): accept Gemini Web cookie pairs pasted without semicolons",
+        "author": "gaurav0107",
+        "labeledAt": "2026-12-20T02:29:00Z"
+      },
+      {
+        "n": 23623,
+        "head": "50708db0b5e1a2359f27c5cbe462708e66888481",
+        "title": "fix(sse): carry the CLOVA event name to its translator in translate mode",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-20T02:29:08Z"
+      },
+      {
+        "n": 23615,
+        "head": "47534b3fdd880f628d4826cfe72021be9a519b09",
+        "title": "fix(routing): let the first connected provider serve a bare Claude id",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-20T02:29:15Z"
+      },
+      {
+        "n": 23624,
+        "head": "2fe0769eb1790d121f84a363a4c3b9a8d8d1217a",
+        "title": "fix(routing): order the synced servers of a bare id by first connection",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-20T02:29:22Z"
+      },
+      {
+        "n": 20430,
+        "head": "4bdd1b348b64e39ff2b3b58e70350dfdc4eb5acf",
+        "title": "fix(sse): one-pass token estimate above 32 KB and direct keepalive tail read",
+        "author": "bufftop25",
+        "labeledAt": "2026-12-20T02:29:29Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-20T02:34:26.944Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "019ba44a6b73d9e528e44d40adf05e8c8a0f9130",
+    "chainPrs": [
       {
         "n": 23642,
         "head": "41163e38c22ec6e80f715cc17add277ec7539c3e",
@@ -17,14 +59,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-20T02:24:30Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-20T02:25:33.354Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "2f4cdb2b27add0ca91aa998e4a61dbecddea160a",
+      "ref": "omni-queue/release-v3.8.56/b552-2f4cdb2b27ad",
+      "status": "green",
+      "startedAt": "2026-12-20T02:25:33.354Z",
+      "signatures": []
+    },
     {
       "baseSha": "019ba44a6b73d9e528e44d40adf05e8c8a0f9130",
       "ref": "omni-queue/release-v3.8.56/b551-019ba44a6b73",
@@ -87,13 +131,6 @@
       "status": "green",
       "startedAt": "2026-12-19T22:28:11.874Z",
       "signatures": []
-    },
-    {
-      "baseSha": "330ff6f9207983a3db62dc0c25a9dcf52c7b67cb",
-      "ref": "omni-queue/release-v3.8.56/b540-330ff6f92079",
-      "status": "green",
-      "startedAt": "2026-12-19T21:52:06.878Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -102,44 +139,13 @@
   "counters": {
     "batchSeq": 553,
     "ciRuns": 433,
-    "landedPrs": 1008,
-    "landedBatches": 384,
+    "landedPrs": 1009,
+    "landedBatches": 385,
     "redBatches": 49,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-18T04:57:34.856Z",
-      "type": "landed",
-      "batchId": "b502",
-      "prs": [
-        23277,
-        23278,
-        23279,
-        23268,
-        23267,
-        23265
-      ],
-      "sha": "79c9ab25f414ea4cdd23689fa3725f3076f5022c",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50228426846"
-    },
-    {
-      "at": "2026-12-18T04:58:22.470Z",
-      "type": "batch-started",
-      "batchId": "b504",
-      "prs": [
-        23264
-      ],
-      "sha": "c6fe4bf8117ff1061f114cba125ea11df3adb149",
-      "detail": "1 PR(s) on e7f462cf0eaa; window 8; stacked on b503, compared with 580f1f7b0f93",
-      "labeledAt": {
-        "23264": "2026-12-18T04:54:44Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50228426846"
-    },
     {
       "at": "2026-12-18T05:13:36.023Z",
       "type": "checks-green",
@@ -3017,9 +3023,30 @@
       ],
       "sha": "2f4cdb2b27add0ca91aa998e4a61dbecddea160a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50572374245"
+    },
+    {
+      "at": "2026-12-20T02:50:34.431Z",
+      "type": "land-blessed",
+      "batchId": "b552",
+      "prs": [
+        23642
+      ],
+      "sha": "2f4cdb2b27add0ca91aa998e4a61dbecddea160a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50572374245"
+    },
+    {
+      "at": "2026-12-20T02:50:37.245Z",
+      "type": "landed",
+      "batchId": "b552",
+      "prs": [
+        23642
+      ],
+      "sha": "2f4cdb2b27add0ca91aa998e4a61dbecddea160a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50572374245"
     }
   ],
-  "updatedAt": "2026-12-20T02:50:32.488Z",
+  "updatedAt": "2026-12-20T02:50:48.671Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3030,67 +3057,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-20T02:33:51.598Z",
-  "stack": [
-    {
-      "batchId": "b553",
-      "candidateRef": "omni-queue/release-v3.8.56/b553-ce58f96bc96e",
-      "candidateSha": "ce58f96bc96ec388dcfc00c5a366178ba553a540",
-      "baseSha": "2f4cdb2b27add0ca91aa998e4a61dbecddea160a",
-      "compareSha": "019ba44a6b73d9e528e44d40adf05e8c8a0f9130",
-      "treeSha": "ad0520fbf4c21af04e4963c5ebfffad460fc622e",
-      "prs": [
-        {
-          "n": 23609,
-          "head": "6da8c601068182ed453ec439928fedd84685b565",
-          "title": "fix(providers): accept Gemini Web cookie pairs pasted without semicolons",
-          "author": "gaurav0107",
-          "labeledAt": "2026-12-20T02:29:00Z"
-        },
-        {
-          "n": 23623,
-          "head": "50708db0b5e1a2359f27c5cbe462708e66888481",
-          "title": "fix(sse): carry the CLOVA event name to its translator in translate mode",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-20T02:29:08Z"
-        },
-        {
-          "n": 23615,
-          "head": "47534b3fdd880f628d4826cfe72021be9a519b09",
-          "title": "fix(routing): let the first connected provider serve a bare Claude id",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-20T02:29:15Z"
-        },
-        {
-          "n": 23624,
-          "head": "2fe0769eb1790d121f84a363a4c3b9a8d8d1217a",
-          "title": "fix(routing): order the synced servers of a bare id by first connection",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-20T02:29:22Z"
-        },
-        {
-          "n": 20430,
-          "head": "4bdd1b348b64e39ff2b3b58e70350dfdc4eb5acf",
-          "title": "fix(sse): one-pass token estimate above 32 KB and direct keepalive tail read",
-          "author": "bufftop25",
-          "labeledAt": "2026-12-20T02:29:29Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 23642,
-          "head": "41163e38c22ec6e80f715cc17add277ec7539c3e",
-          "title": "chore(docs): refresh derived numbers on release/v3.8.56",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-20T02:24:30Z"
-        }
-      ],
-      "startedAt": "2026-12-20T02:34:26.944Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-20T02:50:32.488Z"
-  }
+  "lastFullReadAt": "2026-12-20T02:50:42.247Z"
 }
