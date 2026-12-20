@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Reported cache reads only, already included in total input.",
     "title": "Analytics",
     "usageAnalyticsTitle": "Usage Analytics",
+    "reportTimedOut": "The usage report took too long to load. It will retry automatically.",
     "tokenDisplayCompact": "Compact",
     "tokenDisplayExact": "Exact",
     "tokenDisplayMode": "Token Display Mode",
@@ -16078,6 +16079,10 @@
       "BATCH_AND_FILE_AUTO_CLEANUP_ENABLED": {
         "label": "Batch & File Auto-Cleanup",
         "description": "Let the automatic cleanup sweep delete terminal (completed/failed/cancelled/expired) Batch API jobs older than OMNIROUTE_BATCH_RETENTION_DAYS, along with their per-line checkpoints, and clear the BLOB content of uploaded files past their own expires_at. Off by default: every existing install keeps this data exactly as before until an operator opts in. The operator-triggered DELETE /api/v1/batches/delete-completed route is unaffected either way -- it is a separate, unconditional public API contract."
+      },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravity OAuth PKCE",
+        "description": "Send a PKCE (S256) code challenge in the Antigravity and agy browser sign-in, and the matching code verifier in the token request. Off by default: the sign-in sends no challenge and no verifier, exactly as before, because an earlier sign-in that combined PKCE with the openid scope stalled the Google consent screen for the desktop client. Turn it on to try PKCE with the current scopes; if the consent screen stalls, turn it off again."
       },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity Account Lease",

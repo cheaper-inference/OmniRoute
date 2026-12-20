@@ -16079,6 +16079,10 @@
         "label": "Usafishaji Otomatiki wa Batch na Faili",
         "description": "Ruhusu safu ya usafishaji otomatiki kufuta kazi za Batch API zilizomalizika (zilizomalizika/zilishindwa/zilijivunja/imeisha) zilizozidi umri wa OMNIROUTE_BATCH_RETENTION_DAYS, pamoja na makabla ya mstari kila mmoja, na kufuta maudishi ya BLOB ya faili zilizoponyezwa zilizopita siku ya mashindano yao. Imezimwa kwa chaguo-msingi: usakinishaji wa kila mchakato unaokaribia hujaza data hii kwa usahihi kama ilivyokuwa hadi mkuu wa mfumo anayechaguliwa. Njia ya DELETE /api/v1/batches/delete-completed inayotangazwa na mkuu wa mfumo haiathiriwa kwa njia yoyote — ni contract ya API ya ummma tofauti, isiyo na masharti."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravity OAuth PKCE",
+        "description": "Tuma changamoto ya msimbo wa PKCE (S256) katika kuingia katika akaunti ya Antigravity na agy browser, na kithibitishaji cha msimbo kinacholingana katika ombi la tokeni. Imezimwa kwa chaguo-msingi: kuingia hakutumi changamoto na hakuna kithibitishaji, haswa kama hapo awali, kwa sababu kuingia mapema ambako kulichanganya PKCE na upeo wa kufungua kulisimamisha skrini ya idhini Google kwa kiteja cha eneo-kazi. Iwashe ili kujaribu PKCE na mawanda ya sasa; ikiwa skrini ya idhini itakwama, izima tena."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Kira cha Hesabu ya Antigravity",
         "description": "Kamata hesabu iliachwa ya Antigravity kwa mzunguko wa mtiririko wa ombi lililolijua, ili mjaribio wa shirikishi au uhamishaji wa ushuhuda usilazimike kuchagua tena hesabu iliyojitangaza tayari kwa mtiririko unaondoka. Ukamata huo unakabiliwa na (mwingiliano, modeli ya juu ya kutelewa), hivyo hesabu moja bado inaweza kuteleza modeli mbili tofauti kwa wakati mmoja. Ikumbuka kwamba hesabu zote zinazosababisha zimesababishwa kwa modeli hiyo, ombi linarudi 503 ya POOL_BUSY yenye muundo na Retry-After yenye mipaka badala ya kujikuta kwenye hesabu mbaya. Imezimwa kwa chaguo-msingi: uchaguzi wa hesabu hufikiri kama ilivyotoka, na hakuna uchangi."

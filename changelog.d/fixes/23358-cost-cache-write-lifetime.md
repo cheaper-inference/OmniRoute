@@ -1,0 +1,1 @@
+- **fix(usage):** Opt-in `OMNIROUTE_BILL_CACHE_WRITE_1H` bills provider-reported 1-hour Claude cache writes at the model's `cache_creation_1h` rate, or 2x the input rate for native Claude, instead of the 5-minute write price. Off by default: with the setting unset every cache write keeps the single price. ([#23358](https://github.com/cheaper-inference/OmniRoute/pull/23358))

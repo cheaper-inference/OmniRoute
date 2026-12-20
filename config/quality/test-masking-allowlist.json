@@ -47,6 +47,17 @@
   "tests/unit/radar-everything-free-copy.test.ts": "Decisão do dono de 2026-11-23: a estrela passa a liberar o dado ao vivo (adendo de design §1.1). O novo namespace descreve o desbloqueio e a cópia anterior fica publicada até a K-T.",
   "_deletedWithReplacement": {
     "_comment": "Deleções de arquivo de teste com SUBSTITUTO verificado (o gate exige que o replacement exista no HEAD e seja arquivo de teste). Uso restrito ao caso 'reescrito em outro path sem rename detectável pelo -M do git'. Cada entrada precisa de reason com PR ref e passa por revisão humana no release PR. Prune após o release mergear para main.",
+    "tests/unit/tencent-aistudio-web.test.ts": {
+      "sourceRemoved": [
+        "open-sse/config/providers/registry/tencent-aistudio-web/index.ts",
+        "open-sse/executors/tencent-aistudio-web.ts"
+      ],
+      "reason": "Issue #21021: tencent-aistudio-web is retired by owner decision (its chat endpoint answers HTTP 405); the registry entry and the executor are deleted in the same PR, so the dedicated provider test has nothing left to cover. Absence is guarded by tests/unit/removed-providers-blocklist.test.ts and docs/reference/REMOVED_PROVIDERS.md. Feature removed, not masking. Prune after the release carrying this PR merges to main."
+    },
+    "tests/unit/executor-tencent-aistudio-web-14480.test.ts": {
+      "sourceRemoved": ["open-sse/executors/tencent-aistudio-web.ts"],
+      "reason": "Issue #21021: the #14480 regression test kept the tencent-aistudio-web executor from making a real upstream call in the web-cookie sweep; the executor is deleted in the same PR, so the test has nothing left to cover. Absence is guarded by tests/unit/removed-providers-blocklist.test.ts. Feature removed, not masking. Prune after the release carrying this PR merges to main."
+    },
     "tests/unit/logfare-registry.test.ts": {
       "sourceRemoved": ["open-sse/config/providers/registry/logfare/index.ts"],
       "reason": "PR #23197 (#23196): Logfare shut down 2026-12-17; its registry module is deleted in the same PR, so the dedicated registry test has nothing left to cover. Absence is guarded by tests/unit/discontinued-providers-2026.test.ts (catalog/registry/free-catalog/discovery/runtime-retired tombstone) and the reserved-prefix guard in tests/unit/provider-node-reserved-prefix.test.ts. Feature removed, not masking. Prune after the release carrying #23197 merges to main."

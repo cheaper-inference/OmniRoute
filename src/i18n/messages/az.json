@@ -16079,6 +16079,10 @@
         "label": "Batch və Faylların Avtomatik Təmizlənməsi",
         "description": "Avtomatik təmizləmə prosesinin OMNIROUTE_BATCH_RETENTION_DAYS müddətindən köhnə olan son vəziyyətdəki (completed/failed/cancelled/expired) Batch API tapşırıqlarını hər sətir üzrə nəzarət nöqtələri ilə birlikdə silməsinə və öz expires_at vaxtı keçmiş yüklənmiş faylların BLOB məzmununu təmizləməsinə icazə verin. Defolt olaraq qeyri-aktivdir: operator bu funksiyanı aktivləşdirənə qədər bütün mövcud quraşdırmalar bu məlumatları əvvəlki kimi saxlayır. Operator tərəfindən başladılan DELETE /api/v1/batches/delete-completed marşrutu hər iki halda təsirlənmir — bu, ayrıca, qeyd-şərtsiz ictimai API müqaviləsidir."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Qravitasiya əleyhinə OAuth PKCE",
+        "description": "Antigravity və agy brauzerinə girişdə PKCE (S256) kodu çağırışı və nişan sorğusunda uyğun kod yoxlayıcısını göndərin. Defolt olaraq deaktivdir: giriş əvvəlki kimi heç bir problem və yoxlayıcı göndərmir, çünki PKCE -ni openid əhatə dairəsi ilə birləşdirən əvvəlki giriş masaüstü müştəri üçün Google razılıq ekranını dayandırdı. Cari əhatə dairəsi ilə PKCE sınamaq üçün onu yandırın; razılıq ekranı dayanarsa, onu yenidən söndürün."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity Hesab İcarəsi",
         "description": "Seçilmiş Antigravity hesabını onu seçən sorğunun axın (streaming) ömrü müddətində rezerv edin, beləliklə, eyni vaxtda baş verən təkrar cəhd və ya kimlik məlumatlarının ötürülməsi artıq icra olunan axına ayrılmış hesabı yenidən seçə bilməz. Rezervasiya (connection, callable upstream model) çərçivəsində tətbiq olunur, buna görə də bir hesab eyni vaxtda iki fərqli modelə xidmət göstərə bilər. Həmin model üçün uyğun olan hər bir hesab artıq icarəyə götürüldükdə, sorğu məşğul hesaba yüklənmək əvəzinə, məhdudlaşdırılmış Retry-After ilə strukturlaşdırılmış 503 POOL_BUSY qaytarır. Defolt olaraq qeyri-aktivdir: hesab seçimi tam olaraq əvvəlki kimi qalır və heç bir rezervasiya aparılmır."

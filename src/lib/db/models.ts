@@ -650,6 +650,11 @@ export async function getAllSyncedAvailableModels(): Promise<
  * This keeps request-time inference aligned with the same connection-scoped
  * syncedAvailableModels data used by /v1/models without loading every model list
  * into application memory for each request.
+ *
+ * Providers come back in the order of their oldest active connection, whether or not that
+ * connection lists the model, so the provider the user connected first leads (KEA-6305). The
+ * model only decides which providers are eligible. Providers whose first connections were
+ * created at the same instant are ordered by provider id, which keeps the order stable.
  */
 export async function getActiveProvidersWithSyncedModel(modelId: string): Promise<string[]> {
   if (!modelId) return [];
@@ -657,7 +662,8 @@ export async function getActiveProvidersWithSyncedModel(modelId: string): Promis
   const db = getDbInstance();
   const rows = db
     .prepare(
-      `SELECT DISTINCT pc.provider AS provider
+      `SELECT eligible.provider AS provider FROM (
+       SELECT pc.provider AS provider
        FROM provider_connections pc
        JOIN key_value kv
          ON kv.namespace = 'syncedAvailableModels'
@@ -671,7 +677,7 @@ export async function getActiveProvidersWithSyncedModel(modelId: string): Promis
            json_extract(synced_model.value, '$.model')
          ) = ?
        UNION
-       SELECT DISTINCT pc.provider AS provider
+       SELECT pc.provider AS provider
        FROM provider_connections pc
        JOIN key_value kv
          ON kv.namespace = 'customModels'
@@ -682,7 +688,13 @@ export async function getActiveProvidersWithSyncedModel(modelId: string): Promis
            json_extract(custom_model.value, '$.id'),
            json_extract(custom_model.value, '$.name'),
            json_extract(custom_model.value, '$.model')
-         ) = ?`
+         ) = ?
+       ) eligible
+       ORDER BY (
+         SELECT MIN(oldest.created_at)
+         FROM provider_connections oldest
+         WHERE oldest.provider = eligible.provider AND oldest.is_active = 1
+       ), eligible.provider`
     )
     .all(modelId, modelId) as Array<{ provider?: unknown }>;
 
@@ -861,6 +873,87 @@ function applyTriStateBooleanOverride(
     return;
   }
   next[field] = Boolean(updates[field]);
+}
+
+function partitionLegacyCustomModels(
+  models: JsonRecord[],
+  canonicalModelId: string,
+  matchesLegacyId: (id: string) => boolean
+) {
+  const legacyRows: JsonRecord[] = [];
+  const legacyIds: string[] = [];
+  const kept: JsonRecord[] = [];
+  let canonicalIndex = -1;
+
+  for (const entry of models) {
+    const id = typeof entry?.id === "string" ? entry.id : "";
+    if (id === canonicalModelId) {
+      canonicalIndex = kept.length;
+      kept.push(entry);
+    } else if (id && matchesLegacyId(id)) {
+      legacyRows.push(entry);
+      legacyIds.push(id);
+    } else {
+      kept.push(entry);
+    }
+  }
+  return { legacyRows, legacyIds, kept, canonicalIndex };
+}
+
+function mergeLegacyCustomModelRows(
+  legacyRows: JsonRecord[],
+  canonicalModelId: string,
+  existingCanonical?: JsonRecord
+): JsonRecord {
+  const merged = legacyRows.reduce<JsonRecord>((acc, legacy) => {
+    const normalized = legacy.name === legacy.id ? { ...legacy, name: canonicalModelId } : legacy;
+    return { ...acc, ...normalized };
+  }, {});
+  return { ...merged, ...existingCanonical, id: canonicalModelId };
+}
+
+/**
+ * Migrate any legacy custom-model row(s) whose id matches `matchesLegacyId`
+ * (for example an alias- or node-prefixed row written before normalization)
+ * onto `canonicalModelId` so subsequent updates or visibility toggles mutate
+ * one normalized row instead of leaving a stale prefixed duplicate behind.
+ * Existing canonical fields take precedence over legacy fields; a legacy name
+ * equal to its old id updates to `canonicalModelId`. Returns the migrated
+ * legacy ids (empty when nothing changed).
+ */
+export async function reconcileLegacyCustomModelIds(
+  providerId: string,
+  canonicalModelId: string,
+  matchesLegacyId: (id: string) => boolean
+): Promise<string[]> {
+  const db = getDbInstance();
+  const value = readCustomModelValue(db, providerId);
+  if (!value) return [];
+
+  const models: JsonRecord[] = JSON.parse(value);
+  if (!Array.isArray(models)) return [];
+
+  const { legacyRows, legacyIds, kept, canonicalIndex } = partitionLegacyCustomModels(
+    models,
+    canonicalModelId,
+    matchesLegacyId
+  );
+  if (legacyRows.length === 0) return [];
+
+  const merged = mergeLegacyCustomModelRows(
+    legacyRows,
+    canonicalModelId,
+    canonicalIndex !== -1 ? kept[canonicalIndex] : undefined
+  );
+  if (canonicalIndex !== -1) kept[canonicalIndex] = merged;
+  else kept.push(merged);
+
+  db.prepare(
+    "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('customModels', ?, ?)"
+  ).run(providerId, JSON.stringify(kept));
+  finishModelCatalogWriteWithBackup();
+  notifyQuotaCombosForProvider(providerId);
+  return legacyIds;
 }
 
 export async function updateCustomModel(

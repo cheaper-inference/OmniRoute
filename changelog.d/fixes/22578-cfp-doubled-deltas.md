@@ -1,0 +1,1 @@
+- **cloudflare-playground:** some playground models (mistral-small-3.1, llama-4-scout) send every text/reasoning delta twice with distinct `seq`, so answers came out doubled (`PPONGONG`); a part whose first two pairs repeat is now de-doubled (#22578 — thanks @Lucas-Liona)
