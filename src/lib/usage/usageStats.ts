@@ -231,6 +231,44 @@ const AGGREGATE_FIELDS = `
   MAX(timestamp) as last_used
 `;
 
+/** Keys of the three getUsageStats breakdowns; each groups by a subset of them. */
+const STATS_ROLLUP_KEYS = "provider, model, service_tier, connection_id, api_key_id, api_key_name";
+
+let nextStatsRollupId = 0;
+
+/**
+ * Groups the usage source once by every key the getUsageStats breakdowns group on, into
+ * a temporary table with the source's columns. Every AGGREGATE_FIELDS aggregate is a SUM
+ * or MAX, so each breakdown gives the same result on these rows as on the source.
+ */
+function materializeUsageStatsRollup(sourceSql: string, sourceParams: unknown[]) {
+  const db = getDbInstance();
+  const table = `temp.usage_stats_rollup_${++nextStatsRollupId}`;
+  db.prepare(
+    `CREATE TABLE ${table} AS
+      SELECT ${STATS_ROLLUP_KEYS},
+        SUM(estimated_requests) as estimated_requests,
+        SUM(unknown_evidence_requests) as unknown_evidence_requests,
+        SUM(request_count) as request_count,
+        SUM(cached_input_unknown_requests) as cached_input_unknown_requests,
+        SUM(tokens_input) as tokens_input,
+        SUM(tokens_output) as tokens_output,
+        SUM(tokens_cache_read) as tokens_cache_read,
+        SUM(tokens_cache_creation) as tokens_cache_creation,
+        SUM(tokens_reasoning) as tokens_reasoning,
+        SUM(cost_tokens_input) as cost_tokens_input,
+        SUM(cost_tokens_output) as cost_tokens_output,
+        SUM(cost_tokens_cache_read) as cost_tokens_cache_read,
+        SUM(cost_tokens_cache_creation) as cost_tokens_cache_creation,
+        SUM(cost_tokens_reasoning) as cost_tokens_reasoning,
+        SUM(stored_cost) as stored_cost,
+        MAX(timestamp) as timestamp
+      FROM (${sourceSql})
+      GROUP BY ${STATS_ROLLUP_KEYS}`
+  ).run(...sourceParams);
+  return { table, dispose: () => db.exec(`DROP TABLE IF EXISTS ${table}`) };
+}
+
 async function calculateAggregateCost(row: JsonRecord): Promise<number> {
   const provider = toStringOrEmpty(row.provider) || "unknown";
   const model = toStringOrEmpty(row.model) || "unknown";
@@ -483,16 +521,51 @@ export async function getUsageStats() {
 
   const tenMinutesAgo = new Date(currentMinuteStart.getTime() - 9 * 60 * 1000);
 
-  const modelRows = db
-    .prepare(
-      `
-        WITH usage_source AS (${sourceSql})
-        SELECT provider, model, service_tier, ${AGGREGATE_FIELDS}
-        FROM usage_source
-        GROUP BY provider, model, service_tier
-      `
-    )
-    .all(...sourceParams) as unknown[];
+  // The three breakdowns below each grouped every usage row; group once and let
+  // them read the few grouped rows instead (#22825).
+  const rollup = materializeUsageStatsRollup(sourceSql, sourceParams);
+  let modelRows: unknown[];
+  let accountRows: unknown[];
+  let apiKeyRows: unknown[];
+  try {
+    modelRows = db
+      .prepare(
+        `
+          WITH usage_source AS (SELECT * FROM ${rollup.table})
+          SELECT provider, model, service_tier, ${AGGREGATE_FIELDS}
+          FROM usage_source
+          GROUP BY provider, model, service_tier
+        `
+      )
+      .all() as unknown[];
+
+    accountRows = db
+      .prepare(
+        `
+          WITH usage_source AS (SELECT * FROM ${rollup.table})
+          SELECT provider, model, connection_id, service_tier, ${AGGREGATE_FIELDS}
+          FROM usage_source
+          WHERE connection_id IS NOT NULL AND connection_id != ''
+          GROUP BY provider, model, connection_id, service_tier
+        `
+      )
+      .all() as unknown[];
+
+    apiKeyRows = db
+      .prepare(
+        `
+          WITH usage_source AS (SELECT * FROM ${rollup.table})
+          SELECT provider, model, api_key_id, api_key_name, service_tier, ${AGGREGATE_FIELDS}
+          FROM usage_source
+          WHERE (api_key_id IS NOT NULL AND api_key_id != '')
+             OR (api_key_name IS NOT NULL AND api_key_name != '')
+          GROUP BY provider, model, api_key_id, api_key_name, service_tier
+        `
+      )
+      .all() as unknown[];
+  } finally {
+    rollup.dispose();
+  }
 
   for (const rowRaw of modelRows) {
     const row = asRecord(rowRaw);
@@ -567,18 +640,6 @@ export async function getUsageStats() {
     }
   }
 
-  const accountRows = db
-    .prepare(
-      `
-        WITH usage_source AS (${sourceSql})
-        SELECT provider, model, connection_id, service_tier, ${AGGREGATE_FIELDS}
-        FROM usage_source
-        WHERE connection_id IS NOT NULL AND connection_id != ''
-        GROUP BY provider, model, connection_id, service_tier
-      `
-    )
-    .all(...sourceParams) as unknown[];
-
   for (const rowRaw of accountRows) {
     const row = asRecord(rowRaw);
     const provider = toStringOrEmpty(row.provider) || "unknown";
@@ -627,19 +688,6 @@ export async function getUsageStats() {
       }
     }
   }
-
-  const apiKeyRows = db
-    .prepare(
-      `
-        WITH usage_source AS (${sourceSql})
-        SELECT provider, model, api_key_id, api_key_name, service_tier, ${AGGREGATE_FIELDS}
-        FROM usage_source
-        WHERE (api_key_id IS NOT NULL AND api_key_id != '')
-           OR (api_key_name IS NOT NULL AND api_key_name != '')
-        GROUP BY provider, model, api_key_id, api_key_name, service_tier
-      `
-    )
-    .all(...sourceParams) as unknown[];
 
   for (const rowRaw of apiKeyRows) {
     const row = asRecord(rowRaw);

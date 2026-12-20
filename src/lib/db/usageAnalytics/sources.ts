@@ -90,6 +90,92 @@ const ARCHIVED_KNOWN_FRESH_INPUT_SQL = knownFreshInputSql(
 );
 
 /**
+ * Columns that let a query give the same answer whether it reads event rows or rows
+ * already grouped by `materializeAnalyticsRollup` (./rollup): an exact token total
+ * (input + output is NULL when either is), the earliest time, and how many rows had a
+ * latency (AVG skips NULLs, so the average is SUM(latency_ms) / SUM(latency_count)).
+ * `label_rank_key` orders rows by time, then id, for the account label pick.
+ */
+const RAW_ROLLUP_COLUMNS = `timestamp as first_timestamp,
+          tokens_input + tokens_output as tokens_total,
+          CASE WHEN latency_ms IS NULL THEN 0 ELSE 1 END as latency_count,
+          account_label,
+          account_label_priority,
+          timestamp || '#' || printf('%020d', id) as label_rank_key`;
+
+const SUMMARY_ROLLUP_COLUMNS = `date || 'T12:00:00.000Z' as first_timestamp,
+          total_input_tokens + total_output_tokens as tokens_total,
+          0 as latency_count,
+          NULL as account_label,
+          NULL as account_label_priority,
+          NULL as label_rank_key`;
+
+/** Columns of one usage_history row in the unified source, in UNION order. */
+const RAW_SELECT_COLUMNS = `
+          timestamp,
+          provider,
+          model,
+          tokens_input,
+          tokens_output,
+          ${RAW_CACHE_READ_SQL} as tokens_cache_read,
+          ${RAW_CACHE_READ_SQL} as cached_input_tokens,
+          ${RAW_KNOWN_FRESH_INPUT_SQL} as known_fresh_input,
+          tokens_cache_creation,
+          tokens_reasoning,
+          service_tier,
+          success,
+          latency_ms,
+          connection_id,
+          account_key,
+          api_key_id,
+          api_key_name,
+          ${RAW_COST_COLUMNS},
+          CASE WHEN (${RAW_CACHE_READ_SQL}) IS NULL THEN 1 ELSE 0 END as cached_input_unknown_requests,
+          ${ESTIMATED_USAGE_SQL} as estimated_requests,
+          ${UNKNOWN_USAGE_SQL} as unknown_evidence_requests,
+          0 as is_aggregated,
+          1 as requests,
+          ${RAW_ROLLUP_COLUMNS}`;
+
+/**
+ * Summaries are included only when the window starts before rawCutoffDate and no
+ * api_key filter is active; the raw rows are then floored at rawCutoffDate.
+ */
+function includesSummaries(opts: BuildUnifiedSourceOptions): boolean {
+  const sinceDate = opts.sinceIso?.split("T")[0] ?? null;
+  return (!sinceDate || sinceDate < opts.rawCutoffDate) && !opts.apiKeyWhere;
+}
+
+/**
+ * The raw rows in the window that `buildUnifiedSource` leaves out: when it includes
+ * summaries, rows stamped before rawCutoffDate (kept until retention deletes them).
+ * Queries that read usage_history directly still count them. Null when there are none
+ * to add. Same columns as the unified source.
+ */
+export function buildRawRowsBeforeCutoff(
+  opts: BuildUnifiedSourceOptions
+): UnifiedSourceResult | null {
+  if (!includesSummaries(opts)) return null;
+  const params: AnalyticsParams = { rawCutoff: opts.rawCutoffDate };
+  const conditions = ["timestamp < @rawCutoff"];
+  if (opts.sinceIso) {
+    conditions.push("timestamp >= @since");
+    params.since = opts.sinceIso;
+  }
+  if (opts.untilIso) {
+    conditions.push("timestamp <= @until");
+    params.until = opts.untilIso;
+  }
+  return {
+    unifiedSource: `(SELECT ${RAW_SELECT_COLUMNS}
+        FROM usage_history
+        WHERE ${conditions.join(" AND ")}
+      )`,
+    unifiedParams: params,
+  };
+}
+
+/**
  * Builds the UNION subquery that merges recent `usage_history` rows with
  * older `daily_usage_summary` aggregates, preventing double-counting and
  * preventing api_key leakage from summary rows.
@@ -101,9 +187,7 @@ const ARCHIVED_KNOWN_FRESH_INPUT_SQL = knownFreshInputSql(
 export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSourceResult {
   const { sinceIso, untilIso, rawCutoffDate, apiKeyWhere, apiKeyParams } = opts;
   const sinceDate = sinceIso?.split("T")[0] ?? null;
-
-  // Include summaries only when the window starts before rawCutoffDate and no api_key filter is active.
-  const needsAggregated = (!sinceDate || sinceDate < rawCutoffDate) && !apiKeyWhere;
+  const needsAggregated = includesSummaries(opts);
 
   const unifiedParams: AnalyticsParams = {};
 
@@ -143,30 +227,7 @@ export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSour
   const aggWhere = aggConditions.length > 0 ? `WHERE ${aggConditions.join(" AND ")}` : "";
   const unifiedSource = needsAggregated
     ? `(
-        SELECT
-          timestamp,
-          provider,
-          model,
-          tokens_input,
-          tokens_output,
-          ${RAW_CACHE_READ_SQL} as tokens_cache_read,
-          ${RAW_CACHE_READ_SQL} as cached_input_tokens,
-          ${RAW_KNOWN_FRESH_INPUT_SQL} as known_fresh_input,
-          tokens_cache_creation,
-          tokens_reasoning,
-          service_tier,
-          success,
-          latency_ms,
-          connection_id,
-          account_key,
-          api_key_id,
-          api_key_name,
-          ${RAW_COST_COLUMNS},
-          CASE WHEN (${RAW_CACHE_READ_SQL}) IS NULL THEN 1 ELSE 0 END as cached_input_unknown_requests,
-          ${ESTIMATED_USAGE_SQL} as estimated_requests,
-          ${UNKNOWN_USAGE_SQL} as unknown_evidence_requests,
-          0 as is_aggregated,
-          1 as requests
+        SELECT ${RAW_SELECT_COLUMNS}
         FROM usage_history
         ${rawWhere}
         UNION ALL
@@ -193,24 +254,12 @@ export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSour
           COALESCE(estimated_requests, 0) as estimated_requests,
           COALESCE(unknown_evidence_requests, total_requests, 0) as unknown_evidence_requests,
           1 as is_aggregated,
-          total_requests as requests
+          total_requests as requests,
+          ${SUMMARY_ROLLUP_COLUMNS}
         FROM daily_usage_summary
         ${aggWhere}
        )`
-    : `(SELECT
-          timestamp, provider, model,
-          tokens_input, tokens_output,
-          ${RAW_CACHE_READ_SQL} as tokens_cache_read, tokens_cache_creation, tokens_reasoning,
-          ${RAW_CACHE_READ_SQL} as cached_input_tokens,
-          ${RAW_KNOWN_FRESH_INPUT_SQL} as known_fresh_input,
-          service_tier, success, latency_ms,
-          connection_id, account_key, api_key_id, api_key_name,
-          ${RAW_COST_COLUMNS},
-          CASE WHEN (${RAW_CACHE_READ_SQL}) IS NULL THEN 1 ELSE 0 END as cached_input_unknown_requests,
-          ${ESTIMATED_USAGE_SQL} as estimated_requests,
-          ${UNKNOWN_USAGE_SQL} as unknown_evidence_requests,
-          0 as is_aggregated,
-          1 as requests
+    : `(SELECT ${RAW_SELECT_COLUMNS}
         FROM usage_history
         ${rawWhere}
       )`;

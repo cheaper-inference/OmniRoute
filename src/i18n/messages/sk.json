@@ -16079,6 +16079,10 @@
         "label": "Automatické čistenie dávok a súborov",
         "description": "Nechá automatickú údržbu mazávku vymazať konečné (dokončené/nespevané/zrušené/expirované) úlohy Batch API staršie ako OMNIROUTE_BATCH_RETENTION_DAYS, vrátane ich bodových kontrol pre jednotlivé riadky a vypustiť BLOB obsah nahraných súborov, ktoré prešli svojím expires_at. Štandardne vypnuté: každá existujúca inštalácia si tieto údaje drží presne tak, ako boli, kým operátor nepriberie opt-in. Operátorsky spustená DELETE /api/v1/batches/delete-completed trasa zostáva v každom prípade neovplyvnená – ide o samostatný nepodmienený verejný API kontrakt."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravitácia OAuth PKCE",
+        "description": "Odošlite výzvu na kód PKCE (S256) v prihlasovaní prehliadača Antigravity a agy a overovač zhodného kódu v žiadosti o token. Predvolene vypnuté: prihlásenie neposiela žiadnu výzvu ani overovač, presne ako predtým, pretože predchádzajúce prihlásenie, ktoré kombinovalo PKCE s rozsahom openid, zastavilo obrazovku súhlasu Google pre desktopového klienta. Zapnite ho a vyskúšajte PKCE s aktuálnymi rozsahmi; ak sa obrazovka súhlasu zastaví, znova ju vypnite."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Leasing účtu Antigravity",
         "description": "Rezervuje vybraný Antigravity účet na cyklus streamovania požiadavky, ktorá ho vybrala, aby súbežná retries alebo výmena poľahovosti nemohli opäť vybrať účet už pripojený k prebiehajúcemu streamu. Rezervácia je obmedzená na (spojenie, volateľný horný model), takže jeden účet stále môže obsluhovať dva rôzne modely naraz. Ak je každý oprávnený účet pre daný model už leasingovaný, požiadavka vráti štruktúrované 503 POOL_BUSY s obmedzeným Retry-After namiesto hromadenia na zaneprázdnenom účte. Štandardne vypnuté: výber účtov zostáva presne tak, ako bol, a žiadna rezervácia sa nepodáva."

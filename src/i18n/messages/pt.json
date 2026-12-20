@@ -16079,6 +16079,10 @@
         "label": "Limpeza Automática de Lotes e Ficheiros",
         "description": "Permite que a rotina de limpeza automática elimine tarefas da Batch API em estado terminal (completed/failed/cancelled/expired) mais antigas do que OMNIROUTE_BATCH_RETENTION_DAYS, juntamente com os respetivos checkpoints por linha, e limpe o conteúdo BLOB dos ficheiros carregados após o seu expires_at. Desativado por predefinição: todas as instalações existentes mantêm estes dados exatamente como anteriormente até que um operador decida ativá-la. A rota DELETE /api/v1/batches/delete-completed acionada pelo operador não é afetada de qualquer forma — trata-se de um contrato de API pública separado e incondicional."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravidade OAuth PKCE",
+        "description": "Envie um desafio de código PKCE (S256) no login do navegador Antigravity e agy e o verificador de código correspondente no pedido de token. Desativado por defeito: o login não envia nenhum desafio e nenhum verificador, exatamente como antes, porque um login anterior que combinava PKCE com o escopo openid paralisou o ecrã de consentimento Google para o cliente de desktop. Ative-o para testar PKCE com os escopos atuais; se o ecrã de consentimento parar, desligue-o novamente."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Reserva de Conta Antigravity",
         "description": "Reserva a conta Antigravity selecionada durante o ciclo de vida do streaming do pedido que a escolheu, para que uma nova tentativa concorrente ou a transferência de credenciais não possa voltar a selecionar uma conta já comprometida com um stream em curso. A reserva tem como âmbito (connection, callable upstream model), pelo que uma conta pode continuar a servir dois modelos diferentes em simultâneo. Quando todas as contas elegíveis já estiverem reservadas para esse modelo, o pedido devolve um 503 POOL_BUSY estruturado com um Retry-After delimitado, em vez de sobrecarregar uma conta ocupada. Desativado por predefinição: a seleção de contas permanece exatamente como antes e nenhuma reserva é feita."

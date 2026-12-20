@@ -16079,6 +16079,10 @@
         "label": "Automatisk batch- og filoprydning",
         "description": "Lad den automatiske oprydningskørsel slette terminale (fuldførte/fejlede/annullerede/udløbne) Batch API-job, der er ældre end OMNIROUTE_BATCH_RETENTION_DAYS, sammen med deres checkpoints pr. linje, og rydde BLOB-indholdet i uploadede filer, der har overskredet deres expires_at. Deaktiveret som standard: Alle eksisterende installationer beholder disse data nøjagtigt som før, indtil en operatør tilvælger det. Den operatørudløste DELETE /api/v1/batches/delete-completed-rute påvirkes ikke uanset hvad – det er en separat, betingelsesløs offentlig API-kontrakt."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antityngdekraft OAuth PKCE",
+        "description": "Send en PKCE (S256) kodeudfordring i Antigravity og agy browser-login og den matchende kodebekræftelse i tokenanmodningen. Deaktiveret som standard: login sender ingen udfordring og ingen verifikator, nøjagtig som før, fordi et tidligere login, der kombinerede PKCE med openid-omfanget, stoppede Google samtykkeskærmen for desktop-klienten. Tænd for den for at prøve PKCE med de nuværende scopes; Hvis samtykkeskærmen går i stå, skal du slukke for den igen."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity-kontoleasing",
         "description": "Reserver den valgte Antigravity-konto i streaming-livscyklussen for den anmodning, der valgte den, så et samtidigt genforsøg eller overdragelsen af legitimationsoplysninger ikke kan genvælge en konto, der allerede er bundet til en igangværende stream. Reservationen er afgrænset til (forbindelse, kaldbar upstream-model), så én konto stadig kan betjene to forskellige modeller på én gang. Når alle kvalificerede konti allerede er leaset til den model, returnerer anmodningen en struktureret 503 POOL_BUSY med en afgrænset Retry-After i stedet for at hobes op på en optaget konto. Deaktiveret som standard: Kontovalg forbliver nøjagtigt som før, og der foretages ingen reservation."

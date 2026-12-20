@@ -491,7 +491,24 @@ type PolicyValidationStage =
   | "validateQuotaAccess"
   | "validateModelAccess";
 
+/**
+ * How the calling route executes a requested model that names a combo. The policy lets a
+ * combo request skip the key's model list only when the route really runs that combo
+ * (whose targets are then checked one by one); otherwise the requested model is
+ * dispatched as-is and must be on the key's model list.
+ *
+ * - `"full"`: the chat router — exact name, `combo/<name>`, built-in auto routes and the
+ *   model-to-combo glob mappings — followed by the resolved-model check after routing.
+ * - `"exact"`: the route runs any stored combo looked up by its exact name.
+ * - `"exact-bare"`: the route runs a stored combo only for an exact name with no `/`.
+ * - `"exact-or-prefixed"`: like `"exact-bare"`, plus `combo/<name>` (embeddings).
+ * - `"none"` (the default): the route never runs a combo; the model list always applies.
+ */
+export type ApiKeyComboRouting = "full" | "exact" | "exact-bare" | "exact-or-prefixed" | "none";
+
 export interface EnforceApiKeyPolicyOptions {
+  /** See {@link ApiKeyComboRouting}. Omitted means `"none"`. */
+  comboRouting?: ApiKeyComboRouting;
   /** The caller can dispatch without running the native combo router. */
   directModelDispatch?: boolean;
   /** Existing fal jobs do not dispatch inference. Authorization still applies after spend limits. */
@@ -613,6 +630,7 @@ type PolicyContext = {
   apiKeyInfo: ApiKeyMetadata;
   modelStr: string | null;
   directModelDispatch?: boolean;
+  comboRouting?: ApiKeyComboRouting;
 };
 
 function isRevokedTimestamp(revokedAt: string | null | undefined): boolean {
@@ -822,21 +840,12 @@ async function validateModelAccess(context: PolicyContext): Promise<Response | n
   if (comboAccess.rejection) return comboAccess.rejection;
   // The native chat router reports unknown reserved IDs after combo authorization.
   if (shouldDeferAutoComboModelCheck(context, modelStr)) return null;
-  let requestedComboName = comboAccess.comboName;
-
-  const hasModelRestrictions = requiresModelPermissionCheck(apiKeyInfo);
-  if (!requestedComboName && hasModelRestrictions) {
-    if (isQuotaVirtualComboModel(modelStr)) {
-      requestedComboName = modelStr;
-    } else {
-      try {
-        requestedComboName = await resolveRequestedComboName(modelStr);
-      } catch {
-        requestedComboName = null;
-      }
-    }
+  if (!requiresModelPermissionCheck(apiKeyInfo)) return null;
+  const requestedComboName =
+    comboAccess.comboName || (await resolveComboNameForModelCheck(modelStr));
+  if (requestedComboName && (await routeRunsRequestedCombo(context.comboRouting, modelStr))) {
+    return null;
   }
-  if (requestedComboName || !hasModelRestrictions) return null;
   if (await isModelAllowedForKey(apiKey, modelStr, undefined, context.scopedKeyId)) return null;
   return policyErrorResponse(
     request,
@@ -846,6 +855,66 @@ async function validateModelAccess(context: PolicyContext): Promise<Response | n
     "invalid_request_error",
     HTTP_STATUS.BAD_REQUEST
   );
+}
+
+/** The combo a restricted key's request names, for the combo shortcut (null when none). */
+async function resolveComboNameForModelCheck(modelStr: string): Promise<string | null> {
+  if (isQuotaVirtualComboModel(modelStr)) return modelStr;
+  try {
+    return await resolveRequestedComboName(modelStr);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether the chat router would run `modelStr` as a combo: built-in auto route, reserved
+ * auto combo, exact stored name, `combo/<name>` or a model-to-combo mapping. Callers that
+ * dispatch outside the router use it to hand such requests to the native pipeline.
+ * A failed lookup answers false, so the caller keeps checking the model itself.
+ */
+export async function requestedModelResolvesToCombo(modelStr: string): Promise<boolean> {
+  if (!modelStr) return false;
+  try {
+    return (await resolveRequestedComboName(modelStr)) !== null;
+  } catch {
+    return false;
+  }
+}
+
+async function isStoredComboName(name: string): Promise<boolean> {
+  try {
+    const combo = await getCachedComboByName(name);
+    return !!combo && typeof combo.name === "string";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether the calling route runs `modelStr` as a combo (so the combo's own target checks
+ * apply) instead of dispatching it directly. Mirrors each route's combo lookup.
+ */
+async function routeRunsRequestedCombo(
+  comboRouting: ApiKeyComboRouting | undefined,
+  modelStr: string
+): Promise<boolean> {
+  switch (comboRouting) {
+    case "full":
+      return true;
+    case "exact":
+      return isStoredComboName(modelStr);
+    case "exact-bare":
+      return !modelStr.includes("/") && isStoredComboName(modelStr);
+    case "exact-or-prefixed": {
+      const prefixed = modelStr.startsWith("combo/");
+      if (modelStr.includes("/") && !prefixed) return false;
+      if (await isStoredComboName(modelStr)) return true;
+      return prefixed && isStoredComboName(modelStr.slice("combo/".length));
+    }
+    default:
+      return false;
+  }
 }
 
 async function validateComboAccess(
@@ -1334,6 +1403,7 @@ async function enforceResolvedApiKeyPolicy(
     apiKeyInfo,
     modelStr,
     directModelDispatch: options?.directModelDispatch,
+    comboRouting: options?.comboRouting,
     scopedKeyId: selfLoopScope.requiredBinding ? apiKeyInfo.id : undefined,
   };
   const statusRejection = validateKeyStatus(context);

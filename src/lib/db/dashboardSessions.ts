@@ -69,6 +69,9 @@ export function revokeDashboardSession(payload: JWTPayload, token: string): void
     write(db, key, { exp: Math.max(payload.exp!, current?.exp ?? 0), revoked: true });
   });
   // The sql.js adapter normally debounces writes. Logout acknowledgement and
-  // refresh issuance require a durable write, with errors propagated to callers.
+  // refresh issuance require a durable write: write and rename failures
+  // propagate to callers. A post-rename directory fsync failure is logged and
+  // retried on the next flush/checkpoint, because the new image is already
+  // published.
   db.flush?.();
 }

@@ -18,6 +18,7 @@ process.env.OMNIROUTE_SQLITE_FILE = sqliteFile;
 
 const core = await import("../../src/lib/db/core.ts");
 const { getCachedInputAnalytics } = await import("../../src/lib/db/cachedInputAnalytics.ts");
+const { materializeAnalyticsRollup } = await import("../../src/lib/db/usageAnalytics/rollup.ts");
 const { getUserDatabaseSettings, updateDatabaseSettings } =
   await import("../../src/lib/db/databaseSettings.ts");
 const { rollupUsageHistoryBeforeDate } = await import("../../src/lib/usage/aggregateHistory.ts");
@@ -256,6 +257,59 @@ for (const [driver, open] of Object.entries(openAdapters)) {
       seedRaw(db, "overflow", timestamp, "1");
       await assertBothReaders(null, false, 199);
     });
+
+    await t.test("preserves cache evidence through the materialized analytics rollup", () => {
+      clean();
+      const timestamp = "2020-03-01T12:00:00.000Z";
+      seedRaw(db, "measured", timestamp, "100");
+      seedRaw(db, "measured", timestamp, "0");
+      seedRaw(db, "measured", timestamp, "'malformed'");
+      seedRaw(db, "known-zero", timestamp, "0");
+      const direct = getCachedInputAnalytics(analyticsOptions);
+      const rollup = materializeAnalyticsRollup(analyticsOptions, "UTC");
+      try {
+        // After materialization, a query that ignores the supplied source would see no rows.
+        db.exec("DELETE FROM usage_history");
+        const analytics = getCachedInputAnalytics(analyticsOptions, (model) => model, rollup);
+        assert.equal(rollup.rowCount, 2);
+        assert.deepEqual(analytics.summary, {
+          cachedInputTokens: 100,
+          cachedInputTokensComplete: false,
+          knownFreshInputTokens: 500,
+        });
+        assert.deepEqual(analytics.byProviderModel.get("cache-fixture:known-zero"), {
+          cachedInputTokens: 0,
+          cachedInputTokensComplete: true,
+          knownFreshInputTokens: 200,
+        });
+        assert.deepEqual(analytics, direct);
+      } finally {
+        rollup.dispose();
+      }
+    });
+
+    await t.test(
+      "reports a materialized cache-read subtotal beyond the safe range as unknown",
+      () => {
+        clean();
+        const timestamp = "2020-03-01T12:00:00.000Z";
+        seedRaw(db, "overflow", timestamp, "9007199254740991");
+        seedRaw(db, "overflow", timestamp, "1");
+        const rollup = materializeAnalyticsRollup(analyticsOptions, "UTC");
+        try {
+          const analytics = getCachedInputAnalytics(analyticsOptions, (model) => model, rollup);
+          assert.equal(rollup.rowCount, 1);
+          assert.deepEqual(analytics.summary, {
+            cachedInputTokens: null,
+            cachedInputTokensComplete: false,
+            knownFreshInputTokens: 199,
+          });
+          assert.deepEqual(analytics, getCachedInputAnalytics(analyticsOptions));
+        } finally {
+          rollup.dispose();
+        }
+      }
+    );
 
     await t.test("keeps overflowing fresh-input subtotals out of analytics", () => {
       clean();

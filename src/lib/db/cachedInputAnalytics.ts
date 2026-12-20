@@ -1,6 +1,10 @@
 import { cacheReadSubtotalSql, cacheReadUnknownCountSql } from "./cacheReadSql";
 import { getDbInstance } from "./core";
-import { buildUnifiedSource, type BuildUnifiedSourceOptions } from "./usageAnalytics/sources";
+import {
+  buildUnifiedSource,
+  type BuildUnifiedSourceOptions,
+  type UnifiedSourceResult,
+} from "./usageAnalytics/sources";
 
 export type CachedInputMeasurement = {
   cachedInputTokens: number | null;
@@ -22,13 +26,15 @@ type MeasurementRow = {
 
 export function getCachedInputAnalytics(
   options: BuildUnifiedSourceOptions,
-  normalizeModel: (model: string) => string = (model) => model
+  normalizeModel: (model: string) => string = (model) => model,
+  /** A source already built from `options`, such as a rollup (#22825). */
+  source: UnifiedSourceResult = buildUnifiedSource(options)
 ): {
   summary: CachedInputMeasurement;
   byModel: Array<CachedInputMeasurement & { model: string }>;
   byProviderModel: Map<string, CachedInputMeasurement>;
 } {
-  const { unifiedSource, unifiedParams } = buildUnifiedSource(options);
+  const { unifiedSource, unifiedParams } = source;
   const db = getDbInstance();
   const unknownCount = cacheReadUnknownCountSql(
     "cached_input_tokens",
@@ -52,7 +58,8 @@ export function getCachedInputAnalytics(
     COALESCE(MIN(cachedInputTokensComplete), 1) = 1
       AND TOTAL(cachedInputTokens) <= ${Number.MAX_SAFE_INTEGER} as cachedInputTokensComplete`;
   const measurements = db
-    .prepare<MeasurementRow & { kind: number }>(`
+    .prepare<MeasurementRow & { kind: number }>(
+      `
     WITH provider_model AS MATERIALIZED (
       SELECT provider, model, ${columns}
       FROM ${unifiedSource} AS _u
@@ -67,7 +74,8 @@ export function getCachedInputAnalytics(
     SELECT 2, provider, model, cachedInputTokens, knownFreshInputTokens, cachedInputTokensComplete
     FROM provider_model
     ORDER BY kind, provider, model
-    `)
+    `
+    )
     .all(unifiedParams);
   const summary = measurements.find((row) => row.kind === 0);
   const rows = measurements.filter((row) => row.kind === 1);
