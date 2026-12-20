@@ -14,9 +14,9 @@ const textEncoder = new TextEncoder();
 
 type JsonRecord = Record<string, unknown>;
 
-const chunk = (delta: JsonRecord, finishReason: string | null = null) =>
+const chunk = (delta: JsonRecord, finishReason: string | null = null, id = "c1") =>
   `data: ${JSON.stringify({
-    id: "c1",
+    id,
     object: "chat.completion.chunk",
     created: 1,
     model: "m",
@@ -117,6 +117,20 @@ test("prose that mentions a tool call and then continues is passed through uncha
     "data: [DONE]\n\n",
   ]);
   assert.equal(frames.map(contentOf).join(""), "Use [Tool call: terminal] to run it.");
+});
+
+test("a held Chat header is released with the stream's own id, not a made-up one", async () => {
+  // The id is long enough that the stream keeps it (a short generic id is replaced upstream of this).
+  const streamId = "chatcmpl-upstream-7";
+  const held = '[Tool call: terminal]\nArguments: {"command":';
+  const frames = await run([
+    chunk({ role: "assistant", content: held }, null, streamId),
+    chunk({}, "stop", streamId),
+    "data: [DONE]\n\n",
+  ]);
+  const released = frames.find((frame) => contentOf(frame) === held);
+  assert.ok(released, "the held text is released as one chat chunk");
+  assert.equal(released.id, streamId);
 });
 
 // n>1: the guard reads the first choice only, so only that choice's finish may release its hold.

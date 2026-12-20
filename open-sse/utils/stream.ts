@@ -1386,7 +1386,7 @@ export function createSSEStream(options: StreamOptions = {}) {
           ...passthroughBufferedTextPart,
           delta: held,
         }
-      : buildSyntheticChatChunk(passthroughResponsesId, model, { content: held });
+      : buildSyntheticChatChunk(passthroughLastChatId, model, { content: held });
     const output = `data: ${JSON.stringify(frame)}\n\n`;
     reqLogger?.appendConvertedChunk?.(output);
     forward(controller, encoder.encode(output));
