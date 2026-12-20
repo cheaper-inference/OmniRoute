@@ -99,6 +99,15 @@ test("PROXY_FETCH_NO_REPLAY resends only a transport error raised before sending
 // node must not carry that field for the raw headers, or an empty-bodied 5xx would look answered.
 const originalFetch = globalThis.fetch;
 
+test.after(async () => {
+  globalThis.fetch = originalFetch;
+  const { waitForCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
+  await waitForCallLogSaves(5_000);
+  const core = await import("../../src/lib/db/core.ts");
+  core.resetDbInstance();
+  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
+});
+
 async function streamedFailure(status: number, body: string) {
   const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
   globalThis.fetch = async () => new Response(body, { status });
