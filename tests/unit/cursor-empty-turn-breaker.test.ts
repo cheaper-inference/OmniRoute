@@ -9,6 +9,7 @@ const { hasPerModelFailureScope } =
   await import("../../open-sse/services/accountFallback/perModelFailureScope.ts");
 const { classifyProviderError, PROVIDER_ERROR_TYPES } =
   await import("../../open-sse/services/errorClassifier.ts");
+const { classifyError } = await import("../../open-sse/services/accountFallback.ts");
 
 function bareEmptyTurnResult() {
   const out = resolveCursorEmptyTurnError({});
@@ -45,6 +46,11 @@ test("bare Cursor empty turn is model-scoped so sibling models keep routing", ()
 test("empty turn error still tells the client what to do", () => {
   const { out } = bareEmptyTurnResult();
   assert.match(out.message, /empty turn/i);
-  assert.match(out.message, /quota/i);
   assert.match(out.message, /auto/);
+  // Neither plan nor quota: the text classifier would read either as quota exhausted.
+  assert.doesNotMatch(out.message, /\bplan\b|quota/i);
+  assert.notEqual(
+    classifyError(out.status, out.message, { provider: "cursor" }),
+    "quota_exhausted"
+  );
 });

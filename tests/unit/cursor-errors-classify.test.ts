@@ -68,7 +68,10 @@ test("resolveCursorEmptyTurnError: no upstream → model-scoped 404 with actiona
   const out = resolveCursorEmptyTurnError({});
   assert.equal(out.status, 404);
   assert.equal(out.kind, "not_found");
-  assert.ok(out.message.endsWith(CURSOR_EMPTY_TURN_MESSAGE));
+  assert.equal(
+    out.message,
+    'Cursor model is not available on this account right now: Cursor returned an empty turn. Try model "auto" or another model.'
+  );
 });
 
 test("resolveCursorEmptyTurnError: quotaExhaustedHint → 429", () => {
