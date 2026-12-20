@@ -3,7 +3,7 @@
  *  - the background refresh and the scheduled sweep skip a connection with no request in the last
  *    30 minutes (unless its cached quota is exhausted and the reset time has passed);
  *  - loadCodeAssist is read once per 24 h per connection;
- *  - quota RPCs go to the production host first and never to the daily or sandbox hosts;
+ *  - quota RPCs keep their runtime hosts (#8965): the daily host first, then production, never the sandbox;
  *  - retrieveUserQuotaSummary (weekly widget) runs only on a dashboard view.
  * ANTIGRAVITY_QUOTA_POLL_IDLE=1 restores the old polling of idle connections.
  */
@@ -138,24 +138,15 @@ describe("activity gate", () => {
 });
 
 describe("hosts", () => {
-  test("quota RPC hosts are the production host only; generation hosts are unchanged", () => {
-    assert.deepEqual([...upstream.ANTIGRAVITY_QUOTA_BASE_URLS], [PROD]);
-    assert.deepEqual(
-      [...upstream.ANTIGRAVITY_GENERATION_BASE_URLS],
-      ["https://daily-cloudcode-pa.googleapis.com"]
-    );
-    assert.deepEqual(
-      [...upstream.ANTIGRAVITY_RUNTIME_BASE_URLS],
-      ["https://daily-cloudcode-pa.googleapis.com", PROD]
-    );
-    for (const url of upstream.getAntigravityQuotaFetchAvailableModelsUrls()) {
-      assert.ok(url.startsWith(PROD), url);
-    }
-    // model discovery keeps its own list (it is not a quota poll)
+  const DAILY = "https://daily-cloudcode-pa.googleapis.com";
+
+  test("quota RPCs keep the runtime hosts (#8965); the sandbox host is for discovery only", () => {
+    assert.deepEqual([...upstream.ANTIGRAVITY_RUNTIME_BASE_URLS], [DAILY, PROD]);
+    assert.deepEqual([...upstream.ANTIGRAVITY_GENERATION_BASE_URLS], [DAILY]);
     assert.equal(upstream.getAntigravityFetchAvailableModelsUrls().length, 3);
   });
 
-  test("a usage read sends the three quota RPCs and loadCodeAssist to the production host only", async () => {
+  test("a usage read sends the quota RPCs to the runtime hosts and never to the sandbox host", async () => {
     const calls: Call[] = [];
     stubGoogle(calls);
     const result = await usageModule.getUsageForProvider(
@@ -172,7 +163,7 @@ describe("hosts", () => {
     ]) {
       assert.ok(rpcs.has(rpc), `${rpc} was sent`);
     }
-    for (const call of calls) assert.ok(call.url.startsWith(PROD), call.url);
+    for (const call of calls) assert.ok(!call.url.includes("sandbox"), call.url);
   });
 });
 

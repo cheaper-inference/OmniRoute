@@ -13,9 +13,8 @@
 import { PROVIDERS } from "../../config/constants.ts";
 import {
   ANTIGRAVITY_BOOTSTRAP_BASE_URLS,
-  ANTIGRAVITY_QUOTA_BASE_URLS,
   ANTIGRAVITY_RUNTIME_BASE_URLS,
-  getAntigravityQuotaFetchAvailableModelsUrls,
+  getAntigravityFetchAvailableModelsUrls,
 } from "../../config/antigravityUpstream.ts";
 import {
   isUserVisibleAntigravityQuotaModelId,
@@ -61,7 +60,7 @@ type SubscriptionCacheEntry = {
 };
 
 const ANTIGRAVITY_CONFIG = {
-  quotaApiUrls: getAntigravityQuotaFetchAvailableModelsUrls(),
+  quotaApiUrls: getAntigravityFetchAvailableModelsUrls(),
   loadProjectApiUrl: `${ANTIGRAVITY_BOOTSTRAP_BASE_URLS[0]}/v1internal:loadCodeAssist`,
   tokenUrl: "https://oauth2.googleapis.com/token",
   get clientId() {
@@ -291,7 +290,7 @@ async function fetchAntigravityUserQuotaCached(
   const promise = (async () => {
     try {
       const cliFetch = createAntigravityCliFetch(clientProfile, { provider: "antigravity" });
-      for (const baseUrl of ANTIGRAVITY_QUOTA_BASE_URLS) {
+      for (const baseUrl of ANTIGRAVITY_RUNTIME_BASE_URLS) {
         const response = await cliFetch(`${baseUrl}/v1internal:retrieveUserQuota`, {
           method: "POST",
           headers: getAntigravityContentHeaders(clientProfile, accessToken, authMethod),

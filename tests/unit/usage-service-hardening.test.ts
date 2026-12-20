@@ -5,7 +5,7 @@ const usageService = await import("../../open-sse/services/usage.ts");
 const { __testing } = usageService;
 const { getAntigravityLoadCodeAssistMetadata } =
   await import("../../open-sse/services/antigravityHeaders.ts");
-const { ANTIGRAVITY_BOOTSTRAP_BASE_URLS, getAntigravityQuotaFetchAvailableModelsUrls } =
+const { ANTIGRAVITY_BOOTSTRAP_BASE_URLS, getAntigravityFetchAvailableModelsUrls } =
   await import("../../open-sse/config/antigravityUpstream.ts");
 
 const originalFetch = globalThis.fetch;
@@ -355,9 +355,9 @@ test("usage service preserves Antigravity upstream quota bucket ids", async () =
   assert.equal(usage.quotas["gemini-3-flash-agent"], undefined);
 });
 
-test("usage service reads Antigravity fetchAvailableModels from the production host only", async () => {
+test("usage service retries Antigravity fetchAvailableModels across the shared fallback order", async () => {
   const calls: any[] = [];
-  const expectedQuotaUrls = getAntigravityQuotaFetchAvailableModelsUrls();
+  const expectedQuotaUrls = getAntigravityFetchAvailableModelsUrls();
   const finalQuotaUrl = expectedQuotaUrls.at(-1);
 
   globalThis.fetch = async (url, init = {}) => {
@@ -399,7 +399,7 @@ test("usage service reads Antigravity fetchAvailableModels from the production h
   });
 
   const quotaCalls = calls.filter((call) => call.url.includes("fetchAvailableModels"));
-  // Quota reads use the production Cloud Code host only: no daily or sandbox host.
+  // Discovery fallback order is daily production, production Cloud Code, then sandbox.
   assert.deepEqual(
     quotaCalls.map((call) => call.url),
     expectedQuotaUrls

@@ -6,7 +6,7 @@
  * independent 5-hour and weekly windows. Per-model `retrieveUserQuota` remains the
  * fallback when this optional, undocumented RPC is unavailable.
  */
-import { ANTIGRAVITY_QUOTA_BASE_URLS } from "../../config/antigravityUpstream.ts";
+import { ANTIGRAVITY_RUNTIME_BASE_URLS } from "../../config/antigravityUpstream.ts";
 import { toRecord, toNumber } from "./scalars.ts";
 import { type UsageQuota, parseResetTime } from "./quota.ts";
 import { getAntigravityContentHeaders } from "../antigravityHeaders.ts";
@@ -101,7 +101,7 @@ export async function fetchAntigravityUserQuotaSummaryCached(
 
   const promise = (async () => {
     const cliFetch = createAntigravityCliFetch(clientProfile, { provider: "antigravity" });
-    for (const baseUrl of ANTIGRAVITY_QUOTA_BASE_URLS) {
+    for (const baseUrl of ANTIGRAVITY_RUNTIME_BASE_URLS) {
       try {
         const response = await cliFetch(`${baseUrl}/v1internal:retrieveUserQuotaSummary`, {
           method: "POST",
