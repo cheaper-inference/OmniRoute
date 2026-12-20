@@ -1,8 +1,8 @@
 /**
  * Google AI Ultra sign-in — the Hermes desktop client, replayed.
  *
- * Hermes reaches Google AI Ultra by fetching Nous Research's registered
- * Desktop OAuth client from the Portal desktop-config route and exchanging the
+ * Hermes reaches Google AI Ultra through Nous Research's registered Desktop
+ * OAuth client, reading only its secret from the Portal, and exchanges the
  * code with PKCE plus an ES256 DPoP proof. This module does the same, so the
  * account is signed in through the same client identity and Google sees the
  * Hermes contract rather than a made-up one.
@@ -12,6 +12,7 @@
  * `googleAiUltraAuth.ts` and the provider registry entry).
  */
 import {
+  GOOGLE_AI_ULTRA_NOT_CONFIGURED,
   GOOGLE_AI_ULTRA_TOKEN_URL,
   buildDpopProof,
   codeExchangeJti,
@@ -97,6 +98,7 @@ async function exchangeGoogleAiUltraToken(
   state: string | undefined
 ): Promise<TokenBody & { dpop_jwk: DpopPrivateJwk; dpop_nonce: string }> {
   const client = await resolveGoogleAiUltraClient();
+  if (!client.clientSecret) throw new Error(GOOGLE_AI_ULTRA_NOT_CONFIGURED);
   const jwk = generateDpopJwk();
   const form = new URLSearchParams({
     grant_type: "authorization_code",

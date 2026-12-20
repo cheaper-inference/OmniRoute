@@ -23,6 +23,13 @@ const b64urlJson = (value: string) =>
   JSON.parse(Buffer.from(value.split(".")[0], "base64url").toString("utf8"));
 const claimsOf = (proof: string) =>
   JSON.parse(Buffer.from(proof.split(".")[1], "base64url").toString("utf8"));
+// A fake secret with the installed-app shape, built at run time.
+const FAKE_SECRET = ["GOC", "SPX-"].join("") + "x".repeat(28);
+const portalResponse = (headers: Record<string, string> = {}) =>
+  new Response(
+    JSON.stringify({ client_id: GOOGLE_AI_ULTRA_DEFAULT_CLIENT_ID, client_secret: FAKE_SECRET }),
+    { status: 200, headers: { "content-type": "application/json", ...headers } }
+  );
 
 test.after(() => clearGoogleAiUltraClientCache());
 
@@ -73,23 +80,21 @@ test("an env client pair wins over the Portal", async () => {
   assert.equal(fetched, 0);
 });
 
-test("the Portal pair is cached and reused", async () => {
+test("the Portal secret is cached and reused with the pinned client id", async () => {
   clearGoogleAiUltraClientCache();
   const { resolveGoogleAiUltraClient } =
     await import("../../open-sse/services/googleAiUltraAuth.ts");
   let calls = 0;
   const fakeFetch = (async () => {
     calls++;
-    return new Response(
-      JSON.stringify({ client_id: "portal-id", client_secret: "portal-secret" }),
-      {
-        headers: { "cache-control": "max-age=120" },
-      }
-    );
+    return portalResponse({ "cache-control": "max-age=120" });
   }) as typeof fetch;
   const first = await resolveGoogleAiUltraClient({}, fakeFetch);
   const second = await resolveGoogleAiUltraClient({}, fakeFetch);
-  assert.deepEqual(first, { clientId: "portal-id", clientSecret: "portal-secret" });
+  assert.deepEqual(first, {
+    clientId: GOOGLE_AI_ULTRA_DEFAULT_CLIENT_ID,
+    clientSecret: FAKE_SECRET,
+  });
   assert.deepEqual(second, first);
   assert.equal(calls, 1, "the second call reads the cache");
 });
@@ -155,12 +160,7 @@ test("a legacy object DPoP JWK still refreshes and serializes to string, using p
     const url = String(input);
     urls.push(url);
     if (url.includes("desktop-config")) {
-      return new Response(
-        JSON.stringify({ client_id: "proxied-cid", client_secret: "proxied-sec" }),
-        {
-          status: 200,
-        }
-      );
+      return portalResponse();
     }
     return new Response(JSON.stringify({ access_token: "at-2", expires_in: 3600 }), {
       status: 200,
@@ -204,10 +204,13 @@ test("a dead grant is reported unrecoverable", async () => {
   const result = await refreshGoogleAiUltraToken(
     { refreshToken: "rt", providerSpecificData: { dpopPrivateJwk: JSON.stringify(jwk) } },
     undefined,
-    (async () =>
-      new Response(JSON.stringify({ error: "invalid_grant" }), { status: 400 })) as typeof fetch
+    (async (input: string | URL | Request) =>
+      String(input).includes("desktop-config")
+        ? portalResponse()
+        : new Response(JSON.stringify({ error: "invalid_grant" }), { status: 400 })) as typeof fetch
   );
   assert.deepEqual(result, { error: "unrecoverable_refresh_error", code: "invalid_grant" });
+  clearGoogleAiUltraClientCache();
 });
 
 test("the authorize URL carries PKCE, offline consent and the state nonce", async () => {

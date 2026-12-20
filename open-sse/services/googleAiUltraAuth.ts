@@ -2,8 +2,8 @@
  * googleAiUltraAuth.ts — the DPoP half of the Google AI Ultra provider.
  *
  * Google AI Ultra sign-in follows the Hermes desktop client: the OAuth client
- * pair is Nous Research's registered Desktop client (fetched from its Portal
- * desktop-config route), and every token request carries an ES256 DPoP proof
+ * id is Nous Research's registered Desktop client, pinned here, and only its
+ * secret is read from the Portal. Every token request carries an ES256 DPoP proof
  * bound to a per-account P-256 key. Inference itself is a plain Bearer call to
  * `generativelanguage.googleapis.com`.
  *
@@ -19,11 +19,18 @@ export const GOOGLE_AI_ULTRA_TOKEN_URL = "https://oauth2.googleapis.com/token";
 export const GOOGLE_AI_ULTRA_CONFIG_URL =
   "https://portal.nousresearch.com/api/oauth/gemini-auth/desktop-config";
 export const GOOGLE_AI_ULTRA_DEFAULT_CLIENT_ID = resolvePublicCred("google_ai_ultra_id");
+/** One Portal lookup may take this long, and this much of its body is read. */
+export const GOOGLE_AI_ULTRA_PORTAL_TIMEOUT_MS = 5_000;
+export const GOOGLE_AI_ULTRA_PORTAL_MAX_BYTES = 8192;
+export const GOOGLE_AI_ULTRA_NOT_CONFIGURED =
+  "Google AI Ultra is not configured: no desktop client secret is available. Set GOOGLE_AI_ULTRA_CLIENT_ID and GOOGLE_AI_ULTRA_CLIENT_SECRET, or try again later.";
 
 const CONFIG_CACHE_TTL_MS = 300_000;
 const CONFIG_MIN_TTL_MS = 30_000;
 const CONFIG_MAX_TTL_MS = 3_600_000;
 const DISABLED = new Set(["off", "none", "false", "0", "disabled"]);
+// A Google installed-app client secret: fixed prefix, bounded length.
+const CLIENT_SECRET_SHAPE = /^GOCSPX-[A-Za-z0-9_-]{20,64}$/;
 
 export type DpopPrivateJwk = {
   kty: "EC";
@@ -80,13 +87,15 @@ export function codeExchangeJti(code: string): string {
 
 type FetchLike = typeof fetch;
 
-type ClientCache = { at: number; ttl: number; clientId: string; clientSecret: string };
-let clientCache: ClientCache | null = null;
+type SecretCache = { at: number; ttl: number; clientSecret: string };
+let secretCache: SecretCache | null = null;
 
-function configUrl(env: NodeJS.ProcessEnv): string {
-  const raw = String(env.GOOGLE_AI_ULTRA_DESKTOP_CONFIG_URL || "").trim();
-  if (!raw) return GOOGLE_AI_ULTRA_CONFIG_URL;
-  return DISABLED.has(raw.toLowerCase()) ? "" : raw;
+/** The Portal lookup is on unless the operator turns it off; its URL is fixed. */
+export function isGoogleAiUltraPortalLookupEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  const raw = String(env.GOOGLE_AI_ULTRA_DESKTOP_CONFIG_URL || "")
+    .trim()
+    .toLowerCase();
+  return !DISABLED.has(raw);
 }
 
 function parseMaxAge(header: string | null): number {
@@ -96,33 +105,77 @@ function parseMaxAge(header: string | null): number {
   return Math.min(CONFIG_MAX_TTL_MS, Math.max(CONFIG_MIN_TTL_MS, seconds * 1000));
 }
 
-async function fetchPortalClient(
-  url: string,
-  now: number,
-  fetchImpl: FetchLike
-): Promise<{ clientId: string; clientSecret: string } | null> {
+/** The body as text, or null once it passes GOOGLE_AI_ULTRA_PORTAL_MAX_BYTES. */
+async function readBoundedText(response: Response): Promise<string | null> {
+  const declared = Number(response.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > GOOGLE_AI_ULTRA_PORTAL_MAX_BYTES) {
+    await response.body?.cancel().catch(() => {});
+    return null;
+  }
+  const reader = response.body?.getReader();
+  if (!reader) return null;
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > GOOGLE_AI_ULTRA_PORTAL_MAX_BYTES) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+function portalSecretFrom(text: string): string | null {
+  let body: unknown;
   try {
-    const response = await fetchImpl(url, {
+    body = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  const record = body as Record<string, unknown>;
+  // The portal supplies the secret for this fixed client id; any other id is ignored.
+  const clientId = typeof record.client_id === "string" ? record.client_id.trim() : "";
+  if (!GOOGLE_AI_ULTRA_DEFAULT_CLIENT_ID || clientId !== GOOGLE_AI_ULTRA_DEFAULT_CLIENT_ID) {
+    return null;
+  }
+  const clientSecret = typeof record.client_secret === "string" ? record.client_secret : "";
+  return CLIENT_SECRET_SHAPE.test(clientSecret) ? clientSecret : null;
+}
+
+async function fetchPortalSecret(now: number, fetchImpl: FetchLike): Promise<string | null> {
+  try {
+    const response = await fetchImpl(GOOGLE_AI_ULTRA_CONFIG_URL, {
       headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(10_000),
+      redirect: "error",
+      signal: AbortSignal.timeout(GOOGLE_AI_ULTRA_PORTAL_TIMEOUT_MS),
     });
-    if (!response.ok) return null;
-    const body = (await response.json()) as Record<string, unknown>;
-    const clientId = String(body.client_id || "").trim();
-    const clientSecret = String(body.client_secret || "").trim();
-    if (!clientId || !clientSecret) return null;
+    const contentType = String(response.headers.get("content-type") || "").toLowerCase();
+    if (response.status !== 200 || !contentType.startsWith("application/json")) {
+      await response.body?.cancel().catch(() => {});
+      return null;
+    }
+    const text = await readBoundedText(response);
+    const clientSecret = text === null ? null : portalSecretFrom(text);
+    if (!clientSecret) return null;
     const ttl = parseMaxAge(response.headers.get("cache-control"));
-    clientCache = { at: now, ttl, clientId, clientSecret };
-    return { clientId, clientSecret };
+    secretCache = { at: now, ttl, clientSecret };
+    return clientSecret;
   } catch {
     return null;
   }
 }
 
 /**
- * The Desktop client pair. An explicit env override wins; otherwise the Portal
- * route is read (cached, honouring its max-age). A stale cache survives a
- * failed fetch so a transient Portal outage does not break a sign-in.
+ * The Desktop client pair. An operator pair in the environment wins and skips
+ * the Portal. Otherwise the client id is always the pinned one and only its
+ * secret is read from the Portal, cached in memory for the response's max-age.
+ * An expired cache is never reused: when the lookup fails the secret is empty,
+ * and callers report the provider as not configured.
  */
 export async function resolveGoogleAiUltraClient(
   env: NodeJS.ProcessEnv = process.env,
@@ -136,23 +189,20 @@ export async function resolveGoogleAiUltraClient(
     };
   }
   const now = Date.now();
-  if (clientCache && clientCache.at + clientCache.ttl > now) {
-    return { clientId: clientCache.clientId, clientSecret: clientCache.clientSecret };
+  if (secretCache && secretCache.at + secretCache.ttl > now) {
+    return { clientId: GOOGLE_AI_ULTRA_DEFAULT_CLIENT_ID, clientSecret: secretCache.clientSecret };
   }
-  const url = configUrl(env);
-  if (url) {
-    const fresh = await fetchPortalClient(url, now, fetchImpl);
-    if (fresh) return fresh;
-    if (clientCache) {
-      return { clientId: clientCache.clientId, clientSecret: clientCache.clientSecret };
-    }
+  secretCache = null;
+  if (isGoogleAiUltraPortalLookupEnabled(env)) {
+    const clientSecret = await fetchPortalSecret(now, fetchImpl);
+    if (clientSecret) return { clientId: GOOGLE_AI_ULTRA_DEFAULT_CLIENT_ID, clientSecret };
   }
   return { clientId: GOOGLE_AI_ULTRA_DEFAULT_CLIENT_ID, clientSecret: "" };
 }
 
-/** Test seam: drop the cached client pair. */
+/** Test seam: drop the cached client secret. */
 export function clearGoogleAiUltraClientCache(): void {
-  clientCache = null;
+  secretCache = null;
 }
 
 export type GoogleAiUltraRefreshResult = {
@@ -315,6 +365,10 @@ export async function refreshGoogleAiUltraToken(
     return null;
   }
   const client = await resolveGoogleAiUltraClient(process.env, proxyFetch);
+  if (!client.clientSecret) {
+    log?.warn?.("TOKEN_REFRESH", `google-ai-ultra-hermes: ${GOOGLE_AI_ULTRA_NOT_CONFIGURED}`);
+    return null;
+  }
   let nonce = typeof settings.dpopNonce === "string" ? settings.dpopNonce : "";
 
   for (let attempt = 0; attempt < 2; attempt++) {

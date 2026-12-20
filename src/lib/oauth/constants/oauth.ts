@@ -407,16 +407,15 @@ export const AGY_CONFIG = {
 };
 
 // Google AI Ultra (Hermes desktop client). The client id is Hermes' pinned
-// default; the matching secret is fetched from the Nous Portal desktop-config
-// route at exchange/refresh time (`googleAiUltraAuth.ts`), so it is empty here.
+// default. The secret is resolved at exchange and refresh time by
+// `resolveGoogleAiUltraClient` (`googleAiUltraAuth.ts`), never kept here.
 // Scopes mirror Hermes' sign-in, including the per-user quota scope its client
 // is consented for.
 export const GOOGLE_AI_ULTRA_CONFIG = {
   clientId: resolvePublicCred("google_ai_ultra_id", "GOOGLE_AI_ULTRA_CLIENT_ID"),
-  clientSecret: process.env.GOOGLE_AI_ULTRA_CLIENT_SECRET || "",
+  clientSecret: "",
   authorizeUrl: "https://accounts.google.com/o/oauth2/v2/auth",
   tokenUrl: "https://oauth2.googleapis.com/token",
-  desktopConfigUrl: "https://portal.nousresearch.com/api/oauth/gemini-auth/desktop-config",
   scopes: [
     "openid",
     "email",
