@@ -267,7 +267,7 @@ describe("weekly windows between dashboard views", () => {
 });
 
 describe("background refresh (P1) and scheduled sweep (P2)", () => {
-  async function makeConnection(lastUsedAt: string | null) {
+  async function makeConnection(lastUsedAt: string | null, email = "bg@example.invalid") {
     const created = (await providers.createProviderConnection({
       provider: "antigravity",
       authType: "oauth",
@@ -275,7 +275,7 @@ describe("background refresh (P1) and scheduled sweep (P2)", () => {
       testStatus: "active",
       priority: 1,
       accessToken: `bg-token-${Math.random().toString(36).slice(2, 12)}`,
-      email: "bg@example.invalid",
+      email,
       projectId: "proj-1",
       expiresAt: new Date(Date.now() + 24 * 3600_000).toISOString(),
     })) as { id: string };
@@ -356,6 +356,48 @@ describe("background refresh (P1) and scheduled sweep (P2)", () => {
     await makeConnection(iso(Date.now() - 3 * 3600_000));
     const result = await limits.syncAllProviderLimits({ source: "manual" });
     assert.equal(result.total, 1);
+    assert.ok(calls.some((c) => c.rpc === "retrieveUserQuota"));
+  });
+
+  // The default fill-first strategy never writes `last_used_at` (only round-robin and least-used do),
+  // so a fill-first account that serves every request still has none. Its served requests are in
+  // the usage history, which every strategy writes.
+  function recordServedRequest(connectionId: string, at: string) {
+    const db = core.getDbInstance() as unknown as {
+      prepare: (sql: string) => { run: (...a: unknown[]) => unknown };
+    };
+    db.prepare(
+      "INSERT INTO usage_history (provider, model, connection_id, timestamp) VALUES (?, ?, ?, ?)"
+    ).run("antigravity", "gemini-3.8-flash-high", connectionId, at);
+  }
+
+  test("P2: a fill-first account with no last_used_at but a recent served request is synced", async () => {
+    const calls: Call[] = [];
+    stubGoogle(calls);
+    const id = await makeConnection(null, "served-recent@example.invalid");
+    recordServedRequest(id, iso(Date.now() - 2 * MIN));
+    const result = await limits.syncAllProviderLimits({ source: "scheduled", connectionIds: [id] });
+    assert.equal(result.total, 1);
+    assert.ok(calls.some((c) => c.rpc === "retrieveUserQuota"));
+  });
+
+  test("P2: an account whose last served request is old is still skipped", async () => {
+    const calls: Call[] = [];
+    stubGoogle(calls);
+    const id = await makeConnection(null, "served-old@example.invalid");
+    recordServedRequest(id, iso(Date.now() - 3 * 3600_000));
+    const result = await limits.syncAllProviderLimits({ source: "scheduled", connectionIds: [id] });
+    assert.equal(result.total, 0);
+    console.log("DBG calls", JSON.stringify(calls));
+    assert.equal(calls.length, 0);
+  });
+
+  test("P1: a fill-first account with a recent served request gets the background refresh", async () => {
+    const calls: Call[] = [];
+    stubGoogle(calls);
+    const id = await makeConnection(null, "served-bg@example.invalid");
+    recordServedRequest(id, iso(Date.now() - 2 * MIN));
+    await tick(id);
     assert.ok(calls.some((c) => c.rpc === "retrieveUserQuota"));
   });
 });

@@ -36,8 +36,8 @@ import {
   getProviderLimitsConnectionSyncIntervalMs,
   getProviderLimitsSyncSpacingMs,
 } from "@/lib/usage/providerLimitsSync";
-import { getQuotaCache, setQuotaCache } from "@/domain/quotaCache";
-import { shouldSkipIdleAntigravityPoll } from "@/domain/antigravityQuotaPollGate";
+import { setQuotaCache } from "@/domain/quotaCache";
+import { skipsIdleSweep } from "./providerLimits/idleAntigravitySweep";
 import {
   registerCodexQuotaRecoveryRefresh,
   runCodexQuotaRefresh,
@@ -1456,14 +1456,14 @@ async function fetchLiveProviderLimitsWithOptions(
   });
 }
 
+type LimitsReadOptions = {
+  [K in "allowRotatingRefresh" | "includeResetCredits" | "includeWeeklySummary"]?: boolean;
+};
+
 export function fetchAndPersistProviderLimits(
   connectionId: string,
   source: SyncSource = "manual",
-  opts: {
-    allowRotatingRefresh?: boolean;
-    includeResetCredits?: boolean;
-    includeWeeklySummary?: boolean;
-  } = {}
+  opts: LimitsReadOptions = {}
 ) {
   return runCodexQuotaRefresh(connectionId, () =>
     persistLiveProviderLimits(connectionId, source, opts)
@@ -1473,11 +1473,7 @@ export function fetchAndPersistProviderLimits(
 async function persistLiveProviderLimits(
   connectionId: string,
   source: SyncSource = "manual",
-  opts: {
-    allowRotatingRefresh?: boolean;
-    includeResetCredits?: boolean;
-    includeWeeklySummary?: boolean;
-  } = {}
+  opts: LimitsReadOptions = {}
 ): Promise<{
   connection: ProviderConnectionLike;
   usage: JsonRecord;
@@ -1538,9 +1534,6 @@ async function fetchUsageCacheForSync(connection: ProviderConnectionLike, source
   return { connectionId: connection.id, cache, codexFence, appServerBinding, appServerAccountKey };
 }
 
-const skipsIdleAntigravitySweep = (c: ProviderConnectionLike, source: SyncSource) =>
-  source === "scheduled" && shouldSkipIdleAntigravityPoll(c, getQuotaCache(c.id));
-
 function filterConnectionsById(
   connections: ProviderConnectionLike[],
   connectionIds: string[] | undefined
@@ -1587,9 +1580,7 @@ export async function syncAllProviderLimits(
   const connections = filterConnectionsById(
     await getActiveSupportedUsageConnections(),
     connectionIds
-  ).filter(
-    (c) => !(skipBanned && c.testStatus === "banned") && !skipsIdleAntigravitySweep(c, source)
-  );
+  ).filter((c) => !(skipBanned && c.testStatus === "banned") && !skipsIdleSweep(c, source));
   const cacheEntries: PendingLimitsCacheEntry[] = [];
   const caches: Record<string, ProviderLimitsCacheEntry> = {};
   const errors: Record<string, string> = {};
