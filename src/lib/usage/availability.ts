@@ -18,12 +18,16 @@ import {
 } from "@/domain/quotaCache";
 import { getRequestQuotaCacheState, withQuotaCacheReadView } from "@/domain/quotaCacheReadView";
 import { isQuotaHealthy } from "@/domain/quotaCacheState";
-import { toProviderConnection, type ProviderConnectionView } from "@/lib/db/providers/lazyConnectionView";
+import {
+  toProviderConnection,
+  type ProviderConnectionView,
+} from "@/lib/db/providers/lazyConnectionView";
 import type { ProviderLimitsCacheEntry } from "@/lib/db/providerLimits";
 import { isClaudeExtraUsageAllowed } from "@/lib/providers/claudeExtraUsage";
 import { isCodexQuotaFilteringDisabled } from "@/lib/providers/codexQuotaFiltering";
 import { hasCodexPaidCredits, isCodexPaidCreditsEnabled } from "@/lib/providers/codexPaidCredits";
 import { evaluatePeakHourProtection } from "@/lib/providers/peakHourProtection";
+import { isAntigravityFamilyAggregateAdvisoryEnabled } from "@/shared/utils/featureFlags";
 import { hasOllamaPurchasedCredits } from "@omniroute/open-sse/services/ollamaPurchasedCredits.ts";
 import { evaluateQuotaCutoff } from "@omniroute/open-sse/services/quotaPreflight.ts";
 import {
@@ -529,11 +533,25 @@ function antigravityMemoKey(
   const entrySelected = selectAntigravityQuotaWindowNames(entryQuotaNames, requestedModel).join(
     "\0"
   );
-  if (sameQuotaKeys) return `${family}\0${entrySelected}`;
+  const exactSelected = antigravityExactWindowsKey(entryQuotaNames, requestedModel);
+  if (sameQuotaKeys) return `${family}\0${entrySelected}${exactSelected}`;
   const usageSelected = selectAntigravityQuotaWindowNames(usageQuotaNames, requestedModel).join(
     "\0"
   );
-  return `${family}\0${entrySelected}\x01${usageSelected}`;
+  return `${family}\0${entrySelected}\x01${usageSelected}${exactSelected}`;
+}
+
+/**
+ * With ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY on, exhaustion reads only the exact-model windows
+ * (isAntigravityQuotaExhausted in quotaCache.ts, modelOnly), so two models with the same family
+ * selection can still get different verdicts. The memo key then carries that selection too.
+ */
+function antigravityExactWindowsKey(entryQuotaNames: string[], requestedModel: string): string {
+  if (!isAntigravityFamilyAggregateAdvisoryEnabled()) return "";
+  const exactWindows = selectAntigravityQuotaWindowNames(entryQuotaNames, requestedModel, {
+    modelOnly: true,
+  });
+  return `\x02${exactWindows.join("\0")}`;
 }
 
 function resolveConnectionCachedUsage(

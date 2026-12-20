@@ -15,20 +15,11 @@ import {
   removeFeatureFlagOverride,
   setFeatureFlagOverride,
 } from "../../src/lib/db/featureFlags.ts";
-import {
-  cleanupOldSnapshots,
-  saveQuotaSnapshot,
-} from "../../src/lib/db/quotaSnapshots.ts";
+import { cleanupOldSnapshots, saveQuotaSnapshot } from "../../src/lib/db/quotaSnapshots.ts";
 import { purgeQuotaSnapshots } from "../../src/lib/db/cleanup.ts";
 import { getDbInstance, resetDbInstance } from "../../src/lib/db/core.ts";
-import {
-  getAvailabilityCacheVersion,
-  resetAllDbModuleState,
-} from "../../src/lib/db/stateReset.ts";
-import {
-  markAccountExhaustedFrom429,
-  setQuotaCache,
-} from "../../src/domain/quotaCache.ts";
+import { getAvailabilityCacheVersion, resetAllDbModuleState } from "../../src/lib/db/stateReset.ts";
+import { markAccountExhaustedFrom429, setQuotaCache } from "../../src/domain/quotaCache.ts";
 import {
   getQuotaCacheState,
   markQuotaHealthy,
@@ -283,6 +274,93 @@ test("availability GET invalidates immediately on connection, settings, quota, p
   }
 });
 
+type AvailabilityEntry = {
+  id: string;
+  account: {
+    usable: boolean | null;
+    blockers: Array<{ name: string; reason?: string; remainingPercent?: number }>;
+  };
+  scopes: Array<{
+    id: string;
+    kind: string;
+    model: string | null;
+    models?: string[];
+    decision: {
+      usable: boolean | null;
+      blockers: Array<{ name: string; reason?: string; remainingPercent?: number }>;
+    };
+  }>;
+};
+
+/** What the parity check reads after GET(), the same way the route reads it. */
+async function loadParityContext(body: { connections: AvailabilityEntry[] }) {
+  const [connections, settings] = await Promise.all([
+    getCachedRawProviderConnections(),
+    getCachedSettings(),
+  ]);
+  const caches = getProviderLimitsDisplayMap();
+  const policy = resolveResilienceSettings(settings).quotaPreflight;
+  const connById = new Map(connections.map((conn) => [String((conn as { id: string }).id), conn]));
+  const resultById = new Map<string, AvailabilityEntry>(
+    body.connections.map((entry) => [entry.id, entry])
+  );
+  return { caches, policy, connById, resultById };
+}
+
+/** Every scope and account decision must equal the unmemoized evaluateCachedQuotaAvailability. */
+function assertMatchesUnmemoizedEvaluation(
+  { caches, policy, connById, resultById }: Awaited<ReturnType<typeof loadParityContext>>,
+  createdIds: string[]
+) {
+  for (const id of createdIds) {
+    const conn = connById.get(id)!;
+    const usage = caches[id];
+    const actual = resultById.get(id)!;
+    assert.ok(actual, `missing availability entry for ${id}`);
+
+    for (const scope of actual.scopes) {
+      const expectedScopeDecision = scope.models
+        ? combineQuotaAlternatives(
+            scope.models.map((model) =>
+              evaluateCachedQuotaAvailability(conn, usage, policy, model)
+            ),
+            evaluateCachedQuotaAvailability(conn, usage, policy, scope.model)
+          )
+        : evaluateCachedQuotaAvailability(conn, usage, policy, scope.model);
+      assert.deepEqual(
+        scope.decision,
+        expectedScopeDecision,
+        `scope ${scope.id} on ${id} diverged from unmemoized evaluateCachedQuotaAvailability`
+      );
+    }
+
+    const ordinaryScope = actual.scopes.find((s) => s.id === "account");
+    const groupScopes = actual.scopes.filter((s) => s.kind === "group");
+    const expectedAccountDecision = ordinaryScope
+      ? evaluateCachedQuotaAvailability(conn, usage, policy, ordinaryScope.model)
+      : groupScopes.length > 0
+        ? combineQuotaAlternatives(
+            groupScopes.map((s) =>
+              s.models
+                ? combineQuotaAlternatives(
+                    s.models.map((model) =>
+                      evaluateCachedQuotaAvailability(conn, usage, policy, model)
+                    ),
+                    evaluateCachedQuotaAvailability(conn, usage, policy, s.model)
+                  )
+                : evaluateCachedQuotaAvailability(conn, usage, policy, s.model)
+            ),
+            evaluateCachedQuotaAvailability(conn, usage, policy, null)
+          )
+        : evaluateCachedQuotaAvailability(conn, usage, policy, null);
+    assert.deepEqual(
+      actual.account,
+      expectedAccountDecision,
+      `account verdict on ${id} diverged from unmemoized evaluateCachedQuotaAvailability`
+    );
+  }
+}
+
 test("availability GET matches independent evaluateCachedQuotaAvailability and pinned verdicts across diverse providers", async () => {
   const createdIds: string[] = [];
   const resetAt = futureIso();
@@ -403,33 +481,8 @@ test("availability GET matches independent evaluateCachedQuotaAvailability and p
     assert.equal(response.status, 200);
     const body = await response.json();
 
-    const [connections, settings] = await Promise.all([
-      getCachedRawProviderConnections(),
-      getCachedSettings(),
-    ]);
-    const caches = getProviderLimitsDisplayMap();
-    const policy = resolveResilienceSettings(settings).quotaPreflight;
-    const connById = new Map(connections.map((conn) => [String((conn as { id: string }).id), conn]));
-    type AvailabilityEntry = {
-      id: string;
-      account: {
-        usable: boolean | null;
-        blockers: Array<{ name: string; reason?: string; remainingPercent?: number }>;
-      };
-      scopes: Array<{
-        id: string;
-        kind: string;
-        model: string | null;
-        models?: string[];
-        decision: {
-          usable: boolean | null;
-          blockers: Array<{ name: string; reason?: string; remainingPercent?: number }>;
-        };
-      }>;
-    };
-    const resultById = new Map<string, AvailabilityEntry>(
-      (body.connections as AvailabilityEntry[]).map((entry) => [entry.id, entry])
-    );
+    const parity = await loadParityContext(body);
+    const { resultById } = parity;
 
     // 1. Pin literal expected verdicts for every diverse provider fixture.
     const agyRes = resultById.get(String(agy.id))!;
@@ -473,54 +526,64 @@ test("availability GET matches independent evaluateCachedQuotaAvailability and p
 
     // 2. Compare every scope and account decision independently against
     //    evaluateCachedQuotaAvailability (computed without the shared ConnectionEvalContext).
-    for (const id of createdIds) {
-      const conn = connById.get(id)!;
-      const usage = caches[id];
-      const actual = resultById.get(id)!;
-      assert.ok(actual, `missing availability entry for ${id}`);
-
-      for (const scope of actual.scopes) {
-        const expectedScopeDecision = scope.models
-          ? combineQuotaAlternatives(
-              scope.models.map((model) =>
-                evaluateCachedQuotaAvailability(conn, usage, policy, model)
-              ),
-              evaluateCachedQuotaAvailability(conn, usage, policy, scope.model)
-            )
-          : evaluateCachedQuotaAvailability(conn, usage, policy, scope.model);
-        assert.deepEqual(
-          scope.decision,
-          expectedScopeDecision,
-          `scope ${scope.id} on ${id} diverged from unmemoized evaluateCachedQuotaAvailability`
-        );
-      }
-
-      const ordinaryScope = actual.scopes.find((s) => s.id === "account");
-      const groupScopes = actual.scopes.filter((s) => s.kind === "group");
-      const expectedAccountDecision = ordinaryScope
-        ? evaluateCachedQuotaAvailability(conn, usage, policy, ordinaryScope.model)
-        : groupScopes.length > 0
-          ? combineQuotaAlternatives(
-              groupScopes.map((s) =>
-                s.models
-                  ? combineQuotaAlternatives(
-                      s.models.map((model) =>
-                        evaluateCachedQuotaAvailability(conn, usage, policy, model)
-                      ),
-                      evaluateCachedQuotaAvailability(conn, usage, policy, s.model)
-                    )
-                  : evaluateCachedQuotaAvailability(conn, usage, policy, s.model)
-              ),
-              evaluateCachedQuotaAvailability(conn, usage, policy, null)
-            )
-          : evaluateCachedQuotaAvailability(conn, usage, policy, null);
-      assert.deepEqual(
-        actual.account,
-        expectedAccountDecision,
-        `account verdict on ${id} diverged from unmemoized evaluateCachedQuotaAvailability`
-      );
-    }
+    assertMatchesUnmemoizedEvaluation(parity, createdIds);
   } finally {
+    for (const id of createdIds) {
+      deleteProviderLimitsCache(id);
+      await deleteProviderConnection(id);
+    }
+    resetAllDbModuleState();
+  }
+});
+
+test("availability GET matches unmemoized evaluateCachedQuotaAvailability with ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY on", async () => {
+  const createdIds: string[] = [];
+  const resetAt = futureIso();
+  setFeatureFlagOverride("ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY", "true");
+
+  try {
+    // Only the exact gemini-3-flash window, at 0%, with no gemini_session/gemini_weekly
+    // aggregate. Without modelOnly both models select that window; with the flag on,
+    // exhaustion reads exact-model windows only, so the two models can disagree.
+    const agy = await createProviderConnection({
+      provider: "antigravity",
+      authType: "oauth",
+      accessToken: "synthetic-access",
+      refreshToken: "synthetic-refresh",
+      isActive: true,
+      testStatus: "active",
+    });
+    createdIds.push(String(agy.id));
+    setProviderLimitsCache(
+      String(agy.id),
+      toProviderLimitsCacheEntry(
+        {
+          fetchedAt: new Date().toISOString(),
+          quotas: {
+            "gemini-3-flash": { remainingPercentage: 0, resetAt },
+          },
+          quotaGroups: [
+            {
+              id: "gemini",
+              label: "Gemini",
+              models: ["gemini-3-flash", "gemini-3-pro-high"],
+              remainingPercentage: 0,
+              resetAt,
+            },
+          ],
+        },
+        "synthetic"
+      )
+    );
+
+    resetAllDbModuleState();
+    const response = await GET();
+    assert.equal(response.status, 200);
+    const parity = await loadParityContext(await response.json());
+
+    assertMatchesUnmemoizedEvaluation(parity, createdIds);
+  } finally {
+    removeFeatureFlagOverride("ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY");
     for (const id of createdIds) {
       deleteProviderLimitsCache(id);
       await deleteProviderConnection(id);
