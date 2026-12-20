@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b564",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b564-93a8d2a7aa16",
+    "candidateSha": "93a8d2a7aa162fffa37e577fe1b028a26f79e35e",
+    "baseSha": "7f25684d2a58f24623ef4fd1b9646b9d7e8f001b",
+    "treeSha": "ae4bd26f30d42dfcafdfed5b1acd4c76492c0a45",
+    "prs": [
+      {
+        "n": 23659,
+        "head": "11af58481d5d0b72d14d6c0240e636d02183636c",
+        "title": "fix(usage): page native SQLite rollup groups within a UTC day",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-20T07:46:37Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-20T07:47:37.517Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "7f25684d2a58f24623ef4fd1b9646b9d7e8f001b",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 563,
-    "ciRuns": 443,
+    "batchSeq": 564,
+    "ciRuns": 444,
     "landedPrs": 1033,
     "landedBatches": 396,
     "redBatches": 49,
@@ -88,24 +108,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-18T17:24:38.801Z",
-      "type": "land-blessed",
-      "batchId": "b513",
-      "prs": [
-        23275,
-        23293,
-        23304,
-        23307,
-        22829,
-        23272,
-        23283,
-        23299
-      ],
-      "sha": "e3b3e98e7a98a41252c642029ec51001a63b21c4",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50348819988"
-    },
     {
       "at": "2026-12-18T17:24:42.049Z",
       "type": "landed",
@@ -2972,9 +2974,25 @@
       ],
       "sha": "7f25684d2a58f24623ef4fd1b9646b9d7e8f001b",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50594415997"
+    },
+    {
+      "at": "2026-12-20T07:47:39.845Z",
+      "type": "batch-started",
+      "batchId": "b564",
+      "prs": [
+        23659
+      ],
+      "sha": "93a8d2a7aa162fffa37e577fe1b028a26f79e35e",
+      "detail": "1 PR(s) on 7f25684d2a58; window 8",
+      "labeledAt": {
+        "23659": "2026-12-20T07:46:37Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50598147593"
     }
   ],
-  "updatedAt": "2026-12-20T07:05:23.924Z",
+  "updatedAt": "2026-12-20T07:47:41.461Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
