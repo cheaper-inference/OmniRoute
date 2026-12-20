@@ -1,3 +1,4 @@
+import type { SavingsPin } from "@omniroute/open-sse/services/savingsOnlyConnection.ts";
 import type { ProviderConnectionView } from "@/lib/db/providers/lazyConnectionView";
 import type { ConnectionMediaKind } from "@/shared/constants/serviceKinds";
 import type {
@@ -32,6 +33,7 @@ export interface ModelAvailabilitySelectionHooks {
 }
 
 export interface CredentialSelectionOptions {
+  savingsPin?: SavingsPin;
   serviceKind?: ConnectionMediaKind;
   modelAvailability?: ModelAvailabilitySelectionHooks;
   /** Provenance of the effective allowlist; does not alter authorization. */

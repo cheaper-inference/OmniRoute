@@ -59,6 +59,7 @@ export const ADMIN_MUTATION_PREFIXES: readonly string[] = [
  * method-inferred scope — matching `/api/settings` as a prefix would raise all of them.
  */
 const ADMIN_MUTATION_EXACT_PATHS: readonly string[] = [
+  "/api/usage/cheaper-inference", // may save a key and change routing for all clients
   "/api/settings",
   "/api/settings/require-login",
   "/api/settings/system-prompt",

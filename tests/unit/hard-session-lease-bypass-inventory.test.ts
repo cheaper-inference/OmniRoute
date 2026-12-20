@@ -148,6 +148,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // The three executor.execute() sites that used to sit in chatCore.ts moved
     // with the decomposition: two into the wire-send leaf and one into the
     // streaming leg (same sites, new homes).
+    // Management-approved probe. The savings API gates stored credentials on
+    // exclusive leases, and the handler rejects additional executor attempts.
+    "open-sse/handlers/cheaperInferenceBenchmark.ts": 1,
     "open-sse/handlers/chatCore/executeProviderRequest.ts": 2,
     "open-sse/handlers/chatCore/streamingResponse.ts": 1,
     "open-sse/handlers/chatCore/cliproxyModelMapping.ts": 1,
@@ -293,6 +296,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/app/api/translator/send/route.ts": 1,
     "src/app/api/translator/translate/route.ts": 1,
     "src/app/api/usage/call-logs/route.ts": 1,
+    // Savings can dispatch synthetic probes using a stored connection (class B).
+    // Check the auxiliary lease before testing and again before enabling routes.
+    // A second query checks disabled keys for conflicts before billing.
+    "src/app/api/usage/cheaper-inference/route.ts": 2,
     // The reset-credit endpoint reads the requested connection to route the operation.
     // It applies management auth and checks the auxiliary lease before App Server list
     // or redeem. The other handlers enforce their own lease checks. The lookup never
@@ -481,6 +488,7 @@ const CLASSIFICATION: Record<InventoryKind, Record<string, BypassClass>> = {
     ])
   ),
   executor: {
+    "open-sse/handlers/cheaperInferenceBenchmark.ts": "B",
     "open-sse/handlers/chatCore/executeProviderRequest.ts": "A",
     "open-sse/handlers/chatCore/streamingResponse.ts": "A",
     "open-sse/handlers/chatCore/cliproxyModelMapping.ts": "A",
@@ -501,6 +509,7 @@ const CLASSIFICATION: Record<InventoryKind, Record<string, BypassClass>> = {
         "open-sse/services/providerConnectionPool.ts",
         "open-sse/services/tokenRefresh.ts",
         "src/app/api/translator/send/route.ts",
+        "src/app/api/usage/cheaper-inference/route.ts",
         "src/lib/cliproxyCompat/managementApi.ts",
         "src/lib/credentialHealth/scheduler.ts",
         "src/lib/modelValidation/runner.ts",
@@ -615,6 +624,7 @@ test("managed request surfaces are fenced centrally or rejected before independe
   const internalKeys = fs.readFileSync(path.join(REPO_ROOT, "src/lib/db/apiKeys.ts"), "utf8");
   const auxiliaryIsolationSources = [
     "src/app/api/providers/[id]/models/route.ts",
+    "src/app/api/usage/cheaper-inference/route.ts",
     "src/app/api/usage/codex-reset-credit/route.ts",
     "src/app/api/translator/send/route.ts",
     "src/app/api/translator/translate/route.ts",

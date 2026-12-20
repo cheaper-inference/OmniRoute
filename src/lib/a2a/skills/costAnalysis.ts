@@ -5,7 +5,12 @@
  */
 
 import type { A2ATask, TaskArtifact } from "../taskManager";
-import { buildSelfLoopHeaders, type A2ACallerContext } from "../selfLoopAuth";
+import {
+  buildSelfLoopHeaders,
+  UnsafeSelfLoopTargetError,
+  type A2ACallerContext,
+} from "../selfLoopAuth";
+import { readAgentSavings, savingsCaveat } from "@omniroute/open-sse/utils/agentSavings.ts";
 import { resolveOmniRouteBaseUrl } from "@/shared/utils/resolveOmniRouteBaseUrl";
 import { formatCost } from "@/shared/utils/formatting";
 import { toNumber } from "@/shared/utils/numeric";
@@ -43,24 +48,51 @@ async function costFetch(path: string, caller?: A2ACallerContext): Promise<Analy
     redirect: "error",
   });
   if (!response.ok) {
-    throw new Error(`API [${response.status}]: ${await response.text().catch(() => "error")}`);
+    throw new Error(`Cost analysis request failed [${response.status}]`);
   }
   return response.json();
 }
 
-function toCostEntries(value: unknown): CostEntry[] {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return [];
-
+function toCostEntries(value: unknown, key: "provider" | "model"): CostEntry[] {
+  if (!value || typeof value !== "object") return [];
+  // Current analytics returns arrays. Older servers returned maps keyed by name.
   return Object.entries(value as Record<string, AnalyticsRecord>)
+    .filter(([, row]) => row && typeof row === "object")
     .map(([id, raw]) => ({
-      id,
+      id: typeof raw[key] === "string" ? String(raw[key]) : id,
       requests: toNumber(raw.requests ?? raw.count ?? raw.totalRequests),
       cost: toNumber(raw.cost ?? raw.totalCost),
-      tokens:
-        toNumber(raw.tokens ?? raw.totalTokens ?? raw.promptTokens) +
-        toNumber(raw.completionTokens),
+      tokens: toNumber(
+        raw.tokens ?? raw.totalTokens ?? toNumber(raw.promptTokens) + toNumber(raw.completionTokens)
+      ),
     }))
     .sort((left, right) => right.cost - left.cost);
+}
+
+type Comparison = Awaited<ReturnType<typeof readAgentSavings>>;
+
+function describeComparison(report: Comparison): string[] {
+  if (!report) return ["Cheaper Inference estimate unavailable for this period."];
+  const { matchedRequests, totalRequests, savings, savingsPercent, eligibleSavings } = report;
+  return [
+    `Cheaper Inference matched ${matchedRequests} of ${totalRequests} requests.`,
+    ...(matchedRequests
+      ? [
+          `Matched cost: ${formatCost(report.currentCost)}. Cheaper Inference estimate: ${formatCost(report.estimatedCost)}.`,
+          `Estimated ${savings < 0 ? "increase" : "savings"}: ${formatCost(Math.abs(savings))} (${Math.abs(savingsPercent).toFixed(1)}%).`,
+          `Estimated savings on eligible routes: ${formatCost(eligibleSavings)}.`,
+          savingsCaveat,
+        ]
+      : []),
+    ...(report.freeBenchmark
+      ? [
+          `Test ${report.freeBenchmark.model} before switching: ${report.freeBenchmark.url}`,
+          report.freeBenchmark.instructions,
+        ]
+      : []),
+    ...(report.warning ? [report.warning] : []),
+    `Review in OmniRoute: ${report.reviewUrl}`,
+  ];
 }
 
 function buildSavings(
@@ -87,9 +119,6 @@ function buildSavings(
       `Fallback rate is ${fallbackRatePct.toFixed(1)}%; tune combo priority or quota strategy to avoid expensive fallback paths.`
     );
   }
-  if (suggestions.length === 0) {
-    suggestions.push("No obvious cost-saving opportunity was detected in this range.");
-  }
 
   return suggestions;
 }
@@ -103,6 +132,7 @@ export interface CostAnalysisResult {
     providerCosts: CostEntry[];
     modelCosts: CostEntry[];
     savings: string[];
+    cheaperInference: Comparison;
   };
 }
 
@@ -111,17 +141,23 @@ export async function executeCostAnalysis(
   caller?: A2ACallerContext
 ): Promise<CostAnalysisResult> {
   const range = detectRange(task);
-  const analytics = await costFetch(
-    `/api/usage/analytics?range=${encodeURIComponent(range)}&presets=1d,7d,30d,90d,ytd`,
-    caller
-  );
+  const [analytics, cheaperInference] = await Promise.all([
+    costFetch(`/api/usage/analytics?range=${encodeURIComponent(range)}`, caller),
+    readAgentSavings(range, (path) => costFetch(path, caller)).catch((error: unknown): null => {
+      if (error instanceof UnsafeSelfLoopTargetError) throw error;
+      return null;
+    }),
+  ]);
   const summary = (analytics.summary || {}) as AnalyticsRecord;
-  const providerCosts = toCostEntries(analytics.byProvider).slice(0, 10);
-  const modelCosts = toCostEntries(analytics.byModel).slice(0, 10);
+  const providerCosts = toCostEntries(analytics.byProvider, "provider").slice(0, 10);
+  const modelCosts = toCostEntries(analytics.byModel, "model").slice(0, 10);
   const totalCost = toNumber(summary.totalCost);
   const totalRequests = toNumber(summary.totalRequests ?? summary.requests);
   const fallbackRatePct = toNumber(summary.fallbackRatePct);
-  const savings = buildSavings(providerCosts, modelCosts, fallbackRatePct);
+  const savings = [
+    ...describeComparison(cheaperInference),
+    ...buildSavings(providerCosts, modelCosts, fallbackRatePct),
+  ];
 
   return {
     artifacts: [
@@ -155,6 +191,7 @@ export async function executeCostAnalysis(
       providerCosts,
       modelCosts,
       savings,
+      cheaperInference,
     },
   };
 }

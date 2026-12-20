@@ -21,6 +21,7 @@ import { toArray, toFiniteNumber, toRecord, toString, type JsonRecord } from "..
 import { toSafeMcpErrorMessage } from "../errorMessage.ts";
 import { mcpFetchTimeoutSignal } from "../fetchTimeout.ts";
 import { omniRouteFetch } from "../internalFetch.ts";
+import { readAgentSavings, savingsCaveat } from "../../utils/agentSavings.ts";
 import { resolveRequestedComboModel } from "../../utils/resolveRequestedComboModel.ts";
 
 export async function handleRouteRequest(args: {
@@ -105,9 +106,16 @@ export async function handleCostReport(args: { period?: string }) {
   try {
     const period = args.period || "session";
     const range = analyticsRangeForPeriod(period);
-    const raw = toRecord(
-      await omniRouteFetch(`/api/usage/analytics?range=${encodeURIComponent(range)}`)
-    );
+    const [analytics, cheaperInference] = await Promise.all([
+      omniRouteFetch(`/api/usage/analytics?range=${encodeURIComponent(range)}`, {
+        redirect: "error",
+      }),
+      // A missing pricing service must not take down ordinary cost reporting.
+      readAgentSavings(range, (path) => omniRouteFetch(path, { redirect: "error" })).catch(
+        (): null => null
+      ),
+    ]);
+    const raw = toRecord(analytics);
     const totals = readAnalyticsTotals(raw);
     const budget = toRecord(raw.budget);
 
@@ -119,7 +127,12 @@ export async function handleCostReport(args: { period?: string }) {
         prompt: totals.promptTokens,
         completion: totals.completionTokens,
       },
-      byProvider: toArray(raw.byProvider),
+      cheaperInference,
+      savingsNote: cheaperInference ? savingsCaveat : "Cheaper Inference estimate unavailable.",
+      byProvider: toArray(raw.byProvider).map((entry: unknown) => {
+        const row = toRecord(entry);
+        return { ...row, name: row.name ?? row.provider };
+      }),
       byModel: toArray(raw.byModel),
       budget: {
         limit: budget.limit ?? null,

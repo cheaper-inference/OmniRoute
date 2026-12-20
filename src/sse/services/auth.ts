@@ -9,6 +9,7 @@ import {
   refreshCodexQuotaForRecovery,
   type CodexQuotaRecoveryBlocker,
 } from "./codexQuotaRecoveryRecheck";
+import { savingsCredentialFilter } from "@omniroute/open-sse/services/savingsOnlyConnection.ts";
 import { filterCodexQuotaWindows } from "@omniroute/open-sse/services/codexQuotaWindowPolicy.ts";
 import { isMediaServiceEnabled, type ConnectionMediaKind } from "@/shared/constants/serviceKinds";
 export type { CredentialSelectionOptions } from "./credentialSelectionOptions";
@@ -1343,8 +1344,7 @@ export async function getProviderCredentials(
       options.excludeConnectionIds
     );
 
-    // Fetched early so the session-affinity-pin override (#5903) can consult
-    // the TTL before forcedConnectionId narrows the connection pool.
+    // Resolve the affinity TTL before the connection pin narrows the pool (#5903).
     const settings = await getCachedSettings();
     const sessionAffinityTtlMs = resolveSessionAffinityTtlMs(provider, options, settings);
 
@@ -1354,10 +1354,10 @@ export async function getProviderCredentials(
       providersToSearch.map((p) => getCachedRawProviderConnections({ provider: p, isActive: true }))
     );
     const connectionsRaw = connectionResults.filter(Array.isArray).flat();
-
+    const inScope = savingsCredentialFilter(requestedModel, options.savingsPin);
     const activeInventoryConnections = (Array.isArray(connectionsRaw) ? connectionsRaw : [])
       .map(createLazyConnectionView)
-      .filter((conn) => conn.id.length > 0);
+      .filter(inScope);
     let connections = filterConnectionsForServiceKind(
       activeInventoryConnections,
       options.serviceKind
@@ -1390,7 +1390,8 @@ export async function getProviderCredentials(
     let explicitProbeKind: "probe" | "suppressed" | "skip" = "skip";
     if (forcedConnectionId && !connections.some((c) => c.id === forcedConnectionId)) {
       const pinnedRaw = await getCachedProviderConnectionById(forcedConnectionId);
-      const candidate = pinnedRaw ? toProviderConnection(pinnedRaw) : null;
+      const pinned = toProviderConnection(pinnedRaw);
+      const candidate = inScope(pinned) ? pinned : null;
       const pinnedRow =
         !options.serviceKind ||
         isMediaServiceEnabled(candidate?.providerSpecificData, options.serviceKind)
@@ -1546,14 +1547,13 @@ export async function getProviderCredentials(
     }
 
     if (connections.length === 0) {
-      // Check all connections (including inactive) to see if rate limited
-      // Fix #922: Also search aliases here
+      // Check rate limits across inactive accounts and aliases too (#922).
       const allConnectionsResults = await Promise.all(
         providersToSearch.map((p) => getProviderConnections({ provider: p }))
       );
       let allConnections = (allConnectionsResults.filter(Array.isArray).flat() as unknown[])
         .map(toProviderConnection)
-        .filter((conn) => conn.id.length > 0);
+        .filter(inScope);
       // #13832: remember how many connections the provider really has BEFORE the
       // key-policy filter, so an empty pool can say which gate emptied it. Without
       // this the caller only ever saw "No active credentials for provider: X",
