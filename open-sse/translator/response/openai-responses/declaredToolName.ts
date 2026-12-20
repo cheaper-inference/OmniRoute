@@ -78,6 +78,7 @@ function allowedToolChoiceNames(record: JsonRecord): Set<string> {
  *   Claude's `{type:"tool",name}`) → that one name;
  * - `allowed_tools` (Chat `{type:"allowed_tools",allowed_tools:{tools}}` or Responses
  *   `{type:"allowed_tools",tools}`) → the listed names;
+ * - Responses `{type:"local_shell"}` → `shell`, the function the request translator forces;
  * - anything else (absent, `"auto"`, `"required"`, an unknown shape) → null, no restriction
  *   beyond the declared tools.
  */
@@ -88,6 +89,7 @@ export function collectToolChoiceToolNames(body: unknown): Set<string> | null {
   if (!record) return null;
   if (record.type === "none") return new Set();
   if (FORCED_TOOL_CHOICE_TYPES.has(record.type as string)) return forcedToolChoiceNames(record);
+  if (record.type === "local_shell") return new Set(["shell"]);
   return record.type === "allowed_tools" ? allowedToolChoiceNames(record) : null;
 }
 

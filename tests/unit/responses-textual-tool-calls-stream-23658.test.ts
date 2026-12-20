@@ -54,7 +54,8 @@ const upstreamBody = {
  */
 async function runStream(
   name: string,
-  clientToolChoice: unknown
+  clientToolChoice: unknown,
+  body: object = upstreamBody
 ): Promise<{ calls: string[]; text: string }> {
   const source = new ReadableStream({
     start(controller) {
@@ -67,7 +68,7 @@ async function runStream(
   const stream = createSSEStream({
     targetFormat: FORMATS.OPENAI,
     sourceFormat: FORMATS.OPENAI_RESPONSES,
-    body: upstreamBody,
+    body,
     clientToolChoice,
   });
   const raw = await new Response(source.pipeThrough(stream)).text();
@@ -110,4 +111,21 @@ test("a client without tool_choice promotes any declared tool (#23658)", async (
   const { calls, text } = await runStream("exec_command", null);
   assert.deepEqual(calls, ["exec_command"]);
   assert.equal(text, "");
+});
+
+test('the client\'s tool_choice "local_shell" promotes only the shell tool (#23658)', async () => {
+  // The request translator forces Chat's tool_choice to the "shell" function for local_shell.
+  const withShell = {
+    ...upstreamBody,
+    tools: [
+      ...upstreamBody.tools,
+      { type: "function", function: { name: "shell", parameters: { type: "object" } } },
+    ],
+  };
+  const other = await runStream("exec_command", { type: "local_shell" }, withShell);
+  assert.deepEqual(other.calls, []);
+  assert.match(other.text, /<invoke name="exec_command">/);
+
+  const shell = await runStream("shell", { type: "local_shell" }, withShell);
+  assert.deepEqual(shell.calls, ["shell"]);
 });
