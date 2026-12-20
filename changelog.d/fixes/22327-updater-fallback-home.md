@@ -1,0 +1,1 @@
+- **fix(updater):** bundled npm installs no longer switch to source updates when the fallback home directory contains unrelated Git metadata ([#22327](https://github.com/cheaper-inference/OmniRoute/issues/22327)).

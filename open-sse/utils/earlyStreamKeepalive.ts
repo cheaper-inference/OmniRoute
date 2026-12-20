@@ -47,9 +47,12 @@ const KEEPALIVE_FRAME = ENCODER.encode(": keepalive\n\n");
 // Some OpenAI-compatible clients parse every non-empty SSE line as JSON and
 // reject legal SSE comments before their first provider chunk arrives.
 // An empty delta before the assistant role creates an untyped LangChain message
-// and drops later tool calls (#18410). No choices also avoids claiming its ID.
+// and drops later tool calls (#18410). No choices means no application message.
+// Clients that keep the first chunk's id and model (pi, omp, Hermes) read them before they
+// skip an empty-choices chunk, so id and model are empty strings: a falsy value is skipped
+// by those readers, and a typed parser (Grok Build) still finds both required strings.
 export const OPENAI_KEEPALIVE_FRAME = ENCODER.encode(
-  'data: {"id":"chatcmpl-keepalive","object":"chat.completion.chunk","created":0,"model":"keepalive","choices":[]}\n\n'
+  'data: {"id":"","object":"chat.completion.chunk","created":0,"model":"","choices":[]}\n\n'
 );
 // The first slow-path frame must be a valid OpenAI chunk without creating
 // visible reasoning that clients persist into the conversation.
@@ -60,6 +63,11 @@ export const OPENAI_STARTUP_FRAME = OPENAI_KEEPALIVE_FRAME;
 // token the comment frame lets the client abort and retry the stream. Anthropic's own
 // API emits `event: ping` for exactly this reason; the /v1/messages route mirrors it.
 export const ANTHROPIC_PING_FRAME = ENCODER.encode('event: ping\ndata: {"type":"ping"}\n\n');
+// The HTTP status is gone once the stream is committed to 200, and several clients (pi, omp)
+// decide on a retry from the error text alone. "stream was interrupted" is a transient-failure
+// phrase those retry lists match; the frames keep their `stream_error` type.
+const STREAM_FAILED_MESSAGE =
+  "Upstream stream failed before completion. The stream was interrupted; retry the request.";
 // Anthropic Messages API default — Anthropic's own spec really does use a named
 // `event: error` SSE frame, so this is correct there. It is WRONG for the OpenAI-
 // format routes below: Chat Completions and Responses streaming never use the SSE
@@ -72,7 +80,7 @@ export const ANTHROPIC_PING_FRAME = ENCODER.encode('event: ping\ndata: {"type":"
 // for the per-format-correct alternatives.
 const ERROR_FRAME = ENCODER.encode(
   `event: error\ndata: ${JSON.stringify({
-    error: { message: "Upstream stream failed before completion.", type: "stream_error" },
+    error: { message: STREAM_FAILED_MESSAGE, type: "stream_error" },
   })}\n\n`
 );
 // Chat Completions convention: a plain `data:` line, no `event:` field. This
@@ -82,7 +90,7 @@ const ERROR_FRAME = ENCODER.encode(
 // streams never send `event:` lines).
 export const OPENAI_CHAT_ERROR_FRAME = ENCODER.encode(
   `data: ${JSON.stringify({
-    error: { message: "Upstream stream failed before completion.", type: "stream_error" },
+    error: { message: STREAM_FAILED_MESSAGE, type: "stream_error" },
   })}\n\n`
 );
 // Responses API convention: also a plain `data:` line, but the discriminator is
@@ -93,12 +101,12 @@ export const OPENAI_RESPONSES_ERROR_FRAME = ENCODER.encode(
   `data: ${JSON.stringify({
     type: "error",
     code: null,
-    message: "Upstream stream failed before completion.",
+    message: STREAM_FAILED_MESSAGE,
     param: null,
     error: {
       type: "stream_error",
       code: "stream_error",
-      message: "Upstream stream failed before completion.",
+      message: STREAM_FAILED_MESSAGE,
       param: null,
     },
     // #14330: was hardcoded to 0, colliding with the real per-stream emitter's
@@ -162,7 +170,7 @@ function buildResponsesErrorDataLine(
     (typeof errorObj?.message === "string" && errorObj.message) ||
       (typeof parsed?.message === "string" && parsed.message) ||
       trimmed ||
-      "Upstream stream failed before completion.",
+      STREAM_FAILED_MESSAGE,
     parsed?.upstream_details
   );
   const code = (typeof errorObj?.code === "string" && errorObj.code) || null;
@@ -221,6 +229,52 @@ function buildResponsesErrorDataLine(
     ...statusFields,
     ...extras,
   });
+}
+
+/**
+ * Reshapes an already-sanitized Chat Completions error for the slow path.
+ *
+ * Once a keepalive byte commits HTTP 200, the original HTTP status and
+ * Retry-After header cannot reach the client. Keep the public string `code`
+ * intact (clients use it as a stable identifier) and add numeric `status`
+ * instead of changing that field's type.
+ */
+function buildChatErrorDataLine(
+  text: string,
+  meta: { status: number; retryAfterSeconds: number | null }
+): string {
+  const fallback = (message = "stream_error") =>
+    JSON.stringify({
+      error: {
+        message,
+        type: "stream_error",
+        status: meta.status,
+        ...(meta.retryAfterSeconds !== null ? { retry_after: meta.retryAfterSeconds } : {}),
+      },
+    });
+  const trimmed = text.trim();
+  // An empty body carries no text for a client that retries on the message alone (see
+  // STREAM_FAILED_MESSAGE); a body that is not an error object keeps the bare marker.
+  if (!trimmed) return fallback(STREAM_FAILED_MESSAGE);
+
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return fallback();
+    const body = parsed as Record<string, unknown>;
+    const error = body.error;
+    if (!error || typeof error !== "object" || Array.isArray(error)) return fallback();
+
+    return JSON.stringify({
+      ...body,
+      error: {
+        ...(error as Record<string, unknown>),
+        status: meta.status,
+        ...(meta.retryAfterSeconds !== null ? { retry_after: meta.retryAfterSeconds } : {}),
+      },
+    });
+  } catch {
+    return fallback();
+  }
 }
 
 export type EarlyStreamKeepaliveOptions = {
@@ -282,6 +336,8 @@ export type EarlyStreamKeepaliveOptions = {
    * pass the one returned by the helper).
    */
   deadlineController?: AbortController | null;
+  /** Abort pending handler work when the consumer cancels a synthetic stream. */
+  abortOnCancel?: boolean;
   /**
    * Absolute last-resort bound for the slow path, in ms. Internal default
    * (SLOW_PATH_DEADLINE_MS); non-positive disables. Never an exposed setting.
@@ -297,8 +353,10 @@ export type EarlyStreamKeepaliveOptions = {
 /**
  * Last-resort slow-path deadline: 1 980 000 ms (33 min), derived from the
  * largest legitimate sequential waits inside the handler, plus margin:
- * rate-limit queue 300 s + park-and-resume 120 s + cooldown budgets 300 s +
- * first-byte readiness ceiling 600 s = 1 320 s, + 660 s margin (~50%).
+ * rate-limit queue 300 s + park-and-resume 120 s + cooldown budgets 600 s
+ * (Wait for Cooldown's ceiling, #23110) + first-byte readiness ceiling 600 s
+ * = 1 620 s, + 360 s margin (~22%). Raising a cooldown budget ceiling past
+ * this margin needs this deadline raised with it.
  * Anything pending past this point is a stuck handler, not legitimate work.
  * Internal constant, never an exposed setting — routes share this default.
  */
@@ -554,6 +612,14 @@ export async function withEarlyStreamKeepalive(
   let stopKeepalive = () => {};
   let upstreamReader: ReadableStreamDefaultReader<Uint8Array> | null = null;
   let aborted = false;
+  // Set while the forwarding loop waits for room in the client queue; pull() and every abort
+  // path call it (backpressure without a timer).
+  let resumeForwarding: (() => void) | null = null;
+  const wakeForwarding = () => {
+    const resume = resumeForwarding;
+    resumeForwarding = null;
+    resume?.();
+  };
   const stopDeadline = () => {
     if (deadlineTimer) {
       clearTimeout(deadlineTimer);
@@ -563,7 +629,7 @@ export async function withEarlyStreamKeepalive(
   };
 
   const stream = new ReadableStream<Uint8Array>({
-    async start(controller) {
+    start(controller) {
       let stopped = false;
       let streamErrored = false;
       let nextApplicationKeepaliveAt = applicationKeepalive
@@ -613,6 +679,7 @@ export async function withEarlyStreamKeepalive(
           return;
         }
         aborted = true;
+        wakeForwarding();
         stopDeadline();
         stopKeepalive();
         upstreamReader?.cancel().catch(() => {});
@@ -630,8 +697,10 @@ export async function withEarlyStreamKeepalive(
         // Never the raw error — same generic frame as a handler failure.
         if (aborted) return;
         aborted = true;
+        wakeForwarding();
         stopDeadline();
         stopKeepalive();
+        upstreamReader?.cancel().catch(() => {});
         try {
           deadlineController?.abort();
         } catch {
@@ -672,131 +741,197 @@ export async function withEarlyStreamKeepalive(
       // Checking after registration closes that gap without missing a concurrent abort.
       if (signal?.aborted) onAbort();
 
-      try {
-        const result = await settled;
-        stopDeadline();
-        stopKeepalive();
-        if (aborted) {
-          // The synthetic keepalive response can be cancelled before the handler resolves.
-          // Cancel the eventual real response so its upstream work and lifecycle hooks finish.
-          if (result.status === "fulfilled" && result.response.body) {
-            await result.response.body.cancel().catch(() => undefined);
-          }
-          return;
-        }
-
-        if (result.status === "rejected") {
-          // Handler rejected — emit a generic error frame (never the raw error/stack).
-          controller.enqueue(errorFrame);
-          recordClientBytes(errorFrame);
-        } else {
-          const response = result.response;
-          const contentType = (response.headers.get("content-type") || "").toLowerCase();
-          const isSse = contentType.includes("text/event-stream");
-
-          if (response.body && isSse) {
-            // Real SSE stream — forward it verbatim.
-            upstreamReader = response.body.getReader();
-            let bytesForwarded = 0;
-            // Last four forwarded bytes. A finished SSE event ends in \n\n (or \r\n\r\n).
-            const tail = [0, 0, 0, 0];
-            const noteTail = (value: Uint8Array) => {
-              for (let i = 0; i < value.byteLength; i++) {
-                tail.copyWithin(0, 1);
-                tail[3] = value[i];
-              }
-            };
-            const endedOnEventBoundary = () => {
-              if (bytesForwarded >= 2 && tail[2] === 0x0a && tail[3] === 0x0a) return true;
-              return (
-                bytesForwarded >= 4 &&
-                tail[0] === 0x0d &&
-                tail[1] === 0x0a &&
-                tail[2] === 0x0d &&
-                tail[3] === 0x0a
-              );
-            };
-            try {
-              while (true) {
-                const { done, value } = await upstreamReader.read();
-                if (done) break;
-                if (value && value.byteLength > 0) {
-                  controller.enqueue(value);
-                  bytesForwarded += value.byteLength;
-                  noteTail(value);
-                }
-              }
-            } catch {
-              if (aborted) return;
-              if (bytesForwarded === 0 || endedOnEventBoundary()) {
-                // Nothing forwarded yet, or the last forwarded bytes finished an
-                // SSE event: append one generic terminal error event and close
-                // cleanly. controller.error() here is what Claude Code reports as
-                // "The response stream was malformed" after it has already shown
-                // the text (#18773), and a quiet close would pass a failed turn
-                // off as complete.
-                controller.enqueue(errorFrame);
-                recordClientBytes(errorFrame);
-              } else {
-                // The client already holds a cut frame. Reject the transport so
-                // that half line is not a clean EOF, and do not append another
-                // frame or the upstream's own message.
-                streamErrored = true;
-                controller.error(new Error("Upstream stream failed before completion."));
-              }
+      // pull() is not called until start() returns, so the forwarding runs on its own promise.
+      void (async () => {
+        try {
+          const result = await settled;
+          // The deadline stays armed here: a non-SSE body is read below and must be bound too.
+          stopKeepalive();
+          if (aborted) {
+            // The synthetic keepalive response can be cancelled before the handler resolves.
+            // Cancel the eventual real response so its upstream work and lifecycle hooks finish.
+            if (result.status === "fulfilled" && result.response.body) {
+              await result.response.body.cancel().catch(() => undefined);
             }
-          } else {
-            // Non-SSE response (e.g. a JSON error) reached us after we already
-            // committed to a 200 event-stream, so the HTTP status can no longer
-            // change. Frame the (already-sanitized) body as an in-band error event
-            // instead of forwarding raw JSON, which would be malformed SSE.
-            const text = response.body ? await response.text().catch(() => "") : "";
-            const dataLine =
-              errorFrameFormat === "responses"
-                ? buildResponsesErrorDataLine(text, {
-                    status: response.status,
-                    retryAfterSeconds: readRetryAfterSeconds(response.headers),
-                  })
-                : text.trim() ||
-                  JSON.stringify({ error: { message: "stream_error", type: "stream_error" } });
-            const framed =
-              errorFrameFormat === "anthropic"
-                ? `event: error\ndata: ${dataLine}\n\n`
-                : `data: ${dataLine}\n\n`;
-            const framedBytes = ENCODER.encode(framed);
-            controller.enqueue(framedBytes);
-            recordClientBytes(framedBytes);
+            return;
           }
-        }
-      } catch {
-        // Defensive: never surface a raw error/stack to the client.
-        if (!aborted) {
-          try {
+
+          if (result.status === "rejected") {
+            // Handler rejected — emit a generic error frame (never the raw error/stack).
             controller.enqueue(errorFrame);
             recordClientBytes(errorFrame);
+          } else {
+            const response = result.response;
+            const contentType = (response.headers.get("content-type") || "").toLowerCase();
+            const isSse = contentType.includes("text/event-stream");
+
+            if (response.body && isSse) {
+              // Real SSE stream — forward it verbatim. The deadline guards only the
+              // handler wait and the non-SSE body read, never a long-lived stream.
+              stopDeadline();
+              upstreamReader = response.body.getReader();
+              let bytesForwarded = 0;
+              // Last four forwarded bytes. A finished SSE event ends in \n\n (or \r\n\r\n).
+              const tail = [0, 0, 0, 0];
+              const noteTail = (value: Uint8Array) => {
+                const len = value.byteLength;
+                if (len >= 4) {
+                  tail[0] = value[len - 4];
+                  tail[1] = value[len - 3];
+                  tail[2] = value[len - 2];
+                  tail[3] = value[len - 1];
+                } else {
+                  for (let i = 0; i < len; i++) {
+                    tail.copyWithin(0, 1);
+                    tail[3] = value[i];
+                  }
+                }
+              };
+              const endedOnEventBoundary = () => {
+                if (bytesForwarded >= 2 && tail[2] === 0x0a && tail[3] === 0x0a) return true;
+                return (
+                  bytesForwarded >= 4 &&
+                  tail[0] === 0x0d &&
+                  tail[1] === 0x0a &&
+                  tail[2] === 0x0d &&
+                  tail[3] === 0x0a
+                );
+              };
+              try {
+                while (true) {
+                  // Backpressure: do not read the next upstream chunk while the client has not
+                  // drained the queue. Otherwise a stalled client holds the whole response in memory.
+                  // pull() wakes this wait when the client reads; an abort wakes it too.
+                  while (!aborted && (controller.desiredSize ?? 1) <= 0) {
+                    await new Promise<void>((resolve) => {
+                      resumeForwarding = resolve;
+                    });
+                  }
+                  if (aborted) break;
+                  const { done, value } = await upstreamReader.read();
+                  if (done) break;
+                  if (value && value.byteLength > 0) {
+                    controller.enqueue(value);
+                    bytesForwarded += value.byteLength;
+                    noteTail(value);
+                  }
+                }
+              } catch {
+                if (aborted) return;
+                if (bytesForwarded === 0 || endedOnEventBoundary()) {
+                  // Nothing forwarded yet, or the last forwarded bytes finished an
+                  // SSE event: append one generic terminal error event and close
+                  // cleanly. controller.error() here is what Claude Code reports as
+                  // "The response stream was malformed" after it has already shown
+                  // the text (#18773), and a quiet close would pass a failed turn
+                  // off as complete.
+                  controller.enqueue(errorFrame);
+                  recordClientBytes(errorFrame);
+                } else {
+                  // The client already holds a cut frame. Reject the transport so
+                  // that half line is not a clean EOF, and do not append another
+                  // frame or the upstream's own message.
+                  streamErrored = true;
+                  controller.error(new Error("Upstream stream failed before completion."));
+                }
+              }
+            } else {
+              // Non-SSE response (e.g. a JSON error) reached us after we already
+              // committed to a 200 event-stream, so the HTTP status can no longer
+              // change. Frame the (already-sanitized) body as an in-band error event
+              // instead of forwarding raw JSON, which would be malformed SSE.
+              // Read through upstreamReader so the deadline, abort and cancel paths can
+              // cancel a body that trickles forever.
+              let text = "";
+              if (response.body) {
+                upstreamReader = response.body.getReader();
+                const decoder = new TextDecoder();
+                try {
+                  while (true) {
+                    const { done, value } = await upstreamReader.read();
+                    if (done) break;
+                    if (value) text += decoder.decode(value, { stream: true });
+                  }
+                  text += decoder.decode();
+                } catch {
+                  text = "";
+                }
+              }
+              if (aborted) return;
+              // Only a real error is reshaped and terminated here (#18557): a late
+              // non-SSE success keeps its body rather than turning into a stream_error.
+              const isLateChatError = errorFrameFormat === "chat" && response.status >= 400;
+              const dataLine =
+                errorFrameFormat === "responses"
+                  ? buildResponsesErrorDataLine(text, {
+                      status: response.status,
+                      retryAfterSeconds: readRetryAfterSeconds(response.headers),
+                    })
+                  : isLateChatError
+                    ? buildChatErrorDataLine(text, {
+                        status: response.status,
+                        retryAfterSeconds: readRetryAfterSeconds(response.headers),
+                      })
+                    : text.trim() ||
+                      JSON.stringify({
+                        error: { message: STREAM_FAILED_MESSAGE, type: "stream_error" },
+                      });
+              const framed =
+                errorFrameFormat === "anthropic"
+                  ? `event: error\ndata: ${dataLine}\n\n`
+                  : `data: ${dataLine}\n\n`;
+              const framedBytes = ENCODER.encode(framed);
+              controller.enqueue(framedBytes);
+              recordClientBytes(framedBytes);
+              if (isLateChatError) {
+                const done = ENCODER.encode("data: [DONE]\n\n");
+                controller.enqueue(done);
+                recordClientBytes(done);
+              }
+            }
+          }
+        } catch {
+          // Defensive: never surface a raw error/stack to the client.
+          if (!aborted) {
+            try {
+              controller.enqueue(errorFrame);
+              recordClientBytes(errorFrame);
+            } catch {
+              /* consumer gone */
+            }
+          }
+        } finally {
+          stopDeadline();
+          stopKeepalive();
+          signal?.removeEventListener("abort", onAbort);
+          if (deadlineListenerAttached && deadlineController) {
+            deadlineController.signal.removeEventListener("abort", onExpired);
+          }
+          try {
+            if (!streamErrored) controller.close();
           } catch {
-            /* consumer gone */
+            /* already closed */
           }
         }
-      } finally {
-        stopDeadline();
-        stopKeepalive();
-        signal?.removeEventListener("abort", onAbort);
-        if (deadlineListenerAttached && deadlineController) {
-          deadlineController.signal.removeEventListener("abort", onExpired);
-        }
+      })().catch((error) => {
         try {
-          if (!streamErrored) controller.close();
+          controller.error(error);
         } catch {
           /* already closed */
         }
-      }
+      });
     },
-    cancel() {
+    pull() {
+      // The client drained the queue: let a forwarding loop that waited for room read again.
+      wakeForwarding();
+    },
+    cancel(reason) {
       // Consumer (Next.js → client) went away — stop keepalives and release the upstream.
       aborted = true;
+      wakeForwarding();
       stopDeadline();
       stopKeepalive();
+      if (options.abortOnCancel) deadlineController?.abort(reason);
       upstreamReader?.cancel().catch(() => {});
     },
   });

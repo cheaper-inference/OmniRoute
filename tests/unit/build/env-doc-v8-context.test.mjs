@@ -8,6 +8,7 @@ import { scanCodeVars } from "../../../scripts/check/check-env-doc-sync.mjs";
 const coverageHelpers = {
   "scripts/ci/atomic-tsx-cache.mjs": ["OMNIROUTE_CI_SYNC_TSX_CACHE", "TMPDIR"],
   "scripts/ci/native-worker-v8-layout.mjs": ["NODE_V8_COVERAGE"],
+  "scripts/ci/prepare-v8-coverage.mjs": ["V8_PREPARE_WORKERS"],
   "scripts/check/migration-commutation.ts": ["NODE_V8_COVERAGE", "OMNIROUTE_CI_SYNC_TSX_CACHE"],
   "scripts/perf/messages-route-memory-profile.ts": ["NODE_V8_COVERAGE"],
 };

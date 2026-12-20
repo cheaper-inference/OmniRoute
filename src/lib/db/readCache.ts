@@ -12,6 +12,11 @@
  *   const settings = await dbCache.getSettings();
  */
 
+import { registerSettingsReader } from "@omniroute/open-sse/utils/registeredSettingsReader.ts";
+import { onUsageRecorded } from "@/lib/usage/usageEvents";
+import type { ConnectionSpeedStats } from "@/lib/usage/usageHistory/helpers";
+import type { ProviderConnectionRecord } from "./providers/lazyConnectionView";
+import { bumpAvailabilityCacheVersion } from "./stateReset";
 type CacheEntry<T> = {
   value: T;
   expiresAt: number;
@@ -93,6 +98,28 @@ const settingsCache = new TTLCache<Record<string, unknown>>(SETTINGS_TTL_MS);
 const pricingCache = new TTLCache<Record<string, unknown>>(PRICING_TTL_MS);
 const connectionsCache = new TTLCache<unknown[]>(CONNECTIONS_TTL_MS, 500);
 
+// Dashboard-only derived telemetry. Real usage writes invalidate just the changed
+// account; the analytics-sized TTL is a fallback for external writers, not the
+// normal refresh cadence. Null results are cached too (idle/new accounts).
+const connectionSpeedCache = new TTLCache<ConnectionSpeedStats | null>(60_000, 10_000);
+
+export function readCachedConnectionSpeed(
+  id: string,
+  load: () => ConnectionSpeedStats | null
+): ConnectionSpeedStats | null {
+  const cached = connectionSpeedCache.get(id);
+  if (cached !== undefined) return cached;
+  const value = load(); // failures are not cached
+  connectionSpeedCache.set(id, value);
+  return value;
+}
+
+export function invalidateConnectionSpeedCache(id?: string): void {
+  connectionSpeedCache.invalidate(id);
+}
+
+onUsageRecorded((_provider, id) => invalidateConnectionSpeedCache(id));
+
 /**
  * Cached wrapper for getSettings.
  * Invalidated on every updateSettings() call.
@@ -160,7 +187,7 @@ export async function getCachedRawProviderConnections(
   });
 }
 
-const connectionByIdCache = new TTLCache<Record<string, unknown> | null>(
+const connectionByIdCache = new TTLCache<ProviderConnectionRecord | null>(
   CONNECTIONS_TTL_MS,
   10_000
 );
@@ -173,7 +200,7 @@ const nodesCache = new TTLCache<(Record<string, unknown> | null)[]>(CONNECTIONS_
  */
 export async function getCachedProviderConnectionById(
   id: string
-): Promise<Record<string, unknown> | null> {
+): Promise<ProviderConnectionRecord | null> {
   if (!id) return null;
   return connectionByIdCache.load(id, async () => {
     const { getProviderConnectionById } = await import("@/lib/db/providers");
@@ -403,7 +430,11 @@ export function invalidateDbCache(
   id?: string,
   opts?: { skipModelCatalog?: boolean }
 ): void {
-  if (!scope || scope === "settings") settingsCache.invalidate();
+  if (!scope) invalidateConnectionSpeedCache();
+  if (!scope || scope === "settings") {
+    settingsCache.invalidate();
+    bumpAvailabilityCacheVersion();
+  }
   if (!scope || scope === "pricing") pricingCache.invalidate();
   if (!scope || scope === "connections") {
     connectionsCache.invalidate();
@@ -413,6 +444,7 @@ export function invalidateDbCache(
     } else {
       connectionByIdCache.invalidate();
     }
+    bumpAvailabilityCacheVersion();
   }
   if (!scope || scope === "nodes") nodesCache.invalidate();
   if (!scope || scope === "combos") combosCacheVersion++;
@@ -422,3 +454,6 @@ export function invalidateDbCache(
   // combo definitions, respectively) — pricing does too, via isFreeModel().
   invalidateModelCatalogCache();
 }
+
+// Lets open-sse read cached settings without importing src/ (boundary ratchet).
+registerSettingsReader(getCachedSettings);

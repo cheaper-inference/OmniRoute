@@ -7,10 +7,42 @@
  *     → { plan_type: "CHAT"|"API", plan_name: "FREE"|"INDIVIDUAL"|"EDU"|"TEAM", ... }
  *
  * plan_type CHAT enforces `vibe_budget`; API enforces `api_budget`.
+ *
+ * A `mistral-vibe` connection adds its transport to that rule: a plain API call
+ * bills `api_budget` whatever the plan. Only Mistral's own harness (ACP), or an
+ * HTTP call stamped as coming from it, spends the Vibe month of a plan key.
  */
 
+import {
+  readMistralVibeTransportMode,
+  type MistralVibeTransportMode,
+} from "../../config/mistralVibe.ts";
+import { isVibeCallSourceAttributionOn } from "../../executors/mistral-vibe/httpTransport.ts";
 import { toRecord, toNumber, roundCurrency } from "./scalars.ts";
 import { parseResetTime, type UsageQuota } from "./quota.ts";
+
+/** How a `mistral-vibe` connection reaches Mistral, as far as billing goes. */
+export type MistralVibeBilling = {
+  transport: MistralVibeTransportMode;
+  /** Both `call_source` switches are on (connection opt-in and feature flag). */
+  callSourceAttribution: boolean;
+};
+
+export function readMistralVibeBilling(providerSpecificData: unknown): MistralVibeBilling {
+  return {
+    transport: readMistralVibeTransportMode(providerSpecificData),
+    callSourceAttribution: isVibeCallSourceAttributionOn(providerSpecificData),
+  };
+}
+
+/** True when every request of the connection is a plain API call. */
+function billsApiBudgetOnly(planType: string, billing?: MistralVibeBilling): boolean {
+  if (billing?.transport !== "http") return false;
+  if (!billing.callSourceAttribution) return true;
+  // Attribution stamps a Vibe plan key only. With the plan unknown, assert
+  // neither budget: the executor decides from a plan it may still have cached.
+  return planType.length > 0 && planType !== "chat";
+}
 
 const MISTRAL_BUDGET_URL = "https://api.mistral.ai/v1/billing/budget";
 const MISTRAL_WHOAMI_URL = "https://console.mistral.ai/api/vibe/whoami";
@@ -70,7 +102,7 @@ function parsePlan(whoami: Record<string, unknown> | null) {
   return { planType, plan };
 }
 
-export async function getMistralUsage(apiKey: string) {
+export async function getMistralUsage(apiKey: string, billing?: MistralVibeBilling) {
   if (!apiKey) {
     return { message: "Mistral API key not available. Add a key to view usage." };
   }
@@ -86,8 +118,9 @@ export async function getMistralUsage(apiKey: string) {
 
   const { planType, plan } = parsePlan(whoami);
 
-  const showVibe = planType.length > 0 && planType !== "api";
-  const showApi = planType.length > 0 && planType !== "chat";
+  const apiOnly = billsApiBudgetOnly(planType, billing);
+  const showVibe = !apiOnly && planType.length > 0 && planType !== "api";
+  const showApi = apiOnly || (planType.length > 0 && planType !== "chat");
 
   const quotas: Record<string, UsageQuota> = {};
   if (showVibe) {

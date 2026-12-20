@@ -7,11 +7,10 @@ lastUpdated: 2026-06-28
 # Skills Framework
 
 > **Source of truth:** `src/lib/skills/` and `src/app/api/skills/`
-> **Last updated:** 2026-06-28 — v3.8.40
 
 OmniRoute exposes an extensible Skills framework that lets language models (and operators) compose reusable capabilities — from filesystem reads and HTTP requests to sandboxed code execution and curated marketplace skills.
 
-A skill is a versioned, schema-defined unit of work. OmniRoute can inject skills as tool definitions into outbound requests, intercept tool calls coming back from the model, run the matching handler, and feed the result back to the model so the conversation can continue. The model never sees the implementation — only the tool interface.
+A skill is a versioned, schema-defined unit of work. OmniRoute can inject skills as tool definitions into outbound requests, intercept tool calls coming back from the model, run the matching handler, and, on non-streaming requests with the server-owned tool loop turned on, feed the result back to the model so the conversation can continue (see [Streaming and the Server-Owned Tool Loop](#streaming-and-the-server-owned-tool-loop)). The model never sees the implementation — only the tool interface.
 
 ---
 
@@ -25,7 +24,7 @@ OmniRoute has two distinct but complementary skill systems:
 | Source of truth | `src/lib/skills/` + marketplace                               | `src/lib/agentSkills/` + `skills/` directory                                                |
 | Runtime mode    | Injected into outbound requests, executed on tool-call events | Static markdown catalog + REST/MCP/A2A discovery endpoints                                  |
 | Who uses it     | OmniRoute itself (combo routing, inbound LLM calls)           | External agents, MCP clients, A2A orchestrators                                             |
-| Count           | Variable (marketplace-driven)                                 | 45 catalog entries (23 API + 21 CLI + 1 config)                                               |
+| Count           | Variable (marketplace-driven)                                 | 45 catalog entries (23 API + 21 CLI + 1 config)                                             |
 | Format          | `SkillDefinition` with tool schema + handler                  | `SKILL.md` frontmatter + markdown body                                                      |
 | Discovery       | `/api/skills/*` REST + `omniroute_skills_*` MCP tools         | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP tools + A2A `list-capabilities` |
 
@@ -49,7 +48,6 @@ Three sources of skills coexist in the same registry:
    - `web_search` — pluggable search provider with caching (`executeWebSearch`)
    - `eval_code` — Docker-sandboxed `node` or `python` execution
    - `execute_command` — Docker-sandboxed shell command
-   - `browser` — Playwright-backed scaffolding, disabled by default (`builtin/browser.ts`)
 2. **SkillsMP** (the OmniRoute Marketplace) — fetched from `https://skillsmp.com/api/v1/skills/search`. Requires `skillsmpApiKey` in Settings.
 3. **SkillsSH** (`skills.sh` community catalog) — fetched from `https://skills.sh/api/search`. No auth needed; SKILL.md content pulled from GitHub raw.
 
@@ -70,6 +68,8 @@ Each skill has a runtime mode that controls when it is injected:
 | `auto` | Scored against the incoming request; injected only if score ≥ `AUTO_MIN_SCORE` (default 3) |
 
 `auto` is the default for marketplace-installed skills. `enabled=true` and `mode="off"` together mean "registered but inactive" — toggling `enabled` via the legacy column also bumps `mode` so older codepaths stay consistent (`src/app/api/skills/[id]/route.ts`).
+
+Skills are injected only into requests that OmniRoute runs non-streaming, so a request with `"stream": true` normally gets none, whatever the mode. See [Streaming and the Server-Owned Tool Loop](#streaming-and-the-server-owned-tool-loop).
 
 ### Status (executions)
 
@@ -122,9 +122,20 @@ Top `AUTO_MAX_SKILLS = 5` skills with `score >= AUTO_MIN_SCORE = 3` are injected
 1. `extractToolCalls()` reads provider-specific shapes (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
 2. Built-in tool aliases (e.g. `omniroute_web_search` → `web_search`) are resolved first. Built-in handlers run inline.
 3. Anything else routes through `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
-4. Results are spliced back into the response — `tool_results`, `function_call_output` items, or Anthropic `tool_result` blocks as appropriate.
+4. Results are spliced back into the response: a `tool_results` array on Chat Completions, `function_call_output` items on the Responses API, and plain assistant text blocks on Anthropic Messages, because Anthropic accepts `tool_result` blocks only in user messages. The exception is `omniroute_web_search`, which becomes a `server_tool_use` + `web_search_tool_result` pair.
 
 `customSkillExecutionEnabled` in the execution context can be set to `false` to allow only built-in interception (used by request paths that explicitly disable user-defined handlers).
+
+### Streaming and the Server-Owned Tool Loop
+
+Skills and the built-in memory tools are injected only into requests that OmniRoute runs non-streaming (`open-sse/handlers/chatCore/memorySkillsInjection.ts`). OmniRoute intercepts tool calls only on the non-streaming path, and a streaming client runs its tools itself, so a request with `"stream": true` gets no injected tools and is never handed a tool it did not declare. The exception is a streaming Responses API client, or a Claude client routed to Cursor, that declares a `web_search` tool OmniRoute replaces with its own fallback: OmniRoute runs that request non-streaming and replays the final answer as SSE (`open-sse/handlers/chatCore.ts`), so it follows the non-streaming rules below. A streaming agent that needs skills or memory can call them over MCP instead, with the `omniroute_skills_*` tools (see [MCP Tools](#mcp-tools)) and the `omniroute_memory_*` tools.
+
+On a non-streaming request, what happens after the model calls an injected skill depends on the `SERVER_OWNED_TOOL_LOOP_ENABLED` feature flag ([FEATURE_FLAGS.md](../reference/FEATURE_FLAGS.md)), which is off by default:
+
+- **Flag off (default).** OmniRoute runs the skill and adds the result to the response, as described in [Tool Call Interception](#tool-call-interception), but it does not call the model again, so the model never sees the result. On Chat Completions the response still ends with the model's tool call (`finish_reason: "tool_calls"`) and carries the output in `tool_results`. To continue, the client has to send the result back itself.
+- **Flag on.** For Chat Completions (`/v1/chat/completions`) and Anthropic Messages (`/v1/messages`), OmniRoute sends the skill results back to the model and returns the model's next answer (`src/lib/skills/serverOwnedToolLoop.ts`). It makes at most 3 follow-up calls (`MAX_FOLLOW_UPS`) within a 120-second budget (`LOOP_BUDGET_MS`). The loop stops early, and the response carries the skill results gathered so far, when the model also calls a tool the client declared, when the tool output reaches its size limit, or when the follow-up count or the time budget runs out.
+
+The loop runs only for those two APIs. It never runs for streaming requests or for the Responses API (`/v1/responses`), whatever the flag says (`open-sse/handlers/chatCore/serverOwnedToolLoopGate.ts`). Running it on streaming requests is tracked in [#22478](https://github.com/cheaper-inference/OmniRoute/issues/22478).
 
 ---
 
@@ -186,12 +197,6 @@ Default allowed images: `alpine:3.20`, `node:22-alpine`, `python:3.12-alpine`. A
 
 ---
 
-## Hybrid Executor (preview)
-
-`src/lib/skills/hybrid.ts` defines a `HybridExecutor` that decides between `direct` (in-process) and `sandbox` execution per call, with an `autoUpgrade` retry path on timeout/memory errors. The wired-in `directExecutor` / `sandboxRunner` implementations are stubs (`executeDirect`, `executeInSandbox` return placeholder objects) — treat this module as a contract under construction. Real execution still goes through `skillExecutor` + `SandboxRunner`.
-
----
-
 ## Storage
 
 Schema lives in two migrations:
@@ -207,18 +212,18 @@ Schema lives in two migrations:
 
 All endpoints live under `src/app/api/skills/`. Management endpoints (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) require **management auth** via `requireManagementAuth()`. The marketplace/install flows use the lighter `isAuthenticated()` (session or API key).
 
-| Endpoint                          | Method | Purpose                                                                  |
+| Endpoint | Method | Purpose |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills`                     | GET    | List registered skills. Supports `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, pagination |
-| `/api/skills/[id]`                | PUT    | Update `enabled` or `mode`                                               |
-| `/api/skills/[id]`                | DELETE | Unregister by id                                                         |
-| `/api/skills/install`             | POST   | Install a custom skill (handler code + schema)                           |
-| `/api/skills/marketplace`         | GET    | Search the SkillsMP catalog (returns popular defaults when `q` is empty) |
-| `/api/skills/marketplace/install` | POST   | Install a SkillsMP skill (requires active provider = `skillsmp`)         |
-| `/api/skills/skillssh`            | GET    | Search the skills.sh catalog (`?q=&limit=`, capped at 100)               |
-| `/api/skills/skillssh/install`    | POST   | Install a skills.sh skill (requires active provider = `skillssh`)        |
-| `/api/skills/executions`          | GET    | Paginated execution history (`?apiKeyId=`)                               |
-| `/api/skills/executions`          | POST   | Execute a registered skill ad-hoc                                        |
+| `/api/skills` | GET | List registered skills. Supports `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, pagination |
+| `/api/skills/[id]` | PUT | Update `enabled` or `mode` |
+| `/api/skills/[id]` | DELETE | Unregister by id |
+| `/api/skills/install` | POST | Install a custom skill (handler code + schema) |
+| `/api/skills/marketplace` | GET | Search the SkillsMP catalog (returns popular defaults when `q` is empty) |
+| `/api/skills/marketplace/install` | POST | Install a SkillsMP skill (requires active provider = `skillsmp`) |
+| `/api/skills/skillssh` | GET | Search the skills.sh catalog (`?q=&limit=`, capped at 100) |
+| `/api/skills/skillssh/install` | POST | Install a skills.sh skill (requires active provider = `skillssh`) |
+| `/api/skills/executions` | GET | Paginated execution history (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | Execute a registered skill ad-hoc |
 
 The `POST /api/skills/executions` endpoint returns HTTP `503` with `{ error: "Skills execution is disabled..." }` when `settings.skillsEnabled === false` (`executor.ts:42-45`). Operators can flip the master switch from **Settings → AI**.
 
@@ -241,7 +246,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-The `handlerCode` string is a **handler name lookup** — not executable code. The executor maps it via `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Marketplace installs store the SKILL.md text in this field as documentation and route execution through model-generated tool calls. Arbitrary user-supplied source is not eval'd.
+The `handlerCode` string is a **handler name lookup** — not executable code. The executor maps it via `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`). Marketplace installs store the `SKILL.md` text in this field instead: when the model calls such a tool, OmniRoute returns that text as the tool result, up to 32,000 characters and with a notice when it was truncated. Arbitrary user-supplied source is not eval'd, and no code from a marketplace is executed.
 
 ---
 
@@ -260,19 +265,13 @@ See [MCP-SERVER.md](./MCP-SERVER.md) for transport setup and scope assignments.
 
 ---
 
-## A2A Integration
-
-`src/lib/skills/a2a.ts` exports the `memory_aware_routing` A2A skill descriptor and a `registerA2ASkill(registry)` helper. Custom A2A skills live in `src/lib/a2a/skills/` and are dispatched via `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`). See [A2A-SERVER.md](./A2A-SERVER.md) for the full task lifecycle.
-
----
-
 ## Adding a New Built-in Skill
 
-1. **Define the handler** in `src/lib/skills/builtins.ts` (or a sibling file under `src/lib/skills/builtin/`). Signature: `(input, { apiKeyId, sessionId }) => Promise<output>`.
+1. **Define the handler** in `src/lib/skills/builtins.ts`. Signature: `(input, { apiKeyId, sessionId }) => Promise<output>`.
 2. **Sandboxed code path?** Call `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Use `normalizeImage()` against the allowlist.
 3. **Filesystem path?** Always pass through `resolveWorkspacePath(input, context)` before touching disk.
 4. **Network call?** Use `safeOutboundFetch` with `guard: "public-only"`; sanitize headers via `sanitizeHeaders()`.
-5. **Register** by adding the entry to `builtinSkills` (or calling `registerBrowserSkill(executor)`-style at boot).
+5. **Register** by adding the entry to `builtinSkills`.
 6. **Wire built-in tool aliases** (optional) in `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) if the upstream model emits a different name.
 7. **Tests** in `src/lib/skills/__tests__/` (Vitest).
 
@@ -332,10 +331,9 @@ The `SkillExecutor` (`src/lib/skills/executor.ts`) is a **singleton** that manag
 
 ### Default Configuration
 
-| Setting      | Default       | Configurable via                     |
-| ------------ | ------------- | ------------------------------------ |
-| `timeout`    | `30000` (30s) | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`           | `skillExecutor.setMaxRetries(count)` |
+| Setting   | Default       | Configurable via               |
+| --------- | ------------- | ------------------------------ |
+| `timeout` | `30000` (30s) | `skillExecutor.setTimeout(ms)` |
 
 > **Important**: The executor is a singleton — calling `setTimeout()` affects all subsequent invocations globally. Per-skill timeouts are not currently supported; if you need different timeouts per skill, submit separate processes or fork the executor.
 
@@ -378,12 +376,11 @@ const total = skillExecutor.countExecutions("api-key-id");
 
 ### Retry Behavior
 
-The `maxRetries` setting is stored but **not currently used** by the executor's `execute()` method — it only performs a single attempt. The `maxRetries` value is exposed for future implementation and for hooks that want to read it.
+The executor does not retry. Its `execute()` method makes a single attempt. `maxRetries` is still a field of the skill config (`SkillConfigSchema` in `src/lib/skills/schemas.ts`, default `3`), but the executor does not read it.
 
 For now, retries must be implemented inside the skill handler itself. Built-in
-skills are registered against the executor (e.g. `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` in `src/lib/skills/builtin/`); whichever handler
-you register can wrap its own retry loop:
+skills are registered against the executor (e.g. `registerBuiltinSkills(executor)`);
+whichever handler you register can wrap its own retry loop:
 
 ```ts
 // inside a skill handler
@@ -444,22 +441,7 @@ document; there is no float `0.6`-style threshold and no `registry.ts` scoring.
 
 ## Built-in Skills Catalog
 
-OmniRoute ships with a curated set of built-in skills in `src/lib/skills/builtin/`. The most common ones:
-
-### Browser Automation Skill
-
-The browser skill (`src/lib/skills/builtin/browser.ts`) provides headless browser automation via Playwright/Puppeteer. **It is implemented but not in the default skills catalog** — to use it, install the browser extension plugin separately.
-
-```ts
-// Enable in your config
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // Always require explicit invocation
-  allowedSkills: ["browser"],
-  timeout: 60000, // 60s for page loads
-  maxRetries: 1,
-};
-```
+OmniRoute ships with a curated set of built-in skills (`src/lib/skills/builtins.ts`). The most common ones:
 
 ### Other Built-in Categories
 

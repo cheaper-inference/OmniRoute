@@ -59,7 +59,7 @@ async function postHandler(request, context) {
   const startTime = Date.now();
 
   // Enforce API key policies (model restrictions + budget limits)
-  const policy = await enforceApiKeyPolicy(request, body.model);
+  const policy = await enforceApiKeyPolicy(request, body.model, { comboRouting: "exact-bare" });
   if (policy.rejection) return policy.rejection;
   // GHSA-3w2r: credential selection (direct and per combo target) stays inside
   // the key's connection scope, the same scope chat applies.
@@ -115,7 +115,9 @@ async function postHandler(request, context) {
     credentials = await getProviderCredentialsWithQuotaPreflight(
       credentialKey,
       null,
-      allowedConnections
+      allowedConnections,
+      null,
+      { serviceKind: "tts" }
     );
     if (!credentials) {
       return errorResponse(HTTP_STATUS.BAD_REQUEST, `No credentials for provider: ${provider}`);
@@ -132,7 +134,13 @@ async function postHandler(request, context) {
     // keyless providers or an in-scope connection serves it (chat's #9057).
     const keylessCredentialKey = providerConfig.credentialProviderId || provider;
     const keylessRejection = await keylessProviderRejection(provider, allowedConnections, () =>
-      getProviderCredentialsWithQuotaPreflight(keylessCredentialKey, null, allowedConnections)
+      getProviderCredentialsWithQuotaPreflight(
+        keylessCredentialKey,
+        null,
+        allowedConnections,
+        null,
+        { serviceKind: "tts" }
+      )
     );
     if (keylessRejection) return keylessRejection;
   }

@@ -23,12 +23,16 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "agy",
   "kiro",
   "amazon-q",
+  "rosebud",
   "github",
   "codex",
+  "codex-app-server",
   "claude",
   "anthropic",
   "cursor",
   "qoder",
+  "qwenwork",
+  "qwenwork-enterprise",
   "kimi-coding",
   "kimi-coding-apikey",
   "glm",
@@ -41,6 +45,7 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "minimax-cn",
   "crof",
   "mistral",
+  "mistral-vibe",
   "clinepass",
   "nanogpt",
   "nan",
@@ -51,6 +56,8 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   // StepFun account balance (GET /v1/accounts; see usage/stepfun.ts — the
   // base-URL override selects China vs international platform)
   "stepfun",
+  // InfCode seat/shared-pool credits (Token Infinity user center; see usage/infcode.ts)
+  "inf-code",
   "moonshot",
   "kimi",
   "xiaomi-mimo",
@@ -90,6 +97,7 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "command-code",
   "conol-web",
   "cnl",
+  "synthetic",
   "syntx",
   "stx",
   // Alibaba Coding Plan triple-window quota (#9603 UI gap — fetcher existed, list entry missing)
@@ -124,4 +132,8 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "xkiro",
   // Zed Hosted Models USD credit (optional Orb billing portal link)
   "zed-hosted",
+  // Groq rate-limit headers (requests per day + tokens per minute)
+  "groq",
+  // Vercel AI Gateway credit balance (GET /v1/credits)
+  "vercel-ai-gateway",
 ];

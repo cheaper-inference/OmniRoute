@@ -1,9 +1,9 @@
 import { getDbInstance } from "@/lib/db/core";
-import { getApiKeySpendRows } from "@/lib/db/apiKeySpend";
+import { getApiKeySpendLimitMetadata, getApiKeySpendRows } from "@/lib/db/apiKeySpend";
 import type { ProviderLimitsCacheEntry } from "@/lib/db/providerLimits";
 import { getProviderQuotaWindowStartIso } from "@/lib/db/quotaResetEvents";
 import { getOldestSearchLedgerSpendSince, sumSearchLedgerSpendSince } from "@/lib/db/costLedger";
-import { calculateCostDetailed } from "./costCalculator";
+import { computeCostFromPricing, resolvePricingRow } from "./costCalculator";
 import { isAnthropicMessagesRequest } from "@/shared/utils/anthropicErrorEnvelope";
 
 import {
@@ -511,6 +511,75 @@ function getOldestCountedUsageIso(rows: ReturnType<typeof getApiKeySpendRows>): 
   return oldestTimes.length > 0 ? new Date(Math.min(...oldestTimes)).toISOString() : null;
 }
 
+type SpendRow = ReturnType<typeof getApiKeySpendRows>[number];
+type PricingLookup = Record<string, unknown> | null | "failed";
+
+/**
+ * A model's pricing row, resolved once per spend scan (it does not depend on
+ * service tier). "failed" sticks for the label, so a broken lookup is tried and
+ * logged once.
+ */
+async function resolvePricingCached(
+  cache: Map<string, PricingLookup>,
+  label: string,
+  provider: string,
+  model: string
+): Promise<PricingLookup> {
+  const cached = cache.get(label);
+  if (cached !== undefined) return cached;
+  let pricing: PricingLookup;
+  try {
+    const found = await resolvePricingRow(provider, model);
+    if (!found) pricing = null;
+    else if (typeof found === "object" && !Array.isArray(found)) {
+      pricing = found as Record<string, unknown>;
+    } else pricing = {};
+  } catch (error) {
+    console.error("Error calculating cost:", error);
+    pricing = "failed";
+  }
+  cache.set(label, pricing);
+  return pricing;
+}
+
+/**
+ * Every row in a group has the same token vector: price ONE request so
+ * long-context thresholds see a request, not the window (#20153).
+ */
+function pricePerRequest(
+  pricing: PricingLookup,
+  row: SpendRow,
+  provider: string,
+  model: string,
+  requests: number
+): { costUsd: number; failed: boolean } {
+  if (pricing === "failed") return { costUsd: 0, failed: true };
+  if (!pricing) return { costUsd: 0, failed: false };
+  try {
+    const costUsd = computeCostFromPricing(
+      pricing,
+      {
+        input: toNumber(row.promptTokens) / requests,
+        output: toNumber(row.completionTokens) / requests,
+        cacheRead: toNumber(row.cacheReadTokens) / requests,
+        cacheCreation: toNumber(row.cacheCreationTokens) / requests,
+        reasoning: toNumber(row.reasoningTokens) / requests,
+      },
+      { provider, model, serviceTier: row.serviceTier || "standard" }
+    );
+    return { costUsd, failed: false };
+  } catch (error) {
+    console.error("Error calculating cost:", error);
+    return { costUsd: 0, failed: true };
+  }
+}
+
+function warnOnce(warned: Set<string>, key: string, message: string): void {
+  if (warned.has(key)) return;
+  warned.add(key);
+  console.warn(message);
+}
+
 async function getApiKeyUsdSpendSince(apiKeyId: string, sinceIso: string): Promise<ApiKeyUsdSpend> {
   if (!apiKeyId) return EMPTY_SPEND;
   const rows = getApiKeySpendRows(apiKeyId, sinceIso);
@@ -518,6 +587,9 @@ async function getApiKeyUsdSpendSince(apiKeyId: string, sinceIso: string): Promi
   let total = 0;
   const unpriced = new Set<string>();
   let hasPricingFailure = false;
+  // A model now spans one group per token vector (#20153): warn once per model and kind.
+  const warned = new Set<string>();
+  const pricingByLabel = new Map<string, PricingLookup>();
   for (const row of rows) {
     const provider = typeof row.provider === "string" ? row.provider : "";
     const model = typeof row.model === "string" ? row.model : "";
@@ -527,42 +599,31 @@ async function getApiKeyUsdSpendSince(apiKeyId: string, sinceIso: string): Promi
     // above, avoiding a second charge. A known stored cost never makes the group
     // unpriced: only rows without a stored cost are priced from tokens.
     total += toNumber(row.storedCost);
-    if (toNumber(row.unpricedUnitRequests) > 0) unpriced.add(`${provider}/${model}`);
-    if (toNumber(row.unmeteredRequests) === 0) continue;
+    const label = `${provider}/${model}`;
+    if (toNumber(row.unpricedUnitRequests) > 0) unpriced.add(label);
+    const requests = toNumber(row.unmeteredRequests);
+    if (requests === 0) continue;
 
-    const { costUsd, priced, failed } = await calculateCostDetailed(
-      provider,
-      model,
-      {
-        input: toNumber(row.promptTokens),
-        output: toNumber(row.completionTokens),
-        cacheRead: toNumber(row.cacheReadTokens),
-        cacheCreation: toNumber(row.cacheCreationTokens),
-        reasoning: toNumber(row.reasoningTokens),
-      },
-      {
-        provider,
-        model,
-        serviceTier: row.serviceTier || "standard",
-        // #20153: The row sums unmetered tokens across many requests in the window.
-        // Skip the per-request long-context pricing tier so the summed input does
-        // not falsely trip the threshold and overstate spend (~5x).
-        aggregatedTokens: true,
-      }
-    );
+    const pricing = await resolvePricingCached(pricingByLabel, label, provider, model);
+    const { costUsd, failed } = pricePerRequest(pricing, row, provider, model, requests);
     if (failed) {
+      pricingByLabel.set(label, "failed");
       hasPricingFailure = true;
-      console.warn(
+      warnOnce(
+        warned,
+        `failed:${label}`,
         `[apiKeyUsageLimits] cost lookup failed for ${provider}/${model} — failing closed (#12341)`
       );
-    } else if (!priced) {
-      unpriced.add(`${provider}/${model}`);
-      console.warn(
+    } else if (pricing === null) {
+      unpriced.add(label);
+      warnOnce(
+        warned,
+        `unpriced:${label}`,
         `[apiKeyUsageLimits] no pricing found for ${provider}/${model} — usage counted as $0; ` +
           "a configured USD quota fails closed unless the unpriced-usage policy opts out (#12341)"
       );
     }
-    total += costUsd;
+    total += costUsd * requests;
   }
 
   // Web search spend is not in usage_history; it lives in request_cost_ledger
@@ -784,6 +845,7 @@ interface UsageWindowView {
   resetAtIso: string | null;
   models: string[] | undefined;
   failed: boolean;
+  hasUnpricedUsage: boolean;
 }
 
 /** Every per-key window, in the order they are reported when several are over. */
@@ -797,6 +859,7 @@ function usageWindowViews(status: ApiKeyUsageLimitStatus): UsageWindowView[] {
       resetAtIso: status.dailyResetAtIso,
       models: status.dailyUnpricedModels,
       failed: status.dailyPricingFailure === true,
+      hasUnpricedUsage: status.dailyHasUnpricedUsage === true,
     },
     {
       label: "weekly",
@@ -806,6 +869,7 @@ function usageWindowViews(status: ApiKeyUsageLimitStatus): UsageWindowView[] {
       resetAtIso: status.weeklyResetAtIso,
       models: status.weeklyUnpricedModels,
       failed: status.weeklyPricingFailure === true,
+      hasUnpricedUsage: status.weeklyHasUnpricedUsage === true,
     },
     {
       label: "5-hour",
@@ -815,6 +879,7 @@ function usageWindowViews(status: ApiKeyUsageLimitStatus): UsageWindowView[] {
       resetAtIso: status.fiveHourResetAtIso ?? null,
       models: status.fiveHourUnpricedModels,
       failed: status.fiveHourPricingFailure === true,
+      hasUnpricedUsage: status.fiveHourHasUnpricedUsage === true,
     },
   ];
 }
@@ -825,6 +890,81 @@ function usageWindowViews(status: ApiKeyUsageLimitStatus): UsageWindowView[] {
  */
 function isPricedOverLimit(window: UsageWindowView): boolean {
   return window.exceeded && window.limit !== null && window.spent >= window.limit;
+}
+
+type UsageLimitWindow = UsageWindowView["label"];
+type RefusalCounts = Map<UsageLimitWindow, number>;
+
+const MAX_REFUSAL_KEY_IDS = 1_024;
+const metricsGlobal = globalThis as typeof globalThis & {
+  __omniRouteSpendLimitRefusals?: {
+    counts: Map<string | null, RefusalCounts>;
+    requests: WeakSet<Request>;
+  };
+};
+
+// Route bundles share process-wide counters. Once the ID budget is used, new
+// keys contribute to the overflow series (keyId: null) for their window.
+const spendLimitRefusals = (metricsGlobal.__omniRouteSpendLimitRefusals ??= {
+  counts: new Map(),
+  requests: new WeakSet(),
+});
+
+function recordSpendLimitRefusal(request: Request, id: string, window: UsageLimitWindow): void {
+  const { counts, requests } = spendLimitRefusals;
+  if (requests.has(request)) return;
+  requests.add(request);
+  const keyId = counts.has(id) || counts.size < MAX_REFUSAL_KEY_IDS ? id : null;
+  const totals = counts.get(keyId) ?? new Map<UsageLimitWindow, number>();
+  totals.set(window, (totals.get(window) ?? 0) + 1);
+  counts.set(keyId, totals);
+}
+
+interface ApiKeySpendGauge {
+  keyId: string;
+  window: UsageLimitWindow;
+  usedRatio: number | null;
+}
+
+function spendLimitGauges(keyId: string, status: ApiKeyUsageLimitStatus): ApiKeySpendGauge[] {
+  return usageWindowViews(status).flatMap((window) => {
+    if (window.limit === null) return [];
+    const spendUnknown =
+      window.failed || (window.hasUnpricedUsage && status.unpricedUsagePolicy !== "count_as_zero");
+    return [
+      { keyId, window: window.label, usedRatio: spendUnknown ? null : window.spent / window.limit },
+    ];
+  });
+}
+
+async function collectSpendLimitGauges(): Promise<ApiKeySpendGauge[]> {
+  const now = Date.now();
+  const gauges: ApiKeySpendGauge[] = [];
+  // Pass the same fields as request enforcement, including its weekly window scope.
+  for (const metadata of getApiKeySpendLimitMetadata(now)) {
+    try {
+      const status = await getApiKeyUsageLimitStatus(metadata, { now: () => now });
+      gauges.push(...spendLimitGauges(metadata.id, status));
+    } catch {
+      console.warn("[apiKeyUsageLimits] Could not collect spend limit gauges for a key");
+    }
+  }
+  return gauges;
+}
+
+let gaugeCollection: Promise<ApiKeySpendGauge[]> | undefined;
+
+export async function getApiKeyUsageLimitMetrics() {
+  // Share overlapping scrapes and recalculate on the next one so elapsed
+  // windows and removed limits can never leave a stale gauge in the response.
+  gaugeCollection ??= collectSpendLimitGauges().finally(() => {
+    gaugeCollection = undefined;
+  });
+  const gauges = await gaugeCollection;
+  const refusals = Array.from(spendLimitRefusals.counts).flatMap(([keyId, totals]) =>
+    Array.from(totals, ([window, total]) => ({ keyId, window, total }))
+  );
+  return { gauges, refusals };
 }
 
 /** "daily", "daily and weekly", "daily, weekly and 5-hour". */
@@ -984,7 +1124,10 @@ export async function buildApiKeyUsageLimitPolicyRejection(
   ) {
     return null;
   }
-  return buildApiKeyUsageLimitRejection(request, status, Date.now(), {
+  const rejection = buildApiKeyUsageLimitRejection(request, status, Date.now(), {
     showUsd: false,
   });
+  const pricedWindow = usageWindowViews(status).find(isPricedOverLimit);
+  if (pricedWindow) recordSpendLimitRefusal(request, metadata.id, pricedWindow.label);
+  return rejection;
 }

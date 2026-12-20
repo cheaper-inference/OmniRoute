@@ -218,6 +218,35 @@ export interface CircuitBreakerStatus {
   transitionHistory: TransitionRecord[];
 }
 
+/** Persisted timing fields that only make sense above zero. */
+const POSITIVE_TIMING_FIELDS = [
+  "failureThreshold",
+  "resetTimeout",
+  "halfOpenRequests",
+  "maxBackoffMultiplier",
+] as const;
+
+const FAILURE_KINDS = ["rate_limit", "quota_exhausted", "transient"] as const;
+
+function positiveOrNull(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
+}
+
+function nonNegativeOrNull(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+/** Keep only the known failure kinds with a usable cooldown from a persisted row. */
+function restoredCooldownByKind(raw: unknown): Partial<Record<FailureKind, number>> {
+  const source = (raw ?? {}) as Record<string, unknown>;
+  const restored: Partial<Record<FailureKind, number>> = {};
+  for (const kind of FAILURE_KINDS) {
+    const value = nonNegativeOrNull(source[kind]);
+    if (value !== null) restored[kind] = value;
+  }
+  return restored;
+}
+
 export class CircuitBreaker {
   name: string;
   failureThreshold: number;
@@ -283,13 +312,42 @@ export class CircuitBreaker {
     this.maxTransitionHistory = 20;
     this._lastPersisted = null;
 
-    this._restoreFromDb();
+    this._restoreFromDb(options);
   }
 
-  _restoreFromDb() {
+  /**
+   * Bring back the configured timing from the persisted row for every option the caller did not
+   * pass. Readers such as isProviderInCooldown call getCircuitBreaker(name) without options, so
+   * after a restart the breaker would otherwise judge a persisted OPEN state by the defaults
+   * (30s reset, 16x backoff, no per-kind cooldown) instead of the profile that opened it.
+   */
+  _restoreTimingFromRow(
+    saved: Record<string, unknown> | null | undefined,
+    options: CircuitBreakerOptions
+  ) {
+    if (!saved) return;
+    for (const field of POSITIVE_TIMING_FIELDS) {
+      if (options[field] === undefined) this[field] = positiveOrNull(saved[field]) ?? this[field];
+    }
+    if (options.backoffEscalationCount === undefined) {
+      this.backoffEscalationCount =
+        nonNegativeOrNull(saved.backoffEscalationCount) ?? this.backoffEscalationCount;
+    }
+    // A derived default follows the threshold the caller passed, not an old row's.
+    if (options.degradationThreshold === undefined && options.failureThreshold === undefined) {
+      this.degradationThreshold =
+        positiveOrNull(saved.degradationThreshold) ?? Math.ceil((this.failureThreshold * 60) / 100);
+    }
+    if (options.cooldownByKind === undefined && saved.cooldownByKind) {
+      this.cooldownByKind = restoredCooldownByKind(saved.cooldownByKind);
+    }
+  }
+
+  _restoreFromDb(options: CircuitBreakerOptions) {
     try {
       const saved = loadCircuitBreakerState(this.name);
       if (saved) {
+        this._restoreTimingFromRow(saved.options, options);
         if (
           saved.state === STATE.CLOSED ||
           saved.state === STATE.DEGRADED ||
@@ -333,6 +391,10 @@ export class CircuitBreaker {
           lastFailureKind: this.lastFailureKind,
           openCycleCount: this.openCycleCount,
           kindFailureCounts: this.kindFailureCounts,
+          maxBackoffMultiplier: this.maxBackoffMultiplier,
+          backoffEscalationCount: this.backoffEscalationCount,
+          degradationThreshold: this.degradationThreshold,
+          cooldownByKind: this.cooldownByKind,
         },
       };
       // Healthy traffic asks for the breaker and records a success on every request without
@@ -716,6 +778,11 @@ export class CircuitBreakerOpenError extends Error {
 // ─── Registry ─────────────────────────────────────
 
 const MAX_REGISTRY_SIZE = 500;
+/**
+ * Size the registry is brought down to when an insert hits MAX_REGISTRY_SIZE. Evicting a batch
+ * (10% of the cap) lets one full scan pay for the next ~50 inserts instead of one.
+ */
+const EVICTION_LOW_WATER = Math.floor(MAX_REGISTRY_SIZE * 0.9);
 const registry = new Map<string, CircuitBreaker>();
 
 // A restore or import swaps the database file under live breakers. What they last wrote is no
@@ -727,6 +794,11 @@ registerDbStateResetter(() => {
 /** Test-only: current number of registered circuit breakers. */
 export function __getCircuitRegistrySizeForTests(): number {
   return registry.size;
+}
+
+/** Test-only: whether a breaker is registered, without creating one. */
+export function __hasCircuitBreakerForTests(name: string): boolean {
+  return registry.has(name);
 }
 
 const _registrySweep = setInterval(() => {
@@ -757,6 +829,10 @@ if (typeof _registrySweep === "object" && "unref" in _registrySweep) {
  * to make room; never evict OPEN/HALF_OPEN breakers, since those carry meaningful state. A
  * CLOSED breaker with zero failures is behaviorally identical to a freshly-created one, so
  * evicting and lazily recreating it later changes nothing.
+ *
+ * Each eviction scans the whole registry (getStatus() on every breaker) and sorts the
+ * candidates, so it evicts down to EVICTION_LOW_WATER rather than freeing a single slot:
+ * otherwise every new name at the cap paid a full scan, O(n² log n) across n inserts.
  */
 function evictColdBreakersIfNeeded(): void {
   if (registry.size < MAX_REGISTRY_SIZE) return;
@@ -768,7 +844,7 @@ function evictColdBreakersIfNeeded(): void {
     }
   }
   candidates.sort((a, b) => a.lastFailureTime - b.lastFailureTime);
-  const target = registry.size - MAX_REGISTRY_SIZE + 1;
+  const target = registry.size - EVICTION_LOW_WATER + 1;
   for (let i = 0; i < candidates.length && i < target; i++) {
     registry.delete(candidates[i].name);
     try {
