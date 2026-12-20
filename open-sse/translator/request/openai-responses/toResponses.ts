@@ -22,7 +22,10 @@ import {
 } from "../../helpers/responsesToolHistory.ts";
 import { chatStrictForResponses } from "../../helpers/toolStrict.ts";
 import { getSystemPromptConfig } from "../../../services/systemPrompt.ts";
-import { sendsInstructionsAsDeveloper } from "../../../utils/responsesInstructionsAsDeveloper.ts";
+import {
+  sendsInstructionsAsDeveloper,
+  systemPromptDeveloperItem,
+} from "../../../utils/responsesInstructionsAsDeveloper.ts";
 import {
   JsonRecord,
   RESPONSES_STORE_MARKER,
@@ -688,12 +691,7 @@ export function openaiToOpenAIResponsesRequest(
     }
   }
   if (leadingDeveloperText && Array.isArray(result.input)) {
-    result.input.unshift({
-      type: "message",
-      role: "developer",
-      content: [{ type: "input_text", text: leadingDeveloperText }],
-      status: "completed",
-    });
+    result.input.unshift(systemPromptDeveloperItem(leadingDeveloperText));
   }
   // Only Codex accepts this Responses extension; direct Zed translation shares this helper.
   const summaryDelivery = toRecord(root.stream_options).reasoning_summary_delivery;
