@@ -2,53 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b559",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b559-57e6b3d9c73b",
-    "candidateSha": "57e6b3d9c73bd65701076a50c51914a45504581c",
-    "baseSha": "f37300fd75d64863eae8851f39e1567b21ed2f70",
-    "treeSha": "f2ce006b026d71c168d88a7c719ba6c47ef05730",
-    "prs": [
-      {
-        "n": 23594,
-        "head": "ae53280d528de3630448d58b16db70e746df4207",
-        "title": "fix(gemini): preserve Helium reasoning levels in translation",
-        "author": "CavoruBot",
-        "labeledAt": "2026-12-20T05:12:36Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-20T05:15:13.403Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "75af49477759cca705cfbcb27378f8339f0286a9",
-    "chainPrs": [
-      {
-        "n": 23598,
-        "head": "7e7866391a5d42c09266e2122864c142448c9065",
-        "title": "fix(dashboard): recover visible polling from stalled network reads",
-        "author": "gaurav0107",
-        "labeledAt": "2026-12-20T04:41:10Z"
-      },
-      {
-        "n": 23325,
-        "head": "a3fd3e36166a05212ed7c87b283e3e692e7c059c",
-        "title": "fix(bedrock): fold the system prompt into the first user turn for models that reject it",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-20T04:41:20Z"
-      },
-      {
-        "n": 22719,
-        "head": "8bc67e3aef65beda7baf3eeb8cd99b4695c984f3",
-        "title": "fix(providers): support vision for Command Code DeepSeek V4.1 Flash and SubQ models",
-        "author": "Stazyu",
-        "labeledAt": "2026-12-20T04:54:02Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "57e6b3d9c73bd65701076a50c51914a45504581c",
+      "ref": "omni-queue/release-v3.8.56/b559-57e6b3d9c73b",
+      "status": "green",
+      "startedAt": "2026-12-20T05:15:13.403Z",
+      "signatures": []
+    },
     {
       "baseSha": "f37300fd75d64863eae8851f39e1567b21ed2f70",
       "ref": "omni-queue/release-v3.8.56/b558-f37300fd75d6",
@@ -111,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-20T01:40:57.965Z",
       "signatures": []
-    },
-    {
-      "baseSha": "3af022ae7c57019e1c34cd2d270f478b6c1e6f87",
-      "ref": "omni-queue/release-v3.8.56/b549-3af022ae7c57",
-      "status": "green",
-      "startedAt": "2026-12-20T01:32:56.011Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -126,39 +81,13 @@
   "counters": {
     "batchSeq": 559,
     "ciRuns": 439,
-    "landedPrs": 1022,
-    "landedBatches": 391,
+    "landedPrs": 1023,
+    "landedBatches": 392,
     "redBatches": 49,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-18T07:23:58.793Z",
-      "type": "landed",
-      "batchId": "b509",
-      "prs": [
-        23301
-      ],
-      "sha": "70660b4d97bb048e28bba067914c962cc9c51bff",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50247705997"
-    },
-    {
-      "at": "2026-12-18T07:53:22.471Z",
-      "type": "batch-started",
-      "batchId": "b510",
-      "prs": [
-        23306
-      ],
-      "sha": "949d497f33a7186f4b93e7044f41fbee0e037ac9",
-      "detail": "1 PR(s) on 70660b4d97bb; window 8",
-      "labeledAt": {
-        "23306": "2026-12-18T07:52:21Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50251724317"
-    },
     {
       "at": "2026-12-18T08:17:45.977Z",
       "type": "checks-green",
@@ -3040,9 +2969,30 @@
       ],
       "sha": "57e6b3d9c73bd65701076a50c51914a45504581c",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50587111148"
+    },
+    {
+      "at": "2026-12-20T05:41:04.639Z",
+      "type": "land-blessed",
+      "batchId": "b559",
+      "prs": [
+        23594
+      ],
+      "sha": "57e6b3d9c73bd65701076a50c51914a45504581c",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50587111148"
+    },
+    {
+      "at": "2026-12-20T05:41:06.927Z",
+      "type": "landed",
+      "batchId": "b559",
+      "prs": [
+        23594
+      ],
+      "sha": "57e6b3d9c73bd65701076a50c51914a45504581c",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50587111148"
     }
   ],
-  "updatedAt": "2026-12-20T05:41:02.728Z",
+  "updatedAt": "2026-12-20T05:41:13.877Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3052,10 +3002,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-20T05:37:18.843Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-20T05:41:02.728Z"
   }
 }
