@@ -406,12 +406,8 @@ export function getCachedResponseEntry(signature: string) {
   const memResult = getMemoryCache().get(signature);
   if (memResult) {
     // The caller no longer records a legacy hit on top of this one, so the stored row's
-    // counter is kept here, as the SQLite branch below does.
-    try {
-      incrementSemanticCacheEntryHitCount(signature);
-    } catch {
-      // DB not available — the memory hit is still served
-    }
+    // counter is kept here through the hit-count batch, as the SQLite branch below does.
+    bufferCacheHitCount(signature);
     incrementMetric("hits");
     incrementMetric("tokens_saved", memResult.tokensSaved || 0);
     return memResult;
