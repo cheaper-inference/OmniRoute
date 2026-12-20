@@ -23,17 +23,10 @@ import { getCompressionAnalyticsSummary } from "../../../src/lib/db/compressionA
 import { getCacheStatsSummary } from "../../../src/lib/db/compressionCacheStats.ts";
 import { listCompressionCombos } from "../../../src/lib/db/compressionCombos.ts";
 import type { McpToolExtraLike } from "../scopeEnforcement.ts";
-/**
- * Lazily loads the description compressor on first compression tool invocation.
- *
- * descriptionCompressor pulls the caveman compression engine (~47 MB retained
- * heap via stats -> omniglyph), so loading is deferred.
- *
- * @returns {Promise<Record<string, unknown>>}
- */
-async function getDescriptionCompressor() {
-  return await import("../descriptionCompressor.ts");
-}
+import {
+  getMcpDescriptionCompressionStats,
+  snapshotMcpDescriptionCompressionStats,
+} from "../descriptionCompressor.ts";
 
 /**
  * Handle compression_status tool: return current compression config, analytics, and cache stats
@@ -93,11 +86,9 @@ export async function handleCompressionStatus(
   const start = Date.now();
   try {
     const settings = await (await getCompressionDb()).getCompressionSettings();
-    await (await getDescriptionCompressor()).snapshotMcpDescriptionCompressionStats();
+    await snapshotMcpDescriptionCompressionStats();
     const analyticsSummary = getCompressionAnalyticsSummary();
-    const mcpDescriptionStats = (
-      await getDescriptionCompressor()
-    ).getMcpDescriptionCompressionStats();
+    const mcpDescriptionStats = getMcpDescriptionCompressionStats();
     const cacheStats = getCacheStatsSummary();
 
     const result = {

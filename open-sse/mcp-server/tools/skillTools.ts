@@ -1,29 +1,18 @@
 import { z } from "zod";
-/**
- * Lazily loads the skills registry on first skill tool invocation.
- *
- * The skills registry pulls in the skill executor chain (~50+ MB retained heap),
- * so loading is deferred until needed.
- *
- * @returns {Promise<import("@/lib/skills/registry").SkillRegistry>}
- */
-async function getSkillRegistry() {
-  return (await import("@/lib/skills/registry")).skillRegistry;
-}
-/**
- * Lazily loads the skills executor on first skill tool invocation.
- *
- * The skills executor pulls in the memory/embeddings chain (~50+ MB retained heap),
- * so loading is deferred until needed.
- *
- * @returns {Promise<import("@/lib/skills/executor").SkillExecutor>}
- */
-async function getSkillExecutor() {
-  return (await import("@/lib/skills/executor")).skillExecutor;
-}
+import { skillRegistry } from "@/lib/skills/registry";
 import { hasMcpHttpAuthContext } from "../httpAuthContext.ts";
 import { resolveMcpToolOwnerId } from "../mcpCallerIdentity.ts";
 import type { McpToolExtraLike } from "../scopeEnforcement.ts";
+
+/**
+ * Lazily loads the skills executor on first skill tool invocation.
+ * The executor pulls in the builtin/search chain, so loading is deferred until needed.
+ */
+let skillExecutorModulePromise: Promise<typeof import("@/lib/skills/executor")> | null = null;
+async function getSkillExecutor() {
+  const executorModule = await (skillExecutorModulePromise ??= import("@/lib/skills/executor"));
+  return executorModule.skillExecutor;
+}
 
 /**
  * The owner the skill tools act as. An HTTP request that resolves no caller acts as the shared
@@ -66,8 +55,8 @@ export const skillTools = {
     inputSchema: SkillListSchema,
     handler: async (args: z.infer<typeof SkillListSchema>, extra?: McpToolExtraLike) => {
       const owner = await resolveSkillOwnerId(extra, args.apiKeyId);
-      await (await getSkillRegistry()).loadFromDatabase(owner);
-      const skills = (await getSkillRegistry()).list(owner);
+      await skillRegistry.loadFromDatabase(owner);
+      const skills = skillRegistry.list(owner);
 
       let filtered = skills;
       if (args.name) {
@@ -98,10 +87,8 @@ export const skillTools = {
     inputSchema: SkillEnableSchema,
     handler: async (args: z.infer<typeof SkillEnableSchema>, extra?: McpToolExtraLike) => {
       const owner = await resolveSkillOwnerId(extra, args.apiKeyId);
-      await (await getSkillRegistry()).loadFromDatabase(owner);
-      const skill = await (
-        await getSkillRegistry()
-      ).setEnabledById(args.skillId, owner, args.enabled);
+      await skillRegistry.loadFromDatabase(owner);
+      const skill = await skillRegistry.setEnabledById(args.skillId, owner, args.enabled);
       if (!skill) {
         throw new Error(`Skill not found: ${args.skillId}`);
       }
