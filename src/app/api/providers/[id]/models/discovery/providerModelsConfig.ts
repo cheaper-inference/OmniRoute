@@ -349,7 +349,7 @@ export function parseCheaperInferenceModels(data: unknown): unknown[] {
       )
     );
     const withEndpoints =
-      mappedEndpoints.length > 0 ? { ...row, supportedEndpoints: mappedEndpoints } : model;
+      mappedEndpoints.length > 0 ? { ...row, supportedEndpoints: mappedEndpoints } : row;
     return id && isCheaperInferenceBatchVariant("cheaperinference", id)
       ? [{ ...withEndpoints, supportedInApi: true }]
       : [withEndpoints];
