@@ -2,7 +2,76 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b573",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b573-331cbfed1d55",
+    "candidateSha": "331cbfed1d5551e1215819b231e392307fa0483c",
+    "baseSha": "410a7a954d3ca428e750b18cf48fef0f10df76a6",
+    "treeSha": "11e5f5f192751f79b91619f2f02561f2a0aeb3c7",
+    "prs": [
+      {
+        "n": 23674,
+        "head": "3597a3c272c616aed47b002a2fe9a906eb3e39d2",
+        "title": "test: compare stubbed URLs by exact value or parsed host",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-20T20:23:15Z"
+      },
+      {
+        "n": 23650,
+        "head": "3ac2f12f54eb71b63da43fb109d3d138a7f5be64",
+        "title": "docs(contributing): separate the 60% coverage floor from the blocking ratchet",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-20T20:23:32Z"
+      },
+      {
+        "n": 22824,
+        "head": "3023d9a7a438ee7a3e28338ff2c100353af59ac4",
+        "title": "fix(executors): Antigravity, Copilot, CodeBuddy CN and Kiro request and usage fixes (7 fixes)",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-20T20:23:55Z"
+      },
+      {
+        "n": 22907,
+        "head": "61e4fef4edb952a9b9b7ae64aae5f9a062835617",
+        "title": "fix(executors): fail Command Code CLI replies with an error finish reason or a broken tool input",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-20T20:24:16Z"
+      },
+      {
+        "n": 23049,
+        "head": "201c6d80326eb3796aba7a590583ebe14115ec70",
+        "title": "fix(sse): judge antigravity passthrough content gate in client format",
+        "author": "lepkov",
+        "labeledAt": "2026-12-20T20:24:32Z"
+      },
+      {
+        "n": 23356,
+        "head": "1a0ea80238c44ce23a460cf57a24ae18415efcd9",
+        "title": "fix(combos): reject a combo reorder based on a stale order",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-20T20:24:56Z"
+      },
+      {
+        "n": 19772,
+        "head": "c1195c7d772ade899f82c8e1302922845c6c9431",
+        "title": "fix(api): declare the filtered body's content-length on provider models (#17196)",
+        "author": "quantum-shubham",
+        "labeledAt": "2026-12-20T20:25:16Z"
+      },
+      {
+        "n": 23670,
+        "head": "2a1aede72d5b771907e4ea96f93a643ac098c387",
+        "title": "fix(call-logs): close the orphan scan directory handles on shutdown",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-20T20:25:38Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-20T20:26:42.321Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "410a7a954d3ca428e750b18cf48fef0f10df76a6",
@@ -79,8 +148,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 572,
-    "ciRuns": 452,
+    "batchSeq": 573,
+    "ciRuns": 453,
     "landedPrs": 1066,
     "landedBatches": 405,
     "redBatches": 49,
@@ -88,24 +157,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-19T15:26:03.521Z",
-      "type": "batch-started",
-      "batchId": "b524",
-      "prs": [
-        22904,
-        23366
-      ],
-      "sha": "11c9d093e27c72e3c43c91635e01168a22e77b34",
-      "detail": "2 PR(s) on 40d789b25db1; window 9; stacked on b523, compared with 9516d29e68a0",
-      "labeledAt": {
-        "22904": "2026-12-19T15:24:40Z",
-        "23366": "2026-12-19T15:24:47Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50504616201"
-    },
     {
       "at": "2026-12-19T15:36:38.091Z",
       "type": "checks-green",
@@ -2923,9 +2974,39 @@
       ],
       "sha": "410a7a954d3ca428e750b18cf48fef0f10df76a6",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50668648296"
+    },
+    {
+      "at": "2026-12-20T20:26:47.142Z",
+      "type": "batch-started",
+      "batchId": "b573",
+      "prs": [
+        23674,
+        23650,
+        22824,
+        22907,
+        23049,
+        23356,
+        19772,
+        23670
+      ],
+      "sha": "331cbfed1d5551e1215819b231e392307fa0483c",
+      "detail": "8 PR(s) on 410a7a954d3c; window 9",
+      "labeledAt": {
+        "19772": "2026-12-20T20:25:16Z",
+        "22824": "2026-12-20T20:23:55Z",
+        "22907": "2026-12-20T20:24:16Z",
+        "23049": "2026-12-20T20:24:32Z",
+        "23356": "2026-12-20T20:24:56Z",
+        "23650": "2026-12-20T20:23:32Z",
+        "23670": "2026-12-20T20:25:38Z",
+        "23674": "2026-12-20T20:23:15Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50675646665"
     }
   ],
-  "updatedAt": "2026-12-20T20:23:33.106Z",
+  "updatedAt": "2026-12-20T20:26:48.750Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
