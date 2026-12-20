@@ -148,8 +148,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 573,
-    "ciRuns": 453,
+    "batchSeq": 574,
+    "ciRuns": 454,
     "landedPrs": 1066,
     "landedBatches": 405,
     "redBatches": 49,
@@ -157,17 +157,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-19T15:36:38.091Z",
-      "type": "checks-green",
-      "batchId": "b523",
-      "prs": [
-        23476,
-        23369
-      ],
-      "sha": "40d789b25db13e7e75cbb3a5671ccf0b8ddeeb4f",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50505752564"
-    },
     {
       "at": "2026-12-19T15:36:59.274Z",
       "type": "land-blessed",
@@ -3004,9 +2993,31 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50675646665"
+    },
+    {
+      "at": "2026-12-20T20:33:28.875Z",
+      "type": "batch-started",
+      "batchId": "b574",
+      "prs": [
+        20738,
+        20227,
+        23274,
+        23087
+      ],
+      "sha": "d40f050b3f1244c044458806c0ae27916393f762",
+      "detail": "4 PR(s) on 331cbfed1d55; window 9; stacked on b573, compared with 410a7a954d3c",
+      "labeledAt": {
+        "20227": "2026-12-20T20:28:40Z",
+        "20738": "2026-12-20T20:28:15Z",
+        "23087": "2026-12-20T20:29:14Z",
+        "23274": "2026-12-20T20:28:59Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50676334980"
     }
   ],
-  "updatedAt": "2026-12-20T20:26:48.750Z",
+  "updatedAt": "2026-12-20T20:33:30.371Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3016,5 +3027,106 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-20T20:32:17.473Z",
+  "stack": [
+    {
+      "batchId": "b574",
+      "candidateRef": "omni-queue/release-v3.8.56/b574-d40f050b3f12",
+      "candidateSha": "d40f050b3f1244c044458806c0ae27916393f762",
+      "baseSha": "331cbfed1d5551e1215819b231e392307fa0483c",
+      "compareSha": "410a7a954d3ca428e750b18cf48fef0f10df76a6",
+      "treeSha": "30ee88d89f67d752e0658ce64a5d69628ec7db5c",
+      "prs": [
+        {
+          "n": 20738,
+          "head": "cfae8b520d23a03491ded91572e048a42e46ae44",
+          "title": "fix(providers): promote glm-5.3 as the opencode-go probe model (#20686)",
+          "author": "Shiv-61",
+          "labeledAt": "2026-12-20T20:28:15Z"
+        },
+        {
+          "n": 20227,
+          "head": "b86e027b5cd6f06c93e21b28c2cc8d80b36ad58c",
+          "title": "fix(cache): tenant key and no-store, batched cache telemetry, NDJSON admission and 3 more",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-20T20:28:40Z"
+        },
+        {
+          "n": 23274,
+          "head": "da7c0b39fcd7ca8dc9e322ddc450b8e505c0c943",
+          "title": "fix(provider-models): allow clearing a model targetFormat back to auto",
+          "author": "SecInsight",
+          "labeledAt": "2026-12-20T20:28:59Z"
+        },
+        {
+          "n": 23087,
+          "head": "7867c41424a31d1a49fdbf3cdf177595049aae45",
+          "title": "fix(providers): report blocked connection activation",
+          "author": "HouMinXi",
+          "labeledAt": "2026-12-20T20:29:14Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23674,
+          "head": "3597a3c272c616aed47b002a2fe9a906eb3e39d2",
+          "title": "test: compare stubbed URLs by exact value or parsed host",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-20T20:23:15Z"
+        },
+        {
+          "n": 23650,
+          "head": "3ac2f12f54eb71b63da43fb109d3d138a7f5be64",
+          "title": "docs(contributing): separate the 60% coverage floor from the blocking ratchet",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-20T20:23:32Z"
+        },
+        {
+          "n": 22824,
+          "head": "3023d9a7a438ee7a3e28338ff2c100353af59ac4",
+          "title": "fix(executors): Antigravity, Copilot, CodeBuddy CN and Kiro request and usage fixes (7 fixes)",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-20T20:23:55Z"
+        },
+        {
+          "n": 22907,
+          "head": "61e4fef4edb952a9b9b7ae64aae5f9a062835617",
+          "title": "fix(executors): fail Command Code CLI replies with an error finish reason or a broken tool input",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-20T20:24:16Z"
+        },
+        {
+          "n": 23049,
+          "head": "201c6d80326eb3796aba7a590583ebe14115ec70",
+          "title": "fix(sse): judge antigravity passthrough content gate in client format",
+          "author": "lepkov",
+          "labeledAt": "2026-12-20T20:24:32Z"
+        },
+        {
+          "n": 23356,
+          "head": "1a0ea80238c44ce23a460cf57a24ae18415efcd9",
+          "title": "fix(combos): reject a combo reorder based on a stale order",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-20T20:24:56Z"
+        },
+        {
+          "n": 19772,
+          "head": "c1195c7d772ade899f82c8e1302922845c6c9431",
+          "title": "fix(api): declare the filtered body's content-length on provider models (#17196)",
+          "author": "quantum-shubham",
+          "labeledAt": "2026-12-20T20:25:16Z"
+        },
+        {
+          "n": 23670,
+          "head": "2a1aede72d5b771907e4ea96f93a643ac098c387",
+          "title": "fix(call-logs): close the orphan scan directory handles on shutdown",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-20T20:25:38Z"
+        }
+      ],
+      "startedAt": "2026-12-20T20:32:59.974Z",
+      "status": "testing"
+    }
+  ]
 }
