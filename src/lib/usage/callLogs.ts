@@ -881,7 +881,11 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
       !metadataOnly && isSuccess && entry.contextTokenCounts
         ? JSON.stringify(entry.contextTokenCounts)
         : null,
-    errorSummary: toStoredErrorSummary(protectedError),
+    // #23272: a caller may store a narrower summary than the detail error (see
+    // appendUpstreamProviderName); it goes through the same sanitizer.
+    errorSummary: toStoredErrorSummary(
+      entry.errorSummary === undefined ? protectedError : entry.errorSummary
+    ),
     detailState,
     detailPendingUntil,
     artifactRelPath: null,

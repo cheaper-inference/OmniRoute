@@ -145,14 +145,28 @@ export function endpointsForApiFormatChange(
 
 /** #5442 — badge for add-credential validation; unsupported → neutral N/A (not red Invalid). */
 export function validationBadgeProps(result: string): {
-  variant: "success" | "error" | "info";
+  variant: "success" | "error" | "info" | "warning";
   labelKey: string;
   fallback: string;
 } {
   if (result === "success") return { variant: "success", labelKey: "valid", fallback: "Valid" };
   if (result === "unsupported")
     return { variant: "info", labelKey: "notApplicable", fallback: "N/A" };
+  // #22573: the save is refused because the request is not local; the token was not checked.
+  if (result === "localOnly")
+    return { variant: "warning", labelKey: "localOnly", fallback: "Local only" };
   return { variant: "error", labelKey: "invalid", fallback: "Invalid" };
+}
+
+/** #22573 — badge state for a /api/providers/validate response body. */
+export function validationResultState(data: {
+  valid?: unknown;
+  unsupported?: unknown;
+  localOnly?: unknown;
+}): "success" | "unsupported" | "localOnly" | "failed" {
+  if (data.valid) return "success";
+  if (data.unsupported) return "unsupported";
+  return data.localOnly === true ? "localOnly" : "failed";
 }
 
 /**

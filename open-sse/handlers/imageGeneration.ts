@@ -1057,6 +1057,21 @@ function normalizeKieImageResult(recordData: unknown): string[] {
   return Array.from(urls);
 }
 
+/**
+ * The legacy (per-model) KIE image endpoint for a registry model, or null for an id the registry
+ * does not list. The path is built from the registry id, never from the id the caller sent.
+ */
+function kieLegacyImageEndpoint(
+  modelEntry: { id: string } | undefined,
+  providerBaseUrl: string
+): string | null {
+  if (!modelEntry) return null;
+  const modelPath = modelEntry.id.replace("-t2i", "").replace("-i2i", "");
+  return providerBaseUrl.includes(modelEntry.id)
+    ? providerBaseUrl
+    : `https://api.kie.ai/api/v1/${modelPath}/generate`;
+}
+
 async function handleKieImageGeneration({
   model,
   provider,
@@ -1117,11 +1132,18 @@ async function handleKieImageGeneration({
       input,
     };
   } else {
-    // Legacy/Direct endpoint
-    const modelPath = model.replace("-t2i", "").replace("-i2i", "");
-    baseUrl = providerConfig.baseUrl.includes(model)
-      ? providerConfig.baseUrl
-      : `https://api.kie.ai/api/v1/${modelPath}/generate`;
+    // Legacy/Direct endpoint: the model id becomes a path segment, so only a registry model qualifies.
+    const legacyUrl = kieLegacyImageEndpoint(modelEntry, providerConfig.baseUrl);
+    if (!legacyUrl) {
+      return saveImageErrorResult({
+        provider,
+        model,
+        status: 400,
+        startTime,
+        error: "Unknown KIE image model",
+      });
+    }
+    baseUrl = legacyUrl;
 
     payload = {
       prompt,

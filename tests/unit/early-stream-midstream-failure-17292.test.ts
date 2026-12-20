@@ -10,6 +10,8 @@ import {
   withEarlyStreamKeepalive,
 } from "../../open-sse/utils/earlyStreamKeepalive.ts";
 
+const STREAM_FAILED_MESSAGE =
+  "Upstream stream failed before completion. The stream was interrupted; retry the request.";
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const protocols = [
@@ -75,7 +77,7 @@ for (const protocol of protocols) {
       }
       assert.equal((text.match(/\ndata: |^data: /g) || []).length, 1);
       const data = JSON.parse(text.split("data: ")[1].trim());
-      assert.equal(data.error.message, "Upstream stream failed before completion.");
+      assert.equal(data.error.message, STREAM_FAILED_MESSAGE);
       assert.doesNotMatch(text, /secret-token|upstream-private-host|PRIVATE_UPSTREAM_STACK/);
       assert.equal((await f.reader.read()).done, true);
       await f.reader.closed;
@@ -161,7 +163,7 @@ for (const protocol of protocols) {
     const text = decoder.decode((await f.reader.read()).value);
     assert.equal((text.match(/\ndata: |^data: /g) || []).length, 1);
     const data = JSON.parse(text.split("data: ")[1].trim());
-    assert.equal(data.error.message, "Upstream stream failed before completion.");
+    assert.equal(data.error.message, STREAM_FAILED_MESSAGE);
     assert.doesNotMatch(text, /secret-token/);
     assert.equal((await f.reader.read()).done, true);
   });

@@ -3,6 +3,7 @@ import { RESPONSES_DEFERRED_COMPLETION_GRACE_MS } from "../config/constants.ts";
 import { appendToolCallArgumentDelta } from "../utils/toolCallArguments.ts";
 import { mergeCacheCreationFields } from "../utils/cacheWriteUsage.ts";
 import { ToolCallLifecycle } from "../translator/response/openai-responses/toolCallLifecycle.ts";
+import { stripEmptyOptionalToolArgs } from "../translator/response/openai-responses/pureHelpers.ts";
 import { shouldParseTextualReasoningTags } from "../handlers/responseSanitizer.ts";
 import { getReadableReasoningValue } from "../utils/reasoningFields.ts";
 import {
@@ -299,6 +300,9 @@ export function createResponsesApiTransformStream(
     msgItemDone: {},
     reasoningId: "",
     reasoningIndex: -1,
+    // Every output_index a reasoning item has used. A reopened reasoning item must not take
+    // the index (and so the id) of an earlier one that is already done.
+    reasoningIndexes: new Set<number>(),
     reasoningBuf: "",
     reasoningPartAdded: false,
     reasoningDone: false,
@@ -316,6 +320,9 @@ export function createResponsesApiTransformStream(
     // message state used to derive the base is no longer meaningful to
     // recompute — shares exactly the same output_index.
     funcOutputIndex: {} as Record<string, number>,
+    // Requested message index -> the index its message item really lives at, once text is
+    // re-homed past a done message or a tool call. Later deltas of that message reuse it.
+    msgIndexAlias: {} as Record<string, number>,
     completedOutputItems: [] as Array<{
       output_index: number;
       item: Record<string, unknown>;
@@ -383,10 +390,24 @@ export function createResponsesApiTransformStream(
   };
 
   // Helper to start reasoning
-  const startReasoning = (controller, idx) => {
-    if (!state.reasoningId) {
+  const startReasoning = (controller, requestedIdx) => {
+    // A done item takes no new deltas: reasoning that returns after content opens a new item at a
+    // free output_index (the old one already went out, and a delta on it would be lost).
+    const reopen = !!state.reasoningId && state.reasoningDone;
+    if (!state.reasoningId || reopen) {
+      // Reasoning that follows a tool call must not reuse the tool call's output_index.
+      const idx =
+        reopen || isToolOutputIndex(requestedIdx)
+          ? nextFreeMessageIndex(requestedIdx)
+          : requestedIdx;
+      if (reopen) {
+        state.reasoningBuf = "";
+        state.reasoningDone = false;
+        state.reasoningPartAdded = false;
+      }
       state.reasoningId = `rs_${state.responseId}_${idx}`;
       state.reasoningIndex = idx;
+      state.reasoningIndexes.add(normalizeOutputIndex(idx));
 
       emit(controller, "response.output_item.added", {
         type: "response.output_item.added",
@@ -464,15 +485,16 @@ export function createResponsesApiTransformStream(
   // CLI aborts on "OutputTextDelta without active item". Allocate the next
   // free output_index instead, avoiding reasoning, messages and cached
   // tool-call indexes.
+  const isToolOutputIndex = (i) =>
+    Object.values(state.funcOutputIndex || {}).some((v) => normalizeOutputIndex(v) === i);
+
   const nextFreeMessageIndex = (requestedIdx) => {
     let candidate = normalizeOutputIndex(requestedIdx);
     const allocatedToolIndexes = new Set(
       Object.values(state.funcOutputIndex || {}).map((v) => normalizeOutputIndex(v))
     );
     const claimed = (i) =>
-      state.msgItemAdded[i] ||
-      allocatedToolIndexes.has(i) ||
-      (state.reasoningId && i === normalizeOutputIndex(state.reasoningIndex));
+      state.msgItemAdded[i] || allocatedToolIndexes.has(i) || state.reasoningIndexes.has(i);
     while (claimed(candidate)) candidate += 1;
     return candidate;
   };
@@ -577,26 +599,18 @@ export function createResponsesApiTransformStream(
       const selection = lifecycle.get(idx)!;
       const isCustomTool = selection.custom;
 
-      // Fix #1674 & #1852: Final cleanup of empty string and empty array placeholders.
+      // Fix #1674 & #1852: drop empty placeholders only where the declared tool schema allows it.
+      // The helper keeps a required empty string or array, and removes nothing without a schema.
       // Custom-tool input is intentionally allowed to be an empty string.
       if (!isCustomTool) {
-        try {
-          const parsed = JSON.parse(args);
-          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-            let modified = false;
-            for (const [k, v] of Object.entries(parsed)) {
-              if (v === "" || (Array.isArray(v) && v.length === 0)) {
-                delete parsed[k];
-                modified = true;
-              }
-            }
-            if (modified) {
-              args = JSON.stringify(parsed);
-              state.funcArgsBuf[idx] = args;
-            }
-          }
-        } catch (e) {
-          // Ignore malformed JSON
+        const cleaned = stripEmptyOptionalToolArgs(
+          args,
+          selection.name,
+          options.toolSchemas?.get(selection.name)
+        );
+        if (typeof cleaned === "string" && cleaned !== args) {
+          args = cleaned;
+          state.funcArgsBuf[idx] = args;
         }
       }
 
@@ -771,11 +785,18 @@ export function createResponsesApiTransformStream(
         for (const msg of messages) {
           if (!msg.trim()) continue;
 
-          const dataMatch = msg.match(/^data:\s*(.+)$/m);
-          if (!dataMatch) continue;
-
-          const dataStr = dataMatch[1].trim();
-          if (dataStr === "[DONE]") continue;
+          const dataStr = msg
+            .split("\n")
+            .filter((line) => line.startsWith("data:"))
+            .map((line) => line.slice(5))
+            .join("\n")
+            .trim();
+          if (!dataStr) continue;
+          if (dataStr === "[DONE]") {
+            // Items are already closed once completion was deferred for trailing usage.
+            if (state.awaitingTrailingUsage && !state.completedSent) sendCompleted(controller);
+            continue;
+          }
 
           let parsed;
           try {
@@ -800,7 +821,18 @@ export function createResponsesApiTransformStream(
           }
 
           if (parsed.usage) {
-            state.usage = normalizeResponsesUsage(state.usage, parsed.usage);
+            // Some upstreams put zeros (or {}) on every chunk. That is a placeholder: keep the
+            // earlier value, or none, so the real trailing usage chunk is still awaited.
+            const next = normalizeResponsesUsage(state.usage, parsed.usage);
+            // Judge the usage the client will see: cache writes kept out of input_tokens
+            // (cache_creation_in_prompt: false) are folded back in at the Responses boundary.
+            const visible = next ? normalizeResponsesContextUsage(next) : null;
+            const visibleTokens = visible
+              ? (usageNumber(visible.input_tokens) ?? 0) + (usageNumber(visible.output_tokens) ?? 0)
+              : 0;
+            if (visibleTokens > 0) {
+              state.usage = next;
+            }
           }
 
           if (parsed.error && !state.completedSent) {
@@ -925,24 +957,31 @@ export function createResponsesApiTransformStream(
               }
 
               // Regular text content
+              // Use a distinct output_index for the message when reasoning was
+              // emitted, so the message item does not collide with the
+              // reasoning item's output_index.
+              const requestedIdx = state.reasoningId ? state.reasoningIndex + 1 : idx;
+              let msgIdx = state.msgIndexAlias[requestedIdx] ?? requestedIdx;
+              // #13693: a done item must never receive new deltas — re-home
+              // the text on a fresh message item instead. Same for an index that a tool call
+              // already owns: a tool call that comes first closes no message, so nothing
+              // else keeps the text off its output_index.
+              if (
+                state.msgItemDone[msgIdx] ||
+                (!state.msgItemAdded[msgIdx] && isToolOutputIndex(msgIdx))
+              ) {
+                msgIdx = nextFreeMessageIndex(msgIdx);
+                state.msgIndexAlias[requestedIdx] = msgIdx;
+              }
+
+              // Fix for #1211: Strip leading double-newlines / blank spaces from the very first
+              // text chunk. Trim before the guard below, and do not `continue` on a blank chunk:
+              // that would skip this chunk's tool_calls and finish_reason.
+              if (!state.msgTextBuf[msgIdx]) {
+                content = content.trimStart();
+              }
+
               if (content) {
-                // Use a distinct output_index for the message when reasoning was
-                // emitted, so the message item does not collide with the
-                // reasoning item's output_index.
-                let msgIdx = state.reasoningId ? state.reasoningIndex + 1 : idx;
-                // #13693: a done item must never receive new deltas — re-home
-                // the text on a fresh message item instead.
-                if (state.msgItemDone[msgIdx]) {
-                  msgIdx = nextFreeMessageIndex(msgIdx);
-                }
-
-                // Fix for #1211: Strip leading double-newlines / blank spaces from the very first text chunk
-                if (!state.msgTextBuf[msgIdx]) {
-                  content = content.trimStart();
-                }
-
-                if (!content) continue;
-
                 if (!state.msgItemAdded[msgIdx]) {
                   state.msgItemAdded[msgIdx] = true;
                   const msgId = `msg_${state.responseId}_${msgIdx}`;
@@ -995,7 +1034,7 @@ export function createResponsesApiTransformStream(
               closeReasoning(controller);
             }
             const msgIdx = state.reasoningId ? state.reasoningIndex + 1 : idx;
-            closeMessage(controller, msgIdx);
+            closeMessage(controller, state.msgIndexAlias[msgIdx] ?? msgIdx);
 
             for (const tc of delta.tool_calls) {
               const tcIdx = tc.index ?? 0;
@@ -1035,20 +1074,7 @@ export function createResponsesApiTransformStream(
 
               if (tc.function?.arguments) {
                 const refCallId = state.funcCallIds[tcIdx] || newCallId;
-                let deltaStr = tc.function.arguments;
-
-                // Fix #1674 & #1852: Strip empty strings and empty arrays from streaming deltas
-                if (
-                  deltaStr.includes('""') ||
-                  deltaStr.includes("[]") ||
-                  deltaStr.includes("[ ]")
-                ) {
-                  deltaStr = deltaStr
-                    .replace(/,"[a-zA-Z0-9_]+":""/g, "")
-                    .replace(/"[a-zA-Z0-9_]+":"",/g, "")
-                    .replace(/,"[a-zA-Z0-9_]+":\s*\[\s*\]/g, "")
-                    .replace(/"[a-zA-Z0-9_]+":\s*\[\s*\],?/g, "");
-                }
+                const deltaStr = tc.function.arguments;
 
                 const existingArgs = state.funcArgsBuf[tcIdx] || "";
                 const nextArgs = appendToolCallArgumentDelta(existingArgs, deltaStr);

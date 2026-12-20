@@ -65,7 +65,7 @@ import { getPromptQlUsage } from "./usage/promptql.ts";
 import { getHyperAgentUsage } from "./usage/hyperagent.ts";
 import { getGitHubUsage, formatGitHubQuotaSnapshot, inferGitHubPlanName } from "./usage/github.ts";
 import { getCrofUsage } from "./usage/crof.ts";
-import { getMistralUsage } from "./usage/mistral.ts";
+import { getMistralUsage, readMistralVibeBilling } from "./usage/mistral.ts";
 import { getClinepassUsage } from "./usage/clinepass.ts";
 import { getNanoGptUsage } from "./usage/nanogpt.ts";
 import { getNanUsage } from "./usage/nan.ts";
@@ -144,7 +144,12 @@ export type { UsageFetcherProvider } from "./usage/fetcherProviders.ts";
  */
 export async function getUsageForProvider(
   connection: UsageProviderConnection,
-  options: { forceRefresh?: boolean; includePlan?: boolean; includeWeeklySummary?: boolean } = {}
+  options: {
+    forceRefresh?: boolean;
+    bypassQuotaCache?: boolean;
+    includePlan?: boolean;
+    includeWeeklySummary?: boolean;
+  } = {}
 ) {
   const { id, provider, accessToken, apiKey, providerSpecificData, projectId, email } = connection;
 
@@ -248,12 +253,16 @@ export async function getUsageForProvider(
     case "crof":
       return await getCrofUsage(apiKey || "");
     case "mistral":
-    // A Vibe plan key reads the same two endpoints; the fetcher already labels
-    // `Vibe Budget` vs `API Budget` from whoami's plan_type. `mistral-vibe`
-    // connections store their Vibe API key in `accessToken` (authType "oauth"),
-    // whereas `mistral` stores it in `apiKey`.
-    case "mistral-vibe":
       return await getMistralUsage(apiKey || accessToken || "");
+    // A Vibe plan key reads the same two endpoints. `mistral-vibe` connections
+    // store their Vibe API key in `accessToken` (authType "oauth"), whereas
+    // `mistral` stores it in `apiKey`. Which budget they spend also depends on
+    // the transport, so the fetcher is told how the connection reaches Mistral.
+    case "mistral-vibe":
+      return await getMistralUsage(
+        apiKey || accessToken || "",
+        readMistralVibeBilling(providerSpecificData)
+      );
     case "clinepass":
       // Dual-auth: OAuth WorkOS token in `accessToken`, or a BYOK key in `apiKey`.
       return await getClinepassUsage(accessToken, apiKey);

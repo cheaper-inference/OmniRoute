@@ -70,6 +70,7 @@ type KiroStreamState = {
   finishEmitted: boolean;
   startEmitted: boolean;
   stopSeen: boolean;
+  stopReason?: string;
   hasToolCalls: boolean;
   toolCallIndex: number;
   seenToolIds: Map<string, number>;
@@ -181,6 +182,22 @@ export function flushEmptyToolCallArgs(
   }
 }
 
+// Kiro puts the stop reason in a metadataEvent (or a Bedrock-style messageStopEvent).
+const KIRO_STOP_REASON_FINISH: Record<string, string> = {
+  TOOL_USE: "tool_calls",
+  MAX_TOKENS: "length",
+  MODEL_CONTEXT_WINDOW_EXCEEDED: "length",
+  CONTENT_FILTERED: "content_filter",
+  GUARDRAIL_INTERVENED: "content_filter",
+};
+
+function readKiroStopReason(payload: unknown): string | undefined {
+  const p = payload as JsonRecord | null | undefined;
+  const nested = (p?.metadataEvent ?? p?.messageStopEvent) as JsonRecord | undefined;
+  const value = p?.stopReason ?? nested?.stopReason;
+  return typeof value === "string" && value ? value.toUpperCase() : undefined;
+}
+
 function buildKiroFinishChunk(
   state: KiroStreamState,
   responseId: string,
@@ -197,7 +214,9 @@ function buildKiroFinishChunk(
       {
         index: 0,
         delta: {},
-        finish_reason: state.hasToolCalls ? "tool_calls" : "stop",
+        finish_reason:
+          KIRO_STOP_REASON_FINISH[state.stopReason ?? ""] ??
+          (state.hasToolCalls ? "tool_calls" : "stop"),
       },
     ],
   };
@@ -728,20 +747,32 @@ export class KiroExecutor extends BaseExecutor {
       controller.terminate();
     };
 
-    // An AWS exception/error frame (e.g. ThrottlingException) ends the turn as an error,
-    // not as a normal stop with whatever text arrived before it.
+    // An AWS exception/error frame (e.g. ThrottlingException) or a MALFORMED stop ends the turn as
+    // an error, not as a normal stop with whatever text arrived before it.
     const failStream = (
       controller: TransformStreamDefaultController,
-      failure: { code: string; message: string; status: number }
+      failure: { code: string; message: string; status: number; type?: string }
     ) => {
       const error = {
         error: {
           message: sanitizeErrorMessage(failure.message),
-          type: failure.status === 429 ? "rate_limit_error" : "upstream_error",
+          type: failure.type ?? (failure.status === 429 ? "rate_limit_error" : "upstream_error"),
           code: failure.code,
           status: failure.status,
+          status_code: failure.status,
         },
       };
+      state.finishEmitted = true;
+      // The call is billed and logged from the usage Kiro sent: put it ahead of the error frame.
+      ensureKiroUsage(state, model);
+      if (state.usage) {
+        const usageChunk = { id: responseId, object: "chat.completion.chunk", created, model };
+        controller.enqueue(
+          encodeSse(
+            `data: ${JSON.stringify({ ...usageChunk, choices: [], usage: state.usage })}\n\n`
+          )
+        );
+      }
       controller.enqueue(encodeSse(`data: ${JSON.stringify(error)}\n\n`));
       controller.enqueue(encodeSse("data: [DONE]\n\n"));
       controller.terminate();
@@ -1093,6 +1124,10 @@ export class KiroExecutor extends BaseExecutor {
               flushBufferedToolArgs(state, controller, { responseId, created, model });
               state.stopSeen = true;
             }
+            if (eventType === "messageStopEvent" || eventType === "metadataEvent") {
+              const stopReason = readKiroStopReason(event.payload);
+              if (stopReason) state.stopReason = stopReason;
+            }
 
             // Handle contextUsageEvent to extract contextUsagePercentage
             if (eventType === "contextUsageEvent") {
@@ -1255,6 +1290,16 @@ export class KiroExecutor extends BaseExecutor {
             state.usage?.provider_credits === undefined
           ) {
             throw new Error("Kiro response ended without credit metering");
+          }
+
+          if (state.stopReason?.startsWith("MALFORMED")) {
+            failStream(controller, {
+              status: 502,
+              code: "kiro_malformed_stop",
+              message: `Kiro stopped: ${state.stopReason}`,
+              type: "server_error",
+            });
+            return;
           }
 
           // Emit finish chunk if not already sent

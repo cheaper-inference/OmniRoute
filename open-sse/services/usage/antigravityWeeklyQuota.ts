@@ -19,6 +19,7 @@ interface AntigravityQuotaSummaryOptions {
   forceRefresh?: boolean;
   /** The connection's stored `providerSpecificData.authMethod`, for the CLI User-Agent. */
   authMethod?: unknown;
+  bypassQuotaCache?: boolean;
 }
 
 export type AntigravityQuotaWindowName = "session" | "weekly";
@@ -84,7 +85,7 @@ export async function fetchAntigravityUserQuotaSummaryCached(
   options: AntigravityQuotaSummaryOptions = {}
 ): Promise<unknown> {
   const cacheKey = buildCacheKey(accessToken, projectId, clientProfile);
-  if (!options.forceRefresh) {
+  if (!options.forceRefresh && !options.bypassQuotaCache) {
     const cached = quotaCache.get(cacheKey);
     if (cached && Date.now() - cached.fetchedAt < QUOTA_CACHE_TTL_MS) return cached.data;
     const pending = quotaInflight.get(cacheKey);
