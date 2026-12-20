@@ -38,9 +38,15 @@ import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 const LOGIN_SETTINGS_FORBIDDEN_MESSAGE =
   "Changing login settings requires a signed-in dashboard session or the local CLI; API keys and access tokens cannot set the management password or toggle the login requirement.";
 
+// next/headers has no request scope outside a request; tests swap the store here, as with
+// authRouteInternals in the login route.
+export const requireLoginRouteInternals = {
+  getCookieStore: cookies,
+};
+
 async function checkSessionAuthenticated(): Promise<boolean> {
   try {
-    const cookieStore = await cookies();
+    const cookieStore = await requireLoginRouteInternals.getCookieStore();
     const token = cookieStore.get(DASHBOARD_SESSION_COOKIE)?.value;
     return (await verifyDashboardSessionToken(token, getDashboardJwtSecret())) !== null;
   } catch {
@@ -63,8 +69,9 @@ function isBootstrapSecurityWindow(settings: Record<string, unknown>) {
 }
 
 /**
- * True when the management password in force is the public `.env.example` placeholder: either
- * the stored hash matches it, or nothing is stored yet and INITIAL_PASSWORD is the placeholder.
+ * True when the management password in force is the well-known default password (CHANGEME):
+ * either the stored hash matches it, or nothing is stored yet and INITIAL_PASSWORD is the
+ * placeholder.
  * The onboarding wizard uses it to ask for a real password instead of "already set".
  * @param settings - current settings
  * @returns whether the password is still the well-known default
@@ -93,7 +100,11 @@ export async function GET(request?: Request) {
     const authenticated = await checkSessionAuthenticated();
     const hasPassword = hasManagementPasswordConfigured(settings);
     const setupComplete = !!settings.setupComplete;
-    const passwordIsDefault = hasPassword ? await isPasswordStillDefault(settings) : false;
+    // This GET is public and CORS-relaxed (src/shared/constants/publicApiRoutes.ts), so only a
+    // signed-in dashboard session learns whether the well-known default password (CHANGEME) is
+    // still in force. The wizard reads it after login; everyone else always gets false.
+    const passwordIsDefault =
+      authenticated && hasPassword ? await isPasswordStillDefault(settings) : false;
     const oidcEnabled = !!settings.oidcEnabled;
     const oidcDisablePasswordLogin = isOidcPasswordLoginDisabled(settings);
     // Booleans only. No passkey count and no credential id. A missing request

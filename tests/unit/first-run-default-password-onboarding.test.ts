@@ -1,10 +1,10 @@
-// A fresh source install runs `npm run setup:dev`, which copies `.env.example` and so sets
-// INITIAL_PASSWORD=CHANGEME. That placeholder is not a headless deploy's chosen password: it
-// must NOT mark onboarding complete, or the first-run wizard and the Home readiness card are
-// skipped and the operator is left on a login screen with the public default password.
-// A real (non-placeholder) INITIAL_PASSWORD keeps the headless auto-complete.
+// INITIAL_PASSWORD set to the well-known default password (CHANGEME) is not a headless deploy's
+// chosen password: it must NOT mark onboarding complete, or the first-run wizard and the Home
+// readiness card are skipped and the operator is left on a login screen with the public default
+// password. A real (non-placeholder) INITIAL_PASSWORD keeps the headless auto-complete.
 // GET /api/settings/require-login reports `passwordIsDefault` so the wizard can ask the
-// operator to replace the placeholder instead of saying "password already set".
+// operator to replace the placeholder instead of saying "password already set". The route is
+// public, so only a signed-in dashboard session gets that answer; anyone else reads false.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -25,6 +25,28 @@ const core = await import("../../src/lib/db/core.ts");
 const settingsDb = await import("../../src/lib/db/settings.ts");
 const managementPassword = await import("../../src/lib/auth/managementPassword.ts");
 const route = await import("../../src/app/api/settings/require-login/route.ts");
+const sessionToken = await import("../../src/shared/utils/dashboardSessionToken.ts");
+
+const ROUTE_URL = "http://localhost:20128/api/settings/require-login";
+const originalGetCookieStore = route.requireLoginRouteInternals.getCookieStore;
+
+async function getRequireLogin(session: "signed-in" | "anonymous") {
+  if (session === "signed-in") {
+    const token = await sessionToken.mintDashboardSessionToken(
+      sessionToken.getDashboardJwtSecret()
+    );
+    route.requireLoginRouteInternals.getCookieStore = (async () => ({
+      get: (name: string) =>
+        name === sessionToken.DASHBOARD_SESSION_COOKIE ? { name, value: token } : undefined,
+    })) as unknown as typeof originalGetCookieStore;
+  }
+  try {
+    const res = await route.GET(new Request(ROUTE_URL));
+    return await res.json();
+  } finally {
+    route.requireLoginRouteInternals.getCookieStore = originalGetCookieStore;
+  }
+}
 
 function resetStorage() {
   core.resetDbInstance();
@@ -69,20 +91,38 @@ test("bootstrapping the hash from CHANGEME leaves setupComplete false", async ()
   assert.notEqual(settings.setupComplete, true);
 });
 
-test("require-login GET reports passwordIsDefault for the placeholder", async () => {
+test("require-login GET reports passwordIsDefault for the placeholder to a signed-in session", async () => {
   const hash = await managementPassword.hashManagementPassword("CHANGEME");
   await settingsDb.updateSettings({ password: hash, requireLogin: true });
-  const res = await route.GET(new Request("http://localhost:20128/api/settings/require-login"));
-  const body = await res.json();
+  const body = await getRequireLogin("signed-in");
+  assert.equal(body.authenticated, true);
   assert.equal(body.hasPassword, true);
   assert.equal(body.passwordIsDefault, true);
+});
+
+test("require-login GET without a dashboard session never reports passwordIsDefault", async () => {
+  // Public route with relaxed CORS: an anonymous peer must not learn that the install still
+  // uses the well-known default password, stored or only in INITIAL_PASSWORD.
+  const hash = await managementPassword.hashManagementPassword("CHANGEME");
+  await settingsDb.updateSettings({ password: hash, requireLogin: true });
+  const stored = await getRequireLogin("anonymous");
+  assert.equal(stored.authenticated, false);
+  assert.equal(stored.hasPassword, true);
+  assert.equal(stored.passwordIsDefault, false);
+
+  resetStorage();
+  process.env.INITIAL_PASSWORD = "CHANGEME";
+  const fromEnv = await getRequireLogin("anonymous");
+  assert.equal(fromEnv.authenticated, false);
+  assert.equal(fromEnv.hasPassword, true);
+  assert.equal(fromEnv.passwordIsDefault, false);
 });
 
 test("require-login GET reports passwordIsDefault=false for a chosen password", async () => {
   const hash = await managementPassword.hashManagementPassword("operator-chosen-secret");
   await settingsDb.updateSettings({ password: hash, requireLogin: true });
-  const res = await route.GET(new Request("http://localhost:20128/api/settings/require-login"));
-  const body = await res.json();
+  const body = await getRequireLogin("signed-in");
+  assert.equal(body.authenticated, true);
   assert.equal(body.hasPassword, true);
   assert.equal(body.passwordIsDefault, false);
 });

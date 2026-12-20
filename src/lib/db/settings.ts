@@ -409,9 +409,8 @@ export async function getSettings() {
 
   // Auto-complete onboarding for pre-configured deployments (Docker/VM)
   // If INITIAL_PASSWORD is set via env, this is a headless deploy — skip the wizard.
-  // The `.env.example` placeholder (CHANGEME) is not an operator's choice: `npm run setup:dev`
-  // copies it into every fresh source install, so it keeps login required but leaves the
-  // first-run wizard in place to replace it and connect a provider.
+  // The well-known default password (CHANGEME) is not an operator's choice, so it keeps login
+  // required but leaves the first-run wizard in place to replace it and connect a provider.
   const initialPassword = process.env.INITIAL_PASSWORD;
   if (!settings.setupComplete && initialPassword) {
     const isPlaceholder = isInsecureDefaultPassword(initialPassword);

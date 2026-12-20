@@ -56,7 +56,7 @@ export default function OnboardingWizard() {
   // #19211: a password set on an earlier, unfinished run of the wizard. The step then only
   // confirms it; replacing it needs the current password, which Settings asks for.
   const [passwordAlreadySet, setPasswordAlreadySet] = useState(false);
-  // The password in force is the public `.env.example` placeholder (CHANGEME): the step asks for
+  // The password in force is the well-known default password (CHANGEME): the step asks for
   // a real one instead of confirming it, proving the current password with the placeholder.
   const [passwordIsDefault, setPasswordIsDefault] = useState(false);
 

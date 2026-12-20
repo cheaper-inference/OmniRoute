@@ -102,8 +102,8 @@ export default function LoginPage() {
           return;
         }
         sessionStorage.setItem("omniroute_login_time", String(Date.now()));
-        // An unfinished setup (e.g. a fresh install still on the .env.example password) lands
-        // in the first-run wizard instead of an empty dashboard.
+        // An unfinished setup, such as a fresh install still on the well-known default password
+        // (CHANGEME), lands in the first-run wizard instead of an empty dashboard.
         window.location.href = withBasePath(
           setupComplete === false ? "/dashboard/onboarding" : "/dashboard"
         );
