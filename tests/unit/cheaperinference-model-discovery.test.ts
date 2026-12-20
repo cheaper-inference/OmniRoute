@@ -14,8 +14,9 @@ const responses = { id: "fixture-responses", supported_endpoints: ["POST /v1/res
 const messages = { id: "fixture-messages", supported_endpoints: ["POST /v1/messages"] };
 const legacy = { id: "fixture-legacy" };
 const batch = { id: "fixture-chat-batch", supported_endpoints: ["/v4/ai/batch/start"] };
+const image = { id: "fixture-image", supported_endpoints: ["POST /v1/images/generations"] };
 
-test("Cheaper Inference discovery keeps synchronous and legacy rows with their upstream metadata", () => {
+test("Cheaper Inference discovery keeps synchronous, legacy and image rows with their upstream metadata", () => {
   const config = deriveConfigFromRegistryModelsUrl("cheaperinference");
   assert.ok(config);
   assert.equal(config.url, "https://api.cheaperinference.com/v1/models");
@@ -28,13 +29,37 @@ test("Cheaper Inference discovery keeps synchronous and legacy rows with their u
         responses,
         messages,
         legacy,
-        { id: "fixture-image", supported_endpoints: ["POST /v1/images/generations"] },
+        image,
         { id: "fixture-empty", supported_endpoints: [] },
         { id: "fixture-async", supported_endpoints: ["POST /v1/responses/submit"] },
       ],
     }),
-    [chat, responses, messages, legacy]
+    [
+      { ...chat, supportedEndpoints: ["chat"] },
+      { ...responses, supportedEndpoints: ["responses"] },
+      { ...messages, supportedEndpoints: ["messages"] },
+      legacy,
+      { ...image, supportedEndpoints: ["images-generations"] },
+    ]
   );
+});
+
+test("Cheaper Inference image rows are imported for images, never as chat targets", async () => {
+  const config = deriveConfigFromRegistryModelsUrl("cheaperinference");
+  assert.ok(config);
+  const { normalizeDiscoveredModels } =
+    await import("../../src/lib/providerModels/modelDiscovery.ts");
+  const { isChatSelectableModel } = await import("../../open-sse/services/modelEndpointPolicy.ts");
+  const discovered = normalizeDiscoveredModels(
+    config.parseResponse({ object: "list", data: [chat, image] }),
+    "cheaperinference"
+  ) as Array<{ id: string; supportedEndpoints?: string[] }>;
+  const imageRow = discovered.find((model) => model.id === "fixture-image");
+  const chatRow = discovered.find((model) => model.id === "fixture-chat");
+  assert.ok(imageRow);
+  assert.ok(chatRow);
+  assert.equal(isChatSelectableModel("cheaperinference", imageRow), false);
+  assert.equal(isChatSelectableModel("cheaperinference", chatRow), true);
 });
 
 test("Cheaper Inference keeps a batch-suffixed id when fresh discovery allows it", async () => {

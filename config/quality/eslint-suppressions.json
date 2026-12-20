@@ -858,11 +858,6 @@
       "count": 1
     }
   },
-  "src/app/api/providers/[id]/models/discovery/providerModelsConfig.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/app/api/providers/[id]/models/route.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 9
