@@ -290,3 +290,80 @@ test("a held Responses header without an upstream part identity is released with
   assert.equal(released.output_index, 0);
   assert.equal(released.content_index, 0);
 });
+
+// The finish frame can be the last line of the stream, without the blank line that closes it.
+// Such a tail is read in flush, after the live loop, and the held text must still go first.
+for (const [label, ending] of [
+  ["no line break", ""],
+  ["one line break", "\n"],
+] as const) {
+  test(`a held Chat header goes before a finish frame that ends the stream with ${label}`, async () => {
+    const held = '[Tool call: terminal]\nArguments: {"command":';
+    const frames = await run([
+      chunk({ role: "assistant", content: held }),
+      chunk({}, "stop").replace(/\n\n$/, ending),
+    ]);
+    const finishAt = frames.findIndex((frame) => choiceOf(frame).finish_reason);
+    assert.ok(finishAt >= 0, "a finish frame is sent");
+    assert.equal(
+      frames
+        .slice(finishAt + 1)
+        .map(contentOf)
+        .join(""),
+      "",
+      "no content after the finish frame"
+    );
+    assert.equal(frames.slice(0, finishAt).map(contentOf).join(""), held);
+  });
+
+  test(`a held Responses header goes before a response.completed that ends the stream with ${label}`, async () => {
+    const held = '[Tool call: terminal]\nArguments: {"command":';
+    const events = [
+      { type: "response.created", response: { id: "resp_1", status: "in_progress" } },
+      { type: "response.output_text.delta", item_id: "msg_1", output_index: 0, delta: held },
+    ];
+    const completed = {
+      type: "response.completed",
+      response: { id: "resp_1", status: "completed", output: [] },
+    };
+    const source = new ReadableStream({
+      start(controller) {
+        for (const event of events) {
+          controller.enqueue(textEncoder.encode(`data: ${JSON.stringify(event)}\n\n`));
+        }
+        controller.enqueue(textEncoder.encode(`data: ${JSON.stringify(completed)}${ending}`));
+        controller.close();
+      },
+    });
+    const stream = createSSEStream({
+      mode: "passthrough",
+      sourceFormat: FORMATS.OPENAI_RESPONSES,
+      clientResponseFormat: FORMATS.OPENAI_RESPONSES,
+      provider: "test",
+      model: "m",
+      body: {
+        input: "hi",
+        tools: [{ type: "function", name: "terminal", parameters: { type: "object" } }],
+      },
+    } as never);
+    const frames = (await new Response(source.pipeThrough(stream)).text())
+      .split("\n")
+      .filter((line) => line.startsWith("data:") && !line.includes("[DONE]"))
+      .map((line) => JSON.parse(line.slice(5)) as JsonRecord);
+    const terminalAt = frames.findIndex((frame) => frame.type === "response.completed");
+    assert.ok(terminalAt >= 0, "the terminal event is forwarded");
+    const textOf = (frame: JsonRecord) =>
+      frame.type === "response.output_text.delta" && typeof frame.delta === "string"
+        ? frame.delta
+        : "";
+    assert.equal(
+      frames
+        .slice(terminalAt + 1)
+        .map(textOf)
+        .join(""),
+      "",
+      "no text after terminal"
+    );
+    assert.equal(frames.slice(0, terminalAt).map(textOf).join(""), held);
+  });
+}

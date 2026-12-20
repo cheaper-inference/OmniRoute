@@ -1393,6 +1393,26 @@ export function createSSEStream(options: StreamOptions = {}) {
     passthroughAccumulatedContent = appendBoundedText(passthroughAccumulatedContent, held);
   };
 
+  // A frame read in flush (the last line of the stream, without its blank line) can end the
+  // stream too: the held text goes out before it, as in the live loop.
+  const releaseHeldBeforeTailTerminal = (
+    controller: TransformStreamDefaultController,
+    payload: unknown
+  ) => {
+    if (!passthroughBufferedTextualToolCallContent) return;
+    const record = asRecord(payload);
+    const type = typeof record.type === "string" ? record.type : "";
+    const endsChoiceZero =
+      Array.isArray(record.choices) &&
+      record.choices.some((choice) => {
+        const entry = asRecord(choice);
+        return (Number(entry.index) || 0) === 0 && typeof entry.finish_reason === "string";
+      });
+    if ((type.startsWith("response.") && TERMINAL_STREAM_EVENT_TYPES.has(type)) || endsChoiceZero) {
+      releaseHeldTextualCallContent(controller);
+    }
+  };
+
   const applyTextualToolCallStreamingGuard = (parsed: Record<string, unknown>) => {
     const choice = Array.isArray((parsed as JsonRecord).choices)
       ? (((parsed as JsonRecord).choices as unknown[])[0] as JsonRecord | undefined)
@@ -3259,6 +3279,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                 clearPendingPassthroughEvent();
                 continue;
               }
+              releaseHeldBeforeTailTerminal(controller, tailPayload);
               if (processBufferedPassthroughLine(line, tailProcessorContext)) {
                 return;
               }
@@ -3280,6 +3301,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                 output = "data: " + buffer.slice(5);
               }
               let bufferedPayload = parseSSELine(bufferedLine);
+              releaseHeldBeforeTailTerminal(controller, bufferedPayload);
               if (bufferedPayload) {
                 observeProviderPayload(bufferedPayload);
                 passthroughUnparsableDataTail = false;
