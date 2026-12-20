@@ -28,6 +28,7 @@ import { applyReasoningEffortRecovery } from "./base/reasoningEffortRecovery.ts"
 import { applyFieldDowngradeRecovery } from "./base/fieldDowngradeRecovery.ts";
 import { peekCommandCodeCliStream } from "./commandCode/cliEmbeddedError.ts";
 import { commandCodeSessionId, providerConversationParams } from "./commandCode/sessionId.ts";
+import { MalformedToolCallArgumentsError } from "../handlers/chatCore/malformedToolCallArguments.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -98,6 +99,24 @@ function recordOrEmpty(value: unknown): JsonRecord {
     }
   }
   return {};
+}
+
+// No input is a zero-argument call. An input that is not a JSON object is a broken call: fail it
+// instead of running the tool with {}. The typed error ends as a 502 `malformed_tool_call_arguments`
+// without cooling the connection down, as it does for the response translator.
+function toolCallInput(event: JsonRecord): JsonRecord {
+  const raw = event.input ?? event.args ?? event.arguments;
+  if (raw == null || (typeof raw === "string" && !raw.trim())) return {};
+  if (isRecord(raw)) return raw;
+  if (typeof raw === "string") {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (isRecord(parsed)) return parsed;
+    } catch {
+      // fall through to the error below
+    }
+  }
+  throw new MalformedToolCallArgumentsError();
 }
 
 function clampMaxTokens(value: unknown): number | undefined {
@@ -432,6 +451,9 @@ function parseStreamLine(line: string): unknown | undefined {
 type FinishReason = "stop" | "length" | "tool_calls" | "content_filter";
 
 function mapFinishReason(reason: unknown): FinishReason {
+  // `error` fails the turn, as an `error` frame does. `other` (stopped for other reasons) and
+  // `unknown` (no finish reason sent) do not say the turn failed, so they keep ending as `stop`.
+  if (reason === "error") throw new Error('Command Code finished with reason "error"');
   if (reason === "tool-calls" || reason === "tool_calls" || reason === "toolUse")
     return "tool_calls";
   if (reason === "content-filter" || reason === "content_filter") return "content_filter";
@@ -538,7 +560,7 @@ function applyEventToAggregate(
       state.reasoning += stringValue(event.text) || "";
       break;
     case "tool-call": {
-      const args = recordOrEmpty(event.input ?? event.args ?? event.arguments);
+      const args = toolCallInput(event);
       state.toolCalls.push({
         id: stringValue(event.toolCallId) || stringValue(event.id) || randomUUID(),
         type: "function",
@@ -731,7 +753,7 @@ function createStreamResponse(
           }
           case "tool-call": {
             const index = state.toolCalls.length;
-            const args = recordOrEmpty(event.input ?? event.args ?? event.arguments);
+            const args = toolCallInput(event);
             const toolCall = {
               id: stringValue(event.toolCallId) || stringValue(event.id) || randomUUID(),
               type: "function",
@@ -812,6 +834,8 @@ function createStreamResponse(
             controller.close();
           }
         } catch (error) {
+          // The stream failed: close the upstream body too, before the lock is released below.
+          reader.cancel().catch(() => undefined);
           controller.error(error);
         } finally {
           signal?.removeEventListener("abort", abort);
