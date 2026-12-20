@@ -2,7 +2,34 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b578",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b578-3718984a0833",
+    "candidateSha": "3718984a0833988a53aa9b8e629c36569e3edc5b",
+    "baseSha": "e780c98b902450377fe0b0193c2398d563a7a5e7",
+    "treeSha": "84d6d807655a1490ce44b70028d5f810bc253955",
+    "prs": [
+      {
+        "n": 23219,
+        "head": "c6cfb2843d918a5d4bed0227bd8e167657ce9cbf",
+        "title": "fix(xai,grok-build): route each conversation to one xAI server with x-grok-conv-id",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-20T23:21:02Z"
+      },
+      {
+        "n": 22650,
+        "head": "224b9a9251e341fdba194e98cd20719f0b3f5ac7",
+        "title": "feat(oauth): add Google AI Ultra through the Hermes desktop client",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-20T23:21:16Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-20T23:32:26.537Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "e780c98b902450377fe0b0193c2398d563a7a5e7",
@@ -79,8 +106,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 577,
-    "ciRuns": 457,
+    "batchSeq": 578,
+    "ciRuns": 458,
     "landedPrs": 1090,
     "landedBatches": 410,
     "redBatches": 49,
@@ -88,17 +115,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-19T16:53:13.587Z",
-      "type": "land-blessed",
-      "batchId": "b528",
-      "prs": [
-        20877
-      ],
-      "sha": "d38ce269ef7c27256d5fc6d6c4ab789b37da1ca6",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50513634289"
-    },
     {
       "at": "2026-12-19T16:53:16.979Z",
       "type": "landed",
@@ -2927,9 +2943,27 @@
       ],
       "sha": "e780c98b902450377fe0b0193c2398d563a7a5e7",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50692980688"
+    },
+    {
+      "at": "2026-12-20T23:32:31.004Z",
+      "type": "batch-started",
+      "batchId": "b578",
+      "prs": [
+        23219,
+        22650
+      ],
+      "sha": "3718984a0833988a53aa9b8e629c36569e3edc5b",
+      "detail": "2 PR(s) on e780c98b9024; window 9",
+      "labeledAt": {
+        "22650": "2026-12-20T23:21:16Z",
+        "23219": "2026-12-20T23:21:02Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50695157910"
     }
   ],
-  "updatedAt": "2026-12-20T23:11:40.799Z",
+  "updatedAt": "2026-12-20T23:32:32.462Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
