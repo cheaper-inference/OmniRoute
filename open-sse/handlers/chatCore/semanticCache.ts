@@ -8,6 +8,7 @@ import {
 import { calculateCost } from "@/lib/usage/costCalculator";
 import { isSemanticCacheDbEnabled } from "@/lib/db/databaseSettings";
 import { finalizePendingScope, type PendingRequestScope } from "@/lib/usage/pendingRequestScope";
+import { isClaudeWebToolErrorOnly } from "../../utils/claudeServerToolUse.ts";
 import { synthesizeOpenAiSseFromJson } from "../../utils/jsonToSse.ts";
 import { resolveSemanticCacheConfig } from "../../config/semanticCacheConfig.ts";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
@@ -30,7 +31,9 @@ function canReplayCachedResponse(
 ): boolean {
   if (clientFormat === FORMATS.OPENAI) return Array.isArray(cached.choices);
   if (stream) return false;
-  if (clientFormat === FORMATS.CLAUDE) return cached.type === "message";
+  if (clientFormat === FORMATS.CLAUDE) {
+    return cached.type === "message" && !isClaudeWebToolErrorOnly(cached);
+  }
   if (clientFormat === FORMATS.OPENAI_RESPONSES) return cached.object === "response";
   return false;
 }

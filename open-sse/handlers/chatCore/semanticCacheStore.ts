@@ -17,6 +17,7 @@ import {
   isRefusalOrUnavailableCompletion as defaultIsRefusalOrUnavailableCompletion,
   responseCarriesToolCalls,
 } from "@/lib/semanticCache";
+import { isClaudeWebToolErrorOnly } from "../../utils/claudeServerToolUse.ts";
 import { isSmallEnoughForSemanticCache as defaultIsSmallEnough } from "../../utils/estimateSize.ts";
 import { resolveSemanticCacheConfig } from "../../config/semanticCacheConfig.ts";
 import { getSemanticCacheManager } from "../../services/cache/semanticCacheManager.ts";
@@ -80,6 +81,7 @@ export function storeSemanticCacheResponse(
       args.translatedResponse
     ) ||
     responseCarriesToolCalls(args.translatedResponse) ||
+    isClaudeWebToolErrorOnly(args.translatedResponse) ||
     !deps.isSmallEnoughForSemanticCache(args.translatedResponse)
   ) {
     return;

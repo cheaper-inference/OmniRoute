@@ -74,3 +74,42 @@ export const claudeWebToolResultSchema = z.discriminatedUnion("type", [
     ]),
   }),
 ]);
+
+/** An error may be delivered to the client but should not be replayed as an answer. */
+export function isClaudeWebToolErrorOnly(response: unknown): boolean {
+  if (response === null || typeof response !== "object") return false;
+  const message = response as Record<string, unknown>;
+  if (message.type !== "message" || !Array.isArray(message.content)) return false;
+
+  const failedCalls = new Map<string, string>();
+  const serverCalls: { id: string; name: string }[] = [];
+  for (const block of message.content as unknown[]) {
+    if (block === null || typeof block !== "object") continue;
+    const candidate = block as Record<string, unknown>;
+    if (candidate.type === "text") {
+      const text = typeof candidate.text === "string" ? candidate.text.trim() : "";
+      if (text && text !== "(empty response)") return false;
+      continue;
+    }
+    if (candidate.type === "thinking" || candidate.type === "redacted_thinking") continue;
+    if (candidate.type === "server_tool_use") {
+      const call = claudeServerToolUseSchema.safeParse(candidate);
+      if (!call.success || !["web_search", "web_fetch"].includes(call.data.name)) return false;
+      serverCalls.push(call.data);
+      continue;
+    }
+    if (candidate.type !== "web_search_tool_result" && candidate.type !== "web_fetch_tool_result") {
+      // Preserve the existing cache policy for other substantive block types.
+      if (typeof candidate.type === "string") return false;
+      continue;
+    }
+
+    const result = claudeWebToolResultSchema.safeParse(candidate);
+    if (!result.success) continue;
+    const content = result.data.content;
+    if (Array.isArray(content) || content.type === "web_fetch_result") return false;
+    const tool = result.data.type === "web_search_tool_result" ? "web_search" : "web_fetch";
+    failedCalls.set(result.data.tool_use_id, tool);
+  }
+  return failedCalls.size > 0 && serverCalls.every(({ id, name }) => failedCalls.get(id) === name);
+}
