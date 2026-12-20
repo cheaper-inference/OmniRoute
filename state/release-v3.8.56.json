@@ -106,8 +106,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 557,
-    "ciRuns": 437,
+    "batchSeq": 558,
+    "ciRuns": 438,
     "landedPrs": 1019,
     "landedBatches": 389,
     "redBatches": 49,
@@ -115,18 +115,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-18T06:12:26.959Z",
-      "type": "land-blessed",
-      "batchId": "b507",
-      "prs": [
-        23285,
-        23290
-      ],
-      "sha": "b2e4e68ecf56e2a0eea89825f0b6c87afdee660b",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50238015058"
-    },
     {
       "at": "2026-12-18T06:12:30.089Z",
       "type": "landed",
@@ -3032,9 +3020,25 @@
       "kind": "root",
       "window": 8,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50582627367"
+    },
+    {
+      "at": "2026-12-20T04:56:55.878Z",
+      "type": "batch-started",
+      "batchId": "b558",
+      "prs": [
+        22719
+      ],
+      "sha": "f37300fd75d64863eae8851f39e1567b21ed2f70",
+      "detail": "1 PR(s) on 85778f6afd12; window 8; stacked on b557, compared with 75af49477759",
+      "labeledAt": {
+        "22719": "2026-12-20T04:54:02Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50583243304"
     }
   ],
-  "updatedAt": "2026-12-20T04:49:52.501Z",
+  "updatedAt": "2026-12-20T04:56:57.312Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3044,5 +3048,43 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-20T04:56:16.204Z",
+  "stack": [
+    {
+      "batchId": "b558",
+      "candidateRef": "omni-queue/release-v3.8.56/b558-f37300fd75d6",
+      "candidateSha": "f37300fd75d64863eae8851f39e1567b21ed2f70",
+      "baseSha": "85778f6afd12acfc776a7769704a86675fc50f54",
+      "compareSha": "75af49477759cca705cfbcb27378f8339f0286a9",
+      "treeSha": "780014f0483dba21aba2605257a9f2d379af0224",
+      "prs": [
+        {
+          "n": 22719,
+          "head": "8bc67e3aef65beda7baf3eeb8cd99b4695c984f3",
+          "title": "fix(providers): support vision for Command Code DeepSeek V4.1 Flash and SubQ models",
+          "author": "Stazyu",
+          "labeledAt": "2026-12-20T04:54:02Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23598,
+          "head": "7e7866391a5d42c09266e2122864c142448c9065",
+          "title": "fix(dashboard): recover visible polling from stalled network reads",
+          "author": "gaurav0107",
+          "labeledAt": "2026-12-20T04:41:10Z"
+        },
+        {
+          "n": 23325,
+          "head": "a3fd3e36166a05212ed7c87b283e3e692e7c059c",
+          "title": "fix(bedrock): fold the system prompt into the first user turn for models that reject it",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-20T04:41:20Z"
+        }
+      ],
+      "startedAt": "2026-12-20T04:56:51.294Z",
+      "status": "testing"
+    }
+  ]
 }
