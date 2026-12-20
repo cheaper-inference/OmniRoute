@@ -2,158 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b569",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b569-34af34dd29a2",
-    "candidateSha": "34af34dd29a26f2bc2a220fe5b436fb1266f63d8",
-    "baseSha": "f5d154fcbebb98d63c2399a40db25004cae64390",
-    "treeSha": "b0e1f6faa4cb5a36733c094cfa8e4aad4d76779f",
-    "prs": [
-      {
-        "n": 23213,
-        "head": "0380e03bb44160f49426d5c639860bd2167486d8",
-        "title": "fix(claude): resend once without a refused feature, with fewer images, or without undecryptable web-search history",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-20T12:49:40Z"
-      },
-      {
-        "n": 23655,
-        "head": "68c0a199680820ca25a4c4ed2990199e75f6ce87",
-        "title": "fix(scripts): resolve symlinks in the last 14 entry guards",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-20T12:49:50Z"
-      },
-      {
-        "n": 23649,
-        "head": "68dd81d471c88e56959f2ccfd4561cb5de44b6b6",
-        "title": "fix(cache): do not store or serve an empty chat completion",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-20T12:49:59Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-20T13:16:27.714Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "b583fc0af8fcb3b641700c446460591bd0533d19",
-    "chainPrs": [
-      {
-        "n": 23646,
-        "head": "f1338bccf872f107a96ba5d2c987e2b64d894355",
-        "title": "fix(providers): reject arena model names missing from the catalog",
-        "author": "gaurav0107",
-        "labeledAt": "2026-12-20T12:47:16Z"
-      },
-      {
-        "n": 22690,
-        "head": "230ec1da67c19ff7c705796450837453a5e73aa9",
-        "title": "fix(dashboard): run first-run wizard when INITIAL_PASSWORD is the CHANGEME placeholder",
-        "author": "Shri2007",
-        "labeledAt": "2026-12-20T12:47:25Z"
-      },
-      {
-        "n": 23353,
-        "head": "bb770478412b842dc4c7c6fd0e658fdf8dd1f939",
-        "title": "fix(cli-tools): refuse an apply whose preview has gone stale",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-20T12:47:33Z"
-      },
-      {
-        "n": 23357,
-        "head": "3d2ca5b959ba1787a8490d19d5a499a379a410b4",
-        "title": "fix(traffic-inspector): poll the request list when the WebSocket cannot connect",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-20T12:47:42Z"
-      },
-      {
-        "n": 23313,
-        "head": "ef0b08510e5e13b7e8e5514d3e1b9711642f86cc",
-        "title": "fix(responses): drop context_management, refuse a stored prompt, allow custom tools and shorten file parts in Chat requests",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-20T12:47:50Z"
-      },
-      {
-        "n": 23253,
-        "head": "c4b91037020f124e37776c5018b0f9bd5740b33f",
-        "title": "fix(translator): keep Gemini toolConfig and http(s) file parts in OpenAI requests",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-20T12:47:59Z"
-      },
-      {
-        "n": 23337,
-        "head": "a5a8223b7bf2faadd00526ab0c976a538abdafd9",
-        "title": "fix(cli): make doctor checks depend on each other and flag empty providers",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-20T12:48:07Z"
-      },
-      {
-        "n": 23644,
-        "head": "cf78d16b85e05f08d55c3c2af3cf3ef84f03541c",
-        "title": "fix(anthropic): accept deferred web tool results",
-        "author": "fabioKoruja00",
-        "labeledAt": "2026-12-20T12:48:15Z"
-      },
-      {
-        "n": 20431,
-        "head": "4b891820efb786c103058e05dcd2db3fdd0dfab6",
-        "title": "fix(context): count every Responses input item at the final token gate",
-        "author": "bufftop25",
-        "labeledAt": "2026-12-20T12:48:23Z"
-      },
-      {
-        "n": 23336,
-        "head": "640ecc4b8d5e33eeeaa50c52ae330dbd2817b281",
-        "title": "fix(claude): keep a header-proven overage-only 429 model scoped",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-20T12:48:32Z"
-      },
-      {
-        "n": 22735,
-        "head": "a55414b22a2db93c461d0b89db7ba4736334da03",
-        "title": "feat(providers): register GPT-6.3 Astra with connection-aware Codex capabilities",
-        "author": "KiaroSama",
-        "labeledAt": "2026-12-20T12:48:43Z"
-      },
-      {
-        "n": 23204,
-        "head": "9ee223704e2cbff3e539f6af9ba8192b1b6783d5",
-        "title": "fix(claude): drop tool_choice from a Claude request that declares no tools",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-20T12:48:52Z"
-      },
-      {
-        "n": 22968,
-        "head": "2a650d8c1ace0018206176c68d435f492ecdd26a",
-        "title": "fix(models): honor hidden flags for alias-prefixed video rows and chat-scoped OpenRouter specialty models",
-        "author": "SecInsight",
-        "labeledAt": "2026-12-20T12:49:00Z"
-      },
-      {
-        "n": 19287,
-        "head": "6edacaa4d635ab059f1e6dff36425d452f094d11",
-        "title": "feat(sse): route xAI video input to the edits and extensions endpoints",
-        "author": "MHMB",
-        "labeledAt": "2026-12-20T12:49:10Z"
-      },
-      {
-        "n": 21393,
-        "head": "b134b92d1eb99b852aeaa2c38d36eb18b7263d28",
-        "title": "feat(systemone): add Alibaba DashScope decisions backend",
-        "author": "SecInsight",
-        "labeledAt": "2026-12-20T12:49:19Z"
-      },
-      {
-        "n": 23632,
-        "head": "4f9a596031be93e08b5e91b45fbb7089902e6291",
-        "title": "fix(sse): count credit text outside 402 only with a structured code or known provider form",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-20T12:49:30Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "34af34dd29a26f2bc2a220fe5b436fb1266f63d8",
+      "ref": "omni-queue/release-v3.8.56/b569-34af34dd29a2",
+      "status": "green",
+      "startedAt": "2026-12-20T13:16:27.714Z",
+      "signatures": []
+    },
     {
       "baseSha": "f5d154fcbebb98d63c2399a40db25004cae64390",
       "ref": "omni-queue/release-v3.8.56/b568-f5d154fcbebb",
@@ -216,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-20T06:03:40.834Z",
       "signatures": []
-    },
-    {
-      "baseSha": "57e6b3d9c73bd65701076a50c51914a45504581c",
-      "ref": "omni-queue/release-v3.8.56/b559-57e6b3d9c73b",
-      "status": "green",
-      "startedAt": "2026-12-20T05:15:13.403Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -231,44 +81,13 @@
   "counters": {
     "batchSeq": 569,
     "ciRuns": 449,
-    "landedPrs": 1052,
-    "landedBatches": 401,
+    "landedPrs": 1055,
+    "landedBatches": 402,
     "redBatches": 49,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-19T13:27:43.958Z",
-      "type": "land-blessed",
-      "batchId": "b518",
-      "prs": [
-        23311,
-        23321,
-        23345,
-        23346,
-        23347,
-        23349
-      ],
-      "sha": "b63591678057415d8885b50d7e5fa5a89b717474",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50492979373"
-    },
-    {
-      "at": "2026-12-19T13:27:45.927Z",
-      "type": "landed",
-      "batchId": "b518",
-      "prs": [
-        23311,
-        23321,
-        23345,
-        23346,
-        23347,
-        23349
-      ],
-      "sha": "b63591678057415d8885b50d7e5fa5a89b717474",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50492979373"
-    },
     {
       "at": "2026-12-19T13:31:36.854Z",
       "type": "checks-green",
@@ -3086,9 +2905,34 @@
       ],
       "sha": "34af34dd29a26f2bc2a220fe5b436fb1266f63d8",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50632809678"
+    },
+    {
+      "at": "2026-12-20T13:44:11.610Z",
+      "type": "land-blessed",
+      "batchId": "b569",
+      "prs": [
+        23213,
+        23655,
+        23649
+      ],
+      "sha": "34af34dd29a26f2bc2a220fe5b436fb1266f63d8",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50632809678"
+    },
+    {
+      "at": "2026-12-20T13:44:13.953Z",
+      "type": "landed",
+      "batchId": "b569",
+      "prs": [
+        23213,
+        23655,
+        23649
+      ],
+      "sha": "34af34dd29a26f2bc2a220fe5b436fb1266f63d8",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50632809678"
     }
   ],
-  "updatedAt": "2026-12-20T13:44:09.718Z",
+  "updatedAt": "2026-12-20T13:44:26.428Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3098,10 +2942,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-20T13:41:07.063Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-20T13:44:09.718Z"
   }
 }
