@@ -50,6 +50,18 @@ function rowsAfterClearBoundary(
   return at === -1 ? rows : rows.slice(at + 1);
 }
 
+// Detach the handlers first: a browser reports `close` of an aborted socket later, and in Strict
+// Mode the hook is mounted again by then, so that late `close` would restart the polling of the
+// discarded run (and a stale `open` or `message` would touch the new state).
+function closeDetached(ws: WebSocket | null) {
+  if (!ws) return;
+  ws.onopen = null;
+  ws.onmessage = null;
+  ws.onerror = null;
+  ws.onclose = null;
+  ws.close();
+}
+
 function createPoller({
   applyFilter,
   mountedRef,
@@ -227,7 +239,7 @@ export function useTrafficStream(
       mountedRef.current = false;
       if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
       poller.stop();
-      wsRef.current?.close();
+      closeDetached(wsRef.current);
     };
   }, [applyFilter]);
 

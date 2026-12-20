@@ -49,6 +49,16 @@ class FakeWebSocket {
   }
 }
 
+// A socket whose close() reports `close` later, like a browser that aborts a CONNECTING socket.
+class LateCloseWebSocket extends FakeWebSocket {
+  refuse() {}
+  close() {
+    if (this.readyState === FakeWebSocket.CLOSED) return;
+    this.readyState = FakeWebSocket.CLOSED;
+    queueMicrotask(() => this.onclose?.());
+  }
+}
+
 // Tests below replace `refuse` with a no-op; afterEach puts the original back.
 const originalRefuse = FakeWebSocket.prototype.refuse;
 
@@ -398,5 +408,39 @@ describe("useTrafficStream polling fallback", () => {
       await vi.advanceTimersByTimeAsync(10);
     });
     expect(state().requests.map((r) => r.id)).toEqual(["snapshot"]);
+  });
+
+  it("does not keep polling after unmount when React remounts the hook (Strict Mode)", async () => {
+    // Strict Mode runs the effect, its cleanup and the effect again. The first socket is closed by
+    // the cleanup while the hook is mounted again, and its `close` arrives afterwards: it must not
+    // start the polling of the discarded first run.
+    vi.stubGlobal("WebSocket", LateCloseWebSocket);
+    const fetchMock = vi.fn(async () => Response.json({ requests: [REQ("a")], total: 1 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    function Wrapper() {
+      useTrafficStream({ profile: "all" });
+      return null;
+    }
+    const el = document.createElement("div");
+    document.body.appendChild(el);
+    const root = createRoot(el);
+    act(() =>
+      root.render(
+        <React.StrictMode>
+          <Wrapper />
+        </React.StrictMode>
+      )
+    );
+    roots.push({ root, el });
+    await advance(100);
+
+    act(() => root.unmount());
+    roots.pop();
+    el.remove();
+    const callsAtUnmount = fetchMock.mock.calls.length;
+    await advance(10_000);
+
+    expect(fetchMock.mock.calls.length).toBe(callsAtUnmount);
   });
 });
