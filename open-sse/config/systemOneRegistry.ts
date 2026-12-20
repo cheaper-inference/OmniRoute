@@ -112,6 +112,7 @@ const BUILTIN_SYSTEM_ONE_PREFIXES = new Set([
   LIQUID_SYSTEMONE_PROVIDER_ID,
   NACE_SYSTEMONE_PROVIDER_ID,
   ...CLOUDFLARE_SYSTEMONE_PREFIXES.map((prefix) => prefix.slice(0, -1)),
+  ...ALIBABA_SYSTEMONE_PREFIXES.map((prefix) => prefix.slice(0, -1)),
 ]);
 
 export function isSystemOneBuiltinPrefix(prefix: string): boolean {
