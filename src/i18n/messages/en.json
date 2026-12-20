@@ -2359,6 +2359,7 @@
     "cachedInputTokensHint": "Reported cache reads only, already included in total input.",
     "title": "Analytics",
     "usageAnalyticsTitle": "Usage Analytics",
+    "reportTimedOut": "The usage report took too long to load. It will retry automatically.",
     "tokenDisplayCompact": "Compact",
     "tokenDisplayExact": "Exact",
     "tokenDisplayMode": "Token Display Mode",
