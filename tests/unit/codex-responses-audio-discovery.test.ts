@@ -8,12 +8,14 @@ const dir = mkdtempSync(join(tmpdir(), "codex-media-"));
 process.env.DATA_DIR = dir;
 await import("../_helpers/offlineCatalogDiscovery.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
-const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
+const { createProviderConnection, getProviderConnections, updateProviderConnection } =
+  await import("../../src/lib/db/providers.ts");
 const { persistDiscoveredModels } = await import("../../src/lib/providerModels/modelDiscovery.ts");
 const { normalizeCodexModelsResponse: parse } =
   await import("../../src/app/api/providers/[id]/models/discovery/codex.ts");
 const { requestMediaRequirements, nonImageMediaFailures } =
   await import("../../open-sse/services/combo/mediaCompatibility.ts");
+const { getResolvedModelCapabilities } = await import("../../src/lib/modelCapabilities.ts");
 
 test.after(() => {
   resetDbInstance();
@@ -60,7 +62,8 @@ test("Responses audio follows connection-specific discovery and withdrawal", asy
   assert.deepEqual(files(b.id), []);
   assert.deepEqual(files(a.id), []);
   assert.deepEqual(failures(a.id, [audio]), []);
-  assert.deepEqual(failures(null, [audio]), []);
+  // b is active and does not declare audio: an unpinned request could land on it.
+  assert.deepEqual(failures(null, [audio]), ["audio"]);
   assert.deepEqual(
     nonImageMediaFailures(
       { provider: "codex", providerId: "codex", modelStr: `cx/${slug}`, connectionId: a.id },
@@ -73,4 +76,52 @@ test("Responses audio follows connection-specific discovery and withdrawal", asy
   await sync(a.id, ["text", "image"]);
   assert.deepEqual(failures(a.id, [audio]), ["audio"]);
   assert.deepEqual(failures(null, [audio]), ["audio"]);
+});
+
+const connectCodex = (name: string) =>
+  createProviderConnection({ provider: "codex", authType: "oauth", name, isActive: true });
+const syncCodex = (id: string, items: string[]) =>
+  persistDiscoveredModels("codex", id, parse(catalog(items)));
+const inlineAudio = { type: "input_audio", audio_url: "data:audio/wav;base64,UklGRg==" };
+const unpinnedFailures = () =>
+  nonImageMediaFailures(
+    { provider: "codex", providerId: "codex", modelStr: `cx/${slug}`, connectionId: null },
+    requestMediaRequirements({ input: [{ role: "user", content: [inlineAudio] }] })
+  );
+// The Audio Bridge reads the model capability without a connection.
+const bridgeSeesNativeAudio = () => getResolvedModelCapabilities(`cx/${slug}`).supportsAudio;
+const setActive = (id: string, isActive: boolean) => updateProviderConnection(id, { isActive });
+
+async function onlyTheseCodexAccounts() {
+  for (const connection of await getProviderConnections({ provider: "codex" })) {
+    await setActive(String(connection.id), false);
+  }
+  const c = await connectCodex("audio-c");
+  const d = await connectCodex("text-d");
+  await syncCodex(c.id, modalities);
+  await syncCodex(d.id, ["text", "image"]);
+  return { c, d };
+}
+
+test("unpinned audio stays off while any active Codex account lacks it, and the bridge keeps transcribing", async () => {
+  await onlyTheseCodexAccounts();
+  assert.deepEqual(unpinnedFailures(), ["audio"]);
+  assert.notEqual(bridgeSeesNativeAudio(), true);
+});
+
+test("disabled Codex accounts neither grant nor block unpinned audio", async () => {
+  const { c, d } = await onlyTheseCodexAccounts();
+  await setActive(d.id, false);
+  assert.deepEqual(unpinnedFailures(), []);
+  assert.equal(bridgeSeesNativeAudio(), true);
+  await setActive(c.id, false);
+  assert.deepEqual(unpinnedFailures(), ["audio"]);
+  assert.notEqual(bridgeSeesNativeAudio(), true);
+});
+
+test("unpinned audio is native once every active Codex account declares it", async () => {
+  const { d } = await onlyTheseCodexAccounts();
+  await syncCodex(d.id, modalities);
+  assert.deepEqual(unpinnedFailures(), []);
+  assert.equal(bridgeSeesNativeAudio(), true);
 });

@@ -16,6 +16,8 @@ const SIBLING_PROVIDER_IDS = new Map<string, string>([
 export type InputModalityMap = ReadonlyMap<string, ReadonlyMap<string, readonly string[]>> & {
   /** Model → live Codex connection IDs. Partial evidence, not a complete file allowlist. */
   readonly codexAudio?: ReadonlyMap<string, ReadonlySet<string>>;
+  /** Active Codex connection IDs: unpinned inline audio needs every one of them. */
+  readonly codexActive?: ReadonlySet<string>;
 };
 let cache: { version: number; values: InputModalityMap } | undefined;
 
@@ -69,18 +71,35 @@ export function listInputModalities(): InputModalityMap {
       addUnderSiblingProvider(add, key, provider, model.id, model.supportedInputTypes);
     }
   }
-  return Object.assign(values, { codexAudio });
+  // Enabling or disabling a connection bumps the catalog version, so this stays in step.
+  const codexActive = new Set<string>();
+  if (codexAudio.size > 0) {
+    for (const row of getDbInstance()
+      .prepare("SELECT id FROM provider_connections WHERE provider = 'codex' AND is_active = 1")
+      .all() as Array<{ id: string }>) {
+      codexActive.add(row.id);
+    }
+  }
+  return Object.assign(values, { codexAudio, codexActive });
 }
 
-/** A pinned account must provide its own evidence. Unpinned catalogs use the provider union. */
+/**
+ * A pinned account must provide its own evidence. An unpinned request can land on any
+ * active account, so every active Codex account must declare audio; disabled accounts
+ * do not count (#23657 review).
+ */
 export function hasCodexInlineAudio(
   model: string | null,
   connectionId?: string | null,
   bulk?: InputModalityMap
 ): boolean {
   if (!model) return false;
-  const ids = (bulk ?? cachedInputModalities()).codexAudio?.get(model);
-  return connectionId ? ids?.has(connectionId) === true : Boolean(ids?.size);
+  const index = bulk ?? cachedInputModalities();
+  const ids = index.codexAudio?.get(model);
+  if (!ids?.size) return false;
+  if (connectionId) return ids.has(connectionId);
+  const active = [...(index.codexActive ?? [])];
+  return active.length > 0 && active.every((id) => ids.has(id));
 }
 
 /** Refresh the cached modality declarations when the model catalog changes. */
