@@ -1,6 +1,7 @@
 export { isPassiveCodex } from "@omniroute/open-sse/services/tokenRefresh/passiveCodex.ts";
 import { PROVIDER_ERROR_TYPES } from "@omniroute/open-sse/services/errorClassifier.ts";
 import { isCreditsExhaustedForStatus } from "@omniroute/open-sse/services/accountFallback/creditsExhaustedForStatus.ts";
+import { isFreeQuotaExhausted403 } from "@omniroute/open-sse/services/accountFallback/creditExhaustionSignals.ts";
 import {
   isAnthropicCreditProvider,
   isAnthropicUsageLimitWithReset,
@@ -71,6 +72,8 @@ export function shouldParkCreditsExhausted(
   if (hasRecoverableUsageLimitCooldown(status, result, errorText, provider)) {
     return false;
   }
+  // A free-quota 403 never parks the connection: the quota is not shown to be the account's.
+  if (isFreeQuotaExhausted403(status, provider, errorText)) return false;
   return (
     isConnectionWideCreditsExhausted(status, result, isPerModelQuotaProvider) ||
     (!isPerModelQuotaProvider && isCreditsExhaustedForStatus(status, provider, errorText))

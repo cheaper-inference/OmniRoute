@@ -201,7 +201,10 @@ import {
   upstreamResetAtField,
 } from "./accountFallback/upstreamResetStamp.ts";
 import { isCreditsExhaustedWithSharedWallet } from "./accountFallback/sharedWalletCredits.ts";
-import { CREDITS_EXHAUSTED_SIGNALS } from "./accountFallback/creditExhaustionSignals.ts";
+import {
+  CREDITS_EXHAUSTED_SIGNALS,
+  isFreeQuotaExhausted403,
+} from "./accountFallback/creditExhaustionSignals.ts";
 import {
   isCreditsExhaustedForStatus,
   quotaTextSignalCountsForStatus,
@@ -2755,19 +2758,20 @@ export function checkFallbackError(
       shouldUseQuotaSignal &&
       isCreditsExhaustedForStatus(status, provider, errorStr, structuredError?.code)
     ) {
-      const resetHintMs = parseIsoDateTimeResetMs(
-        errorStr,
-        MAX_PROVIDER_COOLDOWN_MS,
-        Date.now(),
-        provider
-      );
+      // The reset date in the body only sets the cooldown for Anthropic accounts; every other
+      // provider keeps the fixed credit cooldown below (COOLDOWN_MS.paymentRequired).
+      const resetHintMs = isAnthropicCreditProvider(provider)
+        ? parseIsoDateTimeResetMs(errorStr, MAX_PROVIDER_COOLDOWN_MS, Date.now(), provider)
+        : null;
       const recoverableUsageLimit =
         status === 400 &&
         resetHintMs !== null &&
         isAnthropicCreditProvider(provider) &&
         isAnthropicUsageLimitWithReset(errorStr);
+      // A free-quota 403 locks only the model: nothing shows the quota belongs to the account.
       const connectionCreditExhausted =
         !recoverableUsageLimit &&
+        !isFreeQuotaExhausted403(status, provider, errorStr) &&
         (!isPassthroughCreditScope(provider) ||
           isMoonshotAccountBalanceExhausted(errorStr) ||
           (isAnthropicCreditProvider(provider) && isAnthropicAccountCreditExhausted(errorStr)));
