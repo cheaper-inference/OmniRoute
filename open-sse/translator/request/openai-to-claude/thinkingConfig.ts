@@ -115,7 +115,9 @@ export function claudeEffortRemap(
 const THINKING_OPT_OUT_EFFORTS = new Set(["none", "off"]);
 
 function effortThinkingConfig(requestedEffort: string, model: string): ClaudeThinkingConfig {
-  if (THINKING_OPT_OUT_EFFORTS.has(requestedEffort)) return { thinking: { type: "disabled" } };
+  if (THINKING_OPT_OUT_EFFORTS.has(requestedEffort.trim())) {
+    return { thinking: { type: "disabled" } };
+  }
   const effort = supportedEffort(requestedEffort, model);
   if (isAdaptiveThinkingOnly(model)) {
     // Opus 4.7+/Fable 5 removed manual extended thinking: a fixed `budget_tokens`
@@ -152,6 +154,6 @@ export function claudeThinkingFromOpenAIRequest(
   // Convert OpenAI reasoning_effort to Claude thinking format (#627).
   // Clients like OpenCode send reasoning_effort via @ai-sdk/openai-compatible.
   return body?.reasoning_effort
-    ? effortThinkingConfig(String(body.reasoning_effort).trim().toLowerCase(), model)
+    ? effortThinkingConfig(String(body.reasoning_effort).toLowerCase(), model)
     : {};
 }

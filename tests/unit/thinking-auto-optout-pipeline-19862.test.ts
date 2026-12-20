@@ -177,3 +177,21 @@ test("Chat Completions to Claude reads a padded, upper-case opt-out", () => {
     assert.deepEqual(result.thinking, { type: "disabled" }, effort);
   }
 });
+
+test("Chat Completions to Claude still ignores a padded effort that is not an opt-out", () => {
+  for (const [effort, expected] of [
+    [" high ", undefined],
+    [" none ", { type: "disabled" }],
+  ] as const) {
+    const result = openaiToClaudeRequest(
+      CLAUDE_MODEL,
+      {
+        model: CLAUDE_MODEL,
+        messages: [{ role: "user", content: "Hello" }],
+        reasoning_effort: effort,
+      },
+      false
+    );
+    assert.deepEqual(result.thinking, expected, JSON.stringify(effort));
+  }
+});
