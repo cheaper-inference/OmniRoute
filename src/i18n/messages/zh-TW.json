@@ -16079,6 +16079,10 @@
         "label": "Batch 與檔案自動清理",
         "description": "讓自動清理掃描刪除早於 OMNIROUTE_BATCH_RETENTION_DAYS 的終態（已完成/失敗/取消/過期）Batch API 作業及其逐行檢查點，並清除超過各自 expires_at 的上傳檔案 BLOB 內容。預設關閉：在運維開啟前，每個現有部署完全保持這些資料不變。運維觸發的 DELETE /api/v1/batches/delete-completed 路由兩種情況下都不受影響——它是獨立、無條件的公開 API 契約。"
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "反重力OAuth PKCE",
+        "description": "在 Antigravity 和 agy 瀏覽器登入中傳送PKCE (S256) 代碼質詢，並在令牌請求中傳送匹配代碼驗證程序。預設關閉：登入不發送質詢，也不發送驗證程序，與以前一樣，因為將PKCE與 openid 範圍相結合的早期登入會停止桌面用戶端的Google同意畫面。打開它以在當前範圍內嘗試PKCE ；如果同意畫面停止，請再次將其關閉。"
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Antigravity 帳戶租用",
         "description": "把選中的 Antigravity 帳戶為挑選它的請求的流式生命週期保留，使併發重試或憑據交接不能重選已承諾給在飛流的帳戶。租用按（連線、可呼叫上游模型）限定範圍，一個帳戶仍可同時服務兩個不同模型。當該模型的所有合格帳戶都已租出時，請求返回帶有限 Retry-After 的結構化 503 POOL_BUSY，而不是堆到繁忙帳戶上。預設關閉：帳戶選擇與之前完全一致，不做任何保留。"

@@ -16079,6 +16079,10 @@
         "label": "Tindif Awtomatiku ta' Batch u Fajls",
         "description": "Ħalli l-proċess tat-tindif awtomatiku jħassar xogħlijiet terminali (completed/failed/cancelled/expired) tal-Batch API li huma eqdem minn OMNIROUTE_BATCH_RETENTION_DAYS, flimkien maċ-checkpoints tagħhom għal kull linja, u jneħħi l-kontenut BLOB ta' fajls imtella' li qabżu l-expires_at tagħhom. Mitfija b'mod awtomatiku: kull installazzjoni eżistenti żżomm din id-dejta eżattament bħal qabel sakemm operatur jagħżel li jattivaha. Ir-rotta DELETE /api/v1/batches/delete-completed mibdija mill-operatur mhijiex affettwata bl-ebda mod -- hija kuntratt tal-API pubbliku separat u inkondizzjonat."
       },
+      "ANTIGRAVITY_OAUTH_PKCE_ENABLED": {
+        "label": "Antigravity OAuth PKCE",
+        "description": "Ibgħat sfida tal-kodiċi PKCE (S256) fil-firma tal-browser Antigravity u agy, u l-verifikatur tal-kodiċi li jaqbel fit-talba tat-token. Mitfi b'mod awtomatiku: is-sign-in ma jibgħat l-ebda sfida u l-ebda verifikatur, eżattament bħal qabel, minħabba li reġistrazzjoni preċedenti li għaqqad PKCE mal-ambitu openid waqfet l-iskrin tal-kunsens Google għall-klijent tad-desktop. Ixgħelha biex tipprova PKCE bl-ambiti attwali; jekk l-iskrin tal-kunsens jieqaf, itfih mill-ġdid."
+      },
       "ANTIGRAVITY_ACCOUNT_LEASE_ENABLED": {
         "label": "Lease tal-Kont ta' Antigravity",
         "description": "Irriżerva l-kont ta' Antigravity magħżul għaċ-ċiklu tal-ħajja tal-istreaming tat-talba li għażlitu, sabiex prova mill-ġdid konkurrenti jew it-trasferiment tal-kredenzjali ma jkunux jistgħu jerġgħu jagħżlu kont li diġà huwa impenjat fi stream attiv. Ir-riżervazzjoni hija limitata għal (connection, callable upstream model), sabiex kont wieħed xorta jkun jista' jservi żewġ mudelli differenti f'daqqa. Meta kull kont eliġibbli jkun diġà mikri għal dak il-mudell, it-talba tirritorna 503 POOL_BUSY strutturat b'Retry-After limitat minflok ma żżid tagħbija ma' kont okkupat. Mitfija b'mod awtomatiku: l-għażla tal-kont tibqa' eżattament bħal qabel, u ma tittieħed l-ebda riżervazzjoni."

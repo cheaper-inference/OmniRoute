@@ -253,7 +253,8 @@ test("#3500 getDailyUsage — groups by date, ascending order", () => {
   assert.equal(march1!.completionTokens, 30, "completionTokens summed on march 1");
   assert.equal(march1!.totalTokens, 45, "totalTokens summed on march 1");
   assert.deepEqual(
-    mod.dailyUsageFromCostRows(mod.getDailyCostRows(unifiedSource, unifiedParams)), rows
+    mod.dailyUsageFromCostRows(mod.getDailyCostRows(unifiedSource, unifiedParams)),
+    rows
   );
 });
 
@@ -442,10 +443,24 @@ test("#3500 getProviderUsageRows — aggregates per provider", () => {
 // getApiKeyUsageRows + getApiKeyMetadataRows
 // ---------------------------------------------------------------------------
 
+/** Runs `read` over every raw usage row, grouped as the analytics route groups them. */
+function withAllRawRows<T>(read: (rawSource: string) => T): T {
+  const rollup = mod.materializeAnalyticsRollup({
+    sinceIso: null,
+    untilIso: null,
+    rawCutoffDate: new Date().toISOString().slice(0, 10),
+    apiKeyWhere: "",
+    apiKeyParams: {},
+  });
+  try {
+    return read(rollup.rawSource);
+  } finally {
+    rollup.dispose();
+  }
+}
+
 test("#3500 getApiKeyUsageRows — groups by api_key identity", () => {
   const ts = new Date().toISOString();
-  const apiKeyWhereClause =
-    "WHERE (api_key_id IS NOT NULL AND api_key_id != '') OR (api_key_name IS NOT NULL AND api_key_name != '')";
 
   insertUsageHistory({
     timestamp: ts,
@@ -464,7 +479,7 @@ test("#3500 getApiKeyUsageRows — groups by api_key identity", () => {
     tokens_output: 40,
   });
 
-  const rows = mod.getApiKeyUsageRows(apiKeyWhereClause, {});
+  const rows = withAllRawRows((rawSource) => mod.getApiKeyUsageRows(rawSource, {}));
   const row = rows.find((r) => r.apiKeyId === "key-xyz");
 
   assert.ok(row, "key-xyz row present");
@@ -474,12 +489,10 @@ test("#3500 getApiKeyUsageRows — groups by api_key identity", () => {
 
 test("#3500 getApiKeyMetadataRows — returns api key metadata with lastUsed", () => {
   const ts = new Date().toISOString();
-  const apiKeyWhereClause =
-    "WHERE (api_key_id IS NOT NULL AND api_key_id != '') OR (api_key_name IS NOT NULL AND api_key_name != '')";
 
   insertUsageHistory({ timestamp: ts, api_key_id: "key-meta-1", api_key_name: "My Key" });
 
-  const rows = mod.getApiKeyMetadataRows(apiKeyWhereClause, {});
+  const rows = withAllRawRows((rawSource) => mod.getApiKeyMetadataRows(rawSource, {}));
   const row = rows.find((r) => r.apiKeyId === "key-meta-1");
 
   assert.ok(row, "key-meta-1 present in metadata");
@@ -569,8 +582,10 @@ test("#3500 getWeeklyPatternRows — groups by day of week, ascending", () => {
   assert.ok(monday, "Monday row present");
   assert.ok(monday!.requests >= 2, "at least 2 requests on Monday");
   assert.ok(monday!.totalTokens >= 45, "totalTokens >= 45");
-  assert.deepEqual(mod.weeklyPatternFromDailyUsage(mod.getDailyUsage(unifiedSource, unifiedParams)), rows);
-
+  assert.deepEqual(
+    mod.weeklyPatternFromDailyUsage(mod.getDailyUsage(unifiedSource, unifiedParams)),
+    rows
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -718,11 +733,20 @@ test("weekly chart reuses local daily groups and archived UTC dates", () => {
 });
 
 test("daily reuse sums finer groups and falls back for unsafe legacy counters", () => {
-  const a = { date: "2025-03-08", requests: 2, promptTokens: 20, completionTokens: 10, totalTokens: 30 };
+  const a = {
+    date: "2025-03-08",
+    requests: 2,
+    promptTokens: 20,
+    completionTokens: 10,
+    totalTokens: 30,
+  };
   const b = { ...a, requests: 1, promptTokens: 5, completionTokens: 0, totalTokens: 5 };
   assert.deepEqual(mod.dailyUsageFromCostRows([a, b]), [
     { date: a.date, requests: 3, promptTokens: 25, completionTokens: 10, totalTokens: 35 },
   ]);
   assert.equal(mod.dailyUsageFromCostRows([{ ...a, promptTokens: 0.5 }]), null);
-  assert.equal(mod.dailyUsageFromCostRows([{ ...a, totalTokens: Number.MAX_SAFE_INTEGER }, b]), null);
+  assert.equal(
+    mod.dailyUsageFromCostRows([{ ...a, totalTokens: Number.MAX_SAFE_INTEGER }, b]),
+    null
+  );
 });
