@@ -3,13 +3,16 @@ import assert from "node:assert/strict";
 
 import { initState } from "../../open-sse/translator/index.ts";
 import { openaiToOpenAIResponsesResponse } from "../../open-sse/translator/response/openai-responses.ts";
+import { isRetainedBudgetExceeded } from "../../open-sse/utils/streamRetainedBudget.ts";
 
 // #23658: tool calls a model writes into delta.content as XML must reach a Responses
-// client as function_call items, not as visible output_text.
+// client as function_call items, not as visible output_text — but only for the request's
+// tools, only on a normally finished turn, and never twice.
 
 type Chunk = Record<string, unknown>;
 type Event = { event: string; data: Record<string, unknown> };
-type OutputItem = { type?: string; name?: string; arguments?: string; content?: unknown };
+type OutputItem = { type?: string; name?: string; arguments?: string; call_id?: string };
+type RunOptions = { finishDelta?: Chunk; finish?: string | null; tools?: string[] | null };
 
 const usage = { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 };
 const chunk = (delta: Chunk, finish: string | null = null, extra: Chunk = {}): Chunk => ({
@@ -20,28 +23,38 @@ const chunk = (delta: Chunk, finish: string | null = null, extra: Chunk = {}): C
   ...extra,
 });
 
-const ATEM_CALL =
-  '<atem:function_calls>\n<atem:invoke name="exec_command">\n' +
-  '<atem:parameter name="cmd">echo hello</atem:parameter>\n</atem:invoke>\n</atem:function_calls>';
+/**
+ * Build an ATEM-dialect tool call the way Muse writes it.
+ *
+ * @param name - Tool name.
+ * @param cmd - Value of the `cmd` parameter.
+ * @returns The markup.
+ */
+const atemCall = (name: string, cmd: string): string =>
+  `<atem:function_calls>\n<atem:invoke name="${name}">\n` +
+  `<atem:parameter name="cmd">${cmd}</atem:parameter>\n</atem:invoke>\n</atem:function_calls>`;
+
+const ATEM_CALL = atemCall("exec_command", "echo hello");
 
 /**
- * Feed content chunks then a finish chunk through the Chat -> Responses translator.
+ * Feed content chunks then (unless `finish` is null) a finish chunk through the
+ * Chat -> Responses translator. A null `finish` ends the stream with an EOF flush instead.
  *
  * @param contents - The delta.content of each content chunk, in order.
- * @param finishDelta - Extra delta fields for the finish chunk (for example tool_calls).
+ * @param options - Finish delta, finish reason, and the request's declared tool names.
  * @returns Every event the translator emitted, plus the translator state.
  */
 function run(
   contents: string[],
-  finishDelta: Chunk = {}
+  { finishDelta = {}, finish = "stop", tools = ["exec_command", "read_file"] }: RunOptions = {}
 ): { events: Event[]; state: Record<string, unknown> } {
   const state = initState("openai-responses") as Record<string, unknown>;
+  if (tools) state.declaredToolNames = new Set(tools);
   const events: Event[] = [];
-  for (const content of contents) {
-    events.push(...((openaiToOpenAIResponsesResponse(chunk({ content }), state) ?? []) as Event[]));
-  }
-  const finish = chunk(finishDelta, "stop", { usage });
-  events.push(...((openaiToOpenAIResponsesResponse(finish, state) ?? []) as Event[]));
+  const feed = (c: Chunk | null) =>
+    events.push(...((openaiToOpenAIResponsesResponse(c, state) ?? []) as Event[]));
+  for (const content of contents) feed(chunk({ content }));
+  feed(finish === null ? null : chunk(finishDelta, finish, { usage }));
   return { events, state };
 }
 
@@ -59,22 +72,35 @@ function visibleText(events: Event[]): string {
 }
 
 /**
- * Read the function_call items of the terminal response.completed event.
+ * Read the function_call items of the terminal response event.
  *
  * @param events - Translator events.
  * @returns The function_call output items.
  */
-function completedFunctionCalls(events: Event[]): OutputItem[] {
-  const completed = events.find((e) => e.event === "response.completed");
-  assert.ok(completed, "the stream completes");
-  const response = completed.data.response as { output: OutputItem[] };
+function terminalFunctionCalls(events: Event[]): OutputItem[] {
+  const terminal = events.find((e) =>
+    ["response.completed", "response.incomplete", "response.failed"].includes(e.event)
+  );
+  assert.ok(terminal, "the stream ends with a terminal event");
+  const response = terminal.data.response as { output: OutputItem[] };
   return response.output.filter((item) => item.type === "function_call");
 }
+
+const structuredExec = {
+  tool_calls: [
+    {
+      index: 0,
+      id: "call_1",
+      type: "function",
+      function: { name: "exec_command", arguments: '{"cmd":"echo hello"}' },
+    },
+  ],
+};
 
 test("an ATEM tool call in content becomes a function_call item (#23658)", () => {
   const { events, state } = run([ATEM_CALL]);
   assert.equal(visibleText(events), "");
-  const calls = completedFunctionCalls(events);
+  const calls = terminalFunctionCalls(events);
   assert.equal(calls.length, 1);
   assert.equal(calls[0].name, "exec_command");
   assert.deepEqual(JSON.parse(String(calls[0].arguments)), { cmd: "echo hello" });
@@ -85,7 +111,7 @@ test("a tool call split mid-tag across chunks is converted and never leaks (#236
   const cut = ATEM_CALL.indexOf("em:invoke");
   const { events } = run(["Running it now.\n<at", ATEM_CALL.slice(3, cut), ATEM_CALL.slice(cut)]);
   assert.equal(visibleText(events).trim(), "Running it now.");
-  const calls = completedFunctionCalls(events);
+  const calls = terminalFunctionCalls(events);
   assert.equal(calls.length, 1);
   assert.equal(calls[0].name, "exec_command");
 });
@@ -93,36 +119,83 @@ test("a tool call split mid-tag across chunks is converted and never leaks (#236
 test("prose before the tool call stays as message text (#23658)", () => {
   const { events } = run(["Let me check.\n", ATEM_CALL]);
   assert.equal(visibleText(events).trim(), "Let me check.");
-  assert.equal(completedFunctionCalls(events).length, 1);
+  assert.equal(terminalFunctionCalls(events).length, 1);
 });
 
 test("a textual copy of a structured tool call is not emitted twice (#23658)", () => {
-  const structured = {
-    tool_calls: [
-      {
-        index: 0,
-        id: "call_1",
-        type: "function",
-        function: { name: "exec_command", arguments: '{"cmd":"echo hello"}' },
-      },
-    ],
-  };
-  const { events } = run([ATEM_CALL], structured);
-  const calls = completedFunctionCalls(events);
+  const { events } = run([ATEM_CALL], { finishDelta: structuredExec });
+  const calls = terminalFunctionCalls(events);
   assert.equal(calls.length, 1);
-  assert.equal((calls[0] as { call_id?: string }).call_id, "call_1");
+  assert.equal(calls[0].call_id, "call_1");
+});
+
+test("a distinct textual call next to a structured call is kept (#23658)", () => {
+  const { events } = run([atemCall("read_file", "README.md")], { finishDelta: structuredExec });
+  const calls = terminalFunctionCalls(events);
+  assert.deepEqual(calls.map((c) => c.name).sort(), ["exec_command", "read_file"]);
+  assert.equal(new Set(calls.map((c) => c.call_id)).size, 2);
+});
+
+test("calls completed in separate chunks get distinct call ids (#23658)", () => {
+  const { events } = run([ATEM_CALL, atemCall("exec_command", "ls")]);
+  const calls = terminalFunctionCalls(events);
+  assert.equal(calls.length, 2);
+  assert.equal(new Set(calls.map((c) => c.call_id)).size, 2);
+});
+
+test("a call to a tool the request did not declare stays text (#23658)", () => {
+  const { events, state } = run([atemCall("delete_everything", "now")]);
+  assert.equal(terminalFunctionCalls(events).length, 0);
+  assert.match(visibleText(events), /<invoke name="delete_everything">/);
+  assert.equal(state.finishReason, "stop");
+});
+
+test("without declared tools no textual call is promoted (#23658)", () => {
+  const { events } = run([ATEM_CALL], { tools: null });
+  assert.equal(terminalFunctionCalls(events).length, 0);
+  assert.match(visibleText(events), /<invoke name="exec_command">/);
+});
+
+test("a truncated turn delivers the textual call as text, not as a call (#23658)", () => {
+  const { events, state } = run([ATEM_CALL], { finish: "length" });
+  assert.equal(terminalFunctionCalls(events).length, 0);
+  assert.match(visibleText(events), /echo hello/);
+  assert.equal(state.finishReason, "length");
+});
+
+test("an early EOF delivers the textual call as text, not as a call (#23658)", () => {
+  const { events } = run([ATEM_CALL], { finish: null });
+  assert.ok(events.some((e) => e.event === "response.failed"));
+  assert.equal(terminalFunctionCalls(events).length, 0);
+  assert.match(visibleText(events), /echo hello/);
 });
 
 test("an unfinished tag held at the end of the turn is released as text (#23658)", () => {
   const { events, state } = run(["See the <inv"]);
   assert.equal(visibleText(events), "See the <inv");
-  assert.equal(completedFunctionCalls(events).length, 0);
+  assert.equal(terminalFunctionCalls(events).length, 0);
   assert.equal(state.finishReason, "stop");
 });
 
 test("plain text without markup is unchanged (#23658)", () => {
   const { events, state } = run(["Hello ", "world"]);
   assert.equal(visibleText(events), "Hello world");
-  assert.equal(completedFunctionCalls(events).length, 0);
+  assert.equal(terminalFunctionCalls(events).length, 0);
   assert.equal(state.finishReason, "stop");
+});
+
+test("held tool-call markup is charged to the retained-state budget (#23658)", () => {
+  const previous = process.env.OMNIROUTE_MAX_STREAM_RETAINED_BYTES;
+  process.env.OMNIROUTE_MAX_STREAM_RETAINED_BYTES = "16";
+  try {
+    const state = initState("openai-responses") as Record<string, unknown>;
+    openaiToOpenAIResponsesResponse(
+      chunk({ content: `<invoke name="exec_command">\n<parameter name="cmd">${"x".repeat(64)}` }),
+      state
+    );
+    assert.equal(isRetainedBudgetExceeded(state), true);
+  } finally {
+    if (previous === undefined) delete process.env.OMNIROUTE_MAX_STREAM_RETAINED_BYTES;
+    else process.env.OMNIROUTE_MAX_STREAM_RETAINED_BYTES = previous;
+  }
 });

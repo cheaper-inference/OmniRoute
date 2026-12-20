@@ -51,8 +51,8 @@ import { plaintextCollaborationFields } from "./openai-responses/collaborationPl
 import { resolveLocalToolCallIndex } from "./openai-responses/toolCallLocalIndex.ts";
 import {
   extractTextualToolCalls,
+  planTextualToolCalls,
   takeHeldTextualToolCallText,
-  takePendingTextualToolCalls,
 } from "./openai-responses/textualToolCalls.ts";
 import { isTerminalReasoningRecoveryEnabled } from "./terminalReasoningRecovery.ts";
 import { firstReportedCounter, positiveReportedTotal } from "../../utils/reportedCounter.ts";
@@ -443,7 +443,8 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
 
   // Handle finish_reason
   if (choice.finish_reason) {
-    const textualCalls = flushTextualToolCalls(state, emit, idx);
+    const normalEnd = choice.finish_reason === "stop" || choice.finish_reason === "tool_calls";
+    const textualCalls = flushTextualToolCalls(state, emit, idx, normalEnd);
     // A turn that ends in textual tool calls is a tool-call turn, as on the Claude lanes.
     const finishReason =
       textualCalls && choice.finish_reason === "stop" ? "tool_calls" : choice.finish_reason;
@@ -867,19 +868,40 @@ function toolArgsText(value: unknown): string {
 }
 
 /**
- * End-of-turn half of #23658: release text held for a possibly-cut tag, then emit the
- * queued textual tool calls through the same path as structured tool_calls deltas.
+ * Whether a tool name from textual markup is one of the request's tools (after the same
+ * identity mapping and canonicalization emitted names get). Without declared tools nothing is.
+ *
+ * @param state - The Responses translator stream state.
+ * @param name - The tool name written in the markup.
+ * @returns True when the name may become a function_call.
+ */
+function isDeclaredTextualToolName(state, name: string): boolean {
+  if (resolveRequestToolIdentity(state.requestToolIdentityMap, name)) return true;
+  const declared = getDeclaredToolNames(state);
+  if (!declared) return false;
+  const canonical = canonicalizeDeclaredToolName(name, declared);
+  return !canonical.unresolved && declared.has(canonical.name);
+}
+
+/**
+ * End-of-turn half of #23658: deliver the text that stays text (markup held for a
+ * possibly-cut tag, and calls that are not promoted), then emit the promoted textual tool
+ * calls through the same path as structured tool_calls deltas.
  *
  * @param state - The Responses translator stream state.
  * @param emit - The event emitter for this chunk.
  * @param idx - The Chat choice index of the turn.
+ * @param completed - True when the upstream ended the turn normally (stop or tool_calls).
  * @returns True when at least one textual tool call was emitted.
  */
-function flushTextualToolCalls(state, emit, idx): boolean {
+function flushTextualToolCalls(state, emit, idx, completed: boolean): boolean {
   const msgIdx = state.reasoningId ? state.reasoningIndex + 1 : idx;
-  const held = takeHeldTextualToolCallText(state);
-  if (held) emitTextContent(state, emit, msgIdx, held);
-  const calls = takePendingTextualToolCalls(state);
+  const plan = planTextualToolCalls(state, completed, (name) =>
+    isDeclaredTextualToolName(state, name)
+  );
+  const text = plan.releaseText + takeHeldTextualToolCallText(state);
+  if (text) emitTextContent(state, emit, msgIdx, text);
+  const calls = plan.promote;
   if (calls.length === 0) return false;
   if (state.reasoningId && !state.reasoningDone) closeReasoning(state, emit);
   closeMessage(state, emit, aliasedMessageIndex(state, msgIdx));
@@ -1122,7 +1144,8 @@ function flushEvents(state) {
     };
   }
 
-  flushTextualToolCalls(state, emit, 0);
+  // An early EOF never promotes a textual call: it reaches the client as text.
+  flushTextualToolCalls(state, emit, 0, false);
   for (const i in state.msgItemAdded) closeMessage(state, emit, i);
   closeReasoning(state, emit);
   for (const i in state.funcNames) closeToolCall(state, emit, i);
