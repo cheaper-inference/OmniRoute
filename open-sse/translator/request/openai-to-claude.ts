@@ -18,7 +18,10 @@ import {
 import { fitThinkingToMaxTokens } from "./openai-to-claude/thinkingBudget.ts";
 import { claudeThinkingFromOpenAIRequest } from "./openai-to-claude/thinkingConfig.ts";
 import { enforceToolResultAdjacency } from "./openai-to-claude/toolResultAdjacency.ts";
-import { unwrapOpenAIToolDefinition } from "./openai-to-claude/unwrapToolDefinition.ts";
+import {
+  declaresNamedOpenAITool,
+  unwrapOpenAIToolDefinition,
+} from "./openai-to-claude/unwrapToolDefinition.ts";
 import { resolveToolResultId } from "./openai-to-claude/sanitizeToolResultId.ts";
 import {
   openAiImagePartToClaudeBlock,
@@ -264,12 +267,13 @@ export function openaiToClaudeRequest(
     }
   }
 
-  // Forced tools and extended thinking cannot be combined on Claude-compatible APIs.
+  // Forced tools and extended thinking cannot be combined on Claude-compatible APIs. A request
+  // that declares no tool sends no `tool_choice` (it is dropped below), so it forces nothing.
   const requestedToolChoice = extractAllowedTools(body.tool_choice);
   const thinkingToolChoice = requestedToolChoice
     ? convertAllowedToolsChoice(requestedToolChoice)
     : convertOpenAIToolChoice(body.tool_choice);
-  const forcedType = thinkingToolChoice?.type;
+  const forcedType = declaresNamedOpenAITool(body.tools) ? thinkingToolChoice?.type : undefined;
   if (!isKimiCoding && forcedType && !["auto", "none"].includes(forcedType)) delete result.thinking;
 
   // Fit thinking budget within the model's output cap and ensure

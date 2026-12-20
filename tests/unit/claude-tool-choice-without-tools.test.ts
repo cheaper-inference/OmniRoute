@@ -42,6 +42,22 @@ for (const toolChoice of [
   }
 }
 
+// A choice that never reaches the wire cannot force a tool, so it must not cost the request its
+// thinking: the same request with "auto" keeps it. `tools` that hold no usable tool count as none.
+for (const toolChoice of ["required", { type: "function", function: { name: "inspect" } }]) {
+  for (const tools of [undefined, [], [{ type: "function", function: { name: " " } }]]) {
+    test(`no tools: thinking is kept with tool_choice ${JSON.stringify(toolChoice)} (tools ${JSON.stringify(tools)})`, () => {
+      const result = openaiToClaudeRequest(
+        "claude-haiku-4-5",
+        { messages: user, tools, tool_choice: toolChoice, reasoning_effort: "low" },
+        false
+      );
+      assert.equal(result.thinking?.type, "enabled");
+      assert.equal(Object.hasOwn(result, "tool_choice"), false, JSON.stringify(result.tool_choice));
+    });
+  }
+}
+
 test("no tools and parallel_tool_calls false: no tool_choice is synthesised", () => {
   const result = openaiToClaudeRequest(
     "claude-sonnet-4-5",
@@ -87,4 +103,28 @@ test("history tool calls without declared tools: the stub tools keep their none 
   );
   assert.equal(result.tools.length, 1);
   assert.deepEqual(result.tool_choice, { type: "none" });
+});
+
+test("history tool calls without declared tools: the none choice does not cost the thinking", () => {
+  const result = openaiToClaudeRequest(
+    "claude-haiku-4-5",
+    {
+      messages: [
+        { role: "user", content: "inspect" },
+        {
+          role: "assistant",
+          content: null,
+          tool_calls: [
+            { id: "call_1", type: "function", function: { name: "inspect", arguments: "{}" } },
+          ],
+        },
+        { role: "tool", tool_call_id: "call_1", content: "done" },
+      ],
+      tool_choice: "required",
+      reasoning_effort: "low",
+    },
+    false
+  );
+  assert.deepEqual(result.tool_choice, { type: "none" });
+  assert.equal(result.thinking?.type, "enabled");
 });
