@@ -242,6 +242,18 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     videoBridgeObserved,
     piiTokensMinted,
   } = deps;
+  // chatCore passes the once-only release it also uses in its catch; a caller without it releases directly.
+  const releasePendingRow: () => void =
+    deps.finalizePendingRow ??
+    (() =>
+      trackPendingRequest(
+        model,
+        provider,
+        pendingConnId,
+        false,
+        undefined,
+        pendingScope.owner ?? pendingRequestId
+      ));
   let upstreamHttpSelection: HttpAttemptSelection | null = null;
   const familyFallback = createRequestFamilyFallback(provider, {
     headers: clientRawRequest?.headers,
@@ -569,14 +581,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         connectionId: getCurrentConnectionId(),
         apiKeyId: apiKeyInfo?.id,
       });
-      trackPendingRequest(
-        model,
-        provider,
-        pendingConnId,
-        false,
-        undefined,
-        pendingScope.owner ?? pendingRequestId
-      );
+      releasePendingRow();
       return {
         response: err,
         carry: {
@@ -740,7 +745,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
           ),
           persistFailureUsage,
           persistAttemptLogs,
-          trackPendingRequest,
+          trackPendingRequest: releasePendingRow,
           pendingRequestId: pendingScope.owner ?? pendingRequestId,
         }),
         carry: {
@@ -1152,14 +1157,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         );
         void scheduleQuotaShareConsumption(quotaShareConsumption);
       }
-      trackPendingRequest(
-        model,
-        provider,
-        pendingConnId,
-        false,
-        undefined,
-        pendingScope.owner ?? pendingRequestId
-      );
+      releasePendingRow();
       // Routing event (feedback foundation) — record the malformed outcome so
       // the quality tracker de-prioritizes this model over time.
       void emitRoutingEvent(
@@ -1403,14 +1401,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       },
     };
   } catch (error) {
-    trackPendingRequest(
-      model,
-      provider,
-      pendingConnId,
-      false,
-      undefined,
-      pendingScope.owner ?? pendingRequestId
-    );
+    releasePendingRow();
     const errorMetadata = getSafeErrorMetadata(error);
     const managedLeaseFenceCode = getManagedLeaseFenceErrorCode(errorMetadata.code);
     if (managedLeaseFenceCode)
