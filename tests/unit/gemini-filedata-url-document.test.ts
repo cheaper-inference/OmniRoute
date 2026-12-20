@@ -13,6 +13,12 @@ const { extractChatGptWebAttachmentSources, resolveChatGptWebAttachments } =
   await import("../../open-sse/utils/chatgptWebAttachments.ts");
 const { extractGeminiWebAttachments, resolveGeminiWebAttachments } =
   await import("../../open-sse/executors/gemini-web/attachments.ts");
+const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+
+// translateRequest reads model-compat overrides from SQLite (getModelPreserveVideoUrl).
+test.after(() => {
+  resetDbInstance();
+});
 
 type Part = { type?: string; source?: unknown; image_url?: { url?: string } };
 type Message = { role?: string; content?: unknown };
