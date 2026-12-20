@@ -14,8 +14,13 @@ const core = await import("../../src/lib/db/core.ts");
 
 const originalFetch = globalThis.fetch;
 
+// The last upstream body: it records whether the executor cancelled it.
+let upstreamCancelled = false;
+
 // A Go-plan key: /provider/v1 answers 403, the executor falls back to /alpha/generate (NDJSON).
-function cliFallbackFetch(cliLines: unknown[]) {
+// With `keepOpen` the NDJSON body stays open after its lines, so only a cancel ends it.
+function cliFallbackFetch(cliLines: unknown[], keepOpen = false) {
+  upstreamCancelled = false;
   globalThis.fetch = async (url) => {
     if (String(url).includes("/provider/v1/")) {
       return new Response(JSON.stringify({ error: { message: "upgrade_required" } }), {
@@ -24,15 +29,25 @@ function cliFallbackFetch(cliLines: unknown[]) {
       });
     }
     const ndjson = cliLines.map((line) => JSON.stringify(line)).join("\n") + "\n";
-    return new Response(ndjson, {
+    const body = keepOpen
+      ? new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode(ndjson));
+          },
+          cancel() {
+            upstreamCancelled = true;
+          },
+        })
+      : ndjson;
+    return new Response(body, {
       status: 200,
       headers: { "Content-Type": "application/x-ndjson" },
     });
   };
 }
 
-async function run(cliLines: unknown[], stream: boolean) {
-  cliFallbackFetch(cliLines);
+async function execute(cliLines: unknown[], stream: boolean, keepOpen = false) {
+  cliFallbackFetch(cliLines, keepOpen);
   const { response } = await (
     await getExecutor("command-code")
   ).execute({
@@ -41,7 +56,11 @@ async function run(cliLines: unknown[], stream: boolean) {
     credentials: { apiKey: "cc_go_plan_key" },
     body: { messages: [{ role: "user", content: "Hi" }] },
   });
-  return response.text();
+  return response;
+}
+
+async function run(cliLines: unknown[], stream: boolean) {
+  return (await execute(cliLines, stream)).text();
 }
 
 const finishReasons = (sse: string) =>
@@ -126,6 +145,19 @@ for (const input of ["not-json", "[1,2]", 7]) {
 
   test(`a tool call with input ${JSON.stringify(input)} fails the request with the typed error`, async () => {
     await assert.rejects(run(call, false), isMalformedToolCall);
+  });
+}
+
+// After a throw the executor must not leave the upstream body open.
+for (const [name, lines] of [
+  ["a tool call with a bad input", badInput],
+  ["a finish reason of error", withFinish("error")],
+] as const) {
+  test(`a stream that fails on ${name} cancels the upstream body`, async () => {
+    const response = await execute([...lines], true, true);
+    await assert.rejects(response.text());
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(upstreamCancelled, true);
   });
 }
 

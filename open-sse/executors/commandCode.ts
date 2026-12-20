@@ -918,6 +918,8 @@ function createStreamResponse(
             controller.close();
           }
         } catch (error) {
+          // The stream failed: close the upstream body too, before the lock is released below.
+          reader.cancel().catch(() => undefined);
           controller.error(error);
         } finally {
           signal?.removeEventListener("abort", abort);
