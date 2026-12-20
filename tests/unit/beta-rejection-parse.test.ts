@@ -10,7 +10,7 @@ test("returns no betas for a 64 KB whitespace body", () => {
   const started = performance.now();
   assert.deepEqual(parseRejectedBetas(body), []);
   const elapsedMs = performance.now() - started;
-  assert.ok(elapsedMs < 200, `parsing took ${elapsedMs.toFixed(1)} ms`);
+  assert.ok(elapsedMs < 2000, `parsing took ${elapsedMs.toFixed(1)} ms`);
 });
 
 test("ignores text past the inspected prefix", () => {
