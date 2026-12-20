@@ -1300,6 +1300,10 @@ async function handleAdmittedChat(
     const notePinnedSessionAdmissionBlocked = () => {
       pinnedSessionAdmissionBlocked = true;
     };
+    const foregroundDispatches: Array<{ upstreamDispatchedAt?: number | null }> = [];
+    const trackComboDispatch = (sink: { upstreamDispatchedAt?: number | null }) => {
+      foregroundDispatches.push(sink);
+    };
     const getComboCredentialCacheKey = (
       modelString: string,
       target?: { connectionId?: string | null; executionKey?: string | null }
@@ -1358,7 +1362,11 @@ async function handleAdmittedChat(
     };
     // An owned Muse session continues on its owner: not a fresh admission (#22553).
     const museAdmissionTarget = <
-      T extends { expandedConnection?: boolean; pinnedSessionAdmission?: boolean },
+      T extends {
+        connectionId?: string | null;
+        expandedConnection?: boolean;
+        pinnedSessionAdmission?: boolean;
+      },
     >(
       target: T | null | undefined,
       provider: string
@@ -1533,6 +1541,7 @@ async function handleAdmittedChat(
             ...comboDispatchConnectionOptions(target),
             notePinnedSessionAdmissionBlocked:
               trafficTypeOf(target) === "shadow" ? undefined : notePinnedSessionAdmissionBlocked,
+            trackComboDispatch: trafficTypeOf(target) === "shadow" ? undefined : trackComboDispatch,
             allowedConnectionIds: target?.allowedConnectionIds ?? null,
             emptyTurnConnectionId: target?.emptyTurnConnectionId ?? null,
             comboStepId: target?.stepId || null,
@@ -1605,11 +1614,12 @@ async function handleAdmittedChat(
     // ── Global Fallback Provider (#689) ────────────────────────────────────
     // If combo exhausted all models, try the global fallback before giving up. A local pressure
     // shed did not exhaust anything: the fallback would only be shed again, with retries.
-    // An opted-in pin's capacity refusal must not escape the configured combo pool.
+    // A capacity refusal without an actual foreground dispatch must not escape the pool.
     if (
       !response.ok &&
       [502, 503].includes(response.status) &&
-      !pinnedSessionAdmissionBlocked &&
+      (!pinnedSessionAdmissionBlocked ||
+        foregroundDispatches.some((sink) => sink.upstreamDispatchedAt != null)) &&
       !isMarkedLocalProcessPressureResponse(response) &&
       typeof (settings as any)?.globalFallbackModel === "string" &&
       (settings as any).globalFallbackModel.trim()
@@ -1890,6 +1900,7 @@ async function handleSingleModelChat(
     comboExpandedConnection?: boolean;
     comboPinnedSessionAdmission?: boolean;
     notePinnedSessionAdmissionBlocked?: () => void;
+    trackComboDispatch?: (sink: { upstreamDispatchedAt?: number | null }) => void;
     /** The combo's session stickiness bound this conversation to forcedConnectionId. */
     comboStickyConnection?: boolean;
     allowedConnectionIds?: string[] | null;
@@ -2025,6 +2036,8 @@ async function handleSingleModelChat(
         isVerifiedNativeCodexRequest(body, clientRawRequest?.headers),
       handleSingleModel: (b: Record<string, unknown>, m: string, target?: SingleModelTarget) => {
         const resolvedTarget = target && "kind" in target ? target : null;
+        const isShadow =
+          runtimeOptions.trafficType === "shadow" || trafficTypeOf(resolvedTarget) === "shadow";
         return handleSingleModelChat(
           b,
           m,
@@ -2044,8 +2057,13 @@ async function handleSingleModelChat(
               resolvedPolicy.comboAuthorizationOptions(apiKeyInfo, redirectCombo.name, false)),
             isVirtualAutoCombo: resolved.isVirtualAutoCombo,
             // The redirected combo's own target pin and allow-list win over the caller's pin.
+            ...comboDispatchConnectionOptions(resolvedTarget),
             forcedConnectionId:
               resolvedTarget?.connectionId ?? runtimeOptions?.forcedConnectionId ?? null,
+            notePinnedSessionAdmissionBlocked: isShadow
+              ? undefined
+              : runtimeOptions.notePinnedSessionAdmissionBlocked,
+            trackComboDispatch: isShadow ? undefined : runtimeOptions.trackComboDispatch,
             allowedConnectionIds: resolvedTarget?.allowedConnectionIds ?? null,
             comboStepId: null,
             comboExecutionKey: null,
@@ -2792,9 +2810,12 @@ async function handleSingleModelChat(
       const appliedProxySink: {
         proxy: unknown;
         upstreamStatus?: number;
+        upstreamDispatchedAt?: number | null;
         rotationAccount?: string | null;
         reselectPoolMember?: () => Promise<unknown>;
       } = { proxy: null };
+      // Capture the executor's real dispatch marker, even if its target times out before returning.
+      runtimeOptions.trackComboDispatch?.(appliedProxySink);
       const proxyStartTime = Date.now();
       // A preferred API-key account can be given one shorter time-to-headers
       // deadline when a vetted sibling exists. Pins/leases/combo/Muse are excluded.

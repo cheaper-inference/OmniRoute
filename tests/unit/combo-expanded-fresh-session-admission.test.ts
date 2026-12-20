@@ -15,6 +15,7 @@ import test from "node:test";
 
 import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.ts";
 
+process.env.COMBO_JEV_STRATEGY_ENABLED = "true";
 const harness = await createChatPipelineHarness("combo-expanded-fresh-admission");
 const { buildOpenAIResponse, buildRequest, combosDb, handleChat, resetStorage, settingsDb } =
   harness;
@@ -595,5 +596,213 @@ test("NESTED weighted eligibility does not discard an existing sticky configured
     }
   } finally {
     releaseB();
+  }
+});
+
+test("review 1: a single Jev configured pin recognizes a continuing conversation", async () => {
+  await settingsDb.updateSettings({ sessionAffinityTtlMs: 0 });
+  await harness.seedConnection("typesafe");
+  const a = await seedAccount("jev-single", 1, 1);
+  const combo = await createPinnedCombo("jev-single", [a], true, "jev");
+  const legacy = await createPinnedCombo("jev-single-legacy", [a], false, "jev");
+  const dispatched = stubOpenAI();
+  const message = "synthetic Jev conversation";
+  const first = await chat(combo, "jev-first", {}, message);
+  assert.equal(first.status, 200, await first.text());
+  const release = await occupy(a, 2);
+  try {
+    const fresh = await chat(combo, "jev-fresh");
+    assert.equal(fresh.ok, false);
+    assert.deepEqual(dispatched, [a.token]);
+    const unchanged = await chat(legacy, "jev-legacy");
+    assert.equal(unchanged.status, 200, await unchanged.text());
+    const second = await chat(combo, "jev-second", {}, message);
+    assert.equal(second.status, 200, await second.text());
+    assert.deepEqual(dispatched, [a.token, a.token, a.token]);
+  } finally {
+    release();
+  }
+});
+
+test("review 2: a threshold refusal does not suppress fallback after another target dispatches", async () => {
+  const a = await seedAccount("mixed-blocked", 1, 1);
+  const b = await seedAccount("mixed-dispatched", 2, null);
+  await harness.seedConnection("claude");
+  await settingsDb.updateSettings({ globalFallbackModel: "claude/claude-sonnet-4.6" });
+  const child = await createPinnedCombo("mixed-child", [a, b]);
+  await combosDb.createCombo({
+    name: "mixed-parent",
+    strategy: "priority",
+    models: [{ kind: "combo-ref", comboName: child }],
+    config: { nestedComboMode: "execute", maxRetries: 0, fallbackDelayMs: 0 },
+  });
+  const dispatched: string[] = [];
+  globalThis.fetch = async (_input, init) => {
+    const model = JSON.parse(String(init?.body)).model;
+    const token = new Headers(init?.headers).get("authorization")?.replace(/^Bearer /, "") ?? "";
+    dispatched.push(model === "gpt-4.1" ? token : model);
+    return model === "gpt-4.1"
+      ? Response.json({ error: { message: "synthetic upstream unavailable" } }, { status: 503 })
+      : harness.buildClaudeResponse("fallback answered", model);
+  };
+  const release = await occupy(a, 1);
+  try {
+    const response = await chat("mixed-parent", "mixed-session");
+    assert.ok(dispatched.includes(b.token), "a real upstream dispatch must precede fallback");
+    assert.ok(!dispatched.includes(a.token), "A must not dispatch past admission");
+    assert.equal(response.status, 200, await response.text());
+    assert.equal(dispatched.at(-1), "claude-sonnet-4.6");
+  } finally {
+    release();
+  }
+});
+
+test("review 2: successful preflight and shadow dispatch cannot open the global fallback", async () => {
+  const a = await seedAccount("preflight-only", 1, 1);
+  const b = await seedAccount("shadow-only", 2, null);
+  await providersDb.updateProviderConnection(a.id, {
+    providerSpecificData: { quotaPreflightEnabled: true },
+  });
+  await settingsDb.updateSettings({ globalFallbackModel: "openai/gpt-4.1" });
+  await combosDb.createCombo({
+    name: "preflight-shadow",
+    strategy: "round-robin",
+    models: [{ model: "openai/gpt-4.1", connectionId: a.id }],
+    config: {
+      respectPinnedSessionAdmission: true,
+      maxRetries: 0,
+      fallbackDelayMs: 0,
+      shadowRouting: {
+        enabled: true,
+        sampleRate: 1,
+        targets: [{ model: "openai/gpt-4.1-mini", connectionId: b.id }],
+      },
+    },
+  });
+  const dispatched = stubOpenAI();
+  const releases: Array<() => void> = [];
+  let shadowDispatchedBeforeRefusal = false;
+  registerQuotaFetcher("openai", async (connectionId) => {
+    if (connectionId === a.id && releases.length === 0) {
+      shadowDispatchedBeforeRefusal = Boolean(
+        await harness.waitFor(() => dispatched.includes(b.token), 3000)
+      );
+      releases.push(await occupy(a, 1));
+    }
+    return { used: 10, total: 100, percentUsed: 0.1 };
+  });
+  try {
+    const response = await chat("preflight-shadow", "preflight-shadow-session");
+    assert.equal(releases.length, 1, "occupy A after successful credential preflight");
+    assert.equal(shadowDispatchedBeforeRefusal, true, "shadow really dispatched before refusal");
+    assert.equal(response.status, 503, await response.text());
+    assert.deepEqual(dispatched, [b.token], "only shadow dispatches, never global fallback");
+  } finally {
+    releases.forEach((release) => release());
+    registerQuotaFetcher("openai", async () => ({ used: 10, total: 100, percentUsed: 0.1 }));
+  }
+});
+
+test("review 3: a stored auto fallback respects its configured admission pin", async () => {
+  const a = await seedAccount("redirect-blocked", 1, 1);
+  const b = await seedAccount("redirect-available", 2, null);
+  const primary = await harness.seedConnection("claude");
+  await combosDb.createCombo({
+    name: "redirect-primary",
+    strategy: "priority",
+    models: [{ model: "claude/claude-sonnet-4.6", connectionId: primary.id }],
+    config: { maxRetries: 0, fallbackDelayMs: 0 },
+  });
+  const fallback = await createPinnedCombo("auto/pin-review-legacy", [a, b]);
+  await settingsDb.updateSettings({ globalFallbackModel: fallback });
+  const dispatched: string[] = [];
+  globalThis.fetch = async (_input, init) => {
+    const model = JSON.parse(String(init?.body)).model;
+    if (model === "claude-sonnet-4.6") {
+      dispatched.push(model);
+      return Response.json(
+        { error: { message: "synthetic upstream unavailable" } },
+        { status: 503 }
+      );
+    }
+    const token = new Headers(init?.headers).get("authorization")?.replace(/^Bearer /, "") ?? "";
+    dispatched.push(token);
+    return buildOpenAIResponse("fallback answered", model);
+  };
+  const release = await occupy(a, 1);
+  try {
+    const response = await chat("redirect-primary", "redirect-session");
+    assert.equal(response.status, 200, await response.text());
+    assert.ok(dispatched.includes("claude-sonnet-4.6"));
+    assert.deepEqual(
+      dispatched.filter((item) => item !== "claude-sonnet-4.6"),
+      [b.token]
+    );
+  } finally {
+    release();
+  }
+});
+
+test("review 4: a Muse API-key pin needs no OAuth session id but still respects admission", async () => {
+  const provider = "muse-code";
+  const a = await harness.seedConnection(provider);
+  await providersDb.updateProviderConnection(String(a.id), {
+    maxConcurrent: HARD_CAP,
+    rateLimitOverrides: { newSessionMaxConcurrent: 1 },
+  });
+  for (const name of ["oauth-one", "oauth-two"]) {
+    await providersDb.createProviderConnection({
+      provider,
+      name,
+      authType: "oauth",
+      accessToken: `synthetic-${name}`,
+      refreshToken: `dca:${name}`,
+      isActive: true,
+      testStatus: "active",
+    });
+  }
+  await combosDb.createCombo({
+    name: "muse-api-pin",
+    strategy: "priority",
+    models: [{ model: "muse-code/muse-wonder-1.0-contributor", connectionId: a.id }],
+    config: { respectPinnedSessionAdmission: true, maxRetries: 0, fallbackDelayMs: 0 },
+  });
+  let inference = 0;
+  globalThis.fetch = async () => {
+    inference++;
+    return Response.json({
+      id: "resp_synthetic",
+      object: "response",
+      status: "completed",
+      output: [
+        {
+          type: "message",
+          id: "msg_synthetic",
+          role: "assistant",
+          content: [{ type: "output_text", text: "OK" }],
+        },
+      ],
+      usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 },
+    });
+  };
+  const request = (content: string) =>
+    handleChat(
+      buildRequest({
+        body: { model: "muse-api-pin", stream: false, messages: [{ role: "user", content }] },
+      })
+    );
+  const first = await request("synthetic Muse API key request");
+  assert.equal(first.status, 200, await first.text());
+  assert.equal(inference, 1);
+  const release = await semaphore.acquire(
+    semaphore.buildAccountSemaphoreKey({ provider, accountKey: String(a.id) }),
+    { maxConcurrency: HARD_CAP }
+  );
+  try {
+    const fresh = await request("synthetic fresh Muse request");
+    assert.equal(fresh.status, 503, await fresh.text());
+    assert.equal(inference, 1);
+  } finally {
+    release();
   }
 });

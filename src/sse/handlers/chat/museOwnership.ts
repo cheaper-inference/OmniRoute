@@ -117,12 +117,13 @@ export async function museSessionIsOwned(args: {
   body: Record<string, unknown>;
   headers: unknown;
   apiKeyId: string | null;
+  forcedConnectionId?: string | null;
 }): Promise<boolean> {
   const connections = toMuseConnectionRows(
     await getProviderConnections({ provider: "muse-code", isActive: true })
   );
+  if (!usesMuseOAuthOwnership(connections, args.forcedConnectionId)) return false;
   const oauthAccounts = connections.filter((item) => item.authType === "oauth").length;
-  if (oauthAccounts === 0) return false;
   const scope = museSessionScopeFor(args.body, args.headers, args.apiKeyId, oauthAccounts);
   if (!scope) return false;
   return Boolean(readMuseOwnershipValue(`session:${scope}`)) || museScopeHasRecordedItems(scope);
@@ -134,7 +135,11 @@ export async function museSessionIsOwned(args: {
  * (#22553). Other providers and not-yet-owned sessions keep the target unchanged.
  */
 export async function museAdmissionTarget<
-  T extends { expandedConnection?: boolean; pinnedSessionAdmission?: boolean },
+  T extends {
+    connectionId?: string | null;
+    expandedConnection?: boolean;
+    pinnedSessionAdmission?: boolean;
+  },
 >(
   target: T | null | undefined,
   provider: string,
@@ -142,7 +147,7 @@ export async function museAdmissionTarget<
 ): Promise<T | null | undefined> {
   if (provider !== "muse-code" || !target) return target;
   if (target.expandedConnection !== true && target.pinnedSessionAdmission !== true) return target;
-  return (await museSessionIsOwned(args))
+  return (await museSessionIsOwned({ ...args, forcedConnectionId: target.connectionId }))
     ? { ...target, expandedConnection: false, pinnedSessionAdmission: false }
     : target;
 }
