@@ -112,7 +112,7 @@ type StructuredMatch = "copy" | "uncomparable" | "distinct";
 function parseStructuredArgs(raw: unknown): Record<string, unknown> | null {
   try {
     const parsed = JSON.parse(String(raw || "{}"));
-    return parsed !== null && typeof parsed === "object" ? parsed : null;
+    return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
   } catch {
     return null;
   }
