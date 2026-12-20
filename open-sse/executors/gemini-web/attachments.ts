@@ -131,13 +131,22 @@ function sourceFromPart(part: JsonRecord): GeminiWebAttachmentSource {
   return sourceFromFilePart(part);
 }
 
+/**
+ * Raw base64 `file_data` is wrapped as a data URL. A data URL stays as it is, and an http(s)
+ * URL there (the Gemini → OpenAI translator puts `fileData.fileUri` in `file_data`) is
+ * fetched like `file_url`, through the SSRF-guarded media fetcher.
+ */
+function isRawBase64FileData(value: string): boolean {
+  return !/^(?:data:|https?:\/\/)/i.test(value);
+}
+
 function sourceFromFilePart(part: JsonRecord): GeminiWebAttachmentSource {
   const file = isRecord(part.file) ? part.file : part;
   const mimeType = str(file.mime_type ?? part.mime_type)?.toLowerCase();
   const data = str(file.file_data ?? part.file_data);
   const url = str(file.file_url ?? part.file_url ?? file.url);
   const ref =
-    data && !data.toLowerCase().startsWith("data:")
+    data && isRawBase64FileData(data)
       ? `data:${mimeType ?? "application/octet-stream"};base64,${data}`
       : (data ?? url);
   if (!ref) {
