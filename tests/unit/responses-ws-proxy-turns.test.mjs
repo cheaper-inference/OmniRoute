@@ -214,3 +214,33 @@ test("prepare keeps a bearer Authorization header over the query key", async () 
   const prepare = await waitFor(() => bridge.internal.find((entry) => entry.action === "prepare"));
   assert.equal(prepare.headers.authorization, "Bearer header-token");
 });
+
+test("a confirmed close keeps retrying the release until the lease service answers", async (t) => {
+  let releases = 0;
+  const bridge = await startBridge({
+    lease(body, res) {
+      if (body.action !== "release") return false;
+      releases += 1;
+      // The lease service is unreachable for longer than the old attempt budget.
+      if (releases <= 14) json(res, 503, { error: { code: "unavailable" } });
+      else json(res, 200, { ok: true, released: true });
+      return true;
+    },
+  });
+  bridge.create("hello");
+  await waitFor(() => bridge.sent.length === 1);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  bridge.ws.close();
+  for (let attempt = 1; attempt <= 14; attempt += 1) {
+    await waitFor(() => releases === attempt).catch(() => {
+      throw new Error(`release stopped after ${releases} attempts`);
+    });
+    // Let the 503 reach the observer before its retry timer is advanced.
+    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => setImmediate(resolve));
+    t.mock.timers.tick(5000);
+  }
+  await waitFor(() => releases === 15);
+  const last = bridge.internal.filter((entry) => entry.action === "release").at(-1);
+  assert.equal(last.evidence, "closed");
+});

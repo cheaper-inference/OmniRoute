@@ -456,14 +456,17 @@ export function getHandshakeOriginHeaders(req) {
 function leaseObserver({ fetchImpl, baseUrl, bridgeSecret, forwarding }, binding) {
   let ended = false;
   // One failed reconciliation would strand the account semaphore slot forever
-  // (the registry has no owner), so retry before giving up.
+  // (the registry has no owner), so retry before giving up. A release keeps
+  // retrying until the lease service answers: giving up would leave an attached
+  // slot held for the life of the process.
   const notify = (action, evidence) => {
     let attempt = 0;
     const retry = () => {
-      if (attempt >= 12) {
+      if (action !== "release" && attempt >= 12) {
         console.warn("[responses-ws] lease reconciliation required");
         return;
       }
+      if (attempt === 12) console.warn("[responses-ws] lease release still pending");
       const timer = setTimeout(send, 5000);
       timer.unref?.();
     };
@@ -479,8 +482,13 @@ function leaseObserver({ fetchImpl, baseUrl, bridgeSecret, forwarding }, binding
         AbortSignal.timeout(10000)
       )
         .then((result) => {
-          // ok:true with released:false means the slot is still held.
-          if (!result.ok || (action === "release" && result.released === false)) retry();
+          if (action === "release") {
+            // Any JSON reply below 500 is the lease service's answer: the slot was
+            // released, or it is no longer there to release.
+            if (result.status >= 500 || typeof result.json?.ok !== "boolean") retry();
+            return;
+          }
+          if (!result.ok) retry();
         })
         .catch(retry);
     };
