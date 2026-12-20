@@ -20,8 +20,9 @@ export interface CodeBuddyRestrictionStopInput {
 /**
  * #22504: an explicit CodeBuddy account restriction (11140) takes every CodeBuddy target out of
  * the rest of the request, set retries included, so the combo never walks into the sibling
- * CodeBuddy accounts. Targets on other providers still run. With none of them left, the
- * upstream error is returned as it came.
+ * CodeBuddy accounts. Targets on other providers still run, in this set and in a set retry,
+ * wherever they sit in the combo. Only a combo with no target outside the CodeBuddy family
+ * returns the upstream error as it came.
  */
 export function stopCodeBuddyTargetsAfterRestriction(
   input: CodeBuddyRestrictionStopInput
@@ -40,13 +41,15 @@ export function stopCodeBuddyTargetsAfterRestriction(
     target: toRecordedTarget(state.orderedTargets[index]),
   });
   state.recordedAttempts++;
-  const otherProviderLeft = state.orderedTargets
-    .slice(index + 1)
-    .some((candidate) => !isCodeBuddyProviderFamily(candidate.provider));
-  if (!otherProviderLeft) {
+  // The whole combo, not only the targets after this one: a target on another provider that
+  // already failed in this set still gets the set retry.
+  const otherProviderInCombo = state.orderedTargets.some(
+    (candidate) => !isCodeBuddyProviderFamily(candidate.provider)
+  );
+  if (!otherProviderInCombo) {
     deps.log.warn(
       "COMBO",
-      `Explicit account restriction from ${modelStr} (${result.status}) — no target on another provider left, returning the upstream error`
+      `Explicit account restriction from ${modelStr} (${result.status}) — the combo has no target on another provider, returning the upstream error`
     );
     return { ok: false, response: result };
   }

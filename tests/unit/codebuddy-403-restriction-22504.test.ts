@@ -463,6 +463,43 @@ test("set retries after an 11140 never dispatch a CodeBuddy target again", async
   );
 });
 
+test("the order of the targets never decides: an 11140 keeps the set retry on the other provider", async () => {
+  const codeBuddy = "codebuddy-intl/deepseek-v4.1-flash";
+  const openai = "openai/gpt-4o-mini";
+  for (const models of [
+    [openai, codeBuddy],
+    [codeBuddy, openai],
+  ]) {
+    const { response, dispatchedModels } = await runRestrictedCombo(
+      models,
+      403,
+      { maxRetries: 0, retryDelayMs: 0, maxSetRetries: 1, setRetryDelayMs: 0 },
+      () =>
+        new Response(JSON.stringify({ error: { message: "upstream unavailable" } }), {
+          status: 500,
+          headers: { "content-type": "application/json" },
+        })
+    );
+    const order = models.join(" → ");
+    assert.equal(
+      dispatchedModels.filter((m) => m === codeBuddy).length,
+      1,
+      `${order}: CodeBuddy is dispatched once: ${dispatchedModels.join(", ")}`
+    );
+    assert.equal(
+      dispatchedModels.filter((m) => m === openai).length,
+      2,
+      `${order}: the set retry tries openai again: ${dispatchedModels.join(", ")}`
+    );
+    assert.ok(
+      response.headers.get("x-omniroute-combo-attempted") !== null,
+      `${order}: the client gets the combo's aggregated error, not the raw 11140 response`
+    );
+    const body = (await response.json()) as { diagnostics?: unknown };
+    assert.ok(body.diagnostics, `${order}: the aggregated error carries the combo diagnostics`);
+  }
+});
+
 test("runProviderExecutionPipeline leaseMismatch returns managed_lease_connection_mismatch cleanly", async () => {
   const outcome = await runProviderExecutionPipeline({
     policy: {
