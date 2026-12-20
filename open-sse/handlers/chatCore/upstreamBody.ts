@@ -569,6 +569,9 @@ function maybeApplyCheaperInferenceVariantThinking(
   // as for every other provider that receives Claude-format requests.
   const { modelToCall, resolvedThinkingEffort } = opts;
   if (modelToCall !== opts.originModel || !resolvedThinkingEffort) return;
+  // An opt-out variant (`<model>-none`, `<model>-off`) asks for no thinking: it adds no field
+  // and leaves temperature and max_tokens as they are.
+  if (THINKING_OPT_OUT_EFFORTS.has(resolvedThinkingEffort.trim().toLowerCase())) return;
   applyClaudeEffortThinking(body, { reasoning_effort: resolvedThinkingEffort }, modelToCall);
 }
 

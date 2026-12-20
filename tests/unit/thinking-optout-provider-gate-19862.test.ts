@@ -16,6 +16,7 @@ const { translateRequest } = await import("../../open-sse/translator/index.ts");
 const { applyNoThinkingAlias } = await import("../../open-sse/utils/noThinkingAlias.ts");
 const { normalizeReasoningRequest } =
   await import("../../src/shared/reasoning/effortStandardization.ts");
+const { resolveSyncedModelIdAndEffort } = await import("../../src/sse/services/model.ts");
 
 const MODEL = "claude-sonnet-4-6";
 
@@ -211,5 +212,30 @@ test("the no-think/ alias on /v1/messages keeps its thinking disabled", async ()
       clientRawRequest: { body: clientBody, headers: new Headers() },
     });
     assert.deepEqual(prepared.thinking, { type: "disabled" }, provider);
+  }
+});
+
+test("a catalog opt-out variant adds no thinking and keeps temperature and max_tokens", async () => {
+  const catalog = [{ id: MODEL, supportedThinkingEfforts: ["none", "off", "low", "high"] }];
+  for (const suffix of ["none", "off"]) {
+    const variant = resolveSyncedModelIdAndEffort(
+      "cheaperinference",
+      MODEL + "-" + suffix,
+      catalog
+    );
+    assert.deepEqual(variant, { modelId: MODEL, effort: suffix });
+    const prepared = await prepareUpstreamBody({
+      translatedBody: { max_tokens: 2000, temperature: 0.7, messages: CHAT_MESSAGES },
+      modelToCall: MODEL,
+      provider: "cheaperinference",
+      targetFormat: FORMATS.CLAUDE,
+      credentials: null,
+      originModel: MODEL,
+      resolvedThinkingEffort: variant.effort,
+      rawBody: { model: MODEL, messages: CHAT_MESSAGES },
+    });
+    assert.equal(Object.hasOwn(prepared, "thinking"), false, suffix);
+    assert.equal(prepared.temperature, 0.7, suffix);
+    assert.equal(prepared.max_tokens, 2000, suffix);
   }
 });
