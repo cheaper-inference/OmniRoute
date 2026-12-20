@@ -633,7 +633,7 @@ function isKnownTextOnlyDespiteSync(modelId: string | null | undefined): boolean
   return KNOWN_TEXT_ONLY_DESPITE_SYNC.some((pattern) => pattern.test(id));
 }
 
-/** True when a modality list declares image and/or video input/output. */
+/** Output formats describe what the model generates, not what it accepts. */
 function modalitiesDeclareVision(modalities: readonly string[]): boolean {
   return modalities.some((entry) => {
     const lower = String(entry).toLowerCase();
@@ -653,10 +653,6 @@ function resolveVisionCapability(
   syncedAvailableModelVision?: boolean | null,
   capabilityVisionOverride?: boolean | null
 ): boolean | null {
-  const allModalities = [...modalitiesInput, ...modalitiesOutput].map((entry) =>
-    String(entry).toLowerCase()
-  );
-
   // #9195: explicit custom model supportsVision override (from the dashboard
   // "Vision capable" toggle) is the operator's authoritative choice for a
   // self-hosted model. Check before the synced/registry/heuristic cascade so
@@ -690,7 +686,7 @@ function resolveVisionCapability(
     // modalities (observed for Kimi K3). Prefer the richer modality signal over
     // the contradictory false flag so supportsVision / attachment / modalities
     // can be reconciled to a single vision-capable verdict.
-    if (synced.attachment === false && modalitiesDeclareVision(allModalities)) {
+    if (synced.attachment === false && modalitiesDeclareVision(modalitiesInput)) {
       return true;
     }
     // #8032: attachment=false without modalities must not beat authoritative
@@ -704,12 +700,10 @@ function resolveVisionCapability(
     return synced.attachment;
   }
 
-  if (allModalities.some((entry) => entry.includes("image"))) {
-    return true;
-  }
-
-  if (allModalities.length > 0) {
-    return false;
+  // Combo can retry unknown targets with the original image. A declared
+  // output keeps the row out of that fallback, but only input can opt it in.
+  if (modalitiesInput.length > 0 || modalitiesOutput.length > 0) {
+    return modalitiesInput.some((entry) => entry.toLowerCase().includes("image"));
   }
 
   if (typeof registryModel?.supportsVision === "boolean") return registryModel.supportsVision;
