@@ -21,6 +21,7 @@ import {
   claudeModelSupportsThinking,
   claudeThinkingFromOpenAIRequest,
 } from "../../translator/request/openai-to-claude/thinkingConfig.ts";
+import { declaresNamedOpenAITool } from "../../translator/request/openai-to-claude/unwrapToolDefinition.ts";
 import { normalizeResponsesReasoningEffort } from "../../translator/request/openai-responses/helpers.ts";
 import { normalizeClaudeAdaptiveThinking } from "../../services/claudeAdaptiveThinking.ts";
 import { enforceOutputTokenBudget } from "./outputTokenBudget.ts";
@@ -91,7 +92,11 @@ function thinkingForHeadroom(
   specId: string,
   isBedrock: boolean
 ): Record<string, unknown> | undefined {
-  if (forcesClaudeToolChoice(body.tool_choice)) return undefined;
+  // The translator drops a choice that has no named tool to force and keeps the thinking
+  // (#23204); the Bedrock executor keeps its own rule.
+  const forcesTool =
+    forcesClaudeToolChoice(body.tool_choice) && (isBedrock || declaresNamedOpenAITool(body.tools));
+  if (forcesTool) return undefined;
 
   const pivotTarget = isBedrock ? FORMATS.OPENAI : FORMATS.CLAUDE;
   const bodyForThinking =

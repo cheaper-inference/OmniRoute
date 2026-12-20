@@ -1,0 +1,1 @@
+- **fix(translator):** XML tool-call conversion recognizes the ATEM (`atem:`, Muse) and ANTHML (`antml:`, Claude) `<invoke>`/`<parameter>` dialects and drops the `<function_calls>` envelope instead of leaking it into assistant text (#22939)

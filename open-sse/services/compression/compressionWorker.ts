@@ -64,7 +64,10 @@ function dispatchWorkerJob(
     return { tokens: estimateTokens(job.body) };
   }
   if (job.mode === "estimateInputTokens") {
-    return estimateFinalInputTokenBreakdown(job.body as Record<string, unknown> | null | undefined);
+    return estimateFinalInputTokenBreakdown(
+      job.body as Record<string, unknown> | null | undefined,
+      job.options?.targetFormat
+    );
   }
   if (job.mode === "compressContext") {
     return runCompressContextJob(job);

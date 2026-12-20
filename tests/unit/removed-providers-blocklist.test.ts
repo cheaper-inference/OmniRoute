@@ -71,6 +71,14 @@ export const REMOVED_PROVIDERS: readonly RemovedProvider[] = [
       "registry/opencode/index.ts",
     ],
   },
+  {
+    // Cookie-based web provider retired by owner decision (#21021): its chat endpoint
+    // answers HTTP 405 with an HTML page.
+    id: "tencent-aistudio-web",
+    alias: "tasw",
+    domains: ["aistudio.tencent.ai"],
+    removalPr: 23599,
+  },
 ];
 
 // Source trees where a reintroduction would land. Scanned for ids, aliases and domains.
@@ -180,4 +188,21 @@ test("the opencode guard leaves the paid OpenCode providers and the client integ
       assert.equal(kept.includes(needle), false, `needle ${needle} must not match ${kept}`);
     }
   }
+});
+
+test("the Policy lets a note point to a removed service's own official client, without its identifiers", () => {
+  // A Radar offers card may say that a removed service gives something inside its own
+  // official client, as long as OmniRoute does not route it (D1, OpenCode). Without this
+  // rule a reviewer reads such a card as a reintroduction.
+  const doc = fs.readFileSync(path.join(ROOT, "docs/reference/REMOVED_PROVIDERS.md"), "utf8");
+  const policy = doc.slice(doc.indexOf("## Policy"), doc.indexOf("## Register"));
+  const rule = policy
+    .split(/\n(?=\d+\. )/)
+    .find((item) => item.includes("is not a reintroduction"));
+  assert.ok(rule, "the Policy must say when pointing to a removed service is not a reintroduction");
+  const text = rule.replace(/\s+/g, " ");
+  assert.match(text, /official client/, "the rule covers the service's own official client");
+  assert.match(text, /OmniRoute does not route/, "the note must say OmniRoute does not route it");
+  assert.match(text, /provider id, the alias or an API domain/, "the note carries no identifier");
+  assert.match(text, /token count/, "the note stays out of every token count");
 });

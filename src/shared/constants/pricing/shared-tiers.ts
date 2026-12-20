@@ -18,6 +18,15 @@ export const GPT_6_2_ASTRA_PRICING = {
   cache_creation: 10,
 };
 
+// Public API Standard, 30-minute cache creation. OAuth estimates never add cache writes.
+export const GPT_6_3_ASTRA_PRICING = {
+  input: 8,
+  cached: 0.4,
+  output: 40,
+  reasoning: 40,
+  cache_creation: 10,
+};
+
 // OpenAI API Standard; Codex Standard has the same dollar-equivalent rates.
 // https://openai.com/index/gpt-6-astra/
 export const GPT_6_ASTRA_PRICING = {
