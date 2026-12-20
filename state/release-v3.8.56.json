@@ -3,13 +3,48 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b560",
+    "batchId": "b561",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b560-aeefcbad2875",
-    "candidateSha": "aeefcbad2875d75dfe7dff37491d14df8d1a4f3e",
-    "baseSha": "57e6b3d9c73bd65701076a50c51914a45504581c",
-    "treeSha": "8238b3f589369bc64bac83cde0e2ff94427596f1",
+    "candidateRef": "omni-queue/release-v3.8.56/b561-73003d3d9495",
+    "candidateSha": "73003d3d949574b85f9cca21ee095facd3b6d8d2",
+    "baseSha": "aeefcbad2875d75dfe7dff37491d14df8d1a4f3e",
+    "treeSha": "db1649cf325ecdd4a07b43f80d71a821607d88df",
     "prs": [
+      {
+        "n": 23610,
+        "head": "a93a17f733ae31ece737fadfd5609f5f39754a23",
+        "title": "fix(sse): never emergency-fallback an automated probe",
+        "author": "marcodiniz",
+        "labeledAt": "2026-12-20T06:08:37Z"
+      },
+      {
+        "n": 22578,
+        "head": "644c7e7033415d055ca6baa85804890a8064e417",
+        "title": "fix(cloudflare-playground): drop doubled text/reasoning deltas from some models",
+        "author": "Lucas-Liona",
+        "labeledAt": "2026-12-20T06:08:43Z"
+      },
+      {
+        "n": 22381,
+        "head": "c5e0433a8a56915a2980d1ce80065104110c128a",
+        "title": "fix(api): honor Firecrawl search URL opt-ins by source",
+        "author": "cuhawk",
+        "labeledAt": "2026-12-20T06:08:49Z"
+      },
+      {
+        "n": 23302,
+        "head": "6ee5774904938f65f1307caa9541aa66e7ef884e",
+        "title": "fix(sse): release the pending-request row when handleChatCore throws, once",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-20T06:08:56Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-20T06:09:44.922Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "57e6b3d9c73bd65701076a50c51914a45504581c",
+    "chainPrs": [
       {
         "n": 23251,
         "head": "0a886db839e9b7e4de34fbefb64bd9d17bf14547",
@@ -31,14 +66,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-20T05:51:05Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-20T06:03:40.834Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "aeefcbad2875d75dfe7dff37491d14df8d1a4f3e",
+      "ref": "omni-queue/release-v3.8.56/b560-aeefcbad2875",
+      "status": "green",
+      "startedAt": "2026-12-20T06:03:40.834Z",
+      "signatures": []
+    },
     {
       "baseSha": "57e6b3d9c73bd65701076a50c51914a45504581c",
       "ref": "omni-queue/release-v3.8.56/b559-57e6b3d9c73b",
@@ -101,65 +138,21 @@
       "status": "green",
       "startedAt": "2026-12-20T01:59:18.011Z",
       "signatures": []
-    },
-    {
-      "baseSha": "84d24ac992e338024352c0a0f796e5c8e74dab09",
-      "ref": "omni-queue/release-v3.8.56/b550-84d24ac992e3",
-      "status": "green",
-      "startedAt": "2026-12-20T01:40:57.965Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 561,
-    "ciRuns": 441,
-    "landedPrs": 1023,
-    "landedBatches": 392,
+    "batchSeq": 562,
+    "ciRuns": 442,
+    "landedPrs": 1026,
+    "landedBatches": 393,
     "redBatches": 49,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-18T09:15:22.155Z",
-      "type": "batch-started",
-      "batchId": "b511",
-      "prs": [
-        23315
-      ],
-      "sha": "dec10ad4cfa5b2b2e75901c14822fa33461b8806",
-      "detail": "1 PR(s) on 949d497f33a7; window 8",
-      "labeledAt": {
-        "23315": "2026-12-18T09:14:16Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50264209934"
-    },
-    {
-      "at": "2026-12-18T09:40:15.609Z",
-      "type": "checks-green",
-      "batchId": "b511",
-      "prs": [
-        23315
-      ],
-      "sha": "dec10ad4cfa5b2b2e75901c14822fa33461b8806",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50268352249"
-    },
-    {
-      "at": "2026-12-18T09:40:33.171Z",
-      "type": "land-blessed",
-      "batchId": "b511",
-      "prs": [
-        23315
-      ],
-      "sha": "dec10ad4cfa5b2b2e75901c14822fa33461b8806",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50268352249"
-    },
     {
       "at": "2026-12-18T09:40:35.661Z",
       "type": "landed",
@@ -3048,9 +3041,50 @@
       ],
       "sha": "aeefcbad2875d75dfe7dff37491d14df8d1a4f3e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50591228391"
+    },
+    {
+      "at": "2026-12-20T06:28:44.280Z",
+      "type": "land-blessed",
+      "batchId": "b560",
+      "prs": [
+        23251,
+        23602,
+        23617
+      ],
+      "sha": "aeefcbad2875d75dfe7dff37491d14df8d1a4f3e",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50591228391"
+    },
+    {
+      "at": "2026-12-20T06:28:47.503Z",
+      "type": "landed",
+      "batchId": "b560",
+      "prs": [
+        23251,
+        23602,
+        23617
+      ],
+      "sha": "aeefcbad2875d75dfe7dff37491d14df8d1a4f3e",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50591228391"
+    },
+    {
+      "at": "2026-12-20T06:29:29.050Z",
+      "type": "batch-started",
+      "batchId": "b562",
+      "prs": [
+        23303
+      ],
+      "sha": "1f0d644f330d1826e63145acdab325ce7c07139d",
+      "detail": "1 PR(s) on 73003d3d9495; window 8; stacked on b561, compared with 57e6b3d9c73b",
+      "labeledAt": {
+        "23303": "2026-12-20T06:09:03Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50591228391"
     }
   ],
-  "updatedAt": "2026-12-20T06:28:42.114Z",
+  "updatedAt": "2026-12-20T06:29:30.380Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3061,16 +3095,46 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-20T06:09:15.953Z",
+  "lastFullReadAt": "2026-12-20T06:28:57.538Z",
   "stack": [
     {
-      "batchId": "b561",
-      "candidateRef": "omni-queue/release-v3.8.56/b561-73003d3d9495",
-      "candidateSha": "73003d3d949574b85f9cca21ee095facd3b6d8d2",
-      "baseSha": "aeefcbad2875d75dfe7dff37491d14df8d1a4f3e",
+      "batchId": "b562",
+      "candidateRef": "omni-queue/release-v3.8.56/b562-1f0d644f330d",
+      "candidateSha": "1f0d644f330d1826e63145acdab325ce7c07139d",
+      "baseSha": "73003d3d949574b85f9cca21ee095facd3b6d8d2",
       "compareSha": "57e6b3d9c73bd65701076a50c51914a45504581c",
-      "treeSha": "db1649cf325ecdd4a07b43f80d71a821607d88df",
+      "treeSha": "69dae237d75c79afee773e1acb8cd5371c208a13",
       "prs": [
+        {
+          "n": 23303,
+          "head": "0ee895203b8110c43469de0b17b7f2e279327717",
+          "title": "fix(cache): key the semantic-cache write on a snapshot, count a legacy hit once and keep cached answers private",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-20T06:09:03Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23251,
+          "head": "0a886db839e9b7e4de34fbefb64bd9d17bf14547",
+          "title": "fix(gemini): keep tuple element types and nullable enum members in tool schemas",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-20T05:50:43Z"
+        },
+        {
+          "n": 23602,
+          "head": "836c0391e107d70726cce3747324a0bd5aa7e7d3",
+          "title": "fix(kiro): keep each account's synced catalog in step with its plan",
+          "author": "mrcsmcl",
+          "labeledAt": "2026-12-20T05:50:56Z"
+        },
+        {
+          "n": 23617,
+          "head": "b2c73284e73632d2629751ebee7923dda4915e2e",
+          "title": "fix(combo): list skipped targets in combo failure diagnostics",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-20T05:51:05Z"
+        },
         {
           "n": 23610,
           "head": "a93a17f733ae31ece737fadfd5609f5f39754a23",
@@ -3100,35 +3164,8 @@
           "labeledAt": "2026-12-20T06:08:56Z"
         }
       ],
-      "chainPrs": [
-        {
-          "n": 23251,
-          "head": "0a886db839e9b7e4de34fbefb64bd9d17bf14547",
-          "title": "fix(gemini): keep tuple element types and nullable enum members in tool schemas",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-20T05:50:43Z"
-        },
-        {
-          "n": 23602,
-          "head": "836c0391e107d70726cce3747324a0bd5aa7e7d3",
-          "title": "fix(kiro): keep each account's synced catalog in step with its plan",
-          "author": "mrcsmcl",
-          "labeledAt": "2026-12-20T05:50:56Z"
-        },
-        {
-          "n": 23617,
-          "head": "b2c73284e73632d2629751ebee7923dda4915e2e",
-          "title": "fix(combo): list skipped targets in combo failure diagnostics",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-20T05:51:05Z"
-        }
-      ],
-      "startedAt": "2026-12-20T06:09:44.922Z",
+      "startedAt": "2026-12-20T06:29:25.324Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-20T06:28:42.114Z"
-  }
+  ]
 }
