@@ -18,6 +18,9 @@ const { buildContextdevSearchRequest: build } =
   await import("../../open-sse/handlers/search/contextdevSearch.ts");
 const { handleSearch } = await import("../../open-sse/handlers/search.ts");
 
+const { providerAllowsOptionalApiKey } = await import("../../src/shared/constants/providers.ts");
+const { createProviderSchema } = await import("../../src/shared/validation/schemas/provider.ts");
+
 const provider = "contextdev-search";
 const config = SEARCH_PROVIDERS[provider];
 const base = { query: "browser support", maxResults: 25, searchType: "web" };
@@ -28,6 +31,14 @@ test.after(async () => {
   await new Promise((resolve) => setImmediate(resolve));
   resetDbInstance();
   rmSync(dir, { recursive: true, force: true });
+});
+
+test("dashboard and connection validation allow Context.dev with or without a key", () => {
+  assert.equal(providerAllowsOptionalApiKey(provider), true);
+  const connection = { provider, name: "Context.dev" };
+  for (const settings of [{}, { apiKey: "", allowNoCredential: true }, { apiKey: "test-key" }]) {
+    assert.equal(createProviderSchema.safeParse({ ...connection, ...settings }).success, true);
+  }
 });
 
 test("explicit Context.dev web search maps filters and clamps anonymous requests", () => {

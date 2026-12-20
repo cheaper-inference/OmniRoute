@@ -18,8 +18,8 @@ interface Params {
   contentOptions?: { full_page?: boolean };
 }
 
-export function buildContextdevSearchRequest(config: SearchProviderConfig, params: Params) {
-  const { query, token, searchType, country, language, timeRange, domainFilter = [] } = params;
+function validateSearch(params: Params) {
+  const { query, token, searchType, country } = params;
   if (!query.trim() || Array.from(query).length > 500)
     throw new Error("Context.dev queries must have 1 to 500 characters");
   if (params.offset) throw new Error("Context.dev does not support numeric offsets");
@@ -31,7 +31,9 @@ export function buildContextdevSearchRequest(config: SearchProviderConfig, param
     throw new Error("Context.dev country filtering requires news search");
   if (params.contentOptions?.full_page)
     throw new Error("Use Context.dev with /v1/web/fetch for full page content");
+}
 
+function domainFilters(domainFilter: string[] = []) {
   const includeDomains: string[] = [];
   const excludeDomains: string[] = [];
   for (const entry of domainFilter) {
@@ -41,11 +43,16 @@ export function buildContextdevSearchRequest(config: SearchProviderConfig, param
     if (!host || host.length < 3) throw new Error("Invalid Context.dev domain filter");
     (excluded ? excludeDomains : includeDomains).push(host);
   }
+  return { includeDomains, excludeDomains };
+}
+
+function searchIndex({ searchType, country, language, timeRange, domainFilter }: Params) {
+  const { includeDomains, excludeDomains } = domainFilters(domainFilter);
   const from =
     timeRange === "hour"
       ? new Date(Date.now() - 3_600_000).toISOString()
       : parallelAfterDate(timeRange);
-  const index = {
+  return {
     id: searchType,
     ...(includeDomains.length && { includeDomains }),
     ...(excludeDomains.length && searchType === "web" && { excludeDomains }),
@@ -53,6 +60,12 @@ export function buildContextdevSearchRequest(config: SearchProviderConfig, param
     ...(language && { languages: [language.toLowerCase().split(/[-_]/)[0]] }),
     ...(country && searchType === "news" && { countries: [country.toLowerCase()] }),
   };
+}
+
+export function buildContextdevSearchRequest(config: SearchProviderConfig, params: Params) {
+  validateSearch(params);
+  const { query, token } = params;
+  const index = searchIndex(params);
   return {
     url: config.baseUrl,
     init: {
@@ -82,6 +95,21 @@ type MakeResult = (
   now: string
 ) => SearchResult;
 
+function parseResult(raw: unknown) {
+  const parsed = resultSchema.safeParse(raw);
+  if (!parsed.success) return null;
+  const { url, title, description, highlights, published_at } = parsed.data;
+  const link = URL.parse(url);
+  if (!link || !["http:", "https:"].includes(link.protocol) || link.username || link.password)
+    return null;
+  return {
+    url,
+    title: title?.trim() || url,
+    snippet: description?.trim() || highlights?.join(" ") || "",
+    published_at: published_at ?? undefined,
+  };
+}
+
 export function normalizeContextdevSearchResponse(
   data: unknown,
   makeResult: MakeResult,
@@ -93,31 +121,10 @@ export function normalizeContextdevSearchResponse(
   const matches = createDomainFilter(domainFilter);
   const now = new Date().toISOString();
   for (const raw of response.data.results) {
-    const parsed = resultSchema.safeParse(raw);
-    if (!parsed.success) continue;
-    const { url, title, description, highlights, published_at } = parsed.data;
-    const link = URL.parse(url);
-    if (
-      !link ||
-      !["http:", "https:"].includes(link.protocol) ||
-      link.username ||
-      link.password ||
-      !matches(url)
-    )
-      continue;
-    results.push(
-      makeResult(
-        "contextdev-search",
-        {
-          url,
-          title: title?.trim() || url,
-          snippet: description?.trim() || highlights?.join(" ") || "",
-          published_at: published_at ?? undefined,
-        },
-        results.length,
-        now
-      )
-    );
+    const item = parseResult(raw);
+    if (item && matches(item.url)) {
+      results.push(makeResult("contextdev-search", item, results.length, now));
+    }
   }
   return { results, totalResults: null };
 }

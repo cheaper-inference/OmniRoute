@@ -109,6 +109,22 @@ test("Context.dev links resolve against the final URL and HTML base without visi
   });
 });
 
+test("links use the first base even for earlier anchors and filter non-public destinations", async (t) => {
+  stub(t, {
+    html: output(`<a href="/admin">Local</a><base href="http://127.0.0.1/">
+      <base href="https://ignored.example.org/"><a href="internal">Internal</a>
+      <a href="https://example.org/public">Public</a>`),
+  });
+  const result = await contextdevFetch({ ...options, format: "links" });
+  assert.deepEqual(result.data?.links, ["https://example.org/public"]);
+});
+
+test("a late relative base also applies to links that precede it", async (t) => {
+  stub(t, { html: output('<a href="guide">Guide</a><base href="/docs/">') });
+  const result = await contextdevFetch({ ...options, format: "links" });
+  assert.deepEqual(result.data?.links, ["https://example.com/docs/guide"]);
+});
+
 test("Context.dev screenshots return image data URLs only", async (t) => {
   const image = "data:image/png;base64,iVBORw0KGgo=";
   const fetch = stub(t, { screenshot: output(image) });

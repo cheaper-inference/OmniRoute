@@ -38,12 +38,10 @@ function fail(status: number, message: string): WebFetchResult {
 
 // The API returns rendered HTML rather than a separate link list. Walk the tree
 // iteratively so deeply nested pages cannot exhaust the call stack.
-function extractLinks(html: string, pageUrl: string) {
-  const links = new Set<string>();
+function documentLinks(html: string) {
   const stack: DefaultTreeAdapterMap["node"][] = [parse(html)];
-  let base = pageUrl;
-  let seenBase = false;
-  let remaining = MAX_CHARACTERS - 2;
+  const hrefs: string[] = [];
+  let baseHref: string | undefined;
   while (stack.length) {
     const node = stack.pop();
     if (!node) break;
@@ -52,22 +50,42 @@ function extractLinks(html: string, pageUrl: string) {
     }
     if (!("tagName" in node) || !["a", "area", "base"].includes(node.tagName)) continue;
     const href = node.attrs.find((attr) => attr.name === "href")?.value.trim();
-    if (!href || href.startsWith("#")) continue;
+    if (node.tagName === "base") baseHref ??= href;
+    else if (href && !href.startsWith("#")) hrefs.push(href);
+  }
+  return { baseHref, hrefs };
+}
+
+// The first base[href] applies to the whole document, including earlier links.
+// Resolve it without fetching it. Reject private destinations after resolution.
+function extractLinks(html: string, pageUrl: string) {
+  const { baseHref, hrefs } = documentLinks(html);
+  const base = URL.parse(baseHref ?? "", pageUrl) ?? new URL(pageUrl);
+  const links = new Set<string>();
+  let remaining = MAX_CHARACTERS - 2;
+  for (const href of hrefs) {
+    const resolved = URL.parse(href, base);
+    if (!resolved) continue;
     try {
-      const target = parseAndValidatePublicUrl(new URL(href, base)).href;
-      if (node.tagName === "base") {
-        if (!seenBase) base = target;
-        seenBase = true;
-      } else if (!links.has(target)) {
-        remaining -= target.length + 3;
-        if (remaining < 0) break;
-        links.add(target);
-      }
+      const target = parseAndValidatePublicUrl(resolved).href;
+      if (links.has(target)) continue;
+      remaining -= target.length + 3;
+      if (remaining < 0) break;
+      links.add(target);
     } catch {
-      // A malformed, private or non-HTTP link should not discard the entire page.
+      // Ignore a non-public destination without discarding other links.
     }
   }
   return { links: [...links], truncated: remaining < 0 };
+}
+
+function isScreenshot(value: string) {
+  const prefix = /^data:image\/(?:png|jpeg|webp);base64,/.exec(value);
+  return (
+    prefix &&
+    value.length > prefix[0].length &&
+    z.base64().safeParse(value.slice(prefix[0].length)).success
+  );
 }
 
 function normalizeFetch(
@@ -91,12 +109,7 @@ function normalizeFetch(
     ({ links, truncated } = extractLinks(value, pageUrl));
     content = JSON.stringify(links);
   } else if (format === "screenshot") {
-    const prefix = /^data:image\/(?:png|jpeg|webp);base64,/.exec(value);
-    if (
-      !prefix ||
-      value.length === prefix[0].length ||
-      !z.base64().safeParse(value.slice(prefix[0].length)).success
-    ) {
+    if (!isScreenshot(value)) {
       return fail(502, "Invalid Context.dev screenshot");
     }
     screenshotUrl = value;
@@ -124,10 +137,11 @@ function normalizeFetch(
   };
 }
 
-export async function contextdevFetch(options: ContextdevFetchOptions): Promise<WebFetchResult> {
-  const { url, format, credentials, waitForSelector, depth = 0 } = options;
+function validateFetch(
+  { url, format, waitForSelector, depth = 0 }: ContextdevFetchOptions,
+  key?: string
+) {
   if (depth !== 0) return fail(400, "Context.dev scrape supports depth 0 only");
-  const key = credentials.apiKey?.trim();
   if (!key && (format === "screenshot" || waitForSelector)) {
     return fail(400, "Context.dev screenshots and selector waits require a Context.dev key");
   }
@@ -136,6 +150,15 @@ export async function contextdevFetch(options: ContextdevFetchOptions): Promise<
   } catch {
     return fail(400, "Context.dev requires a public HTTP(S) URL");
   }
+
+  return null;
+}
+
+export async function contextdevFetch(options: ContextdevFetchOptions): Promise<WebFetchResult> {
+  const { url, format, credentials, waitForSelector } = options;
+  const key = credentials.apiKey?.trim();
+  const invalid = validateFetch(options, key);
+  if (invalid) return invalid;
 
   const signal = AbortSignal.timeout(60_000);
   const init: FetchWithDispatcherOptions = {

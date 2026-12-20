@@ -381,6 +381,7 @@ export function isSelfHostedChatProvider(providerId: unknown): boolean {
 // Kept as a Set (not an || chain) to keep providerAllowsOptionalApiKey's
 // cyclomatic complexity flat as this list grows — see g4f.space (#6650).
 const EXPLICIT_OPTIONAL_APIKEY_PROVIDER_IDS = new Set([
+  "contextdev-search",
   "searxng-search",
   "firecrawl",
   "copilot-web",
