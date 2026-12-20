@@ -75,6 +75,51 @@ export const claudeWebToolResultSchema = z.discriminatedUnion("type", [
   }),
 ]);
 
+type CacheBlock =
+  | { kind: "ignored" }
+  | { kind: "output" }
+  | { kind: "call"; id: string; name: string }
+  | { kind: "error"; id: string; name: string };
+
+function classifyServerCall(block: Record<string, unknown>): CacheBlock {
+  const call = claudeServerToolUseSchema.safeParse(block);
+  if (!call.success || !["web_search", "web_fetch"].includes(call.data.name)) {
+    return { kind: "output" };
+  }
+  return { kind: "call", id: call.data.id, name: call.data.name };
+}
+
+function classifyWebResult(block: Record<string, unknown>): CacheBlock {
+  const result = claudeWebToolResultSchema.safeParse(block);
+  if (!result.success) return { kind: "ignored" };
+  const { type, content, tool_use_id } = result.data;
+  if (Array.isArray(content) || content.type === "web_fetch_result") return { kind: "output" };
+  const name = type === "web_search_tool_result" ? "web_search" : "web_fetch";
+  return { kind: "error", id: tool_use_id, name };
+}
+
+function classifyClaudeCacheBlock(value: unknown): CacheBlock {
+  if (value === null || typeof value !== "object") return { kind: "ignored" };
+  const block = value as Record<string, unknown>;
+  switch (block.type) {
+    case "text": {
+      const text = typeof block.text === "string" ? block.text.trim() : "";
+      return { kind: text && text !== "(empty response)" ? "output" : "ignored" };
+    }
+    case "thinking":
+    case "redacted_thinking":
+      return { kind: "ignored" };
+    case "server_tool_use":
+      return classifyServerCall(block);
+    case "web_search_tool_result":
+    case "web_fetch_tool_result":
+      return classifyWebResult(block);
+    default:
+      // Preserve the existing cache policy for other substantive block types.
+      return { kind: typeof block.type === "string" ? "output" : "ignored" };
+  }
+}
+
 /** An error may be delivered to the client but should not be replayed as an answer. */
 export function isClaudeWebToolErrorOnly(response: unknown): boolean {
   if (response === null || typeof response !== "object") return false;
@@ -84,32 +129,10 @@ export function isClaudeWebToolErrorOnly(response: unknown): boolean {
   const failedCalls = new Map<string, string>();
   const serverCalls: { id: string; name: string }[] = [];
   for (const block of message.content as unknown[]) {
-    if (block === null || typeof block !== "object") continue;
-    const candidate = block as Record<string, unknown>;
-    if (candidate.type === "text") {
-      const text = typeof candidate.text === "string" ? candidate.text.trim() : "";
-      if (text && text !== "(empty response)") return false;
-      continue;
-    }
-    if (candidate.type === "thinking" || candidate.type === "redacted_thinking") continue;
-    if (candidate.type === "server_tool_use") {
-      const call = claudeServerToolUseSchema.safeParse(candidate);
-      if (!call.success || !["web_search", "web_fetch"].includes(call.data.name)) return false;
-      serverCalls.push(call.data);
-      continue;
-    }
-    if (candidate.type !== "web_search_tool_result" && candidate.type !== "web_fetch_tool_result") {
-      // Preserve the existing cache policy for other substantive block types.
-      if (typeof candidate.type === "string") return false;
-      continue;
-    }
-
-    const result = claudeWebToolResultSchema.safeParse(candidate);
-    if (!result.success) continue;
-    const content = result.data.content;
-    if (Array.isArray(content) || content.type === "web_fetch_result") return false;
-    const tool = result.data.type === "web_search_tool_result" ? "web_search" : "web_fetch";
-    failedCalls.set(result.data.tool_use_id, tool);
+    const candidate = classifyClaudeCacheBlock(block);
+    if (candidate.kind === "output") return false;
+    if (candidate.kind === "call") serverCalls.push(candidate);
+    if (candidate.kind === "error") failedCalls.set(candidate.id, candidate.name);
   }
   return failedCalls.size > 0 && serverCalls.every(({ id, name }) => failedCalls.get(id) === name);
 }
