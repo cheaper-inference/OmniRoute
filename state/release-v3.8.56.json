@@ -2,43 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b547",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b547-71d2f23b2cc9",
-    "candidateSha": "71d2f23b2cc9ba0ed3f81631b448283d1077e7a8",
-    "baseSha": "616d75e7beb580fcd55fdacbe09ae23a60af33a3",
-    "treeSha": "bc818c0f717f9e9517518a28138ac3061364eb06",
-    "prs": [
-      {
-        "n": 23621,
-        "head": "3c1bd9869fc978f6c4cb2b2f90ff59630faa9a2d",
-        "title": "fix(dashboard): refresh the quota countdown clock on manual refresh",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-20T00:05:09Z"
-      },
-      {
-        "n": 22496,
-        "head": "1e77ba4294187a4ea3600e48da9b7faa8b5eee01",
-        "title": "perf(usage): yield event loop during large PII log sanitization",
-        "author": "Ardem2025",
-        "labeledAt": "2026-12-20T00:05:16Z"
-      },
-      {
-        "n": 23616,
-        "head": "b6e1e9673f2aebd91f6c518352d9bd79be278a85",
-        "title": "fix(ci): pin the Release-Green sweep to the Node patch of the unit shards",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-20T00:05:23Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-20T00:32:21.352Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "71d2f23b2cc9ba0ed3f81631b448283d1077e7a8",
+      "ref": "omni-queue/release-v3.8.56/b547-71d2f23b2cc9",
+      "status": "green",
+      "startedAt": "2026-12-20T00:32:21.352Z",
+      "signatures": []
+    },
     {
       "baseSha": "616d75e7beb580fcd55fdacbe09ae23a60af33a3",
       "ref": "omni-queue/release-v3.8.56/b544-616d75e7beb5",
@@ -101,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-19T20:44:45.004Z",
       "signatures": []
-    },
-    {
-      "baseSha": "e054d6946a620e8ecf21fd37c17c20e94a4c0e61",
-      "ref": "omni-queue/release-v3.8.56/b535-e054d6946a62",
-      "status": "green",
-      "startedAt": "2026-12-19T20:21:45.621Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -116,54 +81,13 @@
   "counters": {
     "batchSeq": 547,
     "ciRuns": 427,
-    "landedPrs": 992,
-    "landedBatches": 379,
+    "landedPrs": 995,
+    "landedBatches": 380,
     "redBatches": 49,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-18T03:36:48.003Z",
-      "type": "landed",
-      "batchId": "b497",
-      "prs": [
-        22594,
-        23240,
-        23241,
-        23242,
-        23250,
-        22916
-      ],
-      "sha": "580f1f7b0f931b92ab90ea46cb5d5816d9c44527",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50218338423"
-    },
-    {
-      "at": "2026-12-18T03:37:43.654Z",
-      "type": "batch-started",
-      "batchId": "b498",
-      "prs": [
-        20562,
-        22044,
-        23233,
-        20479,
-        23231,
-        23259
-      ],
-      "sha": "9b0668c7eaaaf392ed849ed5769e8e2f4ae99a57",
-      "detail": "6 PR(s) on 580f1f7b0f93; window 6",
-      "labeledAt": {
-        "20479": "2026-12-18T03:09:18Z",
-        "20562": "2026-12-18T02:50:47Z",
-        "22044": "2026-12-18T02:52:37Z",
-        "23231": "2026-12-18T03:09:18Z",
-        "23233": "2026-12-18T02:54:18Z",
-        "23259": "2026-12-18T03:09:18Z"
-      },
-      "kind": "root",
-      "window": 6,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50218338423"
-    },
     {
       "at": "2026-12-18T03:37:50.977Z",
       "type": "batch-started",
@@ -3071,9 +2995,34 @@
       ],
       "sha": "71d2f23b2cc9ba0ed3f81631b448283d1077e7a8",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50562146877"
+    },
+    {
+      "at": "2026-12-20T00:57:57.607Z",
+      "type": "land-blessed",
+      "batchId": "b547",
+      "prs": [
+        23621,
+        22496,
+        23616
+      ],
+      "sha": "71d2f23b2cc9ba0ed3f81631b448283d1077e7a8",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50562146877"
+    },
+    {
+      "at": "2026-12-20T00:58:00.645Z",
+      "type": "landed",
+      "batchId": "b547",
+      "prs": [
+        23621,
+        22496,
+        23616
+      ],
+      "sha": "71d2f23b2cc9ba0ed3f81631b448283d1077e7a8",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50562146877"
     }
   ],
-  "updatedAt": "2026-12-20T00:57:55.578Z",
+  "updatedAt": "2026-12-20T00:58:13.105Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3083,10 +3032,5 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-20T00:54:22.869Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-20T00:57:55.578Z"
   }
 }
