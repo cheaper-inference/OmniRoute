@@ -7,7 +7,6 @@ export const opencode_goProvider: RegistryEntry = {
   format: "openai",
   executor: "opencode",
   baseUrl: "https://opencode.ai/zen/go/v1",
-  modelsUrl: "https://opencode.ai/zen/go/v1/models",
   // (#532) Key validation must hit the main zen endpoint (same key works for both tiers)
   testKeyBaseUrl: "https://opencode.ai/zen/v1",
   authType: "apikey",
@@ -16,9 +15,6 @@ export const opencode_goProvider: RegistryEntry = {
   defaultContextLength: 200000,
   // Upstream 400s "name must be at most 64 characters" on chat-completions tools.
   toolNameMaxLength: 64,
-  // Sync with https://opencode.ai/zen/go/v1/models — this list is regenerated
-  // from the live API response so new models work without a code deploy.
-  passthroughModels: true,
   // glm-5.3-flash and other always-thinking models need a generous output
   // budget or reasoning consumes every token before content is emitted.
   requestDefaults: { maxTokens: 16_384 },
