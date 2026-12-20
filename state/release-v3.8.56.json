@@ -148,8 +148,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 567,
-    "ciRuns": 447,
+    "batchSeq": 568,
+    "ciRuns": 448,
     "landedPrs": 1036,
     "landedBatches": 399,
     "redBatches": 49,
@@ -157,19 +157,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-18T19:13:49.777Z",
-      "type": "land-blessed",
-      "batchId": "b516",
-      "prs": [
-        23338,
-        23339,
-        23343
-      ],
-      "sha": "f7d8dd159a39a271c39e3160f8d46ec65c9a75e7",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50368842855"
-    },
     {
       "at": "2026-12-18T19:13:52.996Z",
       "type": "landed",
@@ -2974,9 +2961,39 @@
       "kind": "root",
       "window": 8,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50627149491"
+    },
+    {
+      "at": "2026-12-20T12:58:18.689Z",
+      "type": "batch-started",
+      "batchId": "b568",
+      "prs": [
+        20431,
+        23336,
+        22735,
+        23204,
+        22968,
+        19287,
+        21393,
+        23632
+      ],
+      "sha": "f5d154fcbebb98d63c2399a40db25004cae64390",
+      "detail": "8 PR(s) on 0ebd8ac198a1; window 8; stacked on b567, compared with b583fc0af8fc",
+      "labeledAt": {
+        "19287": "2026-12-20T12:49:10Z",
+        "20431": "2026-12-20T12:48:23Z",
+        "21393": "2026-12-20T12:49:19Z",
+        "22735": "2026-12-20T12:48:43Z",
+        "22968": "2026-12-20T12:49:00Z",
+        "23204": "2026-12-20T12:48:52Z",
+        "23336": "2026-12-20T12:48:32Z",
+        "23632": "2026-12-20T12:49:30Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/50628068081"
     }
   ],
-  "updatedAt": "2026-12-20T12:49:01.618Z",
+  "updatedAt": "2026-12-20T12:58:20.329Z",
   "batchWindow": 8,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2986,5 +3003,134 @@
     "culpritNamed": 2,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-20T12:57:31.364Z",
+  "stack": [
+    {
+      "batchId": "b568",
+      "candidateRef": "omni-queue/release-v3.8.56/b568-f5d154fcbebb",
+      "candidateSha": "f5d154fcbebb98d63c2399a40db25004cae64390",
+      "baseSha": "0ebd8ac198a160c65139044198523484bb731101",
+      "compareSha": "b583fc0af8fcb3b641700c446460591bd0533d19",
+      "treeSha": "188a272d43c8a27e32abc4fc819406c78c828b82",
+      "prs": [
+        {
+          "n": 20431,
+          "head": "4b891820efb786c103058e05dcd2db3fdd0dfab6",
+          "title": "fix(context): count every Responses input item at the final token gate",
+          "author": "bufftop25",
+          "labeledAt": "2026-12-20T12:48:23Z"
+        },
+        {
+          "n": 23336,
+          "head": "640ecc4b8d5e33eeeaa50c52ae330dbd2817b281",
+          "title": "fix(claude): keep a header-proven overage-only 429 model scoped",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-20T12:48:32Z"
+        },
+        {
+          "n": 22735,
+          "head": "a55414b22a2db93c461d0b89db7ba4736334da03",
+          "title": "feat(providers): register GPT-6.3 Astra with connection-aware Codex capabilities",
+          "author": "KiaroSama",
+          "labeledAt": "2026-12-20T12:48:43Z"
+        },
+        {
+          "n": 23204,
+          "head": "9ee223704e2cbff3e539f6af9ba8192b1b6783d5",
+          "title": "fix(claude): drop tool_choice from a Claude request that declares no tools",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-20T12:48:52Z"
+        },
+        {
+          "n": 22968,
+          "head": "2a650d8c1ace0018206176c68d435f492ecdd26a",
+          "title": "fix(models): honor hidden flags for alias-prefixed video rows and chat-scoped OpenRouter specialty models",
+          "author": "SecInsight",
+          "labeledAt": "2026-12-20T12:49:00Z"
+        },
+        {
+          "n": 19287,
+          "head": "6edacaa4d635ab059f1e6dff36425d452f094d11",
+          "title": "feat(sse): route xAI video input to the edits and extensions endpoints",
+          "author": "MHMB",
+          "labeledAt": "2026-12-20T12:49:10Z"
+        },
+        {
+          "n": 21393,
+          "head": "b134b92d1eb99b852aeaa2c38d36eb18b7263d28",
+          "title": "feat(systemone): add Alibaba DashScope decisions backend",
+          "author": "SecInsight",
+          "labeledAt": "2026-12-20T12:49:19Z"
+        },
+        {
+          "n": 23632,
+          "head": "4f9a596031be93e08b5e91b45fbb7089902e6291",
+          "title": "fix(sse): count credit text outside 402 only with a structured code or known provider form",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-20T12:49:30Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23646,
+          "head": "f1338bccf872f107a96ba5d2c987e2b64d894355",
+          "title": "fix(providers): reject arena model names missing from the catalog",
+          "author": "gaurav0107",
+          "labeledAt": "2026-12-20T12:47:16Z"
+        },
+        {
+          "n": 22690,
+          "head": "230ec1da67c19ff7c705796450837453a5e73aa9",
+          "title": "fix(dashboard): run first-run wizard when INITIAL_PASSWORD is the CHANGEME placeholder",
+          "author": "Shri2007",
+          "labeledAt": "2026-12-20T12:47:25Z"
+        },
+        {
+          "n": 23353,
+          "head": "bb770478412b842dc4c7c6fd0e658fdf8dd1f939",
+          "title": "fix(cli-tools): refuse an apply whose preview has gone stale",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-20T12:47:33Z"
+        },
+        {
+          "n": 23357,
+          "head": "3d2ca5b959ba1787a8490d19d5a499a379a410b4",
+          "title": "fix(traffic-inspector): poll the request list when the WebSocket cannot connect",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-20T12:47:42Z"
+        },
+        {
+          "n": 23313,
+          "head": "ef0b08510e5e13b7e8e5514d3e1b9711642f86cc",
+          "title": "fix(responses): drop context_management, refuse a stored prompt, allow custom tools and shorten file parts in Chat requests",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-20T12:47:50Z"
+        },
+        {
+          "n": 23253,
+          "head": "c4b91037020f124e37776c5018b0f9bd5740b33f",
+          "title": "fix(translator): keep Gemini toolConfig and http(s) file parts in OpenAI requests",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-20T12:47:59Z"
+        },
+        {
+          "n": 23337,
+          "head": "a5a8223b7bf2faadd00526ab0c976a538abdafd9",
+          "title": "fix(cli): make doctor checks depend on each other and flag empty providers",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-20T12:48:07Z"
+        },
+        {
+          "n": 23644,
+          "head": "cf78d16b85e05f08d55c3c2af3cf3ef84f03541c",
+          "title": "fix(anthropic): accept deferred web tool results",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-20T12:48:15Z"
+        }
+      ],
+      "startedAt": "2026-12-20T12:58:13.415Z",
+      "status": "testing"
+    }
+  ]
 }
